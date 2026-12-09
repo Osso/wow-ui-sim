@@ -714,8 +714,12 @@ fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) 
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(false);
     }
-    if let CursorInfo::Mount { spell_id, .. } = cursor
-        && ACTIVE == ClientProfile::WowForever
+    // Camelot's dragonriding tutorial matches the mount ID on summonmount actions.
+    #[cfg(feature = "client-wowforever")]
+    if let CursorInfo::Mount {
+        mount_id, spell_id, ..
+    } = cursor
+        && !sim.world.dragonriding_mounts.contains(mount_id)
     {
         crate::c_api::action_macros::clear_slot(sim, slot);
         sim.action_bars.insert(slot, *spell_id);

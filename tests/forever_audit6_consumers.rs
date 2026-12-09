@@ -313,3 +313,254 @@ const CHANNEL_ROSTER: &str = r#"
         assert(count==#case[2]+1 and next(expected)==nil)
     end
 "#;
+
+const DEAD_PANEL: &str = r#"
+    local panels = {CreateFrame('Frame', 'AuditDeadPanelOne', UIParent), CreateFrame('Frame', 'AuditDeadPanelTwo', UIParent)}
+    local listener = CreateFrame('Frame')
+    local errors = {}
+    listener:RegisterEvent('UI_ERROR_MESSAGE')
+    listener:SetScript('OnEvent', function(_, _, id, message) errors[#errors+1] = {id, message} end)
+    for _, panel in ipairs(panels) do
+        panel:SetSize(100, 100)
+        panel:Hide()
+        RegisterUIPanel(panel, {area='center', pushable=0})
+    end
+    A_Admin.SetPlayerHealth(0, 100)
+    for index, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(not panel:IsShown(), 'dead player cannot open panel')
+        assert(#errors == index and errors[index][1] == LE_GAME_ERR_PLAYER_DEAD and errors[index][2] == ERR_PLAYER_DEAD, 'expected player dead error')
+    end
+    A_Admin.SetPlayerHealth(100, 100)
+    for _, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(panel:IsShown() and #errors == 2, 'living player can open panel without error')
+        HideUIPanel(panel)
+    end
+"#;
+
+#[test]
+fn forever_dead_panel_reports_error_only_when_dead() {
+    forever_game_env().exec(DEAD_PANEL).unwrap();
+}
+
+const INTERRUPT: &str = r#"
+    A_Admin.SetQuestLogEntry(92028, 'Interrupt practice', false)
+    assert(C_QuestLog.IsOnQuest(92028) and not C_QuestLog.IsComplete(92028))
+    local watcher = Class_Interrupt_RPE_Watcher:new()
+    for _, spell in ipairs({0, 133, 2139}) do
+        A_Admin.SetActionSlot(1, spell)
+        assert(ActionButton1.action == 1)
+        watcher:EvaluateTutorial()
+        local id = watcher._pointerTutorials[#watcher._pointerTutorials]
+        local pointer = id and TutorialPointerFrame.InUseFrames[id]
+        local shown = pointer ~= nil and pointer:IsShown()
+        assert(shown == (spell ~= 2139), 'interrupt tutorial pointer')
+    end
+"#;
+
+const MEMBER_RECIPE_CLICK: &str = r#"
+    local parent = Mixin(CreateFrame('Frame'), CommunitiesFrameMixin)
+    parent.selectedClubInfo = {clubType = Enum.ClubType.Guild}
+    local list = Mixin(CreateFrame('Frame', nil, parent), CommunitiesMemberListMixin)
+    for index, profession in ipairs({164, 165}) do
+        local entry = CreateFromMixins(CommunitiesMemberListEntryMixin)
+        entry.professionId = profession
+        entry.memberInfo = {guid = 'Player-1-0000000' .. index}
+        list:OnClubMemberButtonClicked(entry, 'LeftButton')
+    end
+"#;
+
+const RECIPE_MEMBERS: &str = r#"
+    local listing = CreateFrame('Frame', nil, UIParent, 'ProfessionsGuildListingTemplate')
+    for _, row in ipairs({{164, 2660, 1, 2660}, {165, 2149, 2, 2152}}) do
+        listing:Clear()
+        listing:ShowGuildRecipe(row[1], row[2], row[3])
+        assert(listing:IsShown() and listing.Container.Spinner:IsShown(), 'recipe lookup must show its spinner')
+        assert(listing.recipeID == row[4] and listing.skillLineID == row[1], 'resolved recipe')
+    end
+"#;
+
+const HEX_CUSTOM_SETS: &str = r#"
+    for _, row in ipairs({{'0x1B6B', 7019, '0X1B69', 7017, '-1'}, {'0X1B6E', 7022, '0x1B6F', 7023, '0xFFFFFFFF'}}) do
+        local serialized = 'v1 '..row[1]..','..row[3]..',0,0,7022,0,0,7015,7020,7016,7018,7021,70216,'..row[5]..',0,-1,0'
+        local slots = assert(TransmogUtil.ParseCustomSetSlashCommand(serialized), 'valid v1 hex custom set')
+        assert(slots[INVSLOT_HEAD].appearanceID == row[2], 'wrong hexadecimal helm')
+        assert(slots[INVSLOT_SHOULDER].appearanceID == row[4], 'wrong hexadecimal shoulder')
+        assert(slots[INVSLOT_MAINHAND].secondaryAppearanceID == -1, 'weapon sentinel must stay signed')
+    end
+"#;
+
+const ARTIFACT_CANDIDATE: &str = r#"
+    SetCVar('professionToolSlotsExampleShown', false)
+    SetCVar('professionAccessorySlotsExampleShown', false)
+    A_Admin.AddBagItem(0, 1, 120978, 1)
+    A_Admin.AddBagItem(0, 2, 7005, 1)
+    local artifact = select(2, C_Item.GetItemInfo(120978))
+    local ordinary = select(2, C_Item.GetItemInfo(7005))
+    local slot = C_TradeSkillUI.GetProfessionInventorySlots()[1] + 1
+    A_Admin.SetInventorySlotCandidates(slot, false, {{bagSlot=1,link=artifact},{bagSlot=2,link=ordinary}}, {carriedEnabled=true,carriedCount=2})
+    local service = Class_ProfessionGearCheckingService:new()
+    local offers = service:GetProfessionGear()
+    assert(#offers == 1 and offers[1].ContainerSlot == 2 and offers[1].ItemLink == ordinary, 'only nonartifact candidate reaches tutorial')
+"#;
+
+#[test]
+fn forever_interrupt_tutorial_tracks_spell() {
+    let env = forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.state().borrow_mut().spell_labels.entry(2139).or_default().insert(5901);
+    env.exec(INTERRUPT).unwrap();
+}
+
+#[test]
+fn forever_guild_member_recipe_request_tracks_member() {
+    let env = forever_game_env();
+    env.exec("local ok, why = C_AddOns.LoadAddOn('Blizzard_Communities'); assert(ok, why)").unwrap();
+    env.exec(MEMBER_RECIPE_CLICK).unwrap();
+    assert_eq!(env.state().borrow().world.guild_recipe_member_requests,
+        vec![("Player-1-00000001".to_owned(), 164), ("Player-1-00000002".to_owned(), 165)]);
+}
+
+#[test]
+fn forever_guild_recipe_panel_uses_resolved_recipe() {
+    let env = forever_game_env();
+    env.exec("local ok, why = C_AddOns.LoadAddOn('Blizzard_Professions'); assert(ok, why)").unwrap();
+    env.state().borrow_mut().world.guild_recipe_query_results.extend([
+        ((164, 2660, Some(1)), 2660), ((165, 2149, Some(2)), 2152),
+    ]);
+    env.exec(RECIPE_MEMBERS).unwrap();
+}
+
+#[test]
+fn forever_custom_set_import_decodes_distinct_appearances() {
+    let env = forever_game_env();
+    env.exec("local ok, why = C_AddOns.LoadAddOn('Blizzard_TransmogShared'); assert(ok, why)").unwrap();
+    env.exec(HEX_CUSTOM_SETS).unwrap();
+}
+
+#[test]
+fn forever_profession_tutorial_excludes_artifact_items() {
+    let env = forever_game_env();
+    let ordinary = env.state().borrow().item_info(7005).unwrap().clone();
+    let artifact = wow_ui_sim::items::ItemInfo { artifact_id: 2, name: "Supplied artifact".into(), ..ordinary };
+    env.state().borrow_mut().item_overrides.insert(120978, artifact);
+    env.exec(ARTIFACT_CANDIDATE).unwrap();
+}
+
+#[test]
+fn forever_combat_audio_requests_distinct_kits_and_volumes() {
+    let env = forever_game_env();
+    for (sound, kit, volume) in [("AnimalsCat", 316401, 35), ("AnimalsChicken", 316406, 80)] {
+        env.exec(&format!(
+            "local cat = Enum.CombatAudioAlertCategory.General; \
+             assert(C_CombatAudioAlert.SetCategoryVolume(cat, {volume})); \
+             CombatAudioAlertManager:PlayCombatStateSound(Enum.CooldownViewerSound.{sound}, cat)"
+        )).unwrap();
+        let state = env.state().borrow();
+        let request = state.last_sound_request.as_ref().unwrap();
+        assert_eq!(request.sound_kit_id, kit);
+        assert_eq!(request.ui_sound_sub_type.as_deref(), Some("Voice"));
+        assert_eq!(request.volume_override, Some(f64::from(volume) * 0.01));
+    }
+}
+
+const PLACE_DRAGONRIDING_ACTIONS: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_Tutorials'))
+    A_Admin.ClearActionBars()
+    local slots = {[6] = ActionButton1, [91] = ActionButton2}
+    for i = 1, C_MountJournal.GetNumDisplayedMounts() do
+        local id = C_MountJournal.GetDisplayedMountID(i)
+        if slots[id] then
+            local button = slots[id]
+            C_MountJournal.Pickup(i)
+            button:GetScript('OnReceiveDrag')(button)
+            assert(button:IsVisible() and HasAction(button.action))
+            slots[id] = nil
+        end
+    end
+    assert(next(slots) == nil, 'both mounts must be present in the journal')
+"#;
+
+const DRAGONRIDING_EXCLUDES_UNCOLLECTED: &str = r#"
+    A_Admin.SetMountCollected(91, false)
+    local ids = C_MountJournal.GetCollectedDragonridingMounts()
+    assert(#ids == 1 and ids[1] == 6, 'eligible uncollected mount must not be returned')
+    assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton1)
+"#;
+
+#[test]
+fn forever_dragonriding_tutorial_selects_supplied_mount() {
+    let env = forever_game_env();
+    env.state().borrow_mut().world.dragonriding_mounts = [6, 91].into();
+    env.exec(PLACE_DRAGONRIDING_ACTIONS).unwrap();
+    for (id, slot) in [(6, 1), (91, 2)] {
+        env.state().borrow_mut().world.dragonriding_mounts = [id].into();
+        env.exec(&format!("assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton{slot}, 'the placed mount must reach the tutorial')")).unwrap();
+    }
+}
+
+#[test]
+fn forever_dragonriding_excludes_eligible_uncollected_mount() {
+    let env = forever_game_env();
+    env.state().borrow_mut().world.dragonriding_mounts = [6, 91].into();
+    env.exec(PLACE_DRAGONRIDING_ACTIONS).unwrap();
+    env.exec(DRAGONRIDING_EXCLUDES_UNCOLLECTED).unwrap();
+}
+
+const CURSOR_SALE: &str = r#"
+    A_Admin.SetMoney(1000)
+    A_Admin.OpenMerchant()
+    local popup = assert(StaticPopupDialogs.CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL)
+    local itemID = 2840
+    local unitPrice = select(11, C_Item.GetItemInfo(itemID))
+    assert(unitPrice > 0, "the fixture must have a catalog sell price")
+    for _, quantity in ipairs({2, 3}) do
+        A_Admin.AddBagItem(0, 1, itemID, quantity)
+        local price = unitPrice * quantity
+        local beforeMoney, beforeCount = GetMoney(), GetNumBuybackItems()
+        C_Container.PickupContainerItem(0, 1)
+        assert(CursorHasItem())
+        popup.OnAccept(nil, nil)
+        assert(not CursorHasItem() and GetMoney() == beforeMoney + price, "sale did not settle")
+        assert(GetNumBuybackItems() == beforeCount + 1)
+        local _, _, boughtPrice, boughtCount = GetBuybackItemInfo(beforeCount + 1)
+        assert(boughtPrice == price and boughtCount == quantity)
+    end
+"#;
+
+#[test]
+fn forever_merchant_confirmation_sells_distinct_cursor_stacks() {
+    forever_game_env().exec(CURSOR_SALE).unwrap();
+}
+
+const REMOVE_RECRUIT: &str = r#"
+    local popup = assert(StaticPopup_Show('CONFIRM_RAF_REMOVE_RECRUIT', 'Recruit', nil, %GUID%))
+    local yes, edit = popup:GetButton1(), popup:GetEditBox()
+    local changed = StaticPopupDialogs.CONFIRM_RAF_REMOVE_RECRUIT.EditBoxOnTextChanged
+    assert(popup:IsShown() and not yes:IsEnabled())
+    edit:SetText('wrong')
+    changed(edit)
+    assert(not yes:IsEnabled())
+    edit:SetText(REMOVE_RECRUIT_CONFIRM_STRING)
+    changed(edit)
+    assert(yes:IsEnabled())
+    yes:Click()
+    assert(not popup:IsShown())
+"#;
+
+#[test]
+fn forever_raf_confirmation_removes_selected_recruit() {
+    let env = forever_game_env();
+    let first = "WowAccount-1001-1";
+    let second = "WowAccount-2002-2";
+    env.state().borrow_mut().raf_recruit_accounts = [first.into(), second.into()].into();
+    for guid in [first, second] {
+        env.exec(&REMOVE_RECRUIT.replace("%GUID%", &format!("{guid:?}"))).unwrap();
+        assert!(!env.state().borrow().raf_recruit_accounts.contains(guid));
+        if guid == first {
+            assert!(env.state().borrow().raf_recruit_accounts.contains(second));
+        }
+    }
+}

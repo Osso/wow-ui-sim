@@ -262,17 +262,25 @@ pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> Lu
 }
 
 pub(crate) fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
-    use super::merchant_buyback::BuybackItem;
     let item = sim.bag_items.get(&slot)?;
+    let (quantity, price) = sale_value(sim, item)?;
+    let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
+    let item = sim.remove_bag_item(slot)?;
+    record_sale(sim, item, quantity, price, balance);
+    Some(())
+}
+
+fn sale_value(sim: &SimState, item: &BagItem) -> Option<(u32, u64)> {
     let info = sim.item_info(item.item_id)?;
     let quantity = u32::try_from(item.stack_count)
         .ok()
         .filter(|&count| count > 0)?;
-    let price = u64::from(info.sell_price)
-        .checked_mul(u64::from(quantity))
-        .filter(|&price| price > 0)?;
-    let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
-    let item = sim.remove_bag_item(slot)?;
+    let price = u64::from(info.sell_price).checked_mul(u64::from(quantity))?;
+    (price > 0).then_some((quantity, price))
+}
+
+fn record_sale(sim: &mut SimState, item: BagItem, quantity: u32, price: u64, balance: i64) {
+    use super::merchant_buyback::BuybackItem;
     sim.player.money = balance;
     append_sale(
         sim,
@@ -286,7 +294,38 @@ pub(crate) fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
             owned_item: Some(item),
         },
     );
-    Some(())
+}
+
+// Forever GameCursorDocumentation.lua:102. INFERRED: sell a held player bag item.
+fn sell_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    let bag = sell_held_bag_stack(&mut *borrow_state_mut(state)?);
+    if let Some(bag) = bag {
+        crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
+        fire_purchase(state, bag, false)?;
+    }
+    Ok(0)
+}
+
+fn sell_held_bag_stack(sim: &mut SimState) -> Option<i32> {
+    use crate::lua_api::state_types::{CursorInfo, CursorItemOrigin};
+    if !sim.merchant_frame_open {
+        return None;
+    }
+    let CursorInfo::Item {
+        origin: CursorItemOrigin::Bag { bag, .. },
+        ..
+    } = *sim.cursor_item.as_ref()?
+    else {
+        return None;
+    };
+    if !(0..=5).contains(&bag) {
+        return None;
+    }
+    let item = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
+    let (quantity, price) = sale_value(sim, &item)?;
+    let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
+    record_sale(sim, item, quantity, price, balance);
+    Some(bag)
 }
 
 fn append_sale(sim: &mut SimState, entry: super::merchant_buyback::BuybackItem) {
@@ -357,6 +396,9 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetMerchantItemCostItem", get_merchant_item_cost_item)?;
     LuaApiMut::register_function(lua, "GetMerchantItemMaxStack", get_merchant_item_max_stack)?;
     LuaApiMut::register_function(lua, "BuyMerchantItem", buy_merchant_item)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        LuaApiMut::register_function(lua, "SellCursorItem", sell_cursor_item)?;
+    }
     LuaApiMut::register_function(lua, "BuybackItem", buyback_item)
 }
 

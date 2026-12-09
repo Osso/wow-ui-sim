@@ -6,7 +6,6 @@ C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.HasSpellActionButtons # not-yet
-C_ActionBar.IsInterruptAction # not-yet
 C_ActionBar.IsMacroActionWithShowTooltip # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.GetTicksPerSecond # not-yet
@@ -17,7 +16,6 @@ C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
-C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
@@ -224,8 +222,6 @@ C_Garrison.RushHealAllFollowers # not-yet
 C_Garrison.RushHealFollower # not-yet
 C_Garrison.SetAutoCombatSpellFastForward # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
-C_GuildInfo.QueryGuildMemberRecipes # not-yet
-C_GuildInfo.QueryGuildMembersForRecipe # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
@@ -390,7 +386,6 @@ C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
-C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MountJournal.SetAllTypeFilters # not-yet
@@ -444,7 +439,6 @@ C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
@@ -493,7 +487,6 @@ C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
-C_Sound.PlaySoundWithOptions # not-yet
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
@@ -523,7 +516,6 @@ C_Traits.PurchaseAllRanks # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
@@ -593,7 +585,6 @@ IsMovieReadable # not-yet
 IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet
 MouseOverrideCinematicDisable # not-yet
-NotWhileDeadError # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PreloadMovie # not-yet
@@ -604,7 +595,6 @@ RestartGx # not-yet
 RunScript # not-yet: temporary Lua workaround
 Screenshot # not-yet
 SelectedRealmName # not-yet
-SellCursorItem # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
