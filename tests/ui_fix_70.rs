@@ -116,7 +116,7 @@ fn swap_helm_durability_warning(env: &WowLuaEnv) {
 const MOUNT_LINK: &str = include_str!("fixtures/ui_fix_70/mount_link.lua");
 
 fn supply_mount_link_rows(env: &WowLuaEnv, spell: u32, display: u32, matches: usize) {
-    use wow_ui_sim::lua_api::state_types::{MountLinkDisplay, MountLinkModel};
+    use wow_ui_sim::lua_api::state::{MountLinkDisplay, MountLinkModel};
     let mut state = env.state().borrow_mut();
     let mount = state.world.mounts.iter_mut().find(|mount| mount.mount_id == 6).unwrap();
     mount.spell_id = spell;
