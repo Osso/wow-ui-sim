@@ -1,0 +1,13 @@
+local row = selectPet(id)
+row:GetScript('OnDragStart')(row)
+assert(GetCursorInfo() == 'battlepet')
+local button = ActionButton1
+button:GetScript('OnReceiveDrag')(button); tick()
+local kind, token = GetActionInfo(1)
+assert(kind == 'summonpet' and token == id and not GetCursorInfo())
+ToggleCollectionsJournal(2); tick()
+assert(button:IsVisible() and button:IsEnabled())
+local click = assert(button:GetScript('OnClick'))
+click(button,'LeftButton',true); click(button,'LeftButton',false); tick()
+ToggleCollectionsJournal(2); tick()
+assertActive(id, selectPet(id))

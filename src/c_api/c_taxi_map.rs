@@ -192,43 +192,70 @@ fn close_taxi_map(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn take_taxi_node(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
-    if request_taxi_flight(&mut *borrow_state_mut(state)?, slot) {
-        crate::lua_api::timer_layout::defer_rust_event(
-            state,
-            complete_departure,
-            "taxi departure",
-        )?;
+    let request = request_taxi_flight(&mut *borrow_state_mut(state)?, slot);
+    match request {
+        TaxiRequest::Accepted => {
+            crate::lua_api::timer_layout::defer_rust_event(
+                state,
+                complete_departure,
+                "taxi departure",
+            )?;
+        }
+        TaxiRequest::InsufficientFunds if ACTIVE == ClientProfile::Retail => {
+            publish_taxi_fare_error(state)?;
+        }
+        _ => {}
     }
     Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn request_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> bool {
+enum TaxiRequest {
+    Accepted,
+    InsufficientFunds,
+    Rejected,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn request_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> TaxiRequest {
     if sim.player.on_taxi
         || sim.taxi_map.pending_fare.is_some()
         || !sim
             .active_player_interactions
             .contains(&TAXI_NODE_INTERACTION)
     {
-        return false;
+        return TaxiRequest::Rejected;
     }
-    let Some(node) = sim
-        .taxi_map
-        .nodes
-        .iter()
-        .find(|node| node.slot_index == slot && node.state == 1 && !node.routes.is_empty())
-    else {
-        return false;
-    };
-    let Ok(cost) = i64::try_from(node.cost) else {
-        return false;
+    let Some(cost) = reachable_fare(&sim.taxi_map.nodes, slot) else {
+        return TaxiRequest::Rejected;
     };
     if sim.player.money < cost {
-        return false;
+        return TaxiRequest::InsufficientFunds;
     }
     sim.taxi_map.selected_slot = Some(slot);
     sim.taxi_map.pending_fare = Some(cost);
-    true
+    TaxiRequest::Accepted
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn reachable_fare(nodes: &[TaxiMapNode], slot: u32) -> Option<i64> {
+    let node = nodes
+        .iter()
+        .find(|node| node.slot_index == slot && node.state == 1 && !node.routes.is_empty())?;
+    i64::try_from(node.cost).ok()
+}
+
+// INFERRED R88h231: the stock pin makes the request without checking funds;
+// UIErrorsFrame consumes this event. The native trigger and payload are unknown.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn publish_taxi_fare_error(state: &mut LuaState) -> LuaResult<()> {
+    let error = crate::c_api::global_val(state, "LE_GAME_ERR_TAXINOTENOUGHMONEY");
+    let message = crate::c_api::global_val(state, "ERR_TAXINOTENOUGHMONEY");
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "UI_ERROR_MESSAGE",
+        &[error, message],
+    )
 }
 
 // INFERRED: complete the local departure at the next timer boundary.

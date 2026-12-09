@@ -701,6 +701,14 @@ impl MailDraftAttachment {
     }
 }
 
+/// Purchase terms retained independently of the claimable attachment.
+#[derive(Debug, Clone, Copy)]
+pub struct BuyerInvoice {
+    pub item_id: u32,
+    pub count: i32,
+    pub paid: i64,
+}
+
 /// A mail message in the player's inbox.
 #[derive(Debug, Clone)]
 pub struct MailMessage {
@@ -711,6 +719,7 @@ pub struct MailMessage {
     pub money: u64,
     pub cod_amount: u64,
     pub items: Vec<MailAttachment>,
+    pub buyer_invoice: Option<BuyerInvoice>,
     pub days_left: f32,
     pub was_read: bool,
     pub was_returned: bool,
