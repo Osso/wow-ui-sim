@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Retail companion, auction, and flight feedback
+
+[Audit 46 producer boundaries](investigations/retail-companion-auction-flight-feedback.md) distinguish verified original consumers from inferred native outcomes.
+
 ## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
 
 [Original Retail routes](investigations/consumer-selection-and-red-proof.md#retail-quest-glyph-area-query-and-movement-bindings) record the R88h224 area, glyph and autorun evidence and remaining native limits.
