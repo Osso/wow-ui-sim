@@ -448,7 +448,8 @@ fn original_major_faction_toasts_respect_hide_flag() {
         let mut row = sample_faction(2507);
         row.hide_renown_level_up_toast = hide;
         env.state().borrow_mut().major_factions.insert(2507, row);
-        env.exec(if hide { HIDDEN_TOASTS } else { VISIBLE_TOASTS }).unwrap();
+        env.exec(if hide { HIDDEN_TOASTS } else { VISIBLE_TOASTS })
+            .unwrap();
     }
 }
 
@@ -475,7 +476,13 @@ const VISIBLE_TOASTS: &str = r#"
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn toast_reward(id: i64, order: i32, icon: i64, text: &str, collected: Option<bool>) -> wow_ui_sim::c_api::c_major_factions::RenownRewardInfo {
+fn toast_reward(
+    id: i64,
+    order: i32,
+    icon: i64,
+    text: &str,
+    collected: Option<bool>,
+) -> wow_ui_sim::c_api::c_major_factions::RenownRewardInfo {
     wow_ui_sim::c_api::c_major_factions::RenownRewardInfo {
         renown_reward_id: id,
         ui_order: order,
@@ -502,10 +509,63 @@ fn original_renown_toast_preserves_reward_order() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
     let first = toast_reward(1641, 1, 7506241, "House Decor Available", Some(false));
     let second = toast_reward(1784, 0, 1394947, "Amani Spoils Unlocked", None);
-    for (rows, expected) in [(vec![first.clone(), second.clone()], "House Decor Available|nAmani Spoils Unlocked"), (vec![second, first], "Amani Spoils Unlocked|nHouse Decor Available")] {
+    for (rows, expected) in [
+        (
+            vec![first.clone(), second.clone()],
+            "House Decor Available|nAmani Spoils Unlocked",
+        ),
+        (
+            vec![second, first],
+            "Amani Spoils Unlocked|nHouse Decor Available",
+        ),
+    ] {
         let icon = rows[0].icon.unwrap();
-        env.state().borrow_mut().major_faction_renown_rewards.insert((2696, 3), rows);
+        env.state()
+            .borrow_mut()
+            .major_faction_renown_rewards
+            .insert((2696, 3), rows);
         env.exec(&format!("MajorFactionsRenownToast:SetupRewardVisuals(2696,3); assert(MajorFactionsRenownToast.RewardIcon:GetTexture()=={icon}); assert(MajorFactionsRenownToast.RewardDescription:GetText()=={expected:?})")).unwrap();
     }
     env.exec("local rows = C_MajorFactions.GetRenownRewardsForLevel(2696,3); assert(rows[1].isCollected == nil and rows[2].isCollected == false)").unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_journey_reward_cards_use_array_level_and_collection_state() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_EncounterJournal"],
+        &[],
+        |env, _| {
+            let first = toast_reward(1641, 1, 7506241, "House Decor Available", Some(false));
+            let second = toast_reward(1784, 0, 1394947, "Amani Spoils Unlocked", None);
+            {
+                let mut sim = env.state().borrow_mut();
+                sim.major_factions.insert(2507, sample_faction(2507));
+                sim.major_faction_renown_levels
+                    .insert(2507, sample_renown_levels(2507));
+                sim.major_faction_renown_rewards
+                    .insert((2507, 2), vec![first, second]);
+            }
+            env.exec(JOURNEY_REWARD_CARDS).unwrap();
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+const JOURNEY_REWARD_CARDS: &str = r#"
+    ToggleEncounterJournal()
+    local progress = EncounterJournal.JourneysFrame.JourneyProgress
+    progress.majorFactionData = C_MajorFactions.GetMajorFactionData(2507)
+    progress.actualLevel = 7
+    progress:SetupRewardTrack()
+    assert(progress.renownLevelsInfo[2].level == 5)
+    assert(#progress.renownLevelsInfo[2].rewardInfo == 2)
+    progress.rewardPool:ReleaseAll()
+    progress:SetRewards(2)
+    local cards = {}
+    for card in progress.rewardPool:EnumerateActive() do
+        cards[card.RewardCardName:GetText()] = card.RewardCardBGGlow:IsShown()
+    end
+    assert(cards['House Decor Available'] == true)
+    assert(cards['Amani Spoils Unlocked'] == false)
+"#;

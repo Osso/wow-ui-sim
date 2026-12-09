@@ -419,10 +419,21 @@ fn original_journey_companion_lock_tooltip(env: &WowLuaEnv) {
 fn original_journey_highlight_cards_preserve_supplied_levels() {
     use wow_ui_sim::c_api::c_major_factions::{MajorFactionData, RenownHighlightInfo};
     let env = load_full_game_ui();
-    let mut row = MajorFactionData { faction_id: 2696, ..Default::default() };
+    let mut row = MajorFactionData {
+        faction_id: 2696,
+        ..Default::default()
+    };
     row.highlights = vec![
-        RenownHighlightInfo { title: "First highlight".into(), description: "First details".into(), level: 17 },
-        RenownHighlightInfo { title: "Second highlight".into(), description: "Second details".into(), level: 0 },
+        RenownHighlightInfo {
+            title: "First highlight".into(),
+            description: "First details".into(),
+            level: 17,
+        },
+        RenownHighlightInfo {
+            title: "Second highlight".into(),
+            description: "Second details".into(),
+            level: 0,
+        },
     ];
     env.state().borrow_mut().major_factions.insert(2696, row);
     env.exec(JOURNEY_HIGHLIGHTS).unwrap();

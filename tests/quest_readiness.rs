@@ -256,7 +256,10 @@ fn original_gossip_rows_preserve_optional_fields_and_order() {
     {
         let mut sim = env.state().borrow_mut();
         sim.gossip.available_quests = vec![make_row(990030, Some(true), None)];
-        sim.gossip.active_quests = vec![make_row(990031, Some(false), Some(false)), make_row(990032, None, None)];
+        sim.gossip.active_quests = vec![
+            make_row(990031, Some(false), Some(false)),
+            make_row(990032, None, None),
+        ];
     }
     env.exec(GOSSIP_ROWS).unwrap();
 }
