@@ -793,6 +793,8 @@ macro_rules! build_empty_sim_state {
             enemy_pool: Vec::new(),
             #[cfg(feature = "client-retail")]
             nearest_target_world: None,
+            #[cfg(feature = "client-retail")]
+            nearest_target_list: None,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
             #[cfg(feature = "client-mists")]

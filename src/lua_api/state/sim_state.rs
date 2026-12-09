@@ -940,6 +940,9 @@ pub struct SimState {
     pub enemy_pool: Vec<TargetInfo>,
     #[cfg(feature = "client-retail")]
     pub nearest_target_world: Option<crate::lua_api::game_data::NearestTargetWorld>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) nearest_target_list:
+        Option<crate::lua_api::globals::targeting_verbs::nearest::NearestTargetList>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
     /// Modeled setting only; not linked to CVar state or audio playback.

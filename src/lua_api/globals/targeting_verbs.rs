@@ -25,8 +25,8 @@
 //! tokens are a silent no-op (matches real WoW: targeting an invalid unit
 //! does nothing).
 //!
-//! Nearest enemy and party selection cycle supplied candidate order. Empty
-//! candidate lists leave selection unchanged.
+//! Retail world observations drive spatial nearest selection. Order-only
+//! enemy and party input remains separate; empty candidate sets leave selection unchanged.
 
 use crate::event::Event;
 use crate::lua_api::game_data::{PartyMember, TargetInfo};
@@ -473,7 +473,7 @@ fn target_last_friend(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "client-retail")]
-mod nearest;
+pub(crate) mod nearest;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum NearestCategory {
@@ -490,17 +490,8 @@ fn select_nearest(
 ) -> LuaResult<u32> {
     #[cfg(feature = "client-retail")]
     if borrow_state(state)?.nearest_target_world.is_some() {
-        let candidate = {
-            let sim = borrow_state(state)?;
-            sim.nearest_target_world.as_ref().and_then(|world| {
-                nearest::select(
-                    world,
-                    sim.player.facing,
-                    category,
-                    sim.current_target.as_ref(),
-                )
-            })
-        };
+        let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+        let candidate = borrow_state_mut(state)?.select_spatial_target(category, reverse);
         return select_candidate(state, candidate);
     }
     let reverse = category != NearestCategory::Friend
