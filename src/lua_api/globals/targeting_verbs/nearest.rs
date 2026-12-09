@@ -113,7 +113,7 @@ fn eligible(row: &NearestTargetUnit, category: NearestCategory) -> bool {
         return false;
     }
     match category {
-        Enemy | EnemyPlayer => row.can_attack && !row.feigning_death,
+        Enemy | EnemyPlayer => row.can_attack && !row.is_ghost && !row.feigning_death,
         Friend | FriendPlayer => row.can_assist,
     }
 }
