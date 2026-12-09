@@ -4,6 +4,37 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::MirrorTimer;
 
+#[cfg(feature = "client-wowforever")]
+fn assert_mirror_timer_progress(name: &str, value: u32, max: u32) {
+    let env = crate::common::forever_game_env();
+    let first_error = env.state().borrow().lua_errors.len();
+    env.exec(&format!(
+        "local name, value, maximum = {name:?}, {value}, {max}\n{}",
+        include_str!("fixtures/forever_fix_52/mirror_timer.lua")
+    ))
+    .unwrap();
+    let state = env.state().borrow();
+    assert!(
+        !state.lua_errors[first_error..]
+            .iter()
+            .any(|error| error.contains("MirrorTimer")),
+        "mirror timer reported Lua errors: {:?}",
+        &state.lua_errors[first_error..]
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_breath_bar_ticks_pauses_and_stops() {
+    assert_mirror_timer_progress("BREATH", 30_000, 60_000);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_exhaustion_bar_ticks_pauses_and_stops() {
+    assert_mirror_timer_progress("EXHAUSTION", 9_000, 12_000);
+}
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }

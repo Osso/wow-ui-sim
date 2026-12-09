@@ -27,6 +27,28 @@ const BANK_INVENTORY_SLOTS: &str = r#"
     assert(C_Bank.BankBagTypeAndIDToInvSlot(Enum.BankType.Guild, 1) == nil)
 "#;
 
+#[cfg(feature = "client-wowforever")]
+fn assert_bank_cooldown_refresh(bank: &str, item: u32, duration: u32) {
+    crate::common::forever_game_env()
+        .exec(&format!(
+            "local bank, bag, item, duration = Enum.BankType.{bank}, Enum.BagIndex.{bank}BankTab_1, {item}, {duration}\n{}",
+            include_str!("fixtures/forever_fix_52/bank_cooldown.lua")
+        ))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn character_bank_refreshes_live_item_cooldown() {
+    assert_bank_cooldown_refresh("Character", 6948, 27);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn account_bank_refreshes_live_item_cooldown() {
+    assert_bank_cooldown_refresh("Account", 5512, 43);
+}
+
 #[test]
 fn legacy_bank_sorts_target_distinct_bank_types() {
     let env = WowLuaEnv::new().unwrap();
@@ -63,7 +85,11 @@ fn original_account_bank_confirmation_uses_refundability_and_deposits() {
     let mut sim = env.state().borrow_mut();
     for (slot, id, delta) in [(1, 101, -300), (2, 102, -7200)] {
         sim.bag_items.get_mut(&(0, slot)).unwrap().owned_identity = Some(id);
-        sim.item_equip.inputs.entry(id).or_default().refund_timer_delta = Some(delta);
+        sim.item_equip
+            .inputs
+            .entry(id)
+            .or_default()
+            .refund_timer_delta = Some(delta);
     }
     drop(sim);
     env.exec(DEPOSIT_CONFIRM).unwrap();
@@ -202,7 +228,11 @@ fn forever_bank_displays_supplied_bag_capacity() {
     with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
         crate::common::panel_fixtures::clear_recorded_lua_errors(env);
         env.exec(BANK_CAPACITY_SCENARIO).unwrap();
-        assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+        assert!(
+            env.state().borrow().lua_errors.is_empty(),
+            "{:?}",
+            env.state().borrow().lua_errors
+        );
     });
 }
 
