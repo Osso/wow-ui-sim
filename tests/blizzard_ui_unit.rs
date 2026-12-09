@@ -99,6 +99,33 @@ fn original_color_manager_tracks_globalcolor_defaults_and_color_overrides() {
         .expect("Retail ColorManager must publish GlobalColor defaults and supplied overrides");
 }
 
+#[test]
+fn original_color_manager_token_and_heirloom_share_provider_not_bag_override() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    env.exec(r#"
+        local heirloom, token = 7, 8
+        local overrideType = assert(ITEM_QUALITY_OVERRIDES[heirloom])
+        for _, channels in ipairs({{255, 0, 128}, {0, 255, 64}}) do
+            local r, g, b = channels[1]/255, channels[2]/255, channels[3]/255
+            C_ColorOverrides.SetColorOverride(overrideType, CreateColor(r, g, b, 1))
+            ColorManager.UpdateColorsForItemQuality()
+            for _, quality in ipairs({heirloom, token}) do
+                local row = ColorManager.GetColorDataForItemQuality(quality)
+                assert(row.r == r and row.g == g and row.b == b, 'wrong cached quality '..quality)
+                local default = ColorManager.GetDefaultColorDataForItemQuality(quality)
+                assert(default.r == 0 and default.g == 204/255 and default.b == 1)
+            end
+            local bag = ColorManager.GetColorDataForBagItemQuality(heirloom)
+            assert(bag.r == r and bag.g == g and bag.b == b)
+            assert(ColorManager.GetColorDataForBagItemQuality(token) == HEIRLOOM_BLUE_COLOR)
+        end
+        C_ColorOverrides.RemoveColorOverride(overrideType)
+        ColorManager.UpdateColorsForItemQuality()
+        assert(ColorManager.GetColorDataForItemQuality(token).r == 0)
+        assert(ColorManager.GetColorDataForItemQuality(token).g == 204/255)
+    "#).unwrap();
+}
+
 const ITEM_LEVEL_COLOR_SETUP_LUA: &str = r#"
 assert(type(PaperDollFrame_UpdateStats) == "function")
 ITEM_STANDARD_COLOR = CreateColor(0.125, 0.25, 0.375)
