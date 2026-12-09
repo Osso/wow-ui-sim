@@ -59,9 +59,12 @@ const ROLL_DEADLINES: &str = r#"
     assert(GroupLootFrame1.Timer:GetValue() == 45000, 'first roll must show 45 seconds left')
     assert(GroupLootFrame2.Timer:GetValue() == 15000, 'second roll must show 15 seconds left')
     A_Admin.AdvanceTime(20)
-    assert(GroupLootFrame1.Timer:GetValue() == 25000 and GroupLootFrame2.Timer:GetValue() == 0)
-    A_Admin.AdvanceTime(30)
-    assert(GroupLootFrame1.Timer:GetValue() == 0)
+    assert(GroupLootFrame1:IsVisible() and GroupLootFrame1.Timer:GetValue() == 25000)
+    assert(GetLootRollTimeLeft(78) == 0 and not GroupLootFrame2:IsVisible())
+    A_Admin.AdvanceTime(24)
+    assert(GroupLootFrame1:IsVisible() and GroupLootFrame1.Timer:GetValue() == 1000)
+    A_Admin.AdvanceTime(1)
+    assert(GetLootRollTimeLeft(77) == 0 and not GroupLootFrame1:IsVisible())
     assert(GetLootRollTimeLeft(997) == 0)
 "#;
 

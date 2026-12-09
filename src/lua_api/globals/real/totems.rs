@@ -87,13 +87,23 @@ fn get_num_totem_slots(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "totem-duration")]
 fn get_totem_duration(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: inactive/out-of-range slots have an empty duration object.
-    let (start, seconds) =
-        read_totem(state)?.map_or((0.0, 0.0), |totem| (totem.start_time, totem.duration));
-    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(state, start, seconds)
+    let (start, duration, rate) = read_totem(state)?.map_or((0.0, 0.0, 1.0), |totem| {
+        // VERIFIED R88h227: the Forever configuration forwards the raw times and rate.
+        let rate = if ACTIVE == ClientProfile::WowForever {
+            totem.mod_rate
+        } else {
+            1.0
+        };
+        (totem.start_time, totem.duration, rate)
+    });
+    crate::lua_api::globals::lua_duration_object::push_timed_duration_object_with_rate(
+        state, start, duration, rate,
+    )
 }
 
 // VERIFIED R88h227: Forever icon and tooltip share the occupied-slot timer.
-// INFERRED: use the Retail WM94 remaining-ms equation in Forever too.
+// VERIFIED R88h227: the Forever time-left getter uses (raw end - now) / rate.
+// Millisecond conversion and rounding below remain INFERRED.
 pub(crate) fn remaining_milliseconds(totem: &Totem, now_ms: u32) -> LuaResult<u32> {
     let rate = totem.mod_rate as f32;
     if !rate.is_finite() || rate <= 0.0 {

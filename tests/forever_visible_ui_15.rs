@@ -814,3 +814,116 @@ fn original_totem_icon_and_hover_share_remaining_time() {
         end
     "#);
 }
+
+#[cfg(feature = "client-wowforever")]
+fn replay_fix_50(inputs: &str, script: &str) {
+    replay(&format!("{inputs}\n{script}"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_watched_bar_switches_to_stormwind() {
+    replay_fix_50(
+        "local selected = 2",
+        include_str!("fixtures/forever_fix_50/reputation.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_watched_bar_switches_to_ironforge() {
+    replay_fix_50(
+        "local selected = 1",
+        include_str!("fixtures/forever_fix_50/reputation.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_group_loot_expires_sword_on_deadline() {
+    replay_fix_50(
+        "local ending = 77",
+        include_str!("fixtures/forever_fix_50/loot.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_group_loot_expires_copper_on_deadline() {
+    replay_fix_50(
+        "local ending = 78",
+        include_str!("fixtures/forever_fix_50/loot.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_party1_portrait_follows_connection() {
+    replay_fix_50(
+        "local member = 1",
+        include_str!("fixtures/forever_fix_50/party.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_party2_portrait_follows_connection() {
+    replay_fix_50(
+        "local member = 2",
+        include_str!("fixtures/forever_fix_50/party.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_recap_melee_75_shows_spell_hover() {
+    replay_fix_50(
+        "local recap, health, damage = 102, 5, 75",
+        include_str!("fixtures/forever_fix_50/recap.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_recap_melee_121_shows_spell_hover() {
+    replay_fix_50(
+        "local recap, health, damage = 103, 37, 121",
+        include_str!("fixtures/forever_fix_50/recap.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_searing_hover_requires_totem_spell() {
+    replay_fix_50(
+        "local slot = 1",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_earthbind_hover_requires_totem_spell() {
+    replay_fix_50(
+        "local slot = 2",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_searing_swipe_and_duration_use_distinct_rates() {
+    replay_fix_50(
+        "local slot, checkDuration = 1, true",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_earthbind_swipe_and_duration_use_distinct_rates() {
+    replay_fix_50(
+        "local slot, checkDuration = 2, true",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}

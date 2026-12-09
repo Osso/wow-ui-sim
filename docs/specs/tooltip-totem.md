@@ -11,7 +11,8 @@ and Forever is **INFERRED** shared-model reuse, not separate native proof.
   supplied `totem_slots` entry. An absent entry, zero or out-of-range index uses
   [the shared UNKNOWN failure seam](tooltip-appearance-item.md): zero return
   values are **EMULATED** simulator policy, not measured native failure arity.
-- An occupied entry produces tooltip type 18 with native identity ID zero. The
+- **VERIFIED (Forever 70707, R88h227):** An occupied slot without a primary totem ID does not build a name or remaining-time line. The simulator uses its existing miss result when the supplied `spellID` is zero. Public native failure arity is **UNKNOWN**. The original TotemFrame hover tests use two supplied slots.
+- An occupied entry with the required identity produces tooltip type 18 with native identity ID zero. The
   shared [D56 builder](tooltip-data-serialization.md) omits that zero ID on
   Retail/PTR and stamps a fresh instance. Other profiles keep their existing
   publication rules.

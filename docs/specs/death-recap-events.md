@@ -14,6 +14,11 @@ Retail `C_DeathRecap.GetRecapEvents` publishes host-supplied recap events to the
 
 **VERIFIED (Retail 70688, R88h201):** Native rows serialize an event discriminator independently of the optional amount. This host-input rule does not exclude native event kinds that can omit the amount.
 
+## Forever melee spell cell
+
+- [ ] **VERIFIED (Forever 70707 declaration and native initializer, R88h236):** Publish `Constants.DeathRecapConsts.SWING_DAMAGE_SPELL_ID = 88163`. The original `Blizzard_DeathRecap.toc:3–5` selects Mainline `Blizzard_DeathRecap.lua:87–91,100–110,149–153,211–215`, which requests the icon and hover with the ordinary spell APIs. The event itself does not need a fabricated spell ID.
+- [ ] **VERIFIED (70707 catalog rows):** SpellName and Spell `88163` give `Attack` and its description; SpellMisc `871859` gives icon `135274`; SpellEffect `1364225` gives target zero. Use the same Forever lookup for the two original spell-cell hovers in `tests/forever_visible_ui_15.rs`, distinct from the amount and health tooltip. Native runtime tooltip contents and icon output are **UNKNOWN**.
+
 ## Has recap events
 
 - [ ] Retail `C_DeathRecap.HasRecapEvents([recapID])` returns one boolean. Omitted or nil ID selects the newest eligible retained recap; an explicit ID selects a matching retained recap regardless of eligibility. It tests record presence, not event count.

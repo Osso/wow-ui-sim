@@ -91,6 +91,10 @@
 
 [Original selected consumers](investigations/consumer-selection-and-red-proof.md#forever-island-sanctum-and-spell-presentation-models) record the local producer boundaries and native limits.
 
+## [2026-12-09] implementation | Forever watched reputation, loot, portraits, recap and totems
+
+[Forever audit 47 producer boundaries](investigations/forever-reputation-loot-party-recap.md) cover original HUD, roll, portrait, recap and totem routes.
+
 ## [2026-12-04] investigation | Forever visible UI audit 18
 
 [Original producer boundaries](investigations/forever-visible-ui-audit18.md) record the ranked client routes and R88h174 native limits.

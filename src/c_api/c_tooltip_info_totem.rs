@@ -23,6 +23,8 @@ fn get_totem(state: &mut LuaState) -> LuaResult<u32> {
         let totem = slot
             .and_then(|slot| sim.totem_slots.get(slot))
             .and_then(Option::as_ref)
+            // VERIFIED R88h227: Forever does not build text without the primary totem ID.
+            .filter(|totem| !cfg!(feature = "client-wowforever") || totem.spell_id != 0)
             .cloned();
         (totem, sim.cached_clock_ms())
     };

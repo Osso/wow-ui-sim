@@ -1,0 +1,20 @@
+A_Admin.AddDeathRecap(recap, true, 300, health, damage)
+OpenDeathRecapUI(recap)
+assert(DeathRecapFrame:IsVisible())
+local row
+DeathRecapFrame:GetScrollBox():ForEachFrame(function(frame) row = row or frame end)
+assert(row and row:IsVisible())
+local hit, spell = row:GetDamageInfo(), row:GetSpellInfo()
+assert(hit.Amount:GetText() == tostring(-damage) and spell.Name:GetText():find(ACTION_SWING, 1, true))
+hit:GetScript("OnEnter")(hit)
+assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText():match("%d+") == tostring(damage))
+assert(GameTooltipTextLeft3:GetText() == DEATH_RECAP_DEATH_TT:format(math.floor(health / 3)))
+hit:GetScript("OnLeave")(hit)
+assert(not GameTooltip:IsVisible())
+spell:GetScript("OnEnter")(spell)
+local id = Constants.DeathRecapConsts.SWING_DAMAGE_SPELL_ID
+assert(id == 88163 and row.spellId == id, ("recap %d: original melee row has no swing spell"):format(recap))
+local icon = C_Spell.GetSpellTexture(id)
+assert(icon and spell.Icon:GetTexture() == icon, "melee spell icon not drawn")
+assert(GameTooltip:IsVisible() and GameTooltip:IsOwned(spell) and GameTooltipTextLeft1:GetText() == "Attack",
+    "original melee spell hover has no Attack tooltip")

@@ -99,6 +99,10 @@ Recorded selected original consumers and the R88h196 evidence boundary in [[cons
 
 Recorded the original selected consumers and native limits in [[consumer-selection-and-red-proof]].
 
+## [2026-12-09] implementation | Forever watched reputation, loot, portraits, recap and totems
+
+Recorded original routes and their native limits in [[forever-reputation-loot-party-recap]].
+
 ## [2026-12-04] investigation | Forever visible UI audit 18
 
 Recorded the original producer boundaries and R88h174 evidence in [[forever-visible-ui-audit18]].

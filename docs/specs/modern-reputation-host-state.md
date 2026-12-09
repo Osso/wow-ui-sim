@@ -50,6 +50,8 @@ Both profiles declare `CollapseFactionHeader`, `ExpandFactionHeader` and
 and grouping algorithm above are INFERRED local behavior, not a native
 packet or list-order claim.
 
+**VERIFIED (R88h236):** Camelot `ReputationFrame.lua:914–923` sends the selected sort index on check and zero on clear. `StatusTrackingManagerOverrides.lua:2–4` registers `UPDATE_FACTION`; `Shared/StatusTrackingManager.lua:17–29,339–344` refreshes the existing bar before choosing which bars to show. **INFERRED simulator contract:** A changed Forever watch ID, by index or by ID, notifies that listener after updating state. Setting the same ID remains a no-op. Native watch event timing is **UNKNOWN**. The original checkbox and HUD tests in `tests/forever_visible_ui_15.rs` cover both switch directions, repeated ID and clear.
+
 **UNKNOWN:** authoritative faction acquisition, locale and Faction/Group DB2
 relations, native nested/inactive/collapsed list ordering, player/account
 sources, guild membership lifetime, and server events are not filled from

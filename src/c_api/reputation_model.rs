@@ -263,9 +263,14 @@ fn selected_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn assign_watched(state: &mut LuaState, id: Option<i32>) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    let model = &mut sim.reputation;
-    model.watched_faction_id = id.filter(|&id| id > 0 && model.faction(id).is_some());
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let model = &mut sim.reputation;
+        let watched = id.filter(|&id| id > 0 && model.faction(id).is_some());
+        std::mem::replace(&mut model.watched_faction_id, watched) != watched
+    };
+    // INFERRED R88h236: notify the original manager of an effective watch change.
+    notify_faction_change(state, changed && cfg!(feature = "client-wowforever"));
     Ok(0)
 }
 

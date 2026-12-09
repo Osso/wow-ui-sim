@@ -314,13 +314,19 @@ fn roll_on_loot(state: &mut LuaState) -> LuaResult<u32> {
     let roll_type = i32::from_stack(state, 2)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        let roll = sim.world.loot_rolls.remove(&roll_id);
-        // INFERRED (R88h209): a completed roll cannot accept a late choice.
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-            && roll.is_none()
-        {
-            return Ok(0);
+        // INFERRED R88h209/R88h236: accept only a live Forever roll, even
+        // before the tick that publishes its cancellation.
+        if cfg!(feature = "client-wowforever") {
+            let active = sim
+                .world
+                .loot_rolls
+                .get(&roll_id)
+                .is_some_and(|roll| roll.remaining_ms(sim.clock_now()) > 0.0);
+            if !active {
+                return Ok(0);
+            }
         }
+        sim.world.loot_rolls.remove(&roll_id);
         sim.last_loot_roll_choice = Some(roll_type);
     }
     dispatch_event_now(state, "CANCEL_LOOT_ROLL", &[Val::Num(roll_id as f64)])?;

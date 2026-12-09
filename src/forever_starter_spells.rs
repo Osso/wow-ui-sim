@@ -57,6 +57,8 @@ static STARTERS: Map<u32, StarterSpell> = phf_map! {
     686u32 => starter_spell("Shadow Bolt", 136197, 32, 6, "Rank 1", "Sends a shadowy bolt at the enemy, causing $s1 Shadow damage."),
     1752u32 => starter_spell("Sinister Strike", 136189, 1, 6, "Rank 1", "An instant strike that causes $s1 damage in addition to your normal weapon damage.  Awards $s2 combo $lpoint:points;."),
     5176u32 => starter_spell("Wrath", 136006, 8, 6, "Rank 1", "Causes $s1 Nature damage to the target."),
+    // VERIFIED: 70707 SpellName/Spell 88163, SpellMisc 871859, SpellEffect 1364225.
+    88163u32 => starter_spell("Attack", 135274, 1, 0, "", "Starts combat by attacking a target with a melee weapon."),
 };
 
 pub(crate) fn spell(id: u32) -> Option<&'static SpellInfo> {
