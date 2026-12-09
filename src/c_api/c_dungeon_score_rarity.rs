@@ -134,10 +134,13 @@ pub(super) fn register_admin(
 
 #[cfg(feature = "client-wowforever")]
 fn supply_bands(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;
     let json = String::from_stack(state, 1)?;
     let bands = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("SetDungeonScoreColorBands: {error}")))?;
-    crate::lua_api::methods::borrow_state_mut(state)?.dungeon_score_color_bands = bands;
+    borrow_state_mut(state)?
+        .scenario_observations
+        .dungeon_score_color_bands = bands;
     Ok(0)
 }
