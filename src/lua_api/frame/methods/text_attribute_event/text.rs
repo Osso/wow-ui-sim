@@ -106,7 +106,6 @@ pub(crate) fn set_frame_text_value(
     secret: bool,
 ) -> LuaResult<u32> {
     let text = truncate_editbox_text(state, id, text)?;
-    mark_initial_empty_editbox_write(state, id, &text)?;
     let tooltip = read_tooltip_line_values(state);
     let stripped_text = stripped_text_for_frame(state, id, text.clone())?;
     let (is_tooltip, should_update_button_child, editbox_text_changed) =
@@ -121,26 +120,6 @@ pub(crate) fn set_frame_text_value(
         fire_editbox_text_script(state, id, "OnTextSet", &[])?;
     }
     Ok(0)
-}
-
-// The first explicit empty write initializes an EditBox even though its
-// previous public text also reads empty. Preserve subsequent equal-value no-ops.
-fn mark_initial_empty_editbox_write(
-    state: &LuaState,
-    id: u64,
-    text: &Option<String>,
-) -> LuaResult<()> {
-    if text.as_deref() != Some("") {
-        return Ok(());
-    }
-    let mut sim = borrow_state_mut(state)?;
-    let initial = sim.widgets.get(id).is_some_and(|frame| {
-        frame.widget_type == WidgetType::EditBox && frame_text_value(&sim, frame, false).is_none()
-    });
-    if initial && let Some(frame) = sim.widgets.get_mut(id) {
-        frame.mark_editbox_text_changed(Some(false));
-    }
-    Ok(())
 }
 
 fn truncate_editbox_text(

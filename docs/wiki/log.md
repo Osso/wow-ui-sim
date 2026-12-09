@@ -1,3 +1,7 @@
+## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
+
+Updated the [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) and [event system](systems/event-system.md#onupdate-tick) to distinguish native R88h233 dispatch from simulator host-boundary policy.
+
 ## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
 
 Recorded original Game load routes, conversion popup reuse, and native evidence limits for pending-item and selector queries.
@@ -369,7 +373,7 @@ Added [the investigation](investigations/mythic-plus-map-request-reentrancy.md) 
 
 ## [2026-11-23] implementation | EditBox host-boundary notifications and currency transfer queries
 
-Updated the [event system](systems/event-system.md), [Lua API system](systems/lua-api.md#retailforever-account-currency-transfer), and [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up); the [currency transfer contract](../specs/currency-transfer-eligibility.md) now covers amount/source queries. **INFERRED (R88et-c):** text-change handlers drain after the outermost Lua call returns, separately from cursor layout. **VERIFIED (simulator):** the exact Retail TokenFrame amount-selector path passes after real ScrollBox layout; the Retail/Forever startup captures contain only the approved CurrencyTransfer required-argument error and its ScriptErrors echo. Startup is not clean.
+Updated the [event system](systems/event-system.md), [Lua API system](systems/lua-api.md#retailforever-account-currency-transfer), and [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up); the [currency transfer contract](../specs/currency-transfer-eligibility.md) now covers amount/source queries. **VERIFIED (simulator):** text-change handlers can drain at host return separately from cursor layout. R88h233 leaves that native timing UNKNOWN. **VERIFIED (simulator):** the exact Retail TokenFrame amount-selector path passes after real ScrollBox layout; the Retail/Forever startup captures contain only the approved CurrencyTransfer required-argument error and its ScriptErrors echo. Startup is not clean.
 
 ## [2026-11-22] system | Script execution watchdog
 
