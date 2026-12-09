@@ -1,11 +1,9 @@
 # Documented WoW Forever API functions without a runtime function after full
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
-C_AchievementInfo.IsGuildAchievement # not-yet
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
-C_ActionBar.HasSpellActionButtons # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.GetTicksPerSecond # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
@@ -32,7 +30,6 @@ C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
-C_ChallengeMode.GetMapScoreInfo # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
@@ -380,10 +377,8 @@ C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_MountJournal.SetAllTypeFilters # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
-C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
@@ -396,8 +391,6 @@ C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.IsFrozenPerksVendorItem # not-yet
 C_PerksProgram.PickupPerksVendorItem # not-yet
 C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
-C_PetJournal.ClearSearchFilter # not-yet
-C_PetJournal.GetSearchFilter # not-yet
 C_PhotoSharing.BeginAuthorizationFlow # not-yet
 C_PhotoSharing.CompleteAuthorizationFlow # not-yet
 C_PhotoSharing.GetCropRatio # not-yet
@@ -482,8 +475,6 @@ C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_StableInfo.GetActivePetList # not-yet
-C_StableInfo.GetNumActivePets # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
@@ -559,7 +550,6 @@ IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsEuropeanNumbers # not-yet
 IsInsane # not-yet
-IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
 IsMovieLocal # not-yet
