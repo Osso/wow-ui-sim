@@ -180,6 +180,17 @@ pub(crate) fn move_bag_observations(sim: &mut SimState, moves: &[((i32, i32), (i
     }
 }
 
+pub(crate) fn swap_locations(sim: &mut SimState, source: ItemSlot, target: ItemSlot) {
+    let a = take_location_observation(sim, source);
+    let b = take_location_observation(sim, target);
+    if let Some(value) = a {
+        sim.item_upgrade_eligibility.locations.insert(target, value);
+    }
+    if let Some(value) = b {
+        sim.item_upgrade_eligibility.locations.insert(source, value);
+    }
+}
+
 pub(crate) fn discard_location(sim: &mut SimState, slot: ItemSlot) {
     sim.item_upgrade_eligibility.locations.remove(&slot);
 }

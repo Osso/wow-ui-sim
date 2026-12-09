@@ -218,39 +218,69 @@ fn pay_and_restore_bag_item(sim: &mut SimState, slot: (i32, i32)) -> bool {
     true
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+enum EquippedRepair {
+    NoPositiveQuote,
+    InsufficientFunds,
+    Repaired,
+}
+
 /// VERIFIED (Retail R88h234): repair mode has priority over equipped pickup.
 /// INFERRED (R88h222/R88h234): settle a positive quote in place in the simulator.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResult<bool> {
     use crate::lua_api::globals::real::cursor_presentation::REPAIR;
-    let repaired = {
+    let result = {
         let mut sim = borrow_state_mut(state)?;
         if sim.cursor_storage.presentation_base != REPAIR {
             return Ok(false);
         }
         pay_and_restore_equipped_item(&mut sim, slot)
     };
-    if repaired {
-        dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
-        #[cfg(feature = "client-wowforever")]
-        dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
-        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
-        dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
+    match result {
+        EquippedRepair::NoPositiveQuote => (),
+        EquippedRepair::InsufficientFunds => report_equipped_repair_shortfall(state)?,
+        EquippedRepair::Repaired => publish_equipped_repair(state)?,
     }
     Ok(true)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn pay_and_restore_equipped_item(sim: &mut SimState, slot: i32) -> bool {
-    let Some(cost) =
-        equipped_repair_quote(sim, slot).filter(|&cost| cost > 0 && sim.player.money >= cost)
-    else {
-        return false;
+fn report_equipped_repair_shortfall(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Retail {
+        return Ok(());
+    }
+    // VERIFIED (R88h235): native reporter ID 47 selects ERR_NOT_ENOUGH_MONEY.
+    // INFERRED: use the existing distinct Lua message type and localized text.
+    crate::lua_api::globals::real::game_message_info::dispatch_named_game_error(
+        state,
+        "LE_GAME_ERR_NOT_ENOUGH_MONEY",
+        "ERR_NOT_ENOUGH_MONEY",
+    )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn publish_equipped_repair(state: &mut LuaState) -> LuaResult<()> {
+    dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
+    #[cfg(feature = "client-wowforever")]
+    dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
+    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    dispatch_event_now(state, "MERCHANT_UPDATE", &[])
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn pay_and_restore_equipped_item(sim: &mut SimState, slot: i32) -> EquippedRepair {
+    let Some(cost) = equipped_repair_quote(sim, slot).filter(|&cost| cost > 0) else {
+        return EquippedRepair::NoPositiveQuote;
     };
+    if cost > sim.player.money {
+        return EquippedRepair::InsufficientFunds;
+    }
     let Some((current, maximum)) = sim.equipped_item_durability.get_mut(&slot) else {
-        return false;
+        return EquippedRepair::NoPositiveQuote;
     };
     sim.player.money -= cost;
     *current = *maximum;
-    true
+    EquippedRepair::Repaired
 }

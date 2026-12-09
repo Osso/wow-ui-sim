@@ -407,7 +407,26 @@ fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `ClearCursor()` — clear any cursor payload and fire `CURSOR_CHANGED`.
 fn clear_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    clear_cursor_payload(state)
+    #[cfg(feature = "client-retail")]
+    cancel_cursor_payload(state)?;
+    #[cfg(not(feature = "client-retail"))]
+    clear_cursor_payload(state)?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn cancel_cursor_payload(state: &mut LuaState) -> LuaResult<bool> {
+    let restored = crate::c_api::container_inventory::return_bag_cursor_to_source(
+        &mut *borrow_state_mut(state)?,
+    );
+    let Ok(bag) = restored else {
+        return Ok(false);
+    };
+    clear_cursor_payload(state)?;
+    if let Some(bag) = bag {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
+    Ok(true)
 }
 
 pub(crate) fn clear_cursor_payload(state: &mut LuaState) -> LuaResult<u32> {

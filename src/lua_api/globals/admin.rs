@@ -1542,12 +1542,23 @@ fn set_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         sim.item_cooldowns
             .insert(item_id, SpellCooldownState { start, duration });
     }
+    let is_toy = sim.world.toys.iter().any(|toy| toy.item_id == item_id);
     drop(sim);
+    publish_item_cooldown(state, is_toy)?;
+    Ok(0)
+}
+
+fn publish_item_cooldown(state: &mut LuaState, is_toy: bool) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        super::state_backed_queries::dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
+        dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
     }
-    Ok(0)
+    // INFERRED: R88h237 verifies the toy repaint event, not the native sequence.
+    if ACTIVE == ClientProfile::Retail && is_toy {
+        dispatch_event_now(state, "SPELL_UPDATE_COOLDOWN", &[])?;
+    }
+    Ok(())
 }
 
 // ── Health & power ───────────────────────────────────────────────────────────

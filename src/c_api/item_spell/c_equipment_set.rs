@@ -11,7 +11,10 @@
 //! set is invisible. Without (2) firing, the pane never refreshes
 //! even if state changes.
 
+mod retail_relocation;
+
 use crate::c_api::item_location::ItemSlot;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::SimState;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -110,14 +113,12 @@ struct SavedItems {
 }
 
 fn snapshot_equipped_items(sim: &mut crate::lua_api::state::SimState) -> SavedItems {
-    use crate::c_api::item_location::ItemSlot;
-    use crate::client_profile::{ACTIVE, ClientProfile};
     let mut saved = SavedItems::default();
     for (&slot, item) in &sim.player.equipped_items {
         saved.ids.insert(slot, item.item_id);
         saved.locations.insert(slot, i64::from(slot));
     }
-    if ACTIVE == ClientProfile::WowForever {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         for &slot in saved.ids.keys() {
             if let Some(identity) =
                 super::item_equip::ensure_identity(sim, ItemSlot::Equipment(slot))
@@ -138,11 +139,18 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
         set.clone()
     };
 
+    if ACTIVE == ClientProfile::Retail {
+        return retail_relocation::equip_owned_set(state, &set);
+    }
     let mut sim = borrow_state_mut(state)?;
     apply_saved_slots(&mut sim, &set);
+    finish_set(&mut sim, set_id);
+    Ok(true)
+}
+
+fn finish_set(sim: &mut SimState, set_id: i32) {
     sim.player.stats = CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
     sim.equipment_manager.last_used_set_id = Some(set_id);
-    Ok(true)
 }
 
 fn apply_saved_slots(sim: &mut SimState, set: &EquipmentSet) {
