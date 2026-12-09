@@ -53,13 +53,14 @@ fn transmog_outfit_transactions_hyperlinks_roundtrip_and_reject_invalid_data() {
         local list = {{appearanceID=190001,secondaryAppearanceID=190002,illusionID=7},
                       {appearanceID=8,secondaryAppearanceID=0,illusionID=9}}
         local link = api.GetCustomSetHyperlinkFromItemTransmogInfoList(list)
-        assert(type(link) == 'string' and link:find('|Htransmogset:',1,true))
+        assert(type(link) == 'string' and link:find('|Hcustomset:',1,true))
         local decoded = api.GetItemTransmogInfoListFromCustomSetHyperlink(link)
         assert(#decoded == 2 and decoded[1].appearanceID == 190001)
         assert(decoded[1].secondaryAppearanceID == 190002 and decoded[1].illusionID == 7)
         assert(decoded[2].appearanceID == 8 and decoded[2].illusionID == 9)
         assert(api.GetItemTransmogInfoListFromCustomSetHyperlink('item:190001') == nil)
-        assert(api.GetItemTransmogInfoListFromCustomSetHyperlink('|Htransmogset:1:bad|h[X]|h') == nil)
+        assert(api.GetItemTransmogInfoListFromCustomSetHyperlink('|Hcustomset:1:bad|h[X]|h') == nil)
+        assert(api.GetItemTransmogInfoListFromCustomSetHyperlink('|Htransmogset:3747|h[Set]|h') == nil)
     "#).unwrap();
 }
 

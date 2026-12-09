@@ -9,6 +9,7 @@ Bounded per-environment custom-set storage lives in `src/c_api/c_transmog_collec
 - [x] `ModifyCustomSet(id, list)`, `RenameCustomSet(id, name)`, and `DeleteCustomSet(id)` return zero values and change only the selected record.
 - [x] Copy appearanceID, secondaryAppearanceID and illusionID values on input and output; isolate environments.
 - [x] Publish the documented group on Forever with the existing Retail model; Forever result shapes are VERIFIED from its docs and behavior is INFERRED from Retail.
+- [ ] Simulator-generated `customset` chat links round-trip the ordered triples and open the Dressing Room. They do not use the ordinary `transmogset` route. The simulator payload is not the native base-86 format verified in R88h242.
 
 Simulator policies: initially empty storage, monotonically generated IDs, owned copied values, integer-ID conversion matching existing transmog APIs. Parse the complete list before changing storage; malformed rows or missing numeric fields produce explicit errors. Missing lookup returns zero values, permitted by pinned mayreturnnothing; missing mutator IDs raise an explicit error. These policies do not establish native validation or defaults.
 
@@ -36,4 +37,4 @@ Readability reported `read_items` length and local-`Vec` loop signals. Main revi
 
 ## Out of scope
 
-Native validation, error policy, defaults, limits, events, persistence, hyperlinks and consumer behavior remain unproven. Security and slot semantics remain outside the bounded fixtures. No category or unrelated transmog behavior changes; broad audit remains open and eight Mists AccountStore failures remain unresolved.
+Native validation, error policy, defaults, limits, events, persistence, and native chat payload compatibility remain unproven. Security and slot semantics remain outside the bounded fixtures. No category or unrelated transmog behavior changes; broad audit remains open and eight Mists AccountStore failures remain unresolved.

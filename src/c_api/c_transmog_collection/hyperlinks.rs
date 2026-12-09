@@ -7,6 +7,9 @@ use rilua::vm::state::LuaState;
 
 use super::ItemTransmogInfo;
 
+// Blizzard_SharedXML/LinkUtil.lua distinguishes the custom-set route from transmogset.
+const CUSTOM_SET_PREFIX: &str = "|Hcustomset:";
+
 pub(super) fn encode(state: &mut LuaState) -> LuaResult<u32> {
     let items = super::read_items(state, 1)?;
     if items.is_empty() {
@@ -15,14 +18,14 @@ pub(super) fn encode(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED wire layout: count followed by ordered appearance/secondary/
     // illusion triples. The API docs do not specify the native hyperlink codec;
     // this roundtrip contract does not claim interoperability with native links.
-    let mut payload = format!("transmogset:{}", items.len());
+    let mut payload = format!("{CUSTOM_SET_PREFIX}{}", items.len());
     for item in items {
         payload.push_str(&format!(
             ":{}:{}:{}",
             item.appearance_id, item.secondary_appearance_id, item.illusion_id
         ));
     }
-    let link = create_string(state, &format!("|H{payload}|h[Custom Set]|h"));
+    let link = create_string(state, &format!("{payload}|h[Custom Set]|h"));
     state.push(link);
     Ok(1)
 }
@@ -38,7 +41,7 @@ pub(super) fn decode(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn parse_link(link: &str) -> Option<Vec<ItemTransmogInfo>> {
-    let (_, payload) = link.split_once("|Htransmogset:")?;
+    let (_, payload) = link.split_once(CUSTOM_SET_PREFIX)?;
     let (payload, _) = payload.split_once("|h")?;
     let mut fields = payload.split(':');
     let count = fields.next()?.parse::<usize>().ok()?;
