@@ -6,11 +6,16 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-wowforever")]
+mod crafting_order;
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
     // Retail and Forever MailInfoDocumentation.lua:51–57.
+    #[cfg(feature = "client-wowforever")]
+    crafting_order::register(state)?;
     let ns = ensure_namespace(state, "C_Mail")?;
     table_set_rust_fn_static(state, ns, "IsCommandPending", is_command_pending)
 }

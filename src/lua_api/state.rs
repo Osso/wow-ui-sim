@@ -333,7 +333,7 @@ macro_rules! build_empty_sim_state {
             ui_cinematics: Vec::new(),
             #[cfg(feature = "client-retail")]
             playable_movies: HashSet::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             account_expansion_level: None,
@@ -1305,7 +1305,7 @@ macro_rules! build_empty_sim_state {
             friend_list_manager_available: true,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignores: Vec::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignored_guids: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_blocked_entries: Vec::new(),
@@ -1669,6 +1669,8 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
+#[cfg(feature = "client-wowforever")]
+pub use super::state_types::CraftingOrderMail;
 pub use super::state_types::LfgLocaleProvider;
 pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;

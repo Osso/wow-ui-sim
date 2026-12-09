@@ -2,6 +2,11 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail Mount Journal chat links
+
+- VERIFIED (pinned Retail UI): `Blizzard_Collections_Mainline.toc:5–6,10,14–15` selects the Game journal. `Mainline/Blizzard_MountCollection.xml:160` binds the drag-button callback at `Mainline/Blizzard_MountCollection.lua:914–932`. It passes the row's spell ID to the getter and then passes the result unchanged to `ChatFrameUtil.InsertLink` when the macro editor is hidden.
+- VERIFIED (70688 producer): the selected creature display ID is distinct from the journal mount ID. A later nonzero value can replace it. See the [link contract](../../specs/retail-mount-journal-link.md) for the failure distinctions and the boundary between supplied state and native evidence.
+
 ## Retail equip prompts, choice rewards, and graphics presets
 
 - VERIFIED (Retail 70783): `Blizzard_StaticPopup_Game.toc:3,5–6` allows Game and selects the original `GameDialogDefs.lua:1357–1359` and `Mainline/GameDialogDefs.lua:439–536`. Conversion tests must actually close the popup: `Blizzard_StaticPopup/StaticPopup.lua:288–297,378–383` cancels a reused dialog, so leaving the first dialog visible can clear a second pending conversion. See [equip responses](../../specs/item-equip-by-name.md#retail-confirmation-responses) and [channel invitations](../../specs/local-display-channels.md).

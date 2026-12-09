@@ -2,6 +2,11 @@
 
 [Audit 50 producer boundaries](investigations/retail-visible-ui-audit50.md) separate saved instances, set selectors, loot categories and claim refusal feedback.
 
+
+## [2026-12-09] implementation | Retail Mount Journal chat links
+
+[Original mount chat routes](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) distinguish the selected display, the later replacement, and the spell caption.
+
 ## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
 
 [R88h233 dispatch and visibility](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) separates direct setter work, the scheduled update and other drain paths.

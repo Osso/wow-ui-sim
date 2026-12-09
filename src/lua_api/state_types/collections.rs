@@ -39,6 +39,14 @@ pub struct GreatVaultActivityReward {
     pub item_db_id: Option<u64>,
 }
 
+/// Inputs from the selected mount-link route, not the preview display list.
+#[derive(Debug, Default, Clone)]
+pub struct MountLinkSelection {
+    pub creature_display_id: u32,
+    pub replacement: u32,
+    pub customization_text: String,
+}
+
 /// A mount in the mount journal.
 #[derive(Debug, Clone)]
 pub struct MountData {
@@ -52,6 +60,7 @@ pub struct MountData {
     pub filter_type: i32,
     pub source_type: i32,
     pub source_text: String,
+    pub link_selection: Option<MountLinkSelection>,
 }
 
 /// A battle pet in the pet journal.
@@ -720,6 +729,8 @@ pub struct MailMessage {
     pub cod_amount: u64,
     pub items: Vec<MailAttachment>,
     pub buyer_invoice: Option<BuyerInvoice>,
+    #[cfg(feature = "client-wowforever")]
+    pub crafting_order: Option<CraftingOrderMail>,
     pub days_left: f32,
     pub was_read: bool,
     pub was_returned: bool,
@@ -728,6 +739,19 @@ pub struct MailMessage {
     pub can_reply: bool,
     pub is_gm: bool,
     pub stationery_icon: u32,
+}
+
+#[cfg(feature = "client-wowforever")]
+#[derive(Debug, Clone, Default)]
+pub struct CraftingOrderMail {
+    pub reason: i32,
+    pub recipe_name: String,
+    pub commission_paid: Option<u64>,
+    pub crafter_note: Option<String>,
+    pub crafter_guid: Option<String>,
+    pub crafter_name: Option<String>,
+    pub customer_guid: Option<String>,
+    pub customer_name: Option<String>,
 }
 
 impl MailMessage {

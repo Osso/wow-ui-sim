@@ -405,9 +405,7 @@ fn apply_addon_post_load(
     }
     if folder_name == "Blizzard_FrameXML" {
         load_modified_click_defaults(env, toc, result);
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-            load_standard_game_bindings(env, toc, ctx, result);
-        }
+        load_profile_game_bindings(env, toc, ctx, result);
     }
     finish_bindings_and_saved_variables(env, toc, folder_name, ctx, saved_vars_mgr, result);
     apply_blizzard_post_load_patches(env, folder_name, result);
@@ -1146,13 +1144,19 @@ fn install_legacy_modified_click_defaults(
     Ok(())
 }
 
-fn load_standard_game_bindings(
+fn load_profile_game_bindings(
     env: &LoaderEnv<'_>,
     toc: &TocFile,
     ctx: &AddonContext<'_>,
     result: &mut LoadResult,
 ) {
-    let path = toc.addon_dir.join("Bindings_Standard.xml");
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let filename = match ACTIVE {
+        ClientProfile::Retail => "Bindings_Standard.xml",
+        ClientProfile::WowForever => "Bindings_Camelot.xml",
+        _ => return,
+    };
+    let path = toc.addon_dir.join(filename);
     if let Err(error) = load_xml_file(env, &path, ctx, &mut result.timing, &mut result.warnings) {
         result.warnings.push(format!("{}: {error}", path.display()));
     }

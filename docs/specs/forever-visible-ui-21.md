@@ -12,8 +12,8 @@
 
 ## Mount link insertion
 
-- VERIFIED (Forever 70707 and Retail): `MountJournalDocumentation.lua:325–337` declares `GetMountLink` with a numeric `spellID` and a nilable `mountCreatureDisplayInfoLink` return. The selected `Blizzard_Collections/Mainline/Blizzard_MountCollection.lua:864–878` in Forever passes the row's spell ID to this API, then passes the returned link to `ChatFrameUtil.InsertLink`.
-- INFERRED: a spell ID which identifies a modeled mount returns the existing spell hyperlink representation, including the source spell ID and mount name from that record. The mount catalog, not the separate spell metadata table, is authoritative for this projection. A nonmatching ID yields nil. Two distinct mount icon clicks with the CHATLINK modifier insert distinct corresponding hyperlinks into the active original chat edit box. Native mount-specific link representation, color, availability and preview semantics are UNKNOWN; no creature display ID is invented.
+- VERIFIED (Forever 70707 and Retail): `MountJournalDocumentation.lua:325–337` declares `GetMountLink` with a numeric `spellID` and a nilable `mountCreatureDisplayInfoLink` return. The simulator-selected Forever `Blizzard_Collections/Mainline/Blizzard_MountCollection.lua:864–878` passes the row's spell ID to this API, then passes the returned link to `ChatFrameUtil.InsertLink`.
+- INFERRED (Forever simulator compatibility): keep returning the existing `spell:` link with the mount's journal label, or nil for a nonmatching spell ID. VERIFIED (70707 native formatter): the traced formatter can produce the [mount-specific link format](retail-mount-journal-link.md). UNKNOWN: which live Camelot journal route, if any, uses that formatter.
 
 ## Tests asserting the contracts
 

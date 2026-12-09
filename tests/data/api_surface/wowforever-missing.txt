@@ -182,7 +182,6 @@ C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
-C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
@@ -196,7 +195,6 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
-C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
@@ -377,9 +375,7 @@ C_LobbyMatchmakerInfo.GetQueueStartTime # not-yet
 C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
-C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
-C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
@@ -404,10 +400,7 @@ C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.IsFrozenPerksVendorItem # not-yet
 C_PerksProgram.PickupPerksVendorItem # not-yet
 C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
-C_PetInfo.PetAbandon # not-yet
-C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
-C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
 C_PetJournal.GetSearchFilter # not-yet
 C_PhotoSharing.BeginAuthorizationFlow # not-yet
 C_PhotoSharing.CompleteAuthorizationFlow # not-yet
@@ -437,7 +430,6 @@ C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
@@ -600,7 +592,6 @@ SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
 SetEuropeanNumbers # not-yet
-SitStandOrDescendStart # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
@@ -619,7 +610,6 @@ TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleSit # not-yet
 ToggleTris # not-yet
-UIReload # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitHasMouseoverHighlight # not-yet
 UnitOwnerGUID # not-yet

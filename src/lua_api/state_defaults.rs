@@ -212,6 +212,7 @@ const MOUNT_SEEDS: &[MountSeed] = &[
 ];
 
 pub(super) fn default_mounts() -> Vec<MountData> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     MOUNT_SEEDS
         .iter()
         .map(|seed| MountData {
@@ -225,6 +226,8 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),
+            // INFERRED demo state: a selected display with no supplied value or customization.
+            link_selection: (ACTIVE == ClientProfile::Retail).then(Default::default),
         })
         .collect()
 }
@@ -250,14 +253,7 @@ pub(super) fn default_pets() -> Vec<PetData> {
 fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
     let (species, name, icon, pet_type, level, quality, collected) = seed;
     let (species_id, icon, pet_type) = retail_pet_identity(species, icon, pet_type);
-    // R88h226/R88h230: Retail species 87 is Sprite Darter, not Phoenix (175).
-    let name = if species_id == 87
-        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-    {
-        "Sprite Darter Hatchling"
-    } else {
-        name
-    };
+    let name = companion_species_name(species_id, name);
     PetData {
         pet_id: format!("BattlePet-0-{:08X}", index + 1),
         species_id,
@@ -274,6 +270,29 @@ fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
         can_attach_to_decor: false,
         creature_model_scale: Some(1.0),
     }
+}
+
+fn companion_species_name(species: u32, scenario_name: &'static str) -> &'static str {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::WowForever => forever_companion_name(species).unwrap_or(scenario_name),
+        // R88h226/R88h230: Retail species 87 is Sprite Darter, not Phoenix (175).
+        ClientProfile::Retail if species == 87 => "Sprite Darter Hatchling",
+        _ => scenario_name,
+    }
+}
+
+fn forever_companion_name(species: u32) -> Option<&'static str> {
+    const ROWS: &str =
+        include_str!("../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv");
+    ROWS.lines().skip(2).find_map(|row| {
+        let mut fields = row.splitn(3, '\t');
+        let id = fields.next()?.parse::<u32>().ok()?;
+        if id != species {
+            return None;
+        }
+        fields.nth(1)
+    })
 }
 
 // Retail 70783 BattlePetSpecies joined to SpellName by SummonSpellID.

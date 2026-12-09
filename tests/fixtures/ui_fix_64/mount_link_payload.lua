@@ -1,0 +1,20 @@
+ToggleCollectionsJournal(1); tick(); ChatFrameUtil.OpenChat('', ChatFrame1); tick()
+local edit = assert(ChatFrameUtil.GetActiveWindow())
+SetModifiedClick('CHATLINK', 'SHIFT')
+SetModifiedClick('SPLITSTACK', 'CTRL')
+local function insert_mount(spell)
+    local row = assert(MountJournal.ScrollBox:FindFrameByPredicate(function(f) return f.spellID == spell end))
+    assert(row:IsVisible() and row.DragButton:IsVisible())
+    edit:SetText('')
+    A_Admin.SetShiftKeyDown(true)
+    assert(IsModifiedClick('CHATLINK'))
+    row.DragButton:Click('LeftButton')
+    A_Admin.SetShiftKeyDown(false)
+    tick()
+    return edit:GetText()
+end
+local first = insert_mount(430)
+local second = insert_mount(1064)
+assert(first == '|cff71d5ff|Hmount:430:947:IIJIIs|h[Drink]|h|r' and
+       second == '|cff71d5ff|Hmount:1064:0:|h[Chain Heal]|h|r',
+       ('first: %q; second: %q'):format(first, second))

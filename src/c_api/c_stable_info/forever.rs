@@ -93,7 +93,10 @@ fn food_types(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+mod commands;
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    commands::register(state)?;
     let namespace = super::ensure_namespace(state, "C_StableInfo")?;
     // Forever StableInfoDocumentation.lua:73–86.
     table_set_rust_fn_static(state, namespace, "GetStablePetFoodTypes", food_types)?;
