@@ -47,23 +47,29 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     register_retail_journal(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
+    register_forever_journal(state, namespace)?;
+    summon::register(state, namespace)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_journal(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     mutations::register_ownership_filters(state, namespace)?;
-    #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(
         state,
         namespace,
         "GetBattlePetLink",
         forever_battle_pet_link,
     )?;
-    #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(
         state,
         namespace,
         "GetNonBattlePetLinkByIndex",
         companion_link_at_index,
-    )?;
-    summon::register(state, namespace)?;
-    Ok(())
+    )
 }
 
 #[cfg(feature = "client-retail")]

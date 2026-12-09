@@ -188,49 +188,54 @@ const OFFER_ROWS: &str = r#"
     assert(shown[515] == '5' and shown[3402] == '9', 'two currency choices rendered in the quest offer')
 "#;
 
-#[test]
-fn quest_offer_renders_each_currency_choice() {
+fn supply_reward_offer(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
-    use wow_ui_sim::lua_api::state::QuestRewardCurrency;
-    let env = forever_game_env();
-    crate::quest_scenario::supply(&env);
+    use wow_ui_sim::lua_api::state::GossipQuestRow;
+    crate::quest_scenario::supply(env);
     let mut sim = env.state().borrow_mut();
     sim.selected_quest_log_id = Some(80001);
     sim.gossip.active = true;
-    sim.gossip.active_quests = vec![wow_ui_sim::lua_api::state::GossipQuestRow {
+    sim.gossip.active_quests = vec![GossipQuestRow {
         quest_id: 80001,
         ..Default::default()
     }];
     sim.quest_log_entries.readiness.dialog = Some((80001, QuestDialogPhase::Rewards));
-    let entry = sim
+    let row = sim
         .quest_log_entries
         .entries
         .iter_mut()
-        .find(|entry| entry.quest_id == 80001)
+        .find(|row| row.quest_id == 80001)
         .unwrap();
-    entry.currency_rewards.push(QuestRewardCurrency {
-        currency_id: 515,
-        name: "Darkmoon Prize Ticket".into(),
+    row.currency_rewards
+        .push(reward_currency(515, "Darkmoon Prize Ticket", 1));
+}
+
+fn reward_currency(
+    id: i32,
+    name: &str,
+    amount: i32,
+) -> wow_ui_sim::lua_api::state::QuestRewardCurrency {
+    wow_ui_sim::lua_api::state::QuestRewardCurrency {
+        currency_id: id,
+        name: name.into(),
         texture: String::new(),
-        total_reward_amount: 1,
-        base_reward_amount: Some(1),
-    });
-    for (index, currency_id, amount, name) in [
-        (1, 515, 5, "Darkmoon Prize Ticket"),
-        (2, 3402, 9, "Merchant's Favor"),
-    ] {
-        let currency = QuestRewardCurrency {
-            currency_id,
-            name: name.into(),
-            texture: String::new(),
-            total_reward_amount: amount,
-            base_reward_amount: Some(amount),
-        };
-        sim.quest_log_entries
-            .currency_reward_choices
-            .insert((80001, index), currency);
+        total_reward_amount: amount,
+        base_reward_amount: Some(amount),
     }
-    drop(sim);
+}
+
+#[test]
+fn quest_offer_renders_each_currency_choice() {
+    let env = forever_game_env();
+    supply_reward_offer(&env);
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .currency_reward_choices
+        .extend([
+            ((80001, 1), reward_currency(515, "Darkmoon Prize Ticket", 5)),
+            ((80001, 2), reward_currency(3402, "Merchant's Favor", 9)),
+        ]);
     env.exec(OFFER_ROWS).unwrap();
 }
 
