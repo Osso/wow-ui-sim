@@ -3,7 +3,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(script: &str) {
+    replay_with_initial_state("", script);
+}
+
+fn replay_with_initial_state(initial_state: &str, script: &str) {
     let env = WowLuaEnv::new().unwrap();
+    env.exec(initial_state).unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -642,13 +647,22 @@ fn original_stance_cooldown_reads_resolved_spell_timer() {
     let output = stance_process::output(
         90,
         std::process::Command::new(env!("CARGO_BIN_EXE_wow-sim")).args([
-            "--no-addons", "--no-saved-vars", "--class", "Druid", "--exec-lua",
-            STANCE_COOLDOWN, "lua-errors",
+            "--no-addons",
+            "--no-saved-vars",
+            "--class",
+            "Druid",
+            "--exec-lua",
+            STANCE_COOLDOWN,
+            "lua-errors",
         ]),
-    ).unwrap();
+    )
+    .unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success() && stdout.contains("STANCE_COOLDOWN_DONE"), "{stdout}\n{stderr}");
+    assert!(
+        output.status.success() && stdout.contains("STANCE_COOLDOWN_DONE"),
+        "{stdout}\n{stderr}"
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -748,7 +762,9 @@ const MOUNT_FILTER_MENU: &str = r#"
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_mount_ownership_menu_filters_rows() {
-    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+    replay(&format!(
+        "{MOUNT_FILTER_MENU}{}",
+        r#"
         toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter(), 'collected checkbox unchanged'); rows('1039')
         toggle(COLLECTED); rows(all)
         toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter(), 'not-collected checkbox unchanged'); rows('6,91,107,183,363,280,407,460,656')
@@ -757,36 +773,44 @@ fn original_mount_ownership_menu_filters_rows() {
         assert(MountJournal_GetCollectedFilter() and not MountJournal_GetNotCollectedFilter() and not MountJournal_GetUnusableFilter())
         rows('6,91,107,183,363,280,407,460,656')
         SetCVar('onlyShowCollectedItemsInJournal','0'); C_MountJournal.SetDefaultFilters(); tick(); rows(all)
-    "#));
+    "#
+    ));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_mount_type_menu_filters_rows() {
-    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+    replay(&format!(
+        "{MOUNT_FILTER_MENU}{}",
+        r#"
         toggle(MOUNT_JOURNAL_FILTER_GROUND); assert(not C_MountJournal.IsTypeChecked(1)); rows('183,363,407')
         toggle(MOUNT_JOURNAL_FILTER_GROUND); rows(all)
         toggle(MOUNT_JOURNAL_FILTER_FLYING); assert(not C_MountJournal.IsTypeChecked(2)); rows('6,91,107,280,460,656,1039')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
-    "#));
+    "#
+    ));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_mount_source_menu_filters_rows() {
-    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+    replay(&format!(
+        "{MOUNT_FILTER_MENU}{}",
+        r#"
         toggle(BATTLE_PET_SOURCE_1,true); assert(not C_MountJournal.IsSourceChecked(1)); rows('6,91,107,280,407,460,656,1039')
         toggle(BATTLE_PET_SOURCE_1,true); rows(all)
         toggle(BATTLE_PET_SOURCE_2,true); assert(not C_MountJournal.IsSourceChecked(2)); rows('6,91,107,183,363,280,407,460,1039')
         toggle(MOUNT_JOURNAL_FILTER_GROUND); rows('183,363,407')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
-    "#));
+    "#
+    ));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_totem_icon_and_hover_share_remaining_time() {
-    replay(r#"
+    replay(
+        r#"
         A_Admin.SetPlayerClass(7)
         for _, sample in ipairs({{1,'Searing Totem',40,2,135825,3599,18,16},{2,'Earthbind Totem',30,.5,136102,2484,50,44},{1,'Searing Totem',40,1,135825,3599,35,32}}) do
             local startTime=GetTime()
@@ -812,7 +836,8 @@ fn original_totem_icon_and_hover_share_remaining_time() {
             A_Admin.AdvanceTime(duration-8); assert(not GetTotemInfo(slot), 'expired totem retained')
             GameTooltip:Hide()
         end
-    "#);
+    "#,
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -926,4 +951,111 @@ fn original_earthbind_swipe_and_duration_use_distinct_rates() {
         "local slot, checkDuration = 2, true",
         include_str!("fixtures/forever_fix_50/totem.lua"),
     );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_drag_swaps_roar_onto_kill_command() {
+    replay_fix_50(
+        "local source, destination, firstID, secondID = 1, 3, 53480, 34026",
+        include_str!("fixtures/forever_fix_51/pet_drag.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_drag_swaps_kill_command_onto_roar() {
+    replay_fix_50(
+        "local source, destination, firstID, secondID = 2, 4, 34026, 53480",
+        include_str!("fixtures/forever_fix_51/pet_drag.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_drag_requires_modifier_and_pet_cursor() {
+    replay(include_str!(
+        "fixtures/forever_fix_51/pet_drag_controls.lua"
+    ));
+}
+
+#[cfg(feature = "client-wowforever")]
+const POSSESS_INPUTS: &str = r#"
+local frost = {116, [[Interface\Icons\Spell_Frost_FrostBolt02]], 135846, 'Frostbolt'}
+local fire = {133, [[Interface\Icons\Spell_Fire_FlameBolt]], 135812, 'Fireball'}
+"#;
+
+#[cfg(feature = "client-wowforever")]
+fn hover_possess_in_order(inputs: &str) {
+    let fixture = include_str!("fixtures/forever_fix_51/possess.lua");
+    replay(&format!("{POSSESS_INPUTS}\n{inputs}\n{fixture}"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_possess_hover_replaces_frostbolt_with_fireball() {
+    hover_possess_in_order("local inputs = {frost, fire}");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_possess_hover_replaces_fireball_with_frostbolt() {
+    hover_possess_in_order("local inputs = {fire, frost}");
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_visible_level_change(before: u32, after: u32) {
+    let fixture = include_str!("fixtures/forever_fix_51/level.lua");
+    replay_with_initial_state(
+        &format!("A_Admin.SetPlayerLevel({before})"),
+        &format!("local before, after = {before}, {after}\n{fixture}"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_level_labels_refresh_from_17_to_18() {
+    replay_visible_level_change(17, 18);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_level_labels_refresh_from_29_to_30() {
+    replay_visible_level_change(29, 30);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_portrait_rest_change(before: bool) {
+    let fixture = include_str!("fixtures/forever_fix_51/rest.lua");
+    replay_with_initial_state(
+        &format!("A_Admin.SetResting({before})"),
+        &format!("local before = {before}\n{fixture}"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_portrait_starts_rest_loop_when_entering_rest() {
+    replay_portrait_rest_change(false);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_portrait_stops_rest_loop_when_leaving_rest() {
+    replay_portrait_rest_change(true);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_portrait_keeps_combat_precedence_during_rest() {
+    replay(include_str!("fixtures/forever_fix_51/rest_combat.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_journal_names_default_forever_pet_species() {
+    let common = include_str!("fixtures/ui_fix_65/common.lua");
+    let pet = include_str!("fixtures/ui_fix_65/pet.lua");
+    let species = include_str!("fixtures/ui_fix_65/species.lua");
+    replay(&format!("{common}\n{pet}\n{species}"));
 }
