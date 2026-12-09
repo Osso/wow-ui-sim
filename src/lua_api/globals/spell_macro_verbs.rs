@@ -207,10 +207,15 @@ fn run_macro_text(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
+    execute_macro_text(state, &text)?;
+    Ok(0)
+}
+
+pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<()> {
     for line in text.lines() {
         run_macro_text_line(state, line)?;
     }
-    Ok(0)
+    Ok(())
 }
 
 fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {

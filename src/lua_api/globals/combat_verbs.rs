@@ -453,6 +453,29 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
 }
 
 fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        && dispatch_placed_macro(state, slot)?
+    {
+        return Ok(true);
+    }
+    dispatch_nonmacro_action_slot(state, slot)
+}
+
+// INFERRED (R88h234): use the existing macro-body executor. The tooltip is independent.
+fn dispatch_placed_macro(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let body = {
+        let sim = borrow_state(state)?;
+        crate::c_api::action_macros::macro_at_action_slot(&sim, slot)
+            .map(|entry| entry.body.clone())
+    };
+    let Some(body) = body else {
+        return Ok(false);
+    };
+    super::spell_macro_verbs::execute_macro_text(state, &body)?;
+    Ok(true)
+}
+
+fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     use crate::lua_api::state_types::CollectionAction;
     let (collection, spell_id) = {
         let sim = borrow_state(state)?;

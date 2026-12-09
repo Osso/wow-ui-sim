@@ -11,7 +11,7 @@ use crate::lua_api::globals::missing_surface::tooltip_info::{
 };
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::FromStack;
-use parse::{HyperlinkRequest, Marker};
+use parse::{HyperlinkRequest, KeystoneLink, Marker};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
 enum HyperlinkOutput {
@@ -57,7 +57,7 @@ fn route_hyperlink(state: &mut LuaState, request: HyperlinkRequest) -> LuaResult
             state,
             request.spell_id,
         ))),
-        HyperlinkRequest::Keystone { item_id } => Ok(keystone_hyperlink_tooltip(state, item_id)?
+        HyperlinkRequest::Keystone(link) => Ok(keystone_hyperlink_tooltip(state, &link)?
             .map_or(HyperlinkOutput::Unknown, HyperlinkOutput::Tooltip)),
         HyperlinkRequest::Currency { id, quantity } => {
             Ok(currency_hyperlink_tooltip(state, id, quantity)?
@@ -96,15 +96,17 @@ fn route_special_hyperlink(
     Ok(output)
 }
 
-fn keystone_hyperlink_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Option<Val>> {
+fn keystone_hyperlink_tooltip(state: &mut LuaState, link: &KeystoneLink) -> LuaResult<Option<Val>> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
         return Ok(None);
     }
-    // R88aw: the keystone route passes mode zero and leaves preview clear.
-    let item = items::get_item(item_id);
-    Ok(Some(tooltip_for_item_context_with_sell_price(
-        state, item_id, item,
-    )))
+    // VERIFIED R88aw: mode zero, with preview clear. Preserve common item rows.
+    let item = items::get_item(link.item_id);
+    let tooltip = tooltip_for_item_context_with_sell_price(state, link.item_id, item);
+    if let Some(item) = item {
+        super::c_tooltip_info_round7::append_linked_keystone_rows(state, tooltip, item, link)?;
+    }
+    Ok(Some(tooltip))
 }
 
 fn currency_hyperlink_tooltip(

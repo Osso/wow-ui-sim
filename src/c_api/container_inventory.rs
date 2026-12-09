@@ -155,6 +155,13 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    if crate::lua_api::globals::real::merchant_purchases::checkout_held_offer_at(
+        state,
+        (bag, slot),
+    )? {
+        return Ok(());
+    }
     if try_merge_bag_stack(state, bag, slot)? {
         return Ok(());
     }
@@ -292,7 +299,7 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if super::merchant_repair::repair_equipped_click(state, slot)? {
         return Ok(0);
     }

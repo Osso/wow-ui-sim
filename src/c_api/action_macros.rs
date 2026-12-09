@@ -1,6 +1,7 @@
 //! Macro action associations; directive recognition is a simulator assumption.
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
+use crate::lua_api::state_types::MacroInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
@@ -28,6 +29,13 @@ pub fn assign_macro(sim: &mut SimState, slot: u32, id: u32) -> LuaResult<()> {
     Ok(())
 }
 
+pub(crate) fn macro_at_action_slot(sim: &SimState, slot: u32) -> Option<&MacroInfo> {
+    let index = sim.action_macros.get(&slot)?.checked_sub(1)?;
+    sim.macros
+        .get(index as usize)
+        .filter(|entry| !entry.name.is_empty())
+}
+
 pub fn set_macro_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let id = u32::from_stack(state, 2)?;
@@ -53,11 +61,7 @@ fn is_macro_action_with_showtooltip(state: &mut LuaState) -> LuaResult<u32> {
     }
     let result = {
         let sim = borrow_state(state)?;
-        sim.action_macros
-            .get(&slot)
-            .and_then(|id| id.checked_sub(1))
-            .and_then(|index| sim.macros.get(index as usize))
-            .is_some_and(|entry| has_showtooltip(&entry.body))
+        macro_at_action_slot(&sim, slot).is_some_and(|entry| has_showtooltip(&entry.body))
     };
     state.push(Val::Bool(result));
     Ok(1)
@@ -81,13 +85,7 @@ fn read_action_text(state: &LuaState) -> LuaResult<Option<String>> {
             .find(|set| set.id == *id)
             .map(|set| set.name.clone()));
     }
-    let name = sim
-        .action_macros
-        .get(&slot)
-        .and_then(|id| id.checked_sub(1))
-        .and_then(|index| sim.macros.get(index as usize))
-        .map(|entry| &entry.name);
-    Ok(name.filter(|name| !name.is_empty()).cloned())
+    Ok(macro_at_action_slot(&sim, slot).map(|entry| entry.name.clone()))
 }
 
 fn uses_action_text(state: &mut LuaState) -> LuaResult<u32> {

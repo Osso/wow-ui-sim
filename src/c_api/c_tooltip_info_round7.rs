@@ -1,6 +1,7 @@
 //! Round 7 `C_TooltipInfo` getters. Native-miss paths stay empty until the
 //! simulator has the state needed by the decoded producer.
 
+use crate::c_api::c_tooltip_info_hyperlink::parse::KeystoneLink;
 use crate::c_api::item_spell::item_guid_for_bag_slot;
 use crate::c_api::tooltip_getter_args;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -11,8 +12,8 @@ use crate::lua_api::globals::missing_surface::tooltip_info::{
     named_color, tooltip_for_item_context, tooltip_for_spell,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_set,
-    val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_get,
+    table_set, val_to_string,
 };
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -107,7 +108,7 @@ pub struct SlottedKeystoneKeyFloor {
     pub player_condition_id: u32,
 }
 
-struct SlottedKeystoneTooltipPlan {
+struct KeystoneTooltipPlan {
     title: String,
     power_level: String,
     resilient_level: Option<String>,
@@ -600,7 +601,7 @@ fn append_selected_keystone_rows(
     item: &ItemInfo,
     input: Option<SlottedKeystoneTooltipInput>,
 ) -> LuaResult<()> {
-    if !slotted_keystone_item_matches(item) {
+    if !keystone_item_matches(item) {
         return Ok(());
     }
     let modifiers = selected_keystone_modifiers(state, item_id)?;
@@ -668,15 +669,16 @@ fn append_slotted_keystone_rows(
         return Ok(());
     };
     append_keystone_title_and_level_rows(state, tooltip, item_quality, normal_color, &plan);
-    append_keystone_affix_rows(state, tooltip, input, &plan)?;
-    Ok(())
+    append_keystone_affix_rows(state, tooltip, &plan, |id| {
+        input.affix_names.get(&id).and_then(Option::as_deref)
+    })
 }
 
 fn build_slotted_keystone_plan(
     state: &mut LuaState,
     input: &SlottedKeystoneTooltipInput,
     modifiers: &[(u32, u32)],
-) -> LuaResult<Option<SlottedKeystoneTooltipPlan>> {
+) -> LuaResult<Option<KeystoneTooltipPlan>> {
     let Some(title) = selected_keystone_title(state, input, modifiers)? else {
         return Ok(None);
     };
@@ -687,7 +689,93 @@ fn build_slotted_keystone_plan(
     build_slotted_keystone_plan_tail(state, title, power_level, input, level, modifiers)
 }
 
-fn slotted_keystone_item_matches(item: &ItemInfo) -> bool {
+// VERIFIED R88h234: chat supplies level, affixes and resilience directly. It
+// does not use the selected receptacle's modifiers or its owner-derived floor.
+pub(crate) fn append_linked_keystone_rows(
+    state: &mut LuaState,
+    tooltip: Val,
+    item: &ItemInfo,
+    link: &KeystoneLink,
+) -> LuaResult<()> {
+    if !keystone_item_matches(item) {
+        return Ok(());
+    }
+    let saved_top = state.top;
+    state.push(tooltip);
+    let result = compose_linked_keystone_rows(state, tooltip, link);
+    state.top = saved_top;
+    result
+}
+
+fn compose_linked_keystone_rows(
+    state: &mut LuaState,
+    tooltip: Val,
+    link: &KeystoneLink,
+) -> LuaResult<()> {
+    let Some(plan) = build_linked_keystone_plan(state, link)? else {
+        return Ok(());
+    };
+    // INFERRED: replace the modeled item header but retain its metadata and footer.
+    replace_linked_keystone_header(state, tooltip, &plan);
+    if let Some(text) = plan.resilient_level.as_deref()
+        && let Some(color) = named_color(state, "NORMAL_FONT_COLOR")
+    {
+        append_keystone_row(state, tooltip, text, color, None);
+    }
+    append_keystone_affix_rows(state, tooltip, &plan, |id| {
+        i32::try_from(id)
+            .ok()
+            .and_then(super::c_mythic_plus::affix_name)
+    })
+}
+
+fn replace_linked_keystone_header(state: &mut LuaState, tooltip: Val, plan: &KeystoneTooltipPlan) {
+    let Val::Table(lines) = table_get(state, tooltip, "lines") else {
+        return;
+    };
+    let Some(lines) = state.gc.tables.get(lines) else {
+        return;
+    };
+    let (title, level) = (lines.get_int(1), lines.get_int(2));
+    for (line, text) in [(title, &plan.title), (level, &plan.power_level)] {
+        let value = create_string(state, text);
+        table_set(state, line, "leftText", value);
+    }
+}
+
+fn build_linked_keystone_plan(
+    state: &mut LuaState,
+    link: &KeystoneLink,
+) -> LuaResult<Option<KeystoneTooltipPlan>> {
+    let map_name = challenge_map_name(state, link.challenge_map_id)?;
+    let Some(title) = format_keystone_title(state, map_name.as_deref())? else {
+        return Ok(None);
+    };
+    let Some(power_level) = format_global_integer(state, KEYSTONE_POWER_LEVEL_KEY, link.level)?
+    else {
+        return Ok(None);
+    };
+    let resilient_level = format_resilient_level(state, link.resilient_level)?;
+    let affix_modifier_ids = link.affix_ids.map(|id| (id != 0).then_some(id));
+    let modifier_heading = build_affix_heading(state, &affix_modifier_ids)?;
+    Ok(Some(KeystoneTooltipPlan {
+        title,
+        power_level,
+        resilient_level,
+        modifier_heading,
+        affix_modifier_ids,
+    }))
+}
+
+fn challenge_map_name(state: &LuaState, map_id: u32) -> LuaResult<Option<String>> {
+    let sim = borrow_state(state)?;
+    let map = i32::try_from(map_id)
+        .ok()
+        .and_then(|id| sim.challenge_run.maps.get(&id));
+    Ok(map.map(|entry| entry.name.clone()))
+}
+
+fn keystone_item_matches(item: &ItemInfo) -> bool {
     // INFERRED (R88z.z1): ItemInfo.item_class/item_subclass map to native class selectors.
     item.item_class == Some(KEYSTONE_ITEM_CLASS_ID as u8)
         && item.item_subclass == Some(KEYSTONE_ITEM_SUBCLASS_ID as u8)
@@ -713,12 +801,12 @@ fn build_slotted_keystone_plan_tail(
     input: &SlottedKeystoneTooltipInput,
     level: u32,
     modifiers: &[(u32, u32)],
-) -> LuaResult<Option<SlottedKeystoneTooltipPlan>> {
+) -> LuaResult<Option<KeystoneTooltipPlan>> {
     let resilient_level = build_resilient_level_text(state, input, level)?;
     let affix_modifier_ids = KEYSTONE_AFFIX_MODIFIER_TYPES
         .map(|modifier_type| first_item_modifier(modifiers, modifier_type));
     let modifier_heading = build_affix_heading(state, &affix_modifier_ids)?;
-    Ok(Some(SlottedKeystoneTooltipPlan {
+    Ok(Some(KeystoneTooltipPlan {
         title,
         power_level,
         resilient_level,
@@ -767,7 +855,10 @@ fn build_resilient_level_text(
     input: &SlottedKeystoneTooltipInput,
     keystone_level: u32,
 ) -> LuaResult<Option<String>> {
-    let level = resilient_keystone_level(input, keystone_level);
+    format_resilient_level(state, resilient_keystone_level(input, keystone_level))
+}
+
+fn format_resilient_level(state: &mut LuaState, level: u32) -> LuaResult<Option<String>> {
     if level == 0 {
         return Ok(None);
     }
@@ -823,7 +914,7 @@ fn append_keystone_title_and_level_rows(
     tooltip: Val,
     item_quality: u8,
     normal_color: (f64, f64, f64),
-    plan: &SlottedKeystoneTooltipPlan,
+    plan: &KeystoneTooltipPlan,
 ) {
     // INFERRED (R88z): source title color and line quality from ItemInfo.quality.
     append_keystone_row(
@@ -839,11 +930,11 @@ fn append_keystone_title_and_level_rows(
     }
 }
 
-fn append_keystone_affix_rows(
+fn append_keystone_affix_rows<'a>(
     state: &mut LuaState,
     tooltip: Val,
-    input: &SlottedKeystoneTooltipInput,
-    plan: &SlottedKeystoneTooltipPlan,
+    plan: &KeystoneTooltipPlan,
+    affix_name: impl Fn(u32) -> Option<&'a str>,
 ) -> LuaResult<()> {
     let Some(heading) = plan.modifier_heading.as_deref() else {
         return Ok(());
@@ -855,30 +946,16 @@ fn append_keystone_affix_rows(
     let Some(affix_color) = named_color(state, "FRIENDLY_STATUS_COLOR") else {
         return Ok(());
     };
-    for affix_id in plan.affix_modifier_ids.into_iter().flatten() {
-        append_keystone_affix_name(state, tooltip, input, affix_id, affix_color)?;
+    let ids = plan.affix_modifier_ids.into_iter().flatten();
+    for id in ids.filter(|&id| id != 0) {
+        let Some(name) = affix_name(id) else {
+            continue;
+        };
+        let name = create_string(state, name);
+        if let Some(text) = format_with_one_argument(state, "  %s", name)? {
+            append_keystone_row(state, tooltip, &text, affix_color, None);
+        }
     }
-    Ok(())
-}
-
-fn append_keystone_affix_name(
-    state: &mut LuaState,
-    tooltip: Val,
-    input: &SlottedKeystoneTooltipInput,
-    affix_id: u32,
-    color: (f64, f64, f64),
-) -> LuaResult<()> {
-    if affix_id == 0 {
-        return Ok(());
-    }
-    let Some(Some(name)) = input.affix_names.get(&affix_id) else {
-        return Ok(());
-    };
-    let name = create_string(state, name);
-    let Some(text) = format_with_one_argument(state, "  %s", name)? else {
-        return Ok(());
-    };
-    append_keystone_row(state, tooltip, &text, color, None);
     Ok(())
 }
 

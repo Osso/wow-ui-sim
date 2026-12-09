@@ -1,9 +1,6 @@
 //! R82 Q1/Q2: request parsing only. No guessed downstream field meanings.
 use crate::c_api::item_descriptor::{ParsedItemLink, parse_item_link};
 
-/// R82 Q1: keystone links carry eight numeric scalars.
-const KEYSTONE_SCALAR_COUNT: usize = 8;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Marker {
     Item,
@@ -90,6 +87,16 @@ pub struct AchievementLink {
     pub date: Option<[u32; 3]>,
 }
 
+/// VERIFIED (Retail R88h234): link fields are independent of slotted-item modifiers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeystoneLink {
+    pub item_id: u32,
+    pub challenge_map_id: u32,
+    pub level: u32,
+    pub affix_ids: [u32; 4],
+    pub resilient_level: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HyperlinkRequest {
     Item(ItemRequest),
@@ -121,11 +128,7 @@ pub enum HyperlinkRequest {
         first: u32,
         second: u32,
     },
-    Keystone {
-        /// INFERRED (R82/R88aw): the first of eight keystone scalars selects the item.
-        /// The remaining scalar-to-request mapping is UNKNOWN.
-        item_id: u32,
-    },
+    Keystone(KeystoneLink),
     /// These routes have no proven payload-to-producer mapping. Preserve their
     /// text without guessing GUID validation or serialized tooltip rows.
     Unmodelled {
@@ -249,11 +252,18 @@ fn parse_trade_request(payload: &str) -> Option<HyperlinkRequest> {
 }
 
 fn parse_keystone_request(fields: &mut std::str::Split<'_, char>) -> Option<HyperlinkRequest> {
-    let item_id = next_number(fields)?;
-    for _ in 1..KEYSTONE_SCALAR_COUNT {
-        next_number(fields)?;
-    }
-    Some(HyperlinkRequest::Keystone { item_id })
+    Some(HyperlinkRequest::Keystone(KeystoneLink {
+        item_id: next_number(fields)?,
+        challenge_map_id: next_number(fields)?,
+        level: next_number(fields)?,
+        affix_ids: [
+            next_number(fields)?,
+            next_number(fields)?,
+            next_number(fields)?,
+            next_number(fields)?,
+        ],
+        resilient_level: next_number(fields)?,
+    }))
 }
 
 fn parse_single_numeric_request(
