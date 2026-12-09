@@ -256,10 +256,33 @@ fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(3);
     }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(id) = slot.and_then(|slot| read_macro_cast_spell(state, slot)) {
+        push_cursor_kind_id(state, "macro", id)?;
+        let subtype = create_string(state, "spell");
+        state.push(subtype);
+        return Ok(3);
+    }
     push_action_info(
         state,
         slot.and_then(|slot| action_cursor_at_slot(state, slot)),
     )
+}
+
+// INFERRED: project the spell for a single unconditional /cast command.
+#[cfg(feature = "client-wowforever")]
+fn read_macro_cast_spell(state: &LuaState, slot: u32) -> Option<u32> {
+    let sim = borrow_state(state).ok()?;
+    let body = &crate::c_api::action_macros::macro_at_action_slot(&sim, slot)?.body;
+    let mut commands = body
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with('/'));
+    let (verb, name) = commands.next()?.split_once(char::is_whitespace)?;
+    if !verb.eq_ignore_ascii_case("/cast") || commands.next().is_some() {
+        return None;
+    }
+    super::combat_verbs::resolve_spell_id_by_name(state, name.trim())
 }
 
 fn action_flyout_at_slot(state: &LuaState, slot: u32) -> Option<u32> {

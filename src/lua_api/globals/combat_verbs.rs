@@ -208,7 +208,7 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
 
