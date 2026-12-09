@@ -31,7 +31,6 @@ C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua worka
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
-C_ChallengeMode.GetDungeonScoreRarityColor # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
