@@ -813,8 +813,11 @@ fn original_mount_source_menu_filters_rows() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_totem_icon_and_hover_share_remaining_time() {
-    replay(
-        r#"
+    replay(TOTEM_REMAINING_TIME);
+}
+
+#[cfg(feature = "client-wowforever")]
+const TOTEM_REMAINING_TIME: &str = r#"
         A_Admin.SetPlayerClass(7)
         for _, sample in ipairs({{1,'Searing Totem',40,2,135825,3599,18,16},{2,'Earthbind Totem',30,.5,136102,2484,50,44},{1,'Searing Totem',40,1,135825,3599,35,32}}) do
             local startTime=GetTime()
@@ -840,9 +843,7 @@ fn original_totem_icon_and_hover_share_remaining_time() {
             A_Admin.AdvanceTime(duration-8); assert(not GetTotemInfo(slot), 'expired totem retained')
             GameTooltip:Hide()
         end
-    "#,
-    );
-}
+    "#;
 
 #[cfg(feature = "client-wowforever")]
 fn replay_fix_50(inputs: &str, script: &str) {
