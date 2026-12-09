@@ -138,7 +138,6 @@ fn remove_quest_items(sim: &mut SimState, id: i32) -> BTreeSet<i32> {
             sim,
             super::super::item_location::ItemSlot::Bag(bag, slot),
         );
-        sim.item_tooltip_socket_projections.remove(&(bag, slot));
         bags.insert(bag);
     }
     bags

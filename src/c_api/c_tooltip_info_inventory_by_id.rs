@@ -69,10 +69,8 @@ impl Location {
         let (guid, socket_projection) = match self {
             Location::Bag { bag, slot } => (
                 Some(item_guid_for_bag_slot(bag, slot, item_id)),
-                sim.item_tooltip_socket_projections
-                    .get(&(bag, slot))
-                    .cloned()
-                    .unwrap_or_default(),
+                sim.owned_socket_rows(sim.bag_items[&(bag, slot)].owned_identity)
+                    .to_vec(),
             ),
             Location::Equipment { slot } => (
                 sim.equipped_item_tooltip_guids.get(&slot).cloned(),
@@ -119,16 +117,13 @@ fn set_item_tooltip_socket_projection(state: &mut LuaState) -> LuaResult<u32> {
     }
     let rows = read_socket_rows(state, stack_val(state, 3))?;
     let mut sim = borrow_state_mut(state)?;
-    if !sim.bag_items.contains_key(&(bag, slot)) {
-        return Err(rilua::runtime_error(
-            "A_Admin.SetItemTooltipSocketProjection: bag item does not exist",
-        ));
-    }
+    let location = super::item_location::ItemSlot::Bag(bag, slot);
+    let identity = super::item_spell::item_equip::ensure_identity(&mut sim, location)
+        .ok_or_else(|| rilua::runtime_error("SetItemTooltipSocketProjection: no owned bag item"))?;
     if rows.is_empty() {
-        sim.item_tooltip_socket_projections.remove(&(bag, slot));
+        sim.item_tooltip_socket_projections.remove(&identity);
     } else {
-        sim.item_tooltip_socket_projections
-            .insert((bag, slot), rows);
+        sim.item_tooltip_socket_projections.insert(identity, rows);
     }
     Ok(0)
 }

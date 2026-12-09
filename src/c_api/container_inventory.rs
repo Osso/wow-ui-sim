@@ -57,6 +57,10 @@ fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Optio
     if sim.cursor_item.is_some() {
         return None;
     }
+    #[cfg(feature = "client-retail")]
+    if super::scenario_observations::mount_equipment::locked_at_source(sim, source) {
+        return None;
+    }
     let item = sim.bag_items.get_mut(&source)?;
     if amount <= 0 || amount >= item.stack_count {
         return None;
@@ -136,10 +140,7 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     #[cfg(feature = "client-retail")]
-    if super::item_spell::item_equip::is_selected_for_mail(
-        &*crate::lua_api::methods::borrow_state(state)?,
-        ItemSlot::Bag(bag, slot),
-    ) {
+    if retail_pickup_locked(state, bag, slot)? {
         return Ok(0);
     }
     #[cfg(feature = "client-wowforever")]
@@ -155,6 +156,14 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     }
     transfer_bag_slot(state, bag, slot)?;
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_pickup_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    let mail = super::item_spell::item_equip::is_selected_for_mail(&sim, ItemSlot::Bag(bag, slot));
+    let mount = super::scenario_observations::mount_equipment::locked_at_source(&sim, (bag, slot));
+    Ok(mail || mount)
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
@@ -278,7 +287,7 @@ fn swap_bag_slot_and_cursor(sim: &mut SimState, bag: i32, slot: i32) -> (bool, O
     (dropping, displaced)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn bag_item_on_cursor_at(sim: &SimState, bag: i32, slot: i32) -> Option<BagItem> {
     let CursorInfo::Item { origin, .. } = sim.cursor_item.as_ref()? else {
         return None;
@@ -287,14 +296,6 @@ pub(crate) fn bag_item_on_cursor_at(sim: &SimState, bag: i32, slot: i32) -> Opti
         return None;
     }
     read_cursor_bag_item(sim)
-}
-
-/// Apply a transfer's resulting cursor through the shared clear/place model.
-fn apply_cursor(state: &mut LuaState, next: Option<CursorInfo>) -> LuaResult<()> {
-    match next {
-        Some(cursor) => cursor_model::place(state, cursor),
-        None => cursor_model::clear(state),
-    }
 }
 
 pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
@@ -331,26 +332,8 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     if super::merchant_repair::repair_equipped_click(state, slot)? {
         return Ok(0);
     }
-    let next = {
-        let mut sim = borrow_state_mut(state)?;
-        if matches!(sim.cursor_item, Some(CursorInfo::Item { .. })) {
-            equip_held_item(&mut sim, slot)
-        } else if sim.player.equipped_items.contains_key(&slot) {
-            item_upgrade_eligibility::swap_with_cursor(&mut sim, ItemSlot::Equipment(slot));
-            let item = sim
-                .player
-                .equipped_items
-                .remove(&slot)
-                .expect("checked equipment");
-            clear_equipped_bag_identity(&mut sim, slot, &item);
-            Some(Some(create_equipped_cursor(item, slot)))
-        } else {
-            None
-        }
-    };
-    if let Some(next) = next {
-        apply_cursor(state, next)?;
-    }
+    let next = swap_equipped_item_from_cursor(&mut *borrow_state_mut(state)?, slot, true);
+    publish_equipment_swap(state, slot, next)?;
     Ok(0)
 }
 
@@ -358,10 +341,8 @@ pub(crate) fn equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
-    let next = equip_held_item(&mut *borrow_state_mut(state)?, slot);
-    if let Some(next) = next {
-        apply_cursor(state, next)?;
-    }
+    let next = swap_equipped_item_from_cursor(&mut *borrow_state_mut(state)?, slot, false);
+    publish_equipment_swap(state, slot, next)?;
     Ok(0)
 }
 
@@ -370,48 +351,73 @@ pub(crate) fn auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let next = equip_held_item(&mut *borrow_state_mut(state)?, slot);
-    if let Some(next) = next {
-        apply_cursor(state, next)?;
-    }
+    let next = swap_equipped_item_from_cursor(&mut *borrow_state_mut(state)?, slot, false);
+    publish_equipment_swap(state, slot, next)?;
     Ok(0)
 }
 
-// Existing EquipCursorItem swap operation, also used by PickupInventoryItem
-// when a cursor item is held (Camelot PaperDollFrame's auto-equip path).
-// Returns the resulting cursor, or None when no item is held.
-fn equip_held_item(sim: &mut SimState, slot: i32) -> Option<Option<CursorInfo>> {
-    let Some(CursorInfo::Item {
-        item_id,
-        applied_transmog,
-        owned_identity,
-        ..
-    }) = &sim.cursor_item
-    else {
+/// Outer None means no equipment write; inner None means an empty resulting cursor.
+fn swap_equipped_item_from_cursor(
+    sim: &mut SimState,
+    slot: i32,
+    allow_pickup: bool,
+) -> Option<Option<BagItem>> {
+    let held = read_cursor_bag_item(sim);
+    if held.is_none() && !(allow_pickup && sim.player.equipped_items.contains_key(&slot)) {
         return None;
-    };
-    let incoming = EquippedItem {
-        item_id: *item_id,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-        applied_transmog: *applied_transmog,
-        owned_identity: *owned_identity,
-    };
+    }
     item_upgrade_eligibility::swap_with_cursor(sim, ItemSlot::Equipment(slot));
-    let incoming_id = incoming.item_id;
-    let incoming_identity = incoming.owned_identity;
-    let displaced = sim.player.equipped_items.insert(slot, incoming);
+    let durability = sim.equipped_item_durability.remove(&slot);
+    let displaced = sim.player.equipped_items.remove(&slot);
     if let Some(item) = &displaced {
         clear_equipped_bag_identity(sim, slot, item);
+    }
+    if let Some(item) = held {
+        equip_bag_payload(sim, slot, item);
+    }
+    Some(displaced.map(|item| equipped_cursor_payload(item, durability)))
+}
+
+fn equip_bag_payload(sim: &mut SimState, slot: i32, item: BagItem) {
+    if let Some(durability) = item.durability {
+        sim.equipped_item_durability.insert(slot, durability);
     }
     if let Some(bag) = sim
         .bag_info
         .values_mut()
-        .find(|bag| bag.inventory_slot == Some(slot) && bag.item_id == Some(incoming_id))
+        .find(|bag| bag.inventory_slot == Some(slot) && bag.item_id == Some(item.item_id))
     {
-        bag.owned_identity = incoming_identity;
+        bag.owned_identity = item.owned_identity;
     }
-    Some(displaced.map(|item| create_equipped_cursor(item, slot)))
+    sim.player.equipped_items.insert(
+        slot,
+        EquippedItem {
+            item_id: item.item_id,
+            enchant_id: 0,
+            gem_ids: [0; 3],
+            applied_transmog: item.applied_transmog,
+            owned_identity: item.owned_identity,
+        },
+    );
+}
+
+fn publish_equipment_swap(
+    state: &mut LuaState,
+    slot: i32,
+    next: Option<Option<BagItem>>,
+) -> LuaResult<()> {
+    let Some(displaced) = next else { return Ok(()) };
+    if let Some(item) = displaced {
+        cursor_model::place_owned_item(state, item, CursorItemOrigin::Equipped { slot })?;
+    } else {
+        cursor_model::clear(state)?;
+    }
+    // INFERRED (R88h247): refresh the Retail alert after the inventory and cursor agree.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+        dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
+    }
+    Ok(())
 }
 
 fn clear_equipped_bag_identity(sim: &mut SimState, slot: i32, item: &EquippedItem) {
@@ -426,12 +432,13 @@ fn clear_equipped_bag_identity(sim: &mut SimState, slot: i32, item: &EquippedIte
     }
 }
 
-fn create_equipped_cursor(item: EquippedItem, slot: i32) -> CursorInfo {
-    CursorInfo::Item {
-        owned_identity: item.owned_identity,
+fn equipped_cursor_payload(item: EquippedItem, durability: Option<(u32, u32)>) -> BagItem {
+    BagItem {
         item_id: item.item_id,
         stack_count: 1,
-        origin: CursorItemOrigin::Equipped { slot },
+        hyperlink: None,
+        durability,
         applied_transmog: item.applied_transmog,
+        owned_identity: item.owned_identity,
     }
 }

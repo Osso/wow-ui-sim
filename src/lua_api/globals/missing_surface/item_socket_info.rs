@@ -63,12 +63,15 @@ pub(super) fn register_item_socket_info_surface(state: &mut LuaState) -> LuaResu
     Ok(())
 }
 
-pub(super) fn socketed_item_id(state: &mut LuaState) -> Option<u32> {
+pub(super) fn socketed_item_description(state: &mut LuaState) -> Option<(u32, Option<u32>)> {
     let socket_state = ensure_socket_state_table(state);
     let item_info = table_get(state, socket_state, "itemInfo");
-    let item_id = table_get(state, item_info, "itemID");
-    let link = table_get(state, item_info, "link");
-    item_id_from_val(state, item_id).or_else(|| item_id_from_val(state, link))
+    let item_id = item_id_from_val(state, item_info)?;
+    let level = match table_get(state, item_info, "ownedItemLevel") {
+        Val::Num(level) => Some(level as u32),
+        _ => None,
+    };
+    Some((item_id, level))
 }
 
 pub(super) fn new_socket_item_id(state: &mut LuaState, index: i32) -> Option<u32> {

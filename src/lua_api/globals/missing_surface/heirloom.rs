@@ -22,9 +22,8 @@
 //! compares it against `"INVTYPE_*"` constants.
 
 use super::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{BagItem, SimState};
+use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -51,7 +50,7 @@ fn register_heirloom_item_mutation_fns(
         state,
         table_ref,
         "CreateHeirloom",
-        c_heirloom_create_heirloom,
+        crate::c_api::c_heirloom::create_heirloom,
     )
 }
 
@@ -233,58 +232,8 @@ fn register_classic_info_filters(state: &mut LuaState, info_ref: GcRef<Table>) -
     )
 }
 
-fn c_heirloom_create_heirloom(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
-    let Some(slot) = insert_heirloom_copy(state, item_id)? else {
-        return Ok(0);
-    };
-
-    fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(slot.0 as f64)]);
-    fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
-    Ok(0)
-}
-
-fn insert_heirloom_copy(state: &mut LuaState, item_id: u32) -> LuaResult<Option<(i32, i32)>> {
-    let mut sim = borrow_state_mut(state)?;
-    if !can_create_heirloom(&sim, item_id) {
-        return Ok(None);
-    }
-
-    let Some(slot) = first_free_backpack_slot(&sim) else {
-        return Ok(None);
-    };
-
-    sim.insert_new_bag_item(
-        slot,
-        BagItem {
-            item_id,
-            stack_count: 1,
-            hyperlink: None,
-            durability: None,
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
-    Ok(Some(slot))
-}
-
-fn can_create_heirloom(sim: &SimState, item_id: u32) -> bool {
-    heirloom_is_collected(sim, item_id)
-        && sim
-            .world
-            .heirlooms
-            .iter()
-            .any(|heirloom| heirloom.item_id == item_id)
-}
-
 fn heirloom_is_collected(sim: &SimState, item_id: u32) -> bool {
     sim.world.collected_heirlooms.contains(&item_id)
-}
-
-fn first_free_backpack_slot(sim: &SimState) -> Option<(i32, i32)> {
-    (1..=sim.bag_num_slots(0))
-        .map(|slot| (0, slot))
-        .find(|slot| !sim.bag_items.contains_key(slot))
 }
 
 fn c_heirloom_get_heirloom_info(state: &mut LuaState) -> LuaResult<u32> {

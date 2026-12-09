@@ -1,4 +1,5 @@
 //! Owned-item socket selection and shared socket panel publication.
+use super::item_location::ItemSlot;
 use super::item_tooltip::ItemSocketProjectionRow;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::methods::{
@@ -38,14 +39,12 @@ fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
-    let Some(rows) = sim.item_tooltip_socket_projections.get(&(bag, slot)) else {
-        return Ok(None);
-    };
+    let rows = sim.owned_socket_rows(item.owned_identity);
     // INFERRED: only an owned item with supplied, typed sockets is eligible.
     if rows.is_empty() || rows.iter().any(|row| row.socket_type.is_none()) {
         return Ok(None);
     }
-    Ok(Some((item.item_id, rows.clone())))
+    Ok(Some((item.item_id, rows.to_vec())))
 }
 
 fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -55,7 +54,8 @@ fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    open_socket_panel(state, id, &rows)?;
+    let location = ItemSlot::Bag(bag, slot);
+    open_socket_panel(state, location, id, &rows)?;
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -63,7 +63,7 @@ fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
 fn socket_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     if let Some((id, rows)) = selected_equipped_item(state, slot)? {
-        open_socket_panel(state, id, &rows)?;
+        open_socket_panel(state, ItemSlot::Equipment(slot), id, &rows)?;
     }
     Ok(0)
 }
@@ -143,17 +143,36 @@ fn equipped_socket_rows(types: [u8; 3], gems: [u32; 3]) -> Option<Vec<ItemSocket
 
 fn open_socket_panel(
     state: &mut LuaState,
+    location: ItemSlot,
     id: u32,
     rows: &[ItemSocketProjectionRow],
 ) -> LuaResult<()> {
+    let level = owned_description_level(state, location)?;
     let root = ensure_socket_state_table(state);
     let info = item_info(state, id);
+    if let Some(level) = level {
+        table_set(state, info, "ownedItemLevel", Val::Num(f64::from(level)));
+    }
     table_set(state, root, "itemInfo", info);
     publish_socket_rows(state, root, rows);
     table_set(state, root, "isOpen", Val::Bool(true));
     let show = table_get(state, Val::Table(state.global), "ShowItemSocketingFrame");
     call_function_state(state, show, &[])?;
     Ok(())
+}
+
+// INFERRED (R88h247): snapshot the selected copy's level with the dialog.
+fn owned_description_level(state: &LuaState, location: ItemSlot) -> LuaResult<Option<u32>> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    return Ok(super::item_upgrade_preview::owned_level(
+        &*borrow_state(state)?,
+        location,
+    ));
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    {
+        let _ = (state, location);
+        Ok(None)
+    }
 }
 
 fn item_info(state: &mut LuaState, id: u32) -> Val {
