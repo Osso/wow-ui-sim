@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Forever Black Market, repair, and bindings
+
+[Original Forever consumer routes](investigations/consumer-selection-and-red-proof.md#forever-black-market-repair-and-original-bindings) record the selection and the limits of R88h222, R88h228, and R88h230.
+
 ## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
 
 [Original Retail routes](investigations/consumer-selection-and-red-proof.md#retail-quest-glyph-area-query-and-movement-bindings) record the R88h224 area, glyph and autorun evidence and remaining native limits.
