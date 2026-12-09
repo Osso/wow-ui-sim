@@ -157,47 +157,39 @@ const SOUND_REGISTRATION: &str = r#"
     assert(First ~= Second and First and Second)
 "#;
 
+fn add_aura_pair_and_tick(env: &WowLuaEnv) {
+    env.exec("A_Admin.AddBuff(501, 'First Aura', 135907, 60, 1); A_Admin.AddBuff(502, 'Second Aura', 135908, 60, 1)").unwrap();
+    env.fire_on_update(0.016).unwrap();
+}
+
+fn take_played_files(env: &WowLuaEnv) -> Vec<u32> {
+    let mut sim = env.state().borrow_mut();
+    let mut files: Vec<_> = std::mem::take(&mut sim.private_aura_sound_registrations.playbacks)
+        .into_iter()
+        .filter_map(|row| row.sound_file_id)
+        .collect();
+    files.sort_unstable();
+    files
+}
+
 #[test]
 fn legacy_aura_sound_consumer_registers_distinct_payloads() {
     let env = crate::common::forever_game_env();
     env.exec(SOUND_REGISTRATION).unwrap();
-    let first = env.eval::<i64>("return First").unwrap() as u32;
-    let second = env.eval::<i64>("return Second").unwrap() as u32;
-    let state = env.state().borrow();
-    let registrations = &state.private_aura_sound_registrations.registrations;
-    assert_eq!(registrations[&first].spell_id, 501);
-    assert_eq!(registrations[&first].sound_file_id, Some(567));
-    assert_eq!(registrations[&second].spell_id, 502);
-    assert_eq!(registrations[&second].sound_file_id, Some(568));
+    add_aura_pair_and_tick(&env);
+    assert_eq!(take_played_files(&env), [567, 568]);
 }
 
 #[test]
 fn aura_sound_removal_selects_only_the_requested_handle() {
     let env = env();
     env.exec(SOUND_REGISTRATION).unwrap();
-    let first = env.eval::<i64>("return First").unwrap() as u32;
-    let second = env.eval::<i64>("return Second").unwrap() as u32;
     env.exec("C_UnitAuras.RemoveAuraSound(First)").unwrap();
-    assert!(
-        !env.state()
-            .borrow()
-            .private_aura_sound_registrations
-            .live_ids
-            .contains(&first)
-    );
-    assert!(
-        env.state()
-            .borrow()
-            .private_aura_sound_registrations
-            .live_ids
-            .contains(&second)
-    );
-    env.exec("C_UnitAuras.RemoveAuraSound(Second)").unwrap();
-    assert!(
-        !env.state()
-            .borrow()
-            .private_aura_sound_registrations
-            .live_ids
-            .contains(&second)
-    );
+    add_aura_pair_and_tick(&env);
+    assert_eq!(take_played_files(&env), [568]);
+    env.exec("C_UnitAuras.RemoveAuraSound(Second); A_Admin.ClearBuffs()")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    add_aura_pair_and_tick(&env);
+    assert!(take_played_files(&env).is_empty());
 }
