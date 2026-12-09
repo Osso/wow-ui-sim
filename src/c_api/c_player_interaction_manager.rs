@@ -72,32 +72,33 @@ fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
     let token = String::from_stack(state, 1)?;
     let exact = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let loose = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
-    let mut sim = borrow_state_mut(state)?;
-    let guid = interaction_guid(&sim, &token, exact, loose);
-    let success = guid.is_some();
-    if success {
-        sim.last_interacted_guid = guid;
+    let interaction = resolve_interaction(&*borrow_state(state)?, &token, exact, loose);
+    let Some(unit) = interaction else {
+        state.push(rilua::Val::Bool(false));
+        return Ok(1);
+    };
+    borrow_state_mut(state)?.last_interacted_guid = Some(unit.guid);
+    #[cfg(feature = "client-wowforever")]
+    if unit.interaction.has_loot {
+        super::c_loot::auto_loot_interaction(state)?;
     }
-    drop(sim);
-    state.push(rilua::Val::Bool(success));
+    state.push(rilua::Val::Bool(true));
     Ok(1)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn interaction_guid(
+fn resolve_interaction(
     sim: &crate::lua_api::SimState,
     token: &str,
     exact: bool,
     loose: bool,
-) -> Option<String> {
+) -> Option<crate::lua_api::game_data::TargetInfo> {
     use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
     let eligible = |token| {
-        resolve_unit_snapshot(sim, token)
-            .filter(|unit| {
-                unit.interaction.in_range
-                    && (unit.interaction.interactable || unit.interaction.has_loot)
-            })
-            .map(|unit| unit.guid)
+        resolve_unit_snapshot(sim, token).filter(|unit| {
+            unit.interaction.in_range
+                && (unit.interaction.interactable || unit.interaction.has_loot)
+        })
     };
     if token == "anyinteract" {
         return eligible("target").or_else(|| eligible("softinteract"));
