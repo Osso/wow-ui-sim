@@ -1548,6 +1548,20 @@ pub(crate) fn get_flyout_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
+// R88h224: for an existing flyout, publish one Boolean in Retail.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let spell = u32::from_stack(state, 2)?;
+    let found = borrow_state(state)?
+        .spell_flyouts
+        .get(&id)
+        .map(|info| info.slots.iter().any(|slot| slot.spell_id == spell));
+    let Some(found) = found else { return Ok(0) };
+    state.push(Val::Bool(found));
+    Ok(1)
+}
+
 fn spell_flyout_info(state: &mut LuaState, flyout_id: u32) -> LuaResult<Option<SpellFlyoutInfo>> {
     Ok(borrow_state(state)?.spell_flyouts.get(&flyout_id).cloned())
 }

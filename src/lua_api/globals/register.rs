@@ -382,7 +382,11 @@ fn register_action_and_item_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-retail")]
     super::real::retail_item_dialogs::register(lua)?;
     #[cfg(feature = "client-retail")]
-    rilua::LuaApiMut::register_function(lua, "FlyoutHasSpell", crate::c_api::c_flyout::has_spell)?;
+    rilua::LuaApiMut::register_function(
+        lua,
+        "FlyoutHasSpell",
+        crate::c_api::c_spell_book::flyout_has_spell,
+    )?;
     super::mail_verbs::register_all(lua)?;
     Ok(())
 }
