@@ -55,6 +55,21 @@ fn talent_consecration_rank_preview(env: &WowLuaEnv) {
 }
 
 fn dungeon(env: &WowLuaEnv, id: i32, name: &str, rows: &[(&str, bool)]) {
+    supply_dungeon_encounters(env, id, name, rows);
+    let killed = rows.iter().filter(|(_, killed)| *killed).count();
+    let bosses = rows
+        .iter()
+        .map(|(name, killed)| format!("{{{name:?},{killed}}}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    replay(
+        env,
+        &format!("local dungeon,dungeonName,killed,bosses={id},{name:?},{killed},{{{bosses}}}"),
+        DUNGEON,
+    );
+}
+
+fn supply_dungeon_encounters(env: &WowLuaEnv, id: i32, name: &str, rows: &[(&str, bool)]) {
     use wow_ui_sim::lua_api::state::LfgProposalEncounter;
     {
         let mut sim = env.state().borrow_mut();
@@ -74,17 +89,6 @@ fn dungeon(env: &WowLuaEnv, id: i32, name: &str, rows: &[(&str, bool)]) {
                 .collect(),
         );
     }
-    let killed = rows.iter().filter(|(_, killed)| *killed).count();
-    let bosses = rows
-        .iter()
-        .map(|(name, killed)| format!("{{{name:?},{killed}}}"))
-        .collect::<Vec<_>>()
-        .join(",");
-    replay(
-        env,
-        &format!("local dungeon,dungeonName,killed,bosses={id},{name:?},{killed},{{{bosses}}}"),
-        DUNGEON,
-    );
 }
 
 prefork_full_ui_case! {

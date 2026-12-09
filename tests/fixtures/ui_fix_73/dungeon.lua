@@ -20,5 +20,7 @@ for i,boss in ipairs(bosses) do
     assert(GameTooltip:GetLeftLine(i+1):GetText()==boss[1])
     assert(_G['GameTooltipTextRight'..(i+1)]:GetText()==(boss[2] and BOSS_DEAD or BOSS_ALIVE))
 end
+local a,b,c,d=GetLFGProposalEncounter(#bosses+1)
+assert(select("#",GetLFGProposalEncounter(#bosses+1))==4 and a==nil and b==nil and c==nil and d==nil, "exhausted proposal tuple")
 RejectProposal(); tick(); assert(not LFGDungeonReadyPopup:IsVisible())
 assert(select('#',GetLFGProposal())==0)

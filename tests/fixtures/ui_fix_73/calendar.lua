@@ -39,6 +39,8 @@ button:Click(); tick(); verify(low,high,false,button.criterion)
 button:Click(); tick(); verify(high,low,true,button.criterion)
 button:Click(); tick(); verify(low,high,false,button.criterion)
 button:Click(); tick(); verify(high,low,true,button.criterion)
+C.EventSortInvites(button.criterion,false); tick(); verify(high,low,true,button.criterion)
 local other=_G['CalendarCreateEventInviteListClassSortButton']
 assert(other:IsVisible())
 other:Click(); tick(); verify(low,high,false,other.criterion)
+C.EventSortInvites(button.criterion,true); tick(); verify(high,low,true,button.criterion)

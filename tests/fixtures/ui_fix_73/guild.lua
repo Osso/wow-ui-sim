@@ -16,7 +16,9 @@ while f do
     if f:IsVisible() and f.spellID==spell and f.Name and f.Icon then target=f; break end
     f=EnumerateFrames(f)
 end
-assert(target and target.Name:GetText()==title and target.Icon:GetTexture())
+local index=spell==83944 and 1 or 2
+local _,_,icon=GetGuildPerkInfo(index)
+assert(target and target.Name:GetText()==title and target.Icon:GetTexture()==icon, "guild perk row icon and title")
 GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); GameTooltip:ClearLines()
 A_Admin.SetMouseOverFrame(target); target:GetScript('OnEnter')(target); tick()
 assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText()==title)
