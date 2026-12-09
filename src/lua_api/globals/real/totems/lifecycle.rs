@@ -27,8 +27,15 @@ fn get_totem_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_slot(state)?;
     let left = match active_totem(state, slot)? {
         Some(totem) => {
-            let now = borrow_state(state)?.clock_elapsed().as_secs_f64();
-            (totem.start_time + totem.duration - now).max(0.0)
+            let sim = borrow_state(state)?;
+            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+                f64::from(super::remaining_milliseconds(
+                    &totem,
+                    sim.cached_clock_ms(),
+                )?) / 1000.0
+            } else {
+                (totem.start_time + totem.duration - sim.clock_elapsed().as_secs_f64()).max(0.0)
+            }
         }
         None => 0.0,
     };

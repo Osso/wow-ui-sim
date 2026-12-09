@@ -1,7 +1,7 @@
 //! WM94 sections 3/9: stored totem name and native-duration-style time text.
 
 use crate::c_api::helpers::global_val;
-use crate::lua_api::globals::real::totems::Totem;
+use crate::lua_api::globals::real::totems::remaining_milliseconds;
 use crate::lua_api::methods::{borrow_state, call_function_state, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::LuaResult;
@@ -55,37 +55,6 @@ fn read_slot(state: &LuaState) -> LuaResult<Option<usize>> {
     }
     let slot = ((number - 1.0) as i64) as u32;
     Ok((slot < TOTEM_SLOT_COUNT).then_some(slot as usize))
-}
-
-fn remaining_milliseconds(totem: &Totem, now_ms: u32) -> LuaResult<u32> {
-    let rate = totem.mod_rate as f32;
-    if !rate.is_finite() || rate <= 0.0 {
-        return Err(rilua::runtime_error(
-            "GetTotem: supplied mod_rate must be finite and positive; native invalid-rate behavior is unknown",
-        ));
-    }
-    // Host state exposes seconds; native storage is unsigned milliseconds.
-    let start = emulated_nearest_even_milliseconds(totem.start_time * 1000.0)?;
-    let duration = emulated_nearest_even_milliseconds(totem.duration * 1000.0)?;
-    let end = start.wrapping_add(duration);
-    if end == 0 || now_ms.wrapping_sub(end) as i32 >= 0 {
-        return Ok(0);
-    }
-    let remaining = end.wrapping_sub(now_ms) as f32 / rate;
-    emulated_nearest_even_milliseconds(f64::from(remaining))
-}
-
-/// EMULATED: nearest-even is the inferred default FP control, not live-state proof.
-/// Also converts host-supplied seconds to the native millisecond storage domain.
-/// Unsupported host inputs fail explicitly rather than clamp or become expiry.
-fn emulated_nearest_even_milliseconds(value: f64) -> LuaResult<u32> {
-    let rounded = value.round_ties_even();
-    if !value.is_finite() || value < 0.0 || rounded > f64::from(u32::MAX) {
-        return Err(rilua::runtime_error(
-            "GetTotem: supplied time is outside the modeled unsigned millisecond domain",
-        ));
-    }
-    Ok(rounded as u32)
 }
 
 fn select_remaining_unit(milliseconds: u32) -> (&'static str, u32) {
