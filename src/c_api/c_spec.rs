@@ -707,12 +707,29 @@ fn admin_set_pvp_talent_info(state: &mut LuaState) -> LuaResult<u32> {
         dependencies_unmet_reason: Option::<String>::from_stack(state, 11)?,
     };
     let talent_id = record.talent_id;
-    borrow_state_mut(state)?
-        .pvp_talents
-        .info_by_id
-        .insert(talent_id, record);
+    store_pvp_talent_info(state, talent_id, record)?;
     // INFERRED refresh event; R88eq eq2 leaves event semantics UNKNOWN.
     dispatch_pvp_talent_update(state)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn store_pvp_talent_info(
+    state: &mut LuaState,
+    talent_id: i32,
+    record: PvpTalentInfoRecord,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    #[cfg(feature = "client-retail")]
+    {
+        // INFERRED R88h253: the supplied picker and tooltip share the base spell identity.
+        sim.pvp_talent_tooltip
+            .catalog
+            .entry(talent_id)
+            .or_default()
+            .spell_id = record.spell_id;
+    }
+    sim.pvp_talents.info_by_id.insert(talent_id, record);
+    Ok(())
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -767,7 +767,10 @@ fn write_modern_currency_list_fields(
         Val::Bool(display.is_type_unused),
     );
     #[cfg(feature = "client-retail")]
-    table_set_static(state, info, "discovered", Val::Bool(display.discovered));
+    {
+        table_set_static(state, info, "discovered", Val::Bool(display.discovered));
+        write_currency_transfer_fields(state, info, display);
+    }
     #[cfg(feature = "client-wowforever")]
     write_forever_currency_list_fields(state, info, entry, display);
     if entry.is_header {
