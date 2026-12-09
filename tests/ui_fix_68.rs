@@ -39,15 +39,28 @@ fn wardrobe_appearance_link_opens_swords_from_head(env: &WowLuaEnv) {
 }
 }
 
+fn replay_native_appearance(env: &WowLuaEnv, input: &str) {
+    let mut sim = env.state().borrow_mut();
+    // Replace any stock scenario rows that already use the measured source IDs.
+    sim.world
+        .transmog_appearances
+        .retain(|row| !matches!(row.source_id, 15 | 19));
+    for id in [15, 19] {
+        sim.transmog_appearance_sources.remove(&id);
+    }
+    drop(sim);
+    replay(env, input, APPEARANCE);
+}
+
 prefork_full_ui_case! {
 fn wardrobe_appearance_link_opens_recruits_shirt(env: &WowLuaEnv) {
-    replay(env, "local from, to = 4, 3", APPEARANCE);
+    replay_native_appearance(env, "local from, to = 4, 3");
 }
 }
 
 prefork_full_ui_case! {
 fn wardrobe_appearance_link_opens_worn_shortsword(env: &WowLuaEnv) {
-    replay(env, "local from, to = 3, 4", APPEARANCE);
+    replay_native_appearance(env, "local from, to = 3, 4");
 }
 }
 
@@ -76,8 +89,16 @@ fn check_tutorial_flyout(env: &WowLuaEnv, id: u32, first: u32, override_id: u32)
          assert(FlyoutHasSpell({id}, {override_id}) == false)"
     );
     for is_known in [false, true] {
-        let slot = SpellFlyoutSlot { spell_id: first, override_spell_id: override_id, is_known, ..Default::default() };
-        let flyout = SpellFlyoutInfo { slots: vec![slot], ..Default::default() };
+        let slot = SpellFlyoutSlot {
+            spell_id: first,
+            override_spell_id: override_id,
+            is_known,
+            ..Default::default()
+        };
+        let flyout = SpellFlyoutInfo {
+            slots: vec![slot],
+            ..Default::default()
+        };
         env.state().borrow_mut().spell_flyouts.insert(id, flyout);
         env.exec(&member_checks).unwrap();
     }
