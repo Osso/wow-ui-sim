@@ -273,6 +273,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
 const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     #[cfg(feature = "client-wowforever")]
     ("IsAutoRepeatSpell", auto_repeat::is_auto_repeat_spell),
+    #[cfg(feature = "client-wowforever")]
     (
         "CancelAutoRepeatSpell",
         auto_repeat::cancel_auto_repeat_spell,
