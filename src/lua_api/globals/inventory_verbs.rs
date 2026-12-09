@@ -466,6 +466,13 @@ fn get_cursor_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_cursor_info(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<u32> {
+    // Forever's original pet-bar drop handler consumes the kind; R88h241 has
+    // not established the rest of the native tuple.
+    if ACTIVE == ClientProfile::WowForever && matches!(cursor, CursorInfo::PetAction { .. }) {
+        let kind = create_string(state, "petaction");
+        state.push(kind);
+        return Ok(1);
+    }
     if cursor_model::native_projection_supported(&cursor)
         && let Some(count) = push_native_projection(state, &cursor)?
     {
