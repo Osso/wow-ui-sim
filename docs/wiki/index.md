@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail score and Wardrobe chat links
+
+[Audit 49 producer boundaries](investigations/retail-visible-ui-audit49.md) record the selected chat consumers and R88h242 evidence limits.
+
 ## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
 
 [Original consumer routes](investigations/consumer-selection-and-red-proof.md#retail-equip-prompts-choice-rewards-and-graphics-presets) record popup reuse and the R88h224/R88h240 evidence limits.

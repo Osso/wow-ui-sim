@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail score and Wardrobe chat links
+
+Recorded the [Audit 49 original consumers and R88h242 limits](investigations/retail-visible-ui-audit49.md).
+
 ## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
 
 Recorded original Game load routes, conversion popup reuse, and native evidence limits for pending-item and selector queries.
