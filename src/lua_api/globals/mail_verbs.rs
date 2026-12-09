@@ -24,6 +24,7 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::{
     dispatch_lock_transition, ensure_cursor_identity, find_identity_slot, set_lock_reason,
 };
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::Event;
 use crate::lua_api::globals::admin::build_mail;
 use crate::lua_api::methods::{
@@ -263,6 +264,26 @@ fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((mail, attachment)) = read_claim_indices(state)? else {
+        return Ok(0);
+    };
+    let receipt = settle_priced_attachment(&mut *borrow_state_mut(state)?, mail, attachment);
+    match receipt {
+        Ok((bag, price)) => publish_attachment_receipt(state, bag, price)?,
+        Err(AttachmentRefusal::BagsFull { cod: false }) if ACTIVE == ClientProfile::Retail => {
+            // INFERRED R88h243: use the shipped inventory error for this refusal.
+            super::real::game_message_info::dispatch_named_game_error(
+                state,
+                "LE_GAME_ERR_INV_FULL",
+                "ERR_INV_FULL",
+            )?;
+        }
+        Err(_) => {} // Other refusals keep their existing no-change behavior.
+    }
+    Ok(0)
+}
+
+fn read_claim_indices(state: &LuaState) -> LuaResult<Option<(usize, usize)>> {
     let mail_index = stack_i32(state, 1).ok_or_else(|| {
         rilua::runtime_error("Usage: TakeInboxItem(messageIndex[, attachmentIndex])")
     })?;
@@ -270,22 +291,18 @@ fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     // The simulator stores only occupied slots; its first slot is always index 0.
     let attachment = stack_i32(state, 2).unwrap_or(0);
     if !(0..=16).contains(&attachment) {
-        return Ok(0);
+        return Ok(None);
     }
-    let Some(mail_index) = inbox_index(mail_index) else {
-        return Ok(0);
-    };
     let attachment_index = (attachment.max(1) - 1) as usize;
-    let receipt =
-        settle_priced_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
-    if let Some((bag, price)) = receipt {
-        push_event(state, "MAIL_INBOX_UPDATE")?;
-        if price > 0 {
-            super::state_backed_queries::dispatch_event_now(state, "PLAYER_MONEY", &[])?;
-        }
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    Ok(inbox_index(mail_index).map(|mail_index| (mail_index, attachment_index)))
+}
+
+fn publish_attachment_receipt(state: &mut LuaState, bag: i32, price: i64) -> LuaResult<()> {
+    push_event(state, "MAIL_INBOX_UPDATE")?;
+    if price > 0 {
+        super::state_backed_queries::dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     }
-    Ok(0)
+    crate::c_api::new_items::publish_bag_receipt(state, bag)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -368,7 +385,7 @@ fn clear_inbox_mail_payload(
     st.player.money += money as i64;
     let mut balance_changed = money > 0;
     if include_items {
-        while let Some((bag, price)) = settle_priced_attachment(&mut st, mail_index, 0) {
+        while let Ok((bag, price)) = settle_priced_attachment(&mut st, mail_index, 0) {
             bags.insert(bag);
             balance_changed |= price > 0;
         }
@@ -376,39 +393,49 @@ fn clear_inbox_mail_payload(
     Ok((balance_changed, bags))
 }
 
+enum AttachmentRefusal {
+    Unavailable,
+    BagsFull { cod: bool },
+}
+
 fn settle_priced_attachment(
     sim: &mut SimState,
     mail_index: usize,
     attachment_index: usize,
-) -> Option<(i32, i64)> {
-    let price = i64::try_from(sim.player.inbox.get(mail_index)?.cod_amount).ok()?;
-    if price > 0 && sim.player.money < price {
-        return None;
-    }
-    let bag = claim_attachment(sim, mail_index, attachment_index)?;
-    sim.player.money -= price;
-    sim.player.inbox[mail_index].cod_amount = 0;
-    Some((bag, price))
-}
-
-fn claim_attachment(sim: &mut SimState, mail_index: usize, attachment_index: usize) -> Option<i32> {
-    let attachment = sim
+) -> Result<(i32, i64), AttachmentRefusal> {
+    let mail = sim
         .player
         .inbox
-        .get(mail_index)?
+        .get(mail_index)
+        .ok_or(AttachmentRefusal::Unavailable)?;
+    let price = i64::try_from(mail.cod_amount).map_err(|_| AttachmentRefusal::Unavailable)?;
+    if price > 0 && sim.player.money < price {
+        return Err(AttachmentRefusal::Unavailable);
+    }
+    let attachment = mail
         .items
-        .get(attachment_index)?;
-    let item = BagItem {
+        .get(attachment_index)
+        .ok_or(AttachmentRefusal::Unavailable)?;
+    let item = bag_item_from_attachment(attachment);
+    let bag = sim
+        .receive_bag_item(item)
+        .ok_or(AttachmentRefusal::BagsFull { cod: price > 0 })?;
+    let mail = &mut sim.player.inbox[mail_index];
+    mail.items.remove(attachment_index);
+    mail.cod_amount = 0;
+    sim.player.money -= price;
+    Ok((bag, price))
+}
+
+fn bag_item_from_attachment(attachment: &MailAttachment) -> BagItem {
+    BagItem {
         item_id: attachment.item_id,
         stack_count: attachment.count,
         hyperlink: None,
         durability: None,
         applied_transmog: None,
         owned_identity: None,
-    };
-    let bag = sim.receive_bag_item(item)?;
-    sim.player.inbox[mail_index].items.remove(attachment_index);
-    Some(bag)
+    }
 }
 
 fn delete_inbox_item(state: &mut LuaState) -> LuaResult<u32> {

@@ -18,6 +18,11 @@ assert(slot:IsVisible() and slot:IsEnabled(), 'failed claim disabled or hid the 
 assert(#feedback == 1, 'full bags did not report one claim refusal')
 assert(feedback[1][1] == 'UI_ERROR_MESSAGE' and feedback[1][2] == LE_GAME_ERR_INV_FULL
     and feedback[1][3] == ERR_INV_FULL, 'wrong full-bag feedback')
+local displayed = false
+for index = 1, UIErrorsFrame:GetNumMessages() do
+    displayed = displayed or UIErrorsFrame:GetMessageInfo(index) == ERR_INV_FULL
+end
+assert(UIErrorsFrame:IsVisible() and displayed, 'the original error frame did not show the refusal')
 A_Admin.RemoveBagItem(0,1)
 assert(C_Container.GetContainerNumFreeSlots(0) == 1)
 slot:Click('LeftButton'); tick()
