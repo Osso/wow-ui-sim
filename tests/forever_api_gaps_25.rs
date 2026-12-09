@@ -17,7 +17,10 @@ fn sit_binding_distinguishes_ground_from_flight() {
         assert_eq!((observed.sitting, observed.moving), (sitting, moving));
         env.exec("RunBinding('SITORSTAND', 'up')").unwrap();
         let released = env.state().borrow().player.movement.clone();
-        assert_eq!((released.sitting, released.descending, released.moving), (sitting, false, false));
+        assert_eq!(
+            (released.sitting, released.descending, released.moving),
+            (sitting, false, false)
+        );
     }
 }
 
@@ -103,7 +106,10 @@ fn pet_release_confirmation_removes_the_selected_stable_pet() {
 fn settings_commit_requests_reload_only_when_required() {
     let env = forever_game_env();
     for reload in [false, true] {
-        env.exec(&format!("SettingsPanel:FinalizeCommit(false, false, false, {reload})")).unwrap();
+        env.exec(&format!(
+            "SettingsPanel:FinalizeCommit(false, false, false, {reload})"
+        ))
+        .unwrap();
         assert_eq!(env.state().borrow().ui_reload_requested, reload);
     }
 }
@@ -153,14 +159,19 @@ fn merchant_bag_hover_distinguishes_sale_from_empty_slot() {
     env.exec(BAG_HOVER_SETUP).unwrap();
     let pointer = env.state().borrow().cursor_storage.presentation_display;
     env.exec("Gap25Hover(2)").unwrap();
-    assert_eq!(env.state().borrow().cursor_storage.presentation_display, pointer);
+    assert_eq!(
+        env.state().borrow().cursor_storage.presentation_display,
+        pointer
+    );
     env.exec("Gap25Hover(1)").unwrap();
     assert_eq!(env.state().borrow().cursor_storage.presentation_display, 3);
     env.exec("Gap25Hover(2)").unwrap();
     assert_eq!(env.state().borrow().cursor_storage.presentation_display, 3);
-    env.exec("assert(C_Container.GetContainerItemInfo(0,1).stackCount == 2 and GetCursorInfo() == nil)").unwrap();
+    env.exec(
+        "assert(C_Container.GetContainerItemInfo(0,1).stackCount == 2 and GetCursorInfo() == nil)",
+    )
+    .unwrap();
 }
-
 
 const OFFER_ROWS: &str = r#"
     QuestInfoFrame.questLog = false
@@ -186,16 +197,38 @@ fn quest_offer_renders_each_currency_choice() {
     let mut sim = env.state().borrow_mut();
     sim.selected_quest_log_id = Some(80001);
     sim.gossip.active = true;
-    sim.gossip.active_quests = vec![wow_ui_sim::lua_api::state::GossipQuestRow { quest_id: 80001, ..Default::default() }];
+    sim.gossip.active_quests = vec![wow_ui_sim::lua_api::state::GossipQuestRow {
+        quest_id: 80001,
+        ..Default::default()
+    }];
     sim.quest_log_entries.readiness.dialog = Some((80001, QuestDialogPhase::Rewards));
-    let entry = sim.quest_log_entries.entries.iter_mut().find(|entry| entry.quest_id == 80001).unwrap();
-    entry.currency_rewards.push(QuestRewardCurrency { currency_id: 515, name: "Darkmoon Prize Ticket".into(), texture: String::new(), total_reward_amount: 1, base_reward_amount: Some(1) });
-    for (index, currency_id, amount, name) in [(1, 515, 5, "Darkmoon Prize Ticket"), (2, 3402, 9, "Merchant's Favor")] {
+    let entry = sim
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == 80001)
+        .unwrap();
+    entry.currency_rewards.push(QuestRewardCurrency {
+        currency_id: 515,
+        name: "Darkmoon Prize Ticket".into(),
+        texture: String::new(),
+        total_reward_amount: 1,
+        base_reward_amount: Some(1),
+    });
+    for (index, currency_id, amount, name) in [
+        (1, 515, 5, "Darkmoon Prize Ticket"),
+        (2, 3402, 9, "Merchant's Favor"),
+    ] {
         let currency = QuestRewardCurrency {
-            currency_id, name: name.into(), texture: String::new(),
-            total_reward_amount: amount, base_reward_amount: Some(amount),
+            currency_id,
+            name: name.into(),
+            texture: String::new(),
+            total_reward_amount: amount,
+            base_reward_amount: Some(amount),
         };
-        sim.quest_log_entries.currency_reward_choices.insert((80001, index), currency);
+        sim.quest_log_entries
+            .currency_reward_choices
+            .insert((80001, index), currency);
     }
     drop(sim);
     env.exec(OFFER_ROWS).unwrap();
@@ -221,14 +254,20 @@ const LORE: &str = r#"
 fn campaign_overview_displays_the_requested_campaign_lore() {
     use wow_ui_sim::c_api::c_lore_text::LoreTextEntry;
     let env = forever_game_env();
-    for (id, text) in [(91001, "The lantern stays lit."), (91002, "The harbor bell rings.")] {
-        env.state().borrow_mut().campaign_lore.insert(id, vec![LoreTextEntry {
-            text: text.into(), is_header: false,
-        }]);
+    for (id, text) in [
+        (91001, "The lantern stays lit."),
+        (91002, "The harbor bell rings."),
+    ] {
+        env.state().borrow_mut().campaign_lore.insert(
+            id,
+            vec![LoreTextEntry {
+                text: text.into(),
+                is_header: false,
+            }],
+        );
     }
     env.exec(LORE).unwrap();
 }
-
 
 const ORDER_MAIL: &str = r#"
     A_Admin.SetManualClock(100)
@@ -249,10 +288,15 @@ fn inbox_displays_canceled_and_expired_crafting_orders() {
     let env = forever_game_env();
     env.exec("A_Admin.ClearInbox(); A_Admin.AddMail('Consortium', 'An order was canceled', ''); A_Admin.AddMail('Consortium', 'An order expired', '')").unwrap();
     for (index, reason) in [(0, "Cancel"), (1, "Expire")] {
-        let reason = env.eval::<i32>(&format!("return Enum.RcoCloseReason.{reason}")).unwrap();
-        env.state().borrow_mut().player.inbox[index].crafting_order = Some(
-            wow_ui_sim::lua_api::state::CraftingOrderMail { reason, recipe_name: "Expedition tools".into(), ..Default::default() }
-        );
+        let reason = env
+            .eval::<i32>(&format!("return Enum.RcoCloseReason.{reason}"))
+            .unwrap();
+        env.state().borrow_mut().player.inbox[index].crafting_order =
+            Some(wow_ui_sim::lua_api::state::CraftingOrderMail {
+                reason,
+                recipe_name: "Expedition tools".into(),
+                ..Default::default()
+            });
     }
     env.exec(ORDER_MAIL).unwrap();
 }

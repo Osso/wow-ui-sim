@@ -376,7 +376,6 @@ C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
-C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
