@@ -1,7 +1,9 @@
 //! Single offer choice order, including item and currency rows.
 use crate::c_api::c_tooltip_info_item_sources::active_dialog_quest_id;
 use crate::c_api::quest_reward_currencies::read_indexed_currency;
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::globals::currency_data::forever_scales_currency_rewards;
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
+use crate::lua_api::state::QuestRewardCurrency;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
 
@@ -61,20 +63,63 @@ fn choice_loot_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_reward_currency(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED 70707: only the fixed branch has four addressable slots.
+    const FIXED_REWARD_SLOTS: i32 = 4;
     let selector = String::from_stack(state, 1)?;
     let index = i32::from_stack(state, 2)?;
-    let mut value = Val::Nil;
-    if matches!(selector.as_str(), "choice" | "reward")
+    let choice = selector == "choice";
+    let fixed = selector == "reward" && (1..=FIXED_REWARD_SLOTS).contains(&index);
+    let value = if (choice || fixed)
         && let Some(id) = active_dialog_quest_id(state)?
-        && let Some((row, icon, quality)) =
-            read_indexed_currency(state, id, index, selector == "choice")?
+        && let Some((row, icon, quality)) = read_indexed_currency(state, id, index, choice)?
     {
-        value = crate::c_api::quest_reward_currencies::build_indexed_currency(
-            state, &row, icon, quality,
-        );
-    }
+        build_offer_currency(state, &row, icon, quality)
+    } else {
+        Val::Nil
+    };
     state.push(value);
     Ok(1)
+}
+
+fn build_offer_currency(
+    state: &mut LuaState,
+    row: &QuestRewardCurrency,
+    icon: u32,
+    quality: i32,
+) -> Val {
+    let table = create_table(state);
+    let name = create_string(state, &row.name);
+    let texture = if icon == 0 {
+        Val::Nil
+    } else {
+        Val::Num(f64::from(icon as i32))
+    };
+    table_set(state, table, "name", name);
+    table_set(state, table, "texture", texture);
+    table_set(
+        state,
+        table,
+        "currencyID",
+        Val::Num(f64::from(row.currency_id)),
+    );
+    table_set(state, table, "quality", Val::Num(f64::from(quality as u32)));
+    write_offer_amounts(state, table, row);
+    table
+}
+
+fn write_offer_amounts(state: &mut LuaState, table: Val, row: &QuestRewardCurrency) {
+    let total = row.total_reward_amount;
+    let base = row.base_reward_amount.unwrap_or(total);
+    let bonus = total.wrapping_sub(base);
+    let scaled = forever_scales_currency_rewards(row.currency_id);
+    for (field, amount) in [
+        ("baseRewardAmount", base),
+        ("bonusRewardAmount", bonus),
+        ("totalRewardAmount", total),
+    ] {
+        let amount = if scaled { amount / 100 } else { amount };
+        table_set(state, table, field, Val::Num(f64::from(amount as u32)));
+    }
 }
 
 pub(crate) fn read_choice_item(state: &mut LuaState, index: usize) -> LuaResult<u32> {
