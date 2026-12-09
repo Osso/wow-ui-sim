@@ -563,8 +563,24 @@ pub struct MirrorTimer {
     pub label: String,
     /// Spell id associated with the timer (0 when none).
     pub spell_id: i32,
-    /// Current progress reading. Drives `GetMirrorTimerProgress`.
+    /// Progress reading for a snapshot without a clock stamp.
     pub progress: f64,
+    /// Simulator clock at the last supplied start, in wrapping milliseconds.
+    pub clock_stamp_ms: Option<u32>,
+}
+
+impl MirrorTimer {
+    pub(crate) fn progress_at(&self, now_ms: u32) -> f64 {
+        let Some(stamp_ms) = self.clock_stamp_ms else {
+            return self.progress;
+        };
+        // VERIFIED (R88h246): multiply and add as wrapping 32-bit integers,
+        // then publish the result as signed. A deadline does not stop the timer.
+        let elapsed_ms = now_ms.wrapping_sub(stamp_ms) as i32;
+        let scale = self.scale as i32;
+        let value = (self.start_value as i32).wrapping_add(elapsed_ms.wrapping_mul(scale));
+        f64::from(value)
+    }
 }
 
 /// Host-selected Locale provider; the active flavor is a separate input.
