@@ -8,7 +8,7 @@ State-backed `C_MajorFactions.GetRenownRewardsForLevel` snapshots from explicit 
 - [x] Publish explicit `(majorFactionID, renownLevel)` rows in stored vector order, with required fields and every declared optional field, preserving false versus absent.
 - [x] Keep neighboring pairs isolated; subsequent queries reflect row updates/removal and return independent tables/rows.
 - [x] Require numeric selectors. Authenticate secret unwrapping separately for each argument through the existing VM helper without clearing caller taint; tainted callers may pass public numbers.
-- [x] Publish `isCollected` only for mainline retail/PTR 12.0.5+; preserve earlier/nonmainline field absence and existing query availability.
+- [x] Publish `isCollected` for mainline retail/PTR 12.0.5+ and Forever 70707; preserve earlier-profile field absence and existing query availability.
 
 Checkboxes record implementation, not GREEN proof. **Inferred:** any absent pair returns an empty table; do not impose faction/level eligibility checks. Fractional selectors do not alias integer keys. These are bounded model choices, not native-verified behavior.
 
@@ -35,7 +35,7 @@ Rust inputs represent IDs/fileID as `i64`, order/reward type as `i32`, strings a
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: existing empty pair-keyed map; unchanged by producer implementation.
 - `src/lua_api/workarounds/temporary/major_faction_display_defaults.rs`: only the guarded `GetRenownRewardsForLevel` fallback removed; other defaults retained.
 
-Only `isCollected` publication requires both `retail-12-0-5` and mainline `profile-retail`/`client-ptr`. No feature expansion or query-availability gate is introduced. Empty maps continue returning empty tables across profiles; earlier-profile publication remains without `isCollected` even when an explicit row supplies it.
+`isCollected` publication requires Forever or both `retail-12-0-5` and mainline `profile-retail`/`client-ptr`. VERIFIED: both target documents and native row publishers distinguish false from nil. No feature expansion or query-availability gate is introduced. Empty maps continue returning empty tables across profiles; earlier-profile publication remains without `isCollected` even when an explicit row supplies it.
 
 ## Behavioral proof ledger
 

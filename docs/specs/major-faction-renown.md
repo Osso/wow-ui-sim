@@ -23,3 +23,7 @@ Decomp 12.1.7 §37–§38, overlaps 0, VERIFIED: every failure path returns 0, a
 - The native record that supplies the cap threshold is not identified. The simulator uses the faction's `max_level` (published as `maxLevel` by `GetMajorFactionData`), not a separate threshold record.
 - The native eligibility check is not modelled.
 - The source of the native collection's values is UNKNOWN (§42).
+
+## Toast metadata
+
+VERIFIED (Forever 70707): `MajorFactionData.hideRenownLevelUpToast` is required. Both original toast callers suppress requests when it is true. Retail 70688 does not publish this field. The default false is a supplied simulator policy, not a live catalog claim.

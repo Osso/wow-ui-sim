@@ -79,9 +79,14 @@ fn build_reward_table(state: &mut LuaState, reward: &RenownRewardInfo) -> Val {
     );
     set_reward_numbers(state, row, reward);
     set_reward_strings(state, row, reward);
-    if cfg!(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
+    // VERIFIED: MajorFactionsDocumentation.lua declares the optional flag in
+    // Retail 70688 and Forever 70707, with false distinct from nil.
+    if cfg!(any(
+        feature = "client-wowforever",
+        all(
+            feature = "retail-12-0-5",
+            any(feature = "profile-retail", feature = "client-ptr")
+        )
     )) && let Some(collected) = reward.is_collected
     {
         table_set_static(state, row, "isCollected", Val::Bool(collected));
