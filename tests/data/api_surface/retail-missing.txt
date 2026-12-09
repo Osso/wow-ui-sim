@@ -56,7 +56,6 @@ C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
 C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.CapitalizeCharName # not-yet
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
-C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ClassTalents.SaveConfig # not-yet
@@ -203,11 +202,8 @@ C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
-C_Container.ContainerRefundItemPurchase # not-yet
-C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
-C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
 C_DeathInfo.GetDeathReleasePosition # not-yet
@@ -500,7 +496,6 @@ C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
-C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
@@ -513,7 +508,6 @@ C_PartyInfo.GetMinItemLevel # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
-C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
 C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
@@ -552,10 +546,7 @@ C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RaidLocks.GetRedirectedDifficultyID # not-yet
-C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
 C_Reincarnation.IsReincarnating # not-yet: temporary Lua workaround
 C_Reincarnation.StartReincarnation # not-yet: temporary Lua workaround
@@ -1029,7 +1020,6 @@ SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
 SelectedRealmName # not-yet
-SellCursorItem # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet

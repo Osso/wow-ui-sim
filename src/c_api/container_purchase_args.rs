@@ -56,7 +56,7 @@ fn read_slot(state: &LuaState, equipped_index: i32, usage: &str) -> LuaResult<Pu
     Ok((container, slot, equipped))
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn read_refund(state: &LuaState) -> LuaResult<PurchaseSlot> {
     const USAGE: &str =
         "Usage: C_Container.ContainerRefundItemPurchase(containerIndex, slotIndex [, isEquipped])";

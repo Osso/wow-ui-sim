@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod history;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod transfer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use history::set_history;
@@ -25,8 +25,8 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     ("FetchCurrencyTransferTransactions", history::fetch),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("IsCurrencyTransferTransactionDataReady", history::ready),
-    // Forever CurrencyInfoDocumentation.lua:520–530.
-    #[cfg(feature = "client-wowforever")]
+    // Retail and Forever CurrencyInfoDocumentation.lua:520–530; local settlement INFERRED.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "RequestCurrencyFromAccountCharacter",
         transfer::request_transfer,

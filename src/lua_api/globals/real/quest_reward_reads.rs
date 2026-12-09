@@ -82,13 +82,6 @@ fn choice_loot_type(sim: &crate::lua_api::SimState, quest: i32, slot: u32) -> Op
 }
 
 #[cfg(feature = "client-retail")]
-fn get_num_quest_choices(state: &mut LuaState) -> LuaResult<u32> {
-    let count = choice_rows(state, active_dialog_quest_id(state)?)?.len();
-    state.push(Val::Num(count as f64));
-    Ok(1)
-}
-
-#[cfg(feature = "client-retail")]
 fn get_quest_log_choice_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = index(state, 1)? else {
         return Ok(0);
@@ -145,7 +138,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-retail")]
     register_quest_log_reward_reads(lua)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::c_quest_offer::choices::register_legacy_reads(lua)?;
     Ok(())
 }
@@ -183,7 +176,6 @@ fn supply_quest_reward_xp(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "client-retail")]
 fn register_quest_log_reward_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumQuestLogChoices", get_num_quest_log_choices)?;
-    LuaApiMut::register_function(lua, "GetNumQuestChoices", get_num_quest_choices)?;
     LuaApiMut::register_function(lua, "GetQuestLogChoiceInfo", get_quest_log_choice_info)?;
     LuaApiMut::register_function(
         lua,

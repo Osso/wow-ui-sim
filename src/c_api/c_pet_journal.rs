@@ -84,6 +84,7 @@ fn register_retail_journal(
         ("GetSearchFilter", search_filter),
         ("GetOwnedBattlePetString", owned_pet_string),
         ("GetBattlePetLink", retail_battle_pet_link),
+        ("GetNonBattlePetLinkByIndex", companion_link_at_index),
     ] {
         table_set_rust_fn_static(state, namespace, name, producer)?;
     }
@@ -503,9 +504,9 @@ fn encode_retail_battle_pet_link(pet: &PetData) -> String {
     )
 }
 
-// VERIFIED R88h239: the index selects a species; no pet stats or nickname
+// Retail and Forever PetJournalInfoDocumentation.lua:61. VERIFIED R88h239 (Forever): the index selects a species; no pet stats or nickname
 // are part of the native nonbattlepet link. The catalog supplies its caption.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)?;
     let row = {
@@ -522,6 +523,17 @@ fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn normal_font_argb(state: &mut LuaState) -> [u8; 4] {
+    // INFERRED: the Retail companion caption uses the published normal text color.
+    let Some((r, g, b, a)) =
+        crate::lua_api::global_colors::global_color_rgba(state, "NORMAL_FONT_COLOR")
+    else {
+        return 0xffff00ff_u32.to_be_bytes();
+    };
+    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
 }
 
 #[cfg(feature = "client-wowforever")]

@@ -101,7 +101,7 @@ fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn display_vendor_hover(state: &mut LuaState) -> LuaResult<()> {
     if !presentation_allowed(state)?
         || borrow_state(state)?.cursor_storage.presentation_base != POINT

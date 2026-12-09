@@ -1198,7 +1198,7 @@ macro_rules! build_empty_sim_state {
             raf_versions: Vec::new(),
             raf_service: Default::default(),
             raf_linked_guids: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             raf_recruit_accounts: Default::default(),
             raf_system_enabled: false,
             raf_recruitment_refresh_pending: false,
@@ -1669,7 +1669,7 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub use super::state_types::CraftingOrderMail;
 pub use super::state_types::{
     LfgLocaleProvider, MountDisplayRow, MountLinkAppearance, RetailMountLinkInputs,

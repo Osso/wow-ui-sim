@@ -55,7 +55,6 @@
   "wt-global-api-C_HousingLayout.MoveLayoutCamera-250",
   "wt-global-api-C_HousingLayout.RotateFocusedRoom-252",
   "wt-global-api-C_HousingLayout.ZoomLayoutCamera-259",
-  "wt-global-api-C_PetJournal.GetNonBattlePetLinkByIndex-300",
   "wt-global-api-C_ReportSystem.SetScreenshotPreviewTexture-306",
   "wt-global-api-C_ReportSystem.TakeReportScreenshot-307",
   "wt-global-api-C_Spell.GetAuraStatChanges-308",

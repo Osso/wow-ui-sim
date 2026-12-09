@@ -26,6 +26,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_modern_chat_members(state, namespace)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, namespace, "IsLoggingCombat", is_logging_combat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::chat_expressions::register(state)?;
@@ -381,6 +383,21 @@ fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
     let color = crate::lua_api::methods::call_function_state(state, create_color, &rgba)?;
     state.push(color);
     Ok(1)
+}
+
+// Retail ChatInfoDocumentation.lua:372–380. INFERRED: advanced is the independent CVar.
+#[cfg(feature = "client-retail")]
+fn is_logging_combat(state: &mut LuaState) -> LuaResult<u32> {
+    let (enabled, advanced) = {
+        let sim = borrow_state(state)?;
+        (
+            sim.session_logging.combat,
+            sim.cvars.get_bool("advancedCombatLogging"),
+        )
+    };
+    state.push(Val::Bool(enabled));
+    state.push(Val::Bool(advanced));
+    Ok(2)
 }
 
 #[cfg(feature = "client-retail")]

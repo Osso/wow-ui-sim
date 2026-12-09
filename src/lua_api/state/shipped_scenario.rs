@@ -699,7 +699,7 @@ fn scenario_mail(
         cod_amount: 0,
         items: vec![scenario_mail_attachment(item_id, count)],
         buyer_invoice: None,
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         crafting_order: None,
         days_left,
         was_read: false,
