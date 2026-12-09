@@ -29,7 +29,7 @@ else
     assert(bagSocket and found.leftText == bagSocket.leftText, 'trade socket text differs from bag')
     for _, region in ipairs({GameTooltip:GetRegions()}) do
         if region:IsObjectType('Texture') and region:IsVisible()
-            and region:GetTextureFilePath() == [[Interface\Icons\INV_Misc_Gem_01]] then return end
+            and region:GetTextureFilePath() == iconPath then return end
     end
     error('trade offer is missing its socket icon')
 end

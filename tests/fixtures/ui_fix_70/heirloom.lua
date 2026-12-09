@@ -1,6 +1,7 @@
 A_Admin.SetPlayerLevel(80)
 A_Admin.ClearBags()
 A_Admin.CollectHeirloom(item)
+A_Admin.UncollectHeirloom(uncollected)
 ToggleCollectionsJournal(4)
 tick()
 assert(HeirloomsJournal:IsVisible() and C_Heirloom.PlayerHasHeirloom(item))

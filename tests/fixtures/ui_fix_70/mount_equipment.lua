@@ -14,10 +14,13 @@ local function drop_equipment(slot, id)
     assert(MountJournal.pendingItem and MountJournal.pendingItem:GetItemID() == id,
         'mount drop did not stage item '..id)
     assert(not button:IsEnabled() and not CursorHasItem())
+    assert(C_Container.GetContainerItemInfo(0, slot).isLocked, 'pending mount equipment is not locked')
+    find_bag(slot):Click('LeftButton')
+    assert(not CursorHasItem(), 'pending mount equipment can be picked up')
 end
 local function expect_stack(slot, id, count)
     local item = C_Container.GetContainerItemInfo(0, slot)
-    assert(item and item.itemID == id and item.stackCount == count)
+    assert(item and item.itemID == id and item.stackCount == count and not item.isLocked)
 end
 drop_equipment(2, item)
 A_Admin.CompleteMountEquipment(false)

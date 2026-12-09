@@ -19,37 +19,37 @@ fn replay(env: &WowLuaEnv, input: &str, setup: &str, script: &str) {
 
 prefork_full_ui_case! {
 fn trade_sword_level(env: &WowLuaEnv) {
-    replay(env, "local item, kind, checkLevel = 1728, 'Prismatic', true", OWNED, TRADE);
+    replay(env, "local item, kind, increase, gem, checkLevel = 1728, 'Prismatic', 4, 1, true", OWNED, TRADE);
 }
 }
 
 prefork_full_ui_case! {
 fn trade_shoes_level(env: &WowLuaEnv) {
-    replay(env, "local item, kind, checkLevel = 232726, 'Red', true", OWNED, TRADE);
+    replay(env, "local item, kind, increase, gem, checkLevel = 232726, 'Red', 7, 2, true", OWNED, TRADE);
 }
 }
 
 prefork_full_ui_case! {
 fn trade_sword_socket(env: &WowLuaEnv) {
-    replay(env, "local item, kind = 1728, 'Prismatic'", OWNED, TRADE);
+    replay(env, "local item, kind, increase, gem = 1728, 'Prismatic', 4, 1", OWNED, TRADE);
 }
 }
 
 prefork_full_ui_case! {
 fn trade_shoes_socket(env: &WowLuaEnv) {
-    replay(env, "local item, kind = 232726, 'Red'", OWNED, TRADE);
+    replay(env, "local item, kind, increase, gem = 232726, 'Red', 7, 2", OWNED, TRADE);
 }
 }
 
 prefork_full_ui_case! {
 fn socket_sword_level(env: &WowLuaEnv) {
-    replay(env, "local item, kind = 1728, 'Prismatic'", OWNED, SOCKET);
+    replay(env, "local item, kind, increase, gem = 1728, 'Prismatic', 4, 1", OWNED, SOCKET);
 }
 }
 
 prefork_full_ui_case! {
 fn socket_helm_level(env: &WowLuaEnv) {
-    replay(env, "local item, kind = 221125, 'Red'", OWNED, SOCKET);
+    replay(env, "local item, kind, increase, gem = 221125, 'Red', 6, 3", OWNED, SOCKET);
 }
 }
 
@@ -86,5 +86,29 @@ fn create_heirloom_helm_in_carried_bag(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn create_heirloom_shoulders_in_carried_bag(env: &WowLuaEnv) {
     replay(env, "local item, uncollected = 122355, 122245", "", HEIRLOOM);
+}
+}
+
+prefork_full_ui_case! {
+fn swap_weapon_durability_displaced(env: &WowLuaEnv) {
+    replay(env, "local check = 'displaced'; local slot, worn, fresh, button, wearMax, freshMax = 16, 1728, 212405, 'CharacterMainHandSlot', 100, 120", "", DURABILITY);
+}
+}
+
+prefork_full_ui_case! {
+fn swap_weapon_durability_warning(env: &WowLuaEnv) {
+    replay(env, "local check = 'warning'; local slot, worn, fresh, button, wearMax, freshMax = 16, 1728, 212405, 'CharacterMainHandSlot', 100, 120", "", DURABILITY);
+}
+}
+
+prefork_full_ui_case! {
+fn swap_helm_durability_displaced(env: &WowLuaEnv) {
+    replay(env, "local check = 'displaced'; local slot, worn, fresh, button, wearMax, freshMax = 1, 221125, 211993, 'CharacterHeadSlot', 80, 90", "", DURABILITY);
+}
+}
+
+prefork_full_ui_case! {
+fn swap_helm_durability_warning(env: &WowLuaEnv) {
+    replay(env, "local check = 'warning'; local slot, worn, fresh, button, wearMax, freshMax = 1, 221125, 211993, 'CharacterHeadSlot', 80, 90", "", DURABILITY);
 }
 }

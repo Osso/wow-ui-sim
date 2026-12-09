@@ -14,8 +14,12 @@ assert(select(2, GetCursorInfo()) == worn)
 find_bag(1):Click('LeftButton')
 tick()
 assert(GetInventoryItemID('player', slot) == fresh and C_Container.GetContainerItemID(0, 1) == worn)
-local current, maximum = GetInventoryItemDurability(slot)
-assert(current == freshMax and maximum == freshMax, 'replacement durability: '..tostring(current)..'/'..tostring(maximum))
-local bagCurrent, bagMax = C_Container.GetContainerItemDurability(0, 1)
-assert(bagCurrent == 0 and bagMax == wearMax, 'displaced item lost durability')
-assert(not DurabilityFrame:IsVisible(), 'broken-item warning did not clear on normal refresh')
+if check == 'warning' then
+    assert(not DurabilityFrame:IsVisible(), 'broken-item warning did not clear on normal refresh')
+elseif check == 'displaced' then
+    local current, maximum = C_Container.GetContainerItemDurability(0, 1)
+    assert(current == 0 and maximum == wearMax, 'displaced item lost durability')
+else
+    local current, maximum = GetInventoryItemDurability(slot)
+    assert(current == freshMax and maximum == freshMax, 'replacement durability: '..tostring(current)..'/'..tostring(maximum))
+end
