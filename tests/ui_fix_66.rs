@@ -68,13 +68,13 @@ const MERCHANT: &str = include_str!("fixtures/ui_fix_66/merchant.lua");
 
 prefork_full_ui_case! {
 fn original_chat_tooltip_shows_ruby_life_pools_key(env: &WowLuaEnv) {
-    replay(env, "local mapID, level, dungeon = 399, 17, 'Ruby Life Pools'", KEYSTONE);
+    replay(env, "local mapID, level, dungeon, suffix, resilient = 399, 17, 'Ruby Life Pools', '9:0:6:9:12', 12", KEYSTONE);
 }
 }
 
 prefork_full_ui_case! {
 fn original_chat_tooltip_shows_blinding_vale_key(env: &WowLuaEnv) {
-    replay(env, "local mapID, level, dungeon = 584, 12, 'The Blinding Vale'", KEYSTONE);
+    replay(env, "local mapID, level, dungeon, suffix = 584, 12, 'The Blinding Vale', '0:0:0:0:0'", KEYSTONE);
 }
 }
 
@@ -87,5 +87,21 @@ fn merchant_cursor_buys_copper_bar_once(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn merchant_cursor_buys_spring_water_once(env: &WowLuaEnv) {
     replay(env, "local index, item, price = 2, 159, 110", MERCHANT);
+}
+}
+
+const REFUNDABLE: &str = include_str!("fixtures/ui_fix_66/refundable.lua");
+
+prefork_full_ui_case! {
+fn refundable_copper_bar_uses_chosen_slot(env: &WowLuaEnv) {
+    env.state().borrow_mut().merchant_item_refundable.insert(0, true);
+    replay(env, "local index, item, price, slot = 1, 2840, 75, 4", REFUNDABLE);
+}
+}
+
+prefork_full_ui_case! {
+fn refundable_spring_water_uses_chosen_slot(env: &WowLuaEnv) {
+    env.state().borrow_mut().merchant_item_refundable.insert(1, true);
+    replay(env, "local index, item, price, slot = 2, 159, 110, 6", REFUNDABLE);
 }
 }
