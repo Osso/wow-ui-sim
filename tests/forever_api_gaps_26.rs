@@ -153,8 +153,8 @@ fn mount_slot_confirmation_waits_for_each_supplied_outcome() {
         env.exec(&format!("A_Admin.CompleteMountEquipment({success})")).unwrap();
         env.exec("assert(not MountJournal_HasPendingMountEquipment(MountJournal))").unwrap();
         assert_eq!(env.state().borrow().bag_items.contains_key(&(0, 1)), !success);
-        let applied: Option<u32> = env.eval("return MountJournal.currentItem and MountJournal.currentItem:GetItemID()").unwrap();
-        assert_eq!(applied, success.then_some(id));
+        let applied: Option<i64> = env.eval("return MountJournal.currentItem and MountJournal.currentItem:GetItemID()").unwrap();
+        assert_eq!(applied, success.then_some(i64::from(id)));
     }
 }
 
@@ -169,6 +169,7 @@ const REFUND_POPUP: &str = r#"
 fn merchant_refund_confirmation_credits_only_the_selected_purchase() {
     use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
     let env = forever_game_env();
+    env.exec("A_Admin.OpenMerchant()").unwrap();
     for (slot, id, price) in [(1, 7005, 273), (2, 5956, 618)] {
         let identity = u64::from(id);
         let mut sim = env.state().borrow_mut();
@@ -178,11 +179,11 @@ fn merchant_refund_confirmation_credits_only_the_selected_purchase() {
         sim.purchase_inputs.records.insert(identity, PurchaseRecord { money: price, ..Default::default() });
     }
     for (slot, price) in [(2, 618), (1, 273)] {
-        let before: u64 = env.eval("return GetMoney()").unwrap();
+        let before: i64 = env.eval("return GetMoney()").unwrap();
         env.exec(&format!("REFUND_SLOT = {slot}")).unwrap();
         env.exec(REFUND_POPUP).unwrap();
-        let after: u64 = env.eval("return GetMoney()").unwrap();
-        assert_eq!(after, before + price);
+        let after: i64 = env.eval("return GetMoney()").unwrap();
+        assert_eq!(after, before + i64::try_from(price).unwrap());
         assert!(!env.state().borrow().bag_items.contains_key(&(1, slot)));
     }
 }
@@ -213,4 +214,50 @@ fn gamepad_loot_tap_distinguishes_manual_and_automatic_claim() {
         assert_eq!(sim.loot_frame_open, !automatic);
         assert_eq!(sim.bag_items.values().any(|row| row.item_id == id), automatic);
     }
+}
+
+const DUNGEON_SCORE_LINK: &str = r#"
+    HideUIPanel(ItemRefTooltip)
+    ItemRefTooltip:ClearLines()
+    ItemRefTooltip:ClearHandlerInfo()
+    local link = ('dungeonScore:%d:Player-1-00000012:Fixture:1:600:60:2:0:0'):format(PROBE_SCORE)
+    SetItemRef(link, '|H' .. link .. '|h[Dungeon Score]|h', 'LeftButton')
+    assert(ItemRefTooltip:IsVisible())
+    local text = ''
+    for i = 1, ItemRefTooltip:NumLines() do
+        local line = _G['ItemRefTooltipTextLeft' .. i]
+        text = text .. (line and line:GetText() or '') .. '\n'
+    end
+    assert(text:find(EXPECTED_RATING, 1, true), text)
+"#;
+
+#[test]
+fn dungeon_score_chat_tooltip_uses_each_supplied_color_band() {
+    let env = forever_game_env();
+    env.state().borrow_mut().dungeon_score_color_bands =
+        [(900, [40, 150, 210]), (1800, [180, 90, 220])].into();
+    for (score, markup) in [(1050, "|cff2896d21050|r"), (1950, "|cffb45adc1950|r")] {
+        env.exec(&format!("PROBE_SCORE = {score}; EXPECTED_RATING = {markup:?}")).unwrap();
+        env.exec(DUNGEON_SCORE_LINK).unwrap();
+    }
+}
+
+const PING_MACRO: &str = r##"
+    local button = assert(ActionButton1)
+    local slot = button.action
+    local spellName = assert(C_Spell.GetSpellName(853))
+    local cast = '/cast ' .. spellName
+    local macro = CreateMacro('PingProbe', 'INV_Misc_QuestionMark', cast)
+    A_Admin.SetMacroActionSlot(slot, macro)
+    assert(not button:GetIsPingable())
+    assert(button:GetTargetInfo().spellID == nil)
+    EditMacro(macro, nil, nil, '#showtooltip\n' .. cast)
+    assert(button:GetIsPingable())
+    assert(button:GetTargetInfo().spellID == 853)
+"##;
+
+#[test]
+fn action_button_ping_requires_the_macro_tooltip_directive() {
+    let env = forever_game_env();
+    env.exec(PING_MACRO).unwrap();
 }
