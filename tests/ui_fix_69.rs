@@ -134,3 +134,28 @@ fn mailbox_reports_full_bags_for_crusader_helm(env: &WowLuaEnv) {
     replay(env, "local item = 221125", "", MAIL);
 }
 }
+
+fn expect_raid_ssao(env: &WowLuaEnv, preset: i32, expected: i32) {
+    let actual: i32 = env
+        .eval(&format!(
+            "local quality = Settings.GetSetting('PROXY_RAID_GRAPHICS_QUALITY')
+         assert(GetGraphicsCVarValueForQualityLevel('raidGraphicsSsao', {preset}, true) == 0)
+         quality:SetValue(0)
+         quality:SetValue({preset})
+         return Settings.GetSetting('PROXY_RAID_SSAO'):GetValue()"
+        ))
+        .unwrap();
+    assert_eq!(actual, expected, "raid SSAO at preset index {preset}");
+}
+
+prefork_full_ui_case! {
+fn raid_ssao_slider_applies_preset_four(env: &WowLuaEnv) {
+    expect_raid_ssao(env, 4, 2);
+}
+}
+
+prefork_full_ui_case! {
+fn raid_ssao_slider_applies_preset_eight(env: &WowLuaEnv) {
+    expect_raid_ssao(env, 8, 4);
+}
+}
