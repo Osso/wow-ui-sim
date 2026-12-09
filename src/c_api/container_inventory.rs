@@ -46,6 +46,9 @@ pub(crate) fn split_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let item = split_bag_stack(&mut *borrow_state_mut(state)?, (bag, slot), amount);
     if let Some(item) = item {
         cursor_model::place_bag_item(state, item, bag, slot)?;
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+            super::new_items::publish_bag_receipt(state, bag)?;
+        }
     }
     Ok(0)
 }
@@ -222,6 +225,31 @@ fn stack_payloads_match(a: &BagItem, b: &BagItem) -> bool {
         && a.hyperlink == b.hyperlink
         && a.durability == b.durability
         && a.applied_transmog == b.applied_transmog
+}
+
+/// INFERRED (R88h237 pending): return the held units to their source if they fit.
+/// A staged pickup has no bag details and leaves the original record in place.
+#[cfg(feature = "client-retail")]
+pub(crate) fn return_bag_cursor_to_source(sim: &mut SimState) -> Result<Option<i32>, ()> {
+    let Some(details) = sim.cursor_storage.bag_details.as_ref() else {
+        return Ok(None);
+    };
+    let CursorItemOrigin::Bag { bag, slot } = details.origin else {
+        return Ok(None);
+    };
+    let Some(held) = read_cursor_bag_item(sim) else {
+        return Ok(None);
+    };
+    let source = (bag, slot);
+    if let Some(item) = sim.bag_items.get_mut(&source) {
+        if !matching_stack_room(&held, item).is_some_and(|room| room >= held.stack_count) {
+            return Err(());
+        }
+        item.stack_count += held.stack_count;
+    } else {
+        swap_bag_slot_and_cursor(sim, bag, slot);
+    }
+    Ok(Some(bag))
 }
 
 pub(crate) fn restore_cursor_to_empty_bag_slot(
