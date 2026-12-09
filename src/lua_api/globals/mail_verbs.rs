@@ -272,10 +272,12 @@ fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
         Ok((bag, price)) => publish_attachment_receipt(state, bag, price)?,
         Err(AttachmentRefusal::BagsFull { cod: false }) if ACTIVE == ClientProfile::Retail => {
             // INFERRED R88h243: use the shipped inventory error for this refusal.
-            super::real::game_message_info::dispatch_named_game_error(
+            let code = crate::c_api::global_val(state, "LE_GAME_ERR_INV_FULL");
+            let message = crate::c_api::global_val(state, "ERR_INV_FULL");
+            super::state_backed_queries::dispatch_event_now(
                 state,
-                "LE_GAME_ERR_INV_FULL",
-                "ERR_INV_FULL",
+                "UI_ERROR_MESSAGE",
+                &[code, message],
             )?;
         }
         Err(_) => {} // Other refusals keep their existing no-change behavior.
