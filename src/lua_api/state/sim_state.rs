@@ -242,7 +242,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub playable_movies: HashSet<i32>,
     /// Host-supplied lore, independent of campaign progress and metadata.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -718,7 +718,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(feature = "client-retail")]
     pub(crate) inspect_transmog: std::collections::BTreeMap<
         String,
         Vec<crate::c_api::c_transmog_collection::ItemTransmogInfo>,

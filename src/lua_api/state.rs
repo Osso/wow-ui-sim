@@ -333,7 +333,7 @@ macro_rules! build_empty_sim_state {
             ui_cinematics: Vec::new(),
             #[cfg(feature = "client-retail")]
             playable_movies: HashSet::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             account_expansion_level: None,
@@ -633,7 +633,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(feature = "client-retail")]
             inspect_transmog: Default::default(),
             equipped_outfit_locked: false,
             locked_action_slots: HashSet::new(),

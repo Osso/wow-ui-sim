@@ -720,6 +720,8 @@ pub struct MailMessage {
     pub cod_amount: u64,
     pub items: Vec<MailAttachment>,
     pub buyer_invoice: Option<BuyerInvoice>,
+    #[cfg(feature = "client-wowforever")]
+    pub crafting_order: Option<CraftingOrderMail>,
     pub days_left: f32,
     pub was_read: bool,
     pub was_returned: bool,
@@ -728,6 +730,19 @@ pub struct MailMessage {
     pub can_reply: bool,
     pub is_gm: bool,
     pub stationery_icon: u32,
+}
+
+#[cfg(feature = "client-wowforever")]
+#[derive(Debug, Clone, Default)]
+pub struct CraftingOrderMail {
+    pub reason: i32,
+    pub recipe_name: String,
+    pub commission_paid: Option<u64>,
+    pub crafter_note: Option<String>,
+    pub crafter_guid: Option<String>,
+    pub crafter_name: Option<String>,
+    pub customer_guid: Option<String>,
+    pub customer_name: Option<String>,
 }
 
 impl MailMessage {

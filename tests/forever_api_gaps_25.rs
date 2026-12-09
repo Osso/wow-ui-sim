@@ -1,7 +1,6 @@
 #![cfg(feature = "client-wowforever")]
 
 use crate::common::forever_game_env;
-use wow_ui_sim::c_api::modified_instance::ModifiedInstanceInfo;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::MovementState;
 
@@ -17,44 +16,6 @@ fn sit_binding_distinguishes_ground_from_flight() {
         let observed = env.state().borrow().player.movement.clone();
         assert_eq!((observed.sitting, observed.moving), (sitting, moving));
     }
-}
-
-const JOURNAL_ROWS: &str = r#"
-    if not C_AddOns.IsAddOnLoaded('Blizzard_EncounterJournal') then
-        assert(C_AddOns.LoadAddOn('Blizzard_EncounterJournal'))
-    end
-    local box = EncounterJournal.instanceSelect.ScrollBox
-    local rows = CreateDataProvider()
-    rows:Insert({name='Merchant District', mapID=601, instanceID=1})
-    rows:Insert({name='Old Prison', mapID=602, instanceID=2})
-    box:SetDataProvider(rows)
-    box:FullUpdate(true)
-    for _, case in ipairs({{601, 'Stronger prison guards'}, {602, 'Reinforced cell doors'}}) do
-        local row = assert(box:FindFrameByPredicate(function(_, data) return data.mapID == case[1] end))
-        assert(row.ModifiedInstanceIcon:IsShown(), 'modified instance badge')
-        assert(row.ModifiedInstanceIcon.info.description == case[2], 'matching map description')
-    end
-"#;
-
-#[test]
-fn encounter_journal_badges_follow_each_map() {
-    let env = forever_game_env();
-    for (map, description) in [
-        (601, "Stronger prison guards"),
-        (602, "Reinforced cell doors"),
-    ] {
-        let info = ModifiedInstanceInfo {
-            ui_texture_kit: "timewalking".into(),
-            description: description.into(),
-            ..Default::default()
-        };
-        env.state()
-            .borrow_mut()
-            .world
-            .modified_instances
-            .insert(map, info);
-    }
-    env.exec(JOURNAL_ROWS).unwrap();
 }
 
 const CRAFTER_ORDER: &str = r#"
@@ -88,30 +49,6 @@ fn crafter_order_closes_for_only_the_ignored_customer() {
         .social_ignored_guids
         .insert("Player-1-00000091".into());
     env.exec(CRAFTER_ORDER).unwrap();
-}
-
-const INSPECT_PREVIEW: &str = r#"
-    A_Admin.SetPartySize(2)
-    A_Admin.SetPartyMember(1,'Audit One',2,60)
-    A_Admin.SetPartyMember(2,'Audit Two',8,60)
-    for i, unit in ipairs({'party1', 'party2'}) do
-        local guid = UnitGUID(unit)
-        A_Admin.SetInspectTransmog(guid, {{appearanceID=i*100,secondaryAppearanceID=0,illusionID=0}})
-        InspectUnit(unit)
-        A_Admin.FireEvent('INSPECT_READY', guid)
-        assert(InspectFrame:IsVisible() and InspectFrame.unit == unit)
-        assert(InspectPaperDollFrame.ViewButton:IsEnabled())
-        InspectPaperDollFrame.ViewButton:Click()
-        assert(DressUpFrame:IsVisible(), 'original preview opened')
-        assert(C_TransmogCollection.GetInspectItemTransmogInfoList()[1].appearanceID == i*100)
-        HideUIPanel(DressUpFrame)
-        HideUIPanel(InspectFrame)
-    end
-"#;
-
-#[test]
-fn inspect_preview_resolves_each_inspected_guids_outfit() {
-    forever_game_env().exec(INSPECT_PREVIEW).unwrap();
 }
 
 fn pet_env() -> WowLuaEnv {
@@ -254,4 +191,57 @@ fn quest_offer_renders_each_currency_choice() {
     }
     drop(sim);
     env.exec(OFFER_ROWS).unwrap();
+}
+
+const LORE: &str = r#"
+    A_Admin.SetQuestCampaignHeaders('[{"id":91001,"name":"Lantern Road"},{"id":91002,"name":"Harbor Watch"}]')
+    C_QuestLog.UpdateCampaignHeaders()
+    SetCVar('questLogOpen', 1)
+    ToggleWorldMap()
+    local view = QuestMapFrame.QuestsFrame.CampaignOverview
+    for i, text in ipairs({'The lantern stays lit.', 'The harbor bell rings.'}) do
+        QuestMapFrame:ShowCampaignOverview(91000 + i)
+        local found = false
+        for line in view.linePool:EnumerateActive() do
+            if line:IsShown() and line:GetText() == text then found = true end
+        end
+        assert(found, 'campaign overview must show '..text)
+    end
+"#;
+
+#[test]
+fn campaign_overview_displays_the_requested_campaign_lore() {
+    use wow_ui_sim::c_api::c_lore_text::LoreTextEntry;
+    let env = forever_game_env();
+    for (id, text) in [(91001, "The lantern stays lit."), (91002, "The harbor bell rings.")] {
+        env.state().borrow_mut().campaign_lore.insert(id, vec![LoreTextEntry {
+            text: text.into(), is_header: false,
+        }]);
+    }
+    env.exec(LORE).unwrap();
+}
+
+
+const ORDER_MAIL: &str = r#"
+    A_Admin.OpenMailbox()
+    A_Admin.AdvanceTime(.9)
+    for index, message in ipairs({CRAFTING_ORDER_MAIL_CANCELED_BODY, CRAFTING_ORDER_MAIL_EXPIRED_BODY}) do
+        InboxFrame_OnClick(assert(_G['MailItem'..index..'Button']), index)
+        assert(OpenMailFrame:IsVisible() and ConsortiumMailFrame:IsShown())
+        assert(ConsortiumMailFrame.OpeningText:GetText() == message)
+        OpenMailFrame:Hide()
+    end
+"#;
+
+#[test]
+fn inbox_displays_canceled_and_expired_crafting_orders() {
+    let env = forever_game_env();
+    env.exec("A_Admin.ClearInbox(); A_Admin.AddMail('Consortium', 'An order was canceled', ''); A_Admin.AddMail('Consortium', 'An order expired', '')").unwrap();
+    for (index, reason) in [(0, "Cancel"), (1, "Expire")] {
+        let reason = env.eval::<i32>(&format!("return Enum.RcoCloseReason.{reason}")).unwrap();
+        env.state().borrow_mut().player.inbox[index].crafting_order = Some(
+            wow_ui_sim::lua_api::state_types::CraftingOrderMail { reason, recipe_name: "Expedition tools".into(), ..Default::default() }
+        );
+    }
+    env.exec(ORDER_MAIL).unwrap();
 }

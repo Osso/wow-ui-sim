@@ -114,7 +114,7 @@ fn get_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 pub(crate) fn set_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let items = read_items(state, 2)?;

@@ -1029,7 +1029,7 @@ fn register_photo_sharing(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(feature = "client-retail")]
     let b = b.set_function(
         "SetInspectTransmog",
         crate::c_api::c_transmog_collection::set_inspect_transmog,
@@ -1727,6 +1727,8 @@ pub(crate) fn build_mail(
         cod_amount: 0,
         items,
         buyer_invoice: None,
+        #[cfg(feature = "client-wowforever")]
+        crafting_order: None,
         days_left: 30.0,
         was_read: false,
         was_returned: false,
