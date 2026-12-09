@@ -99,21 +99,21 @@ fn pvp_report_form_submits_two_selected_names(env: &WowLuaEnv) {
 
 const SOFT_TARGET: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_NamePlates'))
-    A_Admin.SetTarget('Gatherer', 60, 1, false)
     local f = CreateFrame('Frame')
     Gap82Icon = f:CreateTexture()
     Gap82ExpectedIcon = f:CreateTexture()
     Gap82Plate = { GetUnit = function() return 'target' end,
         UnitFrame = { SoftTargetFrame = { Icon = Gap82Icon } } }
-    assert(UnitIsUnit('target', 'softinteract'))
+    assert(UnitIsUnit('target', 'softinteract'), 'soft interaction selected the target')
 "#;
 
 prefork_full_ui_case! {
 fn soft_interact_nameplate_projects_two_cursor_textures(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetTarget('Gatherer', 60, 1, false)").unwrap();
     let state = env.state();
-    state.borrow_mut().soft_interact_target = Some("target".into());
-    env.exec(SOFT_TARGET).unwrap();
     let guid = state.borrow().current_target.as_ref().unwrap().guid.clone();
+    state.borrow_mut().unit_guid_overrides.insert("softinteract".into(), guid.clone());
+    env.exec(SOFT_TARGET).unwrap();
     for art in [r"Interface\Cursor\Interact", r"Interface\Cursor\UnableLootAll"] {
         state.borrow_mut().unit_cursor_art.insert(guid.clone(), art.to_owned());
         env.exec(&format!(r#"
@@ -132,6 +132,8 @@ fn remote_party_observation_controls_request_invite_menu(env: &WowLuaEnv) {
     let category: i32 = env.eval("return LE_PARTY_CATEGORY_HOME").unwrap();
     let guid: String = env.eval("return UnitGUID('target')").unwrap();
     let state = env.state();
+    state.borrow_mut().party_group_active = false;
+    env.exec("assert(not IsInGroup() and UnitIsHumanPlayer('target') and UnitCanCooperate('player', 'target'))").unwrap();
     for in_group in [false, true] {
         let members = in_group.then(|| guid.clone()).into_iter().collect();
         state.borrow_mut().party_category_guids.insert(category, members);
