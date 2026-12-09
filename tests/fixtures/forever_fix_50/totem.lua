@@ -24,7 +24,9 @@ assert(startMs == record.startTime * 1000 and durationMs == record.duration * 10
 GameTooltip:Hide()
 if checkDuration then
     local duration = GetTotemDuration(slot)
-    assert(duration:GetStartTime() == record.startTime and duration:GetTotalDuration() == record.duration)
+    assert(duration:GetStartTime() == record.startTime, "configured start changed")
+    assert(duration:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == record.duration,
+        "configured base duration changed")
     assert(duration:GetModRate() == record.modRate,
         ("totem %d: expected configured rate %g, got %g"):format(slot, record.modRate, duration:GetModRate()))
 else
