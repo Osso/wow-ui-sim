@@ -169,12 +169,14 @@ const ROSTER: &str = r#"
         ]=], UnitName('player'), UnitGUID('player'), name))
     end
     roster('Audit Original')
+    -- Establish the initial roster before opening the original panel, as in audit 52.
+    A_Admin.FireEvent('GUILD_ROSTER_UPDATE')
     ToggleGuildFrame()
     Tick()
     CommunitiesFrame.RosterTab:Click()
     Tick()
     local list = CommunitiesFrame.MemberList
-    assert(list:IsVisible())
+    assert(list:IsVisible(), 'original guild roster not visible')
     local function check(name)
         local names={}
         list.ScrollBox:ForEachFrame(function(row)
@@ -185,6 +187,6 @@ const ROSTER: &str = r#"
     check('Audit Original')
     roster(newName)
     Tick()
-    assert(GetGuildRosterInfo(2) == newName)
+    assert(GetGuildRosterInfo(2) == newName, 'guild getter did not accept snapshot')
     check(newName)
 "#;
