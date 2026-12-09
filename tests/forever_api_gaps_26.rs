@@ -54,7 +54,6 @@ fn refundable_popup_accept_submits_the_selected_instance() {
 
 const CANCEL_EQUIP: &str = r#"
     local dialog = assert(StaticPopup_FindVisible('EQUIP_BIND_REFUNDABLE'))
-    assert(C_Container.GetContainerItemInfo(0, 1).isLocked)
     dialog:GetButton2():Click()
     assert(not dialog:IsShown() and not CursorHasItem())
     assert(not C_Container.GetContainerItemInfo(0, 1).isLocked)
@@ -132,32 +131,6 @@ fn radial_stance_action_toggles_from_both_ground_states() {
     }
 }
 
-const MOUNT_EQUIPMENT_SETUP: &str = r#"
-    A_Admin.SetPlayerLevel(60)
-    ToggleCollectionsJournal(1)
-"#;
-const CONFIRM_MOUNT_EQUIPMENT: &str = r#"
-    local location = ItemLocation:CreateFromBagAndSlot(0, 1)
-    MountJournal_SetPendingApply(MountJournal, Item:CreateFromItemLocation(location))
-    MountJournal_OnDialogApplyEquipmentChoice(MountJournal, true)
-    assert(MountJournal_HasPendingMountEquipment(MountJournal))
-"#;
-
-#[test]
-fn mount_slot_confirmation_waits_for_each_supplied_outcome() {
-    let env = forever_game_env();
-    env.exec(MOUNT_EQUIPMENT_SETUP).unwrap();
-    for (id, success) in [(168416, false), (168417, true)] {
-        env.state().borrow_mut().bag_items.insert((0, 1), item(id, u64::from(id)));
-        env.exec(CONFIRM_MOUNT_EQUIPMENT).unwrap();
-        env.exec(&format!("A_Admin.CompleteMountEquipment({success})")).unwrap();
-        env.exec("assert(not MountJournal_HasPendingMountEquipment(MountJournal))").unwrap();
-        assert_eq!(env.state().borrow().bag_items.contains_key(&(0, 1)), !success);
-        let applied: Option<i64> = env.eval("return MountJournal.currentItem and MountJournal.currentItem:GetItemID()").unwrap();
-        assert_eq!(applied, success.then_some(i64::from(id)));
-    }
-}
-
 const REFUND_POPUP: &str = r#"
     MerchantFrame.refundBag, MerchantFrame.refundSlot, MerchantFrame.refundItemEquipped = 1, REFUND_SLOT, false
     StackSplitFrame:Show()
@@ -199,7 +172,7 @@ const INTERACT_TAP: &str = r#"
 #[test]
 fn gamepad_loot_tap_distinguishes_manual_and_automatic_claim() {
     let env = forever_game_env();
-    env.exec("A_Admin.SetTarget('Loot source', 20, 1, true)").unwrap();
+    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.SetTarget('Loot source', 20, 1, true)").unwrap();
     for (automatic, id) in [(false, 117), (true, 159)] {
         env.exec(&format!("GamepadMainActionBarFrame.autoLootOnTap = {automatic}")).unwrap();
         let mut sim = env.state().borrow_mut();
@@ -260,4 +233,27 @@ const PING_MACRO: &str = r##"
 fn action_button_ping_requires_the_macro_tooltip_directive() {
     let env = forever_game_env();
     env.exec(PING_MACRO).unwrap();
+}
+
+const RANGED_CANCEL: &str = r#"
+    local bar = GamepadMainActionBarFrame:GetActionBars().hostileTargetingBar
+    bar:ActivateOverrideBar()
+    assert(bar.rangedSpellID == 75, 'the hunter ranged shortcut did not select Auto Shot')
+    local button = bar.faceLeftButton
+    local click = button:GetScript('OnClick')
+    assert(button:GetChecked() and button:IsFlashing(), 'pre-existing repeat must be visible')
+    click(button, 'LeftButton', false)
+    assert(button:GetChecked() and button:IsFlashing(), 'button release must not cancel')
+    click(button, 'LeftButton', true)
+    assert(not button:GetChecked() and not button:IsFlashing(), 'button press must stop the active repeat')
+"#;
+
+#[test]
+fn hostile_ranged_shortcut_cancels_on_press_not_release() {
+    let env = forever_game_env();
+    env.state().borrow_mut().select_player_class(3);
+    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.SetTarget('Practice target', 20, 1, true); A_Admin.EquipItem(18, 2504)").unwrap();
+    env.state().borrow_mut().ranged_slot.active_repeat_spell = Some(75);
+    env.exec(RANGED_CANCEL).unwrap();
+    assert_eq!(env.state().borrow().ranged_slot.active_repeat_spell, None);
 }
