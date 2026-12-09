@@ -184,36 +184,35 @@ fn channel_invite_cancel_declines_the_selected_channel(env: &WowLuaEnv) {
 }
 }
 
-const GRAPHICS_KEYS: &[&str] = &[
-    "graphicsShadowQuality",
-    "graphicsLiquidDetail",
-    "graphicsParticleDensity",
-    "graphicsSSAO",
-    "graphicsDepthEffects",
-    "graphicsComputeEffects",
-    "graphicsOutlineMode",
-    "graphicsTextureResolution",
-    "graphicsSpellDensity",
-    "graphicsProjectedTextures",
-    "graphicsViewDistance",
-    "graphicsEnvironmentDetail",
-    "graphicsGroundClutter",
-];
+fn graphics_slider_projects(env: &WowLuaEnv, prefix: &str, preset: i32) -> (i32, i32) {
+    env.eval(&format!(
+        "Settings.GetSetting('{prefix}GRAPHICS_QUALITY'):SetValue({preset})
+         return Settings.GetSetting('{prefix}SHADOW_QUALITY'):GetValue(),
+                Settings.GetSetting('{prefix}LIQUID_DETAIL'):GetValue()"
+    ))
+    .unwrap()
+}
 
 prefork_full_ui_case! {
-fn graphics_slider_applies_two_presets_to_its_shadow_option(env: &WowLuaEnv) {
-    let state = env.state();
-    for (quality, shadow) in [(3, 1), (5, 2)] {
-        let mut sim = state.borrow_mut();
-        for &key in GRAPHICS_KEYS {
-            let value = if key == "graphicsShadowQuality" { shadow } else { 1 };
-            sim.video_capability_bytes.graphics.preset_values.insert((key.into(), quality, false), value);
-        }
-        drop(sim);
-        env.exec(&format!("Settings.GetSetting('PROXY_GRAPHICS_QUALITY'):SetValue({quality})")).unwrap();
-        let projected: i32 = env.eval("return Settings.GetSetting('PROXY_SHADOW_QUALITY'):GetValue()").unwrap();
-        assert_eq!(projected, shadow);
-    }
+fn graphics_slider_applies_two_stock_presets_to_shadow_and_liquid(env: &WowLuaEnv) {
+    let actual = ["PROXY_", "PROXY_RAID_"].map(|prefix| {
+        [2, 9].map(|preset| graphics_slider_projects(env, prefix, preset))
+    });
+    assert_eq!(actual, [[(0, 1), (5, 3)]; 2], "normal and raid shadow/liquid at indices 2 and 9");
+}
+}
+
+prefork_full_ui_case! {
+fn graphics_preset_miss_preserves_return_counts(env: &WowLuaEnv) {
+    env.exec(r#"
+        local get = GetGraphicsCVarValueForQualityLevel
+        assert(select('#', get('unknownSetting', 3)) == 1)
+        assert(get('unknownSetting', 3) == 0)
+        assert(get('graphicsShadowQuality', 3, true) == 0)
+        assert(get('raidGraphicsShadowQuality', 3) == 0)
+        assert(select('#', get('graphicsShadowQuality', -1)) == 0)
+        assert(select('#', get('raidGraphicsShadowQuality', 10, true)) == 0)
+    "#).unwrap();
 }
 }
 

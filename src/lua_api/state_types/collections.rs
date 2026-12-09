@@ -39,6 +39,14 @@ pub struct GreatVaultActivityReward {
     pub item_db_id: Option<u64>,
 }
 
+/// Selected mount-link inputs, independent of the journal preview displays.
+#[derive(Debug, Default, Clone)]
+pub struct MountLinkSelection {
+    pub creature_display_id: u32,
+    pub replacement: u32,
+    pub customization_text: String,
+}
+
 /// A mount in the mount journal.
 #[derive(Debug, Clone)]
 pub struct MountData {
@@ -52,6 +60,7 @@ pub struct MountData {
     pub filter_type: i32,
     pub source_type: i32,
     pub source_text: String,
+    pub link_selection: Option<MountLinkSelection>,
 }
 
 /// A battle pet in the pet journal.
