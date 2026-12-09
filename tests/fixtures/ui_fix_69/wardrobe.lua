@@ -12,16 +12,20 @@ local function expect_selection(setID, baseID, classID, title)
 end
 assert(sets:IsVisible() and sets:GetSelectedSetID() == previous)
 assert(sets.DetailsFrame.Name:GetText() ~= expected)
-local link = LinkUtil.FormatLink(LinkTypes.TransmogSet, '[' .. expected .. ']', target)
+local link = nativeLink or LinkUtil.FormatLink(LinkTypes.TransmogSet, '[' .. expected .. ']', target)
 click_chat_link(link)
 expect_selection(target, base, class, expected)
+if expectedDifficulty then
+    local picker = sets.DetailsFrame.VariantSetsDropdown
+    assert(picker:IsVisible() and picker:GetText() == expectedDifficulty, 'wrong variant caption')
+end
 TransmogUtil.OpenCollectionToSet(previous); tick()
 TransmogUtil.OpenCollectionToSet(target); tick()
 expect_selection(target, base, class, expected)
 assert(sets:GetSelectedSetID() == target, 'numeric navigation no longer returns the numeric selector')
 if target ~= base then
     TransmogUtil.OpenCollectionToSet(previous); tick()
-    local baseTitle = 'Paladin test set'
+    local baseTitle = C_TransmogSets.GetSetInfo(base).name
     click_chat_link(LinkUtil.FormatLink(LinkTypes.TransmogSet, '[' .. baseTitle .. ']', base))
     expect_selection(base, base, class, baseTitle)
 end

@@ -50,6 +50,9 @@ local function expect_availability(inBags, lost)
         'set row counts disagree with the saved copy availability')
     assert(missingCount == lost, 'empty slots must not be listed as lost')
     assert(GameTooltip:GetRightLine(1):GetText() == ITEMS_VARIABLE_QUANTITY:format(1))
+    local red, green, blue = row.text:GetTextColor()
+    assert(math.abs(red - RED_FONT_COLOR.r) < .001 and math.abs(green - RED_FONT_COLOR.g) < .001
+        and math.abs(blue - RED_FONT_COLOR.b) < .001 and not row.Check:IsShown(), 'the row must mark loss')
     row:GetScript('OnLeave')(row)
 end
 local function refresh_bag()

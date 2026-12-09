@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail equipment, Wardrobe, loot slots and mail
+
+Recorded [Audit 50 original consumers and R88h243 evidence limits](investigations/retail-visible-ui-audit50.md).
+
 ## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
 
 Updated the [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) and [event system](systems/event-system.md#onupdate-tick) to distinguish native R88h233 dispatch from simulator host-boundary policy.

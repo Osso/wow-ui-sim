@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail equipment, Wardrobe, loot slots and mail
+
+[Audit 50 producer boundaries](investigations/retail-visible-ui-audit50.md) separate saved instances, set selectors, loot categories and claim refusal feedback.
+
 ## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
 
 [R88h233 dispatch and visibility](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) separates direct setter work, the scheduled update and other drain paths.

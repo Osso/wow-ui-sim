@@ -1,5 +1,6 @@
 #![cfg(feature = "client-retail")]
 
+use wow_ui_sim::c_api::c_transmog_sets::TransmogSetInfo;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const CLOCK: &str = include_str!("fixtures/ui_fix_65/common.lua");
@@ -51,6 +52,62 @@ fn ordinary_wardrobe_link_selects_warrior_base(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn ordinary_wardrobe_link_selects_paladin_variant(env: &WowLuaEnv) {
     replay_wardrobe(env, "local previous, target, base, class, expected = 9101, 9202, 9201, 2, 'Paladin test variant'");
+}
+}
+
+fn supply_native_set_rows(env: &WowLuaEnv) {
+    // R88h243: only the measured catalog fields participate in the selector proof.
+    let rows = [
+        (5147, None, 1, "Chains of the Living Weapon", "Normal"),
+        (5145, Some(5147), 1, "Chains of the Living Weapon", "Heroic"),
+        (5127, None, 2, "Vows of the Lucent Battalion", "Normal"),
+        (
+            5125,
+            Some(5127),
+            2,
+            "Vows of the Lucent Battalion",
+            "Heroic",
+        ),
+    ];
+    env.state().borrow_mut().transmog_sets.entries = rows
+        .into_iter()
+        .map(
+            |(set_id, base_set_id, class_mask, name, description)| TransmogSetInfo {
+                set_id,
+                base_set_id,
+                class_mask,
+                name: name.into(),
+                description: Some(description.into()),
+                collected: true,
+                valid_for_character: true,
+                ..Default::default()
+            },
+        )
+        .collect();
+}
+
+const WARRIOR_NATIVE_LINK: &str = r#"
+    local previous, target, base, class = 5127, 5147, 5147, 1
+    local expected, expectedDifficulty = 'Chains of the Living Weapon', 'Normal'
+    local nativeLink = '|cffff80ff|Htransmogset:5147|h[Chains of the Living Weapon (Normal)]|h|r'
+"#;
+const PALADIN_NATIVE_LINK: &str = r#"
+    local previous, target, base, class = 5147, 5125, 5127, 2
+    local expected, expectedDifficulty = 'Vows of the Lucent Battalion', 'Heroic'
+    local nativeLink = '|cffff80ff|Htransmogset:5125|h[Vows of the Lucent Battalion (Heroic)]|h|r'
+"#;
+
+prefork_full_ui_case! {
+fn reconstructed_wardrobe_link_selects_warrior_base(env: &WowLuaEnv) {
+    supply_native_set_rows(env);
+    replay(env, WARRIOR_NATIVE_LINK, CHAT, WARDROBE);
+}
+}
+
+prefork_full_ui_case! {
+fn reconstructed_wardrobe_link_selects_paladin_variant(env: &WowLuaEnv) {
+    supply_native_set_rows(env);
+    replay(env, PALADIN_NATIVE_LINK, CHAT, WARDROBE);
 }
 }
 
