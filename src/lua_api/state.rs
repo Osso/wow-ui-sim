@@ -1300,6 +1300,8 @@ macro_rules! build_empty_sim_state {
             friend_list_manager_available: true,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignores: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            social_ignored_guids: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_blocked_entries: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

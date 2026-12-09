@@ -21,6 +21,8 @@ pub struct GraphicsCapabilityInputs {
     /// Lowercase CVar names mapped to individually supported option values.
     /// These are demo capability inputs, not host GPU measurements.
     pub supported_options: HashMap<String, Vec<i32>>,
+    /// Supplied quality-provider bytes keyed by lowercase option key and level.
+    pub quality_option_codes: HashMap<(String, i32), u8>,
 }
 
 impl Default for GraphicsCapabilityInputs {
@@ -30,6 +32,7 @@ impl Default for GraphicsCapabilityInputs {
             current_api: None,
             monitors: Vec::new(),
             supported_options: demo_graphics_options(),
+            quality_option_codes: HashMap::new(),
         }
     }
 }

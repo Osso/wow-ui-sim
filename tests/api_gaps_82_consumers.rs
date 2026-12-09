@@ -166,15 +166,7 @@ const CRAFTER_ORDER: &str = r#"
 
 prefork_full_ui_case! {
 fn crafter_order_closes_only_for_ignored_customer_guid(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state::SocialFriend;
-    let state = env.state();
-    for (guid, name) in [("Player-1-00000091", "Liora"), ("Player-1-00000092", "Maren")] {
-        state.borrow_mut().social_friends.push(SocialFriend {
-            guid: guid.into(), name: name.into(), level: 60, area: String::new(),
-            class_name: "Paladin".into(), note: String::new(), is_online: true,
-        });
-    }
-    state.borrow_mut().social_ignores = vec!["Liora".into()];
+    env.state().borrow_mut().social_ignored_guids.insert("Player-1-00000091".into());
     env.exec(CRAFTER_ORDER).unwrap();
 }
 }
@@ -215,10 +207,16 @@ fn shadow_quality_menu_marks_the_unsupplied_level(env: &WowLuaEnv) {
     env.exec(GRAPHICS_DROPDOWN).unwrap();
     let state = env.state();
     for supported in [0, 1] {
-        state.borrow_mut().video_capability_bytes.graphics.supported_options
-            .insert("graphicsshadowquality".into(), vec![supported]);
+        let mut sim = state.borrow_mut();
+        let codes = &mut sim.video_capability_bytes.graphics.quality_option_codes;
+        // Fixture-only bytes. The Retail Graphics.lua reason table maps 2 to VRN_UNSUPPORTED;
+        // 0 has no text. R88h232 does not establish the native supported byte.
+        codes.insert(("graphicsshadowquality".into(), supported), 0);
+        codes.insert(("graphicsshadowquality".into(), 1 - supported), 2);
+        drop(sim);
         let enabled: (bool, bool) = env.eval("return Gap82ShadowOptions()").unwrap();
         assert_eq!(enabled, (supported == 0, supported == 1));
+        env.exec("assert(select('#', IsGraphicsSettingValueSupported('graphicsShadowQuality', 0, false)) == 1); assert(type(IsGraphicsSettingValueSupported('graphicsShadowQuality', 0, false)) == 'number')").unwrap();
     }
 }
 }

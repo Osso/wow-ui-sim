@@ -1583,6 +1583,9 @@ pub struct SimState {
     /// INFERRED host-supplied ignore rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignores: Vec<String>,
+    /// Supplied ignored character GUIDs; not derived from the name projection.
+    #[cfg(feature = "client-retail")]
+    pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
