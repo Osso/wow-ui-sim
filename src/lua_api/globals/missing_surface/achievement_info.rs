@@ -121,6 +121,42 @@ fn c_achievement_info_set_portrait_texture(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
+// VERIFIED (70688, 70707 ordinary native paths): number-of-rewards is a
+// boolean record-existence predicate; reward is the signed points byte or nil.
+// INFERRED: the simulator achievement catalog represents that record lookup.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_achievement_num_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let exists = borrow_state(state)?.achievements.contains_key(&id);
+    state.push(Val::Bool(exists));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_achievement_reward(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    // VERIFIED: the native ordinary path reads this number; its lookup role is UNKNOWN.
+    let _index = i32::from_stack(state, 2)?;
+    let value = borrow_state(state)?
+        .achievements
+        .get(&id)
+        .map_or(Val::Nil, |info| achievement_points_value(info));
+    state.push(value);
+    Ok(1)
+}
+
+fn achievement_points_value(info: &AchievementInfo) -> Val {
+    let points = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        i32::from(info.points as i8)
+    } else {
+        info.points
+    };
+    Val::Num(f64::from(points))
+}
+
 fn get_achievement_info_global(state: &mut LuaState) -> LuaResult<u32> {
     let nargs = (state.top as i32 - state.base as i32).max(0);
     let first_arg = i32::from_stack(state, 1)?;
@@ -857,7 +893,7 @@ fn push_achievement_multiret(
 
     state.push(Val::Num(info.achievement_id as f64));
     state.push(name);
-    state.push(Val::Num(info.points as f64));
+    state.push(achievement_points_value(info));
     state.push(Val::Bool(completed));
     push_completion_date(state, date);
     state.push(description);
