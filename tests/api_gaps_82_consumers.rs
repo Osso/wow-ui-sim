@@ -87,6 +87,9 @@ fn ghost_button_routes_two_supplied_destinations(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn pvp_report_form_submits_two_selected_names(env: &WowLuaEnv) {
     env.exec(r#"
+        if not C_AddOns.IsAddOnLoaded('Blizzard_ReportFrame') then
+            assert(C_AddOns.LoadAddOn('Blizzard_ReportFrame'))
+        end
         for _, name in ipairs({'Liora-TestRealm', 'Maren-TestRealm'}) do
             ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(Enum.ReportType.PvP)
             ReportFrame.playerName = name
@@ -128,15 +131,16 @@ fn soft_interact_nameplate_projects_two_cursor_textures(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn remote_party_observation_controls_request_invite_menu(env: &WowLuaEnv) {
-    env.exec(r#"
-        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
-        A_Admin.SetTarget('Liora', 60, 1, false)
-        local context = {unit='target'}
-        for _, inGroup in ipairs({false, true}) do
-            A_Admin.SetUnitGroupMembershipObservation(UnitGUID('target'), LE_PARTY_CATEGORY_HOME, inGroup)
-            assert(not not UnitPopupRequestInviteButtonMixin:CanShow(context) == inGroup)
-        end
-    "#).unwrap();
+    env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup')); A_Admin.SetTarget('Liora', 60, 1, false)").unwrap();
+    let category: i32 = env.eval("return LE_PARTY_CATEGORY_HOME").unwrap();
+    let guid: String = env.eval("return UnitGUID('target')").unwrap();
+    let state = env.state();
+    for in_group in [false, true] {
+        let members = in_group.then(|| guid.clone()).into_iter().collect();
+        state.borrow_mut().party_category_guids.insert(category, members);
+        let visible: bool = env.eval("return not not UnitPopupRequestInviteButtonMixin:CanShow({unit='target'})").unwrap();
+        assert_eq!(visible, in_group);
+    }
 }
 }
 
