@@ -18,7 +18,6 @@
   "wt-global-api-GetSelectedWarGameType-57",
   "wt-global-api-GetWarGameTypeInfo-58",
   "wt-global-api-HasTravelPass-59",
-  "wt-global-api-LoadURLIndex-60",
   "wt-global-api-RaidProfileExists-62",
   "wt-global-api-RaidProfileHasUnsavedChanges-63",
   "wt-global-api-RestoreRaidProfileFromCopy-65",
