@@ -17,6 +17,10 @@ impl WidgetRegistry {
         let Some(frame) = self.get(id) else {
             return (0.0, 0.0);
         };
+        self.stored_frame_size(frame)
+    }
+
+    fn stored_frame_size(&self, frame: &Frame) -> (f32, f32) {
         (
             self.round_layout_dimension(frame, frame.width),
             self.round_layout_dimension(frame, frame.height),
@@ -25,39 +29,41 @@ impl WidgetRegistry {
 
     /// The frame-unit size `GetSize` reports from the frame's current layout state.
     pub(crate) fn resolved_size(&self, id: u64) -> (f32, f32) {
-        let Some(frame) = self.get(id) else {
-            return (0.0, 0.0);
-        };
+        self.get(id)
+            .map_or((0.0, 0.0), |frame| self.resolved_frame_size(frame))
+    }
+
+    fn resolved_frame_size(&self, frame: &Frame) -> (f32, f32) {
         // FontString:GetWidth reports its text extent after SetText/SetWidth,
         // even when anchors also determine the eventual render rect.
         if frame.widget_type == WidgetType::FontString && frame.width > 0.0 {
-            return self.stored_size(id);
+            return self.stored_frame_size(frame);
         }
-        if has_queryable_rect(frame, id)
+        if has_queryable_rect(frame, frame.id)
             && let Some(rect) = frame.layout_rect
         {
             let eff_scale = frame.effective_scale.max(1e-6);
             return (rect.width / eff_scale, rect.height / eff_scale);
         }
-        self.stored_size(id)
+        self.stored_frame_size(frame)
     }
 
     /// Called whenever layout resolution writes a frame's rect: queue OnSizeChanged
     /// when the resolved size differs from the last size reported to scripts.
     pub(crate) fn note_layout_size(&mut self, id: u64) {
-        let size = self.resolved_size(id);
-        let Some(frame) = self.widgets.get_mut(&id) else {
+        let Some(frame) = self.get(id) else {
             return;
         };
         if !supports_scripts(frame.widget_type) {
             return;
         }
+        let size = self.resolved_frame_size(frame);
         let (old_width, old_height) = frame.reported_size;
         if (size.0 - old_width).abs() <= SIZE_EPSILON && (size.1 - old_height).abs() <= SIZE_EPSILON
         {
             return;
         }
-        frame.reported_size = size;
+        self.widgets.get_mut(&id).unwrap().reported_size = size;
         self.size_changed_ids.insert(id);
     }
 
