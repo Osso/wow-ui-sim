@@ -122,25 +122,40 @@ const JOURNAL_LINKS: &str = r#"
     ChatFrameUtil.OpenChat('', ChatFrame1)
     SetModifiedClick('CHATLINK', 'SHIFT')
     A_Admin.SetShiftKeyDown(true)
-    local expected = {
-        [39] = '|cffffd200|Hnonbattlepet:39|h[Mechanical Squirrel]|h|r',
-        [87] = '|cffffd200|Hnonbattlepet:87|h[Sprite Darter Hatchling]|h|r',
-    }
+    local observed = {}
     for i = 1, C_PetJournal.GetNumPets() do
         local _, species, owned = C_PetJournal.GetPetInfoByIndex(i)
         if owned and expected[species] then
             edit:SetText('')
             PetJournalListItem_OnClick({index=i}, 'LeftButton')
-            assert(edit:GetText() == expected[species], 'link for displayed companion '..species)
-            expected[species] = nil
+            observed[species] = edit:GetText()
         end
     end
-    assert(next(expected) == nil, 'both verified species were displayed')
+    local mismatches = {}
+    for species, caption in pairs(expected) do
+        local link = ('|cffffd200|Hnonbattlepet:%d|h[%s]|h|r'):format(species, caption)
+        if observed[species] ~= link then
+            mismatches[#mismatches + 1] = ('species %d inserted %q, expected %q'):format(species, tostring(observed[species]), link)
+        end
+    end
+    assert(#mismatches == 0, table.concat(mismatches, '; '))
 "#;
 
 #[test]
 fn journal_chat_link_uses_the_clicked_companion_row() {
-    forever_game_env().exec(JOURNAL_LINKS).unwrap();
+    let inputs =
+        "local expected = { [39] = 'Mechanical Squirrel', [87] = 'Sprite Darter Hatchling' }";
+    forever_game_env()
+        .exec(&format!("{inputs}\n{JOURNAL_LINKS}"))
+        .unwrap();
+}
+
+#[test]
+fn journal_chat_link_uses_forever_companion_catalog_captions() {
+    let inputs = "local expected = { [40] = 'Bombay', [68] = 'Great Horned Owl' }";
+    forever_game_env()
+        .exec(&format!("{inputs}\n{JOURNAL_LINKS}"))
+        .unwrap();
 }
 
 const BAG_HOVER_SETUP: &str = r#"
