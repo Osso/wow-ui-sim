@@ -226,7 +226,6 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
-C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
@@ -948,7 +947,6 @@ IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsEuropeanNumbers # not-yet
 IsGamePadFreelookEnabled # not-yet
-IsGraphicsSettingValueSupported # not-yet
 IsGuildRankAssignmentAllowed # not-yet
 IsInAuthenticatedRank # not-yet
 IsInGuildGroup # not-yet
@@ -987,7 +985,6 @@ Kiosk.StartSession # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-LoadURLIndex # not-yet
 LootMoneyNotify # not-yet
 MouseOverrideCinematicDisable # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
@@ -1007,7 +1004,6 @@ PitchDownStop # intentionally-unsupported: 3D camera/model
 PitchUpStart # intentionally-unsupported: 3D camera/model
 PitchUpStop # intentionally-unsupported: 3D camera/model
 PlayAutoAcceptQuestSound # not-yet
-PortGraveyard # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
@@ -1022,7 +1018,6 @@ RemovePvpTalent # not-yet
 RemoveTalent # not-yet
 ReplaceGuildMaster # not-yet
 ReportBug # not-yet
-ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
@@ -1074,9 +1069,7 @@ SetRaidProfileSavedPosition # not-yet
 SetSelectedScreenResolutionIndex # not-yet
 SetSelectedWarGameType # not-yet
 SetSpellbookPetAction # not-yet
-SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
-SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
 SortBGList # not-yet
 SortGuildRoster # not-yet
@@ -1112,15 +1105,12 @@ ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
-ToggleSelfHighlight # not-yet
 ToggleTris # not-yet
-ToggleWindowed # not-yet
 TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitHasRelicSlot # not-yet
-UnitInAnyGroup # not-yet
 UnitOwnerGUID # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet
