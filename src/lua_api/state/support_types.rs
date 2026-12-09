@@ -177,6 +177,21 @@ pub struct PetActionSlot {
     pub packed_action: u32,
 }
 
+impl PetActionSlot {
+    /// R88h241: the Forever command's native localized title and body keys.
+    pub(crate) fn forever_command_strings(&self) -> Option<(&'static str, &'static str)> {
+        use crate::client_profile::{ACTIVE, ClientProfile};
+        if ACTIVE != ClientProfile::WowForever || !self.is_token || self.spell_id.is_some() {
+            return None;
+        }
+        match self.name.as_deref()? {
+            "PET_ACTION_FOLLOW" => Some(("PET_ACTION_FOLLOW", "PET_ACTION_FOLLOW_TOOLTIP")),
+            "PET_ACTION_WAIT" => Some(("PET_ACTION_WAIT", "PET_ACTION_WAIT_TOOLTIP")),
+            _ => None,
+        }
+    }
+}
+
 /// Glyph cursor state read by `Blizzard_ActionBar/Shared/SpellFlyout.lua`'s
 /// `SpellFlyoutPopupButtonMixin:UpdateGlyphState` and the spellbook
 /// glyph-attach flow. While a glyph is on the cursor,
