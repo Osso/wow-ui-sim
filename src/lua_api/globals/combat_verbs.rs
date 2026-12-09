@@ -315,6 +315,10 @@ fn execute_spell(
         return Ok(());
     }
 
+    #[cfg(feature = "client-wowforever")]
+    if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
+        return Ok(());
+    }
     if start_timed_spell_cast(state, spell_id, recipient) {
         return Ok(());
     }
