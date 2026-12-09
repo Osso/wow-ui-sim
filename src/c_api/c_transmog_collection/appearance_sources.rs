@@ -1,5 +1,6 @@
 //! Exact source-ID lookup with authenticated secret-selector access.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, val_to_string,
 };
@@ -129,6 +130,10 @@ fn is_new_appearance(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn read_source_id(state: &LuaState) -> LuaResult<i64> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    read_numeric_source_id(value)
+}
+
+fn read_numeric_source_id(value: Val) -> LuaResult<i64> {
     let Val::Num(number) = value else {
         return Err(rilua::runtime_error(
             "itemModifiedAppearanceID requires a number",
@@ -147,8 +152,24 @@ pub(crate) fn read_source_id(state: &LuaState) -> LuaResult<i64> {
     Ok(number as i64)
 }
 
+fn read_appearance_source_id(state: &LuaState) -> LuaResult<i64> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    if ACTIVE != ClientProfile::Retail || !matches!(value, Val::Str(_)) {
+        return read_numeric_source_id(value);
+    }
+    // R88h242: Retail receives a numeric string, checks its signed 32-bit
+    // range, then truncates toward zero. Leave the shared numeric reader alone.
+    val_to_string(state, value)
+        .and_then(|text| text.trim().parse::<f64>().ok())
+        .filter(|number| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(number))
+        .map(|number| i64::from(number as i32))
+        .ok_or_else(|| {
+            rilua::runtime_error("itemModifiedAppearanceID requires a numeric source ID")
+        })
+}
+
 fn get_appearance_source_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_source_id(state)?;
+    let id = read_appearance_source_id(state)?;
     let record = {
         let sim = borrow_state(state)?;
         super::read_source_info(&sim, id)
