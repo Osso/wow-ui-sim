@@ -112,3 +112,34 @@ fn swap_helm_durability_warning(env: &WowLuaEnv) {
     replay(env, "local check = 'warning'; local slot, worn, fresh, button, wearMax, freshMax = 1, 221125, 211993, 'CharacterHeadSlot', 80, 90", "", DURABILITY);
 }
 }
+
+const MOUNT_LINK: &str = include_str!("fixtures/ui_fix_70/mount_link.lua");
+
+fn supply_mount_link_rows(env: &WowLuaEnv, spell: u32, display: u32, matches: usize) {
+    use wow_ui_sim::lua_api::state_types::{MountLinkDisplay, MountLinkModel};
+    let mut state = env.state().borrow_mut();
+    let mount = state.world.mounts.iter_mut().find(|mount| mount.mount_id == 6).unwrap();
+    mount.spell_id = spell;
+    let selection = mount.link_selection.get_or_insert_with(Default::default);
+    selection.display_rows = [(0, true), (140, false), (display, true), (display - 1, true)]
+        .map(|(display_id, passes)| MountLinkDisplay { display_id, passes }).into();
+    selection.model_rows = vec![MountLinkModel {
+        display_id: display,
+        replacement: 947,
+        customization_text: "IIJIIs".into(),
+    }; matches];
+}
+
+prefork_full_ui_case! {
+fn mount_link_uses_first_passing_display_and_one_model(env: &WowLuaEnv) {
+    supply_mount_link_rows(env, 430, 731, 1);
+    replay(env, "local spell, display, caption, custom = 430, 947, 'Drink', 'IIJIIs'", "", MOUNT_LINK);
+}
+}
+
+prefork_full_ui_case! {
+fn mount_link_does_not_replace_display_with_two_models(env: &WowLuaEnv) {
+    supply_mount_link_rows(env, 1064, 805, 2);
+    replay(env, "local spell, display, caption, custom = 1064, 805, 'Chain Heal', ''", "", MOUNT_LINK);
+}
+}

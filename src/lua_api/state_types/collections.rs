@@ -45,6 +45,23 @@ pub struct MountLinkSelection {
     pub creature_display_id: u32,
     pub replacement: u32,
     pub customization_text: String,
+    pub display_rows: Vec<MountLinkDisplay>,
+    pub model_rows: Vec<MountLinkModel>,
+}
+
+/// A supplied display row and the result of its player-specific eligibility check.
+#[derive(Debug, Clone)]
+pub struct MountLinkDisplay {
+    pub display_id: u32,
+    pub passes: bool,
+}
+
+/// A supplied model relationship and the outcome of its appearance query.
+#[derive(Debug, Clone)]
+pub struct MountLinkModel {
+    pub display_id: u32,
+    pub replacement: u32,
+    pub customization_text: String,
 }
 
 /// A mount in the mount journal.
