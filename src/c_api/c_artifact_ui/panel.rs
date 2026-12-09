@@ -563,3 +563,39 @@ pub(super) fn apply_cursor_relic_to_slot(state: &mut LuaState) -> LuaResult<u32>
     }
     Ok(0)
 }
+
+// ArtifactUIDocumentation.lua:36 and 67. INFERRED: compatible equipped slots
+// are supplied separately from the viewed artifact; locked slots are eligible
+// for the any-slot query only when onlyUnlocked is false.
+pub(super) fn can_apply_artifact_relic(state: &mut LuaState) -> LuaResult<u32> {
+    let item = i32::from_stack(state, 1)?;
+    let only_unlocked = bool::from_stack(state, 2)?;
+    let matches = {
+        let sim = borrow_state(state)?;
+        sim.equipped_artifact.as_ref().is_some_and(|art| {
+            sim.equipped_relic_slots
+                .iter()
+                .any(|(&(artifact, relic, _), &unlocked)| {
+                    artifact == art.item_id && relic == item && (!only_unlocked || unlocked)
+                })
+        })
+    };
+    state.push(Val::Bool(matches));
+    Ok(1)
+}
+
+pub(super) fn can_apply_equipped_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let item = i32::from_stack(state, 1)?;
+    let slot = i32::from_stack(state, 2)?;
+    let eligible = {
+        let sim = borrow_state(state)?;
+        sim.equipped_artifact.as_ref().is_some_and(|art| {
+            sim.equipped_relic_slots
+                .get(&(art.item_id, item, slot))
+                .copied()
+                .unwrap_or(false)
+        })
+    };
+    state.push(Val::Bool(eligible));
+    Ok(1)
+}

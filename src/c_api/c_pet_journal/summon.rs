@@ -18,6 +18,12 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "SummonRandomPet", summon_random_pet)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         table_set_rust_fn_static(state, namespace, "PickupSummonRandomPet", pickup_random_pet)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetSummonRandomFavoritePetGUID",
+            random_favorite_guid,
+        )?;
     }
     table_set_rust_fn_static(state, namespace, "DismissSummonedPet", dismiss_pet)
 }
@@ -172,4 +178,22 @@ fn change_pet(state: &mut LuaState, next: Option<String>) -> LuaResult<()> {
     }
     let companion_type = create_string(state, "CRITTER");
     dispatch_event_now(state, "COMPANION_UPDATE", &[companion_type])
+}
+
+// INFERRED from the existing favorite-only random summon model. This query
+// selects without changing the active companion (publication CSV line 3056).
+fn random_favorite_guid(state: &mut LuaState) -> LuaResult<u32> {
+    let favorites: Vec<_> = borrow_state(state)?
+        .world
+        .pets
+        .iter()
+        .filter(|pet| pet.is_collected && pet.is_favorite)
+        .map(|pet| pet.pet_id.clone())
+        .collect();
+    let guid = choose_random_pet(state, &favorites)?;
+    let value = guid
+        .as_deref()
+        .map_or(Val::Nil, |guid| create_string(state, guid));
+    state.push(value);
+    Ok(1)
 }
