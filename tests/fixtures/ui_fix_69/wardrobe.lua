@@ -1,11 +1,3 @@
-A_Admin.SetTransmogSetCatalog({
-    {setID=9101, name='Warrior test set', classMask=1, collected=true, validForCharacter=true,
-     primaryAppearances={{appearanceID=8101,collected=true}}},
-    {setID=9201, name='Paladin test set', classMask=2, collected=true, validForCharacter=true,
-     primaryAppearances={{appearanceID=8201,collected=true}}},
-    {setID=9202, baseSetID=9201, name='Paladin test variant', description='Heroic', classMask=2,
-     collected=true, validForCharacter=true, primaryAppearances={{appearanceID=8202,collected=true}}},
-})
 TransmogUtil.OpenCollectionToSet(previous); tick()
 local sets = WardrobeCollectionFrame.SetsCollectionFrame
 local function expect_selection(setID, baseID, classID, title)
@@ -27,3 +19,9 @@ TransmogUtil.OpenCollectionToSet(previous); tick()
 TransmogUtil.OpenCollectionToSet(target); tick()
 expect_selection(target, base, class, expected)
 assert(sets:GetSelectedSetID() == target, 'numeric navigation no longer returns the numeric selector')
+if target ~= base then
+    TransmogUtil.OpenCollectionToSet(previous); tick()
+    local baseTitle = 'Paladin test set'
+    click_chat_link(LinkUtil.FormatLink(LinkTypes.TransmogSet, '[' .. baseTitle .. ']', base))
+    expect_selection(base, base, class, baseTitle)
+end

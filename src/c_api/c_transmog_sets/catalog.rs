@@ -1,6 +1,8 @@
 //! Explicit set catalog and slot-source membership used by outfit imports.
 
 use crate::c_api::crafting_input::read_array;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
     table_set_num,
@@ -441,7 +443,17 @@ fn set_class_filter(state: &mut LuaState) -> LuaResult<u32> {
     if !super::super::class_catalog::selected_ids().contains(&class) {
         return Err(rilua::runtime_error("invalid transmog set class ID"));
     }
-    borrow_state_mut(state)?.transmog_sets.class_filter = Some(class);
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let previous = sim.transmog_sets.class_filter.replace(class);
+        previous.unwrap_or(sim.player.class_index) != class
+    };
+    if changed && ACTIVE == ClientProfile::Retail {
+        // INFERRED R88h243: the original Wardrobe invalidates its set list on this event.
+        // TransmogSharedDocumentation.lua:72–81 defines TransmogSearchType.BaseSets.
+        const BASE_SETS: f64 = 2.0;
+        dispatch_event_now(state, "TRANSMOG_SEARCH_UPDATED", &[Val::Num(BASE_SETS)])?;
+    }
     Ok(0)
 }
 
@@ -538,6 +550,15 @@ impl TransmogSets {
 
 fn read_relation_id(state: &LuaState, api: &str) -> LuaResult<i32> {
     crate::c_api::helpers::read_untainted_signed32_argument(state, 1, api, api)
+}
+
+// INFERRED R88h243: the Retail chat handler passes the decimal link field
+// through the original Wardrobe selection without converting it to a number.
+fn read_wardrobe_set_id(state: &LuaState, api: &str) -> LuaResult<i32> {
+    if ACTIVE == ClientProfile::Retail {
+        return read_relation_id(state, api);
+    }
+    i32::from_stack(state, 1)
 }
 
 fn push_relation_ids(state: &mut LuaState, ids: impl IntoIterator<Item = i64>) -> LuaResult<u32> {
@@ -655,7 +676,7 @@ pub(super) fn get_usable_sets(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED (R88cs pending): missing records retain the shim's zero result.
 pub(super) fn get_base_set_id(state: &mut LuaState) -> LuaResult<u32> {
-    let id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
+    let id = read_wardrobe_set_id(state, "GetBaseSetID")?;
     let base_id = borrow_state(state)?
         .transmog_sets
         .entries
@@ -668,7 +689,7 @@ pub(super) fn get_base_set_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_primary_appearances(state: &mut LuaState) -> LuaResult<u32> {
-    let id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
+    let id = read_wardrobe_set_id(state, "GetSetPrimaryAppearances")?;
     let appearances = borrow_state(state)?
         .transmog_sets
         .entries
@@ -886,7 +907,7 @@ fn build_set_info(state: &mut LuaState, entry: &TransmogSetInfo) -> Val {
 }
 
 pub(super) fn get_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
+    let id = read_wardrobe_set_id(state, "GetSetInfo")?;
     let entry = borrow_state(state)?
         .transmog_sets
         .entries

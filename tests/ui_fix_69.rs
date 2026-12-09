@@ -16,6 +16,20 @@ fn replay(env: &WowLuaEnv, input: &str, setup: &str, script: &str) {
     env.exec(&[input, CLOCK, setup, script].join("\n")).unwrap();
 }
 
+fn replay_wardrobe(env: &WowLuaEnv, input: &str) {
+    env.exec(include_str!("fixtures/ui_fix_69/wardrobe-catalog.lua"))
+        .unwrap();
+    for entry in &mut env.state().borrow_mut().transmog_sets.entries {
+        let description = match entry.set_id {
+            9201 => "Normal",
+            9202 => "Heroic",
+            _ => continue,
+        };
+        entry.description = Some(description.into());
+    }
+    replay(env, input, CHAT, WARDROBE);
+}
+
 prefork_full_ui_case! {
 fn equipment_hover_reports_lost_main_hand(env: &WowLuaEnv) {
     replay(env, "local saved, other, slotIndex, slotButton, slotLabel = 212405, 1728, 16, 'CharacterMainHandSlot', 'MAINHANDSLOT'", BACKPACK, EQUIPMENT);
@@ -30,13 +44,13 @@ fn equipment_hover_reports_lost_head(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn ordinary_wardrobe_link_selects_warrior_base(env: &WowLuaEnv) {
-    replay(env, "local previous, target, base, class, expected = 9201, 9101, 9101, 1, 'Warrior test set'", CHAT, WARDROBE);
+    replay_wardrobe(env, "local previous, target, base, class, expected = 9201, 9101, 9101, 1, 'Warrior test set'");
 }
 }
 
 prefork_full_ui_case! {
 fn ordinary_wardrobe_link_selects_paladin_variant(env: &WowLuaEnv) {
-    replay(env, "local previous, target, base, class, expected = 9101, 9202, 9201, 2, 'Paladin test variant'", CHAT, WARDROBE);
+    replay_wardrobe(env, "local previous, target, base, class, expected = 9101, 9202, 9201, 2, 'Paladin test variant'");
 }
 }
 
