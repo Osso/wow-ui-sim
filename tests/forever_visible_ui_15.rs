@@ -972,11 +972,27 @@ fn original_pet_drag_swaps_kill_command_onto_roar() {
 }
 
 #[cfg(feature = "client-wowforever")]
+fn replay_pet_drag_control(action: &str) {
+    let fixture = include_str!("fixtures/forever_fix_51/pet_drag_controls.lua");
+    replay(&format!("{fixture}\n{action}\nassertUnchanged()"));
+}
+
+#[cfg(feature = "client-wowforever")]
 #[test]
-fn original_pet_drag_requires_modifier_and_pet_cursor() {
-    replay(include_str!(
-        "fixtures/forever_fix_51/pet_drag_controls.lua"
-    ));
+fn original_pet_drag_requires_modifier_when_locked() {
+    replay_pet_drag_control("assertLockedDrag()");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_release_does_not_pick_up_an_action_from_empty_cursor() {
+    replay_pet_drag_control("assertEmptyRelease()");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_release_preserves_a_spell_cursor() {
+    replay_pet_drag_control("assertNonPetRelease()");
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -1054,8 +1070,17 @@ fn original_portrait_keeps_combat_precedence_during_rest() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_journal_names_default_forever_pet_species() {
-    let common = include_str!("fixtures/ui_fix_65/common.lua");
+    let tick = "local function tick() A_Admin.AdvanceTime(.4) end";
     let pet = include_str!("fixtures/ui_fix_65/pet.lua");
     let species = include_str!("fixtures/ui_fix_65/species.lua");
-    replay(&format!("{common}\n{pet}\n{species}"));
+    replay(&format!("{tick}\n{pet}\n{species}"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_stance_bar_keeps_refreshing_after_a_level_change() {
+    replay_with_initial_state(
+        "A_Admin.SetPlayerLevel(29); A_Admin.SetPlayerClass(1)",
+        include_str!("fixtures/forever_fix_51/level_stance.lua"),
+    );
 }
