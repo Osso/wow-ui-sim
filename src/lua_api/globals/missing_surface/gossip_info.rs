@@ -86,19 +86,9 @@ fn c_gossip_info_get_options(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_gossip_info_get_active_quests(state: &mut LuaState) -> LuaResult<u32> {
-    let rows = {
-        let sim = borrow_state(state)?;
-        let mut rows = sim.gossip.active_quests.clone();
-        if crate::c_api::quest_objectives::ENABLED {
-            for row in &mut rows {
-                row.is_complete = Some(crate::c_api::quest_readiness::is_ready(
-                    &sim,
-                    row.quest_id as i32,
-                ));
-            }
-        }
-        rows
-    };
+    // VERIFIED: optional completion presence is independent of its payload.
+    // Readiness mutation paths synchronize active rows before notifications.
+    let rows = borrow_state(state)?.gossip.active_quests.clone();
     push_quest_array(state, &rows)
 }
 

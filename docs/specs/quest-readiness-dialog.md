@@ -22,6 +22,10 @@ owns saved proof and the current integration gate.
 completion and opt-in. Nonempty objective snapshots replace supplied completion;
 empty/declared-count snapshots do not infer readiness. Active nonfailed completion
 backs ReadyForTurnIn/IsQuestCompletable; legacy IsQuestComplete does not read history.
+Active gossip rows synchronize at readiness mutation, not during enumeration.
+VERIFIED (70688/70707): absent `isComplete` remains nil; present false bypasses
+the stock quest-cache fallback. `repeatable` is the documented optional key,
+and stock quest-ID icons use classification instead.
 
 Dialog progress/rewards phase is separate from log selection. Public NPC selection
 requires a current active NPC row and rich membership; selection changes, closing,
