@@ -348,21 +348,8 @@ pub(super) fn set_party_member_connected(state: &mut LuaState) -> LuaResult<u32>
 
     let index = i32::from_stack(state, 1)?;
     let connected = bool::from_stack(state, 2)?;
-    if index <= 0 {
+    if !store_party_member_connection(state, index, connected)? {
         return Ok(0);
-    }
-    {
-        let mut st = borrow_state_mut(state)?;
-        if !st.party_group_active {
-            return Ok(0);
-        }
-        let Some(member) = st.party_members.get_mut((index - 1) as usize) else {
-            return Ok(0);
-        };
-        if member.connected == connected {
-            return Ok(0);
-        }
-        member.connected = connected;
     }
     let unit_target = create_string(state, &format!("party{index}"));
     dispatch_event_now(
@@ -370,7 +357,22 @@ pub(super) fn set_party_member_connected(state: &mut LuaState) -> LuaResult<u32>
         "UNIT_CONNECTION",
         &[unit_target, Val::Bool(connected)],
     )?;
+    // INFERRED R88h236: the Forever roster refresh reaches the portrait painter.
+    if cfg!(feature = "client-wowforever") {
+        dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
+    }
     Ok(0)
+}
+
+fn store_party_member_connection(state: &LuaState, index: i32, connected: bool) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    if index <= 0 || !sim.party_group_active {
+        return Ok(false);
+    }
+    let Some(member) = sim.party_members.get_mut((index - 1) as usize) else {
+        return Ok(false);
+    };
+    Ok(std::mem::replace(&mut member.connected, connected) != connected)
 }
 
 pub(super) fn set_party_member_health(state: &mut LuaState) -> LuaResult<u32> {
