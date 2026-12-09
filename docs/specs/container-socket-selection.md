@@ -6,7 +6,7 @@ Contract for the original Retail panel consumer.
 
 - [x] INFERRED: an owned bag item with supplied typed socket rows opens the original socketing panel; item identity, socket count and types follow the selected bag slot. Empty slots and items without supplied typed sockets do not open it.
 
-- [ ] INFERRED (R88h247): The original panel description shows the selected copy’s effective item level. The panel still renders its socket buttons separately; native description socket rows are UNKNOWN.
+- [x] INFERRED (R88h247): The original panel description shows the selected copy’s effective item level. The panel still renders its socket buttons separately; native description socket rows are UNKNOWN.
 
 ## Implementation inventory
 

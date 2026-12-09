@@ -84,17 +84,18 @@ pub(crate) fn locked_at_source(sim: &SimState, origin: (i32, i32)) -> bool {
 }
 
 // The original journal locks before sending a request or showing its pending preview.
-// Return the stack to the source for the item lock; the UI clears the drag next.
-pub(crate) fn reserve_cursor_for_lock(sim: &mut SimState, slot: ItemSlot) {
+// The caller clears the in-flight drag after it locks the returned instance.
+pub(crate) fn reserve_cursor_for_lock(sim: &mut SimState, slot: ItemSlot) -> bool {
     let ItemSlot::Bag(bag, index) = slot else {
-        return;
+        return false;
     };
     if held_at_source(sim, (bag, index)).is_none() {
-        return;
+        return false;
     }
-    if super::super::container_inventory::return_bag_cursor_to_source(sim) == Ok(Some(bag)) {
-        sim.cursor_storage.bag_details = None;
+    if super::super::item_spell::item_equip::ensure_cursor_identity(sim).is_none() {
+        return false;
     }
+    super::super::container_inventory::return_bag_cursor_to_source(sim) == Ok(Some(bag))
 }
 
 fn is_equipment(state: &mut LuaState) -> LuaResult<u32> {

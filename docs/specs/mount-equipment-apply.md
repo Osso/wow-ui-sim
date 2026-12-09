@@ -8,7 +8,7 @@ The original Mount Journal previews an owned mount-equipment item until it gets 
 - [ ] Accept a valid request only while the slot is unlocked and no other request is pending. Reject duplicate item and invalid location requests; do not consume the item when returning `true`.
 - [ ] `A_Admin.CompleteMountEquipment(success)` resolves the pending request. An accepted success consumes one item from the same owned stack, sets the applied ID, and dispatches `MOUNT_EQUIPMENT_APPLY_RESULT(true)`; failure preserves inventory and dispatches `MOUNT_EQUIPMENT_APPLY_RESULT(false)`. This sequencing is INFERRED; the event shape and the original pending/refresh logic are VERIFIED (R88h135).
 
-- [ ] INFERRED (R88h247): Dropping a held catalog item on the original slot stages the same bag stack. The slot holds its lock until cancellation or reply. A failed reply or cancelled replacement unlocks without consumption; a successful reply consumes one unit. The exact native lock and notification order is UNKNOWN.
+- [x] INFERRED (R88h247): Dropping a held catalog item on the original slot stages the same bag stack. The slot holds its lock until cancellation or reply. A failed reply or cancelled replacement unlocks without consumption; a successful reply consumes one unit. The exact native lock and notification order is UNKNOWN.
 
 ## How it works
 

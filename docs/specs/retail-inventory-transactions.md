@@ -13,8 +13,10 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 - [ ] Merchant right-click sale must remove the priced stack, credit its vendor value, and record the stack for buyback. Buying it back must debit the buyback price and return the stack once.
 - [ ] Left-clicking an empty, permitted Guild Bank slot with an owned bag stack must store the stack and clear the cursor. A denied deposit must not move either payload.
 
-- [ ] INFERRED (R88h247): An owned Trade offer shows the offered copy’s level and supplied socket rows. This does not determine native trade eligibility or partner-side presentation.
-- [ ] INFERRED (R88h247): A manual Paper Doll swap retains both copies’ supplied durability. The ordinary alert refresh reflects the newly equipped copy. The native event order and unset durability encoding are UNKNOWN.
+- [x] INFERRED (R88h247): An owned Trade offer shows the offered copy’s level and supplied socket rows. This does not determine native trade eligibility or partner-side presentation.
+- [x] INFERRED (R88h247): A manual Paper Doll swap retains both copies’ supplied durability. The ordinary alert refresh reflects the newly equipped copy. The native event order and unset durability encoding are UNKNOWN.
+
+- [x] INFERRED (R88h247): A collected heirloom’s original row creates one copy in the first free general carried slot. An uncollected item is not created. Native full-storage feedback and destination priority are UNKNOWN.
 
 ## How it works
 
@@ -37,7 +39,7 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 - `tests/retail_visible_ui_43.rs`: original equipment hover and bag quote with supplied repair rates and discount.
 - `tests/ui_fix_66.rs`: original Paper Doll repair click with an affordable quote, short funds, and no quote.
 
-- `tests/ui_fix_70.rs`: original Trade hovers and Paper Doll swaps.
+- `tests/ui_fix_70.rs`: original Trade hovers, Paper Doll swaps and heirloom creation.
 
 ## Known gaps (current cycle)
 

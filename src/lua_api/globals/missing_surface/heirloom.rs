@@ -22,7 +22,7 @@
 //! compares it against `"INVTYPE_*"` constants.
 
 use super::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
