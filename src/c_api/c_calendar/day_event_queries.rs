@@ -2,7 +2,8 @@
 
 use super::{civil, count_pending_calendar_invites, day_event_projection::push_day_event};
 use crate::c_api::helpers::validate_supplied_relation_id;
-use crate::lua_api::methods::borrow_state;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -60,8 +61,7 @@ pub(super) fn query_num_day_events(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn query_day_event(state: &mut LuaState) -> LuaResult<u32> {
-    let [offset, day, position] =
-        read_required_numbers(state, "GetDayEvent", ["monthOffset", "monthDay", "index"])?;
+    let [offset, day, position] = read_day_event_selectors(state)?;
     let key = represented_day_key(offset, day)?;
     let index = represented_position(position);
     // End the host-state borrow before any Lua table/string allocation.
@@ -79,11 +79,39 @@ pub(super) fn query_day_event(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn read_day_event_selectors(state: &LuaState) -> LuaResult<[f64; 3]> {
+    let values = authenticate_arguments(state)?;
+    let names = ["monthOffset", "monthDay", "index"];
+    // INFERRED (R88h237): stock Retail links supply all three fields as decimal
+    // strings. Do not relax the existing strict form for mixed inputs or counts.
+    if ACTIVE == ClientProfile::Retail && values.iter().all(|value| matches!(value, Val::Str(_))) {
+        return parse_link_selectors(state, values, names);
+    }
+    validate_numbers(values, "GetDayEvent", names)
+}
+
+fn parse_link_selectors(
+    state: &LuaState,
+    values: [Val; 3],
+    names: [&str; 3],
+) -> LuaResult<[f64; 3]> {
+    let mut numbers = [0.0; 3];
+    for ((value, name), number) in values.into_iter().zip(names).zip(numbers.iter_mut()) {
+        let parsed = val_to_string(state, value).and_then(|text| text.parse::<i64>().ok());
+        *number = parsed.ok_or_else(|| selector_type_error("GetDayEvent", name))? as f64;
+    }
+    Ok(numbers)
+}
+
 fn read_required_numbers<const N: usize>(
     state: &LuaState,
     method: &str,
     names: [&str; N],
 ) -> LuaResult<[f64; N]> {
+    validate_numbers(authenticate_arguments(state)?, method, names)
+}
+
+fn authenticate_arguments<const N: usize>(state: &LuaState) -> LuaResult<[Val; N]> {
     let mut values = [Val::Nil; N];
     // Authenticate every required slot before validating even the first type.
     for (index, value) in values.iter_mut().enumerate() {
@@ -93,16 +121,26 @@ fn read_required_numbers<const N: usize>(
             *value = rilua::table_security::unwrap_secret(state, *value)?;
         }
     }
+    Ok(values)
+}
+
+fn validate_numbers<const N: usize>(
+    values: [Val; N],
+    method: &str,
+    names: [&str; N],
+) -> LuaResult<[f64; N]> {
     let mut numbers = [0.0; N];
     for ((value, name), number) in values.into_iter().zip(names).zip(numbers.iter_mut()) {
         let Val::Num(value) = value else {
-            return Err(rilua::runtime_error(format!(
-                "C_Calendar.{method}: {name} must be a number"
-            )));
+            return Err(selector_type_error(method, name));
         };
         *number = value;
     }
     Ok(numbers)
+}
+
+fn selector_type_error(method: &str, name: &str) -> rilua::LuaError {
+    rilua::runtime_error(format!("C_Calendar.{method}: {name} must be a number"))
 }
 
 fn represented_day_key(offset: f64, day: f64) -> LuaResult<Option<(i32, u32)>> {
