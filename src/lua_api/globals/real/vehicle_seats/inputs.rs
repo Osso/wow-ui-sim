@@ -5,6 +5,8 @@
 use super::{VehicleIndicator, VehicleSeat};
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+#[cfg(feature = "client-retail")]
+use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -56,7 +58,25 @@ fn read_seat(state: &mut LuaState, row: Val) -> LuaResult<VehicleSeat> {
         occupant: occupant.map(|name| (name, server.unwrap_or_default())),
         ejectable: fields::boolean(state, row, ENTER_API, "ejectable")?,
         can_switch: fields::boolean(state, row, ENTER_API, "canSwitch")?,
+        #[cfg(feature = "client-retail")]
+        next_seat: read_seat_outcome(state, row, "nextSeat")?,
+        #[cfg(feature = "client-retail")]
+        previous_seat: read_seat_outcome(state, row, "previousSeat")?,
     })
+}
+
+#[cfg(feature = "client-retail")]
+fn read_seat_outcome(state: &mut LuaState, row: Val, key: &str) -> LuaResult<Option<usize>> {
+    if table_get(state, row, key) == Val::Nil {
+        return Ok(None);
+    }
+    let seat = fields::unsigned(state, row, ENTER_API, key)?;
+    if seat == 0 {
+        return Err(runtime_error(format!(
+            "{ENTER_API} {key} must be a positive seat index"
+        )));
+    }
+    Ok(Some(seat as usize))
 }
 
 struct Entry {
@@ -67,21 +87,21 @@ struct Entry {
     show_frame: bool,
     may_choose_exit: bool,
     has_pitch: bool,
+    #[cfg(feature = "client-retail")]
+    pitch: Option<super::VehiclePitch>,
     hides_pet_frame: bool,
     has_combo_points: bool,
 }
 
 fn read_entry(state: &mut LuaState, table: Val) -> LuaResult<Entry> {
-    let mut seats = Vec::new();
-    for row in fields::table_array(state, table, ENTER_API, "seats")? {
-        seats.push(read_seat(state, row)?);
-    }
+    let seats = read_seats(state, table)?;
     let player_seat = fields::unsigned(state, table, ENTER_API, "playerSeat")? as usize;
     if !(1..=seats.len()).contains(&player_seat) || seats[player_seat - 1].occupant.is_some() {
         return Err(runtime_error(format!(
             "{ENTER_API} playerSeat must name an empty seat"
         )));
     }
+    let has_pitch = fields::boolean(state, table, ENTER_API, "hasPitch")?;
     Ok(Entry {
         seats,
         player_seat,
@@ -89,10 +109,35 @@ fn read_entry(state: &mut LuaState, table: Val) -> LuaResult<Entry> {
         guid: fields::string(state, table, ENTER_API, "vehicleGUID")?,
         show_frame: fields::boolean(state, table, ENTER_API, "showVehicleFrame")?,
         may_choose_exit: fields::boolean(state, table, ENTER_API, "mayChooseExit")?,
-        has_pitch: fields::boolean(state, table, ENTER_API, "hasPitch")?,
+        has_pitch,
+        #[cfg(feature = "client-retail")]
+        pitch: if has_pitch {
+            super::pitch::read_pitch(state, table)?
+        } else {
+            None
+        },
         hides_pet_frame: fields::boolean(state, table, ENTER_API, "hidesPetFrame")?,
         has_combo_points: fields::boolean(state, table, ENTER_API, "hasComboPoints")?,
     })
+}
+
+fn read_seats(state: &mut LuaState, table: Val) -> LuaResult<Vec<VehicleSeat>> {
+    let seats = fields::table_array(state, table, ENTER_API, "seats")?
+        .into_iter()
+        .map(|row| read_seat(state, row))
+        .collect::<LuaResult<Vec<_>>>()?;
+    #[cfg(feature = "client-retail")]
+    if seats.iter().any(|seat| {
+        seat.next_seat
+            .into_iter()
+            .chain(seat.previous_seat)
+            .any(|index| index > seats.len())
+    }) {
+        return Err(runtime_error(format!(
+            "{ENTER_API} nextSeat and previousSeat must name supplied seats"
+        )));
+    }
+    Ok(seats)
 }
 
 /// Seats the player, mirrors the vehicle flags and dispatches UNIT_ENTERED_VEHICLE.
@@ -101,18 +146,9 @@ pub(crate) fn admin_enter_vehicle(state: &mut LuaState) -> LuaResult<u32> {
         table @ Val::Table(_) => table,
         _ => return Err(runtime_error(format!("{ENTER_API} expects an info table"))),
     };
-    let entry = read_entry(state, table)?;
+    let mut entry = read_entry(state, table)?;
     let control = entry.seats[entry.player_seat - 1].control_type == "Root";
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.player.in_vehicle = true;
-        sim.player.has_vehicle_ui = entry.show_frame;
-        sim.player.controlling_vehicle = control;
-        sim.vehicle_seats.seats = entry.seats;
-        sim.vehicle_seats.player_seat = Some(entry.player_seat);
-        sim.vehicle_seats.hides_pet_frame = entry.hides_pet_frame;
-        sim.vehicle_seats.has_combo_points = entry.has_combo_points;
-    }
+    install_vehicle_state(state, &mut entry, control)?;
     let unit = create_string(state, "player");
     let guid = create_string(state, &entry.guid);
     let payload = [
@@ -126,4 +162,20 @@ pub(crate) fn admin_enter_vehicle(state: &mut LuaState) -> LuaResult<u32> {
     ];
     dispatch_event_now(state, "UNIT_ENTERED_VEHICLE", &payload)?;
     Ok(0)
+}
+
+fn install_vehicle_state(state: &LuaState, entry: &mut Entry, controlling: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    sim.player.in_vehicle = true;
+    sim.player.has_vehicle_ui = entry.show_frame;
+    sim.player.controlling_vehicle = controlling;
+    sim.vehicle_seats.seats = std::mem::take(&mut entry.seats);
+    sim.vehicle_seats.player_seat = Some(entry.player_seat);
+    sim.vehicle_seats.hides_pet_frame = entry.hides_pet_frame;
+    sim.vehicle_seats.has_combo_points = entry.has_combo_points;
+    #[cfg(feature = "client-retail")]
+    {
+        sim.vehicle_seats.pitch = entry.pitch;
+    }
+    Ok(())
 }

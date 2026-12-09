@@ -13,8 +13,8 @@
 ### Returned values
 
 - [ ] Return four numeric values: current, run, flight, and swim.
-- [ ] Use configured player capabilities. Default run `7`, flight `7`, and swim `4.722222` yards/s are simulator assumptions, not native-verified values.
-- [ ] Return current speed `0` while stationary; otherwise prefer swimming, then flying, then running.
+- [ ] Use configured player capabilities. VERIFIED (R88h229, Retail 70688): the constructor clears walk mode and sets walk `2.5`, run `7`, flight `7`, and swim about `4.72222` yards/s. Native Forever constructor defaults remain UNKNOWN.
+- [ ] Return current speed `0` at rest. Otherwise, in Retail, prefer flight, then swimming, then ground mode. Ground walk uses `min(walk, run)` (VERIFIED for ordinary finite inputs, R88h229). Forever keeps the existing swimming-before-flight projection.
 - [ ] Return `0, 0, 0, 0` for resolved nonplayer and unknown tokens. This is inferred simulator policy, not documented native behavior.
 - [ ] Missing or non-string arguments retain existing string-conversion failure behavior.
 - [ ] Retain the query and modeled state after post-cleanup global restoration.

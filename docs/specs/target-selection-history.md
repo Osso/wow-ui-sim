@@ -27,7 +27,13 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 
 ## Out of scope
 
-- Physical binding dispatch and spatial targeting.
+- Physical key handling and spatial targeting.
+
+## Retail hostile-player binding
+
+- [ ] `TargetNearestEnemyPlayer` advances in the supplied enemy pool, restricted to hostile player identities. The original next binding uses the default direction and the previous binding uses reverse. `tests/api_gaps_81_bindings.rs` exercises three player identities and a creature control.
+- **VERIFIED (R88h229, Retail 70688):** The native reverse byte is separate from selector 66; the ordinary enemy selector is 64. The pinned 70783 declaration is `TargetScriptDocumentation.lua:117–124`.
+- **UNKNOWN:** Native ordering, life-state and visibility filtering, and how range affects the traversal. The simulator uses supplied order and does not infer these filters for Retail.
 
 ## Friendly target history and player selection
 

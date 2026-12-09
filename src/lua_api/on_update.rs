@@ -81,6 +81,8 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     crate::c_api::class_talent_configs::publish_created_loadout(state)?;
     #[cfg(feature = "client-retail")]
     super::globals::real::essence::tick(state, elapsed)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::real::vehicle_seats::pitch::tick(state, elapsed)?;
     #[cfg(feature = "player-cast-durations")]
     super::channeling::tick(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
