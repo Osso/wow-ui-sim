@@ -1671,7 +1671,9 @@ mod ui_reload;
 
 #[cfg(feature = "client-wowforever")]
 pub use super::state_types::CraftingOrderMail;
-pub use super::state_types::LfgLocaleProvider;
+pub use super::state_types::{
+    LfgLocaleProvider, MountDisplayRow, MountLinkAppearance, RetailMountLinkInputs,
+};
 pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
 pub(crate) use sim_state::RegisteredLoadWith;

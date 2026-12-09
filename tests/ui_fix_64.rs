@@ -50,7 +50,7 @@ fn mount_modified_click_inserts_selected_link_fields(env: &WowLuaEnv) {
 }
 
 fn supply_mount_link_inputs(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::MountDisplayRow;
+    use wow_ui_sim::lua_api::state::MountDisplayRow;
     let mut sim = env.state().borrow_mut();
     let world = &mut sim.world;
     for (id, spell) in [(6, 430), (91, 1064)] {
@@ -80,8 +80,8 @@ fn supply_mount_link_inputs(env: &WowLuaEnv) {
     supply_mount_appearances(&mut world.retail_mount_link);
 }
 
-fn supply_mount_appearances(inputs: &mut wow_ui_sim::lua_api::state_types::RetailMountLinkInputs) {
-    use wow_ui_sim::lua_api::state_types::MountLinkAppearance;
+fn supply_mount_appearances(inputs: &mut wow_ui_sim::lua_api::state::RetailMountLinkInputs) {
+    use wow_ui_sim::lua_api::state::MountLinkAppearance;
     inputs.display_mask = 0xC0;
     inputs.passing_conditions.insert(42);
     inputs
