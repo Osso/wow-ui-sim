@@ -1,6 +1,6 @@
 local ids = C_EquipmentSet.GetEquipmentSetIDs()
 assert(#ids == 3, 'three saved sets')
-local cases = forever and {
+local cases = owned and {
         {1, 'Raid', 2, 2, 0, 0, 0},
         {2, 'Banked', 3, 2, 1, 0, 0},
         {3, 'Mythic', 2, 2, 0, 1, 0},

@@ -6,7 +6,7 @@ A_Admin.EquipItem(16, 231268)
 C_EquipmentSet.CreateEquipmentSet('Raid', 'Interface\\Icons\\INV_Misc_QuestionMark')
 A_Admin.EquipItem(5, 221176)
 C_EquipmentSet.CreateEquipmentSet('Banked', 'Interface\\Icons\\INV_Misc_QuestionMark')
-if forever then
+if owned then
     A_Admin.ClearBags()
     PickupInventoryItem(5); PutItemInBackpack()
 else

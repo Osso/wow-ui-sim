@@ -6,23 +6,21 @@
 //! `ITEMS_VARIABLE_QUANTITY` count, then only nonzero `ITEMS_EQUIPPED`
 //! (normal color), `ITEMS_IN_INVENTORY` (highlight color) and
 //! `ITEM_SLOTS_IGNORED` (disabled color) counts, then one `ITEM_MISSING` line
-//! per unfilled non-ignored inventory slot in reverse slot order.
-//!
-//! Native line types and the header's own color are UNKNOWN; lines are
-//! published as plain lines. The equipped/inventory counting rules are EMULATED
-//! from the saved set's snapshot against current equipment and bag contents.
+//! per missing slot in reverse slot order. Retail and Forever share saved-instance
+//! availability with the set row; PTR retains its unfilled-slot projection.
+//! Native line types and the header's own color are UNKNOWN.
 
 use std::collections::{BTreeSet, HashMap};
 
-use crate::c_api::item_spell::{SetAvailability, forever_set_availability};
+use crate::c_api::item_spell::{SetAvailability, owned_set_availability};
 use crate::c_api::tooltip_getter_args::signed;
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_double_line, append_line, compose_tooltip, format_global_numeric, format_global_text,
     global_text, named_color,
 };
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
+use crate::lua_api::state_types::EquipmentSet;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -91,6 +89,13 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
         .sets
         .iter()
         .find(|set| set.id == set_id)?;
+    Some(match owned_set_availability(sim, set) {
+        Some(availability) => summarize_saved_instances(set, availability),
+        None => summarize_legacy_set(sim, set),
+    })
+}
+
+fn summarize_legacy_set(sim: &SimState, set: &EquipmentSet) -> SetSummary {
     let saved: HashMap<i32, u32> = set
         .item_ids
         .iter()
@@ -98,7 +103,7 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
         .map(|(slot, item_id)| (*slot, *item_id))
         .collect();
     let ignored_slots: BTreeSet<i32> = set.ignored_slots.iter().copied().collect();
-    let mut summary = SetSummary {
+    SetSummary {
         id: set.id,
         name: set.name.clone(),
         items: saved.len() as u32,
@@ -106,18 +111,11 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
         in_bags: count_in_bags(sim, &saved),
         ignored: ignored_slots.len() as u32,
         missing_slots: unlisted_slots(&saved, &ignored_slots),
-    };
-    if ACTIVE == ClientProfile::WowForever {
-        apply_forever_availability(&mut summary, forever_set_availability(sim, set));
     }
-    Some(summary)
 }
 
-fn apply_forever_availability(summary: &mut SetSummary, availability: SetAvailability) {
-    summary.equipped = availability.equipped;
-    summary.in_bags = availability.in_bags;
-    summary.items = summary.equipped + summary.in_bags + availability.lost_slots.len() as u32;
-    summary.missing_slots = availability
+fn summarize_saved_instances(set: &EquipmentSet, availability: SetAvailability) -> SetSummary {
+    let missing_slots = availability
         .lost_slots
         .iter()
         .filter_map(|&slot| {
@@ -125,6 +123,15 @@ fn apply_forever_availability(summary: &mut SetSummary, availability: SetAvailab
             (index < SLOT_LABELS.len()).then_some(index)
         })
         .collect();
+    SetSummary {
+        id: set.id,
+        name: set.name.clone(),
+        items: availability.equipped + availability.in_bags + availability.lost_slots.len() as u32,
+        equipped: availability.equipped,
+        in_bags: availability.in_bags,
+        ignored: set.ignored_slots.len() as u32,
+        missing_slots,
+    }
 }
 
 fn count_equipped(sim: &SimState, saved: &HashMap<i32, u32>) -> u32 {

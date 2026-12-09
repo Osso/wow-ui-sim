@@ -1,12 +1,12 @@
-//! WM94 §6 and Forever R88h218: original saved-set tooltip projections.
+//! WM94 §6, Forever R88h218 and Retail R88h243: saved-set tooltip projections.
 
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
 tooltip_selection_getters_fixture! {
     fn exec_equipment_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv, script: &str) {
-        let forever = cfg!(feature = "client-wowforever");
-        env.exec(&format!("local forever={forever}\n{script}")).unwrap();
+        let owned = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+        env.exec(&format!("local owned={owned}\n{script}")).unwrap();
     }
 
     fn setup_sets(env: &wow_ui_sim::lua_api::WowLuaEnv) {
