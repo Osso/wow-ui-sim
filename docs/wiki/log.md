@@ -8,7 +8,7 @@ Recorded the [selected consumers and producer boundaries](investigations/forever
 
 ## [2026-12-09] implementation | Retail Mount Journal chat links
 
-Recorded the [stock modified-click route](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) and the three distinct link results.
+Recorded the [stock modified-click route](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) and the three distinct link results. R88h244 now defines ordered row acceptance and the exact-one model gate. The same entry links to the Retail pet and palette preservation cases.
 
 ## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
 

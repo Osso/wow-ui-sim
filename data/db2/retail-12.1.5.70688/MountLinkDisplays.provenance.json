@@ -1,0 +1,10 @@
+{
+  "build": "12.1.5.70688",
+  "sources": {
+    "mount-journal-links-70688-70707.md": "e2a37c863cba195b878c85a57ac77db3ea55c1d1a36466475ba309c54be4fe3d",
+    "R88h244-20261130.md": "e2b0ecfb0c6bc0e16264914e1ebe2a9969c0375e4d5b3d0f53a80b9d1ce80865"
+  },
+  "MountLinkDisplays.tsv": "VERIFIED: three retained MountXDisplay association rows (association IDs 1, 86, 580 respectively); not an exhaustive catalog. Condition fields and live order are UNKNOWN.",
+  "MountLinkModelCounts.tsv": "VERIFIED: six lookup counts from the complete 108-row base ChrModel table. Live override relationships are UNKNOWN.",
+  "scenario_policy": "INFERRED: seed only the retained association rows, with an explicit zero player mask (condition check disabled) and no appearance override. This is not an observation of a live player."
+}

@@ -5,7 +5,9 @@
 use super::c_spell::read_public_spell_identifier_at;
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_api::state_types::{MountData, MountLinkSelection};
+use crate::lua_api::state_types::{
+    MountData, MountDisplayRow, MountLinkSelection, RetailMountLinkInputs, WorldState,
+};
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -27,28 +29,75 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 // MountJournalDocumentation.lua:325–337 declares a nilable string.
 pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let link = borrow_state(state)?
-        .world
-        .mounts
-        .iter()
-        .find(|mount| mount.spell_id == spell_id)
-        .and_then(mount_link);
+    let link = {
+        let sim = borrow_state(state)?;
+        let world = &sim.world;
+        world
+            .mounts
+            .iter()
+            .find(|mount| mount.spell_id == spell_id)
+            .and_then(|mount| mount_link(world, mount))
+    };
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
     Ok(1)
 }
 
-fn mount_link(mount: &MountData) -> Option<String> {
+fn mount_link(world: &WorldState, mount: &MountData) -> Option<String> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        return Some(super::item_spell::format_spell_link(
-            mount.spell_id,
-            &mount.name,
-        ));
-    }
-    let selection = mount.link_selection.as_ref()?;
+    let selection = match ACTIVE {
+        ClientProfile::Retail => select_retail_link(world, mount.mount_id)?,
+        ClientProfile::WowForever => mount.link_selection.clone()?,
+        _ => {
+            return Some(super::item_spell::format_spell_link(
+                mount.spell_id,
+                &mount.name,
+            ));
+        }
+    };
     let caption = find_mount_spell_caption(mount.spell_id);
-    Some(format_mount_link(mount.spell_id, selection, caption))
+    Some(format_mount_link(mount.spell_id, &selection, caption))
+}
+
+// VERIFIED R88h244: a row is selected in provider order, then an exact-one
+// ChrModel relationship permits the appearance query.
+fn select_retail_link(world: &WorldState, mount_id: u32) -> Option<MountLinkSelection> {
+    let inputs = &world.retail_mount_link;
+    let rows = world.mount_display_rows.get(&mount_id)?;
+    let primary = rows
+        .iter()
+        .find(|row| display_passes(row, inputs))?
+        .display_id;
+    let appearance = if inputs.model_match_counts.get(&primary) == Some(&1) {
+        inputs.appearances.get(&primary)
+    } else {
+        None
+    };
+    Some(MountLinkSelection {
+        creature_display_id: primary,
+        replacement: appearance.map_or(0, |row| row.replacement_display_id),
+        customization_text: appearance
+            .map_or_else(String::new, |row| row.customization_text.clone()),
+    })
+}
+
+fn display_passes(row: &MountDisplayRow, inputs: &RetailMountLinkInputs) -> bool {
+    const CHECK_CONDITION: u8 = 1 << 6;
+    const EVALUATE_CONDITION: u8 = 1 << 7;
+    if row.display_id == 0 {
+        return false;
+    }
+    if inputs.display_mask & CHECK_CONDITION == 0 {
+        return true;
+    }
+    match row.condition_id {
+        Some(0) => true,
+        Some(condition) => {
+            inputs.display_mask & EVALUATE_CONDITION != 0
+                && inputs.passing_conditions.contains(&condition)
+        }
+        None => false,
+    }
 }
 
 fn find_mount_spell_caption(spell_id: u32) -> Option<&'static str> {
@@ -106,13 +155,9 @@ mod tests {
         let env = WowLuaEnv::new().unwrap();
         {
             let mut sim = env.state().borrow_mut();
-            let mounts = &mut sim.world.mounts;
-            mounts
-                .iter_mut()
-                .find(|mount| mount.spell_id == 458)
-                .unwrap()
-                .link_selection = None;
-            mounts
+            sim.world.mount_display_rows.remove(&6);
+            sim.world
+                .mounts
                 .iter_mut()
                 .find(|mount| mount.spell_id == 23227)
                 .unwrap()
