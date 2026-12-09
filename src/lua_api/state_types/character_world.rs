@@ -353,6 +353,8 @@ pub struct PlayerState {
     pub selected_stationery: Option<usize>,
     /// Items attached to outgoing mail (12 slots max).
     pub send_mail_items: [Option<MailDraftAttachment>; 12],
+    /// Canceled Forever attachments waiting for bag space, no longer sendable.
+    pub(crate) canceled_mail_returns: Vec<MailDraftAttachment>,
     /// Money attached to outgoing mail (copper).
     pub send_mail_money: u64,
     /// COD amount on outgoing mail (copper).

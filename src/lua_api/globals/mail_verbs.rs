@@ -451,8 +451,54 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
     if retail_draft_uses_selection_locks() {
         clear_send_mail(state)?;
+    } else if ACTIVE == ClientProfile::WowForever {
+        cancel_forever_draft(state)?;
     }
     close_inbox(state)
+}
+
+// INFERRED (R88h248): return the legacy escrow on close, not on an Inbox tab switch.
+fn cancel_forever_draft(state: &mut LuaState) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let player = &mut sim.player;
+        player.send_mail_money = 0;
+        player.send_mail_cod = 0;
+        let draft = std::mem::take(&mut player.send_mail_items);
+        player
+            .canceled_mail_returns
+            .extend(draft.into_iter().flatten());
+    }
+    publish_canceled_mail_returns(state)
+}
+
+pub(super) fn publish_canceled_mail_returns(state: &mut LuaState) -> LuaResult<()> {
+    let bags = restore_canceled_mail(&mut *borrow_state_mut(state)?);
+    for bag in bags {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
+    Ok(())
+}
+
+fn restore_canceled_mail(sim: &mut SimState) -> BTreeSet<i32> {
+    let mut bags = BTreeSet::new();
+    let mut items = std::mem::take(&mut sim.player.canceled_mail_returns);
+    items.retain(|draft| {
+        let source = match draft.origin {
+            CursorItemOrigin::Bag { bag, slot } if (1..=sim.bag_num_slots(bag)).contains(&slot) => {
+                (!sim.bag_items.contains_key(&(bag, slot))).then_some((bag, slot))
+            }
+            _ => None,
+        };
+        let Some(destination) = source.or_else(|| sim.free_general_bag_slots().next()) else {
+            return true;
+        };
+        sim.bag_items.insert(destination, draft.item.clone());
+        bags.insert(destination.0);
+        false
+    });
+    sim.player.canceled_mail_returns = items;
+    bags
 }
 
 fn set_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {

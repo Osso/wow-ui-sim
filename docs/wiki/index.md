@@ -34,6 +34,10 @@
 
 [Audit 47 producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md) distinguish macro execution, repair, keystone links and merchant checkout.
 
+## [2026-12-09] implementation | Forever mail, currency, and unit-frame refresh
+
+[Audit 50 original consumers](investigations/forever-visible-ui-audit50.md) identifies the producer transitions and R88h248 evidence limits.
+
 ## [2026-12-08] implementation | Glue creation reset and Retail spatial targeting
 
 [Original consumer routes](investigations/consumer-selection-and-red-proof.md#glue-creation-reset-and-retail-spatial-targeting) distinguish prepared reset inputs, fresh candidate ranking, and saved traversal.

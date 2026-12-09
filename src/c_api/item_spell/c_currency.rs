@@ -623,10 +623,46 @@ fn set_currency_filter(state: &mut LuaState) -> LuaResult<u32> {
 fn expand_currency_list(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let expanded = bool::from_stack(state, 2)?;
+    #[cfg(feature = "client-wowforever")]
+    let selection = read_token_frame_selection(state)?;
     borrow_state_mut(state)?
         .currency_list
         .set_header_expanded(index, expanded);
+    #[cfg(feature = "client-wowforever")]
+    if let Some((frame, row_key)) = selection {
+        sync_token_frame_selection(state, frame, row_key)?;
+    }
     Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_token_frame_selection(state: &mut LuaState) -> LuaResult<Option<(Val, i32)>> {
+    use crate::lua_api::methods::table_get_static;
+    let frame = table_get_static(state, Val::Table(state.global), "TokenFrame");
+    let Val::Num(index) = table_get_static(state, frame, "selectedID") else {
+        return Ok(None);
+    };
+    Ok(borrow_state(state)?
+        .currency_list
+        .displayed_entry(index as i32)
+        .filter(|(_, entry)| !entry.is_header)
+        .map(|(key, _)| (frame, key)))
+}
+
+// INFERRED (R88h248): rebase the Camelot panel's selection before its caller refreshes.
+#[cfg(feature = "client-wowforever")]
+fn sync_token_frame_selection(state: &mut LuaState, frame: Val, row_key: i32) -> LuaResult<()> {
+    let offset = borrow_state(state)?
+        .currency_list
+        .displayed_entries()
+        .iter()
+        .position(|(key, _)| *key == row_key);
+    let index = offset.map_or(Val::Nil, |offset| Val::Num((offset + 1) as f64));
+    table_set_static(state, frame, "selectedID", index);
+    if offset.is_none() {
+        table_set_static(state, frame, "selectedToken", Val::Nil);
+    }
+    Ok(())
 }
 
 fn c_currency_get_list_size(state: &mut LuaState) -> LuaResult<u32> {

@@ -162,33 +162,46 @@ fn set_selected_unit_power(
 }
 
 pub(super) fn set_target_type(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_type(state, |st| st.current_target.as_mut())
+    let changed = update_selected_unit_type(state, |sim| sim.current_target.as_mut())?;
+    let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+    // INFERRED (R88h248): publish the supplied change without replacing the target.
+    if forever && changed {
+        let unit = crate::lua_api::methods::create_string(state, "target");
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "UNIT_CLASSIFICATION_CHANGED",
+            &[unit],
+        )?;
+    }
+    Ok(0)
 }
 
 pub(super) fn set_focus_type(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_type(state, |st| st.current_focus.as_mut())
+    update_selected_unit_type(state, |sim| sim.current_focus.as_mut())?;
+    Ok(0)
 }
 
-fn set_selected_unit_type(
+fn update_selected_unit_type(
     state: &mut LuaState,
     select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
-) -> LuaResult<u32> {
+) -> LuaResult<bool> {
     let classification = Option::<String>::from_stack(state, 1)?;
     let creature_type = Option::<String>::from_stack(state, 2)?;
     let reaction = Option::<i32>::from_stack(state, 3)?;
-    let mut st = borrow_state_mut(state)?;
-    if let Some(unit) = select_unit(&mut st) {
-        if let Some(c) = classification {
-            unit.classification = c;
-        }
-        if let Some(ct) = creature_type {
-            unit.creature_type = ct;
-        }
-        if let Some(r) = reaction {
-            unit.reaction = r;
-        }
+    let mut sim = borrow_state_mut(state)?;
+    let Some(unit) = select_unit(&mut sim) else {
+        return Ok(false);
+    };
+    if let Some(creature_type) = creature_type {
+        unit.creature_type = creature_type;
     }
-    Ok(0)
+    if let Some(reaction) = reaction {
+        unit.reaction = reaction;
+    }
+    Ok(classification.is_some_and(|classification| {
+        let previous = std::mem::replace(&mut unit.classification, classification);
+        previous != unit.classification
+    }))
 }
 
 pub(super) fn set_focus_health(state: &mut LuaState) -> LuaResult<u32> {
