@@ -93,6 +93,11 @@ Swapping an owned item with a bag or equipment slot places the displaced item th
 - A missing record projects zero values but does not change the mode or clear the cursor. VERIFIED (WM46).
 - VERIFIED (R72): PTR ordinary Spell and spell-valued Action cursors use the five-position tuple, with selected spell ID at position 4 and an optional related ID at position 5. The simulator uses its main-book slot or 0, emits `"spell"`, and returns nil at position 5 because it has no pet-book slot ordering or related-ID data; it does not claim native parity for a non-nil related ID. `PetAction`, Retail, and Forever projections do not change.
 
+### Forever pet action cursor
+
+- **VERIFIED (R88h241):** `GetCursorInfo()` for a held pet spell or command returns four values: `"petaction"`, the held word's low 24 bits, a one-based pet-book position or zero on a miss, and a resolved spell ID or nil. A command has nil in the fourth position. The original `PetActionBar.lua:249–255` drop callback reads only the kind. The simulator reads the supplied word; its unordered pet book cannot supply a position or resolved override.
+- **INFERRED (simulator transfer):** An occupied pet-action drop exchanges the supplied slots and clears the cursor. The simulator refreshes the pet bar. Retail keeps its existing projection and transfer. **UNKNOWN:** Forever's live drop outcome and event order for occupied and empty destinations.
+
 ### Hovered items (Retail, PTR and Forever)
 
 VERIFIED: pinned `Blizzard_APIDocumentationGenerated/GameCursorDocumentation.lua:14–16,136–153` declares the three hover actions, with no return values. Retail `Blizzard_UIPanels_Game_Mainline.toc:20–21,35–36` selects the equipment and trade tooltip handlers. Forever `Blizzard_UIPanels_Game.toc:53,60,116–117` selects the Camelot equipment and Mainline trade handlers.
