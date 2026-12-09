@@ -938,7 +938,7 @@ pub struct SimState {
     pub soft_interact_target: Option<String>,
     /// Preferred gamepad interaction identity; independent of target aliases.
     pub preferred_gamepad_interact_guid: Option<String>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_interacted_guid: Option<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_cursor_art: HashMap<String, String>,

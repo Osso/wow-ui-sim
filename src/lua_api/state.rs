@@ -787,7 +787,7 @@ macro_rules! build_empty_sim_state {
             npc_follower_guids: HashSet::new(),
             soft_interact_target: None,
             preferred_gamepad_interact_guid: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             last_interacted_guid: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_cursor_art: HashMap::new(),
