@@ -864,3 +864,39 @@ fn original_recap_melee_121_shows_spell_hover() {
         include_str!("fixtures/forever_fix_50/recap.lua"),
     );
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_searing_hover_requires_totem_spell() {
+    replay_fix_50(
+        "local slot = 1",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_earthbind_hover_requires_totem_spell() {
+    replay_fix_50(
+        "local slot = 2",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_searing_swipe_and_duration_use_distinct_rates() {
+    replay_fix_50(
+        "local slot, checkDuration = 1, true",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_earthbind_swipe_and_duration_use_distinct_rates() {
+    replay_fix_50(
+        "local slot, checkDuration = 2, true",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}

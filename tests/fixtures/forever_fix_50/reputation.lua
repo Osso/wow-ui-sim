@@ -20,9 +20,9 @@ assert(bar, "initial reputation bar is not visible")
 local function check(row)
     assert(C_Reputation.GetWatchedFactionData().factionID == row.factionID)
     bar:GetScript("OnEnter")(bar)
-    local text = bar.StatusBar.TextString:GetText()
+    local text = bar.OverlayFrame.Text:GetText()
     local expected = ("%s %d / 3000"):format(row.name, row.standing)
-    assert(bar:IsVisible() and text == expected and bar.StatusBar:GetValue() == row.standing,
+    assert(bar:IsVisible() and bar.OverlayFrame.Text:IsVisible() and text == expected and bar.StatusBar:GetValue() == row.standing,
         ("watch %s: expected '%s', got '%s' (%s)"):format(row.name, expected, text, bar.StatusBar:GetValue()))
 end
 check(rows[3-selected])
