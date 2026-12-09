@@ -6,7 +6,7 @@ use super::super::{
 use super::builders::pet_action_spell_id;
 use super::builders::{
     RetailSellPriceRequest, empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance,
-    tooltip_for_item_id, tooltip_for_item_id_with_request,
+    tooltip_for_item_id, tooltip_for_item_id_with_request, tooltip_for_socket_description,
 };
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
@@ -394,8 +394,8 @@ pub(super) fn c_tooltip_get_heirloom_by_item_id(state: &mut LuaState) -> LuaResu
 
 pub(super) fn c_tooltip_get_socketed_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::missing_surface::item_socket_info;
-    let tooltip = item_socket_info::socketed_item_id(state)
-        .map(|item_id| tooltip_for_item_id(state, item_id))
+    let tooltip = item_socket_info::socketed_item_description(state)
+        .map(|(item_id, level)| tooltip_for_socket_description(state, item_id, level))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
     state.push(tooltip);
     Ok(1)
