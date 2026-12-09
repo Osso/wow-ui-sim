@@ -7,8 +7,12 @@ fn replay(script: &str) {
 }
 
 fn replay_with_initial_state(initial_state: &str, script: &str) {
+    replay_with_setup(|env| env.exec(initial_state).unwrap(), script);
+}
+
+fn replay_with_setup(setup: impl FnOnce(&WowLuaEnv), script: &str) {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(initial_state).unwrap();
+    setup(&env);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -1074,6 +1078,87 @@ fn original_journal_names_default_forever_pet_species() {
     let pet = include_str!("fixtures/ui_fix_65/pet.lua");
     let species = include_str!("fixtures/ui_fix_65/species.lua");
     replay(&format!("{tick}\n{pet}\n{species}"));
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_pet_command(slot: usize, command: [&str; 4], active: bool) {
+    let [name, texture, title, body] = command;
+    let fixture = include_str!("fixtures/forever_fix_51/pet_command.lua");
+    let inputs = format!(
+        "local slot, nameKey, textureKey, title, body, expectedActive = {slot}, {name:?}, {texture:?}, {title:?}, {body:?}, {active}"
+    );
+    replay_with_setup(
+        |env| {
+            env.state().borrow_mut().pet_actions[slot - 1] =
+                wow_ui_sim::lua_api::state::PetActionSlot {
+                    has_action: true,
+                    name: Some(name.into()),
+                    texture: Some(texture.into()),
+                    is_token: true,
+                    is_active: active,
+                    ..Default::default()
+                };
+        },
+        &format!("{inputs}\n{fixture}"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_follow_command_shows_localized_tooltip() {
+    replay_pet_command(
+        1,
+        [
+            "PET_ACTION_FOLLOW",
+            "PET_FOLLOW_TEXTURE",
+            "Follow",
+            "Orders your pet to follow you.",
+        ],
+        true,
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_stay_command_shows_localized_tooltip() {
+    replay_pet_command(
+        2,
+        [
+            "PET_ACTION_WAIT",
+            "PET_WAIT_TEXTURE",
+            "Stay",
+            "Orders your pet to stay at its current location.",
+        ],
+        false,
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_pet_cursor(slot: usize, spell_id: u32, action_word: u32) {
+    let setup = |env: &WowLuaEnv| {
+        env.exec(&format!("local spell = C_Spell.GetSpellInfo({spell_id}); A_Admin.SetPetActionSlot({slot}, spell.name, tostring(spell.iconID), {spell_id})")).unwrap();
+        env.state().borrow_mut().pet_actions[slot - 1].packed_action = action_word;
+    };
+    let fixture = include_str!("fixtures/forever_fix_51/pet_cursor.lua");
+    replay_with_setup(
+        setup,
+        &format!(
+            "local slot, actionID = {slot}, {}\n{fixture}",
+            action_word & 0x00ff_ffff
+        ),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_roar_drag_publishes_four_pet_cursor_values() {
+    replay_pet_cursor(1, 53480, 0x0100_d0e8);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_kill_command_drag_publishes_four_pet_cursor_values() {
+    replay_pet_cursor(2, 34026, 0xc100_84ea);
 }
 
 #[cfg(feature = "client-wowforever")]

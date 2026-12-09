@@ -25,6 +25,7 @@ second:GetScript('OnReceiveDrag')(second)
 A_Admin.AdvanceTime(.6)
 local moved = matches(second, destination, firstID, firstIcon)
 local exchanged = matches(first, source, secondID, secondIcon)
-assert(held == 'petaction' and moved and exchanged and GetCursorInfo() == nil,
+local after = GetCursorInfo()
+assert(held == 'petaction' and moved and exchanged and after == nil,
     ('pet transfer %d→%d: held=%s moved=%s exchanged=%s after=%s'):format(
-        source, destination, tostring(held), tostring(moved), tostring(exchanged), tostring(GetCursorInfo())))
+        source, destination, tostring(held), tostring(moved), tostring(exchanged), tostring(after)))
