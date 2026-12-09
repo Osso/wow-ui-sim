@@ -832,7 +832,7 @@ pub struct SimState {
     /// INFERRED explicit spell flags only; no classification catalog or acquisition.
     pub aura_spell_classifications:
         crate::c_api::c_unit_aura_classification::AuraSpellClassifications,
-    /// INFERRED host-declared sound IDs only; no Add acquisition or playback model.
+    /// INFERRED sound registrations and aura-change playback observations.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub private_aura_sound_registrations:
         crate::c_api::private_aura_sounds::PrivateAuraSoundRegistrations,

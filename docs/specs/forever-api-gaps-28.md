@@ -4,13 +4,13 @@ Forever 1.60.1.70707 exposes ten documented functions over the existing simulato
 
 ## What it must do
 
-- [ ] `C_ChatInfo.IsLoggingChat` and `IsLoggingCombat` report the session toggles; the latter reports the independent advanced logging CVar (`ChatInfoDocumentation.lua:363,372`).
-- [ ] `C_DateAndTime.AdjustTimeByMonths` adjusts a civil date by signed months, clamps the day to the destination month, and preserves hour and minute (`DateAndTimeDocumentation.lua:43`).
-- [ ] `C_DeathInfo.GetDeathReleasePosition` returns the supplied release coordinates for the requested map while dead with an available corpse, separately from corpse coordinates (`DeathInfoDocumentation.lua:26`).
-- [ ] `C_TransmogCollection.GetCategoryTotal` counts distinct visuals in the specified category, and `GetCategoryCollectedCount` counts collected visuals in that category (`TransmogItemsDocumentation.lua:317,265`). The counts ignore search and display filters.
-- [ ] `C_MythicPlus.GetRewardLevelFromKeystoneLevel` returns the supplied weekly reward item level for that key, or nil when unsupplied (`MythicPlusInfoDocumentation.lua:122`).
-- [ ] `C_MountJournal.GetAllCreatureDisplayIDsForMountID` returns supplied nonzero display IDs in provider order, preserving duplicates; an unknown mount returns an empty array (`MountJournalDocumentation.lua:53`).
-- [ ] `C_UnitAuras.AddAuraSound` registers the requested unit, spell, sound and trigger; matching aura changes produce playback observations. `RemoveAuraSound` removes only the supplied handle and stops subsequent playback for it (`UnitAuraDocumentation.lua:11,533`). The selected `Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua:22–26` legacy wrapper uses the same registration model.
+- [x] `C_ChatInfo.IsLoggingChat` and `IsLoggingCombat` report the session toggles; the latter reports the independent advanced logging CVar (`ChatInfoDocumentation.lua:363,372`).
+- [x] `C_DateAndTime.AdjustTimeByMonths` adjusts a civil date by signed months, clamps the day to the destination month, and preserves hour and minute (`DateAndTimeDocumentation.lua:43`).
+- [x] `C_DeathInfo.GetDeathReleasePosition` returns the supplied release coordinates for the requested map while dead with an available corpse, separately from corpse coordinates (`DeathInfoDocumentation.lua:26`).
+- [x] `C_TransmogCollection.GetCategoryTotal` counts distinct visuals in the specified category, and `GetCategoryCollectedCount` counts collected visuals in that category (`TransmogItemsDocumentation.lua:317,265`).
+- [x] `C_MythicPlus.GetRewardLevelFromKeystoneLevel` returns the supplied weekly reward item level for that key, or nil when unsupplied (`MythicPlusInfoDocumentation.lua:122`).
+- [x] `C_MountJournal.GetAllCreatureDisplayIDsForMountID` returns supplied nonzero display IDs in provider order, preserving duplicates; an unknown mount returns an empty array (`MountJournalDocumentation.lua:53`).
+- [x] `C_UnitAuras.AddAuraSound` registers the requested unit, spell, sound and trigger; matching aura changes produce playback observations. `RemoveAuraSound` removes only the supplied handle and stops subsequent playback for it (`UnitAuraDocumentation.lua:11,533`). The selected `Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua:22–26` legacy wrapper uses the same registration model.
 
 ## How it works
 
