@@ -560,7 +560,7 @@ fn get_affix_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-fn affix_name(affix_id: i32) -> Option<&'static str> {
+pub(crate) fn affix_name(affix_id: i32) -> Option<&'static str> {
     AFFIX_NAMES
         .iter()
         .find_map(|(id, name)| (*id == affix_id).then_some(*name))
