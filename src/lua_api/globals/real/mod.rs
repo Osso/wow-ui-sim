@@ -138,6 +138,8 @@ pub(crate) mod instance_legacy;
 pub mod instanced_identity;
 #[cfg(feature = "interaction-dialogs")]
 pub mod interaction_dialogs;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod item_dialogs;
 pub mod item_legacy;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_gamma;
@@ -243,8 +245,6 @@ pub mod recent_allies_location;
 pub mod recruit_a_friend;
 pub(crate) mod region;
 pub(crate) mod release_timer;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) mod retail_item_dialogs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod run_binding;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
