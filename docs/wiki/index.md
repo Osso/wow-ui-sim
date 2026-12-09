@@ -5,6 +5,9 @@
 ## [2026-12-09] implementation | Forever audit 49
 
 [Original consumer routes and native limits](investigations/forever-visible-ui-audit49.md) cover Edit Mode, bank cooldowns, mirror timers, collection links, and offer currency.
+## [2026-12-09] implementation | Forever gamepad, item confirmations, and score links
+
+[Forever consumer routes](investigations/consumer-selection-and-red-proof.md#forever-gamepad-item-confirmations-and-score-links) record selected gamepad actions, item confirmations, score links, and the R88h245 evidence boundary.
 
 ## [2026-12-09] implementation | Retail Mount Journal chat links
 

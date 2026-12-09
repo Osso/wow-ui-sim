@@ -6,7 +6,6 @@ C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.HasSpellActionButtons # not-yet
-C_ActionBar.IsMacroActionWithShowTooltip # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.GetTicksPerSecond # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
@@ -20,7 +19,6 @@ C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
-C_AutoLoot.SetUseAutoLootToggle # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
@@ -32,7 +30,6 @@ C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua worka
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
-C_ChallengeMode.GetDungeonScoreRarityColor # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
@@ -181,7 +178,6 @@ C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
-C_Container.ContainerRefundItemPurchase # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
@@ -481,7 +477,6 @@ C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
-C_Spell.CancelAutoRepeatSpell # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
@@ -538,19 +533,15 @@ C_WowSurvey.OpenSurvey # not-yet
 C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
-ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
 ConsoleEcho # not-yet
-ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
-EquipPendingItem # not-yet
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetEventTime # not-yet
@@ -608,7 +599,6 @@ ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
-ToggleSit # not-yet
 ToggleTris # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitHasMouseoverHighlight # not-yet

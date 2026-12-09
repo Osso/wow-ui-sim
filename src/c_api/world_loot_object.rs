@@ -18,6 +18,8 @@ pub struct WorldLootObject {
 
 #[derive(Default)]
 pub struct WorldLootObjects {
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) gamepad_auto_loot: Option<bool>,
     pub objects: HashMap<String, WorldLootObject>,
     pub clicks: Vec<(String, bool)>,
 }

@@ -1,6 +1,6 @@
 //! Owned-item state for Retail equip requests (WM44-B, WM57).
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod dialogs;
 
 use std::collections::HashMap;
@@ -519,9 +519,6 @@ fn confirmation_for_item(
     inputs: &OwnedItemEquipInputs,
     bonding: u8,
 ) -> rilua::LuaResult<Option<EquipConfirmation>> {
-    if is_refundable(inputs) {
-        return Ok(Some(EquipConfirmation::Refundable));
-    }
     let tradeable = is_tradeable_bound_item(inputs);
     if bonding != 2 && !tradeable {
         return Ok(None);
@@ -561,6 +558,16 @@ fn confirmation_for_staged(
     sim: &SimState,
     staged: StagedEquip,
 ) -> rilua::LuaResult<Option<EquipConfirmation>> {
+    let default_inputs = OwnedItemEquipInputs::default();
+    let inputs = sim
+        .item_equip
+        .inputs
+        .get(&staged.identity)
+        .unwrap_or(&default_inputs);
+    // A refundable owned instance does not need the template's bonding metadata.
+    if is_refundable(inputs) {
+        return Ok(Some(EquipConfirmation::Refundable));
+    }
     let bonding =
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
             sim.item_info(staged.item_id).map(|info| info.bonding)
@@ -570,12 +577,6 @@ fn confirmation_for_staged(
     let Some(bonding) = bonding else {
         return Ok(None);
     };
-    let default_inputs = OwnedItemEquipInputs::default();
-    let inputs = sim
-        .item_equip
-        .inputs
-        .get(&staged.identity)
-        .unwrap_or(&default_inputs);
     confirmation_for_item(inputs, bonding)
 }
 

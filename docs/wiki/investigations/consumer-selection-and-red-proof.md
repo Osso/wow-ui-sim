@@ -511,3 +511,14 @@ Declarations: `Blizzard_APIDocumentationGenerated/ArtifactUIDocumentation.lua:70
 VERIFIED (70707 pinned consumer): the selected `Blizzard_PingUI.toc` loads `Blizzard_PingManager.lua`; the manager calls separate spell, category and item send methods at lines 250–271. `DeterminePingTarget` calls world selection only after the UI receiver lookup misses (144–173); `SendContextualWorldPing` calls the immediate world sender (191–202). INFERRED: host action and cursor-hit rows support these routes without claiming native acquisition policy or geometry. See [ping observation contract](../../specs/forever-ping-action-and-world-observations.md).
 
 VERIFIED (70707 pinned consumer): `[Family]` resolves to Mainline on Forever; Channels `VoiceUtils.lua:88` resolves a voice status name from game-message data. Shared `SlashCommands.lua:509,1282` invokes enemy-player targeting and taxi benchmark setting. Mainline `UnitPopupButtons.lua:377` distinguishes an observed group member from a solo player, and selected FrameXML `PetHappiness.lua:100` reads a stable-slot diet. See [basic observations](../../specs/forever-basic-service-reads.md#additional-selected-forever-observations).
+
+
+### Forever gamepad, item confirmations, and score links
+
+VERIFIED: Forever selects Mainline item dialogs and the original merchant refund callback through `Blizzard_StaticPopup_Game.toc:3,5–7`. Camelot overrides the armor warning at `Camelot/GameDialogDefs.lua:3–5`, not the pending equip and conversion callbacks. R88h245 confirms the pending-index role and the separate conversion identity, not settlement or lock timing.
+
+VERIFIED: `Blizzard_Gamepad.toc:5,26–27` selects the stance radial; `Blizzard_GamepadActionBars.toc:5,20,33–34` selects the ranged shortcut and interaction action. The latter writes the tap/hold choice before interaction. R88h245 distinguishes the direct gamepad Boolean from the modifier-inverts-default path.
+
+VERIFIED: `Blizzard_UIPanels_Game.toc:145–147` selects both the dungeon-score tooltip and its chat link handler. `Blizzard_SharedXML.toc:173–174` and `Blizzard_ActionBar.toc:22,27` select the macro-ping receiver and the action button template. This proof does not require the unselected Challenges panel.
+
+VERIFIED: R88h245 found zero rows in the Forever base MountEquipment table. Do not use the Retail mount equipment rows to prove a reachable Forever slot. See [contracts and known limits](../../specs/forever-api-gaps-26.md).

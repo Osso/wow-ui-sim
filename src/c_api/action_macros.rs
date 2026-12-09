@@ -44,7 +44,7 @@ pub fn set_macro_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn has_showtooltip(body: &str) -> bool {
     body.lines().any(|line| {
         let line = line.trim_start_matches([' ', '\t']);
@@ -53,7 +53,7 @@ fn has_showtooltip(body: &str) -> bool {
     })
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_macro_action_with_showtooltip(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     if slot == 0 {
@@ -107,14 +107,14 @@ fn get_action_text(state: &mut LuaState) -> LuaResult<u32> {
 pub fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "UsesActionText", uses_action_text)?;
     table_set_rust_fn_static(state, namespace, "GetActionText", get_action_text)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,
         "IsMacroActionWithShowTooltip",
         is_macro_action_with_showtooltip,
     )?;
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     super::mark_namespace_keys_removed(state, namespace, &["IsMacroActionWithShowTooltip"]);
     Ok(())
 }

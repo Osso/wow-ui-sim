@@ -74,6 +74,8 @@ const AFFIX_NAMES: &[(i32, &str)] = &[
 ];
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = super::c_dungeon_score_rarity::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = score_links::register_admin(builder)?;
     if uses_tracked_season_maps() {

@@ -26,7 +26,64 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     // Forever LootFrameDocumentation.lua:11.
     let frame = ensure_namespace(state, "C_LootFrame")?;
-    table_set_rust_fn_static(state, frame, "TryAutoLoot", try_auto_loot)
+    table_set_rust_fn_static(state, frame, "TryAutoLoot", try_auto_loot)?;
+    #[cfg(feature = "client-wowforever")]
+    register_gamepad_auto_loot(state)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_gamepad_auto_loot(state: &mut LuaState) -> LuaResult<()> {
+    let auto_loot = ensure_namespace(state, "C_AutoLoot")?;
+    table_set_rust_fn_static(
+        state,
+        auto_loot,
+        "SetUseAutoLootToggle",
+        set_gamepad_auto_loot,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_gamepad_auto_loot(state: &mut LuaState) -> LuaResult<u32> {
+    let value =
+        rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
+    let Val::Bool(value) = value else {
+        return Err(rilua::runtime_error(
+            "C_AutoLoot.SetUseAutoLootToggle: expected Boolean",
+        ));
+    };
+    borrow_state_mut(state)?
+        .world_loot_objects
+        .gamepad_auto_loot = Some(value);
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(super) fn auto_loot_interaction(state: &mut LuaState) -> LuaResult<()> {
+    if resolve_auto_loot(state)? {
+        try_auto_loot(state)?;
+    }
+    Ok(())
+}
+
+// R88h245: the explicit gamepad byte wins; the physical modifier inverts the base.
+#[cfg(feature = "client-wowforever")]
+fn resolve_auto_loot(state: &mut LuaState) -> LuaResult<bool> {
+    use crate::c_api::c_input_interface_style::InputInterfaceStyle;
+    use crate::lua_api::methods::{call_function_state, create_string};
+    let base = {
+        let sim = borrow_state(state)?;
+        if sim.input_interface_style == InputInterfaceStyle::Gamepad
+            && let Some(choice) = sim.world_loot_objects.gamepad_auto_loot
+        {
+            return Ok(choice);
+        }
+        sim.cvars.get("autoLootDefault").as_deref() == Some("1")
+    };
+    let query = super::global_val(state, "IsModifiedClick");
+    let action = create_string(state, "AUTOLOOTTOGGLE");
+    let modified = call_function_state(state, query, &[action])?;
+    Ok(base ^ matches!(modified, Val::Bool(true)))
 }
 
 fn legacy_loot_mode(state: &mut LuaState) -> LuaResult<u32> {

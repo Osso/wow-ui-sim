@@ -117,6 +117,18 @@ fn register_stance_release(lua: &mut rilua::Lua) -> LuaResult<()> {
     })
 }
 
+#[cfg(feature = "client-wowforever")]
+fn toggle_sit(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let present = sim.player.present;
+    let movement = &mut sim.player.movement;
+    // INFERRED (R88h245): keep an airborne or moving player upright.
+    if present && !movement.flying && !movement.moving {
+        movement.sitting = !movement.sitting;
+    }
+    Ok(0)
+}
+
 fn rotate_no_op(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
@@ -159,6 +171,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wowforever")]
     {
         LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;
+        LuaApiMut::register_function(lua, "ToggleSit", toggle_sit)?;
         register_stance_release(lua)?;
     }
     Ok(())
