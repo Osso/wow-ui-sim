@@ -178,14 +178,17 @@ const OFFER_ROWS: &str = r#"
     assert(C_QuestLog.ShouldShowQuestRewards(GetQuestID()), 'offer reward gate')
     assert(GetNumQuestChoices() == 2, 'offer has two visible choices')
     QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
-    local shown = {}
-    for _, row in ipairs(QuestInfoRewardsFrame.RewardButtons) do
-        if row:IsShown() and row.type == 'choice' and row.objectType == 'currency' then
-            shown[row.currencyInfo.currencyID] = row.Count:GetText()
+    local shown, observed = {}, {}
+    for _, row in ipairs(QuestInfoFrame.rewardsFrame.activeRewardElements) do
+        if row.objectType == 'currency' then
+            local id, count = row.currencyInfo.currencyID, row.Count:GetText()
+            observed[#observed + 1] = string.format('%s:%d=%s', tostring(row.type), id, tostring(count))
+            if row:IsShown() and row.type == 'choice' then
+                shown[id] = count
+            end
         end
     end
-    assert(shown[515] == '5', 'Darkmoon choice count: '..tostring(shown[515]))
-    assert(shown[3402] == '9', 'Merchant choice count: '..tostring(shown[3402]))
+    assert(shown[515] == '5' and shown[3402] == '9', 'Currency rows: '..table.concat(observed, ', '))
 "#;
 
 fn supply_reward_offer(env: &WowLuaEnv) {
