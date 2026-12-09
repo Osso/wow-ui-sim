@@ -421,3 +421,20 @@ fn admin_collect_uncollect_toy() {
         .unwrap();
     assert_eq!(result, "ok", "CollectToy/UncollectToy: {result}");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_displayed_mount_extra_tracks_filtered_index() {
+    let env = env();
+    show_all_mounts(&env);
+    env.exec(r#"
+        for _, i in ipairs({1,2}) do
+            local id = C_MountJournal.GetDisplayedMountID(i)
+            assert(id and select(3,C_MountJournal.GetMountInfoExtraByID(id)) ~= nil)
+            local _, _, source, _, kind = C_MountJournal.GetDisplayedMountInfoExtra(i)
+            assert(source == select(3,C_MountJournal.GetMountInfoExtraByID(id)))
+            assert(kind == select(5,C_MountJournal.GetMountInfoExtraByID(id)))
+        end
+        assert(C_MountJournal.GetDisplayedMountInfoExtra(999) == nil)
+    "#).unwrap();
+}

@@ -44,6 +44,8 @@ use rilua::{LuaResult, Val};
 pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_MajorFactions")?;
     register_renown_query(state, ns)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, ns, "IsWeeklyRenownCapped", weekly_renown_capped)?;
     #[cfg(feature = "client-wowforever")]
     progression::register(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetMajorFactionData", get_major_faction_data)?;
@@ -110,6 +112,8 @@ fn register_display_policy(
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetMajorFactionWeeklyRenownCap", set_weekly_renown_cap)?;
     builder
         .set_function("SetMajorFactionJourneyFlags", set_journey_flags)?
         .set_function("SetMajorFactionHidden", set_faction_hidden)?
@@ -531,4 +535,35 @@ fn publish_extract_fields(state: &mut LuaState, table: Val, data: &MajorFactionD
         table_set_static(state, row, "description", description);
         table_set_static(state, row, "level", number(i64::from(highlight.level)));
     }
+}
+
+// MajorFactionsDocumentation.lua:141. INFERRED: a supplied weekly cap is inclusive.
+#[cfg(feature = "client-retail")]
+fn weekly_renown_capped(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i64::from_stack(state, 1)?;
+    let capped = {
+        let sim = borrow_state(state)?;
+        sim.major_factions
+            .get(&id)
+            .zip(sim.major_faction_weekly_renown_caps.get(&id))
+            .is_some_and(|(row, cap)| row.renown_level >= *cap)
+    };
+    state.push(Val::Bool(capped));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_weekly_renown_cap(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i64::from_stack(state, 1)?;
+    let cap = Option::<i32>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.major_factions.contains_key(&id) {
+        return Err(runtime_error("unknown major faction"));
+    }
+    if let Some(cap) = cap {
+        sim.major_faction_weekly_renown_caps.insert(id, cap);
+    } else {
+        sim.major_faction_weekly_renown_caps.remove(&id);
+    }
+    Ok(0)
 }

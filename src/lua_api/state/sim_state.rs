@@ -593,6 +593,8 @@ pub struct SimState {
     /// INFERRED current-player object snapshot with host-supplied candidates.
     pub possession_object: Option<crate::c_api::c_tooltip_info_possession::PossessionObjectInput>,
     pub major_factions: HashMap<i64, MajorFactionData>,
+    #[cfg(feature = "client-retail")]
+    pub major_faction_weekly_renown_caps: HashMap<i64, i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub major_factions_hidden: HashSet<i64>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1768,6 +1770,8 @@ pub struct SimState {
     pub corpse_available: bool,
     /// Supplied corpse coordinates by UI map; never inferred from player position.
     pub corpse_map_positions: HashMap<i32, (f64, f64)>,
+    #[cfg(feature = "client-retail")]
+    pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
     /// Host-supplied trade-money pickup restriction result.
     #[cfg(any(

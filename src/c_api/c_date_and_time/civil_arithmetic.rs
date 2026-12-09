@@ -28,6 +28,8 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "GetCalendarTimeFromEpoch",
         calendar_from_epoch,
     )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, namespace, "AdjustTimeByMonths", adjust_months)?;
     table_set_rust_fn_static(state, namespace, "AdjustTimeByDays", adjust_days)?;
     table_set_rust_fn_static(state, namespace, "AdjustTimeByMinutes", adjust_minutes)
 }
@@ -153,4 +155,17 @@ fn push_calendar_time(state: &mut LuaState, timestamp: i64) -> LuaResult<u32> {
     );
     state.push(data);
     Ok(1)
+}
+
+// DateAndTimeDocumentation.lua:43. INFERRED: clamp the day in the destination month.
+#[cfg(feature = "client-retail")]
+fn adjust_months(state: &mut LuaState) -> LuaResult<u32> {
+    let mut date = read_civil_time(state)?;
+    let delta = integer_argument(state, 2, f64::from(i32::MIN), f64::from(i32::MAX))?;
+    let absolute_month = i64::from(date.year) * 12 + i64::from(date.month) - 1 + delta;
+    date.year = i32::try_from(absolute_month.div_euclid(12))
+        .map_err(|_| runtime_error("CalendarTime.year out of range"))?;
+    date.month = (absolute_month.rem_euclid(12) + 1) as u8;
+    date.day = date.day.min(days_in_month(date.year, date.month));
+    push_calendar_time(state, unix_timestamp(date))
 }

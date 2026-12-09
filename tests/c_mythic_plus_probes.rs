@@ -695,3 +695,15 @@ fn is_weekly_reward_available_toggle() {
         .unwrap();
     assert!(available);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_keystone_reward_level_reads_supplied_difficulty() {
+    let env = env();
+    env.exec(r#"
+        A_Admin.SetActivityCatalog('{"mythicRewardLevels":{"2":{"weekly":250,"endOfRun":240},"8":{"weekly":270,"endOfRun":263}}}')
+        assert(C_MythicPlus.GetRewardLevelFromKeystoneLevel(2) == 250)
+        assert(C_MythicPlus.GetRewardLevelFromKeystoneLevel(8) == 270)
+        assert(C_MythicPlus.GetRewardLevelFromKeystoneLevel(3) == nil)
+    "#).unwrap();
+}

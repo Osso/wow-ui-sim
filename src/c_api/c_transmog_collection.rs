@@ -74,6 +74,8 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         hidden_enchantment,
     )?;
     appearance_sources::register(state, table)?;
+    #[cfg(feature = "client-retail")]
+    register_category_counts(state, table)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
     #[cfg(feature = "client-retail")]
@@ -485,4 +487,31 @@ fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(has_data));
     state.push(Val::Bool(can_collect));
     Ok(2)
+}
+
+// TransmogItemsDocumentation.lua:264,316. INFERRED: count distinct visuals, not sources,
+// and ignore the display search and filters (the filtered queries are separate APIs).
+#[cfg(feature = "client-retail")]
+fn register_category_counts(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, table, "GetCategoryCollectedCount", |state| {
+        category_count(state, true)
+    })?;
+    table_set_rust_fn_static(state, table, "GetCategoryTotal", |state| {
+        category_count(state, false)
+    })
+}
+
+#[cfg(feature = "client-retail")]
+fn category_count(state: &mut LuaState, collected_only: bool) -> LuaResult<u32> {
+    let category = i32::from_stack(state, 1)?;
+    let count = borrow_state(state)?
+        .world
+        .transmog_appearances
+        .iter()
+        .filter(|row| row.category_id == category && (!collected_only || row.is_collected))
+        .map(|row| row.visual_id)
+        .collect::<std::collections::HashSet<_>>()
+        .len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
 }

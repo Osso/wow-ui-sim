@@ -239,3 +239,12 @@ fn get_state_for_tab_reads_supplied_tab_state_and_validates_arguments() {
     )
     .unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_can_unlock_tab_reads_supplied_state() {
+    let mut inputs = blacksmithing_tab(2);
+    inputs.tab_states.insert(KHAZ_ALGAR_MINING_TAB, 1);
+    let env = env_with(inputs);
+    env.exec("assert(C_ProfSpecs.CanUnlockTab(302,1)); assert(not C_ProfSpecs.CanUnlockTab(983,1)); assert(not C_ProfSpecs.CanUnlockTab(1,1))").unwrap();
+}

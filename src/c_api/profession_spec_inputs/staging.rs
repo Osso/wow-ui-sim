@@ -39,6 +39,15 @@ impl ProfessionSpecInputs {
             .get(&config)
             .map(|baseline| *baseline != self.current_ranks(config))
     }
+    #[cfg(feature = "client-retail")]
+    pub(crate) fn can_refund_path(&self, path: i32, config: i32) -> bool {
+        let Some(baseline) = self.staged_baselines.get(&config) else {
+            return false;
+        };
+        self.path_ranks_by_config
+            .get(&(path, config))
+            .is_some_and(|ranks| ranks.current > baseline.get(&path).copied().unwrap_or_default())
+    }
     fn commit(&mut self, config: i32) -> bool {
         if !self.staged_baselines.contains_key(&config) {
             return false;

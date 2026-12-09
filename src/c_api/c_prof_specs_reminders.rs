@@ -18,7 +18,7 @@ use sim_data::profession_spec_reminders::{
 };
 
 /// `Enum.ProfessionsSpecTabState.Unlockable`, the only state a name reminder accepts.
-const TAB_STATE_UNLOCKABLE: i32 = 2;
+pub(super) const TAB_STATE_UNLOCKABLE: i32 = 2;
 /// `Enum.Profession` Fishing and Cooking, visited after the two stored professions.
 const FALLBACK_PROFESSIONS: [i32; 2] = [10, 5];
 const POINTS_REMINDER_THRESHOLD: i32 = 5;

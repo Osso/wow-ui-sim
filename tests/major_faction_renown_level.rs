@@ -109,3 +109,13 @@ fn renown_level_and_cap_direct_queries(env: &WowLuaEnv) {
     assert_eq!(unknown, (0, false, 0, false), "unknown or non-number IDs return 0 and false");
 }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_weekly_renown_cap_uses_supplied_cap() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_faction(&env, 3, 20);
+    env.exec("A_Admin.SetMajorFactionWeeklyRenownCap(2507, 4); assert(not C_MajorFactions.IsWeeklyRenownCapped(2507))").unwrap();
+    supply_faction(&env, 4, 20);
+    env.exec("A_Admin.SetMajorFactionWeeklyRenownCap(2507, 4); assert(C_MajorFactions.IsWeeklyRenownCapped(2507))").unwrap();
+}

@@ -116,3 +116,13 @@ fn entry_and_currency_queries_return_one_native_shaped_value() {
             and C_ProfSpecs.GetSpendCurrencyForPath(9999) == nil
     "#).expect("path entry and currency results follow supplied rows"));
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_path_refund_only_allows_uncommitted_ranks() {
+    let env = env_with_path_ranks();
+    env.exec("assert(C_Traits.StageConfig(700))").unwrap();
+    env.state().borrow_mut().profession_spec_inputs.path_ranks_by_config.get_mut(&(1001,700)).unwrap().current = 3;
+    env.exec("assert(C_ProfSpecs.CanRefundPath(1001,700)); assert(not C_ProfSpecs.CanRefundPath(2001,700)); assert(not C_ProfSpecs.CanRefundPath(1001,701))").unwrap();
+    env.exec("assert(C_Traits.RollbackConfig(700)); assert(not C_ProfSpecs.CanRefundPath(1001,700))").unwrap();
+}
