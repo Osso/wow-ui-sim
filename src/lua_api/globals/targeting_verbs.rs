@@ -472,20 +472,54 @@ fn target_last_friend(state: &mut LuaState) -> LuaResult<u32> {
     select_candidate(state, candidate)
 }
 
+#[cfg(feature = "client-retail")]
+mod nearest;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NearestCategory {
+    Enemy,
+    EnemyPlayer,
+    Friend,
+    FriendPlayer,
+}
+
+fn select_nearest(
+    state: &mut LuaState,
+    category: NearestCategory,
+    from_supplied_order: impl FnOnce(&SimState, bool) -> Option<TargetInfo>,
+) -> LuaResult<u32> {
+    #[cfg(feature = "client-retail")]
+    if borrow_state(state)?.nearest_target_world.is_some() {
+        let candidate = {
+            let sim = borrow_state(state)?;
+            sim.nearest_target_world.as_ref().and_then(|world| {
+                nearest::select(
+                    world,
+                    sim.player.facing,
+                    category,
+                    sim.current_target.as_ref(),
+                )
+            })
+        };
+        return select_candidate(state, candidate);
+    }
+    let reverse = category != NearestCategory::Friend
+        && Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = from_supplied_order(&*borrow_state(state)?, reverse);
+    select_candidate(state, candidate)
+}
+
 fn target_nearest_friend_player(state: &mut LuaState) -> LuaResult<u32> {
-    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-    let candidate = {
-        let sim = borrow_state(state)?;
-        let candidates: Vec<_> = eligible_party_candidates(&sim)
+    select_nearest(state, NearestCategory::FriendPlayer, |sim, reverse| {
+        if !sim.party_group_active {
+            return None;
+        }
+        let candidates: Vec<_> = eligible_party_candidates(sim)
             .into_iter()
             .filter(|unit| unit.is_player && unit.reaction >= 5 && !unit.is_enemy)
             .collect();
-        if !sim.party_group_active {
-            return Ok(0);
-        }
         cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
-    };
-    select_candidate(state, candidate)
+    })
 }
 
 fn last_hostile_candidate(sim: &SimState) -> Option<TargetInfo> {
@@ -513,18 +547,13 @@ fn cycle_candidate<'a>(
 }
 
 pub fn target_nearest_enemy(state: &mut LuaState) -> LuaResult<u32> {
-    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-    let candidate = {
-        let sim = borrow_state(state)?;
+    select_nearest(state, NearestCategory::Enemy, |sim, reverse| {
         cycle_candidate(&sim.enemy_pool, sim.current_target.as_ref(), reverse).cloned()
-    };
-    select_candidate(state, candidate)
+    })
 }
 
 fn target_nearest_enemy_player(state: &mut LuaState) -> LuaResult<u32> {
-    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-    let candidate = {
-        let sim = borrow_state(state)?;
+    select_nearest(state, NearestCategory::EnemyPlayer, |sim, reverse| {
         let candidates: Vec<_> = sim
             .enemy_pool
             .iter()
@@ -533,8 +562,7 @@ fn target_nearest_enemy_player(state: &mut LuaState) -> LuaResult<u32> {
             .cloned()
             .collect();
         cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
-    };
-    select_candidate(state, candidate)
+    })
 }
 
 fn target_nearest_party_member(state: &mut LuaState) -> LuaResult<u32> {
@@ -577,17 +605,12 @@ fn eligible_party_candidates(sim: &SimState) -> Vec<TargetInfo> {
     candidates
 }
 
-/// `TargetNearestFriend()` — pick first party member. No-op when party is empty.
 pub fn target_nearest_friend(state: &mut LuaState) -> LuaResult<u32> {
-    let new_target = {
-        let st = borrow_state(state)?;
-        if st.party_group_active {
-            resolve_party_token(&st, "party1")
-        } else {
-            None
-        }
-    };
-    select_candidate(state, new_target)
+    select_nearest(state, NearestCategory::Friend, |sim, _| {
+        sim.party_group_active
+            .then(|| resolve_party_token(sim, "party1"))
+            .flatten()
+    })
 }
 
 // ── Admin setter ──────────────────────────────────────────────────────────────
