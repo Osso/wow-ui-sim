@@ -103,9 +103,13 @@ fn pickup_pvp_talent_marks_pvp_true() {
 #[test]
 fn pickup_pet_action_uses_profile_slot_identity() {
     let env = env();
-    let retail = cfg!(feature = "client-retail");
-    if retail {
-        env.exec("A_Admin.SetPetActionSlot(3, 'Claw', 'icon', 16827)").unwrap();
+    let uses_slot_spell = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    if uses_slot_spell {
+        env.exec("A_Admin.SetPetActionSlot(3, 'Claw', 'icon', 16827)")
+            .unwrap();
     }
     env.exec("PickupPetAction(3)").unwrap();
     assert!(matches!(
@@ -114,7 +118,7 @@ fn pickup_pet_action_uses_profile_slot_identity() {
             slot: 3,
             spell_id,
             packed_action: 0
-        }) if spell_id == if retail { 16827 } else { 1_000_003 }
+        }) if spell_id == if uses_slot_spell { 16827 } else { 1_000_003 }
     ));
 }
 
