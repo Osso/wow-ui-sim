@@ -1456,8 +1456,14 @@ fn set_in_combat(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_resting(state: &mut LuaState) -> LuaResult<u32> {
-    let v = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.is_resting = v;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let resting = bool::from_stack(state, 1)?;
+    let previous = std::mem::replace(&mut borrow_state_mut(state)?.player.is_resting, resting);
+    if ACTIVE == ClientProfile::WowForever && previous != resting {
+        // UnitDocumentation.lua:3992 declares no payload. The original portrait
+        // reads the new flag in the handler; native timing awaits R88h241.
+        super::state_backed_queries::dispatch_event_now(state, "PLAYER_UPDATE_RESTING", &[])?;
+    }
     Ok(0)
 }
 
