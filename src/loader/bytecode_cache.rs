@@ -246,15 +246,32 @@ fn load_pack_from_path_with_max(
     max_pack_size: u64,
     mode: CacheMode,
 ) -> bool {
-    let _writer_lock = if mode.allows_writes() {
-        let Ok(lock) = lock_pack(pack) else {
-            return false;
-        };
-        Some(lock)
-    } else {
-        None
+    if !mode.allows_writes() {
+        return load_pack_unlocked(state, pack, max_pack_size, mode);
+    }
+    // A complete snapshot needs no repair. Appends preserve its prefix and
+    // replacements use a new inode, so readers need not serialize with writers.
+    if load_complete_pack_snapshot(state, pack, max_pack_size) {
+        return true;
+    }
+    let Ok(_writer_lock) = lock_pack(pack) else {
+        return false;
     };
     load_pack_unlocked(state, pack, max_pack_size, mode)
+}
+
+fn load_complete_pack_snapshot(state: &mut CacheState, pack: &Path, max: u64) -> bool {
+    let Some((_file, bytes)) = read_pack_within_limit(pack, max, CacheMode::ReadOnly) else {
+        return false;
+    };
+    let original_len = bytes.len();
+    let mut snapshot = CacheState::default();
+    if load_pack_bytes(&mut snapshot, bytes) != Some(original_len) {
+        return false;
+    }
+    state.values = snapshot.values;
+    state.index = snapshot.index;
+    true
 }
 
 fn load_pack_unlocked(
@@ -1100,6 +1117,31 @@ mod tests {
             .collect::<Vec<_>>();
         names.sort();
         names
+    }
+
+    #[test]
+    fn writable_cache_reads_complete_pack_while_another_writer_holds_lock() {
+        let (_temp_dir, path) = temp_pack_path("locked-warm-reader");
+        let bytes = synth_pack_bytes(PACK_MAGIC, WHITELIST_VERSION, &[(13, b"complete")]);
+        std::fs::write(&path, &bytes).unwrap();
+        let lock = lock_pack(&path).unwrap();
+        let (send, receive) = std::sync::mpsc::channel();
+        let reader_path = path.clone();
+        let reader = std::thread::spawn(move || {
+            let mut state = CacheState::default();
+            assert!(load_pack_from_path(
+                &mut state,
+                &reader_path,
+                CacheMode::Writable
+            ));
+            assert_cached_bytes(&state, 13, b"complete");
+            send.send(()).unwrap();
+        });
+        let result = receive.recv_timeout(std::time::Duration::from_secs(3));
+        drop(lock);
+        reader.join().unwrap();
+        result.expect("complete cache read should not wait for writer lock");
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
     }
 
     #[test]
