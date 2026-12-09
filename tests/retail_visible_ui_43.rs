@@ -418,3 +418,167 @@ fn who_warrior_level_range(env: &WowLuaEnv) {
     replay(env, "local class, player = 'Warrior', 'Brennor'", WHO_COMPOUND);
 }
 }
+
+// Audit 53: selected original consumer hover, with no API replacements.
+const AUDIT53_HOVER: &str = r#"
+local function hover(frame)
+    assert(frame and frame:IsVisible(), 'original row not visible')
+    GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); GameTooltip:ClearLines()
+    A_Admin.SetMouseOverFrame(frame)
+    frame:GetScript('OnEnter')(frame)
+    A_Admin.AdvanceTime(.4)
+end
+local function tooltipContains(text)
+    for i=1,GameTooltip:NumLines() do
+        local left=GameTooltip:GetLeftLine(i)
+        if left and left:GetText() and left:GetText():find(text,1,true) then return true end
+    end
+    return false
+end
+A_Admin.AdvanceTime(.4)
+"#;
+
+const AUDIT53_PET: &str = r#"
+ToggleCollectionsJournal(2); A_Admin.AdvanceTime(.4)
+C_PetJournal.SetSearchFilter(name); A_Admin.AdvanceTime(.4)
+local row=PetJournal.ScrollBox:FindFrameByPredicate(function(_,data) return data.index==1 end)
+assert(row and row:IsVisible()); row:Click(); A_Admin.AdvanceTime(.4)
+local card=PetJournalPetCard
+assert(card.speciesID==species and card.PetInfo.name:GetText()==name)
+local _,_,_,_,source,description= C_PetJournal.GetPetInfoByItemID(item)
+assert(source:find(sourceFragment,1,true) and description:find(descriptionFragment,1,true))
+hover(card.PetInfo)
+assert(GameTooltip:IsVisible(), 'missing acquisition tooltip: '..name)
+assert(tooltipContains(name) and tooltipContains(sourceFragment) and tooltipContains(descriptionFragment), 'missing catalog text: '..name)
+"#;
+
+const AUDIT53_CURRENCY: &str = r#"
+for _,wide in ipairs({true,false}) do
+    A_Admin.SetCurrencyAccountWide(id,wide)
+    ToggleCharacter('TokenFrame'); A_Admin.AdvanceTime(.4)
+    local row=TokenFrame.ScrollBox:FindFrameByPredicate(function(_,data) return data.currencyID==id end)
+    assert(row and row:IsVisible())
+    assert(C_CurrencyInfo.GetCurrencyInfo(id).isAccountWide==wide)
+    hover(row)
+    assert(GameTooltip:IsVisible() and tooltipContains(C_CurrencyInfo.GetCurrencyInfo(id).name))
+    assert(tooltipContains(ACCOUNT_LEVEL_CURRENCY)==wide, 'currency account-wide label mismatch: '..id..' '..tostring(wide))
+    HideUIPanel(CharacterFrame); A_Admin.AdvanceTime(.4)
+end
+"#;
+
+const AUDIT53_PVP: &str = r#"
+A_Admin.SetPvpTalentUiAvailability(true,''); A_Admin.SetSelectedPvpTalentIDs({})
+local name=C_Spell.GetSpellName(spell)
+A_Admin.SetPvpTalentInfo(id,name,135920,false,true,spell,true,true,false,false,nil,2,3)
+for i=1,3 do A_Admin.SetPvpTalentSlotInfo(i,true,60,{id}) end
+PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.4)
+local talents=PlayerSpellsFrame.TalentsFrame
+ talents.PvPTalentSlotTray.TalentSlot1:Click(); A_Admin.AdvanceTime(.4)
+local row=talents.PvPTalentList.ScrollBox:FindFrameByPredicate(function(f) return f.talentID==id end)
+assert(row and row:IsVisible() and C_SpecializationInfo.GetPvpTalentInfo(id).spellID==spell)
+hover(row)
+assert(GameTooltip:IsVisible() and tooltipContains(name), 'missing supplied PvP talent tooltip: '..name)
+"#;
+
+prefork_full_ui_case! {
+fn audit53_pet_squirrel(env: &WowLuaEnv) {
+    replay(env, r#"local name, species, item, sourceFragment, descriptionFragment = "Mechanical Squirrel", 39, 4401, "Engineering", "nuts and bolts""#, &[AUDIT53_HOVER, AUDIT53_PET].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_pet_cat(env: &WowLuaEnv) {
+    replay(env, r#"local name, species, item, sourceFragment, descriptionFragment = "Bombay Cat", 40, 8485, "Donni Anthania", "much better use""#, &[AUDIT53_HOVER, AUDIT53_PET].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_currency_honor(env: &WowLuaEnv) {
+    replay(env, r#"local id=1792"#, &[AUDIT53_HOVER, AUDIT53_CURRENCY].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_currency_flightstones(env: &WowLuaEnv) {
+    replay(env, r#"local id=2245"#, &[AUDIT53_HOVER, AUDIT53_CURRENCY].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_pvp_frostbolt(env: &WowLuaEnv) {
+    replay(env, r#"local id,spell=900001,116"#, &[AUDIT53_HOVER, AUDIT53_PVP].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_pvp_fireball(env: &WowLuaEnv) {
+    replay(env, r#"local id,spell=900002,133"#, &[AUDIT53_HOVER, AUDIT53_PVP].join("\n"));
+}
+}
+
+const AUDIT53_SPELL: &str = r#"
+PlayerSpellsUtil.ToggleSpellBookFrame(); A_Admin.AdvanceTime(.4)
+local found
+local f=EnumerateFrames()
+while f do
+    if f:IsVisible() and f.spellBookItemInfo and f.spellBookItemInfo.spellID==spell and f.Button and f.OnIconEnter then found=f; break end
+    f=EnumerateFrames(f)
+end
+assert(found and found.spellBookItemInfo.name==name)
+hover(found.Button)
+assert(GameTooltip:IsVisible() and tooltipContains(name), 'missing spell tooltip')
+assert(tooltipContains(body), 'incorrect spell radius/amount: '..name)
+"#;
+
+const AUDIT53_AURA: &str = r#"
+A_Admin.ClearBuffs(); A_Admin.AddBuff(spell,name,icon,duration,1,'player'); A_Admin.AdvanceTime(.4)
+assert(C_UnitAuras.GetAuraDataByIndex('player',1,'HELPFUL').spellId==spell)
+local f=EnumerateFrames()
+local found
+while f do
+    if f:IsVisible() and f.buttonInfo and f.auraType=='Buff' and f:GetScript('OnEnter') then found=f; break end
+    f=EnumerateFrames(f)
+end
+assert(found)
+hover(found)
+assert(GameTooltip:IsVisible() and tooltipContains(name), 'missing aura tooltip')
+assert(tooltipContains(body), 'missing aura-specific description: '..name)
+"#;
+
+prefork_full_ui_case! {
+fn audit53_spell_devotion(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,body=465,'Devotion Aura','Party and raid members within 40 yds are bolstered by their devotion, reducing damage taken by 3%.'"#, &[AUDIT53_HOVER,AUDIT53_SPELL].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_spell_crusader(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,body=32223,'Crusader Aura','Increases mounted speed by 20% for all party and raid members within 40 yds.'"#, &[AUDIT53_HOVER,AUDIT53_SPELL].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_aura_intellect(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,icon,duration,body=1459,'Arcane Intellect',135932,25,'Intellect increased by 3%.'"#, &[AUDIT53_HOVER,AUDIT53_AURA].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_aura_fortitude(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,icon,duration,body=21562,'Power Word: Fortitude',135987,70,'Stamina increased by 5%.'"#, &[AUDIT53_HOVER,AUDIT53_AURA].join("\n"));
+}
+}
+
+// R88h247: the equipped durability pair is suppressed at zero maximum.
+fn audit52_zero_max_durability(env: &WowLuaEnv, slot: i32, item: u32) {
+    env.exec(&format!("A_Admin.EquipItem({slot},{item}); A_Admin.SetEquippedItemDurability({slot},0,100)")).unwrap();
+    let location = format!("ITEM_INVENTORY_LOCATION_PLAYER + {slot}");
+    let query = format!("local id,_,_,_,current,maximum=EquipmentManager_GetItemInfoByLocation({location});");
+    env.exec(&format!("{query} assert(id=={item} and current==0 and maximum==100)")).unwrap();
+    env.state().borrow_mut().equipped_item_durability.insert(slot, (0, 0));
+    env.exec(&format!("{query} assert(id=={item} and current==nil and maximum==nil, 'zero maximum published a durability pair'); assert(select('#',GetInventoryItemDurability({slot}))==0)")).unwrap();
+    env.exec(&format!("A_Admin.UnequipItem({slot}); assert(select('#',GetInventoryItemDurability({slot}))==0, 'empty slot published a value')")).unwrap();
+}
+
+prefork_full_ui_case! {
+fn audit52_head_zero_max_durability(env: &WowLuaEnv) {
+    audit52_zero_max_durability(env, 1, 221125);
+}
+}
+prefork_full_ui_case! {
+fn audit52_weapon_zero_max_durability(env: &WowLuaEnv) {
+    audit52_zero_max_durability(env, 16, 1728);
+}
+}

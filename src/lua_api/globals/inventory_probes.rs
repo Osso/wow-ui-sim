@@ -302,7 +302,11 @@ fn get_inventory_item_durability(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(push_missing_inventory_durability(state));
     };
     let (current, maximum) = equipped_item_durability(state, slot)?.unwrap_or((100, 100));
-    if cfg!(feature = "client-wowforever") && maximum == 0 {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) && maximum == 0
+    {
         return Ok(0);
     }
     state.push(Val::Num(f64::from(current)));
@@ -311,8 +315,11 @@ fn get_inventory_item_durability(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_missing_inventory_durability(state: &mut LuaState) -> u32 {
-    // VERIFIED (R88h222): the Forever getter returns no values for a missing item.
-    if cfg!(feature = "client-wowforever") {
+    // VERIFIED R88h247 (Retail) and R88h222 (Forever): missing pair returns no values.
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         return 0;
     }
     state.push(Val::Nil);

@@ -384,9 +384,25 @@ pub(super) fn tooltip_for_unit_aura(
         push_spell_name_line(state, lines, index, &text);
         index += 1;
     }
-    push_spell_description_line(state, lines, index, aura.spell_id as u32);
+    push_aura_description_line(state, lines, index, aura.spell_id as u32);
     state.top = saved_top;
     tooltip
+}
+
+fn push_aura_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) {
+    let description = match borrow_state(state) {
+        Ok(sim) => crate::spell_description_resolver::resolve_aura_description(&sim, spell_id),
+        Err(_) => "No description available.".to_string(),
+    };
+    push_tooltip_line(
+        state,
+        lines,
+        index,
+        LINE_TYPE_SPELL_DESCRIPTION,
+        &description,
+        None,
+        true,
+    );
 }
 
 // R88h183 (Retail 70688, Forever 70707); TooltipInfoSharedDocumentation.lua:58–61.

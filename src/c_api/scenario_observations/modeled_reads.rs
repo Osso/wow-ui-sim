@@ -97,6 +97,18 @@ fn supply_account_wide_currency(state: &mut LuaState) -> LuaResult<u32> {
         .get_mut(&currency)
         .ok_or_else(|| runtime_error("unknown currency ID"))?;
     info.is_account_wide = account_wide;
+    #[cfg(feature = "client-retail")]
+    {
+        // INFERRED R88h253: the scenario supplies the declared account-wide flag.
+        let mask = crate::c_api::c_tooltip_info_currency::FLAGS_0_ACCOUNT_WIDE;
+        let flags = sim
+            .currency_tooltip_inputs
+            .entry(currency)
+            .or_default()
+            .flags_0
+            .get_or_insert(0);
+        *flags = (*flags & !mask) | if account_wide { mask } else { 0 };
+    }
     Ok(0)
 }
 

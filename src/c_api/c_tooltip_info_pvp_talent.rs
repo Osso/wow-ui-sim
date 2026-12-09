@@ -161,7 +161,11 @@ fn set_pvp_talent_tooltip_record(state: &mut LuaState) -> LuaResult<u32> {
     let overrides_spell_id = read_u32(state, 3, "overridesSpellID")?;
     let level_required = read_i32(state, 4, "levelRequired")?;
     let category_position_mask = read_u8(state, 5, "categoryPositionMask")?;
-    borrow_state_mut(state)?.pvp_talent_tooltip.catalog.insert(
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(row) = sim.pvp_talents.info_by_id.get_mut(&talent_id) {
+        row.spell_id = spell_id;
+    }
+    sim.pvp_talent_tooltip.catalog.insert(
         talent_id,
         PvpTalentTooltipRecord {
             spell_id,

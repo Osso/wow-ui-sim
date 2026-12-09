@@ -5,8 +5,7 @@ use crate::c_api::c_pet_journal::{
     find_pet_by_species_id, pet_stats, set_search_filter,
 };
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_string_static, create_table, table_set, table_set_num,
-    val_to_string,
+    borrow_state, create_string, create_table, table_set, table_set_num, val_to_string,
 };
 use crate::lua_api::state_types::PetData;
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder, stack_val};
@@ -66,46 +65,58 @@ fn push_pet_info_by_index(state: &mut LuaState, pet: &PetData) -> u32 {
     10
 }
 
+fn push_species_text_and_flags(
+    state: &mut LuaState,
+    pet: &PetData,
+    metadata: Option<&crate::c_api::c_pet_item::PetItem>,
+) {
+    let (source, description, tradeable, unique) = metadata.map_or(("", "", false, false), |row| {
+        (
+            row.source.as_str(),
+            row.description.as_str(),
+            row.tradeable,
+            row.unique,
+        )
+    });
+    let source = create_string(state, source);
+    let description = create_string(state, description);
+    state.push(source);
+    state.push(description);
+    for value in [false, pet.quality > 0, tradeable, unique] {
+        state.push(Val::Bool(value));
+    }
+}
+
 fn push_pet_info_by_pet_id(state: &mut LuaState, pet: &PetData) -> u32 {
+    use crate::c_api::c_pet_item::species_metadata;
+    let metadata = species_metadata(pet.species_id);
     let name = create_string(state, &pet.name);
-    let empty = create_string_static(state, "");
     let custom_name = custom_name_val(state, pet);
     state.push(Val::Num(pet.species_id as f64));
     state.push(custom_name);
     state.push(Val::Num(pet.level as f64));
     state.push(Val::Num(PET_XP));
     state.push(Val::Num(PET_MAX_XP));
-    state.push(
-        pet.journal_display_id()
-            .map_or(Val::Nil, |id| Val::Num(f64::from(id))),
-    );
+    let display = pet.journal_display_id();
+    state.push(display.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     state.push(Val::Bool(pet.is_favorite));
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
     state.push(Val::Num(f64::from(pet.pet_type_index())));
     state.push(Val::Num(pet.species_id as f64));
-    state.push(empty);
-    state.push(empty);
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(pet.quality > 0));
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
+    push_species_text_and_flags(state, pet, metadata);
     17
 }
 
 fn push_pet_info_by_species_id(state: &mut LuaState, pet: &PetData) -> u32 {
+    use crate::c_api::c_pet_item::species_metadata;
+    let metadata = species_metadata(pet.species_id);
     let name = create_string(state, &pet.name);
-    let empty = create_string_static(state, "");
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
     state.push(Val::Num(f64::from(pet.pet_type_index())));
     state.push(Val::Num(pet.species_id as f64));
-    state.push(empty);
-    state.push(empty);
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(pet.quality > 0));
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
+    push_species_text_and_flags(state, pet, metadata);
     state.push(Val::Bool(true));
     state.push(Val::Num(pet.species_id as f64));
     12

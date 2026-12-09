@@ -22,18 +22,18 @@ use crate::lua_api::methods::{create_string, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 
 #[derive(Deserialize)]
-struct PetItem {
+pub(crate) struct PetItem {
     item_id: u32,
     name: Option<String>,
     icon: Option<u32>,
     pet_type: i32,
     creature_id: u32,
-    source: String,
-    description: String,
+    pub(crate) source: String,
+    pub(crate) description: String,
     wild: bool,
     can_battle: bool,
-    tradeable: bool,
-    unique: bool,
+    pub(crate) tradeable: bool,
+    pub(crate) unique: bool,
     obtainable: bool,
     display_choices: Vec<u32>,
     species_id: u32,
@@ -54,6 +54,27 @@ fn catalog() -> &'static HashMap<u32, PetItem> {
             .map(|entry| (entry.item_id, entry))
             .collect()
     })
+}
+
+/// Base species metadata is independent of the owned journal instance.
+pub(crate) fn species_metadata(species_id: u32) -> Option<&'static PetItem> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return None;
+    }
+    let mut entries = catalog()
+        .values()
+        .filter(|entry| entry.species_id == species_id);
+    let first = entries.next()?;
+    entries
+        .all(|entry| same_species_metadata(first, entry))
+        .then_some(first)
+}
+
+fn same_species_metadata(a: &PetItem, b: &PetItem) -> bool {
+    a.source == b.source
+        && a.description == b.description
+        && a.tradeable == b.tradeable
+        && a.unique == b.unique
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {

@@ -4,6 +4,9 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 
 ## What it must do
 
+- [ ] VERIFIED (R88h247, Retail 70688 publication): `GetInventoryItemDurability` returns no values if the equipped item is absent or the prepared maximum is zero. A nonzero maximum publishes `(current, maximum)` even when current is zero. The original EquipmentManager exposes the pair for Head and Main Hand. Exact native swap event timing is UNKNOWN.
+
+
 - [ ] Return cancelled trade offers to their source slots with their original quantities. INFERRED: if a different stack occupies the source slot, use a vacant general bag slot; keep the trade when the return cannot complete.
 - [ ] Move a successfully posted auction's quantity out of its source stack, into escrow, and debit the displayed deposit once. Do not publish a confirmation request for an immediate local post. INFERRED: a cancelled local listing returns its item to a vacant general bag slot without minting a bid refund.
 - [ ] Debit attached copper and the displayed postage before creating local inbox mail. Keep the draft and balance unchanged if the wallet cannot pay the total. Claiming the attachment credits exactly its copper.
