@@ -68,13 +68,15 @@ const MERCHANT: &str = include_str!("fixtures/ui_fix_66/merchant.lua");
 
 prefork_full_ui_case! {
 fn original_chat_tooltip_shows_ruby_life_pools_key(env: &WowLuaEnv) {
-    replay(env, "local mapID, level, dungeon, suffix, resilient = 399, 17, 'Ruby Life Pools', '9:0:6:9:12', 12", KEYSTONE);
+    env.state().borrow_mut().populate_shipped_scenario();
+    replay(env, "local mapID, level, checkAffixes = 399, 17, true", KEYSTONE);
 }
 }
 
 prefork_full_ui_case! {
 fn original_chat_tooltip_shows_blinding_vale_key(env: &WowLuaEnv) {
-    replay(env, "local mapID, level, dungeon, suffix = 584, 12, 'The Blinding Vale', '0:0:0:0:0'", KEYSTONE);
+    env.state().borrow_mut().populate_shipped_scenario();
+    replay(env, "local mapID, level = 584, 12", KEYSTONE);
 }
 }
 

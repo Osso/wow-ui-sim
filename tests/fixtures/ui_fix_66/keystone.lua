@@ -19,27 +19,26 @@ end
 
 local item = openLink('item:1728', 'Teebu\'s Blazing Longsword')
 assert(item["Teebu's Blazing Longsword"], 'ordinary item link lost its title')
-A_Admin.SetChallengeModeMapInfo(mapID, {name=dungeon, id=mapID, timeLimit=1800, texture=0, backgroundTexture=0, mapID=mapID})
-assert(C_ChallengeMode.GetMapUIInfo(mapID) == dungeon, 'missing fixture challenge map')
-local payload = ('keystone:180653:%d:%d:%s'):format(mapID, level, suffix)
+local dungeon = assert(C_ChallengeMode.GetMapUIInfo(mapID), 'missing shipped challenge map')
+local prefix = ('keystone:180653:%d:%d:'):format(mapID, level)
+local payload = prefix..'0:0:0:0:0'
 local rows = openLink(payload, 'Audit label without the dungeon name or level')
 local title = CHALLENGE_MODE_KEYSTONE_NAME:format(dungeon)
 local power = CHALLENGE_MODE_ITEM_POWER_LEVEL:format(level)
 assert(rows[title], 'missing keystone title: '..title)
 assert(rows[power], 'missing keystone power level: '..power)
-local visible = {}
-for i = 1, ItemRefTooltip:NumLines() do visible[i] = ItemRefTooltip:GetLeftLine(i):GetText() end
-local function count(text)
-    local total = 0
-    for _, row in ipairs(visible) do if row == text then total = total + 1 end end
-    return total
-end
-assert(count(CHALLENGE_MODE_DUNGEON_MODIFIERS) == (resilient and 1 or 0), 'wrong affix heading count')
-if resilient then
-    assert(rows[RESILIENT_KEY_LEVEL:format(resilient)], 'missing explicit resilient level')
-    local affixes = {}
-    for _, row in ipairs(visible) do
+assert(not rows[CHALLENGE_MODE_DUNGEON_MODIFIERS], 'zero affixes added a heading')
+if checkAffixes then
+    local resilient = 12
+    local extra = openLink(prefix..'9:0:6:9:'..resilient, 'Audit ordered affixes and resilience')
+    assert(extra[title] and extra[power], 'optional rows changed the dungeon or power level')
+    assert(extra[RESILIENT_KEY_LEVEL:format(resilient)], 'missing explicit resilient level')
+    local headingCount, affixes = 0, {}
+    for i = 1, ItemRefTooltip:NumLines() do
+        local row = ItemRefTooltip:GetLeftLine(i):GetText()
+        if row == CHALLENGE_MODE_DUNGEON_MODIFIERS then headingCount = headingCount + 1 end
         if row == '  Raging' or row == '  Tyrannical' then affixes[#affixes + 1] = row end
     end
+    assert(headingCount == 1, 'wrong affix heading count')
     assert(table.concat(affixes, '/') == '  Tyrannical/  Raging/  Tyrannical', 'missing ordered affixes with a gap and duplicate')
 end
