@@ -11,6 +11,7 @@ assert(kind == 'item' and id == item, 'expected item action, got '..tostring(kin
 assert(select(1, GetCursorInfo()) ~= 'item', 'item remains on cursor')
 ClearCursor(); tick()
 assert(C_Container.GetContainerItemID(0, 2) == item)
-assert(GetActionTexture(5) and btn.icon:GetTexture() == GetActionTexture(5))
+assert(GetActionTexture(5), 'item action has no texture')
+assert(btn.icon:GetTexture() == C_Item.GetItemIconByID(item), 'visible icon differs from the item icon')
 show_tip(btn); assert_row(GameTooltip, 1, C_Item.GetItemNameByID(item))
 assert(GameTooltip:NumLines() > 1)
