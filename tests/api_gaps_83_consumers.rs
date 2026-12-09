@@ -246,3 +246,274 @@ fn quest_log_switches_an_item_choice_to_a_currency_choice(env: &WowLuaEnv) {
     assert_eq!(currency, "currency");
 }
 }
+
+// Retail publication tests for existing state models.
+fn lane84_item(id: u32, identity: u64) -> BagItem {
+    BagItem {
+        owned_identity: Some(identity),
+        item_id: id,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    }
+}
+
+
+const REFUND_POPUP: &str = r#"
+    MerchantFrame.refundBag, MerchantFrame.refundSlot, MerchantFrame.refundItemEquipped = 1, REFUND_SLOT, false
+    StackSplitFrame:Show()
+    StaticPopupDialogs.CONFIRM_REFUND_TOKEN_ITEM.OnAccept(nil, nil)
+    assert(not StackSplitFrame:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn lane84_merchant_refund_confirmation_credits_selected_purchase(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
+    env.exec("A_Admin.OpenMerchant()").unwrap();
+    for (slot, id, price) in [(1, 7005, 273), (2, 5956, 618)] {
+        let identity = u64::from(id);
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.insert((1, slot), lane84_item(id, identity));
+        sim.purchase_inputs.containers.insert((0, slot - 1), identity);
+        sim.purchase_inputs.container_counts.insert(0, 2);
+        sim.purchase_inputs.records.insert(identity, PurchaseRecord { money: price, ..Default::default() });
+    }
+    for (slot, price) in [(2, 618), (1, 273)] {
+        let before: i64 = env.eval("return GetMoney()").unwrap();
+        env.exec(&format!("REFUND_SLOT = {slot}")).unwrap();
+        env.exec(REFUND_POPUP).unwrap();
+        let after: i64 = env.eval("return GetMoney()").unwrap();
+        assert_eq!(after, before + i64::try_from(price).unwrap());
+        assert!(!env.state().borrow().bag_items.contains_key(&(1, slot)));
+    }
+}
+
+}
+
+const BAG_HOVER_SETUP: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 2840, 2)
+    A_Admin.OpenMerchant()
+    OpenBackpack()
+    function Gap25Hover(slot)
+        local button = assert(ContainerFrameUtil_GetItemButtonAndContainer(0, slot), 'original bag slot')
+        button:OnEnter()
+    end
+"#;
+
+prefork_full_ui_case! {
+fn lane84_merchant_bag_hover_distinguishes_sale_from_empty_slot(env: &WowLuaEnv) {
+    env.exec(BAG_HOVER_SETUP).unwrap();
+    let pointer = env.state().borrow().cursor_storage.presentation_display;
+    env.exec("Gap25Hover(2)").unwrap();
+    assert_eq!(
+        env.state().borrow().cursor_storage.presentation_display,
+        pointer
+    );
+    env.exec("Gap25Hover(1)").unwrap();
+    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 3);
+    env.exec("Gap25Hover(2)").unwrap();
+    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 3);
+    env.exec(
+        "assert(C_Container.GetContainerItemInfo(0,1).stackCount == 2 and GetCursorInfo() == nil)",
+    )
+    .unwrap();
+}
+
+}
+
+const CURSOR_SALE: &str = r#"
+    A_Admin.SetMoney(1000)
+    A_Admin.OpenMerchant()
+    local popup = assert(StaticPopupDialogs.CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL)
+    local itemID = 2840
+    local unitPrice = select(11, C_Item.GetItemInfo(itemID))
+    assert(unitPrice > 0, "the fixture must have a catalog sell price")
+    for _, quantity in ipairs({2, 3}) do
+        A_Admin.AddBagItem(0, 1, itemID, quantity)
+        local price = unitPrice * quantity
+        local beforeMoney, beforeCount = GetMoney(), GetNumBuybackItems()
+        C_Container.PickupContainerItem(0, 1)
+        assert(CursorHasItem())
+        popup.OnAccept(nil, nil)
+        assert(not CursorHasItem() and GetMoney() == beforeMoney + price, "sale did not settle")
+        assert(GetNumBuybackItems() == beforeCount + 1)
+        local _, _, boughtPrice, boughtCount = GetBuybackItemInfo(beforeCount + 1)
+        assert(boughtPrice == price and boughtCount == quantity)
+    end
+"#;
+
+prefork_full_ui_case! {
+fn lane84_merchant_confirmation_sells_distinct_cursor_stacks(env: &WowLuaEnv) {
+    env.exec(CURSOR_SALE).unwrap();
+}
+}
+
+
+const REMOVE_RECRUIT: &str = r#"
+    local popup = assert(StaticPopup_Show('CONFIRM_RAF_REMOVE_RECRUIT', 'Recruit', nil, %GUID%))
+    local yes, edit = popup:GetButton1(), popup:GetEditBox()
+    local changed = StaticPopupDialogs.CONFIRM_RAF_REMOVE_RECRUIT.EditBoxOnTextChanged
+    assert(popup:IsShown() and not yes:IsEnabled())
+    edit:SetText('wrong')
+    changed(edit)
+    assert(not yes:IsEnabled())
+    edit:SetText(REMOVE_RECRUIT_CONFIRM_STRING)
+    changed(edit)
+    assert(yes:IsEnabled())
+    yes:Click()
+    assert(not popup:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn lane84_raf_confirmation_removes_selected_recruit(env: &WowLuaEnv) {
+    let first = "WowAccount-1001-1";
+    let second = "WowAccount-2002-2";
+    env.state().borrow_mut().raf_recruit_accounts = [first.into(), second.into()].into();
+    for guid in [first, second] {
+        env.exec(&REMOVE_RECRUIT.replace("%GUID%", &format!("{guid:?}"))).unwrap();
+        assert!(!env.state().borrow().raf_recruit_accounts.contains(guid));
+        if guid == first {
+            assert!(env.state().borrow().raf_recruit_accounts.contains(second));
+        }
+    }
+}
+}
+
+const ORDER_MAIL: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.OpenMailbox()
+    A_Admin.AdvanceTime(.9)
+    for index, message in ipairs({CRAFTING_ORDER_MAIL_CANCELED_BODY, CRAFTING_ORDER_MAIL_EXPIRED_BODY}) do
+        local button = assert(_G['MailItem'..index..'Button'])
+        button:SetChecked(true)
+        InboxFrame_OnClick(button, index)
+        assert(OpenMailFrame:IsVisible() and ConsortiumMailFrame:IsShown())
+        assert(ConsortiumMailFrame.OpeningText:GetText() == message)
+        OpenMailFrame:Hide()
+    end
+"#;
+
+prefork_full_ui_case! {
+fn lane84_inbox_displays_canceled_and_expired_crafting_orders(env: &WowLuaEnv) {
+    env.exec("A_Admin.ClearInbox(); A_Admin.AddMail('Consortium', 'An order was canceled', ''); A_Admin.AddMail('Consortium', 'An order expired', '')").unwrap();
+    for (index, reason) in [(0, "Cancel"), (1, "Expire")] {
+        let reason = env
+            .eval::<i32>(&format!("return Enum.RcoCloseReason.{reason}"))
+            .unwrap();
+        env.state().borrow_mut().player.inbox[index].crafting_order =
+            Some(wow_ui_sim::lua_api::state::CraftingOrderMail {
+                reason,
+                recipe_name: "Expedition tools".into(),
+                ..Default::default()
+            });
+    }
+    env.exec(ORDER_MAIL).unwrap();
+}
+}
+
+
+const LANE84_OFFER_ROWS: &str = r#"
+    QuestInfoFrame.questLog = false
+    QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
+    QuestInfo_ShowRewards()
+    local shown = {}
+    for _, row in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+        if row:IsShown() and row.type == 'choice' and row.objectType == 'currency' then
+            shown[row.currencyInfo.currencyID] = tonumber(row.Count:GetText())
+        end
+    end
+    assert(shown[1166] == 5 and shown[515] == 9, 'offer must show both supplied currency choices')
+"#;
+
+prefork_full_ui_case! {
+fn lane84_quest_offer_displays_two_currency_choices(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
+    use wow_ui_sim::lua_api::state::GossipQuestRow;
+    let mut sim = env.state().borrow_mut();
+    sim.selected_quest_log_id = Some(80000);
+    sim.gossip.active = true;
+    sim.gossip.active_quests = vec![GossipQuestRow { quest_id: 80000, ..Default::default() }];
+    sim.quest_log_entries.readiness.dialog = Some((80000, QuestDialogPhase::Rewards));
+    for (index, currency, name, amount) in [(1,1166,"Timewarped Badge",5),(2,515,"Darkmoon Prize Ticket",9)] {
+        sim.quest_log_entries.currency_reward_choices.insert((80000,index), QuestRewardCurrency {
+            currency_id: currency, name: name.into(), texture: String::new(), total_reward_amount: amount, base_reward_amount: Some(amount),
+        });
+    }
+    drop(sim);
+    env.exec(LANE84_OFFER_ROWS).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn lane84_raid_redirect_selects_exact_map_and_difficulty(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetRaidDifficultyRedirects({
+            {mapID=533,difficultyID=3,redirectedDifficultyID=9},
+            {mapID=249,difficultyID=3,redirectedDifficultyID=4},
+        })
+        assert(C_RaidLocks.GetRedirectedDifficultyID(533,3) == 9)
+        assert(C_RaidLocks.GetRedirectedDifficultyID(249,3) == 4)
+        assert(C_RaidLocks.GetRedirectedDifficultyID(533,4) == 4)
+    "#).unwrap();
+}
+}
+
+const LANE84_PET_LINKS: &str = r#"
+    local seen, count = {}, 0
+    for i = 1, C_PetJournal.GetNumPets() do
+        local _, species, owned = C_PetJournal.GetPetInfoByIndex(i)
+        if owned and not seen[species] then
+            local link = C_PetJournal.GetNonBattlePetLinkByIndex(i)
+            assert(link:find('|Hnonbattlepet:'..species..'|h', 1, true), link)
+            seen[species] = true
+            count = count + 1
+            if count == 2 then return end
+        end
+    end
+    error('expected two catalog species')
+"#;
+
+prefork_full_ui_case! {
+fn lane84_nonbattlepet_link_distinguishes_catalog_rows(env: &WowLuaEnv) {
+    env.exec(LANE84_PET_LINKS).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn lane84_combat_logging_reads_toggle_and_advanced_cvar(env: &WowLuaEnv) {
+    env.exec(r#"
+        LoggingCombat(false)
+        SetCVar('advancedCombatLogging', 0)
+        local enabled, advanced = C_ChatInfo.IsLoggingCombat()
+        assert(enabled == false and advanced == false)
+        LoggingCombat(true)
+        SetCVar('advancedCombatLogging', 1)
+        enabled, advanced = C_ChatInfo.IsLoggingCombat()
+        assert(enabled == true and advanced == true)
+        LoggingCombat(false)
+    "#).unwrap();
+}
+}
+
+const LANE84_TRANSFER_SETUP: &str = r#"
+    A_Admin.SetAccountCurrencyTransferEnabled(true)
+    A_Admin.SetCurrencyTransferRules(1560, {award_condition_met=true, quantity_cap_reached=false, weekly_cap_reached=false})
+    C_CurrencyInfo.RequestCurrencyDataForAccountCharacters()
+    A_Admin.SetAccountCharacterCurrencyData(1560, {{characterGUID='Player-2-00000002', characterName='Source',fullCharacterName='Source-Realm',quantity=100}})
+"#;
+
+prefork_full_ui_case! {
+fn lane84_currency_transfer_confirmation_moves_two_amounts(env: &WowLuaEnv) {
+    env.exec(LANE84_TRANSFER_SETUP).unwrap();
+    env.complete_account_currency_request(Vec::new()).unwrap();
+    env.state().borrow_mut().currency_info.get_mut(&1560).unwrap().quantity = 0;
+    for quantity in [10, 20] {
+        let before: i32 = env.eval("return C_CurrencyInfo.GetCurrencyInfo(1560).quantity").unwrap();
+        env.exec(&format!("local menu = CurrencyTransferMenu; menu:OnCurrencyTransferRequested(1560); menu.Content.AmountSelector.InputBox:SetNumber({quantity}); assert(menu:GetRequestedCurrencyTransferAmount() == {quantity}); menu.Content.ConfirmButton:Click()")).unwrap();
+        let after: i32 = env.eval("return C_CurrencyInfo.GetCurrencyInfo(1560).quantity").unwrap();
+        assert_eq!(after, before + quantity);
+    }
+}
+}
