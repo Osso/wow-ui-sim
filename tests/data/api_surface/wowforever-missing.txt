@@ -182,7 +182,6 @@ C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
-C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
@@ -403,8 +402,6 @@ C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.IsFrozenPerksVendorItem # not-yet
 C_PerksProgram.PickupPerksVendorItem # not-yet
 C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
-C_PetInfo.PetAbandon # not-yet
-C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.GetSearchFilter # not-yet
 C_PhotoSharing.BeginAuthorizationFlow # not-yet
@@ -435,7 +432,6 @@ C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet

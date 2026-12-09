@@ -35,7 +35,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
     LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
     register_cursor_globals(lua)?;
-    register_legacy_guild_globals(lua)
+    register_legacy_guild_globals(lua)?;
+    Ok(())
 }
 
 fn register_cursor_globals(lua: &mut rilua::Lua) -> LuaResult<()> {

@@ -15,6 +15,13 @@ const HEARTHSTONE_ITEM_ID: u32 = 6948;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Container")?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "ShowContainerSellCursor",
+        show_sell_cursor,
+    )?;
     table_set_rust_fn_static(state, namespace, "PlayerHasHearthstone", has_hearthstone)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "UseHearthstone", use_hearthstone)?;
@@ -25,6 +32,27 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         equipment_set_info,
     )?;
     table_set_rust_fn_static(state, namespace, "SetBagPortraitTexture", bag_portrait)
+}
+
+// Forever ContainerDocumentation.lua:523. INFERRED: merchant hover uses a
+// transaction cursor for a positive-price carried item, without moving it.
+#[cfg(feature = "client-wowforever")]
+fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
+    let bag = i32::from_stack(state, 1)?;
+    let slot = i32::from_stack(state, 2)?;
+    let sellable = {
+        let sim = borrow_state(state)?;
+        if !sim.merchant_frame_open {
+            return Ok(0);
+        }
+        sim.bag_items
+            .get(&(bag, slot))
+            .filter(|item| item.stack_count > 0)
+            .and_then(|item| crate::items::get_item(item.item_id))
+            .is_some_and(|item| item.sell_price > 0)
+    };
+    crate::lua_api::globals::real::cursor_presentation::display_vendor_hover(state, sellable)?;
+    Ok(0)
 }
 
 /// `itemID` of a carried Hearthstone, or nil.

@@ -242,6 +242,8 @@ fn quest_offer_renders_each_currency_choice() {
     crate::quest_scenario::supply(&env);
     let mut sim = env.state().borrow_mut();
     sim.selected_quest_log_id = Some(80001);
+    sim.gossip.active = true;
+    sim.gossip.active_quests = vec![wow_ui_sim::lua_api::state::GossipQuestRow { quest_id: 80001, ..Default::default() }];
     sim.quest_log_entries.readiness.dialog = Some((80001, QuestDialogPhase::Rewards));
     for (index, currency_id, amount, name) in [(1, 1166, 5, "Timewarped Badge"), (2, 1792, 9, "Honor")] {
         let currency = QuestRewardCurrency {

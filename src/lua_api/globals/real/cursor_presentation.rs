@@ -101,6 +101,17 @@ fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn display_vendor_hover(state: &mut LuaState, sellable: bool) -> LuaResult<()> {
+    if !presentation_allowed(state)?
+        || borrow_state(state)?.cursor_storage.presentation_base != POINT
+    {
+        return Ok(());
+    }
+    // INFERRED (R88h239 pending): use the existing vendor transaction art.
+    display(state, if sellable { BUY } else { POINT })
+}
+
 fn show_buyback_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     if !presentation_allowed(state)?
         || borrow_state(state)?.cursor_storage.presentation_base != POINT
