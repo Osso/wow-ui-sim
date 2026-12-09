@@ -113,6 +113,12 @@ fn get_item_location(state: &mut LuaState) -> LuaResult<u32> {
 fn set_script_lock(state: &mut LuaState, slot: ItemSlot, locked: bool) -> LuaResult<u32> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
+        #[cfg(feature = "client-retail")]
+        if locked {
+            crate::c_api::scenario_observations::mount_equipment::reserve_cursor_for_lock(
+                &mut sim, slot,
+            );
+        }
         #[cfg(feature = "client-wowforever")]
         if locked {
             reserve_cursor_item(&mut sim, slot);
