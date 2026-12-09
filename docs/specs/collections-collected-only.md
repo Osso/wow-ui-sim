@@ -88,3 +88,8 @@ on and off and the same supplied collection-count fixtures.
   [Collections availability](collections-availability.md).
 - Actual collection list filtering by the CVar; this contract covers tab
   visibility only.
+
+## Heirloom creation
+
+- [ ] INFERRED (R88h247): The original row creates one copy of a collected heirloom in the first free general carried slot. It rejects an uncollected item and does not place equipment in a specialty bag. Native full-storage feedback and destination priority are UNKNOWN.
+- Regression: `tests/ui_fix_70.rs` clicks the original helm and shoulders rows with a full backpack and an empty carried bag.
