@@ -179,7 +179,6 @@ C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
-C_Container.ContainerRefundItemPurchase # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet

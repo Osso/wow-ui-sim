@@ -56,6 +56,21 @@ fn read_slot(state: &LuaState, equipped_index: i32, usage: &str) -> LuaResult<Pu
     Ok((container, slot, equipped))
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(super) fn read_refund(state: &LuaState) -> LuaResult<PurchaseSlot> {
+    const USAGE: &str =
+        "Usage: C_Container.ContainerRefundItemPurchase(containerIndex, slotIndex [, isEquipped])";
+    let equipped = unwrap_secret(state, stack_val(state, 3))?;
+    let equipped = !matches!(equipped, Val::Nil | Val::Bool(false));
+    let container = if equipped && matches!(stack_val(state, 1), Val::Nil) {
+        0
+    } else {
+        numeric(state, 1, f64::from(i32::MIN), f64::from(i32::MAX), USAGE)? as i32
+    };
+    let slot = numeric(state, 2, 1.0, f64::from(i32::MAX), USAGE)? as i32;
+    Ok((container.wrapping_sub(1), slot - 1, equipped))
+}
+
 pub(super) fn read(state: &LuaState) -> LuaResult<PurchaseSlot> {
     read_slot(state, 3, USAGE)
 }
