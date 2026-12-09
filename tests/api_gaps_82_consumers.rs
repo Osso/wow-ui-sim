@@ -70,16 +70,13 @@ fn url_confirmation_routes_two_map_contexts(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn ghost_button_routes_two_supplied_destinations(env: &WowLuaEnv) {
-    use wow_ui_sim::c_api::c_map::PlayerWorldPosition;
     let state = env.state();
     state.borrow_mut().player.can_port_graveyard = true;
     state.borrow_mut().death_release.is_ghost = true;
-    for world in [(123.0, 456.0), (789.0, 321.0)] {
-        state.borrow_mut().death_release.port_destination = Some(PlayerWorldPosition {
-            ui_map: 12, continent: 0, world,
-        });
+    for destination in [(0.23, 0.45), (0.78, 0.32)] {
+        state.borrow_mut().death_release.port_map_destination = Some(destination);
         env.exec("SetGhostFrameShown(true); GhostFrame:GetScript('OnClick')(GhostFrame)").unwrap();
-        assert_eq!(state.borrow().player_world_position.world, world);
+        assert_eq!(state.borrow().player_map_position, destination);
     }
 }
 }
@@ -185,7 +182,7 @@ fn crafter_order_closes_only_for_ignored_customer_guid(env: &WowLuaEnv) {
 const GRAPHICS_DROPDOWN: &str = r#"
     local function findCategory(list)
         for _, row in ipairs(list) do
-            if row:GetName() == GRAPHICS then return row end
+            if row:GetName() == GRAPHICS_LABEL then return row end
             local found = row.subcategories and findCategory(row.subcategories)
             if found then return found end
         end
@@ -202,19 +199,19 @@ const GRAPHICS_DROPDOWN: &str = r#"
     local controls = assert(findControls(SettingsPanel), 'original base quality controls')
     local dropdown = controls.ShadowQuality.Control.Dropdown
     function Gap82ShadowOptions()
-        dropdown:CloseMenu()
-        dropdown:OpenMenu()
-        local enabled = {}
+        dropdown:GenerateMenu()
+        local supported = {}
         for _, row in dropdown:GetMenuDescription():EnumerateElementDescriptions() do
-            local label = MenuUtil.GetElementText(row)
-            if label then enabled[label] = row:IsEnabled() end
+            local option = row:GetData()
+            if option then supported[option.value] = not option.disabled end
         end
-        return enabled[VIDEO_OPTIONS_LOW], enabled[VIDEO_OPTIONS_FAIR]
+        assert(supported[0] ~= nil and supported[1] ~= nil, 'Low and Fair shadow choices')
+        return supported[0], supported[1]
     end
 "#;
 
 prefork_full_ui_case! {
-fn shadow_quality_menu_disables_the_unsupplied_level(env: &WowLuaEnv) {
+fn shadow_quality_menu_marks_the_unsupplied_level(env: &WowLuaEnv) {
     env.exec(GRAPHICS_DROPDOWN).unwrap();
     let state = env.state();
     for supported in [0, 1] {
