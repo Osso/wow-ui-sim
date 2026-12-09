@@ -36,3 +36,15 @@ fn guild_info_text_methods_use_seeded_runtime_state() {
         .expect("C_GuildInfo guild text methods should be queryable");
     assert_eq!(result, "ok");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_guild_rank_order_reads_roster_guid() {
+    let env = env();
+    use wow_ui_sim::lua_api::state::GuildMember;
+    env.state().borrow_mut().world.guild_members = vec![
+        GuildMember { name: "Aster".into(), guid: Some("Player-1-00000001".into()), rank_index: 2, online: true },
+        GuildMember { name: "Birch".into(), guid: Some("Player-1-00000002".into()), rank_index: 4, online: false },
+    ];
+    env.exec("assert(C_GuildInfo.GetGuildRankOrder('Player-1-00000001') == 2); assert(C_GuildInfo.GetGuildRankOrder('Player-1-00000002') == 4)").unwrap();
+}

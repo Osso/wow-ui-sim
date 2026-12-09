@@ -62,6 +62,13 @@ fn register_corpse_query(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     graveyards::register(state, namespace)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetDeathReleasePosition",
+        query_death_release_position,
+    )?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -82,6 +89,8 @@ fn register_self_resurrection_actions(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = graveyards::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetDeathReleasePosition", set_death_release_position)?;
     builder
         .set_function("AddSelfResurrectOption", add_option)?
         .set_function("ClearSelfResurrectOptions", |state| {
@@ -113,6 +122,8 @@ fn set_corpse_map_position(state: &mut LuaState) -> LuaResult<u32> {
 fn clear_corpse(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.corpse_map_positions.clear();
+    #[cfg(feature = "client-retail")]
+    sim.death_release_positions.clear();
     sim.corpse_available = false;
     Ok(0)
 }
@@ -219,4 +230,40 @@ fn query_corpse_position(state: &mut LuaState) -> LuaResult<u32> {
     let vector = call_function_state(state, factory, &[Val::Num(x), Val::Num(y)])?;
     state.push(vector);
     Ok(1)
+}
+
+// DeathInfoDocumentation.lua:26. The original provider's release-pin branch is disabled.
+#[cfg(feature = "client-retail")]
+fn query_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
+    let map = i32::from_stack(state, 1)?;
+    let position = {
+        let sim = borrow_state(state)?;
+        (sim.player.health <= 0 && sim.corpse_available)
+            .then(|| sim.death_release_positions.get(&map).copied())
+            .flatten()
+    };
+    let Some((x, y)) = position else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let factory = global_val(state, "CreateVector2D");
+    let vector = call_function_state(state, factory, &[Val::Num(x), Val::Num(y)])?;
+    state.push(vector);
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
+    let map = i32::from_stack(state, 1)?;
+    let x = f64::from_stack(state, 2)?;
+    let y = f64::from_stack(state, 3)?;
+    if map <= 0 || ![x, y].iter().all(|value| (0.0..=1.0).contains(value)) {
+        return Err(rilua::runtime_error(
+            "SetDeathReleasePosition: invalid map or coordinates",
+        ));
+    }
+    borrow_state_mut(state)?
+        .death_release_positions
+        .insert(map, (x, y));
+    Ok(0)
 }

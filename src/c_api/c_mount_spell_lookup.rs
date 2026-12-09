@@ -213,3 +213,15 @@ fn read_mount_displays(state: &mut LuaState) -> LuaResult<u32> {
     }
     Ok(1)
 }
+
+// MountJournalDocumentation.lua:160. Project the same metadata as the by-ID query through the display filter.
+#[cfg(feature = "client-retail")]
+pub(crate) fn displayed_mount_extra(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::font_strings_collection::mount_journal::{
+        displayed_mount, push_mount_extra,
+    };
+    let index = i32::from_stack(state, 1)?;
+    let info = displayed_mount(&*borrow_state(state)?, index)
+        .map(|mount| (f64::from(mount.mount_type), mount.source_text.clone()));
+    push_mount_extra(state, info)
+}

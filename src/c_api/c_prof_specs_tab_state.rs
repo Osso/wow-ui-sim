@@ -26,6 +26,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_ProfSpecs")?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, namespace, "CanUnlockTab", can_unlock_tab)?;
     table_set_rust_fn_static(state, namespace, "GetStateForTab", get_state_for_tab)
 }
 
@@ -49,5 +51,17 @@ fn get_state_for_tab(state: &mut LuaState) -> LuaResult<u32> {
     read_id_argument(state, 2)?;
     let tab_state = supplied_tab_state(&*borrow_state(state)?, tree_id);
     state.push(Val::Num(f64::from(tab_state)));
+    Ok(1)
+}
+
+// ProfessionSpecUIDocumentation.lua:27; ProfessionSpecConstantsDocumentation.lua:53 defines Unlockable=2.
+#[cfg(feature = "client-retail")]
+fn can_unlock_tab(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let tree = i32::from_stack(state, 1)?;
+    let _config = i32::from_stack(state, 2)?;
+    let allowed = supplied_tab_state(&*borrow_state(state)?, tree)
+        == super::c_prof_specs_reminders::TAB_STATE_UNLOCKABLE;
+    state.push(Val::Bool(allowed));
     Ok(1)
 }

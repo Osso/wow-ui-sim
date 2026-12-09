@@ -724,3 +724,33 @@ fn test_transmog_sets_get_sources_for_slot_empty() {
         .unwrap();
     assert_eq!(count, 0);
 }
+
+#[cfg(feature = "client-retail")]
+fn category_count_fixture() -> WowLuaEnv {
+    let env = env();
+    env.state().borrow_mut().world.transmog_appearances.clear();
+    env.exec("A_Admin.AddTransmogAppearance(9001, 1, 122245); A_Admin.AddTransmogAppearance(9002, 1, 122246); A_Admin.AddTransmogAppearance(9003, 2, 122247)").unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.world.transmog_appearances[1].is_collected = false;
+    let mut duplicate = sim.world.transmog_appearances[0].clone();
+    duplicate.source_id += 100;
+    sim.world.transmog_appearances.push(duplicate);
+    drop(sim);
+    env
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_transmog_category_total_reads_catalog() {
+    let env = category_count_fixture();
+    env.exec("assert(C_TransmogCollection.GetCategoryTotal(1) == 2); assert(C_TransmogCollection.GetCategoryTotal(2) == 1)").unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_transmog_category_collected_counts_visuals() {
+    let env = category_count_fixture();
+    env.exec("assert(C_TransmogCollection.GetCategoryCollectedCount(1) == 1); assert(C_TransmogCollection.GetCategoryCollectedCount(2) == 1)").unwrap();
+    env.state().borrow_mut().world.transmog_appearances[1].is_collected = true;
+    env.exec("assert(C_TransmogCollection.GetCategoryCollectedCount(1) == 2); assert(C_TransmogCollection.GetCategoryCollectedCount(2) == 1)").unwrap();
+}

@@ -525,6 +525,8 @@ macro_rules! build_empty_sim_state {
             possession_spell_id: None,
             possession_object: None,
             major_factions: HashMap::new(),
+            #[cfg(feature = "client-retail")]
+            major_faction_weekly_renown_caps: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             major_factions_hidden: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1456,6 +1458,8 @@ macro_rules! build_empty_sim_state {
             pending_resurrect: None,
             corpse_available: false,
             corpse_map_positions: HashMap::new(),
+            #[cfg(feature = "client-retail")]
+            death_release_positions: HashMap::new(),
             active_trade: None,
             #[cfg(any(
                 feature = "client-retail",

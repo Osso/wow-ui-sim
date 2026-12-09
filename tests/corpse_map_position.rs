@@ -50,3 +50,24 @@ fn forever_world_map_corpse_pin_follows_the_supplied_corpse() {
         assert_corpse_pins_follow_inputs(&env);
     });
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_death_release_position_is_distinct_from_corpse(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetPlayerHealth(0, 100)
+        A_Admin.SetCorpseMapPosition(84, 0.75, 0.25)
+        A_Admin.SetDeathReleasePosition(84, 0.125, 0.375)
+        A_Admin.SetDeathReleasePosition(85, 0.625, 0.875)
+        local a = C_DeathInfo.GetDeathReleasePosition(84)
+        local b = C_DeathInfo.GetDeathReleasePosition(85)
+        local ax, ay = a:GetXY()
+        local bx, by = b:GetXY()
+        assert(ax == 0.125 and ay == 0.375)
+        assert(bx == 0.625 and by == 0.875)
+        assert(C_DeathInfo.GetDeathReleasePosition(86) == nil)
+        A_Admin.ClearCorpse()
+        assert(C_DeathInfo.GetDeathReleasePosition(84) == nil)
+    "#).unwrap();
+}
+}

@@ -159,6 +159,13 @@ fn mount_get_info_extra_by_id(state: &mut LuaState) -> LuaResult<u32> {
             .find(|m| m.mount_id == mount_id)
             .map(|m| (m.mount_type as f64, m.source_text.clone()))
     };
+    push_mount_extra(state, info)
+}
+
+pub(crate) fn push_mount_extra(
+    state: &mut LuaState,
+    info: Option<(f64, String)>,
+) -> LuaResult<u32> {
     let Some((mount_type, source_text)) = info else {
         return Ok(0);
     };
@@ -181,6 +188,11 @@ fn register_mount_info(tb: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetDisplayedMountInfo", mount_get_displayed_info)?
         .set_function("GetMountInfoByID", mount_get_info_by_id)?
         .set_function("GetMountInfoExtraByID", mount_get_info_extra_by_id)?;
+    #[cfg(feature = "client-retail")]
+    let tb = tb.set_function(
+        "GetDisplayedMountInfoExtra",
+        crate::c_api::c_mount_spell_lookup::displayed_mount_extra,
+    )?;
     crate::c_api::journal_collected::register_has_displayable_mount(tb)
 }
 

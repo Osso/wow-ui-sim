@@ -205,8 +205,6 @@ C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
-C_DateAndTime.AdjustTimeByMonths # not-yet
-C_DeathInfo.GetDeathReleasePosition # not-yet
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
 C_Debug.GetAllPortLocsForMap # not-yet
@@ -392,7 +390,6 @@ C_Garrison.TargetSpellHasFollowerReroll # not-yet
 C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
 C_Garrison.UpgradeBuilding # not-yet
 C_Garrison.UpgradeGarrison # not-yet
-C_GuildInfo.GetGuildRankOrder # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
@@ -496,12 +493,9 @@ C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
-C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
-C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
@@ -532,8 +526,6 @@ C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment 
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
-C_ProfSpecs.CanRefundPath # not-yet
-C_ProfSpecs.CanUnlockTab # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
@@ -661,8 +653,6 @@ C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetCategoryCollectedCount # not-yet
-C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet
