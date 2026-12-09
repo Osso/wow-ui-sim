@@ -16,13 +16,13 @@ fn replay(env: &WowLuaEnv, input: &str, probe: &str) {
 
 prefork_full_ui_case! {
 fn score_link_shows_timed_stonevault_without_previous_best(env: &WowLuaEnv) {
-    replay(env, "local id, level, timed, name = 501, 4, 1, 'Stonevault'", SCORE);
+    replay(env, "local id, mapID, level, timed, name = 501, 2341, 4, 1, 'Stonevault'", SCORE);
 }
 }
 
 prefork_full_ui_case! {
 fn score_link_shows_overtime_ara_kara_without_previous_best(env: &WowLuaEnv) {
-    replay(env, "local id, level, timed, name = 503, 11, 0, 'Ara-Kara'", SCORE);
+    replay(env, "local id, mapID, level, timed, name = 503, 2357, 11, 0, 'Ara-Kara'", SCORE);
 }
 }
 

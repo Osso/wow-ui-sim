@@ -1,11 +1,12 @@
 A_Admin.SetChallengeModeMapInfo(id, {
-    name = name, id = id, timeLimit = 1800, texture = 134400, backgroundTexture = 134400,
+    name = name, id = id, mapID = mapID,
+    timeLimit = 1800, texture = 134400, backgroundTexture = 134400,
 })
 A_Admin.SetWeeklyRewardsReady(true)
 PVEFrame_ShowFrame('ChallengesFrame')
 tick()
 local notice = ChallengesFrame.SeasonChangeNoticeFrame
-if notice:IsVisible() then notice.Leave:Click(); tick() end
+if notice and notice:IsVisible() then notice.Leave:Click(); tick() end
 local scoreButton = ChallengesFrame.WeeklyInfo.Child.DungeonScoreInfo
 assert(scoreButton:IsVisible(), 'original Dungeon Score button is hidden')
 SetModifiedClick('CHATLINK', 'SHIFT')
