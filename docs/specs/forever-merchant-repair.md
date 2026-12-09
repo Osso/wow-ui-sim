@@ -10,6 +10,8 @@ VERIFIED: Forever `Mainline/MerchantFrame.lua:961,977` and `MerchantFrame.xml:26
 
 - [x] **VERIFIED R88h222:** Paper Doll routes a repair-mode equipped slot action through `PickupInventoryItem`; the durability frame refresh reads `UPDATE_INVENTORY_ALERTS` (no payload). **INFERRED:** successful repair-all and equipped-item repair dispatch the alert refresh after settlement, and individual repair uses the same pricing model without transferring the equipment. Native payment/cursor and event order remain UNKNOWN.
 
+- [ ] **VERIFIED R88h222 (Forever 70707):** `GetInventoryAlertStatus(alertIndex)` returns one number for an ordinary alert slot, including `0` for a cleared alert. `GetInventoryItemDurability(equipmentSlot)` returns two numbers when maximum durability is positive, including `0` current durability for a broken item. An empty slot or zero maximum returns no values.
+
 ## How it works
 
 - [Retail inventory transactions](retail-inventory-transactions.md)

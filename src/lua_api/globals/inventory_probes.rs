@@ -296,18 +296,27 @@ fn get_inventory_item_broken(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_inventory_item_durability(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(slot) = stack_i32(state, 1) else {
-        state.push(Val::Nil);
-        return Ok(1);
+    let slot = stack_i32(state, 1)
+        .filter(|&slot| player_equipped_item_id(state, "player", slot).is_some());
+    let Some(slot) = slot else {
+        return Ok(push_missing_inventory_durability(state));
     };
-    if player_equipped_item_id(state, "player", slot).is_none() {
-        state.push(Val::Nil);
-        return Ok(1);
-    }
     let (current, maximum) = equipped_item_durability(state, slot)?.unwrap_or((100, 100));
+    if cfg!(feature = "client-wowforever") && maximum == 0 {
+        return Ok(0);
+    }
     state.push(Val::Num(f64::from(current)));
     state.push(Val::Num(f64::from(maximum)));
     Ok(2)
+}
+
+fn push_missing_inventory_durability(state: &mut LuaState) -> u32 {
+    // VERIFIED (R88h222): the Forever getter returns no values for a missing item.
+    if cfg!(feature = "client-wowforever") {
+        return 0;
+    }
+    state.push(Val::Nil);
+    1
 }
 
 fn equipped_item_durability(state: &mut LuaState, slot: i32) -> LuaResult<Option<(u32, u32)>> {
@@ -327,7 +336,13 @@ fn get_inventory_alert_status(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         inventory_alert_status(&sim, slot)
     };
-    state.push(status.map_or(Val::Nil, |status| Val::Num(f64::from(status))));
+    // VERIFIED (R88h222): the Forever getter returns one number for a stored alert slot.
+    let value = match status {
+        Some(status) => Val::Num(f64::from(status)),
+        None if cfg!(feature = "client-wowforever") => Val::Num(0.0),
+        None => Val::Nil,
+    };
+    state.push(value);
     Ok(1)
 }
 

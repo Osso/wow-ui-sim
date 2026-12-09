@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Forever Black Market, repair, and bindings
+
+Recorded the [stock consumer routes and native limits](investigations/consumer-selection-and-red-proof.md#forever-black-market-repair-and-original-bindings).
+
 ## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
 
 Recorded the original ten binding routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].
