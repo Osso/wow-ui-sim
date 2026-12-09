@@ -57,14 +57,20 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn season_score(state: &mut LuaState) -> LuaResult<u32> {
-    let season = borrow_state(state)?
-        .mythic_plus
-        .score_links
-        .best_season
-        .clone();
-    let Some(season) = season else { return Ok(0) };
-    state.push(Val::Num(season.score));
-    state.push(Val::Num(f64::from(season.season)));
+    let (score, season) = {
+        let sim = borrow_state(state)?;
+        let links = &sim.mythic_plus.score_links;
+        match &links.best_season {
+            Some(best) => (best.score, best.season),
+            // INFERRED link projection (R88h242): ItemRef.lua needs both
+            // positions filled before the map triples; a zero score hides
+            // Previous High. This is not a native absent-best getter result.
+            None if !links.maps.is_empty() => (0.0, 0),
+            None => return Ok(0),
+        }
+    };
+    state.push(Val::Num(score));
+    state.push(Val::Num(f64::from(season)));
     Ok(2)
 }
 
