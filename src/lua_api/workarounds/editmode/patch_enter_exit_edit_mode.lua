@@ -20,7 +20,7 @@
 
     function emm:ExitEditMode()
         self.editModeActive = false
-        pcall(self.ClearSelectedSystem, self)
+        self:RevertAllChanges()
         pcall(function()
             secureexecuterange(
                 self.registeredSystemFrames,
