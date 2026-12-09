@@ -3,7 +3,7 @@
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, global_text, named_color, tooltip_for_spell,
 };
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::{borrow_state, table_set};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -38,12 +38,13 @@ fn tooltip_for_command(state: &mut LuaState, title_key: &str, body_key: &str) ->
     let Some(title) = global_text(state, title_key) else {
         return Val::Nil;
     };
-    let Some(body) = global_text(state, body_key) else {
-        return Val::Nil;
-    };
+    // The native builder emits a wrapped second row even on a total body lookup miss.
+    let body = global_text(state, body_key).unwrap_or_default();
     let title_color = named_color(state, "HIGHLIGHT_FONT_COLOR");
+    let body_color = named_color(state, "NORMAL_FONT_COLOR");
     let tooltip = compose_tooltip(state, TOOLTIP_TYPE_PET_ACTION, None);
     append_line(state, tooltip, LINE_TYPE_PLAIN, &title, title_color);
-    append_line(state, tooltip, LINE_TYPE_PLAIN, &body, None);
+    let body_line = append_line(state, tooltip, LINE_TYPE_PLAIN, &body, body_color);
+    table_set(state, body_line, "wrapText", Val::Bool(true));
     tooltip
 }
