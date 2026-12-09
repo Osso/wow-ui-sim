@@ -180,11 +180,12 @@ const OFFER_ROWS: &str = r#"
     QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
     local shown = {}
     for _, row in ipairs(QuestInfoRewardsFrame.RewardButtons) do
-        if row:IsShown() and row.objectType == 'currency' then
+        if row:IsShown() and row.type == 'choice' and row.objectType == 'currency' then
             shown[row.currencyInfo.currencyID] = row.Count:GetText()
         end
     end
-    assert(shown[515] == '5' and shown[3402] == '9', 'two currency choices rendered in the quest offer')
+    assert(shown[515] == '5', 'Darkmoon choice count: '..tostring(shown[515]))
+    assert(shown[3402] == '9', 'Merchant choice count: '..tostring(shown[3402]))
 "#;
 
 fn supply_reward_offer(env: &WowLuaEnv) {
@@ -206,7 +207,7 @@ fn supply_reward_offer(env: &WowLuaEnv) {
         .find(|row| row.quest_id == 80001)
         .unwrap();
     row.currency_rewards
-        .push(reward_currency(515, "Darkmoon Prize Ticket", 1));
+        .push(reward_currency(3469, "Tarnished Undermine Real", 1));
 }
 
 fn reward_currency(
