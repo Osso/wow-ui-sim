@@ -61,7 +61,7 @@ fn stable_reads_cached_money_event() {
     assert!(stdout.trim_end().ends_with("[]"), "{stdout}");
 }
 
-fn wolf() -> PetInfo {
+pub(super) fn wolf() -> PetInfo {
     PetInfo {
         native_record_id: 17,
         native_flags: 2,

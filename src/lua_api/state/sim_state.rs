@@ -242,7 +242,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub playable_movies: HashSet<i32>,
     /// Host-supplied lore, independent of campaign progress and metadata.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1591,7 +1591,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignores: Vec<String>,
     /// Supplied ignored character GUIDs; not derived from the name projection.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

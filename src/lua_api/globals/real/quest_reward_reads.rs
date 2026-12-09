@@ -145,6 +145,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-retail")]
     register_quest_log_reward_reads(lua)?;
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::c_quest_offer::choices::register_legacy_reads(lua)?;
     Ok(())
 }
 

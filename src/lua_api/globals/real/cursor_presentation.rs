@@ -101,6 +101,17 @@ fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn display_vendor_hover(state: &mut LuaState) -> LuaResult<()> {
+    if !presentation_allowed(state)?
+        || borrow_state(state)?.cursor_storage.presentation_base != POINT
+    {
+        return Ok(());
+    }
+    // VERIFIED (R88h239): vendor hover uses selector 3.
+    display(state, BUY)
+}
+
 fn show_buyback_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     if !presentation_allowed(state)?
         || borrow_state(state)?.cursor_storage.presentation_base != POINT

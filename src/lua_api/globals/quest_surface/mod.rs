@@ -6,7 +6,7 @@
 
 pub mod data;
 mod handlers;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use handlers::push_quest_reward_item;
 mod legacy_globals;
 #[cfg(feature = "client-retail")]
