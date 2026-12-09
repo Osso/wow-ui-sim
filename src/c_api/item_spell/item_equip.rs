@@ -89,8 +89,10 @@ pub struct ItemEquipState {
     next_identity: u64,
     pub inputs: HashMap<u64, OwnedItemEquipInputs>,
     pub requests: Vec<EquipRequest>,
+    /// Owned identities submitted for conversion, independently of equip requests.
+    pub conversion_requests: Vec<u64>,
     pub pending_confirmation: Option<PendingEquip>,
-    pub confirmations: Vec<PendingEquip>,
+    pub confirmations: Vec<Option<PendingEquip>>,
     pub(crate) staged: Option<StagedEquip>,
     /// UI initialization enables pickup control (WM57 Q7).
     pub pickup_control_enabled: bool,
@@ -105,6 +107,7 @@ impl Default for ItemEquipState {
             next_identity: 0,
             inputs: HashMap::new(),
             requests: Vec::new(),
+            conversion_requests: Vec::new(),
             pending_confirmation: None,
             confirmations: Vec::new(),
             staged: None,
@@ -579,21 +582,34 @@ fn publish_equip_confirmation(
     destination: Option<i32>,
     confirmation: EquipConfirmation,
 ) -> rilua::LuaResult<()> {
-    use crate::lua_api::methods::{call_function_state, table_get};
     use rilua::Val;
 
     let (token, location) = {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
         let token = sim.item_equip.confirmations.len();
-        sim.item_equip.confirmations.push(PendingEquip {
+        sim.item_equip.confirmations.push(Some(PendingEquip {
             identity: staged.identity,
             item_id: staged.item_id,
             source: staged.source.into(),
             destination,
             confirmation,
-        });
+        }));
         (token, find_identity_slot(&sim, staged.identity))
     };
+    let location = build_confirmation_location(state, location)?;
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        confirmation_event(confirmation),
+        &[Val::Num(token as f64), location],
+    )
+}
+
+fn build_confirmation_location(
+    state: &mut rilua::vm::state::LuaState,
+    location: Option<ItemSlot>,
+) -> rilua::LuaResult<rilua::Val> {
+    use crate::lua_api::methods::{call_function_state, table_get};
+    use rilua::Val;
     let factory = crate::c_api::global_val(state, "ItemLocation");
     let method = table_get(
         state,
@@ -612,18 +628,16 @@ fn publish_equip_confirmation(
         Some(ItemSlot::Equipment(slot)) => args.push(Val::Num(f64::from(slot))),
         None => {}
     }
-    let location = call_function_state(state, method, &args)?;
-    let event = match confirmation {
+    call_function_state(state, method, &args)
+}
+
+fn confirmation_event(confirmation: EquipConfirmation) -> &'static str {
+    match confirmation {
         EquipConfirmation::Bind => "EQUIP_BIND_CONFIRM",
         EquipConfirmation::Tradeable => "EQUIP_BIND_TRADEABLE_CONFIRM",
         EquipConfirmation::Refundable => "EQUIP_BIND_REFUNDABLE_CONFIRM",
         EquipConfirmation::AccountConversion => unreachable!("conversion has no token"),
-    };
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        event,
-        &[Val::Num(token as f64), location],
-    )
+    }
 }
 
 fn process_automatic(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {

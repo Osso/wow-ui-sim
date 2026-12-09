@@ -26,13 +26,13 @@ fn seed_pending_equip(env: &WowLuaEnv, slot: i32, id: u32) {
         .borrow_mut()
         .item_equip
         .confirmations
-        .push(PendingEquip {
+        .push(Some(PendingEquip {
             identity: u64::from(id),
             item_id: id,
             source: EquipSource::Bag(0, slot),
             destination: Some(16),
             confirmation: EquipConfirmation::Bind,
-        });
+        }));
 }
 
 prefork_full_ui_case! {
@@ -40,7 +40,7 @@ fn equip_accept_locks_the_item_selected_by_the_confirmation(env: &WowLuaEnv) {
     seed_pending_equip(env, 7, 25);
     seed_pending_equip(env, 8, 36);
     for (token, slot, id) in [(1, 8, 36), (0, 7, 25)] {
-        env.exec(&format!("StaticPopupDialogs.EQUIP_BIND.OnAccept(nil, {{slot={token}}})")).unwrap();
+        env.exec(&format!("local p = StaticPopupDialogs.EQUIP_BIND; local d = {{slot={token}}}; p.OnAccept(nil, d); p.OnHide(nil, d)")).unwrap();
         let sim = env.state().borrow();
         let request = sim.item_equip.requests.last().expect("one equip request");
         assert_eq!((request.source, request.item_id), (EquipSource::Bag(0, slot), id));
@@ -54,15 +54,18 @@ prefork_full_ui_case! {
 fn equip_cancel_clears_only_a_matching_held_item(env: &WowLuaEnv) {
     seed_pending_equip(env, 7, 25);
     seed_pending_equip(env, 8, 36);
-    for (token, slot) in [(1, 8), (0, 7)] {
-        env.exec(&format!(r#"
-            C_Container.PickupContainerItem(0, {slot})
-            assert(CursorHasItem())
-            StaticPopupDialogs.EQUIP_BIND.OnCancel(nil, {{slot={token}}})
-            assert(not CursorHasItem())
-            assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked)
-        "#)).unwrap();
-    }
+    env.exec(r#"
+        local popup = StaticPopupDialogs.EQUIP_BIND
+        C_Container.PickupContainerItem(0, 7)
+        popup.OnCancel(nil, {slot=1})
+        assert(select(2, GetCursorInfo()) == 25)
+        popup.OnCancel(nil, {slot=0})
+        assert(not CursorHasItem())
+        popup.OnHide(nil, {slot=0})
+        C_Container.PickupContainerItem(0, 8)
+        popup.OnAccept(nil, {slot=1})
+        assert(select(2, GetCursorInfo()) == 36)
+    "#).unwrap();
     assert!(env.state().borrow().item_equip.requests.is_empty());
 }
 }
@@ -87,13 +90,13 @@ prefork_full_ui_case! {
 fn bind_conversion_accepts_the_locked_owned_item(env: &WowLuaEnv) {
     for (slot, id) in [(7, 25), (8, 36)] {
         seed_conversion(env, slot, id);
-        env.exec("StaticPopupDialogs.CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM.OnAccept()").unwrap();
+        env.exec("local p = StaticPopupDialogs.CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM; p.OnAccept(); p.OnHide(); assert(not CursorHasItem())").unwrap();
         let sim = env.state().borrow();
-        assert!(sim.item_equip.pending_confirmation.is_none());
-        assert_eq!(sim.item_equip.requests.last().unwrap().item_id, id);
-        assert!(sim.item_equip.is_locked(Some(u64::from(id))));
+        assert_eq!(sim.item_equip.conversion_requests.last(), Some(&u64::from(id)));
     }
-    assert_eq!(env.state().borrow().item_equip.requests.len(), 2);
+    let sim = env.state().borrow();
+    assert_eq!(sim.item_equip.conversion_requests.len(), 2);
+    assert!(sim.item_equip.requests.is_empty());
 }
 }
 
@@ -124,7 +127,7 @@ const ARMOR_POPUP: &str = r#"
 
 prefork_full_ui_case! {
 fn equip_popup_warns_only_when_armor_is_not_preferred(env: &WowLuaEnv) {
-    seed_equip_item(env, 9, 1171);
+    seed_equip_item(env, 9, 239045);
     let warning: String = env.eval("return NOT_BEST_ARMOR_TYPE_WARNING").unwrap();
     for (class, warns) in [(8, false), (1, true)] {
         env.state().borrow_mut().player.class_index = class;
@@ -167,9 +170,11 @@ fn channel_invite_cancel_declines_the_selected_channel(env: &WowLuaEnv) {
     let state = env.state();
     let names = ["Paths", "Portals"];
     state.borrow_mut().pending_chat_channel_invites.extend(names.map(str::to_owned));
-    for channel in names {
+    for (index, channel) in names.into_iter().enumerate() {
         env.exec(&format!("StaticPopupDialogs.CHAT_CHANNEL_INVITE.OnCancel(nil, '{channel}')")).unwrap();
-        assert!(!state.borrow().pending_chat_channel_invites.contains(channel));
+        let pending = &state.borrow().pending_chat_channel_invites;
+        assert_eq!(pending.len(), 1 - index);
+        assert!(!pending.contains(channel));
     }
     assert!(state.borrow().pending_chat_channel_invites.is_empty());
 }
@@ -209,8 +214,11 @@ fn graphics_slider_applies_two_presets_to_its_shadow_option(env: &WowLuaEnv) {
 }
 
 const QUEST_CHOICES: &str = r#"
-    A_Admin.SetQuestRewardChoices(80000, {{name='Choice blade', texture='Interface\\Icons\\INV_Sword_04',
-        count=1, quality=1, isUsable=true, itemID=25}})
+    local reward = {name='Mantle of Ceremonial Ascension', texture=1875085,
+        count=1, quality=3, isUsable=true, itemID=239045}
+    reward.texture = 'Interface\\Icons\\INV_Misc_Coin_01'
+    A_Admin.SetQuestLogRewardItems(80000, {reward})
+    A_Admin.SetQuestRewardChoices(80000, {reward})
     QuestInfoFrame.questLog = true
     QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
     function ChoiceObjectType()
