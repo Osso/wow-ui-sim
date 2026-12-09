@@ -415,11 +415,9 @@ fn lane84_inbox_displays_canceled_and_expired_crafting_orders(env: &WowLuaEnv) {
 
 
 const LANE84_OFFER_ROWS: &str = r#"
-    QuestInfoFrame.questLog = false
-    QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
-    QuestInfo_ShowRewards()
+    QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
     local shown = {}
-    for _, row in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+    for _, row in ipairs(QuestInfoFrame.rewardsFrame.activeRewardElements) do
         if row:IsShown() and row.type == 'choice' and row.objectType == 'currency' then
             shown[row.currencyInfo.currencyID] = tonumber(row.Count:GetText())
         end
@@ -511,7 +509,7 @@ fn lane84_currency_transfer_confirmation_moves_two_amounts(env: &WowLuaEnv) {
     env.state().borrow_mut().currency_info.get_mut(&1560).unwrap().quantity = 0;
     for quantity in [10, 20] {
         let before: i32 = env.eval("return C_CurrencyInfo.GetCurrencyInfo(1560).quantity").unwrap();
-        env.exec(&format!("local menu = CurrencyTransferMenu; menu:OnCurrencyTransferRequested(1560); menu.Content.AmountSelector.InputBox:SetNumber({quantity}); assert(menu:GetRequestedCurrencyTransferAmount() == {quantity}); menu.Content.ConfirmButton:Click()")).unwrap();
+        env.exec(&format!("local menu = CurrencyTransferMenu; menu:OnCurrencyTransferRequested(1560); menu.Content.AmountSelector.InputBox:SetNumber({quantity}); menu.Content.AmountSelector:ValidateAndSetValue(); assert(menu:GetRequestedCurrencyTransferAmount() == {quantity}); assert(menu.Content.ConfirmButton:IsEnabled()); menu.Content.ConfirmButton:Click()")).unwrap();
         let after: i32 = env.eval("return C_CurrencyInfo.GetCurrencyInfo(1560).quantity").unwrap();
         assert_eq!(after, before + quantity);
     }
