@@ -16,6 +16,15 @@ pub struct StableReadState {
     pub pets: BTreeMap<u32, PetInfo>,
 }
 
+impl StableReadState {
+    // INFERRED: only the occupied current slot belongs to the Camelot active list.
+    fn active_pet(&self) -> Option<&PetInfo> {
+        self.pets
+            .get(&CURRENT_PET_SLOT)
+            .filter(|pet| pet.native_record_id != 0 && pet.native_flags & STABLED_RECORD_FLAG == 0)
+    }
+}
+
 impl Default for StableReadState {
     fn default() -> Self {
         // Explicit empty, fully-unlocked scenario; capacity alone does not imply ownership.
@@ -115,7 +124,34 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "SetPetFavorite", set_pet_favorite)?;
     table_set_rust_fn_static(state, namespace, "BuyStableSlot", buy_stable_slot)?;
     table_set_rust_fn_static(state, namespace, "SetPetSlot", set_pet_slot)?;
-    table_set_rust_fn_static(state, namespace, "PickupStablePet", pickup_stable_pet)
+    table_set_rust_fn_static(state, namespace, "PickupStablePet", pickup_stable_pet)?;
+    register_active_reads(state, namespace)
+}
+
+// Forever StableInfoDocumentation.lua:19–25,46–52,215–240.
+fn register_active_reads(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetActivePetList", get_active_pet_list)?;
+    table_set_rust_fn_static(state, namespace, "GetNumActivePets", get_num_active_pets)
+}
+
+fn get_active_pet_list(state: &mut LuaState) -> LuaResult<u32> {
+    let pet = borrow_state(state)?.stable_reads.active_pet().cloned();
+    let list = create_table(state);
+    state.push(list);
+    if let Some(pet) = pet {
+        let row = pet_info_table(state, CURRENT_PET_SLOT, &pet);
+        set_table_array(state, list, 1, row);
+    }
+    Ok(1)
+}
+
+fn get_num_active_pets(state: &mut LuaState) -> LuaResult<u32> {
+    let count = usize::from(borrow_state(state)?.stable_reads.active_pet().is_some());
+    state.push(Val::Num(count as f64));
+    Ok(1)
 }
 
 fn pickup_stable_pet(state: &mut LuaState) -> LuaResult<u32> {

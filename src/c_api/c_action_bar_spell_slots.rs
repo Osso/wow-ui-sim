@@ -33,13 +33,49 @@ pub(crate) fn register_find_spell_action_buttons(
     state: &mut LuaState,
     namespace: GcRef<Table>,
 ) -> LuaResult<()> {
-    // Forever declares this query; its action-bar-set filtering remains unmodeled.
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "HasSpellActionButtons",
+        has_forever_spell_action_buttons,
+    )?;
     table_set_rust_fn_static(
         state,
         namespace,
         "FindSpellActionButtons",
         find_spell_action_buttons,
     )
+}
+
+// Forever ActionBarFrameDocumentation.lua:590–603,1131–1141.
+#[cfg(feature = "client-wowforever")]
+fn has_forever_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = super::c_spell::read_public_spell_identifier_at(
+        state,
+        1,
+        "C_ActionBar.HasSpellActionButtons",
+    )?;
+    let set = crate::lua_bridge::stack_val(state, 2);
+    let membership = if let Some(id) = spell_id {
+        let sim = borrow_state(state)?;
+        effective_spell_slots(&sim, id).any(|slot| slot_matches_set(slot, set))
+    } else {
+        false
+    };
+    state.push(Val::Bool(membership));
+    Ok(1)
+}
+
+// INFERRED: ordinary storage excludes the simulator's allocated gamepad range.
+#[cfg(feature = "client-wowforever")]
+fn slot_matches_set(slot: u32, set: Val) -> bool {
+    match set {
+        Val::Num(1.0) => !super::c_gamepad_ui::is_player_storage_slot(slot),
+        Val::Num(2.0) => super::c_gamepad_ui::is_player_storage_slot(slot),
+        Val::Num(3.0) | Val::Nil => true,
+        _ => false,
+    }
 }
 
 fn effective_spell_slots(sim: &SimState, spell_id: u32) -> impl Iterator<Item = u32> + '_ {

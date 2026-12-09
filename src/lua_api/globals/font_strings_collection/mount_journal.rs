@@ -281,13 +281,11 @@ fn register_modeled_mount_filters(tb: TableBuilder) -> LuaResult<TableBuilder> {
     let tb = register_mount_filter_validity(tb)?;
     let tb = register_mount_filter_reads(tb)?;
     let tb = register_mount_filter_writes(tb)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        return tb.set_function("SetAllTypeFilters", |state| {
-            let checked = bool::from_stack(state, 1)?;
-            update_mount_filters(state, |f| f.all_types(checked))
-        });
-    }
-    Ok(tb)
+    // Forever MountJournalDocumentation.lua:546–552; INFERRED same bulk mask.
+    tb.set_function("SetAllTypeFilters", |state| {
+        let checked = bool::from_stack(state, 1)?;
+        update_mount_filters(state, |f| f.all_types(checked))
+    })
 }
 
 fn register_mount_filter_validity(tb: TableBuilder) -> LuaResult<TableBuilder> {

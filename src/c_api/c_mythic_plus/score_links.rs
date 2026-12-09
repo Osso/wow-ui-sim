@@ -32,6 +32,8 @@ struct MapScore {
     name: String,
 }
 
+// Forever 70707 ChallengeModeInfoDocumentation.lua:144–151 and
+// MythicPlusInfoDocumentation.lua:188–196; INFERRED shared snapshot projection.
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_ChallengeMode")?;
     table_set_rust_fn_static(state, ns, "GetMapScoreInfo", map_scores)?;
