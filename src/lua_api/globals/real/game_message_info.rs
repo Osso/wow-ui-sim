@@ -27,27 +27,45 @@ const FOREVER_VOICE_MESSAGES: &[(u32, &str)] = &[
     (1099, "ERR_VOICE_CHAT_DISABLED"),
 ];
 
+// VERIFIED (R88h221/R88h225): input indices and vocal selectors from the 70707 records.
+// These rows have no standalone kit. Selector zero is present, not the absence marker 68.
+const FOREVER_VOCAL_MESSAGES: &[(u32, &str, u32)] = &[
+    (3, "ERR_INV_FULL", 0),
+    (178, "ERR_LOOT_LOCKED", 33),
+    (213, "ERR_MUST_EQUIP_ITEM", 49),
+];
+
+fn forever_message_rows() -> impl Iterator<Item = (u32, &'static str, Option<u32>)> {
+    FOREVER_VOICE_MESSAGES
+        .iter()
+        .map(|&(index, name)| (index, name, None))
+        .chain(
+            FOREVER_VOCAL_MESSAGES
+                .iter()
+                .map(|&(index, name, voice)| (index, name, Some(voice))),
+        )
+}
+
 pub(crate) fn default_rows() -> std::collections::HashMap<u32, GameMessageInfo> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         return Default::default();
     }
-    FOREVER_VOICE_MESSAGES
-        .iter()
-        .map(|&(index, name)| {
+    forever_message_rows()
+        .map(|(index, name, vocal_error)| {
             (
                 index,
                 GameMessageInfo {
                     error_name: name.to_owned(),
                     sound_kit: None,
-                    vocal_error: None,
+                    vocal_error,
                 },
             )
         })
         .collect()
 }
 
-fn register_forever_voice_indices(lua: &mut rilua::Lua) {
-    for &(index, name) in FOREVER_VOICE_MESSAGES {
+fn register_forever_message_indices(lua: &mut rilua::Lua) {
+    for (index, name, _) in forever_message_rows() {
         let key = format!("LE_GAME_{name}");
         crate::c_api::set_global_val(lua.state_mut(), &key, Val::Num(f64::from(index)));
     }
@@ -55,7 +73,7 @@ fn register_forever_voice_indices(lua: &mut rilua::Lua) {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        register_forever_voice_indices(lua);
+        register_forever_message_indices(lua);
         return crate::lua_api::globals::security::register_native_function_with_flags(
             lua,
             "GetGameMessageInfo",
