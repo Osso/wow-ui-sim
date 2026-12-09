@@ -50,6 +50,7 @@ pub(crate) fn equip_pending(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
 pub(crate) fn cancel_equip(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(pending) = take_equip(state, "CancelPendingEquip")? {
         clear_held_item(state, pending.identity)?;

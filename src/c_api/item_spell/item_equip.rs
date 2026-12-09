@@ -1,6 +1,6 @@
 //! Owned-item state for Retail equip requests (WM44-B, WM57).
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod dialogs;
 
 use std::collections::HashMap;
