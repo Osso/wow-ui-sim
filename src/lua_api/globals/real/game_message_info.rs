@@ -56,6 +56,12 @@ fn register_forever_voice_indices(lua: &mut rilua::Lua) {
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         register_forever_voice_indices(lua);
+        crate::lua_api::globals::security::register_native_function_with_flags(
+            lua,
+            "NotWhileDeadError",
+            not_while_dead_error,
+            3,
+        )?;
         return crate::lua_api::globals::security::register_native_function_with_flags(
             lua,
             "GetGameMessageInfo",

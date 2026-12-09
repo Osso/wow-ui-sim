@@ -676,8 +676,8 @@ pub struct WorldState {
     pub collected_mounts: HashSet<i32>,
     pub mounts: Vec<MountData>,
     pub favorite_mounts: HashSet<u32>,
-    #[cfg(feature = "client-retail")]
-    pub(crate) dragonriding_mounts: HashSet<u32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub dragonriding_mounts: HashSet<u32>,
     pub active_mount_id: Option<u32>,
     /// Current mount journal search text. Drives displayed mount APIs.
     pub mount_search_text: String,
