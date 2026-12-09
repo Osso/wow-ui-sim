@@ -175,7 +175,7 @@ Sets the supplied cooldown for an item ID. The start time is the current simulat
 
 - **itemID** `number` -- Item ID to put on cooldown
 - **duration** `number` -- Cooldown duration in seconds; `0` clears the input
-- **Affects:** `C_Item.GetItemCooldown(itemID)` and the original quest item button when that item is the quest special item
+- **Affects:** `C_Item.GetItemCooldown(itemID)` and the original quest item button when that item is the quest special item. On Forever, it also requests a [bank slot refresh](../wiki/investigations/forever-visible-ui-audit49.md#bank-cooldowns) for affected bags.
 
 ```lua
 A_Admin.SetItemCooldown(19001, 31)

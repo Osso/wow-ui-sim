@@ -2,6 +2,9 @@
 
 [Audit 50 producer boundaries](investigations/retail-visible-ui-audit50.md) separate saved instances, set selectors, loot categories and claim refusal feedback.
 
+## [2026-12-09] implementation | Forever audit 49
+
+[Original consumer routes and native limits](investigations/forever-visible-ui-audit49.md) cover Edit Mode, bank cooldowns, mirror timers, collection links, and offer currency.
 
 ## [2026-12-09] implementation | Retail Mount Journal chat links
 

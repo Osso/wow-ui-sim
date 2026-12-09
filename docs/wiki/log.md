@@ -2,6 +2,9 @@
 
 Recorded [Audit 50 original consumers and R88h243 evidence limits](investigations/retail-visible-ui-audit50.md).
 
+## [2026-12-09] implementation | Forever audit 49
+
+Recorded the [selected consumers and producer boundaries](investigations/forever-visible-ui-audit49.md) and the [supplied mirror timer contract](../specs/mirror-timer-events.md).
 
 ## [2026-12-09] implementation | Retail Mount Journal chat links
 

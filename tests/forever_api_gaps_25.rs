@@ -122,25 +122,40 @@ const JOURNAL_LINKS: &str = r#"
     ChatFrameUtil.OpenChat('', ChatFrame1)
     SetModifiedClick('CHATLINK', 'SHIFT')
     A_Admin.SetShiftKeyDown(true)
-    local expected = {
-        [39] = '|cffffd200|Hnonbattlepet:39|h[Mechanical Squirrel]|h|r',
-        [87] = '|cffffd200|Hnonbattlepet:87|h[Sprite Darter Hatchling]|h|r',
-    }
+    local observed = {}
     for i = 1, C_PetJournal.GetNumPets() do
         local _, species, owned = C_PetJournal.GetPetInfoByIndex(i)
         if owned and expected[species] then
             edit:SetText('')
             PetJournalListItem_OnClick({index=i}, 'LeftButton')
-            assert(edit:GetText() == expected[species], 'link for displayed companion '..species)
-            expected[species] = nil
+            observed[species] = edit:GetText()
         end
     end
-    assert(next(expected) == nil, 'both verified species were displayed')
+    local mismatches = {}
+    for species, caption in pairs(expected) do
+        local link = ('|cffffd200|Hnonbattlepet:%d|h[%s]|h|r'):format(species, caption)
+        if observed[species] ~= link then
+            mismatches[#mismatches + 1] = ('species %d inserted %q, expected %q'):format(species, tostring(observed[species]), link)
+        end
+    end
+    assert(#mismatches == 0, table.concat(mismatches, '; '))
 "#;
 
 #[test]
 fn journal_chat_link_uses_the_clicked_companion_row() {
-    forever_game_env().exec(JOURNAL_LINKS).unwrap();
+    let inputs =
+        "local expected = { [39] = 'Mechanical Squirrel', [87] = 'Sprite Darter Hatchling' }";
+    forever_game_env()
+        .exec(&format!("{inputs}\n{JOURNAL_LINKS}"))
+        .unwrap();
+}
+
+#[test]
+fn journal_chat_link_uses_forever_companion_catalog_captions() {
+    let inputs = "local expected = { [40] = 'Bombay', [68] = 'Great Horned Owl' }";
+    forever_game_env()
+        .exec(&format!("{inputs}\n{JOURNAL_LINKS}"))
+        .unwrap();
 }
 
 const BAG_HOVER_SETUP: &str = r#"
@@ -240,6 +255,75 @@ fn quest_offer_renders_each_currency_choice() {
             ((80001, 2), reward_currency(3402, "Merchant's Favor", 9)),
         ]);
     env.exec(OFFER_ROWS).unwrap();
+}
+
+#[test]
+fn mount_journal_inserts_native_payload_for_distinct_rows() {
+    let env = forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    let mut sim = env.state().borrow_mut();
+    for (spell, display, replacement, text) in [(458, 731, 947, "IIJIIs"), (23227, 812, 0, "")] {
+        let row = sim
+            .world
+            .mounts
+            .iter_mut()
+            .find(|mount| mount.spell_id == spell)
+            .unwrap();
+        let selection = row.link_selection.insert(Default::default());
+        selection.creature_display_id = display;
+        selection.replacement = replacement;
+        selection.customization_text = text.into();
+    }
+    drop(sim);
+    env.exec(include_str!("fixtures/forever_fix_52/mount_link.lua"))
+        .unwrap();
+}
+
+#[test]
+fn quest_offer_projects_mixed_currency_choices_and_four_fixed_slots() {
+    let env = forever_game_env();
+    supply_reward_offer(&env);
+    let mut sim = env.state().borrow_mut();
+    let log = &mut sim.quest_log_entries;
+    log.currency_reward_choices.extend([
+        ((80001, 2), reward_currency(3468, "Rank Points", 350)),
+        (
+            (80001, 3),
+            reward_currency(515, "Darkmoon Prize Ticket", 350),
+        ),
+    ]);
+    let offer = log
+        .entries
+        .iter_mut()
+        .find(|row| row.quest_id == 80001)
+        .unwrap();
+    seed_mixed_offer(offer);
+    drop(sim);
+    env.exec(include_str!("fixtures/forever_fix_52/quest_offer.lua"))
+        .unwrap();
+}
+
+fn seed_mixed_offer(offer: &mut wow_ui_sim::lua_api::state::QuestLogEntry) {
+    use wow_ui_sim::lua_api::state::QuestRewardItem;
+    offer.reward_choices = vec![QuestRewardItem {
+        name: "Copper Bar".into(),
+        texture: "Interface\\Icons\\INV_Ingot_02".into(),
+        count: 1,
+        quality: 1,
+        is_usable: true,
+        item_id: Some(2840),
+    }];
+    let mut scaled = reward_currency(3468, "Rank Points", 300);
+    scaled.base_reward_amount = Some(150);
+    let mut unscaled = reward_currency(515, "Darkmoon Prize Ticket", 300);
+    unscaled.base_reward_amount = Some(150);
+    offer.currency_rewards.extend([
+        scaled,
+        unscaled,
+        reward_currency(1792, "Honor Points", 7),
+        reward_currency(3402, "Merchant's Favor", 9),
+    ]);
 }
 
 const LORE: &str = r#"

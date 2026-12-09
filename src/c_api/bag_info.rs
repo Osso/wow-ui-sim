@@ -120,7 +120,7 @@ impl SimState {
         self.bag_info.get(&bag).map_or(0, |info| info.num_slots)
     }
 
-    fn forever_fixed_bank_type(&self, bag: i32) -> Option<i32> {
+    pub(crate) fn forever_fixed_bank_type(&self, bag: i32) -> Option<i32> {
         if FOREVER_CHARACTER_TABS.contains(&bag)
             && !self.forever_startup.should_use_player_bags_in_bank
         {

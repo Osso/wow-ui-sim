@@ -4,6 +4,37 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::MirrorTimer;
 
+#[cfg(feature = "client-wowforever")]
+fn assert_mirror_timer_progress(name: &str, value: u32, max: u32) {
+    let env = crate::common::forever_game_env();
+    let first_error = env.state().borrow().lua_errors.len();
+    env.exec(&format!(
+        "local name, value, maximum = {name:?}, {value}, {max}\n{}",
+        include_str!("fixtures/forever_fix_52/mirror_timer.lua")
+    ))
+    .unwrap();
+    let state = env.state().borrow();
+    assert!(
+        !state.lua_errors[first_error..]
+            .iter()
+            .any(|error| error.contains("MirrorTimer")),
+        "mirror timer reported Lua errors: {:?}",
+        &state.lua_errors[first_error..]
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_breath_bar_ticks_pauses_and_stops() {
+    assert_mirror_timer_progress("BREATH", 30_000, 60_000);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_exhaustion_bar_ticks_pauses_and_stops() {
+    assert_mirror_timer_progress("EXHAUSTION", 9_000, 12_000);
+}
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -191,26 +222,15 @@ fn get_mirror_timer_info_returns_seven_values_by_index() {
             label: "Breath".into(),
             spell_id: 58428,
             progress: 58000.0,
+            ..MirrorTimer::default()
         });
     }
 
-    let (name, start, max, scale, paused, label, spell_id): (
-        String,
-        f64,
-        f64,
-        f64,
-        i32,
-        String,
-        i32,
-    ) = env.eval("return GetMirrorTimerInfo(1)").unwrap();
-
-    assert_eq!(name, "BREATH");
-    assert_eq!(start, 60000.0);
-    assert_eq!(max, 180000.0);
-    assert_eq!(scale, -1.0);
-    assert_eq!(paused, 0);
-    assert_eq!(label, "Breath");
-    assert_eq!(spell_id, 58428);
+    let values: (String, f64, f64, f64, i32, String, i32) =
+        env.eval("return GetMirrorTimerInfo(1)").unwrap();
+    let timer = "BREATH".to_owned();
+    let caption = "Breath".to_owned();
+    assert_eq!(values, (timer, 60000.0, 180000.0, -1.0, 0, caption, 58428));
 }
 
 #[test]

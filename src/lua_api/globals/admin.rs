@@ -13,6 +13,8 @@
 
 mod cast_inputs;
 
+use std::collections::BTreeSet;
+
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS;
@@ -1570,16 +1572,41 @@ fn set_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
             .insert(item_id, SpellCooldownState { start, duration });
     }
     let is_toy = sim.world.toys.iter().any(|toy| toy.item_id == item_id);
+    let bank_bags = item_cooldown_bank_bags(&sim, item_id);
     drop(sim);
-    publish_item_cooldown(state, is_toy)?;
+    publish_item_cooldown(state, is_toy, bank_bags)?;
     Ok(0)
 }
 
-fn publish_item_cooldown(state: &mut LuaState, is_toy: bool) -> LuaResult<()> {
+fn item_cooldown_bank_bags(sim: &crate::lua_api::state::SimState, item_id: u32) -> BTreeSet<i32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return BTreeSet::new();
+    }
+    let player_bags = sim.forever_startup.should_use_player_bags_in_bank;
+    sim.bag_items
+        .iter()
+        .filter(|&(&(bag, _), item)| {
+            item.item_id == item_id && (player_bags || sim.forever_fixed_bank_type(bag).is_some())
+        })
+        .map(|(&(bag, _), _)| bag)
+        .collect()
+}
+
+fn publish_item_cooldown(
+    state: &mut LuaState,
+    is_toy: bool,
+    bank_bags: BTreeSet<i32>,
+) -> LuaResult<()> {
     use super::state_backed_queries::dispatch_event_now;
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
+    }
+    // INFERRED (R88h246): BAG_UPDATE invalidates the selected bank tab;
+    // the native publisher and order for stored-copy cooldowns are unknown.
+    for bag in bank_bags {
+        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
     }
     // INFERRED: R88h237 verifies the toy repaint event, not the native sequence.
     if ACTIVE == ClientProfile::Retail && is_toy {

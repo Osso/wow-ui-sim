@@ -12,8 +12,8 @@
 //!   scale, paused, label, spellID). Empty slots return the retail-safe
 //!   `"UNKNOWN"` sentinel tuple because Blizzard startup iterates a fixed
 //!   three-slot range and only skips setup when the name is `"UNKNOWN"`.
-//! - `GetMirrorTimerProgress(name)` → current progress for the timer
-//!   with the matching `name`, or nil when absent.
+//! - `GetMirrorTimerProgress(name)` → progress for a matching timer.
+//!   Forever's inactive BREATH and EXHAUSTION records report numeric zero.
 //! - `GetWorldElapsedTimers()`      → no active timer IDs by default.
 //! - `GetWorldElapsedTime(id)`      → supplied `(name, elapsed, type)`, or no
 //!   results when absent on the six challenge profiles. Excluded Wrath retains
@@ -31,6 +31,8 @@ use crate::lua_api::methods::{borrow_state, create_string, create_string_static,
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+#[cfg(feature = "client-wowforever")]
+use {crate::lua_api::state::MirrorTimer, crate::lua_bridge::FromStack};
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -161,17 +163,77 @@ fn get_mirror_timer_progress(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let progress = borrow_state(state)?
+    let progress = {
+        let sim = borrow_state(state)?;
+        sim.world
+            .mirror_timers
+            .iter()
+            .find(|timer| timer.name == name)
+            .map(|timer| timer.progress_at(sim.cached_clock_ms()))
+    };
+    #[cfg(feature = "client-wowforever")]
+    let progress = progress.or_else(|| {
+        // INFERRED (R88h246): the normal Lua publisher exposes the staged zero.
+        is_forever_mirror_timer(&name).then_some(0.0)
+    });
+    state.push(progress.map_or(Val::Nil, Val::Num));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn is_forever_mirror_timer(name: &str) -> bool {
+    matches!(name, "BREATH" | "EXHAUSTION")
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(super) fn apply_supplied_mirror_event(state: &LuaState, event: &str) -> LuaResult<()> {
+    if !matches!(event, "MIRROR_TIMER_START" | "MIRROR_TIMER_STOP") {
+        return Ok(());
+    }
+    let Some(name) = stack_string(state, 2).filter(|name| is_forever_mirror_timer(name)) else {
+        return Ok(());
+    };
+    if event == "MIRROR_TIMER_START" {
+        return store_supplied_timer_start(state, name);
+    }
+    borrow_state_mut(state)?
         .world
         .mirror_timers
-        .iter()
-        .find(|t| t.name == name)
-        .map(|t| t.progress);
-    match progress {
-        Some(value) => state.push(Val::Num(value)),
-        None => state.push(Val::Nil),
+        .retain(|timer| timer.name != name);
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn store_supplied_timer_start(state: &LuaState, name: String) -> LuaResult<()> {
+    let timer = read_supplied_timer_start(state, name)?;
+    let mut sim = borrow_state_mut(state)?;
+    let timers = &mut sim.world.mirror_timers;
+    if let Some(active) = timers.iter_mut().find(|active| active.name == timer.name) {
+        *active = timer;
+    } else {
+        timers.push(timer);
     }
-    Ok(1)
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_supplied_timer_start(state: &LuaState, name: String) -> LuaResult<MirrorTimer> {
+    let start_value = f64::from(i32::from_stack(state, 3)?);
+    let paused = match stack_val(state, 6) {
+        Val::Bool(paused) => i32::from(paused),
+        _ => i32::from_stack(state, 6)?,
+    };
+    Ok(MirrorTimer {
+        name,
+        start_value,
+        max_value: f64::from(i32::from_stack(state, 4)?),
+        scale: f64::from(i32::from_stack(state, 5)?),
+        paused,
+        label: String::from_stack(state, 7)?,
+        progress: start_value,
+        clock_stamp_ms: Some(borrow_state(state)?.cached_clock_ms()),
+        ..MirrorTimer::default()
+    })
 }
 
 fn get_world_elapsed_timers(state: &mut LuaState) -> LuaResult<u32> {

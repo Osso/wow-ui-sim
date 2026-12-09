@@ -41,10 +41,18 @@ fn assert_layout_exchange(env: &WowLuaEnv) {
     env.exec(OPEN_EDIT_MODE).unwrap();
     let mut previous = String::new();
     for name in ["Audit Raid Layout", "Audit Dungeon Layout"] {
-        env.exec(&format!("local name={name:?}\n{MENU_ROW}\n{EDIT_COPY}")).unwrap();
-        let text = env.state().borrow().clipboard.last_text.clone().expect("copy text");
+        env.exec(&format!("local name={name:?}\n{MENU_ROW}\n{EDIT_COPY}"))
+            .unwrap();
+        let text = env
+            .state()
+            .borrow()
+            .clipboard
+            .last_text
+            .clone()
+            .expect("copy text");
         assert!(!text.is_empty() && text.len() <= 3000 && text != previous);
-        env.exec(&format!("local text={text:?}\n{MENU_ROW}\n{EDIT_IMPORT}")).unwrap();
+        env.exec(&format!("local text={text:?}\n{MENU_ROW}\n{EDIT_IMPORT}"))
+            .unwrap();
         previous = text;
     }
 }
@@ -81,6 +89,34 @@ const EDIT_IMPORT: &str = r#"
     assert(dialog.LayoutNameEditBox:IsEnabled())
     dialog.CancelButton:Click(); A_Admin.AdvanceTime(.2)
 "#;
+
+#[cfg(feature = "client-wowforever")]
+fn exit_action_bar_preview(saved_size: u32, size: u32, save: bool) {
+    let env = shared::startup();
+    env.exec(&format!(
+        "local savedSize, size, save = {saved_size}, {size}, {save}\n{MENU_ROW}\n{OPEN_EDIT_MODE}\n{}",
+        include_str!("fixtures/forever_fix_52/edit_exit.lua")
+    ))
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_discards_smaller_icons_on_exit() {
+    exit_action_bar_preview(100, 80, false);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_discards_larger_icons_on_exit() {
+    exit_action_bar_preview(110, 120, false);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_save_and_exit_keeps_larger_icons() {
+    exit_action_bar_preview(100, 120, true);
+}
 
 const OPEN_EDIT_MODE: &str = r#"
 ShowUIPanel(EditModeManagerFrame)

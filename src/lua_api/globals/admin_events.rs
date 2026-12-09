@@ -30,6 +30,10 @@ pub(super) fn fire_event_admin(state: &mut LuaState) -> LuaResult<u32> {
         crate::c_api::c_combat_text::dispatch_supplied_event(state, &event_args)?;
     } else {
         dispatch_event_now(state, &event_name, &event_args)?;
+        // VERIFIED (R88h246): START and STOP notify before changing the row.
+        // PAUSE forwards its payload but does not change the progress record.
+        #[cfg(feature = "client-wowforever")]
+        super::instance_info::apply_supplied_mirror_event(state, &event_name)?;
     }
     Ok(0)
 }

@@ -17,7 +17,7 @@ A_Admin.FireEvent("CHAT_MSG_SAY", "Hello world", "Arthas", "", "", "Arthas")
 A_Admin.FireEvent("UNIT_HEALTH", "player")
 ```
 
-**Note:** `A_Admin.FireEvent` is a simulator-only call. For `COMBAT_TEXT_UPDATE`, pass the event name followed by a validated payload; the payload is available only during dispatch. See [combat text current event](../specs/combat-text-current-event.md). Other events follow the internal `FireEvent` behavior.
+**Note:** `A_Admin.FireEvent` is a simulator-only call. For `COMBAT_TEXT_UPDATE`, pass the event name followed by a validated payload; the payload is available only during dispatch. See [combat text current event](../specs/combat-text-current-event.md). On Forever, supplied `MIRROR_TIMER_START` and `MIRROR_TIMER_STOP` for `BREATH` or `EXHAUSTION` update the [mirror timer record](../specs/mirror-timer-events.md) after notifying listeners. `MIRROR_TIMER_PAUSE` passes through the supplied arguments and does not change progress.
 
 ### A_Admin.SimulateBossKill(encounterID, encounterName, difficultyID, groupSize[, encounterUnitStatus])
 
