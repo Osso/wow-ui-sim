@@ -124,6 +124,66 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
+    let env = load_full_game_ui();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetAccountCurrencyTransferEnabled(true)
+        A_Admin.SetCurrencyTransferRules({currency}, {{
+            award_condition_met = true, quantity_cap_reached = false, weekly_cap_reached = false,
+        }})
+        C_CurrencyInfo.RequestCurrencyDataForAccountCharacters()
+        A_Admin.SetAccountCharacterCurrencyData({currency}, {{{{
+            characterGUID = 'Player-2-00000002', characterName = 'Source',
+            fullCharacterName = 'Source-Realm', quantity = 100,
+        }}}})
+        A_Admin.CompleteAccountCurrencyData()
+        local menu = CurrencyTransferMenu
+        menu:OnCurrencyTransferRequested({currency})
+        assert(menu:IsVisible() and menu:GetCurrencyID() == {currency})
+        assert(menu:GetSourceCharacterCurrencyQuantity() == 100)
+        local input = menu.Content.AmountSelector.InputBox
+        input:SetFocus()
+        input:HighlightText()
+        "#,
+    ))
+    .unwrap();
+    assert_currency_input_clamp(&env, currency, expected);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_currency_input_clamp(env: &WowLuaEnv, currency: i32, expected: i32) {
+    for digit in ["9", "9", "9"] {
+        env.send_key_press(digit, Some(digit)).unwrap();
+    }
+    let (amount, enabled): (i32, bool) = env
+        .eval(
+            "local content = CurrencyTransferMenu.Content; \
+             return content.AmountSelector.InputBox:GetNumber(), content.ConfirmButton:IsEnabled()",
+        )
+        .unwrap();
+    assert_eq!((amount, enabled), (expected, true), "currency {currency}");
+    let state = env.state().borrow();
+    assert!(
+        !state.lua_errors.iter().any(|error| error.contains("GetMaxTransferableAmountFromQuantity")),
+        "currency {currency}: hidden startup or typed input logged a Usage error: {:?}",
+        state.lua_errors
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_currency_transfer_input_clamps_war_resources() {
+    assert_original_currency_input_clamp(1560, 76);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_currency_transfer_input_clamps_honor() {
+    assert_original_currency_input_clamp(1792, 79);
+}
+
 #[cfg(feature = "client-wowforever")]
 fn load_forever_game_ui() -> WowLuaEnv {
     use wow_ui_sim::loader::{StartupAddonLoadKind, load_startup_addon};
