@@ -29,7 +29,7 @@
 
 ## Tests
 
-- `tests/retail_visible_ui_42.rs::original_pet_rows_insert_two_distinct_chat_links`: original owned rows insert distinct links into the focused draft.
+- `tests/retail_visible_ui_42.rs::original_pet_rows_insert_two_distinct_chat_links`: preservation of two distinct owned links from all four original Retail controls (row, drag button, loadout drag button, pet card). **VERIFIED (70688/70783 original UI):** each passes a pet GUID to `C_PetJournal.GetBattlePetLink`, not a journal index to the nonbattlepet getter. The fixture captions use species 39 Mechanical Squirrel and 87 Sprite Darter Hatchling; the stats are simulator scenario values.
 - `tests/retail_visible_ui_42.rs::original_pet_picker_keeps_each_unlocked_alternate_checked`: original picker changes both loadouts and retains each checked alternate.
 - `tests/blizzard_shared_map_data_providers_loads.rs`: original map label changes its relative pet level color.
 - `tests/player_actions_consumers.rs`: original pet tooltip displays the current ownership count.

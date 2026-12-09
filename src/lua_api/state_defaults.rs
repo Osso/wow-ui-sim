@@ -212,7 +212,6 @@ const MOUNT_SEEDS: &[MountSeed] = &[
 ];
 
 pub(super) fn default_mounts() -> Vec<MountData> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     MOUNT_SEEDS
         .iter()
         .map(|seed| MountData {
@@ -226,10 +225,39 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),
-            // INFERRED demo state: a selected display with no supplied value or customization.
-            link_selection: (ACTIVE == ClientProfile::Retail).then(Default::default),
+            link_selection: None,
         })
         .collect()
+}
+
+// VERIFIED (70688 R88h244 / mount-journal-links handoff): these are retained
+// base rows, not a live player's appearance. The zero mask is demo policy.
+pub(super) fn seed_retail_mount_displays(world: &mut WorldState) {
+    let displays = include_str!("../../data/db2/retail-12.1.5.70688/MountLinkDisplays.tsv");
+    for (mount_id, display_id) in mount_link_data_pairs(displays) {
+        world
+            .mount_display_rows
+            .entry(mount_id)
+            .or_default()
+            .push(MountDisplayRow {
+                display_id,
+                condition_id: None,
+            });
+    }
+    let counts = include_str!("../../data/db2/retail-12.1.5.70688/MountLinkModelCounts.tsv");
+    world.retail_mount_link.model_match_counts.extend(
+        mount_link_data_pairs(counts).map(|(display_id, count)| (display_id, count as usize)),
+    );
+}
+
+fn mount_link_data_pairs(rows: &str) -> impl Iterator<Item = (u32, u32)> + '_ {
+    rows.lines().skip(1).map(|row| {
+        let (key, value) = row.split_once('\t').expect("mount link data columns");
+        (
+            key.parse().expect("mount link data key"),
+            value.parse().expect("mount link data value"),
+        )
+    })
 }
 
 type PetSeed = (u32, &'static str, u32, i32, i32, i32, bool);

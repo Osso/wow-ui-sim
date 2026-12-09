@@ -312,9 +312,15 @@ const MOUNT_CARDS: &str = r#"
 prefork_full_ui_case! {
 fn trading_post_cards_keep_each_mounts_display_variants(env: &WowLuaEnv) {
     load(env, "Blizzard_PerksProgram");
-    env.state().borrow_mut().world.mount_creature_display_ids.extend([
-        (6, vec![14339, 0, 14338, 14339]), (7, vec![14340]),
-    ]);
+    use wow_ui_sim::lua_api::state::MountDisplayRow;
+    let rows = [(6, vec![14339, 0, 14338, 14339]), (7, vec![14340])];
+    env.state().borrow_mut().world.mount_display_rows.extend(rows.map(|(id, displays)| {
+        let rows = displays.into_iter().map(|display_id| MountDisplayRow {
+            display_id,
+            condition_id: None,
+        }).collect();
+        (id, rows)
+    }));
     env.exec(MOUNT_CARDS).unwrap();
 }
 }

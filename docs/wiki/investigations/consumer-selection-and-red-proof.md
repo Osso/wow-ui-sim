@@ -5,7 +5,9 @@ Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-
 ## Retail Mount Journal chat links
 
 - VERIFIED (pinned Retail UI): `Blizzard_Collections_Mainline.toc:5–6,10,14–15` selects the Game journal. `Mainline/Blizzard_MountCollection.xml:160` binds the drag-button callback at `Mainline/Blizzard_MountCollection.lua:914–932`. It passes the row's spell ID to the getter and then passes the result unchanged to `ChatFrameUtil.InsertLink` when the macro editor is hidden.
-- VERIFIED (70688 producer): the selected creature display ID is distinct from the journal mount ID. A later nonzero value can replace it. See the [link contract](../../specs/retail-mount-journal-link.md) for the failure distinctions and the boundary between supplied state and native evidence.
+- VERIFIED (70688 producer, R88h244): the first passing display in supplied iterator order is distinct from the journal mount ID. The condition mask controls acceptance, and exactly one matching model relationship permits a later nonzero replacement. See the [link contract](../../specs/retail-mount-journal-link.md) for row provenance and unknown live inputs.
+- VERIFIED (70783 Game UI): `Blizzard_Collections_Mainline.toc:16` selects `Shared/Blizzard_PetCollection.xml:3,79–112,136,608–615,1177`. `Blizzard_PetCollection.lua:969–975,1027–1033,1085–1091,1194–1200` passes pet GUIDs to `C_PetJournal.GetBattlePetLink` on four distinct controls. The existing Retail [pet-link producer](../../specs/pet-journal-team-and-ownership.md) matches this path; Forever's by-index link is separate.
+- VERIFIED (70783): `Blizzard_SharedXMLBase.toc:32` selects the original `Color.lua:80–88`. It publishes the `C_UIColor.GetColors` list as named colors and codes, so deduplication must occur before that loop. The existing [Retail catalog](../../specs/c-ui-color-get-colors.md) uses main-first insertion and first-winner export.
 
 ## Retail equip prompts, choice rewards, and graphics presets
 
