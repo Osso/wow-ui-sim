@@ -240,7 +240,7 @@ fn inbox_displays_canceled_and_expired_crafting_orders() {
     for (index, reason) in [(0, "Cancel"), (1, "Expire")] {
         let reason = env.eval::<i32>(&format!("return Enum.RcoCloseReason.{reason}")).unwrap();
         env.state().borrow_mut().player.inbox[index].crafting_order = Some(
-            wow_ui_sim::lua_api::state_types::CraftingOrderMail { reason, recipe_name: "Expedition tools".into(), ..Default::default() }
+            wow_ui_sim::lua_api::state::CraftingOrderMail { reason, recipe_name: "Expedition tools".into(), ..Default::default() }
         );
     }
     env.exec(ORDER_MAIL).unwrap();

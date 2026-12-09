@@ -1667,6 +1667,8 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
+#[cfg(feature = "client-wowforever")]
+pub use super::state_types::CraftingOrderMail;
 pub use super::state_types::LfgLocaleProvider;
 pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
