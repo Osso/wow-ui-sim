@@ -1,6 +1,9 @@
 ## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
 
 [Original consumer routes](investigations/consumer-selection-and-red-proof.md#retail-equip-prompts-choice-rewards-and-graphics-presets) record popup reuse and the R88h224/R88h240 evidence limits.
+## [2026-12-09] implementation | Retail inventory, Calendar and Toy Box
+
+[Audit 48 producer boundaries](investigations/retail-visible-ui-audit48.md) distinguish original input paths, simulator settlement, and native evidence limits.
 
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 

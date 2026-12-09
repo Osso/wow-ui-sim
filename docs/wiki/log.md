@@ -1,6 +1,9 @@
 ## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
 
 Recorded original Game load routes, conversion popup reuse, and native evidence limits for pending-item and selector queries.
+## [2026-12-09] implementation | Retail inventory, Calendar and Toy Box
+
+Recorded [Audit 48 original consumers and R88h237 evidence limits](investigations/retail-visible-ui-audit48.md).
 
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 

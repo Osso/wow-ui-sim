@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{EquipmentSet, EquippedItem};
+use wow_ui_sim::lua_api::state::{BagItem, EquipmentSet, EquippedItem};
 
 fn equipset_command_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
@@ -16,7 +16,14 @@ fn equipset_command_env() -> WowLuaEnv {
         sim.player
             .equipped_items
             .insert(2, fixture_equipped(211994));
-        sim.equipment_manager.sets = vec![fixture_set()];
+        let set = fixture_set();
+        for (&slot, &item_id) in &set.item_ids {
+            sim.bag_items.insert(
+                (0, slot),
+                fixture_carried(item_id, set.item_identities[&slot]),
+            );
+        }
+        sim.equipment_manager.sets = vec![set];
         sim.equipment_manager.last_used_set_id = None;
     }
     env
@@ -32,6 +39,17 @@ fn fixture_equipped(item_id: u32) -> EquippedItem {
     }
 }
 
+fn fixture_carried(item_id: u32, identity: u64) -> BagItem {
+    BagItem {
+        owned_identity: Some(identity),
+        item_id,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    }
+}
+
 fn fixture_set() -> EquipmentSet {
     EquipmentSet {
         id: 71,
@@ -41,7 +59,7 @@ fn fixture_set() -> EquipmentSet {
         ignored_slots: HashSet::from([2]),
         item_locations: HashMap::new(),
         item_ids: HashMap::from([(1, 211995), (3, 211996)]),
-        item_identities: HashMap::new(),
+        item_identities: HashMap::from([(1, 7001), (3, 7003)]),
     }
 }
 

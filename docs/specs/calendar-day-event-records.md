@@ -40,7 +40,7 @@ Time field inventory, independently required for each time:
 
 ### Inputs and secrets
 
-- [x] Require numeric month offset/day for both functions, plus numeric position for GetDayEvent; reject missing/nil/wrong types without string coercion. Validate every required slot even for absent keys.
+- [x] Require numeric month offset/day for both functions, plus numeric position for GetDayEvent. INFERRED (R88h237): Retail GetDayEvent also accepts the three decimal strings passed by the original Calendar hyperlink handler; mixed numeric/string selectors and GetNumDayEvents remain strict. Validate every required slot even for absent keys.
 - [x] Nonintegral, nonfinite or nonrepresentable selectors must not alias a represented key/position. Counts zero and rows one nil are model miss policy; this does not assert native date/index bounds.
 - [x] Apply AllowedWhenUntainted to authentic VM secret inputs for both functions: permit untainted calls, deny tainted secret calls, authenticate every slot before type validation or lookup. Preserve original wrappers and caller taint. Secret tests require the existing retail-12-1-0 feature and actual VM secret machinery.
 

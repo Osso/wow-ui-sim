@@ -2,7 +2,9 @@
 use super::{
     CalendarEventIndexInfo, CalendarSelection, DisplayedMonth, civil, push_event_index_info,
 };
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -47,32 +49,43 @@ fn read_position(state: &mut LuaState, name: &str) -> LuaResult<(i32, u32, usize
     Ok((values[0] as i32, values[1] as u32, values[2] as usize - 1))
 }
 
-fn find_selection(state: &mut LuaState, name: &str) -> LuaResult<Option<CalendarSelection>> {
+fn find_selection(
+    state: &mut LuaState,
+    name: &str,
+) -> LuaResult<Option<(CalendarSelection, String)>> {
     let (offset, day, index) = read_position(state, name)?;
     let host = borrow_state(state)?;
     Ok(host
         .calendar_day_events
         .get(&(offset, day))
         .and_then(|rows| rows.get(index))
-        .map(|row| CalendarSelection {
-            event_id: row.event_id.clone(),
-            month: month_number(host.calendar_displayed_month) + i64::from(offset),
-            month_day: day,
+        .map(|row| {
+            let selection = CalendarSelection {
+                event_id: row.event_id.clone(),
+                month: month_number(host.calendar_displayed_month) + i64::from(offset),
+                month_day: day,
+            };
+            (selection, row.calendar_type.clone())
         }))
 }
 
 fn open_event(state: &mut LuaState) -> LuaResult<u32> {
-    let selection = find_selection(state, "OpenEvent")?;
-    let found = selection.is_some();
-    if found {
-        borrow_state_mut(state)?.calendar_opened_selection = selection;
+    let Some((selection, calendar_type)) = find_selection(state, "OpenEvent")? else {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    };
+    borrow_state_mut(state)?.calendar_opened_selection = Some(selection);
+    // R88h237 verifies the receiver and payload; local emission timing is INFERRED.
+    if ACTIVE == ClientProfile::Retail {
+        let kind = create_string(state, &calendar_type);
+        dispatch_event_now(state, "CALENDAR_OPEN_EVENT", &[kind])?;
     }
-    state.push(Val::Bool(found));
+    state.push(Val::Bool(true));
     Ok(1)
 }
 
 fn select_context(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(selection) = find_selection(state, "ContextMenuSelectEvent")? {
+    if let Some((selection, _)) = find_selection(state, "ContextMenuSelectEvent")? {
         borrow_state_mut(state)?.calendar_context_selection = Some(selection);
     }
     Ok(0)

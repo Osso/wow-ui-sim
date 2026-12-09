@@ -40,6 +40,10 @@ fn get_equipment_set_info_returns_saved_set_summary() {
 #[test]
 fn use_equipment_set_updates_equipped_inventory_items() {
     let env = support::env();
+    if cfg!(feature = "client-retail") {
+        env.exec(RETAIL_SAVED_EQUIPMENT_TRANSFER).unwrap();
+        return;
+    }
     let equipped_id: i64 = env
         .eval(
             "C_EquipmentSet.CreateEquipmentSet('Default Gear', ''); \
@@ -52,6 +56,19 @@ fn use_equipment_set_updates_equipped_inventory_items() {
     assert_eq!(equipped_id, 211993);
 }
 
+const RETAIL_SAVED_EQUIPMENT_TRANSFER: &str = r#"
+    A_Admin.ClearBags()
+    C_EquipmentSet.CreateEquipmentSet('Default Gear', '')
+    local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear')
+    PickupInventoryItem(1)
+    C_Container.PickupContainerItem(0, 1)
+    assert(C_Container.GetContainerItemID(0, 1) == 211993)
+    A_Admin.EquipItem(1, 229181)
+    assert(C_EquipmentSet.UseEquipmentSet(setID))
+    assert(GetInventoryItemID('player', 1) == 211993)
+    assert(C_Container.GetContainerItemID(0, 1) == 229181)
+"#;
+
 #[test]
 fn equipment_set_unsupplied_locks_respect_profile_contract() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
@@ -62,13 +79,21 @@ fn equipment_set_unsupplied_locks_respect_profile_contract() {
          return C_EquipmentSet.EquipmentSetContainsLockedItems(setID)",
     );
     match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever | ClientProfile::Mists => {
+        ClientProfile::Retail
+        | ClientProfile::Ptr
+        | ClientProfile::WowForever
+        | ClientProfile::Mists => {
             let message = result.unwrap_err().to_string();
-            assert!(message.contains("native-unknown: C_EquipmentSet.EquipmentSetContainsLockedItems"));
+            assert!(
+                message.contains("native-unknown: C_EquipmentSet.EquipmentSetContainsLockedItems")
+            );
             assert!(message.contains("no supplied lock observation"));
         }
         ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => {
-            assert!(!result.unwrap(), "excluded profiles retain their legacy default");
+            assert!(
+                !result.unwrap(),
+                "excluded profiles retain their legacy default"
+            );
         }
     }
 }
