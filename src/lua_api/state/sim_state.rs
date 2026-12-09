@@ -415,7 +415,7 @@ pub struct SimState {
         HashMap<(u32, u32), crate::c_api::c_report_system::MinorCategoryPolicy>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
     pub submitted_reports: Vec<crate::c_api::c_report_system::SubmittedReport>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
@@ -938,7 +938,7 @@ pub struct SimState {
     pub preferred_gamepad_interact_guid: Option<String>,
     #[cfg(feature = "client-wowforever")]
     pub last_interacted_guid: Option<String>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     #[cfg(feature = "client-retail")]
@@ -1044,8 +1044,8 @@ pub struct SimState {
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,
-    #[cfg(feature = "client-wowforever")]
-    pub indexed_urls: HashMap<(i32, Option<i32>), String>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
     /// The current UI environment has installed the untainted secure state template.
@@ -1588,6 +1588,9 @@ pub struct SimState {
     /// INFERRED host-supplied ignore rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignores: Vec<String>,
+    /// Supplied ignored character GUIDs; not derived from the name projection.
+    #[cfg(feature = "client-retail")]
+    pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
@@ -1795,6 +1798,9 @@ pub struct SimState {
     /// Explicit non-home category GUID membership; empty default, no invented GUIDs.
     #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub party_category_guids: HashMap<i32, HashSet<String>>,
+    /// Supplied per-category flags on resolved units, separate from group membership.
+    #[cfg(feature = "client-retail")]
+    pub party_category_unit_flags: HashMap<i32, HashSet<String>>,
     /// Explicit solo-entry inputs; incomplete payload never publishes GROUP_FORMED.
     #[cfg(feature = "retail-12-0-7")]
     pub solo_follower_dungeon: bool,

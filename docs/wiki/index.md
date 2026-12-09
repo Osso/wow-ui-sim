@@ -1,6 +1,9 @@
 ## [2026-12-08] implementation | Glue creation reset and Retail spatial targeting
 
 [Original consumer routes](investigations/consumer-selection-and-red-proof.md#glue-creation-reset-and-retail-spatial-targeting) distinguish prepared reset inputs, fresh candidate ranking, and saved traversal.
+## [2026-12-08] implementation | Retail display, social and local action consumers
+
+[Selected Retail paths](investigations/consumer-selection-and-red-proof.md#retail-display-social-and-local-action-consumers) record the Game load routes and the R88h232 evidence limits.
 
 ## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
 

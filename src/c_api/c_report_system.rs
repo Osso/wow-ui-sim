@@ -27,7 +27,7 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_report_categories(state, table_ref)?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, state.global, "ReportPlayerIsPVPAFK", report_afk)?;
     Ok(())
 }
@@ -51,8 +51,9 @@ fn register_report_categories(
     Ok(())
 }
 
-// UnitDocumentation.lua:545; INFERRED local AFK report request, no server transport.
-#[cfg(feature = "client-wowforever")]
+// Retail UnitDocumentation.lua:536; Forever :545.
+// INFERRED local AFK report request, no server transport (R88h232).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn report_afk(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     if !name.is_empty() {

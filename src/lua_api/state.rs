@@ -401,7 +401,7 @@ macro_rules! build_empty_sim_state {
             report_minor_categories: HashMap::new(),
             pending_player_reports: $collections.pending_player_reports,
             submitted_reports: Vec::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             afk_report_requests: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
@@ -788,7 +788,7 @@ macro_rules! build_empty_sim_state {
             preferred_gamepad_interact_guid: None,
             #[cfg(feature = "client-wowforever")]
             last_interacted_guid: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
             #[cfg(feature = "client-retail")]
@@ -870,7 +870,7 @@ macro_rules! build_empty_sim_state {
             neighborhood_tracked_tasks: BTreeSet::new(),
             weapon_enchants: Default::default(),
             last_launched_url: $runtime.last_launched_url,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             indexed_urls: HashMap::new(),
             highlighted_map_scene_character_guid: $runtime.highlighted_map_scene_character_guid,
             secure_attribute_drivers: $collections.secure_attribute_drivers,
@@ -1304,6 +1304,8 @@ macro_rules! build_empty_sim_state {
             friend_list_manager_available: true,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignores: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            social_ignored_guids: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_blocked_entries: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1479,6 +1481,8 @@ macro_rules! build_empty_sim_state {
             party_operations_restricted: false,
             #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             party_category_guids: HashMap::new(),
+            #[cfg(feature = "client-retail")]
+            party_category_unit_flags: HashMap::new(),
             #[cfg(feature = "retail-12-0-7")]
             solo_follower_dungeon: false,
             #[cfg(feature = "retail-12-0-7")]

@@ -200,7 +200,54 @@ fn unit_grouped(sim: &SimState, guid: &str, category: Option<i32>) -> bool {
     })
 }
 
-#[cfg(feature = "client-wowforever")]
+// R88h232 VERIFIED (70688 preparation): explicit category is exclusive;
+// without a category, instance precedes home. Identity can exist without a unit.
+#[cfg(feature = "client-retail")]
+pub(super) fn retail_unit_in_any_group(state: &mut LuaState) -> LuaResult<u32> {
+    use super::{LE_PARTY_CATEGORY_HOME as HOME, LE_PARTY_CATEGORY_INSTANCE as INSTANCE};
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let category = Option::<i32>::from_stack(state, 2)?;
+    let sim = borrow_state(state)?;
+    let guid = super::super::unit_misc::existing_guid_for_unit(&sim, &unit);
+    let resolved = super::super::targeting_verbs::resolve_unit_snapshot(&sim, &unit);
+    let grouped =
+        |category| retail_unit_grouped(&sim, guid.as_deref(), resolved.as_ref(), category);
+    let result = match category {
+        Some(HOME) => grouped(HOME),
+        Some(INSTANCE) => grouped(INSTANCE),
+        None => grouped(INSTANCE) || grouped(HOME),
+        Some(_) => false,
+    };
+    drop(sim);
+    state.push(Val::Bool(result));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_unit_grouped(
+    sim: &SimState,
+    guid: Option<&str>,
+    resolved: Option<&crate::lua_api::game_data::TargetInfo>,
+    category: i32,
+) -> bool {
+    let member = guid.is_some_and(|guid| {
+        let in_home_roster =
+            category == super::LE_PARTY_CATEGORY_HOME && local_group_contains(sim, guid);
+        in_home_roster
+            || sim
+                .party_category_guids
+                .get(&category)
+                .is_some_and(|group| group.contains(guid))
+    });
+    member
+        || resolved.is_some_and(|unit| {
+            sim.party_category_unit_flags
+                .get(&category)
+                .is_some_and(|units| units.contains(&unit.guid))
+        })
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn local_group_contains(sim: &SimState, guid: &str) -> bool {
     if !sim.party_group_active {
         return false;

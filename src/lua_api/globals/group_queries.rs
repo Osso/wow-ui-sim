@@ -46,6 +46,12 @@ pub fn register_all(state: &mut LuaState) {
     register_unit_relationships(state);
     #[cfg(feature = "client-wowforever")]
     set_global(state, "UnitInAnyGroup", relationships::unit_in_any_group);
+    #[cfg(feature = "client-retail")]
+    set_global(
+        state,
+        "UnitInAnyGroup",
+        relationships::retail_unit_in_any_group,
+    );
     register_unit_liveness(state);
     ensure_string_join(state);
 }
