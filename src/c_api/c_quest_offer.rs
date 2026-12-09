@@ -39,8 +39,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_progress_requirement_queries(state)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    choices::register(state)?;
     Ok(())
 }
 
