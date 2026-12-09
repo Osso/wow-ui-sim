@@ -14,3 +14,23 @@ assert(OpenMailInvoiceItemLabel:GetText() == ITEM_PURCHASED_COLON..' '..item)
 assert(OpenMailInvoiceAmountReceived:GetText() == AMOUNT_PAID_COLON)
 assert(OpenMailTransactionAmountMoneyFrame.staticMoney == price)
 assert(not OpenMailInvoicePurchaser:GetText():find(seller, 1, true))
+local function checkInvoice(...)
+    assert(select('#', ...) == 12)
+    local kind, itemName, player, paid, _, _, _, _, _, _, quantity, commerce = ...
+    assert(kind == 'buyer' and itemName == name and player == nil)
+    assert(paid == price and quantity == count and commerce == false)
+    for i = 4, 11 do assert(type(select(i, ...)) == 'number') end
+end
+checkInvoice(GetInboxInvoiceInfo(1))
+A_Admin.AddMail('Test Sender', 'Ordinary mail', 'Regular message', 0)
+local function checkRejected(...)
+    assert(select('#', ...) == 7)
+    for i = 1, 3 do assert(select(i, ...) == nil) end
+    for i = 4, 7 do assert(select(i, ...) == 0) end
+end
+for index = 1, 2 do
+    if select(3, GetInboxHeaderInfo(index)) == 'Test Sender' then
+        assert(not select(5, GetInboxText(index)))
+        checkRejected(GetInboxInvoiceInfo(index))
+    end
+end

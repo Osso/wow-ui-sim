@@ -12,7 +12,7 @@ A_Admin.SetMoney(price - 1); tick()
 local accept = dialog:GetButton1()
 assert(dialog:IsVisible() and accept:IsEnabled())
 accept:Click()
-assert(dialog:IsVisible() and dialog.Spinner:IsVisible(), 'buyout did not enter its pending state')
+assert(dialog:IsVisible() and not accept:IsEnabled(), 'buyout did not enter its pending state')
 tick()
 local key = C_AuctionHouse.MakeItemKey(1728,29)
 local retained = false

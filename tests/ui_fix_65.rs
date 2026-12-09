@@ -1,5 +1,5 @@
 #![cfg(feature = "client-retail")]
-use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::{WowLuaEnv, state::MovementState};
 
 const AUCTION: &str = include_str!("fixtures/ui_fix_65/auction.lua");
 const PET: &str = include_str!("fixtures/ui_fix_65/pet.lua");
@@ -69,5 +69,49 @@ fn taxi_1(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn taxi_2(env: &WowLuaEnv) {
     replay(env, "local slot, price = 3, 75", "", include_str!("fixtures/ui_fix_65/taxi.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn original_journal_names_default_pet_species(env: &WowLuaEnv) {
+    replay(env, "", PET, include_str!("fixtures/ui_fix_65/species.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn placed_mounts_switch_active_mount(env: &WowLuaEnv) {
+    replay(env, "", "", include_str!("fixtures/ui_fix_65/mount_switch.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn quest_requirements_1(env: &WowLuaEnv) {
+    replay(env, "local id, title, objective = 80000, 'Expedition supplies', 'Pack a lantern'", "", include_str!("fixtures/ui_fix_65/quest.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn quest_requirements_2(env: &WowLuaEnv) {
+    replay(env, "local id, title, objective = 80001, 'Gate supplies', 'Fetch spare bolts'", "", include_str!("fixtures/ui_fix_65/quest.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn swimming_binding_toggles_stance_on_press_only(env: &WowLuaEnv) {
+    for sitting in [false, true] {
+        env.state().borrow_mut().player.movement = MovementState {
+            swimming: true,
+            sitting,
+            ..Default::default()
+        };
+        env.exec("RunBinding('SITORSTAND', 'down')").unwrap();
+        let pressed = env.state().borrow().player.movement.clone();
+        assert_eq!(pressed.sitting, !sitting, "swimming does not suppress the stance request");
+        assert!(pressed.descending, "press also requests descent");
+        env.exec("RunBinding('SITORSTAND', 'up')").unwrap();
+        let released = env.state().borrow().player.movement.clone();
+        assert_eq!(released.sitting, !sitting, "release does not repeat the stance request");
+        assert!(!released.descending, "release clears the descent request");
+    }
 }
 }
