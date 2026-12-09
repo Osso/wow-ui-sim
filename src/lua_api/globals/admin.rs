@@ -1652,22 +1652,62 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     if power_type == Some(super::real::essence::POWER_TYPE) {
         return super::real::essence::supply_pips(state, cur, max);
     }
+    let (power_type, max_changed) = update_player_power(state, cur, max, power_type)?;
+    dispatch_power_events(state, "player", power_type, max_changed)?;
+    Ok(0)
+}
+
+fn update_player_power(
+    state: &LuaState,
+    cur: i32,
+    max: i32,
+    power_type: Option<i32>,
+) -> LuaResult<(i32, bool)> {
     let mut st = borrow_state_mut(state)?;
     if let Some(pt) = power_type {
         if is_secondary_player_power_type(pt) {
-            st.player
+            let previous = st
+                .player
                 .secondary_powers
                 .insert(pt, SecondaryPowerState { current: cur, max });
             if pt == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
                 super::real::combo_points::bind_player_combo_points(&mut st);
             }
-            return Ok(0);
+            return Ok((pt, previous.is_none_or(|pool| pool.max != max)));
         }
         st.player.power_type = pt;
     }
+    let max_changed = st.player.power_max != max;
     st.player.power = cur;
     st.player.power_max = max;
-    Ok(0)
+    Ok((st.player.power_type, max_changed))
+}
+
+pub(super) fn dispatch_power_events(
+    state: &mut LuaState,
+    unit: &str,
+    power_type: i32,
+    max_changed: bool,
+) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
+    // INFERRED: mirror supplied Essence's max-before-update policy. Forever's
+    // UnitDocumentation declares both payloads; native emission order is unknown.
+    let token = match power_type {
+        16 => "ARCANE_CHARGES",
+        18 => "PAIN",
+        -2 | 0..=13 | 17 | 19 => crate::spell_power::power_type_name(power_type as i8),
+        _ => return Ok(()),
+    };
+    let unit = crate::lua_api::methods::create_string(state, unit);
+    let token = crate::lua_api::methods::create_string(state, token);
+    if max_changed {
+        dispatch_event_now(state, "UNIT_MAXPOWER", &[unit, token])?;
+    }
+    dispatch_event_now(state, "UNIT_POWER_UPDATE", &[unit, token])
 }
 
 fn is_secondary_player_power_type(power_type: i32) -> bool {

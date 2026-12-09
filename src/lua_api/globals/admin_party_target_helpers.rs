@@ -136,29 +136,35 @@ pub(super) fn set_target_interactable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_target_power(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_power(state, |st| st.current_target.as_mut())
+    if let Some((power_type, max_changed)) =
+        set_selected_unit_power(state, |st| st.current_target.as_mut())?
+    {
+        super::admin::dispatch_power_events(state, "target", power_type, max_changed)?;
+    }
+    Ok(0)
 }
 
 pub(super) fn set_focus_power(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_power(state, |st| st.current_focus.as_mut())
+    set_selected_unit_power(state, |st| st.current_focus.as_mut()).map(|_| 0)
 }
 
 fn set_selected_unit_power(
     state: &mut LuaState,
     select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
-) -> LuaResult<u32> {
+) -> LuaResult<Option<(i32, bool)>> {
     let cur = i32::from_stack(state, 1)?;
     let max = i32::from_stack(state, 2)?;
     let power_type = Option::<i32>::from_stack(state, 3)?;
     let mut st = borrow_state_mut(state)?;
-    if let Some(unit) = select_unit(&mut st) {
+    Ok(select_unit(&mut st).map(|unit| {
+        let max_changed = unit.power_max != max;
         unit.power = cur;
         unit.power_max = max;
         if let Some(pt) = power_type {
             unit.power_type = pt;
         }
-    }
-    Ok(0)
+        (unit.power_type, max_changed)
+    }))
 }
 
 pub(super) fn set_target_type(state: &mut LuaState) -> LuaResult<u32> {
@@ -207,10 +213,20 @@ fn update_selected_unit_type(
 pub(super) fn set_focus_health(state: &mut LuaState) -> LuaResult<u32> {
     let cur = i32::from_stack(state, 1)?;
     let max = i32::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    if let Some(unit) = st.current_focus.as_mut() {
-        unit.health = cur;
-        unit.health_max = max;
+    let changed = {
+        let mut st = borrow_state_mut(state)?;
+        st.current_focus.as_mut().map(|unit| {
+            let changed = unit.health_max != max;
+            unit.health = cur;
+            unit.health_max = max;
+            changed
+        })
+    };
+    // INFERRED: Forever focus health uses the same supplied-health notifications as target.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some(changed) = changed
+    {
+        super::admin::dispatch_health_events(state, "focus", changed)?;
     }
     Ok(0)
 }
