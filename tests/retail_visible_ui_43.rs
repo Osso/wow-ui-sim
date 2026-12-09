@@ -510,3 +510,53 @@ fn audit53_pvp_fireball(env: &WowLuaEnv) {
     replay(env, r#"local id,spell=900002,133"#, &[AUDIT53_HOVER, AUDIT53_PVP].join("\n"));
 }
 }
+
+const AUDIT53_SPELL: &str = r#"
+PlayerSpellsUtil.ToggleSpellBookFrame(); A_Admin.AdvanceTime(.4)
+local found
+local f=EnumerateFrames()
+while f do
+    if f:IsVisible() and f.spellBookItemInfo and f.spellBookItemInfo.spellID==spell and f.Button and f.OnIconEnter then found=f; break end
+    f=EnumerateFrames(f)
+end
+assert(found and found.spellBookItemInfo.name==name)
+hover(found.Button)
+assert(GameTooltip:IsVisible() and tooltipContains(name), 'missing spell tooltip')
+assert(tooltipContains(body), 'incorrect spell radius/amount: '..name)
+"#;
+
+const AUDIT53_AURA: &str = r#"
+A_Admin.ClearBuffs(); A_Admin.AddBuff(spell,name,icon,duration,1,'player'); A_Admin.AdvanceTime(.4)
+assert(C_UnitAuras.GetAuraDataByIndex('player',1,'HELPFUL').spellId==spell)
+local f=EnumerateFrames()
+local found
+while f do
+    if f:IsVisible() and f.buttonInfo and f.auraType=='Buff' and f:GetScript('OnEnter') then found=f; break end
+    f=EnumerateFrames(f)
+end
+assert(found)
+hover(found)
+assert(GameTooltip:IsVisible() and tooltipContains(name), 'missing aura tooltip')
+assert(tooltipContains(body), 'missing aura-specific description: '..name)
+"#;
+
+prefork_full_ui_case! {
+fn audit53_spell_devotion(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,body=465,'Devotion Aura','Party and raid members within 40 yds are bolstered by their devotion, reducing damage taken by 3%.'"#, &[AUDIT53_HOVER,AUDIT53_SPELL].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_spell_crusader(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,body=32223,'Crusader Aura','Increases mounted speed by 20% for all party and raid members within 40 yds.'"#, &[AUDIT53_HOVER,AUDIT53_SPELL].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_aura_intellect(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,icon,duration,body=1459,'Arcane Intellect',135932,25,'Intellect increased by 3%.'"#, &[AUDIT53_HOVER,AUDIT53_AURA].join("\n"));
+}
+}
+prefork_full_ui_case! {
+fn audit53_aura_fortitude(env: &WowLuaEnv) {
+    replay(env, r#"local spell,name,icon,duration,body=21562,'Power Word: Fortitude',135987,70,'Stamina increased by 5%.'"#, &[AUDIT53_HOVER,AUDIT53_AURA].join("\n"));
+}
+}
