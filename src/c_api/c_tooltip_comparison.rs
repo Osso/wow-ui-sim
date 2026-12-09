@@ -69,6 +69,7 @@ impl Api {
 #[derive(Debug)]
 enum ItemIdentity {
     Guid { bag: i32, slot: i32, item_id: u32 },
+    Owned(u64),
     Hyperlink(String),
 }
 
@@ -114,6 +115,11 @@ fn read_item(state: &mut LuaState, index: i32, api: Api) -> LuaResult<Comparison
 /// complete native Item GUID grammar and other GUID families are not modeled.
 fn comparison_guid(guid: Option<&str>) -> Option<ItemIdentity> {
     let guid = guid?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        && let Some(id) = crate::c_api::item_spell::item_equip::parse_owned_tooltip_guid(guid)
+    {
+        return Some(ItemIdentity::Owned(id));
+    }
     let (bag, slot, item_id) = parse_item_guid(guid)?;
     if slot <= 0 || item_id == 0 || item_guid_for_bag_slot(bag, slot, item_id) != guid {
         return None;
@@ -232,29 +238,33 @@ fn publish_info(state: &mut LuaState, selection: model::Selection) {
     state.push(record);
     // VERIFIED: Single=0; the other native weapon methods are not inferred.
     table_set(state, record, "method", Val::Num(0.0));
-    publish_hyperlink_field(state, &selection.item, |state, item| {
+    publish_item_field(state, &selection.item, |state, item| {
         table_set(state, record, "item", item);
     });
     let additional = create_table(state);
     table_set(state, record, "additionalItems", additional);
     if let Val::Table(additional) = additional {
         for (index, link) in selection.additional_items.into_iter().enumerate() {
-            publish_hyperlink_field(state, &link, |state, item| {
+            publish_item_field(state, &link, |state, item| {
                 table_set_num(state, additional, (index + 1) as f64, item);
             });
         }
     }
 }
 
-fn publish_hyperlink_field(
+fn publish_item_field(
     state: &mut LuaState,
-    link: &str,
+    selected: &model::SelectedItem,
     attach: impl FnOnce(&mut LuaState, Val),
 ) {
     let item = create_table(state);
     attach(state, item); // Root it in an already reachable result before allocating strings.
-    let link = create_string(state, link);
+    let link = create_string(state, &selected.link);
     table_set(state, item, "hyperlink", link);
+    if let Some(guid) = &selected.guid {
+        let guid = create_string(state, guid);
+        table_set(state, item, "guid", guid);
+    }
 }
 
 fn comparison_delta(state: &mut LuaState) -> LuaResult<u32> {

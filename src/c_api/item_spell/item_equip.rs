@@ -271,6 +271,17 @@ fn write_identity(sim: &mut SimState, slot: ItemSlot, id: u64) -> Option<()> {
     Some(())
 }
 
+// INFERRED: comparison descriptors must identify a particular owned copy.
+// This is a simulator token over the existing identity, not native GUID grammar.
+pub(crate) fn owned_tooltip_guid(identity: u64) -> String {
+    format!("Item-Owned-{identity}")
+}
+
+pub(crate) fn parse_owned_tooltip_guid(guid: &str) -> Option<u64> {
+    let identity = guid.strip_prefix("Item-Owned-")?.parse().ok()?;
+    (owned_tooltip_guid(identity) == guid).then_some(identity)
+}
+
 /// Resolve the current location of a simulator-owned identity.
 pub(crate) fn find_identity_slot(sim: &SimState, identity: u64) -> Option<ItemSlot> {
     sim.bag_items

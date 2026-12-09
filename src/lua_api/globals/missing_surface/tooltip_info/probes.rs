@@ -10,8 +10,8 @@ use super::builders::{
 };
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
-    send_mail_attachment_item_id, tooltip_for_bag_item, tooltip_for_currency,
-    tooltip_for_item_source, tooltip_for_trade_player_item, trade_skill_item_id,
+    tooltip_for_bag_item, tooltip_for_currency, tooltip_for_item_source,
+    tooltip_for_send_mail_item, tooltip_for_trade_player_item, trade_skill_item_id,
     trade_slot_item_id,
 };
 #[cfg(not(feature = "retail-12-0-5"))]
@@ -102,6 +102,7 @@ fn shared_collection_tooltip(
     match action {
         // R88h183: Retail and Forever use the same toy producer.
         Some(CollectionAction::Toy(id)) => Some(tooltip_for_toy_item_id(state, *id)),
+        Some(CollectionAction::Item(id)) => Some(tooltip_for_item_id(state, *id)),
         // INFERRED R88h226: reuse the known companion payload for this GUID.
         Some(CollectionAction::BattlePet(id)) => {
             Some(tooltip_for_companion_pet(state, id).unwrap_or(Val::Nil))
@@ -228,7 +229,9 @@ pub(super) fn c_tooltip_get_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn c_tooltip_get_item_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
-    let tooltip = if let Some((_, _, item_id)) = parse_item_guid(&guid) {
+    let tooltip = if let Some(tooltip) = owned_guid_tooltip(state, &guid) {
+        tooltip
+    } else if let Some((_, _, item_id)) = parse_item_guid(&guid) {
         tooltip_for_item_id(state, item_id)
     } else {
         empty_tooltip(state, TOOLTIP_TYPE_ITEM)
@@ -237,6 +240,29 @@ pub(super) fn c_tooltip_get_item_by_guid(state: &mut LuaState) -> LuaResult<u32>
     table_set(state, tooltip, "guid", guid);
     state.push(tooltip);
     Ok(1)
+}
+
+fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
+    #[cfg(feature = "client-retail")]
+    {
+        use crate::c_api::item_location::ItemSlot;
+        use crate::c_api::item_spell::item_equip::{find_identity_slot, parse_owned_tooltip_guid};
+        let identity = parse_owned_tooltip_guid(guid)?;
+        let (slot, id) = {
+            let sim = borrow_state(state).ok()?;
+            let slot = find_identity_slot(&sim, identity)?;
+            (slot, slot.item_id(&sim)?)
+        };
+        return Some(match slot {
+            ItemSlot::Bag(bag, index) => tooltip_for_bag_item(state, bag, index),
+            ItemSlot::Equipment(slot) => super::sources::tooltip_for_equipped_item(state, slot, id),
+        });
+    }
+    #[cfg(not(feature = "client-retail"))]
+    {
+        let _ = (state, guid);
+        None
+    }
 }
 
 pub(super) fn c_tooltip_get_owned_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -509,6 +535,9 @@ pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u3
     else {
         return Ok(0);
     };
+    #[cfg(feature = "client-retail")]
+    let tooltip = super::sources::tooltip_for_equipped_item(state, slot, item_id);
+    #[cfg(not(feature = "client-retail"))]
     let tooltip = tooltip_for_item_id(state, item_id);
     #[cfg(feature = "client-retail")]
     {
@@ -644,9 +673,7 @@ pub(super) fn c_tooltip_get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn c_tooltip_get_send_mail_item(state: &mut LuaState) -> LuaResult<u32> {
     let attachment_index = Option::<i32>::from_stack(state, 1)?;
-    let tooltip = send_mail_attachment_item_id(state, attachment_index)
-        .map(|item_id| tooltip_for_item_id(state, item_id))
-        .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
+    let tooltip = tooltip_for_send_mail_item(state, attachment_index);
     state.push(tooltip);
     Ok(1)
 }
@@ -834,8 +861,8 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED R88h220: Retail Macro type and token identity survive spell composition.
-// INFERRED: resolve the explicit directive against known spell records. Bare and
-// unresolved directives are native-UNKNOWN; display the macro name in that case.
+// INFERRED: resolve explicit spell then item names; native ambiguity is UNKNOWN.
+// Bare and unresolved directives retain the macro name.
 fn tooltip_for_retail_macro(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
     let entry = {
         let sim = borrow_state(state)?;
@@ -847,8 +874,8 @@ fn tooltip_for_retail_macro(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
     let Some((id, entry)) = entry else {
         return Ok(Val::Nil);
     };
-    let tooltip = if let Some(spell) = macro_tooltip_spell(state, &entry.body) {
-        tooltip_for_spell_id(state, spell)
+    let tooltip = if let Some(tooltip) = explicit_retail_macro_tooltip(state, &entry.body) {
+        tooltip
     } else {
         let tooltip = super::compose_tooltip(state, 25.0, Some(f64::from(id)));
         super::append_line(state, tooltip, 0.0, &entry.name, None);
@@ -892,11 +919,29 @@ fn tooltip_for_macro(state: &mut LuaState, name: &str, body: &str) -> Val {
     tooltip
 }
 
-fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
-    let name = body.lines().find_map(|line| {
+fn explicit_retail_macro_tooltip(state: &mut LuaState, body: &str) -> Option<Val> {
+    if let Some(spell) = macro_tooltip_spell(state, body) {
+        return Some(tooltip_for_spell_id(state, spell));
+    }
+    #[cfg(feature = "client-retail")]
+    {
+        let name = macro_tooltip_directive(body)?;
+        let id = crate::c_api::item_spell::item_id_by_name(name)? as u32;
+        return Some(tooltip_for_item_id(state, id));
+    }
+    #[cfg(not(feature = "client-retail"))]
+    None
+}
+
+fn macro_tooltip_directive(body: &str) -> Option<&str> {
+    body.lines().find_map(|line| {
         let rest = line.trim_start().strip_prefix("#showtooltip")?;
         rest.starts_with([' ', '\t']).then_some(rest.trim())
-    })?;
+    })
+}
+
+fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
+    let name = macro_tooltip_directive(body)?;
     let known =
         spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
