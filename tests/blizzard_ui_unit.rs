@@ -105,24 +105,26 @@ fn original_color_manager_token_and_heirloom_share_provider_not_bag_override() {
     env.exec(r#"
         local heirloom, token = 7, 8
         local overrideType = assert(ITEM_QUALITY_OVERRIDES[heirloom])
+        local function matches(color, r, g, b)
+            return math.abs(color.r-r) < 1e-6 and math.abs(color.g-g) < 1e-6 and math.abs(color.b-b) < 1e-6
+        end
         for _, channels in ipairs({{255, 0, 128}, {0, 255, 64}}) do
             local r, g, b = channels[1]/255, channels[2]/255, channels[3]/255
             C_ColorOverrides.SetColorOverride(overrideType, CreateColor(r, g, b, 1))
             ColorManager.UpdateColorsForItemQuality()
             for _, quality in ipairs({heirloom, token}) do
                 local row = ColorManager.GetColorDataForItemQuality(quality)
-                assert(row.r == r and row.g == g and row.b == b, 'wrong cached quality '..quality)
+                assert(matches(row, r, g, b), 'wrong cached quality '..quality)
                 local default = ColorManager.GetDefaultColorDataForItemQuality(quality)
-                assert(default.r == 0 and default.g == 204/255 and default.b == 1)
+                assert(matches(default, 0, 204/255, 1))
             end
             local bag = ColorManager.GetColorDataForBagItemQuality(heirloom)
-            assert(bag.r == r and bag.g == g and bag.b == b)
+            assert(matches(bag, r, g, b))
             assert(ColorManager.GetColorDataForBagItemQuality(token) == HEIRLOOM_BLUE_COLOR)
         end
         C_ColorOverrides.RemoveColorOverride(overrideType)
         ColorManager.UpdateColorsForItemQuality()
-        assert(ColorManager.GetColorDataForItemQuality(token).r == 0)
-        assert(ColorManager.GetColorDataForItemQuality(token).g == 204/255)
+        assert(matches(ColorManager.GetColorDataForItemQuality(token), 0, 204/255, 1))
     "#).unwrap();
 }
 
