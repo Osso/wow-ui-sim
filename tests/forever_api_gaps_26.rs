@@ -236,6 +236,8 @@ fn action_button_ping_requires_the_macro_tooltip_directive() {
 }
 
 const RANGED_CANCEL: &str = r#"
+    RegisterCVar('GamepadTargetingModifierVisualDelay', '0.1')
+    SetCVar('GamepadTargetingModifierVisualDelay', '0.2')
     local bar = GamepadMainActionBarFrame:GetActionBars().hostileTargetingBar
     bar:ActivateOverrideBar()
     assert(bar.rangedSpellID == 75, 'the hunter ranged shortcut did not select Auto Shot')
