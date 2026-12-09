@@ -244,7 +244,6 @@ fn quest_offer_renders_each_currency_choice() {
 
 #[test]
 fn mount_journal_inserts_native_payload_for_distinct_rows() {
-    use wow_ui_sim::lua_api::state_types::MountLinkSelection;
     let env = forever_game_env();
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
@@ -256,11 +255,10 @@ fn mount_journal_inserts_native_payload_for_distinct_rows() {
             .iter_mut()
             .find(|mount| mount.spell_id == spell)
             .unwrap();
-        row.link_selection = Some(MountLinkSelection {
-            creature_display_id: display,
-            replacement,
-            customization_text: text.into(),
-        });
+        let selection = row.link_selection.insert(Default::default());
+        selection.creature_display_id = display;
+        selection.replacement = replacement;
+        selection.customization_text = text.into();
     }
     drop(sim);
     env.exec(include_str!("fixtures/forever_fix_52/mount_link.lua"))

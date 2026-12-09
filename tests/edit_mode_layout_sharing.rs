@@ -91,10 +91,10 @@ const EDIT_IMPORT: &str = r#"
 "#;
 
 #[cfg(feature = "client-wowforever")]
-fn exit_action_bar_preview(size: u32, save: bool) {
+fn exit_action_bar_preview(saved_size: u32, size: u32, save: bool) {
     let env = shared::startup();
     env.exec(&format!(
-        "local size, save = {size}, {save}\n{MENU_ROW}\n{OPEN_EDIT_MODE}\n{}",
+        "local savedSize, size, save = {saved_size}, {size}, {save}\n{MENU_ROW}\n{OPEN_EDIT_MODE}\n{}",
         include_str!("fixtures/forever_fix_52/edit_exit.lua")
     ))
     .unwrap();
@@ -103,19 +103,19 @@ fn exit_action_bar_preview(size: u32, save: bool) {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_discards_smaller_icons_on_exit() {
-    exit_action_bar_preview(80, false);
+    exit_action_bar_preview(100, 80, false);
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_discards_larger_icons_on_exit() {
-    exit_action_bar_preview(120, false);
+    exit_action_bar_preview(110, 120, false);
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_save_and_exit_keeps_larger_icons() {
-    exit_action_bar_preview(120, true);
+    exit_action_bar_preview(100, 120, true);
 }
 
 const OPEN_EDIT_MODE: &str = r#"

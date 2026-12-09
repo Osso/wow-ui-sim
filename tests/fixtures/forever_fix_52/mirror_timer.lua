@@ -16,5 +16,18 @@ assert(bar:GetValue() == (value - 2000) / 1000)
 A_Admin.FireEvent('MIRROR_TIMER_PAUSE', name, false)
 A_Admin.AdvanceTime(1)
 assert(bar:GetValue() == (value - 3000) / 1000)
+local beforeStart, beforeStop
+local observer = CreateFrame('Frame')
+observer:RegisterEvent('MIRROR_TIMER_START')
+observer:RegisterEvent('MIRROR_TIMER_STOP')
+observer:SetScript('OnEvent', function(_, event, timerName)
+    if event == 'MIRROR_TIMER_START' then
+        beforeStart = GetMirrorTimerProgress(timerName)
+    else
+        beforeStop = GetMirrorTimerProgress(timerName)
+    end
+end)
+A_Admin.FireEvent('MIRROR_TIMER_START', name, value, maximum, -1, false, name)
+assert(beforeStart == value - 3000 and GetMirrorTimerProgress(name) == value)
 A_Admin.FireEvent('MIRROR_TIMER_STOP', name)
-assert(not timer:IsVisible() and GetMirrorTimerProgress(name) == nil)
+assert(beforeStop == value and not timer:IsVisible() and GetMirrorTimerProgress(name) == 0)
