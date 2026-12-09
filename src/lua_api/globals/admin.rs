@@ -1726,6 +1726,7 @@ pub(crate) fn build_mail(
         money,
         cod_amount: 0,
         items,
+        buyer_invoice: None,
         days_left: 30.0,
         was_read: false,
         was_returned: false,

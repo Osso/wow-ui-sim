@@ -8,6 +8,8 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 - [x] INFERRED (Retail, R88h231): If the wallet no longer covers the confirmed quote, do not debit, remove the listing, or deliver mail. Defer `AUCTION_HOUSE_SHOW_ERROR(Enum.AuctionHouseError.NotEnoughMoney)` so the original popup can close and show the localized error. Native notification and payload for this race are UNKNOWN.
 
+- [x] INFERRED (Retail, R88h231): Buyer mail stores item, count and paid amount separately from the attachment. The original reader uses the invoice flag from `GetInboxText` result 5, then a 12-result buyer record with nil seller, paid amount in result 4, count in result 11 and a Boolean commerce flag in result 12. A rejected invoice lookup returns three nils followed by four zeros (VERIFIED shape, INFERRED selection). Native invoice creation and seller disclosure are UNKNOWN.
+
 - [x] A non-buyout bid must retain the selected listing item ID, level, quantity, remaining time and buyout price. The player is the high bidder and the wallet observers receive `PLAYER_MONEY`. No purchase mail or listing removal occurs. INFERRED: the browse-only scenario uses its existing default duration when no detailed listing exists.
 
 ## How it works
@@ -24,7 +26,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 - `tests/forever_transaction_consumers.rs::bid_confirmation_preserves_original_bid_item_display`
 
-- `tests/ui_fix_65.rs`: Retail refusal and purchase retry for listings 101 and 102.
+- `tests/ui_fix_65.rs`: Retail refusal, purchase retry and buyer invoice for listings 101 and 102.
 
 ## Known gaps (current cycle)
 

@@ -10,7 +10,7 @@ use crate::lua_api::globals::missing_surface::item_link_for_id;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
-use crate::lua_api::state_types::{MailAttachment, MailMessage};
+use crate::lua_api::state_types::{BuyerInvoice, MailAttachment, MailMessage};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -301,13 +301,39 @@ fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     state.push(empty_sender);
     state.push(empty_subject);
     state.push(Val::Bool(!MAINLINE_INBOX_HEADER || mail.can_copy_text()));
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(mail.buyer_invoice.is_some()));
     state.push(Val::Bool(false));
     Ok(6)
 }
 
-fn get_inbox_invoice_info(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
+fn get_inbox_invoice_info(state: &mut LuaState) -> LuaResult<u32> {
+    if ACTIVE != ClientProfile::Retail {
+        return Ok(0);
+    }
+    let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
+    let Some(invoice) = inbox_entry(state, index).and_then(|mail| mail.buyer_invoice) else {
+        // VERIFIED R88h231: the rejected row returns three nils and four zeros.
+        for value in [Val::Nil; 3].into_iter().chain([Val::Num(0.0); 4]) {
+            state.push(value);
+        }
+        return Ok(7);
+    };
+    push_buyer_invoice(state, invoice);
+    Ok(12)
+}
+
+fn push_buyer_invoice(state: &mut LuaState, invoice: BuyerInvoice) {
+    let item_name = items::get_item(invoice.item_id).map_or("Unknown", |item| item.name);
+    let kind = create_string_static(state, "buyer");
+    let name = create_string_static(state, item_name);
+    state.push(kind);
+    state.push(name);
+    state.push(Val::Nil);
+    // The reader uses bid (#4) for Amount Paid and count (#11) for stack size.
+    for number in [invoice.paid, 0, 0, 0, 0, 0, 0, i64::from(invoice.count)] {
+        state.push(Val::Num(number as f64));
+    }
+    state.push(Val::Bool(false));
 }
 
 fn has_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
