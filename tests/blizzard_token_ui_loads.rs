@@ -138,7 +138,18 @@ fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
             characterGUID = 'Player-2-00000002', characterName = 'Source',
             fullCharacterName = 'Source-Realm', quantity = 100,
         }}}})
-        A_Admin.CompleteAccountCurrencyData()
+        "#,
+    ))
+    .unwrap();
+    env.complete_account_currency_request(Vec::new()).unwrap();
+    open_currency_transfer_input(&env, currency);
+    assert_currency_input_clamp(&env, currency, expected);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn open_currency_transfer_input(env: &WowLuaEnv, currency: i32) {
+    env.exec(&format!(
+        r#"
         local menu = CurrencyTransferMenu
         menu:OnCurrencyTransferRequested({currency})
         assert(menu:IsVisible() and menu:GetCurrencyID() == {currency})
@@ -149,7 +160,6 @@ fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
         "#,
     ))
     .unwrap();
-    assert_currency_input_clamp(&env, currency, expected);
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
