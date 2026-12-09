@@ -605,7 +605,6 @@ ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
-ToggleSit # not-yet
 ToggleTris # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitHasMouseoverHighlight # not-yet
