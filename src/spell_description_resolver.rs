@@ -25,6 +25,54 @@ pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> Stri
     resolve_text(sim, spell_id, raw, 0)
 }
 
+/// Active-aura text is distinct from the cast description where catalogued.
+pub fn resolve_aura_description(sim: &SimState, spell_id: u32) -> String {
+    #[cfg(feature = "client-retail")]
+    if let Some(raw) = retail_effects::aura_description(spell_id) {
+        let text = select_aura_amount_conditionals(sim, spell_id, raw);
+        return resolve_text(sim, spell_id, &text, 0);
+    }
+    resolve_spell_description(sim, spell_id)
+}
+
+#[cfg(feature = "client-retail")]
+fn select_aura_amount_conditionals(sim: &SimState, spell_id: u32, text: &str) -> String {
+    let mut result = String::new();
+    let mut rest = text;
+    while let Some((prefix, token)) = rest.split_once("$?$w") {
+        result.push_str(prefix);
+        let Some((branch, consumed)) = select_positive_aura_branch(sim, spell_id, token) else {
+            result.push_str("$?$w");
+            rest = token;
+            continue;
+        };
+        result.push_str(branch);
+        rest = &token[consumed..];
+    }
+    result.push_str(rest);
+    result
+}
+
+#[cfg(feature = "client-retail")]
+fn select_positive_aura_branch<'a>(
+    sim: &SimState,
+    spell_id: u32,
+    token: &'a str,
+) -> Option<(&'a str, usize)> {
+    let (index, digits) = parse_number_prefix(token);
+    let branches = token[digits..].strip_prefix(">0")?;
+    let (positive, otherwise, consumed) = parse_two_branch_conditional(branches)?;
+    let amount = retail_effects::amount(sim, spell_id, index?)?;
+    Some((
+        if amount > 0.0 {
+            positive
+        } else {
+            otherwise.unwrap_or("")
+        },
+        digits + 2 + consumed,
+    ))
+}
+
 fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> String {
     if depth > 4 {
         return cleanup_control_tokens(text);
@@ -287,6 +335,10 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
     Some(match kind {
         'd' => spell_duration(spell_id),
         'A' => spell_radius(spell_id, index),
+        #[cfg(feature = "client-retail")]
+        'a' => retail_effects::radius(spell_id, index)?,
+        #[cfg(feature = "client-retail")]
+        'w' => retail_effects::amount(sim, spell_id, index)?,
         'x' => spell_count(spell_id, index),
         't' => spell_tick_time(spell_id, index),
         'u' => spell_stack_count(spell_id),

@@ -1,0 +1,67 @@
+{
+  "provenance": {
+    "status": "INFERRED for 12.1.5.70783; source rows equal before and after target; not exact target Spell/SpellEffect or live amounts",
+    "source_csv_sha256": {
+      "12.1.5.70448": {
+        "Spell": "4caa88c77c64f4428abc53be3b9408190da86ad81042f2f02e5b9f52d62047af",
+        "SpellEffect": "e10e9344b9c5ddb71c31a3daebdd1731d349453e973f5e3a77fc91d9a4f1e366"
+      },
+      "12.1.5.70961": {
+        "Spell": "83600a4e8f9d0a3cc0e399a858d2a2b8a5db19d7b6d300801fd68db761a4ad3d",
+        "SpellEffect": "3771c8098283e4bc6017e71f5ce2b437a8149346f656f559979aa570c00b999b"
+      }
+    },
+    "radius_content_key": "c396d239b3cb152b64efe3b9f99b91e5",
+    "radius_csv_sha256": "7c63c4fb590287e04774605b64966d49175a90873b749d75552cb534fd455173"
+  },
+  "spells": {
+    "465": {
+      "aura_description": null,
+      "effects": {
+        "1": {
+          "row_id": 195,
+          "base": -3.0,
+          "radius_index": 23
+        }
+      }
+    },
+    "1459": {
+      "aura_description": "Intellect increased by $w1%.",
+      "effects": {
+        "1": {
+          "row_id": 459,
+          "base": 3.0,
+          "radius_index": 12
+        }
+      }
+    },
+    "21562": {
+      "aura_description": "Stamina increased by $w1%.$?$w2>0[\nMagic damage taken reduced by $w2%.][]",
+      "effects": {
+        "1": {
+          "row_id": 12246,
+          "base": 5.0,
+          "radius_index": 12
+        },
+        "2": {
+          "row_id": 808851,
+          "base": 0.0,
+          "radius_index": 12
+        }
+      }
+    },
+    "32223": {
+      "aura_description": null,
+      "effects": {
+        "1": {
+          "row_id": 21964,
+          "base": 20.0,
+          "radius_index": 23
+        }
+      }
+    }
+  },
+  "radii": {
+    "23": 40.0
+  }
+}
