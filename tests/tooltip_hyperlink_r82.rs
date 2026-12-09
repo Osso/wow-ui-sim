@@ -149,14 +149,10 @@ tooltip_selection_getters_fixture! {
     #[test]
     fn tooltip_hyperlink_r82_quest_only_publishes_supplied_title() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
-        let id = {
-            let mut state = env.state().borrow_mut();
-            let quest = state.quest_log_entries.entries.first_mut().expect("seeded quest");
-            quest.title = "Supplied hyperlink quest".into();
-            quest.quest_id
-        };
+        let id = 89992;
         env.exec(&format!(r#"
-            -- R82 Q3 quest prefix; objective/state helpers are UNKNOWN.
+            -- R82 Q3 quest prefix: a supplied quest without objectives.
+            A_Admin.SetQuestLogEntry({id}, 'Supplied hyperlink quest', false)
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
             GameTooltip:SetHyperlink('quest:{id}')
             local data = GameTooltip:GetPrimaryTooltipData()

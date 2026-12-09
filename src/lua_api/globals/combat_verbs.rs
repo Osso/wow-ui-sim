@@ -462,6 +462,10 @@ fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
         )
     };
     match collection {
+        #[cfg(feature = "client-retail")]
+        Some(CollectionAction::BattlePet(guid)) => {
+            return crate::c_api::c_pet_journal::activate_owned_pet(state, guid);
+        }
         Some(CollectionAction::EquipmentSet(id)) => {
             return crate::c_api::item_spell::use_equipment_set_by_id(state, id);
         }

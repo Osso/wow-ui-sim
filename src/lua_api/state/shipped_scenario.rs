@@ -698,6 +698,7 @@ fn scenario_mail(
         money: 0,
         cod_amount: 0,
         items: vec![scenario_mail_attachment(item_id, count)],
+        buyer_invoice: None,
         days_left,
         was_read: false,
         was_returned: false,

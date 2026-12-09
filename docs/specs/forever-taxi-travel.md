@@ -6,6 +6,12 @@ VERIFIED (R88h159, Retail 70688): `TakeTaxiNode` validates the slot, route and f
 
 INFERRED (Retail and Forever): On a reachable supplied slot with a route in an open taxi session, request departure; on a later timer tick debit the supplied fare once, set `UnitOnTaxi("player")`, close the taxi interaction, and publish `PLAYER_MONEY`, `TAXIMAP_CLOSED`, and `PLAYER_CONTROL_LOST`. Reject unreachable, missing, unaffordable, pending or already active flights without changing balance. Flight arrival timing and native order between debit, flag and close remain UNKNOWN.
 
+## Retail request refusal
+
+INFERRED (R88h231): A reachable pin that the player cannot afford emits `UI_ERROR_MESSAGE` with the shipped taxi affordability code and text. The original `UIErrorsFrame.lua:20–22,146–148` displays the message. Keep the map open and do not schedule departure, debit the fare, or put the player on a taxi. The native trigger and payload are UNKNOWN. A separate rejection at deferred departure retains existing behavior.
+
+Test: Retail original Beta and Gamma pin clicks with one copper short and at the exact fare (`tests/ui_fix_65.rs`).
+
 ## Displayed fare
 
 VERIFIED (R88h159, Retail 70688 and Forever 70707): `TaxiNodeCost(slot)` returns one number for a valid slot, including zero for a free fare or absent price context. Invalid slots take an error path. Retail adjusts the fare in single precision using the current floating-point rounding mode; Forever uses double precision and rounds half ties away from zero. INFERRED: the simulator uses nearest-even for Retail and receives the adjusted amount from the existing `cost` input. It does not introduce fare multipliers or price constants. The rounded fare feeds the existing deferred departure model.

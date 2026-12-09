@@ -5,6 +5,9 @@ Recorded the selected Glue and Game routes in [[consumer-selection-and-red-proof
 ## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
 
 Recorded the original ten binding routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].
+## [2026-12-08] implementation | Retail companion, auction, and flight feedback
+
+Recorded [Audit 46 original consumers and producer boundaries](investigations/retail-companion-auction-flight-feedback.md).
 
 ## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
 

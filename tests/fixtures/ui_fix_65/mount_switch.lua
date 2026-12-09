@@ -1,0 +1,28 @@
+ToggleCollectionsJournal(1); tick()
+local function place(spell, id, slot)
+    local row = assert(MountJournal.ScrollBox:FindFrameByPredicate(function(f) return f.spellID == spell end))
+    assert(row:IsVisible())
+    row.DragButton:Click('LeftButton')
+    assert(GetCursorInfo() == 'mount')
+    local button = _G['ActionButton'..slot]
+    button:GetScript('OnReceiveDrag')(button); tick()
+    local kind, token = GetActionInfo(slot)
+    assert(kind == 'summonmount' and token == id)
+    return button
+end
+local first = place(458, 6, 1)
+local second = place(23227, 91, 2)
+ToggleCollectionsJournal(1); tick()
+local function click(button)
+    assert(button:IsVisible() and button:IsEnabled())
+    local handler = assert(button:GetScript('OnClick'))
+    handler(button, 'LeftButton', true); handler(button, 'LeftButton', false); tick()
+end
+click(first)
+assert(IsMounted() and select(4, C_MountJournal.GetMountInfoByID(6)), 'Brown Horse did not mount')
+click(second)
+assert(IsMounted() and select(4, C_MountJournal.GetMountInfoByID(91)), 'Palomino action did not switch mounts')
+assert(not select(4, C_MountJournal.GetMountInfoByID(6)))
+UseAction(1); tick()
+assert(IsMounted() and select(4, C_MountJournal.GetMountInfoByID(6)), 'UseAction did not switch back')
+assert(not select(4, C_MountJournal.GetMountInfoByID(91)))
