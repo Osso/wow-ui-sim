@@ -1,0 +1,42 @@
+A_Admin.ClearBags(); A_Admin.AddBagItem(0,5,item,initial); open_bag()
+local src=find_bag(5)
+local function split()
+ A_Admin.SetShiftKeyDown(true); src:Click('LeftButton'); A_Admin.SetShiftKeyDown(false)
+ assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==initial, 'original Stack Split not showing')
+ for i=2,amount do StackSplitFrame.RightButton:Click() end
+ StackSplitFrame.OkayButton:Click(); tick()
+ assert(CursorHasItem() and select(2,GetCursorInfo())==item)
+end
+local function confirm()
+    A_Admin.FireEvent('DELETE_ITEM_CONFIRM', assert(C_Item.GetItemNameByID(item)), Enum.ItemQuality.Common, 0, 0)
+    local dialog = assert(StaticPopup_FindVisible('DELETE_ITEM'), 'delete confirmation did not open')
+    assert(dialog:IsVisible())
+    return dialog
+end
+
+split()
+src:Click('LeftButton')
+tick()
+assert(C_Container.GetContainerItemInfo(0, 5).stackCount == initial and not CursorHasItem(), 'source-click control')
+split()
+local dialog = confirm()
+local cancel = dialog:GetButton2()
+assert(cancel:IsVisible() and cancel:IsEnabled())
+cancel:Click()
+tick()
+assert(not dialog:IsVisible() and not GetCursorInfo(), 'No did not close and clear')
+assert(C_Container.GetContainerItemInfo(0, 5).stackCount == initial and C_Item.GetItemCount(item) == initial,
+    'No did not restore the split stack')
+assert(src.Count:IsVisible() and tonumber(src.Count:GetText()) == initial, 'No did not refresh the open backpack')
+CloseBackpack()
+tick()
+open_bag()
+src = find_bag(5)
+assert(src.Count:IsVisible() and tonumber(src.Count:GetText()) == initial, 'restored count did not persist')
+split()
+dialog = confirm()
+dialog:GetButton1():Click()
+tick()
+assert(not dialog:IsVisible() and not GetCursorInfo())
+assert(C_Container.GetContainerItemInfo(0, 5).stackCount == initial - amount and C_Item.GetItemCount(item) == initial - amount,
+    'Yes must delete only the held units')
