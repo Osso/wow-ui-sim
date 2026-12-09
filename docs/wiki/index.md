@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Forever audit 49
+
+[Original consumer routes and native limits](investigations/forever-visible-ui-audit49.md) cover Edit Mode, bank cooldowns, mirror timers, collection links, and offer currency.
+
 ## [2026-12-09] implementation | Retail Mount Journal chat links
 
 [Original mount chat routes](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) distinguish the selected display, the later replacement, and the spell caption.
