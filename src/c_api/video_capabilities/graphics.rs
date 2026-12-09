@@ -23,8 +23,6 @@ pub struct GraphicsCapabilityInputs {
     pub supported_options: HashMap<String, Vec<i32>>,
     /// Supplied quality-provider bytes keyed by lowercase option key and level.
     pub quality_option_codes: HashMap<(String, i32), u8>,
-    /// Supplied per-option values keyed by CVar, preset level, and raid mode.
-    pub preset_values: HashMap<(String, i32, bool), i32>,
 }
 
 impl Default for GraphicsCapabilityInputs {
@@ -35,7 +33,6 @@ impl Default for GraphicsCapabilityInputs {
             monitors: Vec::new(),
             supported_options: demo_graphics_options(),
             quality_option_codes: HashMap::new(),
-            preset_values: HashMap::new(),
         }
     }
 }
@@ -94,60 +91,32 @@ fn register_capability_queries(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "GetMonitorName", get_monitor_name)
 }
 
-// Retail GraphicsOverrides.lua:6–21 lists the normal setting components;
-// :29–44 lists the same suffixes in the raid CVar family.
-const QUALITY_COMPONENTS: &[&str] = &[
-    "ShadowQuality",
-    "LiquidDetail",
-    "ParticleDensity",
-    "SSAO",
-    "DepthEffects",
-    "ComputeEffects",
-    "OutlineMode",
-    "TextureResolution",
-    "SpellDensity",
-    "ProjectedTextures",
-    "ViewDistance",
-    "EnvironmentDetail",
-    "GroundClutter",
-];
+const PRESET_COUNT: usize = 10;
+const PRESET_STEPS: &[(&str, [u8; PRESET_COUNT])] =
+    include!("../../../data/retail-70688-graphics-preset-projection.rs");
 
 // R88h240: out-of-range levels return no values and unknown names return zero.
 fn quality_preset_value(state: &mut LuaState) -> LuaResult<u32> {
     let key = String::from_stack(state, 1)?;
     let level = i32::from_stack(state, 2)?;
     let raid = Option::<bool>::from_stack(state, 3)?.unwrap_or(false);
-    if !(0..=9).contains(&level) {
+    if !(0..PRESET_COUNT as i32).contains(&level) {
         return Ok(0);
     }
-    let sim = borrow_state(state)?;
-    let baseline = || scenario_component_default(&sim.cvars, &key, raid);
-    let value = sim
-        .video_capability_bytes
-        .graphics
-        .preset_values
-        .get(&(key.clone(), level, raid))
-        .copied()
-        .unwrap_or_else(baseline);
-    drop(sim);
-    state.push(Val::Num(f64::from(value)));
+    let step = project_quality_step(&key, level as usize, raid);
+    state.push(Val::Num(f64::from(step)));
     Ok(1)
 }
 
-fn scenario_component_default(cvars: &crate::cvars::CVarStorage, key: &str, raid: bool) -> i32 {
+fn project_quality_step(key: &str, level: usize, raid: bool) -> u8 {
     let prefix = if raid { "raidGraphics" } else { "graphics" };
-    if !key
-        .strip_prefix(prefix)
-        .is_some_and(|suffix| QUALITY_COMPONENTS.contains(&suffix))
-    {
+    if !key.starts_with(prefix) {
         return 0;
     }
-    // INFERRED baseline for an unsupplied preset: the registered CVar default,
-    // not the player's live setting and not a claim about native preset tables.
-    cvars
-        .get_default(key)
-        .and_then(|value| value.parse().ok())
-        .unwrap_or_default()
+    PRESET_STEPS
+        .iter()
+        .find(|(name, _)| *name == key)
+        .map_or(0, |(_, steps)| steps[level])
 }
 
 // R88h232 VERIFIED (70688): the ordinary path returns its provider byte as a number.
