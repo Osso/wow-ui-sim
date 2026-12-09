@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Retail display, social and local action consumers
+
+Recorded ten selected Game consumer routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
 
 Recorded the original ten binding routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].

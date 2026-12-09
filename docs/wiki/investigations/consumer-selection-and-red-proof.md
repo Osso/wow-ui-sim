@@ -2,6 +2,13 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail display, social and local action consumers
+
+- **VERIFIED (pinned Retail 70783):** the Standard Game binding selects `Blizzard_FrameXML/Bindings_Standard.xml:1431,1439`. The Game toast/report, slash, popup and spirit routes select `Blizzard_ReportFrameShared/ReportFrameShared.lua:224`, `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:1231`, `Blizzard_StaticPopup_Game/GameDialogDefs.lua:2957`, and `Blizzard_FrameXML/GhostFrame.xml:40`.
+- **VERIFIED (pinned Retail 70783):** `Blizzard_UnitPopup/Blizzard_UnitPopup.toc:11` selects `Standard/UnitPopupButtons.lua:354`; `Blizzard_NamePlates/Blizzard_NamePlates.toc:17` selects the cursor call in `Blizzard_NamePlates.lua:200`. The load-on-demand mainline Professions TOC selects the order view XML and its ignore-update handler at `Blizzard_ProfessionsCrafterOrderView.lua:466`. The Game Settings definitions load `Graphics.xml`, which selects the option validation at `Graphics.lua:103`.
+- **VERIFIED (R88h232, Retail 70688):** the highlight command flips a stored byte. Group lookup checks only the requested category, or instance then home when omitted; supplied identity can match group membership without a resolved unit object. The ignore loop compares GUIDs, not names. The ordinary graphics return path projects one unsigned provider byte as a number. **UNKNOWN:** the numeric supported byte and executable parity in Retail 70783.
+- **INFERRED:** the simulator toggles `gxMaximize` and applies the selected window mode, uses supplied cursor art and graphics bytes, and reads supplied GUID ignores separately from display names. Taxi benchmark changes local state. URL, ghost and AFK actions use supplied local state; the simulator does not perform server settlement. **UNKNOWN:** native request acceptance, window gates, and cursor priority beyond the original call.
+
 ## Retail vehicle, walk and hostile-player bindings
 
 - **VERIFIED (Retail 70783):** `src/loader/addon.rs:406–410,1149–1157` selects `Blizzard_FrameXML/Bindings_Standard.xml` in the Retail Game load. Lines 102–104 toggle walk mode; lines 1014–1019 pass omitted/true to `TargetNearestEnemyPlayer`; lines 1604–1629 dispatch eight vehicle commands. `TargetScriptDocumentation.lua:117–124` declares `reverse`. The other nine legacy globals have 70688 Game publication rows and no matching declaration in the pinned 70783 generated documentation.
