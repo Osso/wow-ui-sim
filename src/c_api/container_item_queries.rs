@@ -15,6 +15,13 @@ const HEARTHSTONE_ITEM_ID: u32 = 6948;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Container")?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "ShowContainerSellCursor",
+        show_sell_cursor,
+    )?;
     table_set_rust_fn_static(state, namespace, "PlayerHasHearthstone", has_hearthstone)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "UseHearthstone", use_hearthstone)?;
@@ -25,6 +32,25 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         equipment_set_info,
     )?;
     table_set_rust_fn_static(state, namespace, "SetBagPortraitTexture", bag_portrait)
+}
+
+// VERIFIED R88h239: an eligible item selects display 3, and a miss
+// preserves the prior presentation. INFERRED: use sell-price eligibility
+// until the native item-block predicate is identified.
+#[cfg(feature = "client-wowforever")]
+fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
+    let bag = i32::from_stack(state, 1)?;
+    let slot = i32::from_stack(state, 2)?;
+    let sellable = borrow_state(state)?
+        .bag_items
+        .get(&(bag, slot))
+        .filter(|item| item.stack_count > 0)
+        .and_then(|item| crate::items::get_item(item.item_id))
+        .is_some_and(|item| item.sell_price > 0);
+    if sellable {
+        crate::lua_api::globals::real::cursor_presentation::display_vendor_hover(state)?;
+    }
+    Ok(0)
 }
 
 /// `itemID` of a carried Hearthstone, or nil.

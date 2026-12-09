@@ -37,13 +37,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     for (name, function) in METHODS {
         table_set_rust_fn_static(state, namespace, name, *function)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsIgnoredByGuid", is_ignored_by_guid)?;
     Ok(())
 }
 
 // R88h232 VERIFIED (70688): compare GUIDs, not character names.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_ignored_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     let guid = name_argument(state)?;
     let ignored = borrow_state(state)?.social_ignored_guids.contains(&guid);

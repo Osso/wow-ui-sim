@@ -112,7 +112,7 @@ pub(super) fn indexed_currency_reward(state: &mut LuaState) -> LuaResult<u32> {
 
 use crate::lua_api::state::QuestRewardCurrency;
 
-fn read_indexed_currency(
+pub(super) fn read_indexed_currency(
     state: &LuaState,
     id: i32,
     index: i32,
@@ -137,7 +137,7 @@ fn read_indexed_currency(
     }))
 }
 
-fn build_indexed_currency(
+pub(super) fn build_indexed_currency(
     state: &mut LuaState,
     row: &QuestRewardCurrency,
     icon: u32,

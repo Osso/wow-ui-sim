@@ -47,16 +47,29 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     register_retail_journal(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
+    register_forever_journal(state, namespace)?;
+    summon::register(state, namespace)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_journal(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     mutations::register_ownership_filters(state, namespace)?;
-    #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(
         state,
         namespace,
         "GetBattlePetLink",
         forever_battle_pet_link,
     )?;
-    summon::register(state, namespace)?;
-    Ok(())
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetNonBattlePetLinkByIndex",
+        companion_link_at_index,
+    )
 }
 
 #[cfg(feature = "client-retail")]
@@ -490,6 +503,45 @@ fn encode_retail_battle_pet_link(pet: &PetData) -> String {
     )
 }
 
+// VERIFIED R88h239: the index selects a species; no pet stats or nickname
+// are part of the native nonbattlepet link. The catalog supplies its caption.
+#[cfg(feature = "client-wowforever")]
+fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)?;
+    let row = {
+        let sim = borrow_state(state)?;
+        index
+            .checked_sub(1)
+            .and_then(|slot| displayed_pets(&sim).nth(slot as usize))
+            .map(|pet| (pet.species_id, pet.name.clone()))
+    };
+    let link = row.map_or_else(String::new, |(species, name)| {
+        let [a, r, g, b] = normal_font_argb(state);
+        format!("|c{a:02x}{r:02x}{g:02x}{b:02x}|Hnonbattlepet:{species}|h[{name}]|h|r")
+    });
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn normal_font_argb(state: &LuaState) -> [u8; 4] {
+    // VERIFIED R88h239: native missing named-color value is opaque magenta.
+    const MISSING_NAMED_COLOR: [u8; 4] = 0xffff00ff_u32.to_be_bytes();
+    let Ok(sim) = borrow_state(state) else {
+        return MISSING_NAMED_COLOR;
+    };
+    let Some([r, g, b, a]) = sim.supplied_ui_colors.as_ref().and_then(|colors| {
+        colors
+            .iter()
+            .find(|(tag, _)| tag == "NORMAL_FONT_COLOR")
+            .map(|(_, rgba)| *rgba)
+    }) else {
+        return MISSING_NAMED_COLOR;
+    };
+    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
+}
+
 // INFERRED: preserve Forever's own companion hyperlink projection.
 #[cfg(feature = "client-wowforever")]
 fn forever_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
@@ -498,13 +550,18 @@ fn forever_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let (health, power, speed, rarity) = pet_stats(&pet);
-    let name = pet.custom_name.as_deref().unwrap_or(&pet.name);
-    let link = format!(
-        "|Hbattlepet:{}:{}:{rarity}:{health}:{power}:{speed}|h[{name}]|h",
-        pet.species_id, pet.level
-    );
+    let link = encode_forever_companion_link(&pet);
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn encode_forever_companion_link(pet: &PetData) -> String {
+    let (health, power, speed, rarity) = pet_stats(pet);
+    let name = pet.custom_name.as_deref().unwrap_or(&pet.name);
+    format!(
+        "|Hbattlepet:{}:{}:{rarity}:{health}:{power}:{speed}|h[{name}]|h",
+        pet.species_id, pet.level
+    )
 }

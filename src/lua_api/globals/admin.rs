@@ -1738,6 +1738,8 @@ pub(crate) fn build_mail(
         cod_amount: 0,
         items,
         buyer_invoice: None,
+        #[cfg(feature = "client-wowforever")]
+        crafting_order: None,
         days_left: 30.0,
         was_read: false,
         was_returned: false,

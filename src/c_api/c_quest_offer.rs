@@ -11,6 +11,9 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod choices;
+
 /// Environment-owned input. Native classification of legacy faction pairs is unknown.
 #[derive(Debug, Clone, Default)]
 pub struct QuestOfferState {
@@ -36,6 +39,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_progress_requirement_queries(state)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    choices::register(state)?;
     Ok(())
 }
 
