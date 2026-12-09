@@ -40,7 +40,7 @@ pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
 
 fn mount_link(mount: &MountData) -> Option<String> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE != ClientProfile::Retail {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Some(super::item_spell::format_spell_link(
             mount.spell_id,
             &mount.name,
@@ -59,7 +59,7 @@ fn find_mount_spell_caption(spell_id: u32) -> Option<&'static str> {
     Some(ITEM_SPELL_NAMES[index].1)
 }
 
-// VERIFIED 70688: a missing name record gives present empty text. An empty
+// VERIFIED 70688/70707: a missing name record gives present empty text. An empty
 // caption in a present record still gives a full hyperlink.
 fn format_mount_link(
     spell_id: u32,
