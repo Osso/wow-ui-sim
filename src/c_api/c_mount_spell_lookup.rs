@@ -5,6 +5,7 @@
 use super::c_spell::read_public_spell_identifier_at;
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_api::state_types::{MountData, MountLinkSelection};
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -23,8 +24,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetMountFromSpell", get_mount_from_spell)
 }
 
-// R88h226 VERIFIED: the Retail reader accepts mount:<spellID>.
-// UNKNOWN: actual journal output encoding (MountJournalDocumentation.lua:325).
+// MountJournalDocumentation.lua:325–337 declares a nilable string.
 pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let link = borrow_state(state)?
@@ -32,16 +32,51 @@ pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
         .mounts
         .iter()
         .find(|mount| mount.spell_id == spell_id)
-        .map(|mount| {
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-                format!("|Hmount:{spell_id}|h[{}]|h", mount.name)
-            } else {
-                super::item_spell::format_spell_link(spell_id, &mount.name)
-            }
-        });
+        .and_then(mount_link);
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
     Ok(1)
+}
+
+fn mount_link(mount: &MountData) -> Option<String> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Retail {
+        return Some(super::item_spell::format_spell_link(
+            mount.spell_id,
+            &mount.name,
+        ));
+    }
+    let selection = mount.link_selection.as_ref()?;
+    let caption = find_mount_spell_caption(mount.spell_id);
+    Some(format_mount_link(mount.spell_id, selection, caption))
+}
+
+fn find_mount_spell_caption(spell_id: u32) -> Option<&'static str> {
+    use sim_data_profile::item_effects::ITEM_SPELL_NAMES;
+    let index = ITEM_SPELL_NAMES
+        .binary_search_by_key(&spell_id, |&(id, _)| id)
+        .ok()?;
+    Some(ITEM_SPELL_NAMES[index].1)
+}
+
+// VERIFIED 70688: a missing name record gives present empty text. An empty
+// caption in a present record still gives a full hyperlink.
+fn format_mount_link(
+    spell_id: u32,
+    selection: &MountLinkSelection,
+    caption: Option<&str>,
+) -> String {
+    const SPELL_LINK_COLOR: &str = "ff71d5ff";
+    let Some(caption) = caption else {
+        return String::new();
+    };
+    let value = if selection.replacement == 0 {
+        selection.creature_display_id
+    } else {
+        selection.replacement
+    };
+    let customization = &selection.customization_text;
+    format!("|c{SPELL_LINK_COLOR}|Hmount:{spell_id}:{value}:{customization}|h[{caption}]|h|r")
 }
 
 fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -59,6 +94,51 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(mount_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
+}
+
+#[cfg(all(test, feature = "client-retail"))]
+mod tests {
+    use super::*;
+    use crate::lua_api::WowLuaEnv;
+
+    #[test]
+    fn retail_mount_link_distinguishes_missing_selection_and_name_record() {
+        let env = WowLuaEnv::new().unwrap();
+        {
+            let mut sim = env.state().borrow_mut();
+            let mounts = &mut sim.world.mounts;
+            mounts
+                .iter_mut()
+                .find(|mount| mount.spell_id == 458)
+                .unwrap()
+                .link_selection = None;
+            mounts
+                .iter_mut()
+                .find(|mount| mount.spell_id == 23227)
+                .unwrap()
+                .spell_id = 4_000_000_000;
+        }
+        env.exec(
+            r#"
+            assert(C_MountJournal.GetMountLink(458) == nil)
+            assert(C_MountJournal.GetMountLink(4000000001) == nil)
+            assert(C_MountJournal.GetMountLink(4000000000) == '')
+        "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn retail_mount_link_with_empty_caption_keeps_full_payload() {
+        let selection = MountLinkSelection {
+            creature_display_id: 731,
+            ..Default::default()
+        };
+        assert_eq!(
+            format_mount_link(430, &selection, Some("")),
+            "|cff71d5ff|Hmount:430:731:|h[]|h|r"
+        );
+    }
 }
 
 // Retail 70688: preserve provider order and duplicates; skip zero-valued rows.

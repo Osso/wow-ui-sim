@@ -212,6 +212,7 @@ const MOUNT_SEEDS: &[MountSeed] = &[
 ];
 
 pub(super) fn default_mounts() -> Vec<MountData> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     MOUNT_SEEDS
         .iter()
         .map(|seed| MountData {
@@ -225,6 +226,8 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),
+            // INFERRED demo state: a selected display with no supplied value or customization.
+            link_selection: (ACTIVE == ClientProfile::Retail).then(Default::default),
         })
         .collect()
 }

@@ -35,4 +35,6 @@ A_Admin.SetMultiSampleAntiAliasingSupported({
 
 VERIFIED (R88h240, Retail 70688): `GetGraphicsCVarValueForQualityLevel(name, index[, raid])` reads a numeric component step at a zero-based index from 0 to 9, with separate normal and raid contexts. A valid index with an unknown name returns one zero; an invalid index returns no values. The getter does not apply settings.
 
-INFERRED: The simulator reads supplied component steps on `GraphicsCapabilityInputs::preset_values`. Its unsupplied baseline is the registered setting default, not the current setting. The native preset table contents remain UNKNOWN.
+VERIFIED (70688 component tables): each context has 13 public groups and 10 presets. Preset 0 starts at step 0; the step advances once when any component in the group changes. The simulator reads the [converted preset projection](../../data/retail-70688-graphics-preset-projection.rs), not host overrides or live or default CVar values.
+
+INFERRED: exact-case matching treats the raid SSAO component as absent: registration uses `RAIDSSAO`, but the preset table uses `RAIDssao`. The simulator returns step 0 at all ten raid SSAO levels. The native initialized lookup's comparison mode is UNKNOWN.

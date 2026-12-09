@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail Mount Journal chat links
+
+Recorded the [stock modified-click route](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) and the three distinct link results.
+
 ## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
 
 Updated the [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) and [event system](systems/event-system.md#onupdate-tick) to distinguish native R88h233 dispatch from simulator host-boundary policy.
