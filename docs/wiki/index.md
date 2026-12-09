@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
+
+[Audit 47 producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md) distinguish macro execution, repair, keystone links and merchant checkout.
+
 ## [2026-12-08] implementation | Glue creation reset and Retail spatial targeting
 
 [Original consumer routes](investigations/consumer-selection-and-red-proof.md#glue-creation-reset-and-retail-spatial-targeting) distinguish prepared reset inputs, fresh candidate ranking, and saved traversal.

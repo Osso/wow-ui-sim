@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
+
+Recorded [Audit 47 original consumers and producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md).
+
 ## [2026-12-08] implementation | Glue creation reset and Retail spatial targeting
 
 Recorded the selected Glue and Game routes in [[consumer-selection-and-red-proof]].
