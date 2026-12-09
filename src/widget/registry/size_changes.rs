@@ -28,11 +28,6 @@ impl WidgetRegistry {
     }
 
     /// The frame-unit size `GetSize` reports from the frame's current layout state.
-    pub(crate) fn resolved_size(&self, id: u64) -> (f32, f32) {
-        self.get(id)
-            .map_or((0.0, 0.0), |frame| self.resolved_frame_size(frame))
-    }
-
     fn resolved_frame_size(&self, frame: &Frame) -> (f32, f32) {
         // FontString:GetWidth reports its text extent after SetText/SetWidth,
         // even when anchors also determine the eventual render rect.
