@@ -11,7 +11,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Retail single attachment
 
-- [ ] **INFERRED (R88h243):** A valid non-COD attachment claim with no space leaves the attachment available and reports `ERR_INV_FULL` through `UI_ERROR_MESSAGE`. After the player frees one general bag slot, clicking the same attachment transfers the item and clears it from the message.
+- [x] **INFERRED (R88h243):** A valid non-COD attachment claim with no space leaves the attachment available and reports `ERR_INV_FULL` through `UI_ERROR_MESSAGE`. After the player frees one general bag slot, clicking the same attachment transfers the item and clears it from the message.
 - **VERIFIED:** Retail `Blizzard_MailFrame.toc:5–8` selects `MailFrame.xml:252–258` and the non-COD click in `MailFrame.lua:913–924`. `SystemDocumentation.lua:189–197` declares `UI_ERROR_MESSAGE`. R88h243 verifies the click and existing error metadata, not the error produced by the server or the native retry outcome.
 - `tests/ui_fix_69.rs` uses the original sword and helm attachment buttons. Open All, COD and outgoing mail retain their existing behavior.
 

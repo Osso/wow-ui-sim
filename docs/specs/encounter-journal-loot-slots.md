@@ -6,7 +6,7 @@ The slot menu on the original instance Loot tab selects which encounter loot the
 
 - [ ] **VERIFIED (R88h243 native slot test):** A selected category keeps only matching loot entries. All Slots removes that restriction without changing the other loot checks.
 - [ ] **VERIFIED (R88h243 client data):** Head, Wrist and Trinket use `ItemSlotFilterType.Head`, `.Wrist` and `.Trinket`; a known non-equipment item uses `.Other`. A row without a slot classification contributes no menu choice and can remain in All Slots.
-- [ ] Magisters' Terrace and Manaforge Omega must both offer Head and Wrist, display their corresponding items, and restore the unrestricted list when All Slots is selected.
+- [x] Magisters' Terrace and Manaforge Omega must both offer Head and Wrist, display their corresponding items, and restore the unrestricted list when All Slots is selected.
 
 ## How it works
 
