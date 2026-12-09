@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail owned-item and action tooltips
+
+[Audit 52 original consumers](investigations/retail-visible-ui-audit52.md) record the owned-identity footprint and native evidence limits.
+
 ## [2026-12-09] implementation | Retail equipment, Wardrobe, loot slots and mail
 
 [Audit 50 producer boundaries](investigations/retail-visible-ui-audit50.md) separate saved instances, set selectors, loot categories and claim refusal feedback.

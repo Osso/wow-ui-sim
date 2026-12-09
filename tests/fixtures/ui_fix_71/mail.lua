@@ -1,0 +1,10 @@
+A_Admin.OpenMailbox(); tick(); MailFrameTab2:Click(); tick()
+assert(SendMailFrame:IsVisible()); open_bag()
+local bag = find_bag(2)
+show_tip(bag); assert_row(GameTooltip, 2, ITEM_LEVEL:format(upgraded))
+GameTooltip:Hide(); bag:Click('LeftButton'); assert(select(2, GetCursorInfo()) == item)
+local offer = SendMailFrame.SendMailAttachments[1]
+offer:Click('LeftButton'); tick(); assert(HasSendMailItem(1))
+show_tip(offer)
+assert_row(GameTooltip, 1, name)
+assert_row(GameTooltip, 2, ITEM_LEVEL:format(upgraded))

@@ -14,8 +14,14 @@ use rilua::vm::state::LuaState;
 
 #[derive(Debug)]
 pub(super) struct Selection {
-    pub item: String,
-    pub additional_items: Vec<String>,
+    pub item: SelectedItem,
+    pub additional_items: Vec<SelectedItem>,
+}
+
+#[derive(Debug)]
+pub(super) struct SelectedItem {
+    pub link: String,
+    pub guid: Option<String>,
 }
 
 struct ResolvedItem {
@@ -25,34 +31,48 @@ struct ResolvedItem {
 }
 
 fn resolve(sim: &SimState, item: &ComparisonItem) -> Option<ResolvedItem> {
-    let descriptor = match &item.identity {
-        ItemIdentity::Guid { bag, slot, item_id } => {
-            let instance = sim.bag_items.get(&(*bag, *slot))?;
-            if instance.item_id != *item_id {
-                return None;
-            }
-            if let Some(link) = &instance.hyperlink {
-                let descriptor = parse_bounded_item_link(link)?.descriptor;
-                if descriptor.item_id != *item_id {
-                    return None;
-                }
-                descriptor
-            } else {
-                ItemDescriptor::catalog(*item_id)
-            }
-        }
-        ItemIdentity::Hyperlink(link) => parse_bounded_item_link(link)?.descriptor,
-    };
+    let descriptor = resolve_descriptor(sim, &item.identity)?;
     let info = descriptor.resolve(sim.player.level).ok()??;
     let level = match item.override_level {
         Some(level) => u16::try_from(level).ok(),
-        None => Some(info.item_level),
+        None => Some(owned_comparison_level(sim, &item.identity).unwrap_or(info.item_level)),
     };
     Some(ResolvedItem {
         id: descriptor.item_id,
         info,
         level,
     })
+}
+
+fn resolve_descriptor(sim: &SimState, identity: &ItemIdentity) -> Option<ItemDescriptor> {
+    match identity {
+        ItemIdentity::Guid { bag, slot, item_id } => {
+            let instance = sim.bag_items.get(&(*bag, *slot))?;
+            if instance.item_id != *item_id {
+                return None;
+            }
+            let descriptor = match &instance.hyperlink {
+                Some(link) => parse_bounded_item_link(link)?.descriptor,
+                None => ItemDescriptor::catalog(*item_id),
+            };
+            (descriptor.item_id == *item_id).then_some(descriptor)
+        }
+        ItemIdentity::Owned(identity) => {
+            let slot = crate::c_api::item_spell::item_equip::find_identity_slot(sim, *identity)?;
+            Some(ItemDescriptor::catalog(slot.item_id(sim)?))
+        }
+        ItemIdentity::Hyperlink(link) => Some(parse_bounded_item_link(link)?.descriptor),
+    }
+}
+
+fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16> {
+    #[cfg(feature = "client-retail")]
+    if let ItemIdentity::Owned(id) = identity {
+        return crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, Some(*id))
+            .and_then(|level| u16::try_from(level).ok());
+    }
+    let _ = (sim, identity);
+    None
 }
 
 /// Supported worn armor/accessories, using simulator inventory slot IDs;
@@ -85,17 +105,9 @@ pub(super) fn select(
     let Some(source) = resolve(&sim, comparison) else {
         return Ok(None);
     };
-    let slots = supported_slots(source.info.inventory_type);
-    let mut links = slots.iter().filter_map(|slot| {
-        let equipped = sim.player.equipped_items.get(slot)?;
-        let info = crate::items::get_item(equipped.item_id)?;
-        if !supported_slots(info.inventory_type).contains(slot) {
-            return None;
-        }
-        // Equipped instances have no simulator publication GUID; use the
-        // existing hyperlink exported for this item, not a fabricated ID.
-        item_link_for_id(equipped.item_id)
-    });
+    let mut links = supported_slots(source.info.inventory_type)
+        .iter()
+        .filter_map(|slot| selected_equipment(&sim, *slot));
     let Some(first) = links.next() else {
         return Ok(None);
     };
@@ -111,6 +123,22 @@ pub(super) fn select(
             additional_items: vec![],
         },
     }))
+}
+
+fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
+    let equipped = sim.player.equipped_items.get(&slot)?;
+    let info = crate::items::get_item(equipped.item_id)?;
+    if !supported_slots(info.inventory_type).contains(&slot) {
+        return None;
+    }
+    let link = item_link_for_id(equipped.item_id)?;
+    // Retail's original comparison manager prefers a GUID over the hyperlink.
+    // Use the owned token where the upgraded presentation differs from the catalog.
+    let guid = equipped.owned_identity.and_then(|id| {
+        owned_comparison_level(sim, &ItemIdentity::Owned(id))?;
+        Some(crate::c_api::item_spell::item_equip::owned_tooltip_guid(id))
+    });
+    Some(SelectedItem { link, guid })
 }
 
 fn stats<'a>(sim: &'a SimState, item: &ComparisonItem) -> Option<&'a [ItemTooltipStat]> {

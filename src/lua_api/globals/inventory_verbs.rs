@@ -820,7 +820,9 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             item_id,
             origin: crate::lua_api::state_types::CursorItemOrigin::Bag { .. },
             ..
-        } if ACTIVE == ClientProfile::WowForever => Some(CollectionAction::Item(*item_id)),
+        } if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) => {
+            Some(CollectionAction::Item(*item_id))
+        }
         CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id),
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,
@@ -932,7 +934,7 @@ fn reject_ptr_place_action(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if let CursorInfo::Item {
         origin:
             crate::lua_api::state_types::CursorItemOrigin::Bag {

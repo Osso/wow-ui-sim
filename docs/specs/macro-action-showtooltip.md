@@ -11,6 +11,8 @@ The PTR `C_ActionBar.IsMacroActionWithShowTooltip(actionID)` query reads the bod
 - [x] Admin clear/replace, cursor macro pickup/place, and `PutActionInSlot` preserve a single action kind per slot and remove obsolete associations.
 - [x] `CreateMacro` creates an assignable macro whose body is queried; `DeleteMacro` clears bound slots and matching cursor/running state without renumbering IDs. Reusing a deleted ID does not restore old assignments.
 
+- INFERRED (Retail audit 52): the original action-button hover resolves an explicit item name to item tooltip rows. Existing spell resolution has precedence; native name ambiguity, item-ID syntax and exact item-macro metadata remain UNKNOWN.
+
 ### Simulator assumptions, not native facts
 
 - Recognition is case-sensitive lowercase `#showtooltip`, at the beginning of any LF/CRLF line after optional ASCII spaces/tabs. The token must end the line or be followed by an ASCII space/tab. Remaining text is not evaluated.

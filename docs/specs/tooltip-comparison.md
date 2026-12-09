@@ -13,7 +13,7 @@ The simulator reuses ordinary object backing and available access restrictions. 
 
 ## Explicit simulator inference
 
-Use the current SimState equipment and bag storage, existing item descriptor/catalog and item-link builders, and the existing host-supplied item tooltip stat rows keyed by effective item level. No default equipment or stat data is inserted. A syntactically recognized simulator item GUID does not imply occupancy; resolve it from the live bag slot. Broader native GUID grammar is not modeled. Equipped copies have no public simulator GUID, so the comparison record uses the existing hyperlink, not an invented GUID.
+Use the current SimState equipment and bag storage, existing item descriptor/catalog and item-link builders, and the existing host-supplied item tooltip stat rows keyed by effective item level. No default equipment or stat data is inserted. A syntactically recognized simulator item GUID does not imply occupancy; resolve it from the live bag slot. Broader native GUID grammar is not modeled. INFERRED (Retail audit 52): an upgraded equipped copy must preserve its owned level through the original manager’s GUID lookup. The comparison record retains its existing hyperlink and supplies a simulator-only token for the existing owned identity of an upgraded copy. The native descriptor encoding is UNKNOWN. Other equipment keeps the existing link projection.
 
 Ordinary matched worn armor/accessories use simulator inventory slots and Single method. Use the second populated matching ring/trinket slot as primary with the first as additional, consistent with the verified two-match behavior without claiming the native slot scan's exact order. Unmodeled weapon-special/bag optimization branches are not guessed.
 

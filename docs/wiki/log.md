@@ -4707,3 +4707,7 @@ Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lu
 Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [Lua API system](systems/lua-api.md#player-mentorship-status) using the resolved-player status evidence in R88h148.
 
 - 2026-12-03: Record [Forever macro audit 14](investigations/forever-visible-ui-audit14.md) and [console presentation](systems/console-presentation.md) producer boundaries.
+
+## [2026-12-09] implementation | Retail audit 52
+
+[Owned item and action tooltip routes](investigations/retail-visible-ui-audit52.md) record the four original consumer failures and inference limits.
