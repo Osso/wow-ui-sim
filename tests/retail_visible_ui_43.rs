@@ -560,3 +560,25 @@ fn audit53_aura_fortitude(env: &WowLuaEnv) {
     replay(env, r#"local spell,name,icon,duration,body=21562,'Power Word: Fortitude',135987,70,'Stamina increased by 5%.'"#, &[AUDIT53_HOVER,AUDIT53_AURA].join("\n"));
 }
 }
+
+// R88h247: the equipped durability pair is suppressed at zero maximum.
+fn audit52_zero_max_durability(env: &WowLuaEnv, slot: i32, item: u32) {
+    env.exec(&format!("A_Admin.EquipItem({slot},{item}); A_Admin.SetEquippedItemDurability({slot},0,100)")).unwrap();
+    let location = format!("ITEM_INVENTORY_LOCATION_PLAYER + {slot}");
+    let query = format!("local id,_,_,_,current,maximum=EquipmentManager_GetItemInfoByLocation({location});");
+    env.exec(&format!("{query} assert(id=={item} and current==0 and maximum==100)")).unwrap();
+    env.state().borrow_mut().equipped_item_durability.insert(slot, (0, 0));
+    env.exec(&format!("{query} assert(id=={item} and current==nil and maximum==nil, 'zero maximum published a durability pair'); assert(select('#',GetInventoryItemDurability({slot}))==0)")).unwrap();
+    env.exec(&format!("A_Admin.UnequipItem({slot}); assert(select('#',GetInventoryItemDurability({slot}))==0, 'empty slot published a value')")).unwrap();
+}
+
+prefork_full_ui_case! {
+fn audit52_head_zero_max_durability(env: &WowLuaEnv) {
+    audit52_zero_max_durability(env, 1, 221125);
+}
+}
+prefork_full_ui_case! {
+fn audit52_weapon_zero_max_durability(env: &WowLuaEnv) {
+    audit52_zero_max_durability(env, 16, 1728);
+}
+}
