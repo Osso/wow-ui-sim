@@ -228,18 +228,9 @@ fn get_mirror_timer_info_returns_seven_values_by_index() {
 
     let values: (String, f64, f64, f64, i32, String, i32) =
         env.eval("return GetMirrorTimerInfo(1)").unwrap();
-    assert_eq!(
-        values,
-        (
-            "BREATH".into(),
-            60000.0,
-            180000.0,
-            -1.0,
-            0,
-            "Breath".into(),
-            58428
-        )
-    );
+    let timer = "BREATH".to_owned();
+    let caption = "Breath".to_owned();
+    assert_eq!(values, (timer, 60000.0, 180000.0, -1.0, 0, caption, 58428));
 }
 
 #[test]
