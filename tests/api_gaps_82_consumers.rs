@@ -143,6 +143,34 @@ fn remote_party_observation_controls_request_invite_menu(env: &WowLuaEnv) {
 }
 }
 
+prefork_full_ui_case! {
+fn group_query_keeps_categories_flags_and_identity_distinct(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetTarget('Liora', 60, 1, false)").unwrap();
+    let instance: i32 = env.eval("return LE_PARTY_CATEGORY_INSTANCE").unwrap();
+    let guid: String = env.eval("return UnitGUID('target')").unwrap();
+    let state = env.state();
+    seed_group_identity_without_object(&mut state.borrow_mut(), instance, &guid);
+    env.exec("assert(not UnitExists('focus')); assert(UnitInAnyGroup('focus') and UnitInAnyGroup('focus', LE_PARTY_CATEGORY_INSTANCE)); assert(not UnitInAnyGroup('focus', LE_PARTY_CATEGORY_HOME))").unwrap();
+    let mut sim = state.borrow_mut();
+    sim.party_category_guids.clear();
+    sim.party_category_unit_flags.insert(instance, [guid].into_iter().collect());
+    drop(sim);
+    env.exec("assert(UnitInAnyGroup('target') and UnitInAnyGroup('target', LE_PARTY_CATEGORY_INSTANCE)); assert(not UnitInAnyGroup('focus', LE_PARTY_CATEGORY_INSTANCE)); assert(not UnitInAnyGroup('target', LE_PARTY_CATEGORY_HOME))").unwrap();
+}
+}
+
+fn seed_group_identity_without_object(
+    sim: &mut wow_ui_sim::lua_api::SimState,
+    instance: i32,
+    guid: &str,
+) {
+    sim.party_group_active = false;
+    sim.current_focus = None;
+    sim.unit_guid_overrides.insert("focus".into(), guid.into());
+    sim.party_category_guids
+        .insert(instance, [guid.into()].into_iter().collect());
+}
+
 const CRAFTER_ORDER: &str = r#"
     if not C_AddOns.IsAddOnLoaded('Blizzard_Professions') then
         assert(C_AddOns.LoadAddOn('Blizzard_Professions'))

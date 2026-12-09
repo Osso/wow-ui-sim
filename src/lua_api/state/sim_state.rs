@@ -1792,6 +1792,9 @@ pub struct SimState {
     /// Explicit non-home category GUID membership; empty default, no invented GUIDs.
     #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub party_category_guids: HashMap<i32, HashSet<String>>,
+    /// Supplied per-category flags on resolved units, separate from group membership.
+    #[cfg(feature = "client-retail")]
+    pub party_category_unit_flags: HashMap<i32, HashSet<String>>,
     /// Explicit solo-entry inputs; incomplete payload never publishes GROUP_FORMED.
     #[cfg(feature = "retail-12-0-7")]
     pub solo_follower_dungeon: bool,
