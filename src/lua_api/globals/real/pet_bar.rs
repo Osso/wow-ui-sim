@@ -81,6 +81,9 @@ fn push_pet_action_info(state: &mut LuaState, slot: &PetActionSlot) -> u32 {
     if WRATH_INFO {
         return push_wrath_pet_action_info(state, slot);
     }
+    if slot.forever_command_strings().is_some() {
+        return push_forever_pet_command_info(state, slot);
+    }
     push_optional_string(state, slot.name.as_deref());
     push_optional_string(state, slot.texture.as_deref());
     state.push(Val::Bool(slot.is_token));
@@ -93,6 +96,19 @@ fn push_pet_action_info(state: &mut LuaState, slot: &PetActionSlot) -> u32 {
     }
     state.push(Val::Bool(false));
     state.push(Val::Bool(slot.passive));
+    9
+}
+
+fn push_forever_pet_command_info(state: &mut LuaState, slot: &PetActionSlot) -> u32 {
+    push_optional_string(state, slot.name.as_deref());
+    push_optional_string(state, slot.texture.as_deref());
+    state.push(Val::Num(1.0)); // The documented token is truthy, but is not a boolean.
+    state.push(Val::Bool(slot.is_active));
+    state.push(Val::Bool(false)); // autocast allowed
+    state.push(Val::Bool(false)); // autocast enabled
+    state.push(Val::Nil); // no spell ID
+    state.push(Val::Bool(false)); // checks range
+    state.push(Val::Bool(false)); // in range
     9
 }
 

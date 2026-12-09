@@ -15,6 +15,9 @@
 ## [2026-12-09] implementation | Retail inventory, Calendar and Toy Box
 
 [Audit 48 producer boundaries](investigations/retail-visible-ui-audit48.md) distinguish original input paths, simulator settlement, and native evidence limits.
+## [2026-12-09] implementation | Forever pet bar, possession, and portrait refresh
+
+[Original consumer routes](investigations/consumer-selection-and-red-proof.md#forever-pet-bar-possession-and-portrait-refresh) distinguish pet cursor projection, possession tooltip identity, and host state notifications.
 
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 

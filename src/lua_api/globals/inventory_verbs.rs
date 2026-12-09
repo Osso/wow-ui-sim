@@ -625,14 +625,18 @@ fn push_spell_cursor(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
 /// Mode 4: ("petaction", low 24 bits, pet-book slot or nil, override or nil)
 /// (WM46, WM56). The unordered pet-book model cannot resolve a slot or override,
 /// so category 1 returns 0/nil. PTR categories 6 and 7 also return 0/nil (R29);
-/// Retail returns nil/nil for those categories.
+/// Retail returns nil/nil for those categories. R88h241 verifies Forever's
+/// book-miss result of zero for both pet spells and commands.
 fn push_pet_action_cursor(state: &mut LuaState, packed_action: u32) -> LuaResult<u32> {
     const CATEGORY_SPELL: u32 = 1;
     let category = (packed_action >> 24) & 63;
     push_cursor_kind_number(state, "petaction", f64::from(packed_action & 0x00FF_FFFF))?;
-    let book = if category == CATEGORY_SPELL
-        || (ACTIVE == ClientProfile::Ptr && matches!(category, 6 | 7))
-    {
+    let searches_book = match ACTIVE {
+        ClientProfile::WowForever => true,
+        ClientProfile::Ptr => matches!(category, CATEGORY_SPELL | 6 | 7),
+        _ => category == CATEGORY_SPELL,
+    };
+    let book = if searches_book {
         Val::Num(0.0)
     } else {
         Val::Nil

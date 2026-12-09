@@ -88,6 +88,7 @@ pub(crate) fn retail_and_ptr_transitions_modeled() -> bool {
 /// Whether this payload uses a native `GetCursorInfo` projection on this profile.
 pub(crate) fn native_projection_supported(cursor: &CursorInfo) -> bool {
     modeled()
+        || (ACTIVE == ClientProfile::WowForever && matches!(cursor, CursorInfo::PetAction { .. }))
         || (ACTIVE == ClientProfile::Ptr
             && matches!(
                 cursor,

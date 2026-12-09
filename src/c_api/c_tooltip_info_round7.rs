@@ -347,11 +347,10 @@ fn get_possession(state: &mut LuaState) -> LuaResult<u32> {
         return no_values();
     };
     // INFERRED for Forever: its pinned docs declare GetPossession at line 694.
-    let supported_profile = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
-    if slot_index != 0 || !supported_profile {
+    if slot_index != 0 {
         return no_values();
     }
-    let Some(spell_id) = borrow_state(state)?.possession_spell_id else {
+    let Some(spell_id) = first_possession_spell_id(state)? else {
         return no_values();
     };
     if crate::spells::get_spell(spell_id).is_none() {
@@ -360,6 +359,19 @@ fn get_possession(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = tooltip_for_spell(state, spell_id);
     state.push(tooltip);
     Ok(1)
+}
+
+fn first_possession_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
+    let sim = borrow_state(state)?;
+    Ok(match ACTIVE {
+        ClientProfile::Retail => sim.possession_spell_id,
+        // GetPossessInfo(1) reads this slot on Forever, not the Retail writer.
+        #[cfg(feature = "client-wowforever")]
+        ClientProfile::WowForever => sim.action_bar_state.possess_slots[0]
+            .as_ref()
+            .map(|slot| slot.spell_id),
+        _ => None,
+    })
 }
 
 fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {

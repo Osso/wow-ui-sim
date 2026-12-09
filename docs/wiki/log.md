@@ -15,6 +15,9 @@ Recorded original Game load routes, conversion popup reuse, and native evidence 
 ## [2026-12-09] implementation | Retail inventory, Calendar and Toy Box
 
 Recorded [Audit 48 original consumers and R88h237 evidence limits](investigations/retail-visible-ui-audit48.md).
+## [2026-12-09] implementation | Forever pet bar, possession, and portrait refresh
+
+Recorded the [original consumer routes and R88h241 evidence limits](investigations/consumer-selection-and-red-proof.md#forever-pet-bar-possession-and-portrait-refresh).
 
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 
