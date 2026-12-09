@@ -128,13 +128,13 @@ const SPELL_SLOTS: &str = r#"
 #[test]
 fn spell_membership_distinguishes_keyboard_and_gamepad_storage() {
     let env = WowLuaEnv::new().unwrap();
-    let gamepad: u32 = env.eval("return C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()").unwrap();
+    let gamepad: i32 = env.eval("return C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()").unwrap();
     let mut sim = env.state().borrow_mut();
     sim.action_bars.clear();
     sim.action_macros.clear();
     sim.action_outfits.clear();
     sim.action_bars.insert(1, 853);
-    sim.action_bars.insert(gamepad, 19750);
+    sim.action_bars.insert(u32::try_from(gamepad).unwrap(), 19750);
     drop(sim);
     env.exec(SPELL_SLOTS).unwrap();
 }
