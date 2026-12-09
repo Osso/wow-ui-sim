@@ -209,6 +209,8 @@ fn join_and_route_channel(
     let mut sim = borrow_state_mut(state)?;
     let existing = channel_index(&sim.chat_channels, name);
     let index = existing.unwrap_or(sim.chat_channels.len());
+    #[cfg(feature = "client-retail")]
+    sim.pending_chat_channel_invites.remove(name);
     if existing.is_none() {
         let owner = (channel_type(name) == CHANNEL_TYPE_CUSTOM).then(|| sim.player.name.clone());
         sim.chat_channels.push(ChatChannel {
@@ -574,6 +576,8 @@ pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = builder.set_function("SetChatChannelGroup", set_chat_channel_group)?;
+    #[cfg(feature = "client-retail")]
+    let builder = super::real::channel_invites::register_admin(builder)?;
     super::real::display_channels::register_admin(builder)
 }
 
@@ -700,6 +704,8 @@ fn register_chat_info_regional_functions(
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_channel_globals(lua)?;
+    #[cfg(feature = "client-retail")]
+    super::real::channel_invites::register(lua)?;
     let state = lua.state_mut();
     register_chat_info_namespace(state)?;
     Ok(())

@@ -537,7 +537,6 @@ C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
 C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
@@ -755,7 +754,6 @@ ConsoleEcho # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateForbiddenFrame # not-yet
 CreateNewRaidProfile # not-yet
-DeclineChannelInvite # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
@@ -768,7 +766,6 @@ EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
 ExpandWarGameHeader # not-yet
 FlipCameraYaw # intentionally-unsupported: 3D camera/model
-FlyoutHasSpell # not-yet
 ForfeitDuel # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet

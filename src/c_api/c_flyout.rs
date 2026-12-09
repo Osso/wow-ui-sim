@@ -113,7 +113,7 @@ fn push_slot(state: &mut LuaState, slot: SpellFlyoutSlot) {
     }
 }
 
-fn has_spell(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn has_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let spell = u32::from_stack(state, 2)?;
     let found = borrow_state(state)?
