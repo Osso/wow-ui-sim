@@ -23,6 +23,8 @@ pub struct GraphicsCapabilityInputs {
     pub supported_options: HashMap<String, Vec<i32>>,
     /// Supplied quality-provider bytes keyed by lowercase option key and level.
     pub quality_option_codes: HashMap<(String, i32), u8>,
+    /// Supplied per-option values keyed by CVar, preset level, and raid mode.
+    pub preset_values: HashMap<(String, i32, bool), i32>,
 }
 
 impl Default for GraphicsCapabilityInputs {
@@ -33,6 +35,7 @@ impl Default for GraphicsCapabilityInputs {
             monitors: Vec::new(),
             supported_options: demo_graphics_options(),
             quality_option_codes: HashMap::new(),
+            preset_values: HashMap::new(),
         }
     }
 }

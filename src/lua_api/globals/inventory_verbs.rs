@@ -251,7 +251,26 @@ fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_u32(state, 1);
-    let action = slot.and_then(|slot| action_cursor_at_slot(state, slot));
+    if let Some(id) = slot.and_then(|slot| action_flyout_at_slot(state, slot)) {
+        push_cursor_kind_id(state, "flyout", id)?;
+        state.push(Val::Nil);
+        return Ok(3);
+    }
+    push_action_info(
+        state,
+        slot.and_then(|slot| action_cursor_at_slot(state, slot)),
+    )
+}
+
+fn action_flyout_at_slot(state: &LuaState, slot: u32) -> Option<u32> {
+    borrow_state(state)
+        .ok()?
+        .action_flyout_ids
+        .get(&slot)
+        .copied()
+}
+
+fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResult<u32> {
     match action {
         Some(CursorInfo::TransmogOutfit { outfit_id }) => {
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
