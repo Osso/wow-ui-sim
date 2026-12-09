@@ -706,7 +706,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "unit-aura-queries")]
             cooldown_aura_associations: Default::default(),
             aura_spell_classifications: Default::default(),
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             private_aura_sound_registrations: Default::default(),
             #[cfg(feature = "aura-instance-enumeration")]
             spell_aura_durations: HashMap::new(),
@@ -1458,7 +1458,7 @@ macro_rules! build_empty_sim_state {
             pending_resurrect: None,
             corpse_available: false,
             corpse_map_positions: HashMap::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             death_release_positions: HashMap::new(),
             active_trade: None,
             #[cfg(any(

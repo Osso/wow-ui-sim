@@ -28,10 +28,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "AddPrivateAuraAppliedSound",
         add::add_private,
     )?;
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "AddAuraSound", add::add_modern)?;
     // The cached 12.1 deprecated chunk aliases legacy to modern after bootstrap.
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,

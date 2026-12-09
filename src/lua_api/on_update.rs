@@ -137,7 +137,7 @@ fn dispatch_tick_handlers(
     super::script_helpers::dispatch_on_update(state, ids, elapsed)?;
     timings.dispatch_handlers = started.elapsed();
     crate::c_api::duration_text_binding::tick(state, elapsed)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     crate::c_api::private_aura_sounds::playback::tick(state);
     let started = Instant::now();
     super::frame::methods::button_anchor_hierarchy::advance_animation_groups_state(state, elapsed)?;
