@@ -18,6 +18,7 @@ if type(C_CharacterCreation) ~= "table" then
 end
 
 local query_racial_traits = rawget(_G, "__wow_character_create_racial_traits")
+local query_race_text = rawget(_G, "__wow_character_create_race_text")
 
 local races = rawget(_G, "__wow_character_create_races")
 if type(races) ~= "table" then
@@ -92,7 +93,8 @@ end
 
 local function publish_race_data(raceData)
     local published = clone_table(raceData)
-    if query_racial_traits then
+    if query_race_text then
+        published.name, published.fileName, published.loreDescription = query_race_text(raceData.raceID)
         published.racialAbilities = query_racial_traits(raceData.raceID)
     end
     return published
@@ -102,6 +104,13 @@ local function find_race(raceID)
     for _, raceData in ipairs(races) do
         if raceData.raceID == raceID then
             return publish_race_data(raceData)
+        end
+    end
+    if query_race_text and type(raceID) == "number" then
+        local name, fileName, loreDescription = query_race_text(raceID)
+        if name ~= nil then
+            return { raceID = raceID, name = name, fileName = fileName, loreDescription = loreDescription,
+                racialAbilities = query_racial_traits(raceID) }
         end
     end
     return nil

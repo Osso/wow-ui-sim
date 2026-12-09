@@ -1,0 +1,1305 @@
+{
+  "source": {
+    "build": "12.1.5.70688",
+    "locale": "enUS",
+    "csv_url_template": "https://wago.tools/db2/{table}/csv?build=12.1.5.70688",
+    "sha256": {
+      "ChrRaces": "d21a2b58e9e332b12972a16074039077cf4d55f8a4ff14b9766295d7764d3a83",
+      "ChrRaceRacialAbility": "af6f1eb2e3c6411bcc409591a900be7073618f84204e2451fe25d29ace96010d"
+    }
+  },
+  "races": {
+    "1": {
+      "name": "Human",
+      "female_name": "",
+      "file_name": "Human",
+      "lore_description": "The noble humans of Stormwind stand at the forefront of the Alliance against the enemies of Azeroth."
+    },
+    "2": {
+      "name": "Orc",
+      "female_name": "",
+      "file_name": "Orc",
+      "lore_description": "The mighty orcs came to Azeroth as conquerors, but now strive to reclaim their ancient honor and traditions."
+    },
+    "3": {
+      "name": "Dwarf",
+      "female_name": "",
+      "file_name": "Dwarf",
+      "lore_description": "The stout dwarves of Ironforge are famed explorers who delve into the world's ancient secrets."
+    },
+    "4": {
+      "name": "Night Elf",
+      "female_name": "",
+      "file_name": "NightElf",
+      "lore_description": "The mystical night elves defend the wilds of Azeroth against any who mean harm to nature."
+    },
+    "5": {
+      "name": "Undead",
+      "female_name": "",
+      "file_name": "Scourge",
+      "lore_description": "Raised into undeath, the Forsaken have built a bold future out of the ruins of a darkened past."
+    },
+    "6": {
+      "name": "Tauren",
+      "female_name": "",
+      "file_name": "Tauren",
+      "lore_description": "The massive tauren serve their beloved Earth Mother and protect the balance of nature."
+    },
+    "7": {
+      "name": "Gnome",
+      "female_name": "",
+      "file_name": "Gnome",
+      "lore_description": "The diminutive and ingenious gnomes are renowned for creating countless technological wonders."
+    },
+    "8": {
+      "name": "Troll",
+      "female_name": "",
+      "file_name": "Troll",
+      "lore_description": "Driven from their jungle homeland by rival tribes, the Darkspear trolls found allies in the mighty Horde."
+    },
+    "9": {
+      "name": "Goblin",
+      "female_name": "",
+      "file_name": "Goblin",
+      "lore_description": "Always inventive and often reckless, goblins are known as skilled engineers and talented merchants."
+    },
+    "10": {
+      "name": "Blood Elf",
+      "female_name": "",
+      "file_name": "BloodElf",
+      "lore_description": "Survivors of a brutal war, the blood elves drew strength from the magical Sunwell to rebuild their kingdom."
+    },
+    "11": {
+      "name": "Draenei",
+      "female_name": "",
+      "file_name": "Draenei",
+      "lore_description": "The draenei fled from demonic corruption and now lend their might to defend Azeroth."
+    },
+    "12": {
+      "name": "Fel Orc",
+      "female_name": "",
+      "file_name": "FelOrc",
+      "lore_description": ""
+    },
+    "13": {
+      "name": "Naga",
+      "female_name": "",
+      "file_name": "Naga_",
+      "lore_description": ""
+    },
+    "14": {
+      "name": "Broken",
+      "female_name": "",
+      "file_name": "Broken",
+      "lore_description": ""
+    },
+    "15": {
+      "name": "Skeleton",
+      "female_name": "",
+      "file_name": "Skeleton",
+      "lore_description": ""
+    },
+    "16": {
+      "name": "Vrykul",
+      "female_name": "",
+      "file_name": "Vrykul",
+      "lore_description": ""
+    },
+    "17": {
+      "name": "Tuskarr",
+      "female_name": "",
+      "file_name": "Tuskarr",
+      "lore_description": ""
+    },
+    "18": {
+      "name": "Forest Troll",
+      "female_name": "",
+      "file_name": "ForestTroll",
+      "lore_description": ""
+    },
+    "19": {
+      "name": "Taunka",
+      "female_name": "",
+      "file_name": "Taunka",
+      "lore_description": ""
+    },
+    "20": {
+      "name": "Northrend Skeleton",
+      "female_name": "",
+      "file_name": "NorthrendSkeleton",
+      "lore_description": ""
+    },
+    "21": {
+      "name": "Ice Troll",
+      "female_name": "",
+      "file_name": "IceTroll",
+      "lore_description": ""
+    },
+    "22": {
+      "name": "Worgen",
+      "female_name": "",
+      "file_name": "Worgen",
+      "lore_description": "A curse turned the humans of Gilneas into savage worgen, who harness their ferocity to aid their allies."
+    },
+    "23": {
+      "name": "Gilnean",
+      "female_name": "",
+      "file_name": "Human",
+      "lore_description": "The worgen were first unleashed upon the Eastern Kingdoms by Archmage Arugal. <PH>"
+    },
+    "24": {
+      "name": "Pandaren",
+      "female_name": "",
+      "file_name": "Pandaren",
+      "lore_description": "A spiritual and inquisitive people, the pandaren have a deep love for cooking, brewing, and adventure."
+    },
+    "25": {
+      "name": "Pandaren",
+      "female_name": "",
+      "file_name": "Pandaren",
+      "lore_description": "A spiritual and inquisitive people, the pandaren have a deep love for cooking, brewing, and adventure."
+    },
+    "26": {
+      "name": "Pandaren",
+      "female_name": "",
+      "file_name": "Pandaren",
+      "lore_description": "A spiritual and inquisitive people, the pandaren have a deep love for cooking, brewing, and adventure."
+    },
+    "27": {
+      "name": "Nightborne",
+      "female_name": "",
+      "file_name": "Nightborne",
+      "lore_description": "Secluded in Suramar for 10,000 years, the nightborne developed unrivaled mastery of the arcane arts."
+    },
+    "28": {
+      "name": "Highmountain Tauren",
+      "female_name": "",
+      "file_name": "HighmountainTauren",
+      "lore_description": "Honoring the spirits of earth, river, and sky, the Highmountain tauren embody nobility and strength."
+    },
+    "29": {
+      "name": "Void Elf",
+      "female_name": "",
+      "file_name": "VoidElf",
+      "lore_description": "Transformed by forbidden magic, the void elves were cast out by their kin and now fight for the Alliance."
+    },
+    "30": {
+      "name": "Lightforged Draenei",
+      "female_name": "",
+      "file_name": "LightforgedDraenei",
+      "lore_description": "The Lightforged draenei were infused with the Holy Light to become living weapons against evil."
+    },
+    "31": {
+      "name": "Zandalari Troll",
+      "female_name": "",
+      "file_name": "ZandalariTroll",
+      "lore_description": "The Zandalari revere their mystical loa and command one of Azeroth's most formidable fleets."
+    },
+    "32": {
+      "name": "Kul Tiran",
+      "female_name": "",
+      "file_name": "KulTiran",
+      "lore_description": "After years of isolation, the proud Kul Tirans once more lend their naval might to the Alliance."
+    },
+    "33": {
+      "name": "Human",
+      "female_name": "",
+      "file_name": "ThinHuman",
+      "lore_description": "Kul Tiras was founded by fearless explorers who sailed uncharted waters in search of adventure. <PH>"
+    },
+    "34": {
+      "name": "Dark Iron Dwarf",
+      "female_name": "",
+      "file_name": "DarkIronDwarf",
+      "lore_description": "With fiery tempers and fierce determination, the Dark Iron fight alongside their dwarven kin."
+    },
+    "35": {
+      "name": "Vulpera",
+      "female_name": "",
+      "file_name": "Vulpera",
+      "lore_description": "Cunning and resourceful, the vulpera have a knack for thriving in the harshest conditions."
+    },
+    "36": {
+      "name": "Mag'har Orc",
+      "female_name": "",
+      "file_name": "MagharOrc",
+      "lore_description": "Once rival clans, the uncorrupted orcs of Draenor now stand united as the ferocious Mag'har."
+    },
+    "37": {
+      "name": "Mechagnome",
+      "female_name": "",
+      "file_name": "Mechagnome",
+      "lore_description": "The clever mechagnomes strive to balance flesh with technology, making them innovative allies."
+    },
+    "52": {
+      "name": "Dracthyr",
+      "female_name": "",
+      "file_name": "Dracthyr",
+      "lore_description": "Infused with the magic of the dragonflights, the dracthyr combine the resourcefulness of mortals with the power of dragons."
+    },
+    "70": {
+      "name": "Dracthyr",
+      "female_name": "",
+      "file_name": "Dracthyr",
+      "lore_description": "Infused with the magic of the dragonflights, the dracthyr combine the resourcefulness of mortals with the power of dragons."
+    },
+    "71": {
+      "name": "Highland Drake",
+      "female_name": "",
+      "file_name": "CompanionDrake",
+      "lore_description": ""
+    },
+    "72": {
+      "name": "Renewed Proto-Drake",
+      "female_name": "",
+      "file_name": "CompanionProtoDragon",
+      "lore_description": ""
+    },
+    "73": {
+      "name": "Winding Slitherdrake",
+      "female_name": "",
+      "file_name": "CompanionSerpent",
+      "lore_description": ""
+    },
+    "74": {
+      "name": "Cliffside Wylderdrake",
+      "female_name": "",
+      "file_name": "CompanionWyvern",
+      "lore_description": ""
+    },
+    "75": {
+      "name": "Visage",
+      "female_name": "",
+      "file_name": "Dracthyr",
+      "lore_description": "A mysterious people with an affinity for manipulating candles."
+    },
+    "76": {
+      "name": "Visage",
+      "female_name": "",
+      "file_name": "Dracthyr",
+      "lore_description": "A mysterious people with an affinity for manipulating candles."
+    },
+    "77": {
+      "name": "Windborne Velocidrake",
+      "female_name": "",
+      "file_name": "CompanionPterrodax",
+      "lore_description": ""
+    },
+    "80": {
+      "name": "Grotto Netherwing Drake",
+      "female_name": "",
+      "file_name": "CompanionNetherwingDrake",
+      "lore_description": ""
+    },
+    "82": {
+      "name": "Algarian Stormrider",
+      "female_name": "",
+      "file_name": "RostrumStormGryphon",
+      "lore_description": ""
+    },
+    "83": {
+      "name": "Flourishing Whimsydrake",
+      "female_name": "",
+      "file_name": "RostrumFaerieDragon",
+      "lore_description": ""
+    },
+    "84": {
+      "name": "Earthen",
+      "female_name": "",
+      "file_name": "EarthenDwarf",
+      "lore_description": "Newly freed of the edicts that bound them, the new earthen venture forth with limitless curiosity to explore the world and join the Horde."
+    },
+    "85": {
+      "name": "Earthen",
+      "female_name": "",
+      "file_name": "EarthenDwarf",
+      "lore_description": "Newly freed of the edicts that bound them, the new earthen venture forth with limitless curiosity to explore the world and join the Alliance."
+    },
+    "86": {
+      "name": "Haranir",
+      "female_name": "",
+      "file_name": "Harronir",
+      "lore_description": "Ferocious, watchful guardians, the haranir keep an ever-present vigil over the wild domains of their long-absent Goddess, in hopes that she might one day return."
+    },
+    "87": {
+      "name": "Delver's Dirigible",
+      "female_name": "",
+      "file_name": "RostrumAirship",
+      "lore_description": ""
+    },
+    "90": {
+      "name": "Delver's Gob-Trotter",
+      "female_name": "",
+      "file_name": "RostrumAirship",
+      "lore_description": ""
+    },
+    "91": {
+      "name": "Haranir",
+      "female_name": "",
+      "file_name": "Harronir",
+      "lore_description": "Ferocious, watchful guardians, the haranir keep an ever-present vigil over the wild domains of their long-absent Goddess, in hopes that she might one day return."
+    },
+    "92": {
+      "name": "Ethereal Airship",
+      "female_name": "",
+      "file_name": "RostrumAirship",
+      "lore_description": ""
+    },
+    "95": {
+      "name": "TBD NPC Race 1",
+      "female_name": "",
+      "file_name": "tbdNPCRaceX",
+      "lore_description": ""
+    },
+    "96": {
+      "name": "TBD NPC Race 2",
+      "female_name": "",
+      "file_name": "tbdNPCRaceY",
+      "lore_description": ""
+    },
+    "99": {
+      "name": "Stoneforged Sentinel",
+      "female_name": "",
+      "file_name": "RostrumStoneforgedSentinel",
+      "lore_description": ""
+    }
+  },
+  "abilities": {
+    "5": [
+      {
+        "order": 0,
+        "name": "Will of the Forsaken",
+        "description": "Remove charm, fear, and sleep effects",
+        "icon": 136187
+      },
+      {
+        "order": 1,
+        "name": "Cannibalize",
+        "description": "Consume corpses to regain health and mana",
+        "icon": 132278
+      },
+      {
+        "order": 2,
+        "name": "Touch of the Grave",
+        "description": "Drain health from enemies",
+        "icon": 136157
+      },
+      {
+        "order": 3,
+        "name": "Shadow Resistance",
+        "description": "Resistant to Shadow damage",
+        "icon": 136152
+      }
+    ],
+    "1": [
+      {
+        "order": 0,
+        "name": "The Human Spirit",
+        "description": "Increased Haste, Critical Strike, Mastery, and Versatility",
+        "icon": 132874
+      },
+      {
+        "order": 1,
+        "name": "No Place Like Home",
+        "description": "Bonus to Hearthstone efficacy",
+        "icon": 134328
+      },
+      {
+        "order": 2,
+        "name": "Every Man for Himself",
+        "description": "Break out of stun effects",
+        "icon": 136129
+      }
+    ],
+    "3": [
+      {
+        "order": 0,
+        "name": "Stoneform",
+        "description": "May take on a stone form",
+        "icon": 136225
+      },
+      {
+        "order": 1,
+        "name": "Might of the Mountain",
+        "description": "Increased effect from critical strikes",
+        "icon": 133042
+      },
+      {
+        "order": 2,
+        "name": "Frost Resistance",
+        "description": "Resistant to Frost damage",
+        "icon": 135865
+      },
+      {
+        "order": 3,
+        "name": "Explorer",
+        "description": "Find more Archaeology fragments and survey faster",
+        "icon": 237387
+      }
+    ],
+    "27": [
+      {
+        "order": 4,
+        "name": "Ancient History",
+        "description": "Inscription skill increased",
+        "icon": 1723985
+      },
+      {
+        "order": 2,
+        "name": "Magical Affinity",
+        "description": "Increased magical damage",
+        "icon": 1723986
+      },
+      {
+        "order": 1,
+        "name": "Cantrips",
+        "description": "Summon a flying book that acts as a mailbox",
+        "icon": 1723988
+      },
+      {
+        "order": 3,
+        "name": "Arcane Resistance",
+        "description": "Resistant to Arcane damage",
+        "icon": 1723997
+      },
+      {
+        "order": 0,
+        "name": "Arcane Pulse",
+        "description": "Damage and snare nearby enemies",
+        "icon": 1851463
+      }
+    ],
+    "29": [
+      {
+        "order": 1,
+        "name": "Entropic Embrace",
+        "description": "Become empowered by the Void",
+        "icon": 1723992
+      },
+      {
+        "order": 3,
+        "name": "Ethereal Connection",
+        "description": "Reduced cost for Transmogrification",
+        "icon": 1723993
+      },
+      {
+        "order": 2,
+        "name": "Preternatural Calm",
+        "description": "Spell casts aren't delayed by damage",
+        "icon": 1724001
+      },
+      {
+        "order": 4,
+        "name": "Chill of Night",
+        "description": "Resistant to Shadow damage",
+        "icon": 1723989
+      },
+      {
+        "order": 0,
+        "name": "Spatial Rift",
+        "description": "Teleport through a rift in space",
+        "icon": 1724004
+      }
+    ],
+    "28": [
+      {
+        "order": 0,
+        "name": "Bull Rush",
+        "description": "Charge forward, knocking down enemies",
+        "icon": 1723987
+      },
+      {
+        "order": 4,
+        "name": "Pride of Ironhorn",
+        "description": "Mining skill and speed increased",
+        "icon": 1724002
+      },
+      {
+        "order": 3,
+        "name": "Waste Not, Want Not",
+        "description": "Chance to gather more meat and fish",
+        "icon": 1724005
+      },
+      {
+        "order": 2,
+        "name": "Mountaineer",
+        "description": "Increased Versatility",
+        "icon": 1723999
+      },
+      {
+        "order": 1,
+        "name": "Rugged Tenacity",
+        "description": "Reduced damage from incoming attacks",
+        "icon": 1724003
+      }
+    ],
+    "30": [
+      {
+        "order": 0,
+        "name": "Light's Judgment",
+        "description": "Deal mighty holy damage to an area",
+        "icon": 1724000
+      },
+      {
+        "order": 2,
+        "name": "Holy Resistance",
+        "description": "Resistant to Holy damage",
+        "icon": 1723996
+      },
+      {
+        "order": 1,
+        "name": "Light's Reckoning",
+        "description": "Erupt upon death, damaging nearby enemies and healing nearby allies",
+        "icon": 1723994
+      },
+      {
+        "order": 3,
+        "name": "Forge of Light",
+        "description": "Blacksmithing skill increased and can summon a forge",
+        "icon": 1723995
+      },
+      {
+        "order": 4,
+        "name": "Demonbane",
+        "description": "Increased experience gained from killing demons",
+        "icon": 1723990
+      }
+    ],
+    "34": [
+      {
+        "order": 0,
+        "name": "Fireblood",
+        "description": "Remove harmful effects to empower you",
+        "icon": 1786406
+      },
+      {
+        "order": 1,
+        "name": "Dungeon Delver",
+        "description": "Move faster indoors",
+        "icon": 1786405
+      },
+      {
+        "order": 2,
+        "name": "Mass Production",
+        "description": "Blacksmithing skill increased and crafts faster",
+        "icon": 1786408
+      },
+      {
+        "order": 3,
+        "name": "Mole Machine",
+        "description": "Summon a mole machine to transport through the earth",
+        "icon": 1786409
+      },
+      {
+        "order": 4,
+        "name": "Forged in Flames",
+        "description": "Reduce physical damage taken",
+        "icon": 1786407
+      }
+    ],
+    "36": [
+      {
+        "order": 0,
+        "name": "Ancestral Call",
+        "description": "Invokes your ancestors, granting you their power",
+        "icon": 2021574
+      },
+      {
+        "order": 1,
+        "name": "Open Skies",
+        "description": "Faster mount speed outdoors",
+        "icon": 2021575
+      },
+      {
+        "order": 2,
+        "name": "Sympathetic Vigor",
+        "description": "Pet health increased",
+        "icon": 2021577
+      },
+      {
+        "order": 3,
+        "name": "Savage Blood",
+        "description": "Reduced duration on all Poisons, Diseases, and Curses",
+        "icon": 2021576
+      }
+    ],
+    "31": [
+      {
+        "order": 0,
+        "name": "Regeneratin'",
+        "description": "Heal yourself rapidly over a short time",
+        "icon": 1850550
+      },
+      {
+        "order": 1,
+        "name": "Embrace of the Loa",
+        "description": "Beseech a Loa to obtain one of six powerful boons",
+        "icon": 1850548
+      },
+      {
+        "order": 2,
+        "name": "City of Gold",
+        "description": "Discover more gold from creatures",
+        "icon": 1850547
+      },
+      {
+        "order": 3,
+        "name": "Pterrordax Swoop",
+        "description": "Summon a Pterrordax to reduce your falling speed",
+        "icon": 1850549
+      }
+    ],
+    "32": [
+      {
+        "order": 0,
+        "name": "Haymaker",
+        "description": "Smash your opponent, stunning and knocking them back",
+        "icon": 2447782
+      },
+      {
+        "order": 1,
+        "name": "Jack of All Trades",
+        "description": "Skill in all professions increased",
+        "icon": 2447783
+      },
+      {
+        "order": 2,
+        "name": "Rime of the Ancient Mariner",
+        "description": "Resistant to Frost and Nature damage",
+        "icon": 2447784
+      },
+      {
+        "order": 3,
+        "name": "Child of the Sea",
+        "description": "Swim faster and hold your breath longer underwater",
+        "icon": 2447781
+      },
+      {
+        "order": 4,
+        "name": "Brush It Off",
+        "description": "Increase Versatility and heal a portion of the damage you take",
+        "icon": 2447780
+      }
+    ],
+    "37": [
+      {
+        "order": 0,
+        "name": "Hyper Organic Light Originator",
+        "description": "Summon duplicates to confuse your foes",
+        "icon": 3192686
+      },
+      {
+        "order": 2,
+        "name": "Mastercraft",
+        "description": "Act as a personal crafting station",
+        "icon": 3192687
+      },
+      {
+        "order": 1,
+        "name": "Combat Analysis",
+        "description": "Increase in strength as you fight an enemy",
+        "icon": 3192685
+      },
+      {
+        "order": 3,
+        "name": "Skeleton Pinkie",
+        "description": "Able to pick locks",
+        "icon": 3192689
+      },
+      {
+        "order": 4,
+        "name": "Emergency Failsafe",
+        "description": "Heal automatically when you're badly injured",
+        "icon": 3192688
+      }
+    ],
+    "35": [
+      {
+        "order": 0,
+        "name": "Bag of Tricks / Rummage Your Bag",
+        "description": "Hurl a trick to harm an enemy or help a friend",
+        "icon": 3193416
+      },
+      {
+        "order": 1,
+        "name": "Make Camp / Return to Camp",
+        "description": "Choose a place in the world and make it your camp",
+        "icon": 3193418
+      },
+      {
+        "order": 2,
+        "name": "Nose For Trouble",
+        "description": "Take less damage the first time you're hit",
+        "icon": 3193419
+      },
+      {
+        "order": 3,
+        "name": "Alpaca Saddlebags",
+        "description": "Your backpack has 8 additional slots",
+        "icon": 3193421
+      },
+      {
+        "order": 4,
+        "name": "Fire Resistance",
+        "description": "Resistant to Fire damage",
+        "icon": 3193417
+      }
+    ],
+    "15": [
+      {
+        "order": 0,
+        "name": "Unburden",
+        "description": "",
+        "icon": 298642
+      },
+      {
+        "order": 1,
+        "name": "Divine Toll",
+        "description": "",
+        "icon": 133706
+      }
+    ],
+    "16": [
+      {
+        "order": 0,
+        "name": "Amalgamate",
+        "description": "",
+        "icon": 237147
+      },
+      {
+        "order": 0,
+        "name": "Blood Oath",
+        "description": "",
+        "icon": 133523
+      }
+    ],
+    "17": [
+      {
+        "order": 0,
+        "name": "Patronus Form",
+        "description": "",
+        "icon": 797544
+      },
+      {
+        "order": 0,
+        "name": "Invoke Lightgrove",
+        "description": "",
+        "icon": 135931
+      }
+    ],
+    "18": [
+      {
+        "order": 0,
+        "name": "Door of Shadows",
+        "description": "",
+        "icon": 134430
+      },
+      {
+        "order": 0,
+        "name": "Ashen Sunset",
+        "description": "",
+        "icon": 461857
+      }
+    ],
+    "4": [
+      {
+        "order": 0,
+        "name": "Shadowmeld",
+        "description": "Can fade into the shadows",
+        "icon": 132089
+      },
+      {
+        "order": 1,
+        "name": "Quickness",
+        "description": "More difficult to hit",
+        "icon": 132279
+      },
+      {
+        "order": 2,
+        "name": "Wisp Spirit",
+        "description": "Move faster when dead",
+        "icon": 136116
+      },
+      {
+        "order": 3,
+        "name": "Nature Resistance",
+        "description": "Resistant to Nature damage",
+        "icon": 136094
+      },
+      {
+        "order": 4,
+        "name": "Elusiveness",
+        "description": "Faster movement while stealthed",
+        "icon": 132280
+      },
+      {
+        "order": 5,
+        "name": "Touch of Elune",
+        "description": "Faster attacks at night and increased critical chance during the day",
+        "icon": 135900
+      }
+    ],
+    "7": [
+      {
+        "order": 0,
+        "name": "Escape Artist",
+        "description": "Escape from speed altering effects",
+        "icon": 132309
+      },
+      {
+        "order": 1,
+        "name": "Expansive Mind",
+        "description": "Increased resource pool",
+        "icon": 132864
+      },
+      {
+        "order": 2,
+        "name": "Arcane Resistance",
+        "description": "Resistant to Arcane damage",
+        "icon": 136116
+      },
+      {
+        "order": 3,
+        "name": "Engineering Specialization",
+        "description": "Engineering skill increased",
+        "icon": 134063
+      },
+      {
+        "order": 4,
+        "name": "Nimble Fingers",
+        "description": "Attack faster",
+        "icon": 135641
+      }
+    ],
+    "11": [
+      {
+        "order": 0,
+        "name": "Gemcutting",
+        "description": "Jewelcrafting skill increased",
+        "icon": 135998
+      },
+      {
+        "order": 1,
+        "name": "Gift of the Naaru",
+        "description": "Heal yourself or others over time",
+        "icon": 135923
+      },
+      {
+        "order": 2,
+        "name": "Heroic Presence",
+        "description": "Increased Agility, Intellect, and Strength",
+        "icon": 133123
+      },
+      {
+        "order": 3,
+        "name": "Shadow Resistance",
+        "description": "Resistant to Shadow damage",
+        "icon": 136152
+      }
+    ],
+    "22": [
+      {
+        "order": 0,
+        "name": "Darkflight",
+        "description": "Can periodically move quicker",
+        "icon": 366937
+      },
+      {
+        "order": 1,
+        "name": "Viciousness",
+        "description": "Critical chance increased",
+        "icon": 132203
+      },
+      {
+        "order": 2,
+        "name": "Aberration",
+        "description": "Resistant to Nature and Shadow damage",
+        "icon": 136121
+      },
+      {
+        "order": 3,
+        "name": "Flayer",
+        "description": "Skinning skill and speed increased",
+        "icon": 132140
+      }
+    ],
+    "24": [
+      {
+        "order": 0,
+        "name": "Quaking Palm",
+        "description": "Put enemies to sleep with a touch of your hand",
+        "icon": 572035
+      },
+      {
+        "order": 1,
+        "name": "Inner Peace",
+        "description": "Receive twice as much rested experience",
+        "icon": 572034
+      },
+      {
+        "order": 2,
+        "name": "Epicurean",
+        "description": "Increased benefits from eating food",
+        "icon": 571692
+      },
+      {
+        "order": 3,
+        "name": "Gourmand",
+        "description": "Cooking skill increased",
+        "icon": 571693
+      },
+      {
+        "order": 4,
+        "name": "Bouncy",
+        "description": "Take less falling damage",
+        "icon": 572033
+      }
+    ],
+    "2": [
+      {
+        "order": 0,
+        "name": "Blood Fury",
+        "description": "Enrage to increase damage",
+        "icon": 135726
+      },
+      {
+        "order": 1,
+        "name": "Hardiness",
+        "description": "Resistant to stun effects",
+        "icon": 133125
+      },
+      {
+        "order": 2,
+        "name": "Command",
+        "description": "Damage done by pets increased",
+        "icon": 132366
+      }
+    ],
+    "6": [
+      {
+        "order": 0,
+        "name": "War Stomp",
+        "description": "Stomp, stunning nearby opponents",
+        "icon": 132368
+      },
+      {
+        "order": 1,
+        "name": "Endurance",
+        "description": "Increased Stamina",
+        "icon": 136112
+      },
+      {
+        "order": 2,
+        "name": "Cultivation",
+        "description": "Herbalism skill and speed increased",
+        "icon": 133938
+      },
+      {
+        "order": 3,
+        "name": "Nature Resistance",
+        "description": "Resistant to Nature damage",
+        "icon": 136094
+      },
+      {
+        "order": 4,
+        "name": "Brawn",
+        "description": "Increased effect from critical strikes",
+        "icon": 134174
+      }
+    ],
+    "8": [
+      {
+        "order": 0,
+        "name": "Berserking",
+        "description": "Berserk, increasing attack and casting speed",
+        "icon": 135727
+      },
+      {
+        "order": 1,
+        "name": "Regeneration",
+        "description": "Regeneration increased",
+        "icon": 136077
+      },
+      {
+        "order": 2,
+        "name": "Beast Slaying",
+        "description": "Increased experience gained from killing beasts",
+        "icon": 134357
+      },
+      {
+        "order": 3,
+        "name": "Da Voodoo Shuffle",
+        "description": "Reduced duration of movement impairing effects",
+        "icon": 134231
+      }
+    ],
+    "10": [
+      {
+        "order": 0,
+        "name": "Arcane Affinity",
+        "description": "Enchanting skill increased",
+        "icon": 132876
+      },
+      {
+        "order": 1,
+        "name": "Arcane Torrent",
+        "description": "Restore resources like mana or energy",
+        "icon": 136222
+      },
+      {
+        "order": 2,
+        "name": "Arcane Torrent",
+        "description": "Dispel nearby enemies",
+        "icon": 136222
+      },
+      {
+        "order": 3,
+        "name": "Arcane Resistance",
+        "description": "Resistant to Arcane damage",
+        "icon": 136120
+      }
+    ],
+    "9": [
+      {
+        "order": 0,
+        "name": "Rocket Jump",
+        "description": "Rocket jump forward",
+        "icon": 370769
+      },
+      {
+        "order": 1,
+        "name": "Rocket Barrage",
+        "description": "Launch rockets at enemies",
+        "icon": 133032
+      },
+      {
+        "order": 2,
+        "name": "Best Deals Anywhere",
+        "description": "Receive vendor discounts",
+        "icon": 369760
+      },
+      {
+        "order": 3,
+        "name": "Pack Hobgoblin",
+        "description": "Summon a personal bank",
+        "icon": 370211
+      },
+      {
+        "order": 4,
+        "name": "Time is Money",
+        "description": "Haste increased",
+        "icon": 369214
+      },
+      {
+        "order": 5,
+        "name": "Better Living Through Chemistry",
+        "description": "Alchemy skill and potion healing increased",
+        "icon": 370670
+      }
+    ],
+    "52": [
+      {
+        "order": 0,
+        "name": "Soar / Glide",
+        "description": "Use your wings to glide through the air, and soar from high places",
+        "icon": 4622485
+      },
+      {
+        "order": 1,
+        "name": "Expedited Takeoff",
+        "description": "Utilize skyriding to empower your soaring and take to the skies more often",
+        "icon": 4622483
+      },
+      {
+        "order": 2,
+        "name": "Wing Buffet",
+        "description": "Knock enemies away with your wings",
+        "icon": 4622486
+      },
+      {
+        "order": 3,
+        "name": "Awakened",
+        "description": "Increased Mastery",
+        "icon": 4622481
+      },
+      {
+        "order": 4,
+        "name": "Discerning Eye",
+        "description": "Find additional rare reagents when gathering",
+        "icon": 4630415
+      }
+    ],
+    "70": [
+      {
+        "order": 0,
+        "name": "Soar / Glide",
+        "description": "Use your wings to glide through the air, and soar from high places",
+        "icon": 4622485
+      },
+      {
+        "order": 1,
+        "name": "Expedited Takeoff",
+        "description": "Utilize skyriding to empower your soaring and take to the skies more often",
+        "icon": 4622483
+      },
+      {
+        "order": 2,
+        "name": "Wing Buffet",
+        "description": "Knock enemies away with your wings",
+        "icon": 4622488
+      },
+      {
+        "order": 3,
+        "name": "Awakened",
+        "description": "Increased Mastery",
+        "icon": 4622481
+      },
+      {
+        "order": 4,
+        "name": "Discerning Eye",
+        "description": "Find additional rare reagents when gathering",
+        "icon": 4630415
+      }
+    ],
+    "84": [
+      {
+        "order": 0,
+        "name": "Azerite Surge",
+        "description": "Deal Fire damage to enemies and heal your allies.",
+        "icon": 5788297
+      },
+      {
+        "order": 1,
+        "name": "Ingest Minerals",
+        "description": "Eat gems to be Well Fed",
+        "icon": 5788301
+      },
+      {
+        "order": 2,
+        "name": "Hyper Productive",
+        "description": "Chance to gather additional materials",
+        "icon": 5788298
+      },
+      {
+        "order": 3,
+        "name": "Titan-Wrought Frame",
+        "description": "Increases armor",
+        "icon": 5788302
+      },
+      {
+        "order": 4,
+        "name": "Wide-Eyed Wonder",
+        "description": "Increases exploration experience",
+        "icon": 5788303
+      },
+      {
+        "order": 5,
+        "name": "Quiet Contemplation",
+        "description": "Restore health and mana out of combat",
+        "icon": 1499566
+      }
+    ],
+    "86": [
+      {
+        "order": 0,
+        "name": "Thorn Bloom",
+        "description": "Deal Nature damage to enemies and heal allies.",
+        "icon": 415052
+      },
+      {
+        "order": 1,
+        "name": "Lash Out",
+        "description": "Increases the damage and healing of your critical strikes.",
+        "icon": 1320372
+      },
+      {
+        "order": 2,
+        "name": "One With Nature",
+        "description": "Increases Herbalism skill and Finesse",
+        "icon": 461117
+      },
+      {
+        "order": 3,
+        "name": "Subterranean Predator",
+        "description": "Gain more experience and deal extra damage when fighting beasts, elementals, or aberrations.",
+        "icon": 409595
+      },
+      {
+        "order": 4,
+        "name": "Rootwalking",
+        "description": "Teleport to Harandar or world trees throughout the world.",
+        "icon": 236160
+      }
+    ],
+    "85": [
+      {
+        "order": 0,
+        "name": "Azerite Surge",
+        "description": "Deal Fire damage to enemies and heal your allies.",
+        "icon": 5788297
+      },
+      {
+        "order": 1,
+        "name": "Ingest Minerals",
+        "description": "Eat gems to be Well Fed",
+        "icon": 5788301
+      },
+      {
+        "order": 2,
+        "name": "Hyper Productive",
+        "description": "Chance to gather additional materials",
+        "icon": 5788298
+      },
+      {
+        "order": 3,
+        "name": "Titan-Wrought Frame",
+        "description": "Increases armor",
+        "icon": 5788302
+      },
+      {
+        "order": 4,
+        "name": "Wide-Eyed Wonder",
+        "description": "Increases exploration experience",
+        "icon": 5788303
+      },
+      {
+        "order": 5,
+        "name": "Quiet Contemplation",
+        "description": "Restore health and mana out of combat",
+        "icon": 1499566
+      }
+    ],
+    "91": [
+      {
+        "order": 0,
+        "name": "Thorn Bloom",
+        "description": "Deal Nature damage to enemies and heal allies.",
+        "icon": 415052
+      },
+      {
+        "order": 1,
+        "name": "Lash Out",
+        "description": "Increases the damage and healing of your critical strikes.",
+        "icon": 1320372
+      },
+      {
+        "order": 2,
+        "name": "One With Nature",
+        "description": "Increases Herbalism skill and Finesse",
+        "icon": 461117
+      },
+      {
+        "order": 3,
+        "name": "Subterranean Predator",
+        "description": "Gain more experience and deal extra damage when fighting beasts, elementals, or aberrations.",
+        "icon": 409595
+      },
+      {
+        "order": 4,
+        "name": "Rootwalking",
+        "description": "Teleport to Harandar or world trees throughout the world.",
+        "icon": 236160
+      }
+    ]
+  }
+}

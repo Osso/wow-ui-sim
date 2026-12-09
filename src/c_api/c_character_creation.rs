@@ -66,18 +66,28 @@ impl CreationResetInput {
     }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod race_catalog;
+
 /// One racial ability row and its signed DB2 comparison key.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Deserialize)]
 pub struct CreationRacialAbility {
     pub order: i32,
+    #[serde(flatten)]
     pub ability: crate::lua_api::state::AlliedRaceRacialAbility,
 }
 
-/// Host-supplied primary and extra racial ability lists for a race.
+/// Host-supplied replacement for a race's base rows, split into primary and extra lists.
 #[derive(Clone, Debug, Default)]
 pub struct CreationRacialAbilities {
     pub primary: Vec<CreationRacialAbility>,
     pub extra: Vec<CreationRacialAbility>,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn is_female_creation_sex(sex: i64) -> bool {
+    // Enum.UnitSex.Female in the pinned generated documentation.
+    sex == 1
 }
 
 /// Host-supplied fields read by the Retail class eligibility tooltip.
@@ -151,58 +161,18 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
+    let globals = state.global;
     table_set_rust_fn_static(
         state,
-        state.global,
+        globals,
         "__wow_character_create_racial_traits",
-        query_racial_traits,
-    )
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn query_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let race = i64::from_stack(state, 1)?;
-    let supplied = borrow_state(state)?
-        .character_create_racial_abilities
-        .get(&race)
-        .cloned()
-        .unwrap_or_default();
-    let abilities: Vec<_> = supplied
-        .primary
-        .into_iter()
-        .chain(supplied.extra)
-        .map(|row| row.ability)
-        .collect();
-    if abilities
-        .iter()
-        .any(|trait_row| i32::try_from(trait_row.icon).is_err())
-    {
-        return Err(rilua::runtime_error(
-            "character creation racial trait icon must be a signed 32-bit number",
-        ));
-    }
-    let rows = super::c_allied_races::build_sequence(state, &abilities, build_racial_trait);
-    state.push(rows);
-    Ok(1)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn build_racial_trait(
-    state: &mut LuaState,
-    ability: &crate::lua_api::state::AlliedRaceRacialAbility,
-) -> Val {
-    use crate::lua_api::methods::create_table_with_fields;
-    let name = create_string(state, &ability.name);
-    let description = create_string(state, &ability.description);
-    let icon = if ability.icon == 0 {
-        Val::Nil
-    } else {
-        Val::Num(f64::from(ability.icon as i32))
-    };
-    create_table_with_fields(
+        race_catalog::publish_racial_traits,
+    )?;
+    table_set_rust_fn_static(
         state,
-        &[("name", name), ("description", description), ("icon", icon)],
+        globals,
+        "__wow_character_create_race_text",
+        race_catalog::publish_race_text,
     )
 }
 

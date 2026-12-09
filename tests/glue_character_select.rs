@@ -2357,8 +2357,11 @@ fn forever_race_data_publishes_empty_racial_abilities() {
     let abilities_are_empty_tables: bool = env
         .eval(
             r#"
-            local race = C_CharacterCreation.GetRaceDataByID(1)
-            local listedRace = C_CharacterCreation.GetAvailableRaces()[1]
+            local race = C_CharacterCreation.GetRaceDataByID(9)
+            local listedRace
+            for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do
+                if row.raceID == 9 then listedRace = row end
+            end
             return type(race.racialAbilities) == "table"
                 and next(race.racialAbilities) == nil
                 and type(listedRace.racialAbilities) == "table"
