@@ -31,6 +31,22 @@ pub struct StartingZoneChoicesInput {
     pub restricted_to_npe: Option<bool>,
 }
 
+/// Supplied candidate data and 32-bit draws for a character creation reset.
+#[derive(Clone, Debug, Default)]
+pub struct CreationResetInput {
+    pub races: Vec<u8>,
+    pub race_draw: u32,
+    pub classes_by_race: std::collections::HashMap<u8, CreationResetClasses>,
+    pub class_draw: u32,
+}
+
+/// The accepted default candidate, or the qualifying alternatives, for one race.
+#[derive(Clone, Debug, Default)]
+pub struct CreationResetClasses {
+    pub accepted_default: Option<u8>,
+    pub candidates: Vec<u8>,
+}
+
 /// Host-supplied fields read by the Retail class eligibility tooltip.
 #[derive(Clone, Debug)]
 pub struct ClassRaceInput {

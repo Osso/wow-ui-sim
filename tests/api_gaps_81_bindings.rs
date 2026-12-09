@@ -235,6 +235,54 @@ fn hostile_player_bindings_use_both_directions_in_the_supplied_order(env: &WowLu
 }
 }
 
+fn supply_target_world(env: &WowLuaEnv, positions: [[f32; 3]; 3]) {
+    use wow_ui_sim::lua_api::game_data::{NearestTargetUnit, NearestTargetWorld};
+    supply_enemy_players(env);
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    sim.player.facing = Some(0.0);
+    let candidates = sim.enemy_pool[1..].iter().cloned().zip(positions).map(|(unit, position)| {
+        NearestTargetUnit { unit, position, creature_type_flags: 0, feigning_death: false,
+            can_attack: true, can_assist: false }
+    }).collect();
+    sim.nearest_target_world = Some(NearestTargetWorld { origin: [0.0; 3], candidates });
+}
+
+fn selected_by_binding(env: &WowLuaEnv, command: &str) -> String {
+    run_binding(env, command, "down");
+    env.eval("return UnitName('target')").unwrap()
+}
+
+prefork_full_ui_case! {
+fn hostile_player_binding_ranks_cone_before_squared_distance(env: &WowLuaEnv) {
+    let mut observed = Vec::new();
+    for (epoch, positions) in [
+        (100, [[0.0, 4.0, 0.0], [30.0, 0.0, 0.0], [2.0, 0.0, 52.0]]),
+        (110, [[2.0, 0.0, 9.0], [0.0, 11.0, 0.0], [6.0, 0.0, 0.0]]),
+    ] {
+        env.exec(&format!("A_Admin.SetManualClock({epoch})")).unwrap();
+        supply_target_world(env, positions);
+        observed.push(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"));
+    }
+    assert_eq!(observed, ["Enemy Two", "Enemy Three"]);
+}
+}
+
+prefork_full_ui_case! {
+fn hostile_player_reverse_binding_reuses_order_until_three_seconds(env: &WowLuaEnv) {
+    let mut observed = Vec::new();
+    for (epoch, elapsed) in [(100, 2.999), (110, 3.0)] {
+        env.exec(&format!("A_Admin.SetManualClock({epoch})")).unwrap();
+        supply_target_world(env, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]]);
+        assert_eq!(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"), "Enemy One");
+        env.state().borrow_mut().nearest_target_world.as_mut().unwrap().candidates[1].position[0] = 0.5;
+        advance(env, elapsed);
+        observed.push(selected_by_binding(env, "TARGETPREVIOUSENEMYPLAYER"));
+    }
+    assert_eq!(observed, ["Enemy Three", "Enemy Two"]);
+}
+}
+
 fn assert_ground_speed(env: &WowLuaEnv, expected: f64, run: f64) {
     let observed = env
         .eval::<(f64, f64)>("local current, run = GetUnitSpeed('player'); return current, run")

@@ -49,6 +49,24 @@ pub struct TargetInfo {
     pub interaction: UnitInteraction,
 }
 
+/// Host observation of a resolved world object for Retail nearest targeting.
+#[cfg(feature = "client-retail")]
+pub struct NearestTargetUnit {
+    pub unit: TargetInfo,
+    pub position: [f32; 3],
+    pub creature_type_flags: u32,
+    pub feigning_death: bool,
+    pub can_attack: bool,
+    pub can_assist: bool,
+}
+
+/// Raw world coordinates and candidates in observed enumeration order.
+#[cfg(feature = "client-retail")]
+pub struct NearestTargetWorld {
+    pub origin: [f32; 3],
+    pub candidates: Vec<NearestTargetUnit>,
+}
+
 /// A simulated party member.
 #[derive(Clone)]
 pub struct PartyMember {

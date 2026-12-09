@@ -791,6 +791,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-wowforever")]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            nearest_target_world: None,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
             #[cfg(feature = "client-mists")]
@@ -1359,6 +1361,7 @@ macro_rules! build_empty_sim_state {
             character_create_allied_race_requirements: Default::default(),
             character_create_selected_race_id: 1,
             character_create_selected_class_id: 1,
+            character_create_reset: Default::default(),
             character_create_racial_abilities: Default::default(),
             character_create_selected_sex: 0,
             character_create_type: 0,
