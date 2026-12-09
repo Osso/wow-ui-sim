@@ -40,13 +40,12 @@ pub(crate) fn selected_slot(sim: &SimState) -> Option<ItemSlot> {
 }
 
 pub(crate) fn owned_level(sim: &SimState, slot: ItemSlot) -> Option<u32> {
-    let identity = identity_at(sim, slot)?;
-    Some(
-        sim.item_upgrade_previews
-            .advanced
-            .get(&identity)?
-            .current_item_level,
-    )
+    owned_level_by_identity(sim, identity_at(sim, slot))
+}
+
+pub(crate) fn owned_level_by_identity(sim: &SimState, identity: Option<u64>) -> Option<u32> {
+    let preview = sim.item_upgrade_previews.advanced.get(&identity?)?;
+    Some(preview.current_item_level)
 }
 
 pub(crate) fn preview_level(sim: &SimState, slot: ItemSlot) -> Option<u32> {

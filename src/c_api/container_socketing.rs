@@ -38,14 +38,12 @@ fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
-    let Some(rows) = sim.item_tooltip_socket_projections.get(&(bag, slot)) else {
-        return Ok(None);
-    };
+    let rows = sim.owned_socket_rows(item.owned_identity);
     // INFERRED: only an owned item with supplied, typed sockets is eligible.
     if rows.is_empty() || rows.iter().any(|row| row.socket_type.is_none()) {
         return Ok(None);
     }
-    Ok(Some((item.item_id, rows.clone())))
+    Ok(Some((item.item_id, rows.to_vec())))
 }
 
 fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {

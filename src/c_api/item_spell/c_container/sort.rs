@@ -142,7 +142,6 @@ fn can_sort_slot(sim: &SimState, (bag, slot): Slot) -> bool {
 fn move_bag_items(sim: &mut SimState, moves: &[(Slot, Slot)]) {
     crate::c_api::item_upgrade_eligibility::move_bag_observations(sim, moves);
     move_slot_values(&mut sim.bag_items, moves);
-    move_slot_values(&mut sim.item_tooltip_socket_projections, moves);
     move_slot_values(&mut sim.bag_item_tooltip_sell_price_statuses, moves);
     move_slot_values(&mut sim.bag_item_repair_costs, moves);
     let new = moves

@@ -11,7 +11,8 @@ use super::builders::{
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
     send_mail_attachment_item_id, tooltip_for_bag_item, tooltip_for_currency,
-    tooltip_for_item_source, trade_skill_item_id, trade_slot_item_id,
+    tooltip_for_item_source, tooltip_for_trade_player_item, trade_skill_item_id,
+    trade_slot_item_id,
 };
 #[cfg(not(feature = "retail-12-0-5"))]
 use super::spell::lookup_player_aura_by_instance_id;
@@ -297,9 +298,7 @@ pub(super) fn c_tooltip_get_trade_skill_item(state: &mut LuaState) -> LuaResult<
 
 pub(super) fn c_tooltip_get_trade_player_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let tooltip = trade_slot_item_id(state, slot, true)
-        .map(|item_id| tooltip_for_item_id(state, item_id))
-        .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
+    let tooltip = tooltip_for_trade_player_item(state, slot);
     state.push(tooltip);
     Ok(1)
 }
