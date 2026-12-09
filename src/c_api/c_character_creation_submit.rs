@@ -45,6 +45,11 @@ pub struct CharacterCreationState {
     pub visual_kit_active: bool,
     /// R78 Q9/#208: native qword is cleared with the flag.
     pub visual_kit_value: u64,
+    /// INFERRED: the 2D simulator records requests, not a running 3D effect.
+    #[cfg(feature = "client-retail")]
+    pub requested_character_visual_kit: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub requested_ground_visual_kit: Option<i32>,
 }
 
 pub(crate) fn update_registration(
@@ -171,7 +176,10 @@ fn stop_all_spell_visual_kits(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.character_creation.visual_kit_active = false;
     sim.character_creation.visual_kit_value = 0;
-    // No modeled stop/finish helpers: their Lua-visible effects are UNKNOWN.
+    #[cfg(feature = "client-retail")]
+    {
+        sim.character_creation.requested_character_visual_kit = None;
+    }
     Ok(0)
 }
 

@@ -12,13 +12,21 @@ VERIFIED (original executables 70688 and 70707): `GetSelectedRace` selects a sig
 - [ ] INFERRED: A valid `SetSelectedRace` updates that same state, clearing altered form only when the race changes. `CharacterCreateRaceButtonMixin:OnClick` calls the original refresh path through this setter.
 - INFERRED: Preserve the existing offline Human selection and first catalog row behavior for unknown requested IDs. Native default and invalid-ID policy are UNKNOWN.
 
-- [ ] INFERRED: Retail and Forever read the supplied current class ID from simulator state and expose its catalog row. The original UI reads that class ID and displays its matching name.
+- [x] VERIFIED (70688 and 70707): The selected class lookup publishes no table for an absent `ChrClasses` row. Its native Lua result count is UNKNOWN. The simulator returns no results on that miss.
 - INFERRED: `SetSelectedClass` updates the same state and preserves altered form while the selected race has a model. The existing offline first class and unknown-ID behavior are preserved; native defaults are UNKNOWN.
 
-- [ ] INFERRED: Forever race data projects supplied, race-indexed racial abilities. The original `Camelot/Blizzard_CharacterCreate.lua:1307–1325` builds narration from their descriptions; `Camelot/Blizzard_CharacterCreate_Templates.lua:124–130` also consumes their icons and descriptions.
-- [ ] VERIFIED (70707): Both race query paths publish fresh race and racial ability rows. Native `ChrRaceRacialAbility` data publishes a fresh ability list even when empty. Publish a zero icon as nil and a nonzero icon as a signed 32-bit number. Exact catalog records and database order are UNKNOWN.
+- [x] VERIFIED (70688 and 70707): Each race query publishes fresh ability rows in ascending signed `ChrRaceRacialAbility.Order`. When the next primary and extra rows have equal keys, publish the extra row first. Keep every row, including rows with blank descriptions; do not pad the list. The order of equal keys within either input list is UNKNOWN.
+- [x] VERIFIED (enUS CSV exports): Retail 70688 has 145 ability records across 33 race IDs and Forever 70707 has 40 across 10 race IDs. The producer uses `DescriptionShort_lang`, not `Description_lang`. A zero icon publishes nil; other icons publish signed values. INFERRED: An explicitly supplied race input replaces its base rows without changing other races.
+- [x] VERIFIED (native text sources): The primary name comes from `ChrRaces.Name_lang`, or the nonempty `Name_female_lang` for a female selection. `ClientFileString` and `LoreDescription_lang` supply separate fields. Retail race 5 gives `Undead` and `Scourge`, not the lore name `Forsaken`.
+- VERIFIED (original consumers): Retail `Blizzard_CharacterCreate.lua:1186–1194,1998–2024` consumes the hovered race's ordered rows. Forever `Camelot/Blizzard_CharacterCreate_Templates.lua:102–141` uses the ordered details and `Camelot/Blizzard_CharacterCreate.lua:1307–1325` skips blank descriptions only for narration.
 - [ ] VERIFIED (70688 and 70707): Each class or race catalog call returns an independent array and independent rows.
 - VERIFIED (Forever Camelot UI): The original refresh selects the first enabled class in list order when the selected class is incompatible. Retail refresh does not do this. The simulator does not implement that UI decision in `SetSelectedRace`.
+
+## Class detail and animation data
+
+- [x] VERIFIED (enUS `ChrClasses` export and original Glue consumers): Class buttons use DB2 names and file names. The Retail tooltip uses `Description_lang`, `RoleInfoString_lang` and `DisabledString_lang`; Camelot details consume the description. An available class row does not publish visual kits or a loop wait.
+- [x] VERIFIED (base data and original Retail animation consumer): The selected class supplies its nonzero base main and ground visual kits and the wait in seconds. The consumer uses those fields for its next request; the 2D simulator records the requested kit ID, not playback. Camelot substitutes its available-class row on an ID match, so it does not request the kits on that path.
+- UNKNOWN: Live membership, an alternate selection's state, and any nonzero race/class visual overrides outside the base inputs measured here. Do not add classes to the offline roster based only on DB2 presence.
 
 ## New-character reset
 

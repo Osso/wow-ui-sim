@@ -1,0 +1,120 @@
+{
+  "source": {
+    "build": "1.60.1.70707",
+    "locale": "enUS",
+    "csv_url_template": "https://wago.tools/db2/{table}/csv?build=1.60.1.70707",
+    "sha256": {
+      "ChrClasses": "e08c2f00e1652ff6857734915d649a80d8a2a86419986f59dbe82ba3a6975597"
+    }
+  },
+  "classes": {
+    "1": {
+      "name": "Warrior",
+      "male_name": "Warrior",
+      "female_name": "",
+      "file_name": "WARRIOR",
+      "description": "Warriors train constantly and strive for perfection in armed combat. Though they come from all walks of life, they are united by their singular commitment to engage in glorious battle. Many warriors serve as mercenary soldiers, while others become adventurers and danger-seeking fortune hunters. A typical warrior is strong, tough, and exceptionally violent.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "2": {
+      "name": "Paladin",
+      "male_name": "Paladin",
+      "female_name": "",
+      "file_name": "PALADIN",
+      "description": "Paladins do battle to protect the world from the forces of shadow. Powerful warriors in their own right, they can also call upon the Light to heal wounds, create shields of force, and incinerate evil creatures.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "3": {
+      "name": "Hunter",
+      "male_name": "Hunter",
+      "female_name": "",
+      "file_name": "HUNTER",
+      "description": "Hunters know the uncharted places of the world. Gifted with a deep empathy for all life, they have an uncanny knack for befriending wild animals and taming them as pets. In addition, hunters can use their finely honed senses to become master trackers. Wherever hunters go, they fight back the ravages of sickness, exploitation, and industrialization.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "4": {
+      "name": "Rogue",
+      "male_name": "Rogue",
+      "female_name": "",
+      "file_name": "ROGUE",
+      "description": "Rogues are most successful when their deeds never come to light. Fond of poisons and silent projectile weapons, rogues rely on a blend of stealth and minor mysticism. Usually in the employ of rich nobles or local governments, the rogue redistributes wealth or eliminates designated targets. A rogue's allegiance lasts only as long as the latest contract.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "5": {
+      "name": "Priest",
+      "male_name": "Priest",
+      "female_name": "",
+      "file_name": "PRIEST",
+      "description": "Priests guide the spiritual destiny of their people. Through their unique insight into the mind, they are able to shape an individual's beliefs, whether to inspire or terrify, soothe or dominate, heal or harm. Just as the heart can hold both darkness and light, priests wield powers of creation and devastation by channeling the potent forces underlying faith.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "7": {
+      "name": "Shaman",
+      "male_name": "Shaman",
+      "female_name": "",
+      "file_name": "SHAMAN",
+      "description": "Shaman commune directly with the elements. Their combination of wisdom and resilience makes them ideal as community advisors and leaders. In battle the shaman use totems and spells to manipulate the elements and provoke other fighters to untold heights of rage and might. Shaman exemplify the primal bond between the mortal races and their environment.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "8": {
+      "name": "Mage",
+      "male_name": "Mage",
+      "female_name": "",
+      "file_name": "MAGE",
+      "description": "Magi are wizards of immense knowledge and skill. Their obvious physical frailty is deceptive, for they can call upon the cosmic energies of the Twisting Nether. Rarely do magi engage in melee combat. Instead, they prefer to attack from a distance, hurling powerful bolts of frost and flame at their unsuspecting enemies.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "9": {
+      "name": "Warlock",
+      "male_name": "Warlock",
+      "female_name": "",
+      "file_name": "WARLOCK",
+      "description": "Warlocks are the bane of all life. Empowered by demonic blood, they can inflict great torment upon their foes. To replenish the dreadful energy their spells expend, warlocks drain vitality from their victims. The warlock can also summon and control terrifying demonic entities. Still, warlocks are feared above all else for their singular wickedness and cruelty.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    },
+    "11": {
+      "name": "Druid",
+      "male_name": "Druid",
+      "female_name": "",
+      "file_name": "DRUID",
+      "description": "Druids live in a state of unparalleled union with nature. Tightly bound to the plant and animal kingdoms, they are natural shapeshifters, and so they know firsthand the abuse visited on their wild brethren. In consequence, despite their numbers, druids tend to be wary, reclusive, and difficult to spot. Few outsiders have plumbed the depths of their secrets.",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": null,
+      "ground_kit": null,
+      "loop_wait_ms": 5000
+    }
+  }
+}

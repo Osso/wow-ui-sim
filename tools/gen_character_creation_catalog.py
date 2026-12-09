@@ -1,95 +1,91 @@
 #!/usr/bin/env python3
-"""Project Retail 12.1.5.70688 character creation DB2 CSV exports into the runtime catalog."""
-
+"""Project the enUS ChrRaces, ChrClasses and ChrRaceRacialAbility CSV exports."""
 import argparse
 import csv
 import hashlib
 import json
-from collections import defaultdict
 from pathlib import Path
 
-BUILD = "70688"
-TABLES = (
-    "ChrCustomizationCategory", "ChrCustomizationOption", "ChrCustomizationChoice",
-    "ChrRaceXChrModel", "UiTextureAtlasMember",
-)
+BUILDS = {"retail": "12.1.5.70688", "wowforever": "1.60.1.70707"}
 
 
-def read_exports(directory):
-    tables, hashes = {}, {}
-    for table in TABLES:
-        path = directory / f"{table}-{BUILD}.csv"
-        hashes[table] = hashlib.sha256(path.read_bytes()).hexdigest()
-        with path.open(encoding="utf-8-sig", newline="") as source:
-            tables[table] = list(csv.DictReader(source))
-    return tables, hashes
+def read_rows(directory, table, build):
+    path = directory / f"{table}-{build}.csv"
+    with path.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    return rows, hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def index_choices(rows):
-    choices = defaultdict(list)
-    for row in sorted(rows, key=lambda row: int(row["UiOrderIndex"])):
-        choices[int(row["ChrCustomizationOptionID"])].append({
-            "id": int(row["ID"]), "name": row["Name_lang"], "sound_kit": int(row["SoundKitID"]),
-        })
-    return choices
-
-
-def project_options(rows, choices):
-    options = defaultdict(list)
-    for row in sorted(rows, key=lambda row: int(row["OrderIndex"])):
-        option_id = int(row["ID"])
-        if option_id not in choices:
-            continue
-        options[int(row["ChrModelID"])].append({
-            "category": int(row["ChrCustomizationCategoryID"]), "id": option_id,
-            "name": row["Name_lang"], "order": int(row["OrderIndex"]),
-            "option_type": int(row["OptionType"]), "choices": choices[option_id],
-        })
-    return options
-
-
-def project_categories(rows, atlas_names):
-    return [{
-        "id": int(row["ID"]), "name": row["CategoryName_lang"],
-        "icon_id": int(row["CustomizeIcon"]), "icon": atlas_names.get(row["CustomizeIcon"]),
-        "selected_icon_id": int(row["CustomizeIconSelected"]),
-        "selected_icon": atlas_names.get(row["CustomizeIconSelected"]),
-        "order": int(row["OrderIndex"]), "zoom": int(row["CameraZoomLevel"]),
-        "distance": float(row["CameraDistanceOffset"]), "flags": int(row["Flags"]),
-        "form_id": int(row["SpellShapeshiftFormID"]),
-    } for row in rows]
-
-
-def project_catalog(tables, hashes):
-    race_models = [[int(row[key]) for key in ("ChrRacesID", "Sex", "ChrModelID")]
-                   for row in tables["ChrRaceXChrModel"]]
-    # Use the first DB2 relationship for each race and sex; alternate model
-    # eligibility is not part of this projection.
-    default_models = {}
-    for race, sex, model in race_models:
-        default_models.setdefault((race, sex), model)
-    choices = index_choices(tables["ChrCustomizationChoice"])
-    options = project_options(tables["ChrCustomizationOption"], choices)
-    rows = [option for model in set(default_models.values()) for option in options[model]]
-    category_ids = {option["category"] for option in rows}
-    atlas_names = {row["UiTextureAtlasElementID"]: row["CommittedName"]
-                   for row in tables["UiTextureAtlasMember"]}
-    categories = project_categories(tables["ChrCustomizationCategory"], atlas_names)
+def race_text(row):
     return {
-        "source": {"build": f"12.1.5.{BUILD}", "sha256": hashes},
-        "models": [[race, sex, model] for (race, sex), model in default_models.items()],
-        "categories": [row for row in categories if row["id"] in category_ids],
-        "options": {model: options[model] for model in sorted(set(default_models.values()))},
+        "name": row["Name_lang"],
+        "female_name": row["Name_female_lang"],
+        "file_name": row["ClientFileString"],
+        "lore_description": row["LoreDescription_lang"],
+    }
+
+
+def racial_ability(row):
+    return {
+        "order": int(row["_Order"]),
+        "name": row["Name_lang"],
+        "description": row["DescriptionShort_lang"],
+        "icon": int(row["Icon"]),
+    }
+
+
+def class_info(row):
+    return {
+        "name": row["Name_lang"],
+        "male_name": row["Name_male_lang"],
+        "female_name": row["Name_female_lang"],
+        "file_name": row["Filename"],
+        "description": row["Description_lang"],
+        "role_info": row["RoleInfoString_lang"],
+        "disabled_string": row["DisabledString_lang"],
+        "main_kit": int(row["MaleCharacterCreationVisualFallback"]) or None,
+        "ground_kit": int(row["CharacterCreationGroundVisualFallback"]) or None,
+        "loop_wait_ms": int(row["CharacterCreationAnimLoopWaitTimeMsFallback"]),
+    }
+
+
+def project(directory, build, part):
+    if part == "races":
+        races, race_sha = read_rows(directory, "ChrRaces", build)
+        abilities, ability_sha = read_rows(directory, "ChrRaceRacialAbility", build)
+        grouped = {}
+        for row in abilities:
+            grouped.setdefault(row["ChrRacesID"], []).append(racial_ability(row))
+        return {
+            "source": source(build, ChrRaces=race_sha, ChrRaceRacialAbility=ability_sha),
+            "races": {row["ID"]: race_text(row) for row in races},
+            "abilities": grouped,
+        }
+    classes, sha = read_rows(directory, "ChrClasses", build)
+    return {"source": source(build, ChrClasses=sha),
+            "classes": {row["ID"]: class_info(row) for row in classes}}
+
+
+def source(build, **sha256):
+    return {
+        "build": build,
+        "locale": "enUS",
+        "csv_url_template": f"https://wago.tools/db2/{{table}}/csv?build={build}",
+        "sha256": sha256,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("csv_dir", type=Path)
+    parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("part", choices=("races", "classes"))
     args = parser.parse_args()
-    catalog = project_catalog(*read_exports(args.csv_dir))
-    args.output.write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n")
+    args.output.mkdir(exist_ok=True, parents=True)
+    for profile, build in BUILDS.items():
+        output = args.output / f"{profile}-{build}-{args.part}.json"
+        model = project(args.input, build, args.part)
+        output.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

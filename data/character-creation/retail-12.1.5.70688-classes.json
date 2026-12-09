@@ -1,0 +1,192 @@
+{
+  "source": {
+    "build": "12.1.5.70688",
+    "locale": "enUS",
+    "csv_url_template": "https://wago.tools/db2/{table}/csv?build=12.1.5.70688",
+    "sha256": {
+      "ChrClasses": "679168021cdee163c317b93cc7d9b540e37c77183102f25cdefa16a8ec81584f"
+    }
+  },
+  "classes": {
+    "1": {
+      "name": "Warrior",
+      "male_name": "Warrior",
+      "female_name": "Warrior",
+      "file_name": "WARRIOR",
+      "description": "Warriors are plate-wearing fighters who strive for perfection in armed combat. As warriors fight they generate rage, which is used to power special attacks.",
+      "role_info": "Roles: |cffffffffTank or Melee Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 128667,
+      "ground_kit": null,
+      "loop_wait_ms": 15000
+    },
+    "2": {
+      "name": "Paladin",
+      "male_name": "Paladin",
+      "female_name": "Paladin",
+      "file_name": "PALADIN",
+      "description": "Paladins are heavily-armored fighters and defenders who use Holy magic to heal wounds and combat evil. They can focus on two-handed weapons, shields or healing.",
+      "role_info": "Roles: |cffffffffTank, Healer, or Melee Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 128833,
+      "ground_kit": null,
+      "loop_wait_ms": 15000
+    },
+    "3": {
+      "name": "Hunter",
+      "male_name": "Hunter",
+      "female_name": "Hunter",
+      "file_name": "HUNTER",
+      "description": "Hunters are at home in the wilderness and have a special affinity for beasts. They rely on their weaponry and their pet to deal damage.",
+      "role_info": "Roles: |cffffffffRanged or Melee Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 128903,
+      "ground_kit": 133832,
+      "loop_wait_ms": 15000
+    },
+    "4": {
+      "name": "Rogue",
+      "male_name": "Rogue",
+      "female_name": "Rogue",
+      "file_name": "ROGUE",
+      "description": "Rogues often serve as assassins or scouts, though many are lone wolves as well. Rogues can often sneak around enemies or attack an opponent from behind to try and finish them off quickly.",
+      "role_info": "Role: |cffffffffMelee Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 129018,
+      "ground_kit": 133289,
+      "loop_wait_ms": 15000
+    },
+    "5": {
+      "name": "Priest",
+      "male_name": "Priest",
+      "female_name": "Priest",
+      "file_name": "PRIEST",
+      "description": "Priests are well-rounded healers with a variety of tools. However, they can also sacrifice their healing to deal damage with Shadow magic.",
+      "role_info": "Roles: |cffffffffHealer or Ranged Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 129129,
+      "ground_kit": 134409,
+      "loop_wait_ms": 15000
+    },
+    "6": {
+      "name": "Death Knight",
+      "male_name": "Death Knight",
+      "female_name": "Death Knight",
+      "file_name": "DEATHKNIGHT",
+      "description": "Death Knights are a hero class, which means they start at higher level. Death Knights are a melee class with an emphasis on causing diseases and using dark magic.",
+      "role_info": "Roles: |cffffffffTank or Melee Damage|r",
+      "disabled_string": "Creating a Death Knight with the selected race requires that you purchase Shadowlands.",
+      "main_kit": 128790,
+      "ground_kit": 131787,
+      "loop_wait_ms": 20000
+    },
+    "7": {
+      "name": "Shaman",
+      "male_name": "Shaman",
+      "female_name": "Shaman",
+      "file_name": "SHAMAN",
+      "description": "Shaman use the power of the elements to enhance their weapon damage or spells. Shaman summon totems in combat, small objects that disable enemies, heal, or cause damage to enemies.",
+      "role_info": "Roles: |cffffffffHealer, Ranged Damage, or Melee Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 128753,
+      "ground_kit": null,
+      "loop_wait_ms": 25000
+    },
+    "8": {
+      "name": "Mage",
+      "male_name": "Mage",
+      "female_name": "Mage",
+      "file_name": "MAGE",
+      "description": "Mages are the iconic magic-users of Azeroth who learn their craft through intense research and study. They make up for their light armor with a potent array of offensive and defensive spells.",
+      "role_info": "Role: |cffffffffRanged Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 128789,
+      "ground_kit": 133322,
+      "loop_wait_ms": 15000
+    },
+    "9": {
+      "name": "Warlock",
+      "male_name": "Warlock",
+      "female_name": "Warlock",
+      "file_name": "WARLOCK",
+      "description": "Warlocks cast Fire or Shadow magic to damage, drain, or curse their enemy. They summon demons as servants.",
+      "role_info": "Role: |cffffffffRanged Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 129054,
+      "ground_kit": 133661,
+      "loop_wait_ms": 15000
+    },
+    "10": {
+      "name": "Monk",
+      "male_name": "Monk",
+      "female_name": "Monk",
+      "file_name": "MONK",
+      "description": "Monks are known for their skill in hand to hand fighting, relying on their fists and feet as much as their weapons. Monks can also specialize in calling upon the restorative power of the mists to heal allies.",
+      "role_info": "Roles: |cffffffffTank, Healer, or Melee Damage|r",
+      "disabled_string": "Requires Mists of Pandaria",
+      "main_kit": 129344,
+      "ground_kit": null,
+      "loop_wait_ms": 15000
+    },
+    "11": {
+      "name": "Druid",
+      "male_name": "Druid",
+      "female_name": "Druid",
+      "file_name": "DRUID",
+      "description": "Druids are shape-shifters with an affinity for the plant and animal kingdoms. Druids can specialize in healing, casting spells at range, or taking on the form of a cat or bear to fight in melee.",
+      "role_info": "Roles: |cffffffffTank, Healer, Ranged Damage, or Melee Damage|r",
+      "disabled_string": "You must choose a different race to be this class.",
+      "main_kit": 129374,
+      "ground_kit": 133404,
+      "loop_wait_ms": 15000
+    },
+    "12": {
+      "name": "Demon Hunter",
+      "male_name": "Demon Hunter",
+      "female_name": "Demon Hunter",
+      "file_name": "DEMONHUNTER",
+      "description": "Demon Hunters are a hero class, which means they start at a higher level. Demon Hunters are dark outcasts that use forbidden demonic magic to hunt and kill their enemies.",
+      "role_info": "Roles: |cffffffffTank, Ranged Damage, or Melee Damage|r",
+      "disabled_string": "Requires Legion and a level 70 character.",
+      "main_kit": 129051,
+      "ground_kit": null,
+      "loop_wait_ms": 15000
+    },
+    "13": {
+      "name": "Evoker",
+      "male_name": "Evoker",
+      "female_name": "Evoker",
+      "file_name": "EVOKER",
+      "description": "Evokers are a hero class, which means they start at a higher level. Evokers are innate casters who unleash devastating draconic spells on enemies, or healing magic for allies.",
+      "role_info": "Roles: |cffffffffHealer or Ranged Damage|r",
+      "disabled_string": "Requires Dragonflight and a level 60 character.",
+      "main_kit": 160474,
+      "ground_kit": null,
+      "loop_wait_ms": 15000
+    },
+    "14": {
+      "name": "Adventurer",
+      "male_name": "Adventurer",
+      "female_name": "Adventurer",
+      "file_name": "Adventurer",
+      "description": "",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": 132938,
+      "ground_kit": null,
+      "loop_wait_ms": 15000
+    },
+    "15": {
+      "name": "Traveler",
+      "male_name": "Traveler",
+      "female_name": "Traveler",
+      "file_name": "TRAVELER",
+      "description": "",
+      "role_info": "",
+      "disabled_string": "",
+      "main_kit": 132938,
+      "ground_kit": null,
+      "loop_wait_ms": 15000
+    }
+  }
+}

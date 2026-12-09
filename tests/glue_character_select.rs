@@ -2357,8 +2357,11 @@ fn forever_race_data_publishes_empty_racial_abilities() {
     let abilities_are_empty_tables: bool = env
         .eval(
             r#"
-            local race = C_CharacterCreation.GetRaceDataByID(1)
-            local listedRace = C_CharacterCreation.GetAvailableRaces()[1]
+            local race = C_CharacterCreation.GetRaceDataByID(9)
+            local listedRace
+            for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do
+                if row.raceID == 9 then listedRace = row end
+            end
             return type(race.racialAbilities) == "table"
                 and next(race.racialAbilities) == nil
                 and type(listedRace.racialAbilities) == "table"
@@ -2376,11 +2379,11 @@ fn forever_race_data_publishes_supplied_racial_ability_fields() {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.state().borrow_mut().character_create_racial_abilities.insert(
         1,
-        vec![wow_ui_sim::lua_api::state::AlliedRaceRacialAbility {
+        supplied_primary([wow_ui_sim::lua_api::state::AlliedRaceRacialAbility {
             description: "Supplied description".into(),
             name: "Supplied ability".into(),
             icon: 0,
-        }],
+        }]),
     );
 
     let (row_count, description, name, icon_is_nil): (i32, String, String, bool) = env
@@ -2477,9 +2480,9 @@ fn character_create_original_racial_traits_narration_reads_host_records() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
     let mut narration = Vec::new();
     for (race, name, description) in [(1, "First", "First supplied trait"), (2, "Second", "Second supplied trait")] {
-        env.state().borrow_mut().character_create_racial_abilities.insert(race, vec![AlliedRaceRacialAbility {
+        env.state().borrow_mut().character_create_racial_abilities.insert(race, supplied_primary([AlliedRaceRacialAbility {
             name: name.into(), description: description.into(), icon: 0,
-        }]);
+        }]));
         let text: Option<String> = env.eval(&format!("return CharacterCreateNarrationUtil.GetRacialTraitsNarration(C_CharacterCreation.GetRaceDataByID({race}))")).unwrap();
         narration.push(text.unwrap_or_default());
     }
@@ -2543,7 +2546,7 @@ fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
     let abilities = [0, i64::from(i32::MIN)].map(|icon| AlliedRaceRacialAbility {
         name: "Supplied trait".into(), description: "Supplied description".into(), icon,
     });
-    env.state().borrow_mut().character_create_racial_abilities.insert(1, abilities.into());
+    env.state().borrow_mut().character_create_racial_abilities.insert(1, supplied_primary(abilities));
     env.exec(r#"
         local lookup = C_CharacterCreation.GetRaceDataByID(1)
         local list = C_CharacterCreation.GetAvailableRaces()[1]
@@ -4892,3 +4895,187 @@ const POPUP_SEEN: &str = r#"
         assert(tonumber(GetCVar('seenCharacterUpgradePopup'))==row[1])
     end
 "#;
+
+#[cfg(feature = "client-retail")]
+const RETAIL_HOVER_RACE: &str = r#"
+    local wanted, template = ...
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    for button in frame.buttonPool:EnumerateActiveByTemplate(template) do
+        if button.raceData.raceID == wanted then
+            button:OnEnter()
+            local rows = {}
+            for row in frame.RacialAbilityList.buttonPool:EnumerateActive() do
+                rows[row.layoutIndex - 1] = row
+            end
+            return rows
+        end
+    end
+    error('missing stock race button: ' .. wanted)
+"#;
+
+#[cfg(feature = "client-retail")]
+fn retail_hover_race(env: &WowLuaEnv, id: i64, faction: &str, suffix: &str, read: &str) -> String {
+    let expr = format!("local rows = (function(...) {RETAIL_HOVER_RACE} end)({id}, 'CharacterCreate{faction}{suffix}ButtonTemplate'); {read}");
+    env.eval(&expr).unwrap()
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_character_create_hover_orders_racial_abilities() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let read = r#"local names = {}; for i, row in ipairs(rows) do
+        names[i] = row.racialAbilityData.name end; return table.concat(names, '|')"#;
+    let void_elf = retail_hover_race(&env, 29, "Alliance", "AlliedRace", read);
+    let nightborne = retail_hover_race(&env, 27, "Horde", "AlliedRace", read);
+    assert_eq!([void_elf.as_str(), nightborne.as_str()], [
+        "Spatial Rift|Entropic Embrace|Preternatural Calm|Ethereal Connection|Chill of Night",
+        "Arcane Pulse|Cantrips|Magical Affinity|Arcane Resistance|Ancient History",
+    ]);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_character_create_hover_uses_short_racial_descriptions() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let read = "return rows[1] and rows[1].Text:GetText() or ''";
+    let undead = retail_hover_race(&env, 5, "Horde", "", read);
+    let orc = retail_hover_race(&env, 2, "Horde", "", read);
+    assert_eq!([undead.as_str(), orc.as_str()], [
+        "Remove charm, fear, and sleep effects", "Enrage to increase damage",
+    ]);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn forever_character_create_traits(env: &WowLuaEnv, race: i64) -> String {
+    env.state().borrow_mut().character_create_selected_race_id = race;
+    env.eval(r#"
+        CharacterCreateFrame.RaceAndClassFrame:UpdateState()
+        local texts = {}
+        local details = CharacterCreateFrame.DetailsListVerticalLayoutFrame.RaceDetailsList
+        for row in details.buttonPool:EnumerateActive() do
+            texts[row.layoutIndex - 3] = row.Text:GetText() or ''
+        end
+        return table.concat(texts, '|')
+    "#).unwrap()
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_character_create_details_use_native_racial_catalog() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let human = forever_character_create_traits(&env, 1);
+    let orc = forever_character_create_traits(&env, 2);
+    assert_eq!([human.as_str(), orc.as_str()], [
+        "|cnWHITE_FONT_COLOR:Will to Survive:|r Remove Stuns||cnWHITE_FONT_COLOR:Perception:|r Detect Stealthed enemies for 20 sec||cnWHITE_FONT_COLOR:Ruthless (Passive):|r Increases spell and ability critical chance by 2%||cnWHITE_FONT_COLOR:The Human Spirit (Passive):|r 5% increased Spirit",
+        "|cnWHITE_FONT_COLOR:Blood Fury:|r Increases Attack Power and Spell Power by 10% for 15 sec||cnWHITE_FONT_COLOR:Shatter Curse:|r Removes Curses and Banes and reduces Magical damage taken by 5% for 8 sec||cnWHITE_FONT_COLOR:Savage (Passive):|r Increases spell and ability critical chance by 1%||cnWHITE_FONT_COLOR:Hardiness (Passive):|r Stun durations decreased by 20%",
+    ]);
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_class_tooltip(env: &WowLuaEnv, class: i64) -> (String, String) {
+    env.eval(&format!(r#"
+        local frame = CharacterCreateFrame.RaceAndClassFrame
+        for button in frame.buttonPool:EnumerateActiveByTemplate('CharacterCreateClassButtonTemplate') do
+            if button.classData.classID == {class} then
+                return button.tooltipLines[1].text, button.tooltipLines[3].text
+            end
+        end
+        error('missing stock class button: {class}')
+    "#)).unwrap()
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_character_create_class_tooltips_use_db2_text() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let paladin = retail_class_tooltip(&env, 2);
+    let hunter = retail_class_tooltip(&env, 3);
+    assert_eq!([paladin, hunter], [
+        ("Paladins are heavily-armored fighters and defenders who use Holy magic to heal wounds and combat evil. They can focus on two-handed weapons, shields or healing.".into(),
+         "Roles: |cffffffffTank, Healer, or Melee Damage|r".into()),
+        ("Hunters are at home in the wilderness and have a special affinity for beasts. They rely on their weaponry and their pet to deal damage.".into(),
+         "Roles: |cffffffffRanged or Melee Damage|r".into()),
+    ]);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_character_create_class_animation_reads_class_kits_and_wait() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut observed = Vec::new();
+    for class in [2, 3] {
+        env.state().borrow_mut().character_create_selected_class_id = class;
+        observed.push(env.eval::<(f64, Option<i64>, Option<i64>)>(r#"
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            frame:UpdateState()
+            frame:StopActiveGroundEffect()
+            frame:PlayClassIdleAnimation(true)
+            local wait = frame.allowClassAnimationsAfterSeconds
+            frame:PlayClassIdleAnimation(true, 0)
+            return wait, frame.currentSpellVisualKitID, frame.currentGroundSpellVisualKitID
+        "#).unwrap());
+    }
+    assert_eq!(observed, [(15.0, Some(128833), None), (15.0, Some(128903), Some(133832))]);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_character_create_class_details_use_db2_text() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut descriptions = Vec::new();
+    for class in [2, 3] {
+        env.state().borrow_mut().character_create_selected_class_id = class;
+        descriptions.push(env.eval::<String>(r#"
+            CharacterCreateFrame.RaceAndClassFrame:UpdateState()
+            local details = CharacterCreateFrame.DetailsListVerticalLayoutFrame.ClassDetailsList
+            for row in details.labelPool:EnumerateActive() do
+                return row.Label:GetText()
+            end
+            error('missing Camelot class description')
+        "#).unwrap());
+    }
+    assert_eq!(descriptions, [
+        "Paladins do battle to protect the world from the forces of shadow. Powerful warriors in their own right, they can also call upon the Light to heal wounds, create shields of force, and incinerate evil creatures.",
+        "Hunters know the uncharted places of the world. Gifted with a deep empathy for all life, they have an uncanny knack for befriending wild animals and taming them as pets. In addition, hunters can use their finely honed senses to become master trackers. Wherever hunters go, they fight back the ravages of sickness, exploitation, and industrialization.",
+    ]);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supplied_primary<const N: usize>(
+    abilities: [wow_ui_sim::lua_api::state::AlliedRaceRacialAbility; N],
+) -> wow_ui_sim::c_api::c_character_creation::CreationRacialAbilities {
+    use wow_ui_sim::c_api::c_character_creation::{CreationRacialAbilities, CreationRacialAbility};
+    let primary = abilities.into_iter().enumerate().map(|(index, ability)| {
+        CreationRacialAbility { order: index as i32, ability }
+    }).collect();
+    CreationRacialAbilities { primary, extra: Vec::new() }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn ordered_traits(label: &str) -> wow_ui_sim::c_api::c_character_creation::CreationRacialAbilities {
+    use wow_ui_sim::c_api::c_character_creation::{CreationRacialAbilities, CreationRacialAbility};
+    use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
+    let row = |order, text: &str| CreationRacialAbility {
+        order, ability: AlliedRaceRacialAbility {
+            name: label.into(), description: text.into(), icon: 136129,
+        },
+    };
+    CreationRacialAbilities {
+        primary: vec![row(8, label), row(-3, "Primary tie")],
+        extra: vec![row(0, ""), row(-3, "Extra tie")],
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_character_create_details_merge_signed_order_and_keep_blank_rows() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    env.state().borrow_mut().character_create_racial_abilities.extend([
+        (1, ordered_traits("Human last")), (2, ordered_traits("Orc last")),
+    ]);
+    let human = forever_character_create_traits(&env, 1);
+    let orc = forever_character_create_traits(&env, 2);
+    assert_eq!([human.as_str(), orc.as_str()], [
+        "Extra tie|Primary tie||Human last", "Extra tie|Primary tie||Orc last",
+    ]);
+}

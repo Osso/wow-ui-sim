@@ -1670,7 +1670,8 @@ pub struct SimState {
     pub character_create_selected_class_id: i64,
     pub character_create_reset: crate::c_api::c_character_creation::CreationResetInput,
     /// Supplied racial traits for character creation, keyed by race ID.
-    pub character_create_racial_abilities: HashMap<i64, Vec<AlliedRaceRacialAbility>>,
+    pub character_create_racial_abilities:
+        HashMap<i64, crate::c_api::c_character_creation::CreationRacialAbilities>,
     /// Selected sex in the character creation scene (Enum.UnitSex).
     pub character_create_selected_sex: i64,
     /// Selected character creation type (Enum.CharacterCreateType).

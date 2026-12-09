@@ -728,7 +728,7 @@ pub struct AlliedRaceInfo {
 /// `vendor/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated/AlliedRacesFrameDocumentation.lua`.
 /// `icon` is the WoW fileID the ability button uses; the simulator stores
 /// it as `i64` to match the API contract.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Deserialize)]
 pub struct AlliedRaceRacialAbility {
     pub name: String,
     pub description: String,
