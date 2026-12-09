@@ -525,7 +525,18 @@ fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
+fn normal_font_argb(state: &mut LuaState) -> [u8; 4] {
+    // INFERRED: the Retail companion caption uses the published normal text color.
+    let Some((r, g, b, a)) =
+        crate::lua_api::global_colors::global_color_rgba(state, "NORMAL_FONT_COLOR")
+    else {
+        return 0xffff00ff_u32.to_be_bytes();
+    };
+    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
+}
+
+#[cfg(feature = "client-wowforever")]
 fn normal_font_argb(state: &LuaState) -> [u8; 4] {
     // VERIFIED R88h239: native missing named-color value is opaque magenta.
     const MISSING_NAMED_COLOR: [u8; 4] = 0xffff00ff_u32.to_be_bytes();
