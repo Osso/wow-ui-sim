@@ -81,16 +81,23 @@ fn seed_conversion(env: &WowLuaEnv, slot: i32, id: u32) {
         },
     );
     env.exec(&format!(
-        "C_Item.EquipItemByName({id}); assert(C_Container.GetContainerItemInfo(0,{slot}).isLocked)"
+        "C_Item.EquipItemByName({id}); assert(C_Container.GetContainerItemInfo(0,{slot}).isLocked, 'conversion must lock item {id}')"
     ))
     .unwrap();
+}
+
+const CONVERSION_POPUP: &str = "StaticPopup_FindVisible('CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM')";
+
+fn click_conversion_popup(env: &WowLuaEnv, button: u8) {
+    env.exec(&format!("assert({CONVERSION_POPUP}, 'conversion confirmation'):GetButton{button}():Click(); assert(not {CONVERSION_POPUP}, 'confirmation must close')")).unwrap();
 }
 
 prefork_full_ui_case! {
 fn bind_conversion_accepts_the_locked_owned_item(env: &WowLuaEnv) {
     for (slot, id) in [(7, 25), (8, 36)] {
         seed_conversion(env, slot, id);
-        env.exec("local p = StaticPopupDialogs.CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM; p.OnAccept(); p.OnHide(); assert(not CursorHasItem())").unwrap();
+        click_conversion_popup(env, 1);
+        env.exec("assert(not CursorHasItem())").unwrap();
         let sim = env.state().borrow();
         assert_eq!(sim.item_equip.conversion_requests.last(), Some(&u64::from(id)));
     }
@@ -104,11 +111,8 @@ prefork_full_ui_case! {
 fn bind_conversion_cancel_unlocks_each_selected_item(env: &WowLuaEnv) {
     for (slot, id) in [(7, 25), (8, 36)] {
         seed_conversion(env, slot, id);
-        env.exec(&format!(r#"
-            StaticPopupDialogs.CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM.OnCancel()
-            assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked)
-            assert(not CursorHasItem())
-        "#)).unwrap();
+        click_conversion_popup(env, 2);
+        env.exec(&format!("assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(not CursorHasItem())")).unwrap();
     }
     assert!(env.state().borrow().item_equip.requests.is_empty());
 }
