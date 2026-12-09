@@ -161,6 +161,8 @@ fn open_guild_roster_refreshes_to_courier() {
 }
 
 const ROSTER: &str = r#"
+    A_Admin.SetPlayerBattleNetInfo('Uther#1234',42,nil,nil,nil,nil,nil,true,true)
+    assert(BNConnected(), 'guild panel requires a connected account')
     A_Admin.SetGuildInfo('Audit Guild','Guild Master',3)
     local function roster(name)
         A_Admin.SetGuildRoster(string.format([=[
