@@ -144,11 +144,27 @@ fn bag_item(id: u32) -> BagItem {
         durability: None, applied_transmog: None }
 }
 
+fn armor_fixture() -> WowLuaEnv {
+    let env = forever_game_env();
+    let mut sim = env.state().borrow_mut();
+    let ordinary = sim.item_info(7005).unwrap().clone();
+    for (slot, id, subclass) in [(1, 2572, 1), (2, 7930, 4)] {
+        let metadata = wow_ui_sim::items::ItemInfo {
+            item_class: Some(4),
+            item_subclass: Some(subclass),
+            inventory_type: 5,
+            ..ordinary.clone()
+        };
+        sim.item_overrides.insert(id, metadata);
+        sim.bag_items.insert((0, slot), bag_item(id));
+    }
+    drop(sim);
+    env
+}
+
 #[test]
 fn armor_preference_compares_equipment_subclass_to_character() {
-    let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().bag_items.insert((0, 1), bag_item(2572));
-    env.state().borrow_mut().bag_items.insert((0, 2), bag_item(7930));
+    let env = armor_fixture();
     env.exec("A_Admin.SetPlayerClass(2); local cloth=ItemLocation:CreateFromBagAndSlot(0,1); local plate=ItemLocation:CreateFromBagAndSlot(0,2); assert(not IsItemPreferredArmorType(cloth)); assert(IsItemPreferredArmorType(plate))").unwrap();
     env.exec("A_Admin.SetPlayerClass(8); local cloth=ItemLocation:CreateFromBagAndSlot(0,1); local plate=ItemLocation:CreateFromBagAndSlot(0,2); assert(IsItemPreferredArmorType(cloth)); assert(not IsItemPreferredArmorType(plate))").unwrap();
 }
