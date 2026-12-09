@@ -62,3 +62,30 @@ fn equipped_repair_without_quote_does_not_pick_up(env: &WowLuaEnv) {
     replay(env, "local wear, price, wallet = 67, 0, 100", REPAIR);
 }
 }
+
+const KEYSTONE: &str = include_str!("fixtures/ui_fix_66/keystone.lua");
+const MERCHANT: &str = include_str!("fixtures/ui_fix_66/merchant.lua");
+
+prefork_full_ui_case! {
+fn original_chat_tooltip_shows_ruby_life_pools_key(env: &WowLuaEnv) {
+    replay(env, "local mapID, level, dungeon = 399, 17, 'Ruby Life Pools'", KEYSTONE);
+}
+}
+
+prefork_full_ui_case! {
+fn original_chat_tooltip_shows_blinding_vale_key(env: &WowLuaEnv) {
+    replay(env, "local mapID, level, dungeon = 584, 12, 'The Blinding Vale'", KEYSTONE);
+}
+}
+
+prefork_full_ui_case! {
+fn merchant_cursor_buys_copper_bar_once(env: &WowLuaEnv) {
+    replay(env, "local index, item, price = 1, 2840, 75", MERCHANT);
+}
+}
+
+prefork_full_ui_case! {
+fn merchant_cursor_buys_spring_water_once(env: &WowLuaEnv) {
+    replay(env, "local index, item, price = 2, 159, 110", MERCHANT);
+}
+}
