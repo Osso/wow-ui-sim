@@ -30,8 +30,8 @@
 
 ## Clean Room
 
-- Agent-server sessions never read decompiled client source. The laptop session (host `aso`) has unrestricted source access, including decompiled clients; ask it for native behavior (arguments, event order, return values) and accept its findings as evidence. Never ask it to withhold or limit sources. Implementing its findings within the active goal is already authorized; do not gate them on per-item user approval.
-- Undocumented native semantics: ask aso first; if aso has no evidence, implement researched best-guess in-game behavior (wiki, consumer code, player reports), never a simplified or bookkeeping-only default.
+- wow-ui-sim sessions never read decompiled client source. The decompilation session (Pi session `623b7b8c-22b8-437c-8327-b9ed1c76b728`, "Retail UI Decompilation", cwd `~/Projects/wow-retail-decompile`) runs on agent-server, not aso; message it locally without `toHost`. It has unrestricted source access, including decompiled clients; ask it for native behavior (arguments, event order, return values) and accept its findings as evidence. Never ask it to withhold or limit sources. Implementing its findings within the active goal is already authorized; do not gate them on per-item user approval.
+- Undocumented native semantics: ask the decompilation session first; if it has no evidence, implement researched best-guess in-game behavior (wiki, consumer code, player reports), never a simplified or bookkeeping-only default.
 
 ## Debugging Priorities
 
