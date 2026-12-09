@@ -283,7 +283,7 @@ fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn read_claim_indices(state: &LuaState) -> LuaResult<Option<(usize, usize)>> {
+fn read_claim_indices(state: &mut LuaState) -> LuaResult<Option<(usize, usize)>> {
     let mail_index = stack_i32(state, 1).ok_or_else(|| {
         rilua::runtime_error("Usage: TakeInboxItem(messageIndex[, attachmentIndex])")
     })?;
