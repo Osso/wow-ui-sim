@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail equip prompts, choice rewards, and graphics presets
+
+- VERIFIED (Retail 70783): `Blizzard_StaticPopup_Game.toc:3,5–6` allows Game and selects the original `GameDialogDefs.lua:1357–1359` and `Mainline/GameDialogDefs.lua:439–536`. Conversion tests must actually close the popup: `Blizzard_StaticPopup/StaticPopup.lua:288–297,378–383` cancels a reused dialog, so leaving the first dialog visible can clear a second pending conversion. See [equip responses](../../specs/item-equip-by-name.md#retail-confirmation-responses) and [channel invitations](../../specs/local-display-channels.md).
+- VERIFIED (Retail 70783): `Blizzard_UIPanels_Game_Mainline.toc:5–6,30–31` selects the choice reward display. `Blizzard_SettingsDefinitions_Shared.toc:3,7` and `Graphics.xml:3` select the original quality callback. R88h240 measured the quest choice and graphics preset result shapes on 70688. See [quest choices](../../specs/quest-log-reward-items.md) and [graphics presets](../../admin-api/video-capabilities.md#retail-graphics-presets).
+- VERIFIED (Retail 70783): `Blizzard_TutorialManager.toc:16` selects the Action Bar search at `Blizzard_TutorialHelper.lua:191–208`; the Standard Game bindings select `Bindings_Standard.xml:1166–1173`. R88h224 measured one Boolean for an existing flyout on Retail 70688. INFERRED: the simulator queries supplied flyout slots and performs local target eligibility and selection. Exact native interaction priorities and the missing-flyout return are UNKNOWN.
+
 ## Glue creation reset and Retail spatial targeting
 
 - **VERIFIED (runtime-selected consumer):** Retail Glue selects `Blizzard_CharacterCreate.lua:193–221`; Forever Glue selects `Camelot/Blizzard_CharacterCreate.lua:220–271`. Both original `OnShow` handlers reset before updating race and class. See the [selection contract](../../specs/character-create-selection-state.md#new-character-reset) for the measured chooser and supplied data boundary.

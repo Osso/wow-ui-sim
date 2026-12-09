@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
+
+[Original consumer routes](investigations/consumer-selection-and-red-proof.md#retail-equip-prompts-choice-rewards-and-graphics-presets) record popup reuse and the R88h224/R88h240 evidence limits.
+
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 
 [Audit 47 producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md) distinguish macro execution, repair, keystone links and merchant checkout.

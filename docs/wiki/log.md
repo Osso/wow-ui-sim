@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
+
+Recorded original Game load routes, conversion popup reuse, and native evidence limits for pending-item and selector queries.
+
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 
 Recorded [Audit 47 original consumers and producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md).
