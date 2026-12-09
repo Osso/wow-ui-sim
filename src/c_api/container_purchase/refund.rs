@@ -1,4 +1,4 @@
-//! R88h245: the popup sends the selected location. Local settlement is INFERRED.
+//! Retail and Forever ContainerDocumentation.lua:36. R88h245 verifies the Forever popup location. Retail local settlement is INFERRED.
 use super::{container_purchase_args::PurchaseSlot, live_purchase};
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::{identity_at, is_locked_at};

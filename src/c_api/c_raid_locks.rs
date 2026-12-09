@@ -32,8 +32,12 @@ pub(crate) struct DifficultyRedirect {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_RaidLocks")?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        // Forever 70707 RaidLocksDocumentation.lua:11-24.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        // Retail and Forever RaidLocksDocumentation.lua:11-24.
         table_set_rust_fn_static(
             state,
             namespace,
@@ -51,7 +55,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCompletedEncounters", set_completed_encounters)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(builder);
     }
     builder.set_function("SetRaidDifficultyRedirects", set_difficulty_redirects)

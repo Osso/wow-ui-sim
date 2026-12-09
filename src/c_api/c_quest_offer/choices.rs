@@ -1,8 +1,12 @@
 //! Single offer choice order, including item and currency rows.
 use crate::c_api::c_tooltip_info_item_sources::active_dialog_quest_id;
 use crate::c_api::quest_reward_currencies::read_indexed_currency;
+#[cfg(feature = "client-wowforever")]
 use crate::lua_api::globals::currency_data::forever_scales_currency_rewards;
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
+use crate::lua_api::methods::borrow_state;
+#[cfg(feature = "client-wowforever")]
+use crate::lua_api::methods::{create_string, create_table, table_set};
+#[cfg(feature = "client-wowforever")]
 use crate::lua_api::state::QuestRewardCurrency;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
@@ -14,7 +18,7 @@ pub(crate) fn register_legacy_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = crate::c_api::ensure_namespace(state, "C_QuestOffer")?;
-    // Forever QuestOfferDocumentation.lua:45–57.
+    // Retail and Forever QuestOfferDocumentation.lua:45–57.
     table_set_rust_fn_static(
         state,
         namespace,
@@ -73,7 +77,13 @@ fn read_reward_currency(state: &mut LuaState) -> LuaResult<u32> {
         && let Some(id) = active_dialog_quest_id(state)?
         && let Some((row, icon, quality)) = read_indexed_currency(state, id, index, choice)?
     {
-        build_offer_currency(state, &row, icon, quality)
+        #[cfg(feature = "client-wowforever")]
+        let result = build_offer_currency(state, &row, icon, quality);
+        #[cfg(feature = "client-retail")]
+        let result = crate::c_api::quest_reward_currencies::build_indexed_currency(
+            state, &row, icon, quality,
+        );
+        result
     } else {
         Val::Nil
     };
@@ -81,6 +91,7 @@ fn read_reward_currency(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn build_offer_currency(
     state: &mut LuaState,
     row: &QuestRewardCurrency,
@@ -107,6 +118,7 @@ fn build_offer_currency(
     table
 }
 
+#[cfg(feature = "client-wowforever")]
 fn write_offer_amounts(state: &mut LuaState, table: Val, row: &QuestRewardCurrency) {
     let total = row.total_reward_amount;
     let base = row.base_reward_amount.unwrap_or(total);

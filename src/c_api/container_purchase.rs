@@ -193,7 +193,7 @@ pub(crate) fn set_battle_pay_item(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod parts;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod refund;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -204,7 +204,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "GetContainerItemPurchaseInfo",
         purchase_info,
     )?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,

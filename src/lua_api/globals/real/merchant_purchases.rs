@@ -360,7 +360,7 @@ fn record_sale(sim: &mut SimState, item: BagItem, quantity: u32, price: u64, bal
     );
 }
 
-// Forever GameCursorDocumentation.lua:102. INFERRED: sell a held player bag item.
+// Retail and Forever GameCursorDocumentation.lua:102. INFERRED: sell a held player bag item.
 fn sell_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let bag = sell_held_bag_stack(&mut *borrow_state_mut(state)?);
     if let Some(bag) = bag {
@@ -460,7 +460,11 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetMerchantItemCostItem", get_merchant_item_cost_item)?;
     LuaApiMut::register_function(lua, "GetMerchantItemMaxStack", get_merchant_item_max_stack)?;
     LuaApiMut::register_function(lua, "BuyMerchantItem", buy_merchant_item)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         LuaApiMut::register_function(lua, "SellCursorItem", sell_cursor_item)?;
     }
     LuaApiMut::register_function(lua, "BuybackItem", buyback_item)

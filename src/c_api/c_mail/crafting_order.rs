@@ -6,7 +6,7 @@ use rilua::{LuaResult, Val, vm::state::LuaState};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = crate::c_api::ensure_namespace(state, "C_Mail")?;
-    // Forever MailInfoDocumentation.lua:21 and CraftingOrderUISharedDocumentation.lua:144.
+    // Retail and Forever MailInfoDocumentation.lua:21 and CraftingOrderUISharedDocumentation.lua:144.
     table_set_rust_fn_static(state, ns, "GetCraftingOrderMailInfo", read_crafting_order)
 }
 

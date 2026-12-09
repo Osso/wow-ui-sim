@@ -302,9 +302,9 @@ fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     state.push(empty_subject);
     state.push(Val::Bool(!MAINLINE_INBOX_HEADER || mail.can_copy_text()));
     state.push(Val::Bool(mail.buyer_invoice.is_some()));
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let is_crafting_order = mail.crafting_order.is_some();
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let is_crafting_order = false;
     state.push(Val::Bool(is_crafting_order));
     Ok(6)
