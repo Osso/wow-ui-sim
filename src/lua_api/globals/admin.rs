@@ -1338,16 +1338,37 @@ fn set_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     let level = i32::from_stack(state, 1)?;
-    {
+    let previous = {
         let mut sim = borrow_state_mut(state)?;
-        sim.player.level = level;
+        let previous = std::mem::replace(&mut sim.player.level, level);
         #[cfg(feature = "client-wowforever")]
         sim.update_class_stances();
+        previous
+    };
+    if ACTIVE == ClientProfile::WowForever {
+        publish_forever_level_refresh(state, previous, level)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
     Ok(0)
+}
+
+fn publish_forever_level_refresh(state: &mut LuaState, previous: i32, level: i32) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
+    dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
+    if previous == level {
+        return Ok(());
+    }
+    // UnitDocumentation.lua:3820,4353 define the payloads. Host ordering is
+    // inferred from the portrait and PaperDoll readers; R88h241 is pending.
+    let levels = [
+        Val::Num(f64::from(previous)),
+        Val::Num(f64::from(level)),
+        Val::Bool(true),
+    ];
+    dispatch_event_now(state, "PLAYER_LEVEL_CHANGED", &levels)?;
+    let player = crate::lua_api::methods::create_string(state, "player");
+    dispatch_event_now(state, "UNIT_LEVEL", &[player])
 }
 
 fn set_player_effective_level(state: &mut LuaState) -> LuaResult<u32> {
