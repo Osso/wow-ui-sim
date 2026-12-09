@@ -7,11 +7,6 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
-/// Default path for persisted CVar overrides.
-fn default_storage_path() -> PathBuf {
-    crate::paths::default_constructor_session_wtf_path().join("cvars.json")
-}
-
 /// CVar storage with defaults and overrides.
 pub struct CVarStorage {
     /// Default values (lowercase key -> value)
@@ -30,6 +25,8 @@ pub struct CVarStorage {
     server_mirrored: RwLock<HashMap<String, String>>,
     /// Path to persist overrides.
     storage_path: PathBuf,
+    // The store lives as long as the session state that uses its writable directory.
+    test_session: Option<crate::paths::TestSessionDirectory>,
 }
 
 #[derive(Default)]
@@ -43,7 +40,10 @@ struct SessionCVar {
 impl CVarStorage {
     /// Create storage with defaults parsed from YAML, loading persisted overrides from disk.
     pub fn new() -> Self {
-        Self::with_path(default_storage_path())
+        let (root, session) = crate::paths::default_constructor_session_wtf_path();
+        let mut storage = Self::with_session_wtf_path(&root);
+        storage.retain_test_session(session);
+        storage
     }
 
     /// Load and persist CVars in an explicitly selected session directory.
@@ -64,7 +64,15 @@ impl CVarStorage {
             session_overrides: RwLock::new(HashMap::new()),
             server_mirrored: RwLock::new(server_mirrored_store_defaults()),
             storage_path: path,
+            test_session: None,
         }
+    }
+
+    pub(crate) fn retain_test_session(
+        &mut self,
+        session: Option<crate::paths::TestSessionDirectory>,
+    ) {
+        self.test_session = session;
     }
 
     /// Isolate persisted subsystem models by this store's identity and client profile.

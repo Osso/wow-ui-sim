@@ -20,24 +20,54 @@ pub fn default_session_wtf_path() -> PathBuf {
         .join("wow-sim")
 }
 
+/// Own only directories allocated by the automatic Cargo-test path.
+pub(crate) struct TestSessionDirectory {
+    path: PathBuf,
+    owner_pid: u32,
+}
+
+impl Drop for TestSessionDirectory {
+    fn drop(&mut self) {
+        if self.owner_pid != std::process::id() {
+            return;
+        }
+        if let Err(error) = std::fs::remove_dir_all(&self.path)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            eprintln!(
+                "remove test session directory {}: {error}",
+                self.path.display()
+            );
+        }
+    }
+}
+
 /// Preserve automatic isolation for legacy default constructors in test binaries.
 /// Explicit runtime constructors always use the directory supplied by their caller.
-pub(crate) fn default_constructor_session_wtf_path() -> PathBuf {
-    static NEXT_TEST_SESSION_ID: AtomicU64 = AtomicU64::new(1);
+pub(crate) fn default_constructor_session_wtf_path() -> (PathBuf, Option<TestSessionDirectory>) {
     let in_test_binary = std::env::current_exe()
         .ok()
         .is_some_and(|path| is_cargo_test_executable_path(&path));
-
     if in_test_binary {
-        let session_id = NEXT_TEST_SESSION_ID.fetch_add(1, Ordering::Relaxed);
-        return std::env::temp_dir().join(format!(
-            "wow-sim-session-{}-{}",
-            std::process::id(),
-            session_id
-        ));
+        let directory = create_test_session_directory();
+        return (directory.path.clone(), Some(directory));
     }
+    (default_session_wtf_path(), None)
+}
 
-    default_session_wtf_path()
+fn create_test_session_directory() -> TestSessionDirectory {
+    static NEXT_TEST_SESSION_ID: AtomicU64 = AtomicU64::new(1);
+    let owner_pid = std::process::id();
+    let temp = std::env::temp_dir();
+    loop {
+        let id = NEXT_TEST_SESSION_ID.fetch_add(1, Ordering::Relaxed);
+        let path = temp.join(format!("wow-sim-session-{owner_pid}-{id}"));
+        match std::fs::create_dir(&path) {
+            Ok(()) => return TestSessionDirectory { path, owner_pid },
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => panic!("create test session directory {}: {error}", path.display()),
+        }
+    }
 }
 
 /// Cargo writes un-uplifted executables (including every test harness) to

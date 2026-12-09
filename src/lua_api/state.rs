@@ -1972,7 +1972,10 @@ fn build_initialized_empty_runtime_state(start_time: Instant) -> EmptyRuntimeSta
 
 impl Default for SimState {
     fn default() -> Self {
-        Self::with_session_wtf_path(crate::paths::default_constructor_session_wtf_path())
+        let (path, session) = crate::paths::default_constructor_session_wtf_path();
+        let mut state = Self::with_session_wtf_path(path);
+        state.cvars.retain_test_session(session);
+        state
     }
 }
 
