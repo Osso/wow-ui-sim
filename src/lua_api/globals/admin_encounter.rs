@@ -126,7 +126,9 @@ fn dispatch_roll_cancel(state: &mut LuaState, roll_id: i32) -> LuaResult<()> {
     dispatch_event_now(state, "CANCEL_LOOT_ROLL", &[Val::Num(roll_id as f64)])
 }
 
-#[cfg(feature = "client-retail")]
+// INFERRED R88h236: the simulated deadline retires the actionable record;
+// the original Need-result animation is a separate presentation lifecycle.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn expire_loot_rolls(state: &mut LuaState) -> LuaResult<()> {
     let expired = {
         let mut sim = borrow_state_mut(state)?;
