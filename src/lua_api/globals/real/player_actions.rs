@@ -34,8 +34,11 @@ impl Default for PlayerActionState {
     fn default() -> Self {
         Self {
             sheath_state: SHEATHED,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(feature = "client-retail")]
             self_highlight: false,
+            // R88h228: the 70707 image byte is 1; the in-game startup value is INFERRED.
+            #[cfg(feature = "client-wowforever")]
+            self_highlight: true,
             allow_low_level_raid: false,
             out_of_bounds: false,
             controlling_unit: false,

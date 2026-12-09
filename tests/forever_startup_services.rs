@@ -1468,7 +1468,7 @@ fn original_camelot_binding(name: &str) -> String {
 fn lane23_self_highlight_binding_reports_each_state() {
     let env = startup();
     let body = original_camelot_binding("TOGGLESELFHIGHLIGHT");
-    for expected in ["SELF_HIGHLIGHT_ON", "SELF_HIGHLIGHT_OFF"] {
+    for expected in ["SELF_HIGHLIGHT_OFF", "SELF_HIGHLIGHT_ON"] {
         env.exec("UIErrorsFrame:Clear()").unwrap();
         env.exec(&body).unwrap();
         env.exec(&format!("assert(UIErrorsFrame:GetMessageInfo(1) == {expected})")).unwrap();

@@ -27,7 +27,9 @@ Retail's original `UIErrorsFrame` selects a vocal error or ordinary sound kit fr
 
 Native message-to-vocal mapping, sound hotfixes, exact sound eligibility and mixer routing, and subtype handling beyond the existing playback sink are UNKNOWN. Selection and headless request observation are not proof of audible playback. Other profiles keep their previous behavior.
 
-## Forever supplied vocal error sounds
+## Forever vocal error sounds
+
+- [ ] **VERIFIED R88h221/R88h225 (Forever 70707):** The default message inputs are `3` (`ERR_INV_FULL`, vocal selector `0`), `178` (`ERR_LOOT_LOCKED`, selector `33`) and `213` (`ERR_MUST_EQUIP_ITEM`, selector `49`). The sound-kit field is absent on all three. Selector `0` is present; the native absence marker is `68`. These rows are metadata evidence, not native playback traces.
 
 - **VERIFIED:** Forever `Blizzard_UIErrorsFrame/Blizzard_UIErrorsFrame.toc:2–5` selects `Mainline/UIErrorsFrame.lua:146–156`, which uses `GetGameMessageInfo` and `C_Sound.PlayVocalErrorSound`; declarations are `GameErrorDocumentation.lua:10` and `SoundDocumentation.lua:91`.
 - **VERIFIED R88h221:** stock Lua gives a present voice ID precedence over a sound kit. The retained `VocalUISounds.tsv` contains 631 rows; all class IDs are zero. **INFERRED:** select by vocal enum, player race and sex column, without borrowing another race or submitting zero. Explicit host observations may override the catalog. The existing all-sound, dialogue and error-speech gates are INFERRED; native playback gates are UNKNOWN.

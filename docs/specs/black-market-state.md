@@ -14,6 +14,8 @@
 - [x] Dispatch `BLACK_MARKET_BID_RESULT(marketID, resultCode)` for bids that reach listing validation. **INFERRED (R88em; native evidence pending):** `0` means success, `1` means below minimum, and `2` means the market ID is unknown.
 - [ ] INFERRED: a replacement snapshot with no featured listing clears the old Hot Item card and keeps the Black Market browse surface open.
 - [x] Respect the supplied view-only flag by hiding the Blizzard bid controls.
+- [ ] INFERRED (Forever, R88h230): replacing a visible snapshot with a different view-only flag restarts the interaction so the original controls reflect the new mode. Bids submitted in view-only mode cannot change a listing.
+- [ ] INFERRED (Forever, R88h230): bids from an already-leading player cannot change the listing, even if equal gold leaves the stock Bid control enabled. Native bid responses and any separate selection notification are UNKNOWN.
 - [x] Treat index zero as invalid; it must not return the first listing.
 
 ## How it works

@@ -561,22 +561,49 @@ fn original_repair_all_clears_broken_equipment_warning() {
 #[cfg(feature = "client-wowforever")]
 const REPAIR_ALL_ALERT: &str = r#"
 A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
-for _, item in ipairs({1728,7005}) do
-    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+for _, case in ipairs({{16,1728,9,DurabilityWeapon}, {1,211993,1,DurabilityHead}}) do
+    local slot, item, alertIndex, icon = unpack(case)
+    A_Admin.EquipItem(slot,item); A_Admin.SetEquippedItemDurability(slot,0,100)
     A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.9)
-    assert(DurabilityFrame:IsVisible() and DurabilityFrame.anyItemBroken)
+    assert(DurabilityFrame:IsVisible() and DurabilityFrame.anyItemBroken and icon:IsVisible())
+    assert(GetInventoryAlertStatus(alertIndex)==2)
     A_Admin.SetMouseOverFrame(DurabilityFrame)
     DurabilityFrame:GetScript('OnEnter')(DurabilityFrame)
     assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
     local money, cost=GetMoney(), GetRepairAllCost()
     assert(cost>0 and MerchantRepairAllButton:IsEnabled())
     MerchantRepairAllButton:Click(); A_Admin.AdvanceTime(.9)
-    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
-    assert(GetRepairAllCost()==0 and GetInventoryAlertStatus(9)==nil)
+    assert(GetInventoryItemDurability(slot)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0)
     assert(not DurabilityFrame:IsVisible() and not DurabilityFrame.anyItemBroken, 'stale broken warning')
+    assert(select('#',GetInventoryAlertStatus(alertIndex))==1 and GetInventoryAlertStatus(alertIndex)==0,
+           'restored slot must return one numeric zero: '..alertIndex)
     HideUIPanel(MerchantFrame)
 end
 "#;
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_SLOT_DURABILITY: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+A_Admin.OpenMerchant(true); ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
+MerchantRepairItemButton:Click(); assert(InRepairMode())
+for _, case in ipairs({{16,1728,CharacterMainHandSlot}, {1,12640,CharacterHeadSlot}}) do
+    local slot, item, button = unpack(case)
+    A_Admin.EquipItem(slot,item); A_Admin.SetEquippedItemDurability(slot,0,100)
+    local current, maximum = GetInventoryItemDurability(slot)
+    assert(select('#',GetInventoryItemDurability(slot))==2 and current==0 and maximum==100)
+    assert(PaperDollFrame:GetFirstRepairableItem()==button, 'broken item not selected: '..slot)
+    A_Admin.UnequipItem(slot)
+    assert(PaperDollFrame:GetFirstRepairableItem()==nil, 'empty item selected: '..slot)
+    assert(select('#',GetInventoryItemDurability(slot))==0, 'empty slot returned a value: '..slot)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_paper_doll_repair_distinguishes_broken_and_empty_slots() {
+    replay(REPAIR_SLOT_DURABILITY);
+}
 
 #[cfg(feature = "client-wowforever")]
 #[test]

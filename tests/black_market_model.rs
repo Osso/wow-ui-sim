@@ -405,6 +405,124 @@ fn black_market_refresh_removes_featured_card() {
     assert_eq!(cases, [(true, false, 1, false), (true, false, 0, true)]);
 }
 
+#[cfg(feature = "client-wowforever")]
+fn replay_market_transition(script: &str) {
+    let env = load_game_ui_with_black_market();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.SetMoney(100000)").unwrap();
+    let view_only = TWO_LISTINGS_STATE.replace("\"viewOnly\":false", "\"viewOnly\":true");
+    env.exec(&format!(
+        "local writable = [[{TWO_LISTINGS_STATE}]]; local readOnly = [[{view_only}]]\n{MARKET_CONTROLS}{MARKET_TRANSITION_HELPERS}{script}"
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const MARKET_TRANSITION_HELPERS: &str = r#"
+    local function open(snapshot)
+        A_Admin.SetBlackMarketState(snapshot)
+        BlackMarketFrame_Show()
+        A_Admin.AdvanceTime(.25)
+    end
+    local function confirm(id, amount)
+        row(id):Click(); A_Admin.AdvanceTime(.25)
+        if MoneyInputFrame_GetCopper(BlackMarketBidPrice) ~= amount then
+            MoneyInputFrame_SetCopper(BlackMarketBidPrice, amount); A_Admin.AdvanceTime(.25)
+        end
+        assert(frame.BidButton:IsEnabled(), 'eligible row cannot bid: '..id)
+        frame.BidButton:Click()
+        local popup = assert(StaticPopup_FindVisible('BID_BLACKMARKET'))
+        assert(popup.data.auctionID == id and popup.data.bid == amount)
+        return popup
+    end
+    local function bidState(id, expectedBid, expectedHigh, expectedCount)
+        local _, _, _, _, _, _, _, _, _, _, bid, high, count = C_BlackMarket.GetItemInfoByID(id)
+        assert(bid == expectedBid and high == expectedHigh and count == expectedCount,
+               'unexpected bid state for '..id..': '..bid..':'..tostring(high)..':'..count)
+        assert(row(id).YourBid:IsShown() == expectedHigh, 'incorrect Your Bid indicator for '..id)
+    end
+    local function controls(expected)
+        return frame:IsVisible() and C_BlackMarket.IsViewOnly() == not expected
+            and frame.BidButton:IsShown() == expected and BlackMarketBidPrice:IsShown() == expected
+            and BlackMarketMoneyFrame:IsShown() == expected and frame.MoneyFrameBorder:IsShown() == expected
+    end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn black_market_bid_controls_follow_both_mode_transitions() {
+    replay_market_transition(r#"
+        open(readOnly); assert(controls(false), 'fresh view-only controls')
+        A_Admin.SetBlackMarketState(writable); A_Admin.AdvanceTime(.25)
+        local writableControls = controls(true)
+        A_Admin.SetBlackMarketState(readOnly); A_Admin.AdvanceTime(.25)
+        local hiddenControls = controls(false)
+        BlackMarketFrame_Hide(); open(writable); assert(controls(true), 'fresh writable controls')
+        A_Admin.SetBlackMarketState(readOnly); A_Admin.AdvanceTime(.25)
+        assert(writableControls and hiddenControls and controls(false),
+               'mode transition controls: '..tostring(writableControls)..':'..tostring(controls(false)))
+    "#);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn black_market_view_only_rejects_stale_confirmations() {
+    replay_market_transition(r#"
+        for _, case in ipairs({{701, 30000, 20000}, {702, 40000, 10000}}) do
+            local id, bid, original = unpack(case)
+            open(writable)
+            local popup = confirm(id, bid)
+            local confirmation = popup.data
+            A_Admin.SetBlackMarketState(readOnly); A_Admin.AdvanceTime(.25)
+            if popup:IsShown() then
+                popup:GetButton1():Click()
+            else
+                StaticPopupDialogs.BID_BLACKMARKET.OnAccept(popup, confirmation)
+            end
+            bidState(id, original, false, 1)
+            A_Admin.SetBlackMarketState(writable); A_Admin.AdvanceTime(.25)
+            confirm(id, bid):GetButton1():Click()
+            bidState(id, bid, true, 2)
+            BlackMarketFrame_Hide()
+        end
+    "#);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn black_market_same_price_ineligible_rows_cannot_submit_a_bid() {
+    replay_market_transition(MARKET_SAME_PRICE);
+}
+
+#[cfg(feature = "client-wowforever")]
+const MARKET_SAME_PRICE: &str = r#"
+        local scenarios = {
+            {writable:gsub('"currBid":500', '"currBid":29900'), 704, 29900, false, 2},
+            {writable:gsub('"currBid":10000,"youHaveHighBid":false',
+                            '"currBid":25000,"youHaveHighBid":true'), 702, 25000, true, 1},
+        }
+        for _, case in ipairs(scenarios) do
+            local snapshot, id, bid, high, count = unpack(case)
+            open(snapshot)
+            confirm(701, 30000):GetButton2():Click()
+            MoneyInputFrame_SetCopper(BlackMarketBidPrice, 40000); A_Admin.AdvanceTime(.25)
+            row(701):Click(); A_Admin.AdvanceTime(.25)
+            assert(frame.BidButton:IsEnabled() and row(id).minNextBid == 30000)
+            row(id):Click(); A_Admin.AdvanceTime(.25)
+            assert(row(id).Selection:IsShown() and MoneyInputFrame_GetCopper(BlackMarketBidPrice) == 30000)
+            frame.BidButton:Click()
+            local popup = StaticPopup_FindVisible('BID_BLACKMARKET')
+            if popup then
+                assert(popup.data.auctionID == id and popup.data.bid == 30000)
+                popup:GetButton1():Click()
+            end
+            bidState(id, bid, high, count)
+            row(701):Click(); A_Admin.AdvanceTime(.25)
+            MoneyInputFrame_SetCopper(BlackMarketBidPrice, 40000); A_Admin.AdvanceTime(.25)
+            confirm(701, 40000):GetButton1():Click()
+            bidState(701, 40000, true, 2)
+            BlackMarketFrame_Hide()
+        end
+"#;
+
 const MARKET_FEATURED_CARD: &str = r#"
     local f = BlackMarketFrame
     local rows = 0
