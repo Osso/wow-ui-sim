@@ -217,20 +217,21 @@ fn test_start_loot_roll_fires_event() {
 
 #[test]
 fn test_get_loot_roll_item_info_returns_data() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = env();
-    let (texture, name, quality, ilvl): (String, String, i32, i32) = env
-        .eval(
-            r#"
-            A_Admin.StartLootRoll(1, 30, "Heroic Sword", "Interface\\Icons\\inv_sword", 4, 639)
-            local tex, n, count, q, bop, need, greed, de, deLvl, il = GetLootRollItemInfo(1)
-            return tex, n, q, il
-            "#,
-        )
+    let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever);
+    let (texture, name, quality, skill, arity): (String, String, i32, i32, i32) = env
+        .eval(&format!(r#"
+            A_Admin.StartLootRoll(1, 30, "Heroic Sword", "Interface\\Icons\\inv_sword", 4, 639, '', {{deSkillRequired=125}})
+            local tex, n, count, q = GetLootRollItemInfo(1)
+            return tex, n, q, select({}, GetLootRollItemInfo(1)), select('#', GetLootRollItemInfo(1))
+            "#, if modern { 12 } else { 10 }))
         .unwrap();
     assert_eq!(texture, "Interface\\Icons\\inv_sword");
     assert_eq!(name, "Heroic Sword");
     assert_eq!(quality, 4);
-    assert_eq!(ilvl, 639);
+    assert_eq!(skill, if modern { 125 } else { 639 });
+    assert_eq!(arity, if modern { 13 } else { 10 });
 }
 
 #[test]
@@ -317,4 +318,25 @@ fn test_get_active_loot_roll_ids_empty_by_default() {
     let env = env();
     let count: i32 = env.eval("return #GetActiveLootRollIDs()").unwrap();
     assert_eq!(count, 0);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn loot_roll_info_preserves_supplied_reasons_and_nullable_display_fields() {
+    let env = env();
+    env.exec(r##"
+        A_Admin.StartLootRoll(7, 30000, '', 0, 8, 0, '', {
+            count=9, bindOnPickup=false, canNeed=false, canGreed=false,
+            canDisenchant=true, reasonNeed=2, reasonGreed=4, reasonDisenchant=6,
+            deSkillRequired=-1, canTransmog=true})
+        local tex,name,count,q,bop,need,greed,de,rn,rg,rd,skill,tm = GetLootRollItemInfo(7)
+        assert(tex == nil and name == '' and count == 9 and q == 8)
+        assert(bop == false and need == false and greed == false and de == true)
+        assert(rn == 2 and rg == 4 and rd == 6 and skill == -1 and tm == true)
+        A_Admin.StartLootRoll(8, 30000, nil, 134400, 2, 0, '', {deSkillRequired=0})
+        assert(select('#',GetLootRollItemInfo(8)) == 13)
+        assert(GetLootRollItemInfo(8) == 134400 and select(2,GetLootRollItemInfo(8)) == nil)
+        assert(select(12,GetLootRollItemInfo(8)) == 0 and select(13,GetLootRollItemInfo(8)) == false)
+        assert(select('#',GetLootRollItemInfo(999)) == 0)
+    "##).unwrap();
 }

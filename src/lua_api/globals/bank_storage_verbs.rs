@@ -432,7 +432,7 @@ fn get_guild_bank_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let tab = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let Some(item) = guild_bank_item(state, tab, slot)? else {
-        return Ok(0);
+        return push_empty_guild_bank_item(state);
     };
     let item_info = items::get_item(item.item_id);
     let texture = item_info
@@ -449,6 +449,27 @@ fn get_guild_bank_item_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     state.push(Val::Bool(is_filtered));
     state.push(Val::Num(quality as f64));
+    Ok(5)
+}
+
+// VERIFIED (70688/70707): an empty slot publishes five values.
+fn push_empty_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        return Ok(0);
+    }
+    for value in [
+        Val::Nil,
+        Val::Num(0.0),
+        Val::Bool(false),
+        Val::Bool(false),
+        Val::Nil,
+    ] {
+        state.push(value);
+    }
     Ok(5)
 }
 

@@ -453,8 +453,8 @@ fn assert_untouched_roll(env: &WowLuaEnv, roll_id: i32) {
         .expect("producer roll must remain active");
     assert_eq!(roll.roll_id, roll_id);
     assert_eq!(roll.roll_time, 30.0);
-    assert_eq!(roll.name, ITEM_NAME);
-    assert_eq!(roll.texture, ITEM_TEXTURE);
+    assert_eq!(roll.name.as_deref(), Some(ITEM_NAME));
+    assert_eq!(roll.texture, Some(wow_ui_sim::lua_api::state::LootRollTexture::Path(ITEM_TEXTURE.into())));
     assert_eq!(roll.quality, 4);
     assert_eq!(roll.item_level, 639);
     assert_eq!(roll.count, 1);

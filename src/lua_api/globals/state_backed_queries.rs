@@ -10,7 +10,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
 use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_listeners};
-use crate::lua_api::state::LootSlot;
+use crate::lua_api::state::{LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use crate::{c_api::item_spell::item_link_for_id, items};
 use rilua::vm::gc::arena::GcRef;
@@ -147,9 +147,31 @@ fn get_loot_roll_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(info) = borrow_state(state)?.world.loot_rolls.get(&roll_id).cloned() else {
         return Ok(0);
     };
-    let texture = create_string(state, &info.texture);
-    let name = create_string(state, &info.name);
+    push_loot_roll_item_fields(state, &info);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        push_loot_roll_eligibility(state, &info.eligibility);
+        return Ok(13);
+    }
+    state.push(Val::Num(info.eligibility.disenchant_skill_required as f64));
+    state.push(Val::Num(info.item_level as f64));
+    Ok(10)
+}
+
+fn push_loot_roll_item_fields(state: &mut LuaState, info: &LootRollInfo) {
+    let texture = match &info.texture {
+        Some(LootRollTexture::FileId(id)) => Val::Num(f64::from(*id)),
+        Some(LootRollTexture::Path(path)) => create_string(state, path),
+        None => Val::Nil,
+    };
     state.push(texture);
+    let name = info
+        .name
+        .as_deref()
+        .map_or(Val::Nil, |name| create_string(state, name));
     state.push(name);
     state.push(Val::Num(info.count as f64));
     state.push(Val::Num(info.quality as f64));
@@ -157,9 +179,19 @@ fn get_loot_roll_item_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(info.can_need));
     state.push(Val::Bool(info.can_greed));
     state.push(Val::Bool(info.can_disenchant));
-    state.push(Val::Num(info.disenchant_level as f64));
-    state.push(Val::Num(info.item_level as f64));
-    Ok(10)
+}
+
+/// VERIFIED (70688/70707): skill is result 12, Transmog is result 13.
+fn push_loot_roll_eligibility(state: &mut LuaState, eligibility: &LootRollEligibility) {
+    for reason in [
+        eligibility.reason_need,
+        eligibility.reason_greed,
+        eligibility.reason_disenchant,
+    ] {
+        state.push(reason.map_or(Val::Nil, |reason| Val::Num(f64::from(reason))));
+    }
+    state.push(Val::Num(f64::from(eligibility.disenchant_skill_required)));
+    state.push(Val::Bool(eligibility.can_transmog));
 }
 
 fn get_loot_roll_item_link(state: &mut LuaState) -> LuaResult<u32> {

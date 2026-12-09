@@ -55,6 +55,40 @@ fn scenario_color_byte(value: f64) -> u8 {
     (value.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
+// VERIFIED (70688/70707): compare the entire left ARGB word, with error first.
+// INFERRED: the simulator's named color globals supply the comparison words.
+pub(crate) fn classify_line_type(
+    state: &mut LuaState,
+    line_type: f64,
+    left_color: Option<(f64, f64, f64, f64)>,
+) -> f64 {
+    if line_type != 0.0 {
+        return line_type;
+    }
+    let Some(color) = left_color else {
+        return line_type;
+    };
+    let word = scenario_argb(color);
+    if word == named_argb(state, "ERROR_COLOR") {
+        41.0
+    } else if word == named_argb(state, "DISABLED_FONT_COLOR") {
+        42.0
+    } else {
+        line_type
+    }
+}
+
+fn named_argb(state: &mut LuaState, name: &str) -> u32 {
+    const MISSING_COLOR: u32 = 0xffff00ff;
+    crate::lua_api::global_colors::global_color_rgba(state, name)
+        .map(scenario_argb)
+        .unwrap_or(MISSING_COLOR)
+}
+
+fn scenario_argb((r, g, b, a): (f64, f64, f64, f64)) -> u32 {
+    u32::from_be_bytes([a, r, g, b].map(scenario_color_byte))
+}
+
 fn packed_component(value: f64) -> f64 {
     f64::from(f32::from(scenario_color_byte(value)) * (1.0_f32 / 255.0))
 }

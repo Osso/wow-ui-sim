@@ -398,3 +398,58 @@ fn selected_socketed_relic_getter_publishes_two_viewed_slots() {
     drop(state);
     env.exec(RELIC_ASSERTIONS).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn tooltip_original_line_filter_compares_packed_colors() {
+    let env = item_env();
+    seed_item_interaction(&env, "unused");
+    let rows = [
+        ("Error", 0.0, (1.0, 32.1 / 255.0, 32.1 / 255.0)),
+        ("Disabled", 0.0, (128.1 / 255.0, 128.1 / 255.0, 128.1 / 255.0)),
+        ("Ordinary", 0.0, (0.0, 1.0, 0.0)),
+        ("Explicit", 41.0, (0.0, 1.0, 0.0)),
+    ];
+    env.state().borrow_mut().item_interaction_tooltip_input.as_mut().unwrap().cleansing_rows = rows
+        .into_iter().map(|(text, line_type, color)| ItemInteractionTooltipLine {
+            left_text: text.into(), line_type, left_color: Some(color), ..Default::default()
+        }).collect();
+    env.exec(LINE_KIND_ASSERTIONS).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const LINE_KIND_ASSERTIONS: &str = r#"
+    GameTooltip:SetItemInteractionItem()
+    local data = assert(GameTooltip:GetPrimaryTooltipData())
+    local selected = TooltipUtil.FindLinesFromData({41,42}, data)
+    assert(#selected == 3, 'packed color classification count: '..#selected)
+    assert(selected[1].leftText == 'Error' and selected[1].type == 41)
+    assert(selected[2].leftText == 'Disabled' and selected[2].type == 42)
+    assert(selected[3].leftText == 'Explicit' and selected[3].type == 41)
+    assert(data.lines[3].type == 0)
+    local r,g,b = GameTooltipTextLeft4:GetTextColor()
+    assert(r == 0 and g == 1 and b == 0, 'explicit type must not paint a green row red')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn tooltip_original_line_filter_keeps_alpha_distinct() {
+    let env = item_env();
+    seed_item_interaction(&env, "ordinary");
+    let color = (1.0, 32.0 / 255.0, 32.0 / 255.0);
+    let rows = [1.0, 0.0].into_iter().map(|alpha| ItemInteractionTooltipLine {
+        left_text: format!("alpha {alpha}"),
+        left_color: Some(color),
+        left_color_alpha: Some(alpha),
+        ..Default::default()
+    }).collect();
+    env.state().borrow_mut().item_interaction_tooltip_input.as_mut().unwrap().cleansing_rows = rows;
+    env.exec(r#"
+        GameTooltip:SetItemInteractionItem()
+        local data = GameTooltip:GetPrimaryTooltipData()
+        local selected = TooltipUtil.FindLinesFromData({41}, data)
+        assert(#selected == 1 and selected[1].leftText == 'alpha 1')
+        assert(data.lines[2].type == 0)
+        assert(data.lines[1].leftColor.r == data.lines[2].leftColor.r)
+    "#).unwrap();
+}

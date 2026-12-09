@@ -9,8 +9,8 @@ mod unit_status;
 
 use crate::lua_api::globals::admin::opt_string_stack;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::state::BagItem;
+use crate::lua_api::methods::{borrow_state_mut, table_get, val_to_string};
+use crate::lua_api::state::{BagItem, LootRollEligibility, LootRollInfo, LootRollTexture};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -73,32 +73,64 @@ pub(super) fn start_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn build_loot_roll_info(
-    state: &LuaState,
+    state: &mut LuaState,
     roll_id: i32,
     roll_time: f64,
     started_at: std::time::Instant,
-) -> crate::lua_api::state::LootRollInfo {
-    let item_quality = roll_number(state, 5, 4);
-    let item_level = roll_number(state, 6, 0);
+) -> LootRollInfo {
     let item_link = opt_string_stack(state, 7, "");
     let descriptor = crate::c_api::item_descriptor::parse_bounded_item_link(&item_link)
         .map(|parsed| parsed.descriptor);
-    crate::lua_api::state::LootRollInfo {
+    let options = crate::lua_bridge::stack_val(state, 8);
+    LootRollInfo {
         roll_id,
         started_at,
         roll_time,
-        texture: opt_string_stack(state, 4, ""),
-        name: opt_string_stack(state, 3, ""),
-        count: 1,
-        quality: item_quality,
-        bind_on_pickup: true,
-        can_need: true,
-        can_greed: true,
-        can_disenchant: false,
-        disenchant_level: 0,
-        item_level,
+        texture: roll_texture(state),
+        name: val_to_string(state, crate::lua_bridge::stack_val(state, 3)),
+        count: roll_option_number(state, options, "count").unwrap_or(1),
+        quality: roll_number(state, 5, 4),
+        bind_on_pickup: roll_option_bool(state, options, "bindOnPickup", true),
+        can_need: roll_option_bool(state, options, "canNeed", true),
+        can_greed: roll_option_bool(state, options, "canGreed", true),
+        can_disenchant: roll_option_bool(state, options, "canDisenchant", false),
+        eligibility: roll_eligibility(state, options),
+        item_level: roll_number(state, 6, 0),
         item_link,
         descriptor,
+    }
+}
+
+fn roll_texture(state: &LuaState) -> Option<LootRollTexture> {
+    match crate::lua_bridge::stack_val(state, 4) {
+        Val::Num(id) if id > 0.0 => Some(LootRollTexture::FileId(id as u32)),
+        Val::Str(key) => val_to_string(state, Val::Str(key)).map(LootRollTexture::Path),
+        _ => None,
+    }
+}
+
+fn roll_eligibility(state: &mut LuaState, options: Val) -> LootRollEligibility {
+    LootRollEligibility {
+        reason_need: roll_option_number(state, options, "reasonNeed"),
+        reason_greed: roll_option_number(state, options, "reasonGreed"),
+        reason_disenchant: roll_option_number(state, options, "reasonDisenchant"),
+        disenchant_skill_required: roll_option_number(state, options, "deSkillRequired")
+            .unwrap_or(0),
+        can_transmog: roll_option_bool(state, options, "canTransmog", false),
+    }
+}
+
+fn roll_option_number(state: &mut LuaState, options: Val, key: &str) -> Option<i32> {
+    match table_get(state, options, key) {
+        Val::Num(value) => Some(value as i32),
+        _ => None,
+    }
+}
+
+fn roll_option_bool(state: &mut LuaState, options: Val, key: &str, default: bool) -> bool {
+    match table_get(state, options, key) {
+        Val::Bool(value) => value,
+        _ => default,
     }
 }
 
