@@ -161,8 +161,8 @@ const SOUND_REGISTRATION: &str = r#"
 fn legacy_aura_sound_consumer_registers_distinct_payloads() {
     let env = crate::common::forever_game_env();
     env.exec(SOUND_REGISTRATION).unwrap();
-    let first: u32 = env.eval("return First").unwrap();
-    let second: u32 = env.eval("return Second").unwrap();
+    let first = env.eval::<i64>("return First").unwrap() as u32;
+    let second = env.eval::<i64>("return Second").unwrap() as u32;
     let state = env.state().borrow();
     let registrations = &state.private_aura_sound_registrations.registrations;
     assert_eq!(registrations[&first].spell_id, 501);
@@ -175,8 +175,8 @@ fn legacy_aura_sound_consumer_registers_distinct_payloads() {
 fn aura_sound_removal_selects_only_the_requested_handle() {
     let env = env();
     env.exec(SOUND_REGISTRATION).unwrap();
-    let first: u32 = env.eval("return First").unwrap();
-    let second: u32 = env.eval("return Second").unwrap();
+    let first = env.eval::<i64>("return First").unwrap() as u32;
+    let second = env.eval::<i64>("return Second").unwrap() as u32;
     env.exec("C_UnitAuras.RemoveAuraSound(First)").unwrap();
     assert!(
         !env.state()

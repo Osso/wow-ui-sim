@@ -754,7 +754,7 @@ pub mod permanent_shims;
 pub mod private_aura_anchors;
 pub(crate) mod private_aura_callbacks;
 pub mod private_aura_data;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod private_aura_sounds;
 pub(crate) mod ptr_edit_mode_enums;
 pub(crate) mod seconds_formatter;
