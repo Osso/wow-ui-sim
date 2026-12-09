@@ -61,4 +61,8 @@ None for the bounded transfer contract. Independent verification at `d40397025` 
 
 - Existing `CursorInfo::Item` stores ID/count/origin, not item hyperlinks, enchants, or gems. Transfers do not preserve those unsupported metadata fields; this change does not expand `BagItem`, `EquippedItem`, or `CursorInfo`.
 - Equipment retains the existing one-item, unvalidated slot model. Stack splitting/merging, item eligibility, bag capacity, bank state, security/combat restrictions, and event-lifecycle fidelity are not introduced.
-- No `EquipItemByName`, addon fallback, vendor edit, automatic return on `ClearCursor`, or new inventory subsystem.
+- No `EquipItemByName`, addon fallback, vendor edit, alternate-slot return, or new inventory subsystem.
+
+## Retail split cancellation
+
+VERIFIED (R88h237): ordinary partial-stack staging retains the source count, and the original delete dialog calls `ClearCursor` on **No** and `DeleteCursorItem` on **Yes**. INFERRED: in the simulator's existing extraction model, cancellation returns held units to the same bag slot and refreshes that bag, while deletion discards only the held units. Alternate destinations after source changes and native event ordering are UNKNOWN.

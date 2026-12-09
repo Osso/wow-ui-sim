@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Retail inventory, Calendar and Toy Box
+
+[Audit 48 producer boundaries](investigations/retail-visible-ui-audit48.md) distinguish original input paths, simulator settlement, and native evidence limits.
+
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 
 [Audit 47 producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md) distinguish macro execution, repair, keystone links and merchant checkout.
