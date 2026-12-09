@@ -66,6 +66,20 @@ impl CreationResetInput {
     }
 }
 
+/// One racial ability row and its signed DB2 comparison key.
+#[derive(Clone, Debug)]
+pub struct CreationRacialAbility {
+    pub order: i32,
+    pub ability: crate::lua_api::state::AlliedRaceRacialAbility,
+}
+
+/// Host-supplied primary and extra racial ability lists for a race.
+#[derive(Clone, Debug, Default)]
+pub struct CreationRacialAbilities {
+    pub primary: Vec<CreationRacialAbility>,
+    pub extra: Vec<CreationRacialAbility>,
+}
+
 /// Host-supplied fields read by the Retail class eligibility tooltip.
 #[derive(Clone, Debug)]
 pub struct ClassRaceInput {
@@ -131,12 +145,11 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
     table_set_rust_fn_static(state, ns, "ResetCharCustomize", reset_character_creation)?;
-    #[cfg(feature = "client-wowforever")]
     register_racial_traits_input(state)?;
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -146,15 +159,21 @@ fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn query_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let race = i64::from_stack(state, 1)?;
-    let abilities = borrow_state(state)?
+    let supplied = borrow_state(state)?
         .character_create_racial_abilities
         .get(&race)
         .cloned()
         .unwrap_or_default();
+    let abilities: Vec<_> = supplied
+        .primary
+        .into_iter()
+        .chain(supplied.extra)
+        .map(|row| row.ability)
+        .collect();
     if abilities
         .iter()
         .any(|trait_row| i32::try_from(trait_row.icon).is_err())
@@ -168,7 +187,7 @@ fn query_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn build_racial_trait(
     state: &mut LuaState,
     ability: &crate::lua_api::state::AlliedRaceRacialAbility,

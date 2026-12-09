@@ -571,6 +571,80 @@ mod tests {
 
     use super::*;
 
+    const SESSION_PROBE: &str = "WOW_SIM_TEST_SESSION_PROBE";
+
+    #[test]
+    fn default_test_sessions_clean_up_after_child_exit() {
+        if let Ok(probe) = std::env::var(SESSION_PROBE) {
+            write_default_test_session(&probe);
+            return;
+        }
+        let first = spawn_default_test_session("env");
+        let second = spawn_default_test_session("cvar");
+        assert_eq!(
+            [first, second],
+            [0, 0],
+            "session directories survived child exit"
+        );
+    }
+
+    fn write_default_test_session(probe: &str) {
+        if probe == "env" {
+            let env = crate::lua_api::WowLuaEnv::new().unwrap();
+            env.exec("SetCVar('Sound_MasterVolume', '0.42')").unwrap();
+            assert!(
+                env.state()
+                    .borrow()
+                    .session_wtf_path
+                    .join("cvars.json")
+                    .is_file()
+            );
+        } else {
+            let cvars = crate::cvars::CVarStorage::new();
+            assert!(cvars.set("Sound_MasterVolume", "0.73"));
+            let root = std::env::temp_dir();
+            assert!(
+                std::fs::read_dir(root)
+                    .unwrap()
+                    .any(|e| { e.unwrap().path().join("cvars.json").is_file() })
+            );
+        }
+    }
+
+    fn spawn_default_test_session(probe: &str) -> usize {
+        let temp = tempfile::tempdir().unwrap();
+        let xdg = tempfile::tempdir().unwrap();
+        copy_session_cvars(xdg.path());
+        let result = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "paths::tests::default_test_sessions_clean_up_after_child_exit",
+            ])
+            .env(SESSION_PROBE, probe)
+            .env("TMPDIR", temp.path())
+            .env("TEMP", temp.path())
+            .env("TMP", temp.path())
+            .env("XDG_DATA_HOME", xdg.path())
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+        std::fs::read_dir(temp.path()).unwrap().count()
+    }
+
+    fn copy_session_cvars(xdg: &Path) {
+        let source = default_session_wtf_path().join("cvars.json");
+        if source.is_file() {
+            let target = xdg.join("wow-sim");
+            std::fs::create_dir(&target).unwrap();
+            std::fs::copy(source, target.join("cvars.json")).unwrap();
+        }
+    }
+
     #[test]
     fn cargo_test_executables_are_recognized_in_both_target_layouts() {
         for path in [
