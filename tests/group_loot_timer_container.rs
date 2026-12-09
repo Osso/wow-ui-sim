@@ -55,3 +55,32 @@ fn load_retail_game_event_router(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 
 #[cfg(feature = "client-wowforever")]
 fn load_retail_game_event_router(_: &wow_ui_sim::lua_api::WowLuaEnv) {}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_group_loot_row_uses_transmog_and_native_tuple() {
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    load_retail_game_event_router(&env);
+    env.exec(LOOT_ROLL_TUPLE).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const LOOT_ROLL_TUPLE: &str = r##"
+    for i, case in ipairs({{8, true, -1, 'Token'}, {7, false, 0, 'Heirloom'}}) do
+        local quality, transmog, skill, name = unpack(case)
+        A_Admin.StartLootRoll(i, 60000, name, 'Interface\\Icons\\INV_Misc_QuestionMark', quality, 0, '',
+            {canTransmog=transmog, deSkillRequired=skill})
+        local row = _G['GroupLootFrame'..i]
+        assert(row:IsShown() and row.Name:GetText() == name, 'original row name')
+        assert(row.TransmogButton:IsShown() == transmog and row.GreedButton:IsShown() ~= transmog,
+            'original row transmog toggle')
+        local borderQuality = quality == 8 and Enum.ItemQuality.Uncommon or quality
+        assert(row.IconFrame.Border:GetAtlas() == ColorManager.GetAtlasDataForLootBorderItemQuality(borderQuality))
+        local color = ColorManager.GetColorDataForItemQuality(quality)
+        local r,g,b = row.Border:GetVertexColor()
+        assert(math.abs(r-color.r)<0.001 and math.abs(g-color.g)<0.001 and math.abs(b-color.b)<0.001)
+        assert(select('#', GetLootRollItemInfo(i)) == 13)
+        assert(select(12, GetLootRollItemInfo(i)) == skill)
+        assert(select(13, GetLootRollItemInfo(i)) == transmog)
+    end
+"##;

@@ -289,3 +289,30 @@ const GUILD: &str = r#"
         empty(0,i+4)
     end
 "#;
+
+prefork_full_ui_case! {
+fn guild_bank_empty_tuple_and_original_rows(env: &WowLuaEnv) {
+    replay(env, GUILD_EMPTY_ROWS);
+}
+}
+
+const GUILD_EMPTY_ROWS: &str = r##"
+    A_Admin.SetGuildInfo('Vault Keepers','Banker',12)
+    A_Admin.AddGuildBankTab('General','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false)
+    A_Admin.AddGuildBankItem(1,1,1728,1)
+    A_Admin.AddGuildBankItem(1,2,2840,8)
+    A_Admin.OpenGuildBank(); tick()
+    for _, slot in ipairs({1,2}) do
+        local button = GuildBankFrame.Columns[1].Buttons[slot]
+        local texture,count,locked,filtered,quality = GetGuildBankItemInfo(1,slot)
+        assert(texture and count > 0 and quality ~= nil and button:GetID() == slot)
+        assert(select('#',GetGuildBankItemInfo(1,slot)) == 5 and GetItemButtonCount(button) == count)
+        A_Admin.ClearGuildBank(); GuildBankFrame:Update(); tick()
+        local emptyTexture, emptyCount, emptyLocked, emptyFiltered, emptyQuality = GetGuildBankItemInfo(1,slot)
+        assert(select('#', GetGuildBankItemInfo(1,slot)) == 5 and emptyTexture == nil
+            and emptyCount == 0 and emptyLocked == false and emptyFiltered == false and emptyQuality == nil,
+            'empty guild bank tuple')
+        assert(GetItemButtonCount(button) == 0 and not button.Count:IsShown())
+        A_Admin.AddGuildBankItem(1,2,2840,8); GuildBankFrame:Update(); tick()
+    end
+"##;
