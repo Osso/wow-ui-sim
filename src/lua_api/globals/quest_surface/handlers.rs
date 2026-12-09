@@ -205,13 +205,22 @@ pub(super) fn reward_items_for_quest(
 }
 
 fn quest_has_rewards(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
-    let has_rewards = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .iter()
-        .find(|entry| entry.quest_id == quest_id)
-        .is_some_and(|entry| !entry.reward_items.is_empty() || !entry.currency_rewards.is_empty());
-    Ok(has_rewards)
+    let sim = borrow_state(state)?;
+    let log = &sim.quest_log_entries;
+    let entry = log.entries.iter().find(|entry| entry.quest_id == quest_id);
+    if cfg!(feature = "client-retail")
+        && log
+            .currency_reward_choices
+            .keys()
+            .any(|(id, _)| *id == quest_id)
+    {
+        return Ok(true);
+    }
+    Ok(entry.is_some_and(|entry| {
+        let fixed = !entry.reward_items.is_empty() || !entry.currency_rewards.is_empty();
+        let choices = cfg!(feature = "client-retail") && !entry.reward_choices.is_empty();
+        fixed || choices
+    }))
 }
 
 pub(super) fn push_optional_i32(state: &mut LuaState, value: Option<i32>) {

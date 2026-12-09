@@ -813,7 +813,6 @@ GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
-GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
@@ -872,7 +871,6 @@ GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
-GetQuestLogChoiceInfoLootType # not-yet
 GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet

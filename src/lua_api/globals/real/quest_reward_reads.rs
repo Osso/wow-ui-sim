@@ -37,9 +37,48 @@ fn choice_rows(state: &LuaState, quest: Option<i32>) -> LuaResult<Vec<QuestRewar
 
 #[cfg(feature = "client-retail")]
 fn get_num_quest_log_choices(state: &mut LuaState) -> LuaResult<u32> {
-    let count = choice_rows(state, query_quest(state, 1)?)?.len();
-    state.push(Val::Num(count as f64));
+    let quest = query_quest(state, 1)?;
+    let item_count = choice_rows(state, quest)?.len();
+    let currency_index = last_currency_choice(&*borrow_state(state)?, quest);
+    state.push(Val::Num(item_count.max(currency_index) as f64));
     Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn last_currency_choice(sim: &crate::lua_api::SimState, quest: Option<i32>) -> usize {
+    sim.quest_log_entries
+        .currency_reward_choices
+        .keys()
+        .filter(|(id, _)| Some(*id) == quest)
+        .map(|(_, slot)| *slot as usize)
+        .max()
+        .unwrap_or_default()
+}
+
+// R88h240: these values are the legacy choice discriminants, not LootSlotType.
+#[cfg(feature = "client-retail")]
+fn get_quest_log_choice_loot_type(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let Some(quest) = query_quest(state, 2)? else {
+        return Ok(0);
+    };
+    let loot_type = choice_loot_type(&*borrow_state(state)?, quest, slot);
+    let Some(loot_type) = loot_type else {
+        return Ok(0);
+    };
+    state.push(Val::Num(loot_type));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn choice_loot_type(sim: &crate::lua_api::SimState, quest: i32, slot: u32) -> Option<f64> {
+    let index = slot.checked_sub(1)? as usize;
+    let log = &sim.quest_log_entries;
+    if log.currency_reward_choices.contains_key(&(quest, slot)) {
+        return Some(1.0);
+    }
+    let entry = log.entries.iter().find(|entry| entry.quest_id == quest)?;
+    entry.reward_choices.get(index).map(|_| 0.0)
 }
 
 #[cfg(feature = "client-retail")]
@@ -144,5 +183,10 @@ fn register_quest_log_reward_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumQuestLogChoices", get_num_quest_log_choices)?;
     LuaApiMut::register_function(lua, "GetNumQuestChoices", get_num_quest_choices)?;
     LuaApiMut::register_function(lua, "GetQuestLogChoiceInfo", get_quest_log_choice_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetQuestLogChoiceInfoLootType",
+        get_quest_log_choice_loot_type,
+    )?;
     LuaApiMut::register_function(lua, "GetQuestLogItemLink", get_quest_log_item_link)
 }

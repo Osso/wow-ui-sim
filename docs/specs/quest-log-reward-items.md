@@ -16,3 +16,5 @@ VERIFIED: These legacy globals have no pinned API documentation. The selected Re
 
 - No pinned consumer reads a seventh value; an item level is not published.
 - Reward items are supplied scenario state, not server quest data.
+
+VERIFIED (R88h240, Retail 70688): `GetQuestLogChoiceInfoLootType(choiceIndex[, questID])` reads the selected quest when the ID is omitted, and returns one number for a resolved one-based choice (item `0`, currency `1`). A missing choice returns no values. These numbers are not `Enum.LootSlotType`. INFERRED: The simulator reads supplied item and currency choices at their shared ordinal. A currency observation at the same ordinal replaces an item choice in the panel projection. The log reward gate must admit quests with only choices.

@@ -64,6 +64,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         state.global,
+        "GetGraphicsCVarValueForQualityLevel",
+        quality_preset_value,
+    )?;
+    register_capability_queries(state)
+}
+
+fn register_capability_queries(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        state.global,
         "IsGraphicsCVarValueSupported",
         is_option_supported,
     )?;
@@ -82,6 +92,62 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     table_set_rust_fn_static(state, state.global, "GetMonitorCount", get_monitor_count)?;
     table_set_rust_fn_static(state, state.global, "GetMonitorName", get_monitor_name)
+}
+
+// Retail GraphicsOverrides.lua:6–21 lists the normal setting components;
+// :29–44 lists the same suffixes in the raid CVar family.
+const QUALITY_COMPONENTS: &[&str] = &[
+    "ShadowQuality",
+    "LiquidDetail",
+    "ParticleDensity",
+    "SSAO",
+    "DepthEffects",
+    "ComputeEffects",
+    "OutlineMode",
+    "TextureResolution",
+    "SpellDensity",
+    "ProjectedTextures",
+    "ViewDistance",
+    "EnvironmentDetail",
+    "GroundClutter",
+];
+
+// R88h240: out-of-range levels return no values and unknown names return zero.
+fn quality_preset_value(state: &mut LuaState) -> LuaResult<u32> {
+    let key = String::from_stack(state, 1)?;
+    let level = i32::from_stack(state, 2)?;
+    let raid = Option::<bool>::from_stack(state, 3)?.unwrap_or(false);
+    if !(0..=9).contains(&level) {
+        return Ok(0);
+    }
+    let sim = borrow_state(state)?;
+    let baseline = || scenario_component_default(&sim.cvars, &key, raid);
+    let value = sim
+        .video_capability_bytes
+        .graphics
+        .preset_values
+        .get(&(key.clone(), level, raid))
+        .copied()
+        .unwrap_or_else(baseline);
+    drop(sim);
+    state.push(Val::Num(f64::from(value)));
+    Ok(1)
+}
+
+fn scenario_component_default(cvars: &crate::cvars::CVarStorage, key: &str, raid: bool) -> i32 {
+    let prefix = if raid { "raidGraphics" } else { "graphics" };
+    if !key
+        .strip_prefix(prefix)
+        .is_some_and(|suffix| QUALITY_COMPONENTS.contains(&suffix))
+    {
+        return 0;
+    }
+    // INFERRED baseline for an unsupplied preset: the registered CVar default,
+    // not the player's live setting and not a claim about native preset tables.
+    cvars
+        .get_default(key)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or_default()
 }
 
 // R88h232 VERIFIED (70688): the ordinary path returns its provider byte as a number.

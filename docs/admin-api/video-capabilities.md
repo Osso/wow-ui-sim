@@ -30,3 +30,9 @@ A_Admin.SetMultiSampleAntiAliasingSupported({
     { msaaQuality = "2,2", sampleCount = 8, coverageCount = 2 },
 })
 ```
+
+## Retail graphics presets
+
+VERIFIED (R88h240, Retail 70688): `GetGraphicsCVarValueForQualityLevel(name, index[, raid])` reads a numeric component step at a zero-based index from 0 to 9, with separate normal and raid contexts. A valid index with an unknown name returns one zero; an invalid index returns no values. The getter does not apply settings.
+
+INFERRED: The simulator reads supplied component steps on `GraphicsCapabilityInputs::preset_values`. Its unsupplied baseline is the registered setting default, not the current setting. The native preset table contents remain UNKNOWN.
