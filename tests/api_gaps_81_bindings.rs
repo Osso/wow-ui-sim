@@ -256,11 +256,12 @@ fn selected_by_binding(env: &WowLuaEnv, command: &str) -> String {
 prefork_full_ui_case! {
 fn hostile_player_binding_ranks_cone_before_squared_distance(env: &WowLuaEnv) {
     let mut observed = Vec::new();
-    for (epoch, positions) in [
-        (100, [[0.0, 4.0, 0.0], [30.0, 0.0, 0.0], [2.0, 0.0, 52.0]]),
-        (110, [[2.0, 0.0, 9.0], [0.0, 11.0, 0.0], [6.0, 0.0, 0.0]]),
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for positions in [
+        [[0.0, 4.0, 0.0], [30.0, 0.0, 0.0], [2.0, 0.0, 52.0]],
+        [[2.0, 0.0, 9.0], [0.0, 11.0, 0.0], [6.0, 0.0, 0.0]],
     ] {
-        env.exec(&format!("A_Admin.SetManualClock({epoch})")).unwrap();
+        advance(env, 10.0);
         supply_target_world(env, positions);
         observed.push(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"));
     }
@@ -271,8 +272,9 @@ fn hostile_player_binding_ranks_cone_before_squared_distance(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn hostile_player_reverse_binding_reuses_order_until_three_seconds(env: &WowLuaEnv) {
     let mut observed = Vec::new();
-    for (epoch, elapsed) in [(100, 2.999), (110, 3.0)] {
-        env.exec(&format!("A_Admin.SetManualClock({epoch})")).unwrap();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for elapsed in [2.999, 3.0] {
+        advance(env, 10.0);
         supply_target_world(env, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]]);
         assert_eq!(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"), "Enemy One");
         env.state().borrow_mut().nearest_target_world.as_mut().unwrap().candidates[1].position[0] = 0.5;
@@ -280,6 +282,44 @@ fn hostile_player_reverse_binding_reuses_order_until_three_seconds(env: &WowLuaE
         observed.push(selected_by_binding(env, "TARGETPREVIOUSENEMYPLAYER"));
     }
     assert_eq!(observed, ["Enemy Three", "Enemy Two"]);
+}
+}
+
+prefork_full_ui_case! {
+fn fresh_reverse_binding_uses_native_small_list_tie_order(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for (count, next) in [(2, "Enemy One"), (3, "Enemy Three")] {
+        advance(env, 10.0);
+        supply_target_world(env, [[4.0, 0.0, 0.0]; 3]);
+        env.state().borrow_mut().nearest_target_world.as_mut().unwrap().candidates.truncate(count);
+        assert_eq!(selected_by_binding(env, "TARGETPREVIOUSENEMYPLAYER"), "Enemy Two");
+        assert_eq!(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"), next);
+    }
+}
+}
+
+fn exclude_nearest_units(env: &WowLuaEnv, feign: bool) {
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    let candidates = &mut sim.nearest_target_world.as_mut().unwrap().candidates;
+    if feign {
+        candidates[0].creature_type_flags = 1;
+        candidates[1].feigning_death = true;
+    } else {
+        candidates[1].creature_type_flags = 1;
+        candidates[2].unit.health = 0;
+    }
+}
+
+prefork_full_ui_case! {
+fn hostile_binding_skips_flagged_creatures_and_dead_or_feigning_units(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for (feign, expected) in [(true, "Enemy Three"), (false, "Enemy One")] {
+        advance(env, 10.0);
+        supply_target_world(env, [[3.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
+        exclude_nearest_units(env, feign);
+        assert_eq!(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"), expected);
+    }
 }
 }
 
