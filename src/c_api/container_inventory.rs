@@ -155,6 +155,13 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    if crate::lua_api::globals::real::merchant_purchases::checkout_held_offer_at(
+        state,
+        (bag, slot),
+    )? {
+        return Ok(());
+    }
     if try_merge_bag_stack(state, bag, slot)? {
         return Ok(());
     }

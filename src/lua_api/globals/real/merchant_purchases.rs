@@ -12,6 +12,7 @@
 //! purchase that cannot fit changes nothing. A purchase fires `PLAYER_MONEY`,
 //! `BAG_UPDATE(bag)` and `MERCHANT_UPDATE`.
 
+use super::cursor_model;
 use super::interaction_dialogs::{Arg, fire, push_optional_string};
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::container_inventory::matching_stack_room;
@@ -216,7 +217,12 @@ fn fire_purchase(state: &mut LuaState, bag: i32, currency: bool) -> LuaResult<()
 
 /// Pays for and stores `quantity` of the offer; returns the bag and whether a
 /// currency was spent.
-fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)> {
+fn purchase(
+    sim: &mut SimState,
+    index: i64,
+    quantity: u32,
+    destination: Option<(i32, i32)>,
+) -> Option<(i32, bool)> {
     let (_, item_id, record) = offer(sim, index)?;
     let costs = costs(&record);
     if quantity == 0 || !affordable(sim, record.price, &costs, u64::from(quantity)) {
@@ -230,7 +236,10 @@ fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)
         applied_transmog: None,
         owned_identity: None,
     };
-    let location = find_purchase_slot(sim, &incoming)?;
+    let location = match destination {
+        Some(slot) => empty_purchase_slot(sim, slot)?,
+        None => find_purchase_slot(sim, &incoming)?,
+    };
     sim.player.money -= (record.price * u64::from(quantity)) as i64;
     pay_costs(sim, &costs, quantity);
     store_purchase(sim, location, incoming);
@@ -238,14 +247,55 @@ fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)
     Some((location.0, currency))
 }
 
+fn empty_purchase_slot(sim: &SimState, (bag, slot): (i32, i32)) -> Option<(i32, i32)> {
+    if !(0..=4).contains(&bag) || !(1..=sim.bag_num_slots(bag)).contains(&slot) {
+        return None;
+    }
+    (!sim.bag_items.contains_key(&(bag, slot))).then_some((bag, slot))
+}
+
 fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     let index = i64::from_stack(state, 1)?;
+    // VERIFIED R88h234: generic Retail checkout clears the merchant cursor
+    // before offer lookup. Owned-item custody is not part of this route model.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        && cursor_model::current_mode(state)? == cursor_model::MODE_MERCHANT
+    {
+        cursor_model::clear(state)?;
+    }
     let quantity = Option::<u32>::from_stack(state, 2)?.unwrap_or(1);
-    let bought = purchase(&mut *borrow_state_mut(state)?, index, quantity);
+    let bought = purchase(&mut *borrow_state_mut(state)?, index, quantity, None);
     if let Some((bag, currency)) = bought {
         fire_purchase(state, bag, currency)?;
     }
     Ok(0)
+}
+
+/// VERIFIED R88h234: request the chosen bag slot before clearing the cursor.
+/// INFERRED: settle locally in an empty carried slot, or leave inventory unchanged.
+#[cfg(feature = "client-retail")]
+pub(crate) fn checkout_held_offer_at(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+    let bought = {
+        use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
+        let mut sim = borrow_state_mut(state)?;
+        let Some(CursorInfo::Item {
+            origin: CursorItemOrigin::Merchant { index },
+            ..
+        }) = sim.cursor_item
+        else {
+            return Ok(false);
+        };
+        if sim.merchant_frame_open {
+            purchase(&mut sim, i64::from(index), 1, Some(slot))
+        } else {
+            None
+        }
+    };
+    cursor_model::clear(state)?;
+    if let Some((bag, currency)) = bought {
+        fire_purchase(state, bag, currency)?;
+    }
+    Ok(true)
 }
 
 pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
