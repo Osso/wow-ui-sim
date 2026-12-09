@@ -158,3 +158,98 @@ const RELEASE_PETS: &str = r#"
 fn pet_release_confirmation_removes_the_selected_stable_pet() {
     pet_env().exec(RELEASE_PETS).unwrap();
 }
+
+#[test]
+fn settings_commit_requests_reload_only_when_required() {
+    let env = forever_game_env();
+    for reload in [false, true] {
+        env.exec(&format!("SettingsPanel:FinalizeCommit(false, false, false, {reload})")).unwrap();
+        assert_eq!(env.state().borrow().ui_reload_requested, reload);
+    }
+}
+
+const JOURNAL_LINKS: &str = r#"
+    if not C_AddOns.IsAddOnLoaded('Blizzard_Collections') then
+        assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
+    end
+    local edit = ChatFrame1.EditBox or ChatFrame1EditBox
+    ChatFrameUtil.OpenChat('', ChatFrame1)
+    SetModifiedClick('CHATLINK', 'SHIFT')
+    A_Admin.SetShiftKeyDown(true)
+    local n = 0
+    for i = 1, C_PetJournal.GetNumPets() do
+        local _, species, owned, customName, _, _, _, _, name = C_PetJournal.GetPetInfoByIndex(i)
+        name = customName or name
+        if owned and species and name then
+            edit:SetText('')
+            PetJournalListItem_OnClick({index=i}, 'LeftButton')
+            local text = edit:GetText()
+            assert(text:find('['..name..']', 1, true), 'link for displayed companion '..name)
+            n = n + 1
+            if n == 2 then break end
+        end
+    end
+    assert(n == 2, 'two owned companions')
+"#;
+
+#[test]
+fn journal_chat_link_uses_the_clicked_companion_row() {
+    forever_game_env().exec(JOURNAL_LINKS).unwrap();
+}
+
+const BAG_HOVER_SETUP: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 2840, 2)
+    A_Admin.OpenMerchant()
+    OpenBackpack()
+    function Gap25Hover(slot)
+        local button = assert(ContainerFrameUtil_GetItemButtonAndContainer(0, slot), 'original bag slot')
+        button:OnEnter()
+    end
+"#;
+
+#[test]
+fn merchant_bag_hover_distinguishes_sale_from_empty_slot() {
+    let env = forever_game_env();
+    env.exec(BAG_HOVER_SETUP).unwrap();
+    let pointer = env.state().borrow().cursor_storage.presentation_display;
+    env.exec("Gap25Hover(1)").unwrap();
+    assert_ne!(env.state().borrow().cursor_storage.presentation_display, pointer);
+    env.exec("Gap25Hover(2)").unwrap();
+    assert_eq!(env.state().borrow().cursor_storage.presentation_display, pointer);
+    env.exec("assert(C_Container.GetContainerItemInfo(0,1).stackCount == 2 and GetCursorInfo() == nil)").unwrap();
+}
+
+
+const OFFER_ROWS: &str = r#"
+    QuestInfoFrame.questLog = false
+    QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
+    QuestInfo_ShowRewards()
+    local shown = {}
+    for _, row in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+        if row:IsShown() and row.objectType == 'currency' then
+            shown[row.currencyInfo.currencyID] = row.Count:GetText()
+        end
+    end
+    assert(shown[1166] == '5' and shown[1792] == '9', 'two currency choices rendered in the quest offer')
+"#;
+
+#[test]
+fn quest_offer_renders_each_currency_choice() {
+    use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
+    use wow_ui_sim::lua_api::state::QuestRewardCurrency;
+    let env = forever_game_env();
+    crate::quest_scenario::supply(&env);
+    let mut sim = env.state().borrow_mut();
+    sim.selected_quest_log_id = Some(80001);
+    sim.quest_log_entries.readiness.dialog = Some((80001, QuestDialogPhase::Rewards));
+    for (index, currency_id, amount, name) in [(1, 1166, 5, "Timewarped Badge"), (2, 1792, 9, "Honor")] {
+        let currency = QuestRewardCurrency {
+            currency_id, name: name.into(), texture: String::new(),
+            total_reward_amount: amount, base_reward_amount: Some(amount),
+        };
+        sim.quest_log_entries.currency_reward_choices.insert((80001, index), currency);
+    }
+    drop(sim);
+    env.exec(OFFER_ROWS).unwrap();
+}
