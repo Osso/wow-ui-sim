@@ -658,6 +658,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spellbook_override_observations: HashMap::new(),
             spell_tooltip_inputs: HashMap::new(),
+            trait_rank_descriptions: HashMap::new(),
             recipe_rank_tooltip_cache: Default::default(),
             aura_tooltip_inputs: HashMap::new(),
             spell_tooltip_cost_contexts: HashMap::new(),
@@ -1055,6 +1056,7 @@ macro_rules! build_empty_sim_state {
             lfg_queue_pop_delay_seconds: DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS,
             lfg_queue_pop_due_at: None,
             lfg_active_proposal: None,
+            lfg_proposal_encounters: HashMap::new(),
             lfg_random_cooldown_units: ::std::collections::HashSet::new(),
             lfg_activity_groups: default_lfg_activity_groups(),
             lfg_activities: default_lfg_activities(),

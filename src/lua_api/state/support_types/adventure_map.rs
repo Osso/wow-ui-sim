@@ -400,3 +400,10 @@ pub struct LfgProposalState {
     pub category: i32,
     pub dungeon_id: i32,
 }
+
+/// Ordered eligible encounter observation for a proposed dungeon.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LfgProposalEncounter {
+    pub name: String,
+    pub killed: bool,
+}
