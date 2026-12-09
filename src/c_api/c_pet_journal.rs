@@ -27,6 +27,12 @@ pub(crate) mod mutations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod summon;
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn activate_owned_pet(state: &mut LuaState, guid: String) -> LuaResult<bool> {
+    // INFERRED R88h231: a placed action activates the owned GUID; repeat policy is unknown.
+    summon::request_owned_pet(state, guid, false)
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PetJournal")?;
