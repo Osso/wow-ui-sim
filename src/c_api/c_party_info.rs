@@ -820,7 +820,20 @@ fn c_party_info_promote_to_leader(state: &mut LuaState) -> LuaResult<u32> {
     {
         let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
         let leader_index = party_member_index_from_unit(state, &unit)?;
-        borrow_state_mut(state)?.party_leader_index = leader_index;
+        let previous = std::mem::replace(
+            &mut borrow_state_mut(state)?.party_leader_index,
+            leader_index,
+        );
+        let forever =
+            crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+        // INFERRED (R88h248): notify after an actual leader change.
+        if forever && previous != leader_index {
+            crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+                state,
+                "PARTY_LEADER_CHANGED",
+                &[],
+            )?;
+        }
         Ok(0)
     }
 }

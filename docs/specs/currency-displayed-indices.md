@@ -15,6 +15,8 @@ Authority: 2026-10-16 B5 receipt; collapse/expand first. Watched and unused are 
 
 - [ ] INFERRED: `GetCurrencyToken(index)` resolves the same displayed list entry as `GetCurrencyListInfo`; `GetBackpackToken(index)` uses the independent watched list. Retail reuses the existing currency description producer. Forever retains its existing currency line composition. VERIFIED consumer calls: Retail `Blizzard_TokenUI.lua:151,708`, Forever Camelot `Blizzard_TokenUI.lua:170,760`; both pins declare the getters in `TooltipInfoDocumentation.lua:121,238`. Native transfer-filter line composition is UNKNOWN.
 
+- [ ] INFERRED (R88h248, Forever): Collapsing a preceding header keeps the selected currency's visible row and detail pane in agreement, including the currency's title and balance. If the selected currency becomes hidden, clear the selection. List reads still use the current displayed index.
+
 ## How it works
 
 - [C API and Lua boundary](../lua-api.md)
@@ -32,6 +34,8 @@ Authority: 2026-10-16 B5 receipt; collapse/expand first. Watched and unused are 
 Cases: 19 baseline rows; first collapse ->14; shifted second-header collapse ->8; unrelated Miscellaneous/Valor rows survive; expand ->14 ->19 with exact snapshot restoration; visible provider indices agree; quantities/backpack preserved; invalid/non-header/repeated calls; fresh environment isolation.
 
 Cached source: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_TokenUI/Blizzard_TokenUI.lua:23-31,363-404,459-475`; XML `:4-8` binds original header mixin/template. Cache content is mutable; handoff README records inspected hashes.
+
+Forever regression cases: `tests/fixtures/forever_ui_50/currency.lua` via `patch-tests/forever_runtime_contracts.rs`.
 
 Observed tests-only RED: original collapse left 19 rows instead of 14 (`B5: children must disappear`). Loader/template/provider setup completed first. Producer then made the original-consumer cases GREEN.
 

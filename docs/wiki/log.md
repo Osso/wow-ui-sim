@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Forever mail, currency, and unit-frame refresh
+
+Recorded [Audit 50 routes and R88h248 evidence limits](investigations/forever-visible-ui-audit50.md).
+
 ## [2026-12-09] implementation | Retail equipment, Wardrobe, loot slots and mail
 
 Recorded [Audit 50 original consumers and R88h243 evidence limits](investigations/retail-visible-ui-audit50.md).
