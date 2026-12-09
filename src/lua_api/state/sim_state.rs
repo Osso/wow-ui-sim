@@ -415,7 +415,7 @@ pub struct SimState {
         HashMap<(u32, u32), crate::c_api::c_report_system::MinorCategoryPolicy>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
     pub submitted_reports: Vec<crate::c_api::c_report_system::SubmittedReport>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
@@ -938,7 +938,7 @@ pub struct SimState {
     pub preferred_gamepad_interact_guid: Option<String>,
     #[cfg(feature = "client-wowforever")]
     pub last_interacted_guid: Option<String>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
@@ -1039,7 +1039,7 @@ pub struct SimState {
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub indexed_urls: HashMap<(i32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,

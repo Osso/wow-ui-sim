@@ -401,7 +401,7 @@ macro_rules! build_empty_sim_state {
             report_minor_categories: HashMap::new(),
             pending_player_reports: $collections.pending_player_reports,
             submitted_reports: Vec::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             afk_report_requests: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
@@ -788,7 +788,7 @@ macro_rules! build_empty_sim_state {
             preferred_gamepad_interact_guid: None,
             #[cfg(feature = "client-wowforever")]
             last_interacted_guid: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
             unit_raid_target_icons: HashMap::new(),
@@ -866,7 +866,7 @@ macro_rules! build_empty_sim_state {
             neighborhood_tracked_tasks: BTreeSet::new(),
             weapon_enchants: Default::default(),
             last_launched_url: $runtime.last_launched_url,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             indexed_urls: HashMap::new(),
             highlighted_map_scene_character_guid: $runtime.highlighted_map_scene_character_guid,
             secure_attribute_drivers: $collections.secure_attribute_drivers,
