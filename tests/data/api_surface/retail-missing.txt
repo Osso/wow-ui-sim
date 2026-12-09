@@ -537,7 +537,6 @@ C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
 C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
@@ -732,7 +731,6 @@ CanResetTutorials # not-yet
 CanScanResearchSite # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
-CancelPendingEquip # not-yet
 CancelScene # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
@@ -743,7 +741,6 @@ ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
 ClearOutage # not-yet
-ClearPendingBindConversionItem # not-yet
 ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
@@ -754,11 +751,9 @@ ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
-ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateForbiddenFrame # not-yet
 CreateNewRaidProfile # not-yet
-DeclineChannelInvite # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
@@ -768,11 +763,9 @@ DoMasterLootRoll # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
-EquipPendingItem # not-yet
 ExpandGuildTradeSkillHeader # not-yet
 ExpandWarGameHeader # not-yet
 FlipCameraYaw # intentionally-unsupported: 3D camera/model
-FlyoutHasSpell # not-yet
 ForfeitDuel # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
@@ -820,7 +813,6 @@ GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
-GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
@@ -879,7 +871,6 @@ GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
-GetQuestLogChoiceInfoLootType # not-yet
 GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
@@ -951,7 +942,6 @@ IsGuildRankAssignmentAllowed # not-yet
 IsInAuthenticatedRank # not-yet
 IsInGuildGroup # not-yet
 IsInScenarioGroup # not-yet
-IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet

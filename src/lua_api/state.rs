@@ -474,6 +474,7 @@ macro_rules! build_empty_sim_state {
             gamepad_stance_slots: HashMap::new(),
             spell_labels: HashMap::new(),
             action_bars: $collections.action_bars,
+            action_flyout_ids: HashMap::new(),
             action_collections: HashMap::new(),
             #[cfg(feature = "client-ptr")]
             actionbar_cooldown_update_pending: false,
@@ -786,7 +787,7 @@ macro_rules! build_empty_sim_state {
             npc_follower_guids: HashSet::new(),
             soft_interact_target: None,
             preferred_gamepad_interact_guid: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             last_interacted_guid: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_cursor_art: HashMap::new(),
@@ -1442,6 +1443,7 @@ macro_rules! build_empty_sim_state {
             battlefield_queue: BattlefieldQueue::default(),
             battlefield_minimap_visible: false,
             chat_channels: Vec::new(),
+            pending_chat_channel_invites: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             selected_display_channel: None,
             macros: Vec::new(),

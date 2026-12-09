@@ -11,3 +11,13 @@ A refundable owned item takes priority for equip confirmation. Otherwise Bonding
 Each selected confirmation publishes its corresponding `EQUIP_BIND_CONFIRM`, `EQUIP_BIND_REFUNDABLE_CONFIRM`, or `EQUIP_BIND_TRADEABLE_CONFIRM` with exactly two arguments: the zero-based deferred-record token and an `ItemLocationMixin` table containing the item's current location. A lookup miss produces an empty location table. The automatic path retains the staged cursor; the direct path does not stage one. VERIFIED (WM65). Deferred-record release and confirmation completion are UNKNOWN.
 
 The simulator records local requests and locks only. It does not synthesize a server equip response or alter equipment to claim success. Callback re-entry, exceptional paths, external completion and server results are UNKNOWN (WM44-B, WM57).
+
+### Retail confirmation responses
+
+VERIFIED (R88h240, Retail 70688): `EquipPendingItem(index)` and `CancelPendingEquip(index)` consume the indexed pending operation and return no values. An unknown or already consumed index has no effect. The selected Mainline popup calls cancel again on hide, including after accept. `ConvertItemToBindToAccount()` submits using a separately staged owned identity, not an inventory slot, and clears its pending identity and cursor. `ClearPendingBindConversionItem()` discards the identity without submitting.
+
+INFERRED: The simulator sends a local equip or conversion request only for the current matching owned item. Cancel releases the matching staged cursor and its restoration lock without changing any unrelated held item. Accept keeps the request lock. A later popup hide does not undo the request. Native settlement, lock timing and notifications remain UNKNOWN.
+
+VERIFIED (R88h240): `IsItemPreferredArmorType(location)` returns false for missing and non-armor items. Generic armor, cloth cloaks and the armor subclass selected by the cached preference mask are accepted. The original popup does not ask about shields. INFERRED: The simulator derives the preference from the current player's class training. The native producer of the mask is UNKNOWN.
+
+See `tests/api_gaps_83_consumers.rs` for the original popup acceptance, cancellation, and warning cases.

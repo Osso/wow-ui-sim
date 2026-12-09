@@ -515,6 +515,8 @@ pub struct SimState {
     /// Host-supplied SpellLabel IDs keyed by spell; empty when no label records are supplied.
     pub spell_labels: HashMap<i32, HashSet<i32>>,
     pub action_bars: HashMap<u32, u32>,
+    /// Supplied flyout assignments for original Retail action-bar consumers.
+    pub action_flyout_ids: HashMap<u32, u32>,
     pub action_collections: HashMap<u32, crate::lua_api::state_types::CollectionAction>,
     /// Pending unique PTR cooldown refresh; multiple slot changes coalesce per update.
     #[cfg(feature = "client-ptr")]
@@ -936,7 +938,7 @@ pub struct SimState {
     pub soft_interact_target: Option<String>,
     /// Preferred gamepad interaction identity; independent of target aliases.
     pub preferred_gamepad_interact_guid: Option<String>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_interacted_guid: Option<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_cursor_art: HashMap<String, String>,
@@ -1751,6 +1753,7 @@ pub struct SimState {
     pub battlefield_queue: BattlefieldQueue,
     pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
+    pub pending_chat_channel_invites: HashSet<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) selected_display_channel: Option<String>,
     pub macros: Vec<MacroInfo>,

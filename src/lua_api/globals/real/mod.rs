@@ -26,6 +26,8 @@ pub(crate) mod bnet_friend_index;
 pub(crate) mod break_up_large_numbers;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod camera_fov_defaults;
+#[cfg(feature = "client-retail")]
+pub(crate) mod channel_invites;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -241,6 +243,8 @@ pub mod recent_allies_location;
 pub mod recruit_a_friend;
 pub(crate) mod region;
 pub(crate) mod release_timer;
+#[cfg(feature = "client-retail")]
+pub(crate) mod retail_item_dialogs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod run_binding;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

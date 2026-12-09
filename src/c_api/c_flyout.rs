@@ -13,7 +13,12 @@ use std::collections::HashMap;
 // Forever 70707 FlyoutDocumentation.lua:10, :27, :43, :59, :92.
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let table = super::ensure_namespace(state, "C_Flyout")?;
-    table_set_rust_fn_static(state, table, "FlyoutHasSpell", has_spell)?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "FlyoutHasSpell",
+        super::c_spell_book::flyout_has_spell,
+    )?;
     table_set_rust_fn_static(state, table, "GetFlyoutID", flyout_id)?;
     table_set_rust_fn_static(state, table, "GetFlyoutInfo", flyout_info)?;
     table_set_rust_fn_static(state, table, "GetFlyoutSlotInfo", flyout_slot_info)?;
@@ -111,18 +116,6 @@ fn push_slot(state: &mut LuaState, slot: SpellFlyoutSlot) {
     if let Some(spec) = slot.spec_id {
         table_set(state, row, "specID", Val::Num(f64::from(spec)));
     }
-}
-
-fn has_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let id = u32::from_stack(state, 1)?;
-    let spell = u32::from_stack(state, 2)?;
-    let found = borrow_state(state)?
-        .spell_flyouts
-        .get(&id)
-        .map(|info| info.slots.iter().any(|slot| slot.spell_id == spell));
-    let Some(found) = found else { return Ok(0) };
-    state.push(Val::Bool(found));
-    Ok(1)
 }
 
 fn replace_catalog(state: &mut LuaState) -> LuaResult<u32> {

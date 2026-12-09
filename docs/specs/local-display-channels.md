@@ -14,3 +14,5 @@ Retail shares Forever's existing local `JoinPermanentChannel` model: joining add
 
 - `tests/chat_display_channel_rows.rs`: original Retail/Forever ChannelFrame with two header and two ordinary rows, distinct counts, joined-state flags, selection, and signed member-count projections.
 - `tests/display_channel_session.rs`: original channel commands and selection lifecycle.
+
+INFERRED (Retail invitation responses): `A_Admin.ReceiveChatChannelInvite(channel, inviter)` supplies a pending invitation and delivers the Game's `CHANNEL_INVITE_REQUEST` event. Decline consumes only that name without joining or leaving a channel. A local channel join accepts and removes the pending invitation for that name. The exact native name normalization and server acknowledgement are UNKNOWN.

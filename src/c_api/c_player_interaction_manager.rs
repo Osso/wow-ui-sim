@@ -40,10 +40,9 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
         register_confirmation(state, ns)?;
     }
     #[cfg(feature = "client-wowforever")]
-    {
-        shard_transfer::register(state, ns)?;
-        table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
-    }
+    shard_transfer::register(state, ns)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
     Ok(())
 }
 
@@ -68,7 +67,7 @@ fn register_query_surface(
 }
 
 // PlayerInteractionManagerDocumentation.lua:31; INFERRED local request for an eligible unit.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
     let token = String::from_stack(state, 1)?;
     let exact = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
@@ -84,7 +83,7 @@ fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn interaction_guid(
     sim: &crate::lua_api::SimState,
     token: &str,
