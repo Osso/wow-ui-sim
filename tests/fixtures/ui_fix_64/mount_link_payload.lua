@@ -16,5 +16,5 @@ end
 local first = insert_mount(430)
 local second = insert_mount(1064)
 assert(first == '|cff71d5ff|Hmount:430:947:IIJIIs|h[Drink]|h|r' and
-       second == '|cff71d5ff|Hmount:1064:0:|h[Chain Heal]|h|r',
+       second == '|cff71d5ff|Hmount:1064:881:|h[Chain Heal]|h|r',
        ('first: %q; second: %q'):format(first, second))

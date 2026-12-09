@@ -37,20 +37,29 @@ fn link_prowler(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn mount_modified_click_inserts_selected_link_fields(env: &WowLuaEnv) {
-    {
-        let mut sim = env.state().borrow_mut();
-        let inputs = [(6, 430, 731, 947, "IIJIIs"), (91, 1064, 0, 0, "")];
-        for (id, spell, creature_display_id, replacement, customization_text) in inputs {
-            let mount = sim.world.mounts.iter_mut().find(|mount| mount.mount_id == id).unwrap();
-            mount.spell_id = spell;
-            let selection = mount.link_selection.get_or_insert_with(Default::default);
-            selection.creature_display_id = creature_display_id;
-            selection.replacement = replacement;
-            selection.customization_text = customization_text.into();
-        }
-    }
+    supply_mount_link_inputs(env);
     replay(env, "", include_str!("fixtures/ui_fix_64/mount_link_payload.lua"));
 }
+}
+
+fn supply_mount_link_inputs(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::{MountLinkDisplay, MountLinkModel};
+    let mut sim = env.state().borrow_mut();
+    let inputs = [(6, 430, 731), (91, 1064, 881)];
+    for (id, spell, display_id) in inputs {
+        let mount = sim.world.mounts.iter_mut().find(|mount| mount.mount_id == id).unwrap();
+        mount.spell_id = spell;
+        let selection = mount.link_selection.as_mut().unwrap();
+        selection.display_rows = vec![MountLinkDisplay { display_id, passes: true }];
+        selection.model_rows.clear();
+        if id == 6 {
+            selection.model_rows.push(MountLinkModel {
+                display_id,
+                replacement: 947,
+                customization_text: "IIJIIs".into(),
+            });
+        }
+    }
 }
 
 prefork_full_ui_case! {

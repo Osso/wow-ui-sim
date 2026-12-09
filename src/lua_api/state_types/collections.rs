@@ -39,12 +39,9 @@ pub struct GreatVaultActivityReward {
     pub item_db_id: Option<u64>,
 }
 
-/// Inputs from the selected mount-link route, not the preview display list.
+/// Ordered link selector inputs, distinct from the preview display list.
 #[derive(Debug, Default, Clone)]
 pub struct MountLinkSelection {
-    pub creature_display_id: u32,
-    pub replacement: u32,
-    pub customization_text: String,
     pub display_rows: Vec<MountLinkDisplay>,
     pub model_rows: Vec<MountLinkModel>,
 }

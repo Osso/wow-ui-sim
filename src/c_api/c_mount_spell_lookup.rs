@@ -47,8 +47,40 @@ fn mount_link(mount: &MountData) -> Option<String> {
         ));
     }
     let selection = mount.link_selection.as_ref()?;
+    let (display_id, customization) = select_link_display(selection)?;
     let caption = find_mount_spell_caption(mount.spell_id);
-    Some(format_mount_link(mount.spell_id, selection, caption))
+    Some(format_mount_link(
+        mount.spell_id,
+        display_id,
+        customization,
+        caption,
+    ))
+}
+
+// VERIFIED (R88h244): first passing nonzero display in provider order. Exactly
+// one matching model relationship permits the supplied appearance replacement.
+fn select_link_display(selection: &MountLinkSelection) -> Option<(u32, &str)> {
+    let row = selection
+        .display_rows
+        .iter()
+        .find(|row| row.display_id != 0 && row.passes)?;
+    let display = row.display_id;
+    let mut models = selection
+        .model_rows
+        .iter()
+        .filter(|model| model.display_id == display);
+    let Some(model) = models.next() else {
+        return Some((display, ""));
+    };
+    if models.next().is_some() {
+        return Some((display, ""));
+    }
+    let value = if model.replacement != 0 {
+        model.replacement
+    } else {
+        display
+    };
+    Some((value, &model.customization_text))
 }
 
 fn find_mount_spell_caption(spell_id: u32) -> Option<&'static str> {
@@ -63,20 +95,15 @@ fn find_mount_spell_caption(spell_id: u32) -> Option<&'static str> {
 // caption in a present record still gives a full hyperlink.
 fn format_mount_link(
     spell_id: u32,
-    selection: &MountLinkSelection,
+    display: u32,
+    customization: &str,
     caption: Option<&str>,
 ) -> String {
     const SPELL_LINK_COLOR: &str = "ff71d5ff";
     let Some(caption) = caption else {
         return String::new();
     };
-    let value = if selection.replacement == 0 {
-        selection.creature_display_id
-    } else {
-        selection.replacement
-    };
-    let customization = &selection.customization_text;
-    format!("|c{SPELL_LINK_COLOR}|Hmount:{spell_id}:{value}:{customization}|h[{caption}]|h|r")
+    format!("|c{SPELL_LINK_COLOR}|Hmount:{spell_id}:{display}:{customization}|h[{caption}]|h|r")
 }
 
 fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -130,12 +157,8 @@ mod tests {
 
     #[test]
     fn retail_mount_link_with_empty_caption_keeps_full_payload() {
-        let selection = MountLinkSelection {
-            creature_display_id: 731,
-            ..Default::default()
-        };
         assert_eq!(
-            format_mount_link(430, &selection, Some("")),
+            format_mount_link(430, 731, "", Some("")),
             "|cff71d5ff|Hmount:430:731:|h[]|h|r"
         );
     }

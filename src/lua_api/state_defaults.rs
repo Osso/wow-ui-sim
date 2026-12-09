@@ -212,7 +212,6 @@ const MOUNT_SEEDS: &[MountSeed] = &[
 ];
 
 pub(super) fn default_mounts() -> Vec<MountData> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     MOUNT_SEEDS
         .iter()
         .map(|seed| MountData {
@@ -226,10 +225,31 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),
-            // INFERRED demo state: a selected display with no supplied value or customization.
-            link_selection: (ACTIVE == ClientProfile::Retail).then(Default::default),
+            link_selection: default_mount_link_inputs(seed.mount_id),
         })
         .collect()
+}
+
+fn default_mount_link_inputs(mount_id: u32) -> Option<MountLinkSelection> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Retail {
+        return None;
+    }
+    // VERIFIED base association rows (70688). INFERRED demo eligibility;
+    // do not claim these are a live character's selected displays.
+    let display_id = match mount_id {
+        6 => 2404,
+        91 => 14582,
+        656 => 68851,
+        _ => return None,
+    };
+    Some(MountLinkSelection {
+        display_rows: vec![MountLinkDisplay {
+            display_id,
+            passes: true,
+        }],
+        model_rows: Vec::new(),
+    })
 }
 
 type PetSeed = (u32, &'static str, u32, i32, i32, i32, bool);

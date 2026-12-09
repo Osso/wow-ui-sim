@@ -10,6 +10,8 @@ The mount journal and player movement state describe the same summon/dismiss tra
 
 - [ ] **VERIFIED (Retail 70688 native collector):** Variant reads preserve provider order and duplicate IDs, skip zero source rows, and return an empty collection with no provider. `MountJournalDocumentation.lua:53–65` declares the Lua array. The original Retail Trading Post consumes it at `Blizzard_PerksProgram.lua:508–530`; unknown-ID provider behavior remains **UNKNOWN**.
 
+- [ ] VERIFIED (R88h244): Retail chat links use the first supplied nonzero passing display row in order. Exactly one model relationship permits the supplied appearance result. No passing row supplies no link. INFERRED: Demo eligibility is not a live player’s eligibility.
+
 ## Implementation inventory
 
 - `src/lua_api/globals/font_strings_collection/mount_journal.rs` — journal projections and mutations.
@@ -22,6 +24,7 @@ VERIFIED: Retail Collections Mainline `Blizzard_MountCollection.lua:298–305,32
 ## Tests asserting this spec
 
 - `tests/startup_collection_regressions.rs`
+- `tests/ui_fix_70.rs`: original row drag buttons insert the selected link payload.
 
 ## Out of scope
 
