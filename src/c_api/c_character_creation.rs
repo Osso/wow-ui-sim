@@ -89,9 +89,66 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
         "SetTimerunningSeasonID",
         set_creation_timerunning_season,
     )?;
+    table_set_rust_fn_static(state, ns, "GetSelectedRace", query_creation_race)?;
+    table_set_rust_fn_static(state, ns, "SetSelectedRace", set_creation_race)?;
+    table_set_rust_fn_static(state, ns, "GetSelectedClass", query_creation_class)?;
+    table_set_rust_fn_static(state, ns, "SetSelectedClass", set_creation_class)?;
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
+    #[cfg(feature = "client-wowforever")]
+    register_racial_traits_input(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "__wow_character_create_racial_traits",
+        query_racial_traits,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn query_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let race = i64::from_stack(state, 1)?;
+    let abilities = borrow_state(state)?
+        .character_create_racial_abilities
+        .get(&race)
+        .cloned()
+        .unwrap_or_default();
+    if abilities
+        .iter()
+        .any(|trait_row| i32::try_from(trait_row.icon).is_err())
+    {
+        return Err(rilua::runtime_error(
+            "character creation racial trait icon must be a signed 32-bit number",
+        ));
+    }
+    let rows = super::c_allied_races::build_sequence(state, &abilities, build_racial_trait);
+    state.push(rows);
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn build_racial_trait(
+    state: &mut LuaState,
+    ability: &crate::lua_api::state::AlliedRaceRacialAbility,
+) -> Val {
+    use crate::lua_api::methods::create_table_with_fields;
+    let name = create_string(state, &ability.name);
+    let description = create_string(state, &ability.description);
+    let icon = if ability.icon == 0 {
+        Val::Nil
+    } else {
+        Val::Num(f64::from(ability.icon as i32))
+    };
+    create_table_with_fields(
+        state,
+        &[("name", name), ("description", description), ("icon", icon)],
+    )
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -124,6 +181,101 @@ fn set_creation_timerunning_season(state: &mut LuaState) -> LuaResult<u32> {
     let season = Option::<i64>::from_stack(state, 1)?;
     borrow_state_mut(state)?.character_create_timerunning_season = season;
     Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_creation_race(state: &mut LuaState) -> LuaResult<u32> {
+    let id = borrow_state(state)?.character_create_selected_race_id;
+    state.push(Val::Num(id as f64));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = stack_val(state, 1);
+    let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_races");
+    let row = find_creation_catalog_row(state, catalog, "raceID", requested)
+        .unwrap_or_else(|| catalog_row(state, catalog, 1));
+    let id = creation_catalog_id(state, row, "raceID")?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.character_create_selected_race_id != id {
+        sim.character_create_viewing_altered_form = false;
+        sim.character_create_selected_race_id = id;
+    }
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_creation_class(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::{call_function_state, table_get};
+    let id = borrow_state(state)?.character_create_selected_class_id;
+    let namespace = LuaApiMut::get_global_val(state, "C_CharacterCreation");
+    let get_classes = table_get(state, namespace, "GetAvailableClasses");
+    let classes = call_function_state(state, get_classes, &[])?;
+    let class = find_creation_catalog_row(state, classes, "classID", Val::Num(id as f64))
+        .unwrap_or_else(|| catalog_row(state, classes, 1));
+    state.push(class);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_creation_class(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = stack_val(state, 1);
+    let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_classes");
+    let row = find_creation_catalog_row(state, catalog, "classID", requested)
+        .unwrap_or_else(|| catalog_row(state, catalog, 1));
+    let id = creation_catalog_id(state, row, "classID")?;
+    let has_altered_model = selected_race_has_altered_model_value(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.character_create_selected_class_id = id;
+    if !has_altered_model {
+        sim.character_create_viewing_altered_form = false;
+    }
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn catalog_row(state: &LuaState, catalog: Val, index: i64) -> Val {
+    let Val::Table(table) = catalog else {
+        return Val::Nil;
+    };
+    state
+        .gc
+        .tables
+        .get(table)
+        .map_or(Val::Nil, |t| t.get_int(index))
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn find_creation_catalog_row(
+    state: &mut LuaState,
+    catalog: Val,
+    key: &str,
+    id: Val,
+) -> Option<Val> {
+    if !matches!(id, Val::Num(_)) {
+        return None;
+    }
+    for index in 1.. {
+        let row = catalog_row(state, catalog, index);
+        if row == Val::Nil {
+            break;
+        }
+        if crate::lua_api::methods::table_get(state, row, key) == id {
+            return Some(row);
+        }
+    }
+    None
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn creation_catalog_id(state: &mut LuaState, row: Val, key: &str) -> LuaResult<i64> {
+    match crate::lua_api::methods::table_get(state, row, key) {
+        Val::Num(id) => Ok(id as i64),
+        _ => Err(rilua::runtime_error(format!(
+            "missing character creation catalog {key}"
+        ))),
+    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -795,7 +947,7 @@ fn selected_race_has_altered_model(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn selected_race_has_altered_model_value(state: &mut LuaState) -> LuaResult<bool> {
-    let Some(race_id) = read_selected_character_create_id(state, "__wow_selected_race_id") else {
+    let Some(race_id) = read_creation_race_id(state)? else {
         return Ok(false);
     };
     Ok(borrow_state(state)?
@@ -865,7 +1017,7 @@ fn wrap_character_create_facing(degrees: f32) -> f32 {
 }
 
 fn read_default_character_create_facing(state: &mut LuaState) -> LuaResult<u32> {
-    let race_id = read_selected_character_create_id(state, "__wow_selected_race_id");
+    let race_id = read_creation_race_id(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let sex_id = Some(borrow_state(state)?.character_create_selected_sex);
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -882,7 +1034,18 @@ fn read_default_character_create_facing(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-pub(super) fn read_selected_character_create_id(state: &mut LuaState, name: &str) -> Option<i64> {
+pub(super) fn read_creation_race_id(state: &mut LuaState) -> LuaResult<Option<i64>> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    return Ok(Some(borrow_state(state)?.character_create_selected_race_id));
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    Ok(read_selected_character_create_id(
+        state,
+        "__wow_selected_race_id",
+    ))
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn read_selected_character_create_id(state: &mut LuaState, name: &str) -> Option<i64> {
     let Val::Num(value) = LuaApiMut::get_global_val(state, name) else {
         return None;
     };

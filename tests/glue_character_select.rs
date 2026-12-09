@@ -2374,14 +2374,14 @@ fn forever_race_data_publishes_empty_racial_abilities() {
 #[cfg(feature = "client-wowforever")]
 fn forever_race_data_publishes_supplied_racial_ability_fields() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    env.exec(
-        r#"
-        __wow_character_create_races[1].racialAbilities = {
-            { description = "Supplied description", name = "Supplied ability", icon = 0 },
-        }
-        "#,
-    )
-    .expect("host-supplied racial ability should be accepted");
+    env.state().borrow_mut().character_create_racial_abilities.insert(
+        1,
+        vec![wow_ui_sim::lua_api::state::AlliedRaceRacialAbility {
+            description: "Supplied description".into(),
+            name: "Supplied ability".into(),
+            icon: 0,
+        }],
+    );
 
     let (row_count, description, name, icon_is_nil): (i32, String, String, bool) = env
         .eval(
@@ -2397,6 +2397,126 @@ fn forever_race_data_publishes_supplied_racial_ability_fields() {
     assert_eq!(description, "Supplied description");
     assert_eq!(name, "Supplied ability");
     assert!(icon_is_nil);
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_original_race_selection_reads_host_state() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut selections = Vec::new();
+    for (id, _) in [(2, "Horde"), (3, "Alliance")] {
+        env.state().borrow_mut().character_create_selected_race_id = id;
+        let view: (i64, String) = env.eval(r#"
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            frame:UpdateState()
+            return frame.selectedRaceID, frame.selectedFaction
+        "#).unwrap();
+        selections.push(view);
+    }
+    assert_eq!(selections, vec![(2, "Horde".into()), (3, "Alliance".into())]);
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_original_class_selection_reads_host_state() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut selections = Vec::new();
+    for id in [2, 3] {
+        env.state().borrow_mut().character_create_selected_class_id = id;
+        let view: (i64, String) = env.eval(r#"
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            frame:UpdateState()
+            return frame.selectedClassID, frame.selectedClassData.name
+        "#).unwrap();
+        selections.push(view);
+    }
+    assert_eq!(selections, vec![(2, "Paladin".into()), (3, "Hunter".into())]);
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn character_create_original_racial_traits_narration_reads_host_records() {
+    use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut narration = Vec::new();
+    for (race, name, description) in [(1, "First", "First supplied trait"), (2, "Second", "Second supplied trait")] {
+        env.state().borrow_mut().character_create_racial_abilities.insert(race, vec![AlliedRaceRacialAbility {
+            name: name.into(), description: description.into(), icon: 0,
+        }]);
+        let text: Option<String> = env.eval(&format!("return CharacterCreateNarrationUtil.GetRacialTraitsNarration(C_CharacterCreation.GetRaceDataByID({race}))")).unwrap();
+        narration.push(text.unwrap_or_default());
+    }
+    assert!(narration[0].contains("First supplied trait"), "{narration:?}");
+    assert!(narration[1].contains("Second supplied trait"), "{narration:?}");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CLICK_ORIGINAL_RACE_BUTTONS: &str = r#"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    for _, selection in ipairs({{2, 'Horde'}, {3, 'Alliance'}}) do
+        local raceID, faction = unpack(selection)
+        local template = 'CharacterCreate' .. faction .. 'ButtonTemplate'
+        local raceButton
+        for button in frame.buttonPool:EnumerateActiveByTemplate(template) do
+            if button.raceData.raceID == raceID then
+                raceButton = button
+                break
+            end
+        end
+        assert(raceButton, 'missing race button: ' .. raceID)
+        raceButton:Click()
+        assert(frame.selectedRaceID == raceID and frame.selectedFaction == faction,
+            'original race button did not select ' .. raceID)
+    end
+"#;
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_original_race_buttons_update_rust_selection() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    env.state().borrow_mut().character_create_selected_race_id = 1;
+    env.exec(CLICK_ORIGINAL_RACE_BUTTONS).unwrap();
+    assert_eq!(env.state().borrow().character_create_selected_race_id, 3);
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_catalog_calls_publish_independent_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        for _, query in ipairs({C_CharacterCreation.GetAvailableRaces,
+                               C_CharacterCreation.GetAvailableClasses}) do
+            local first, second = query(), query()
+            assert(first ~= second and #first > 1 and #first == #second)
+            for index, row in ipairs(first) do
+                assert(row ~= second[index])
+                local name = second[index].name
+                row.name = 'changed'
+                assert(second[index].name == name)
+            end
+        end
+    "#).unwrap();
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
+    use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
+    let env = WowLuaEnv::new().unwrap();
+    let abilities = [0, i64::from(i32::MIN)].map(|icon| AlliedRaceRacialAbility {
+        name: "Supplied trait".into(), description: "Supplied description".into(), icon,
+    });
+    env.state().borrow_mut().character_create_racial_abilities.insert(1, abilities.into());
+    env.exec(r#"
+        local lookup = C_CharacterCreation.GetRaceDataByID(1)
+        local list = C_CharacterCreation.GetAvailableRaces()[1]
+        assert(lookup ~= list and lookup.racialAbilities ~= list.racialAbilities)
+        for index, row in ipairs(lookup.racialAbilities) do
+            assert(row ~= list.racialAbilities[index])
+        end
+        assert(lookup.racialAbilities[1].icon == nil)
+        assert(lookup.racialAbilities[2].icon == -2147483648)
+    "#).unwrap();
 }
 
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterCreate names this

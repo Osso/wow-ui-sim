@@ -58,12 +58,13 @@ fn altered_form_requires_a_host_supplied_model() {
         r#"
         C_CharacterCreation.SetViewingAlteredForm(true)
         assert(C_CharacterCreation.IsViewingAlteredForm() == false)
-        rawset(_G, '__wow_selected_race_id', nil)
+        C_CharacterCreation.SetSelectedRace(2)
         assert(C_CharacterCreation.IsViewingAlteredForm() == false)
-        rawset(_G, '__wow_selected_race_id', 1)
+        C_CharacterCreation.SetSelectedRace(1)
         "#,
     )
-    .expect("no model or no selected race reports false");
+    .expect("races without supplied altered models report false");
+    assert_eq!(env.state().borrow().character_create_selected_race_id, 1);
 
     env.state()
         .borrow_mut()

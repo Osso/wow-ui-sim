@@ -1,0 +1,35 @@
+# Character creation selection state
+
+VERIFIED: Retail Glue `Blizzard_CharacterCreate/Blizzard_CharacterCreate.toc:2,5` selects `Blizzard_CharacterCreate.lua:1634–1683`. Forever Glue `Blizzard_CharacterCreate/Blizzard_CharacterCreate.toc:2,6–7` selects `Camelot/Blizzard_CharacterCreate.lua:1770–1783`. Their original `UpdateState` reads the selected race ID and derives the faction from its catalog row. These methods have no matching declaration in either pinned generated API documentation set.
+
+VERIFIED: Retail `Blizzard_CharacterCreate.lua:1663–1668` reads the selected class row. Forever `Camelot/Blizzard_CharacterCreate.lua:1799–1813,1822–1829` combines the selected class ID with the matching catalog entry, and can request another class. No matching selection-method declarations were found in either pinned generated API documentation set.
+
+VERIFIED (original executables 70688 and 70707): `GetSelectedRace` selects a signed byte from one of two stored values using a mode byte. `GetAvailableRaces` and `GetAvailableClasses` publish a fresh list and fresh row tables on each call. The simulator accepts the resolved race selection; it does not infer the native mode or its transitions.
+
+## What it must do
+
+- [ ] INFERRED: Retail and Forever read the supplied current race ID from simulator state. The original UI displays the matching race and faction.
+- [ ] INFERRED: A valid `SetSelectedRace` updates that same state, clearing altered form only when the race changes. `CharacterCreateRaceButtonMixin:OnClick` calls the original refresh path through this setter.
+- INFERRED: Preserve the existing offline Human selection and first catalog row behavior for unknown requested IDs. Native default and invalid-ID policy are UNKNOWN.
+
+- [ ] INFERRED: Retail and Forever read the supplied current class ID from simulator state and expose its catalog row. The original UI reads that class ID and displays its matching name.
+- INFERRED: `SetSelectedClass` updates the same state and preserves altered form while the selected race has a model. The existing offline first class and unknown-ID behavior are preserved; native defaults are UNKNOWN.
+
+- [ ] INFERRED: Forever race data projects supplied, race-indexed racial abilities. The original `Camelot/Blizzard_CharacterCreate.lua:1307–1325` builds narration from their descriptions; `Camelot/Blizzard_CharacterCreate_Templates.lua:124–130` also consumes their icons and descriptions.
+- [ ] VERIFIED (70707): Both race query paths publish fresh race and racial ability rows. Native `ChrRaceRacialAbility` data publishes a fresh ability list even when empty. Publish a zero icon as nil and a nonzero icon as a signed 32-bit number. Exact catalog records and database order are UNKNOWN.
+- [ ] VERIFIED (70688 and 70707): Each class or race catalog call returns an independent array and independent rows.
+- VERIFIED (Forever Camelot UI): The original refresh selects the first enabled class in list order when the selected class is incompatible. Retail refresh does not do this. The simulator does not implement that UI decision in `SetSelectedRace`.
+
+## Implementation inventory
+
+- `src/c_api/c_character_creation.rs`: selection and catalog lookup.
+- `src/lua_api/state/sim_state.rs`: supplied race and class selection and racial-ability records.
+
+## Tests asserting this spec
+
+- `tests/glue_character_select.rs`: original race and class selection and racial-trait narration consumers.
+- `tests/character_create_altered_form.rs`: altered form transitions.
+
+## Out of scope
+
+Native race eligibility and complete race catalog replacement.

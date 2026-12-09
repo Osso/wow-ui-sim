@@ -17,8 +17,7 @@ if type(C_CharacterCreation) ~= "table" then
     C_CharacterCreation = {}
 end
 
-local publishRacialAbilities = rawget(_G, "__wow_character_create_publish_racial_abilities") == true
-rawset(_G, "__wow_character_create_publish_racial_abilities", nil)
+local query_racial_traits = rawget(_G, "__wow_character_create_racial_traits")
 
 local races = rawget(_G, "__wow_character_create_races")
 if type(races) ~= "table" then
@@ -91,26 +90,10 @@ local function customization_option_type(kind)
     return 0
 end
 
-local function publish_racial_abilities(abilities)
-    if abilities == nil then
-        return {}
-    end
-
-    local published = {}
-    for index, ability in ipairs(abilities) do
-        published[index] = {
-            description = ability.description,
-            name = ability.name,
-            icon = ability.icon ~= 0 and ability.icon or nil,
-        }
-    end
-    return published
-end
-
 local function publish_race_data(raceData)
     local published = clone_table(raceData)
-    if publishRacialAbilities then
-        published.racialAbilities = publish_racial_abilities(raceData.racialAbilities)
+    if query_racial_traits then
+        published.racialAbilities = query_racial_traits(raceData.raceID)
     end
     return published
 end
@@ -191,10 +174,8 @@ local function character_create_categories()
     }
 end
 
-rawset(_G, "__wow_selected_race_id", rawget(_G, "__wow_selected_race_id") or races[1].raceID)
-rawset(_G, "__wow_selected_class_id", rawget(_G, "__wow_selected_class_id") or classes[1].classID)
-
 if rawget(C_CharacterCreation, "GetSelectedRace") == nil then
+    rawset(_G, "__wow_selected_race_id", rawget(_G, "__wow_selected_race_id") or races[1].raceID)
     function C_CharacterCreation.GetSelectedRace()
         return rawget(_G, "__wow_selected_race_id") or races[1].raceID
     end
@@ -241,6 +222,7 @@ if rawget(C_CharacterCreation, "GetAvailableClasses") == nil then
     end
 end
 if rawget(C_CharacterCreation, "GetSelectedClass") == nil then
+    rawset(_G, "__wow_selected_class_id", rawget(_G, "__wow_selected_class_id") or classes[1].classID)
     function C_CharacterCreation.GetSelectedClass()
         return find_class(rawget(_G, "__wow_selected_class_id")) or find_class(classes[1].classID)
     end
@@ -313,18 +295,6 @@ end
 
 const CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA: &str = r#"
 
-function C_CharacterCreation.GetSelectedRace()
-    return rawget(_G, "__wow_selected_race_id") or races[1].raceID
-end
-function C_CharacterCreation.SetSelectedRace(raceID)
-    local previousRaceID = rawget(_G, "__wow_selected_race_id") or races[1].raceID
-    local selectedRace = find_race(raceID)
-    local selectedRaceID = selectedRace and selectedRace.raceID or races[1].raceID
-    rawset(_G, "__wow_selected_race_id", selectedRaceID)
-    if selectedRaceID ~= previousRaceID then
-        clear_altered_form_after_race_change()
-    end
-end
 function C_CharacterCreation.GetAvailableRaces()
     local out = {}
     for index, raceData in ipairs(races) do
@@ -335,20 +305,12 @@ end
 function C_CharacterCreation.GetRaceDataByID(raceID)
     return raceID ~= nil and find_race(raceID) or nil
 end
-function C_CharacterCreation.SetSelectedClass(classID)
-    local selectedClass = find_class(classID)
-    rawset(_G, "__wow_selected_class_id", selectedClass and selectedClass.classID or classes[1].classID)
-    clear_altered_form_when_race_has_no_model()
-end
 function C_CharacterCreation.GetAvailableClasses()
     local out = {}
     for index, classData in ipairs(classes) do
         out[index] = clone_table(classData)
     end
     return out
-end
-function C_CharacterCreation.GetSelectedClass()
-    return find_class(rawget(_G, "__wow_selected_class_id")) or find_class(classes[1].classID)
 end
 function C_CharacterCreation.GetFactionForRace(raceID)
     local raceData = find_race(raceID)
@@ -636,9 +598,6 @@ fn creation_namespace_source() -> String {
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        lua.exec("rawset(_G, '__wow_character_create_publish_racial_abilities', true)")?;
-    }
     let source = creation_namespace_source();
     lua.exec(&source)?;
     #[cfg(not(feature = "client-retail"))]
