@@ -82,26 +82,32 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 // INFERRED: GameErrorDocumentation.lua:28; the panel manager rejects dead players.
 fn not_while_dead_error(state: &mut LuaState) -> LuaResult<u32> {
-    let code = crate::c_api::global_val(state, "LE_GAME_ERR_PLAYER_DEAD");
-    let message = crate::c_api::global_val(state, "ERR_PLAYER_DEAD");
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "UI_ERROR_MESSAGE",
-        &[code, message],
-    )?;
+    dispatch_named_game_error(state, "LE_GAME_ERR_PLAYER_DEAD", "ERR_PLAYER_DEAD")?;
     Ok(0)
 }
 
 // INFERRED: QuestFrame.lua:150 and shipped quest-choice error identifiers.
 fn quest_choose_reward_error(state: &mut LuaState) -> LuaResult<u32> {
-    let code = crate::c_api::global_val(state, "LE_GAME_ERR_QUEST_MUST_CHOOSE");
-    let message = crate::c_api::global_val(state, "ERR_QUEST_MUST_CHOOSE");
+    dispatch_named_game_error(
+        state,
+        "LE_GAME_ERR_QUEST_MUST_CHOOSE",
+        "ERR_QUEST_MUST_CHOOSE",
+    )?;
+    Ok(0)
+}
+
+pub(crate) fn dispatch_named_game_error(
+    state: &mut LuaState,
+    type_global: &str,
+    text_global: &str,
+) -> LuaResult<()> {
+    let code = crate::c_api::global_val(state, type_global);
+    let message = crate::c_api::global_val(state, text_global);
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
         "UI_ERROR_MESSAGE",
         &[code, message],
-    )?;
-    Ok(0)
+    )
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
