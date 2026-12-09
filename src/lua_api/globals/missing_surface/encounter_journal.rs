@@ -621,6 +621,9 @@ fn linked_lfd_dungeon_id(row: &data::Instance) -> u32 {
     if row.is_raid {
         return 0;
     }
+    if let Some(id) = crate::c_api::lfg_proposal_catalog::retail_normal_dungeon_id(row.name) {
+        return id as u32;
+    }
     match row.name {
         "Ara-Kara, City of Echoes" => 1201,
         "City of Threads" => 1202,

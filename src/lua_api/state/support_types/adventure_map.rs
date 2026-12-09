@@ -399,4 +399,12 @@ pub const DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS: f64 = 5.0;
 pub struct LfgProposalState {
     pub category: i32,
     pub dungeon_id: i32,
+    pub encounters: Vec<LfgProposalEncounter>,
+}
+
+/// Ordered eligible encounter observation for a proposed dungeon.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LfgProposalEncounter {
+    pub name: String,
+    pub killed: bool,
 }

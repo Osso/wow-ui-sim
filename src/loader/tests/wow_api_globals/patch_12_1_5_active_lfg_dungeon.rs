@@ -2,6 +2,13 @@
 use crate::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-1-5")]
+const ARA_KARA_ID: i32 = if cfg!(feature = "client-retail") {
+    2604
+} else {
+    1201
+};
+
+#[cfg(feature = "retail-12-1-5")]
 fn active_name(env: &WowLuaEnv) -> String {
     env.eval("return C_LFGInfo.GetActiveLFGDungeonName()")
         .unwrap()
@@ -13,7 +20,7 @@ fn active_lfg_dungeon_name_tracks_instance_and_catalog_changes() {
     let env = WowLuaEnv::new().unwrap();
     {
         let mut state = env.state().borrow_mut();
-        state.world.instance_lfg_dungeon_id = Some(1201);
+        state.world.instance_lfg_dungeon_id = Some(ARA_KARA_ID);
         state.world.instance_name = "Not the catalog name".into();
     }
     assert_eq!(active_name(&env), "Ara-Kara, City of Echoes");
@@ -22,7 +29,7 @@ fn active_lfg_dungeon_name_tracks_instance_and_catalog_changes() {
         let dungeon = state
             .lfd_dungeons
             .iter_mut()
-            .find(|dungeon| dungeon.dungeon_id == 1201)
+            .find(|dungeon| dungeon.dungeon_id == ARA_KARA_ID)
             .unwrap();
         dungeon.name = "Updated Ara-Kara".into();
     }
@@ -43,11 +50,12 @@ fn active_lfg_dungeon_name_ignores_proposal_without_instance_id() {
     env.state().borrow_mut().lfg_active_proposal = Some(crate::lua_api::state::LfgProposalState {
         category: 2,
         dungeon_id: 1202,
+        encounters: Vec::new(),
     });
     assert_eq!(active_name(&env), "");
     env.exec("assert(select('#', C_LFGInfo.GetActiveLFGDungeonName()) == 1)")
         .unwrap();
-    env.state().borrow_mut().world.instance_lfg_dungeon_id = Some(1201);
+    env.state().borrow_mut().world.instance_lfg_dungeon_id = Some(ARA_KARA_ID);
     assert_eq!(active_name(&env), "Ara-Kara, City of Echoes");
 }
 

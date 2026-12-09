@@ -597,7 +597,7 @@ pub(in crate::lua_api::state) fn default_lfd_dungeons() -> Vec<LfdDungeonInfo> {
         .chain(
             LFD_WAR_WITHIN_DUNGEON_SEEDS
                 .into_iter()
-                .map(LfdDungeonInfo::from),
+                .map(specific_dungeon_info),
         )
         .chain(LFR_DUNGEON_SEEDS.into_iter().map(LfdDungeonInfo::from))
         .collect()
@@ -605,3 +605,13 @@ pub(in crate::lua_api::state) fn default_lfd_dungeons() -> Vec<LfdDungeonInfo> {
 
 // Seed the `SimState.auction_browse_results` list with two
 // representative Browse-tab rows (a crafting mat and a gear piece).
+
+fn specific_dungeon_info(seed: LfdDungeonSeed) -> LfdDungeonInfo {
+    let mut row = LfdDungeonInfo::from(seed);
+    if let Some(id) = crate::c_api::lfg_proposal_catalog::retail_normal_dungeon_id(&row.name) {
+        row.dungeon_id = id;
+        row.is_follower_dungeon = false;
+        row.difficulty = 1;
+    }
+    row
+}

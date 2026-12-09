@@ -749,6 +749,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spellbook_override_observations: HashMap<i32, i32>,
     pub spell_tooltip_inputs: HashMap<u32, crate::c_api::spell_tooltip::SpellTooltipInput>,
+    pub trait_rank_descriptions: HashMap<(u32, u32), String>,
     pub recipe_rank_tooltip_cache: crate::c_api::recipe_rank_tooltip::RecipeRankTooltipCache,
     pub aura_tooltip_inputs: HashMap<i32, crate::c_api::spell_tooltip::AuraTooltipInput>,
     pub spell_tooltip_cost_contexts:
@@ -1282,6 +1283,7 @@ pub struct SimState {
     pub lfg_queue_pop_delay_seconds: f64,
     pub lfg_queue_pop_due_at: Option<Instant>,
     pub lfg_active_proposal: Option<LfgProposalState>,
+    pub lfg_proposal_encounters: HashMap<i32, Vec<LfgProposalEncounter>>,
     pub lfg_random_cooldown_units: std::collections::HashSet<String>,
     pub lfg_activity_groups: Vec<LfgActivityGroupInfo>,
     pub lfg_activities: Vec<LfgActivityInfo>,

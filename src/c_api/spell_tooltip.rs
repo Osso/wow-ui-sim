@@ -3,6 +3,8 @@
 
 #[derive(Clone, Debug, Default)]
 pub struct SpellTooltipInput {
+    /// Host-supplied final spell description when the catalog text is unavailable.
+    pub description: Option<String>,
     pub resolved_spell_id: Option<u32>,
     pub overrides_spell_id: u32,
     pub suppress_replacement: bool,

@@ -121,15 +121,15 @@ fn world_map_gossip_pins_crop_two_sprite_indices() {
 #[cfg(feature = "client-retail")]
 const CROSS_FACTION: &str = r#"
     A_Admin.SetLfgQueueData({
-        {categoryID=LE_LFG_CATEGORY_LFD, entryID=1204, hideName=false, premadeLaunchCount=3},
+        {categoryID=LE_LFG_CATEGORY_LFD, entryID=2693, hideName=false, premadeLaunchCount=3},
     }, {})
     A_Admin.SetPartySize(1)
     assert(LFG_TryGetCrossFactionQueueFailureMessage({906}) == ERR_LFG_NO_CROSS_FACTION_PARTIES)
     assert(LFG_TryGetCrossFactionQueueFailureMessage({744}) == nil)
-    assert(LFG_TryGetCrossFactionQueueFailureMessage({1204}) == CROSS_FACTION_RAID_DUNGEON_FINDER_NOT_ENOUGH_MEMBERS_ERROR)
-    assert(LFG_TryGetCrossFactionQueueFailureMessage({906,1204}) == ERR_LFG_NO_CROSS_FACTION_PARTIES_MULTIPLE)
+    assert(LFG_TryGetCrossFactionQueueFailureMessage({2693}) == CROSS_FACTION_RAID_DUNGEON_FINDER_NOT_ENOUGH_MEMBERS_ERROR)
+    assert(LFG_TryGetCrossFactionQueueFailureMessage({906,2693}) == ERR_LFG_NO_CROSS_FACTION_PARTIES_MULTIPLE)
     A_Admin.SetPartySize(2)
-    assert(LFG_TryGetCrossFactionQueueFailureMessage({1204}) == nil)
+    assert(LFG_TryGetCrossFactionQueueFailureMessage({2693}) == nil)
 "#;
 
 #[cfg(feature = "client-retail")]

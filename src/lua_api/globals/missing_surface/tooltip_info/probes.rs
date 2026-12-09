@@ -37,8 +37,15 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> {
     let entry_id = u32::from_stack(state, 1)?;
+    let rank = Option::<u32>::from_stack(state, 2)?;
+    let description = borrow_state(state)?
+        .trait_rank_descriptions
+        .get(&(entry_id, rank.unwrap_or(1)))
+        .cloned();
     let spell_id = crate::c_api::talent_spell::spell_id_for_entry(entry_id);
-    let tooltip = spell_id.map_or(Val::Nil, |id| tooltip_for_spell_id(state, id));
+    let tooltip = spell_id.map_or(Val::Nil, |id| {
+        super::spell::tooltip_for_trait_rank(state, id, description.as_deref())
+    });
     state.push(tooltip);
     Ok(1)
 }

@@ -12,17 +12,23 @@ mod forever_effects;
 mod retail_effects;
 
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
-    let Some(raw) = crate::spell_descriptions::get_spell_description(spell_id) else {
-        return "No description available.".to_string();
-    };
-    resolve_text(sim, spell_id, raw, 0)
+    spell_description(sim, spell_id).unwrap_or_else(|| "No description available.".to_string())
 }
 
 pub fn resolve_spell_description_or_empty(sim: &SimState, spell_id: u32) -> String {
-    let Some(raw) = crate::spell_descriptions::get_spell_description(spell_id) else {
-        return String::new();
-    };
-    resolve_text(sim, spell_id, raw, 0)
+    spell_description(sim, spell_id).unwrap_or_default()
+}
+
+fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
+    if let Some(description) = sim
+        .spell_tooltip_inputs
+        .get(&spell_id)
+        .and_then(|input| input.description.as_ref())
+    {
+        return Some(description.clone());
+    }
+    let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
+    Some(resolve_text(sim, spell_id, raw, 0))
 }
 
 /// Active-aura text is distinct from the cast description where catalogued.

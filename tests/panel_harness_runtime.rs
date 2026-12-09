@@ -872,7 +872,8 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     load_blizzard_addon(&env, "Blizzard_LFGUtil");
     load_blizzard_addon(&env, "Blizzard_GroupFinder");
 
-    env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(1201.0)])
+    let dungeon_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
+    env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(dungeon_id as f64)])
         .expect("AJ_DUNGEON_ACTION should not overflow or error");
 
     let (shown, selected_lfd, dungeon_type): (bool, bool, i32) = env
@@ -886,11 +887,8 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
         .expect("LFD handoff probe should return");
 
     assert!(shown, "AJ_DUNGEON_ACTION should show the PVE frame");
-    assert!(
-        selected_lfd,
-        "AJ_DUNGEON_ACTION should select the LFD parent frame"
-    );
-    assert_eq!(dungeon_type, 1201, "linked dungeon should become LFD type");
+    assert!(selected_lfd, "AJ_DUNGEON_ACTION should select the LFD parent frame");
+    assert_eq!(dungeon_type, dungeon_id, "linked dungeon should become LFD type");
 }
 }
 
