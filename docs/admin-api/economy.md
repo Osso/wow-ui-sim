@@ -6,7 +6,7 @@ Sets the player's total money in copper.
 
 - **copper** `number` -- Total copper amount. Conversion: 1 gold = 10,000 copper (10 silver per gold, 100 copper per silver).
 - **Affects:** `GetMoney()`
-- **Fires:** `PLAYER_MONEY`
+- **Fires:** `PLAYER_MONEY` synchronously after storing the supplied balance. The original wallet displays read the new balance. Native equal-write policy is UNKNOWN (Forever audit 52).
 - **Example:**
 ```lua
 A_Admin.SetMoney(1000000)   -- 100 gold
