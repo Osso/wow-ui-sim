@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Forever pet bar, possession, and portrait refresh
+
+[Original consumer routes](investigations/consumer-selection-and-red-proof.md#forever-pet-bar-possession-and-portrait-refresh) distinguish pet cursor projection, possession tooltip identity, and host state notifications.
+
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 
 [Audit 47 producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md) distinguish macro execution, repair, keystone links and merchant checkout.

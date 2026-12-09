@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Forever pet bar, possession, and portrait refresh
+
+- **VERIFIED (Forever 70707):** `Blizzard_ActionBar.toc:46–51` selects the Mainline templates and shared handlers. `Shared/PetActionBar.lua:239–255` checks the held kind and sends a pickup request for the destination. `Shared/PossessActionBar.lua:24–33,92–105` uses the first slot for its icon and hover; slot 2 displays Cancel. The simulator makes both first-slot readers use the Forever action slot. See the [cursor contract](../../specs/cursor-model.md#forever-pet-action-cursor) and [pet tooltip contract](../../specs/pet-action-tooltip.md).
+- **VERIFIED (Forever 70707):** `Blizzard_UnitFrame.toc:28–34` selects `Mainline/PlayerFrame.lua:119–120,157–158,487–530`; `Blizzard_UIPanels_Game.toc:52–60` selects `Camelot/PaperDollFrame.lua:426–428`. Level updates have separate portrait and visible Character consumers; rest is a flag independent of rested XP. **INFERRED:** The host publishes the documented level and rest payloads after state changes. Native order remains **UNKNOWN** (R88h241).
+- **VERIFIED (Forever 70707):** `Blizzard_Collections.toc:28–31` selects `Classic/Blizzard_PetCollection.lua:254–264`, which draws the pet name when no nickname is supplied. R88h239 identifies species 87 as Sprite Darter Hatchling and species 39 as Mechanical Squirrel. The simulator changes only species 87's name, not its art or family.
+
 ## Glue creation reset and Retail spatial targeting
 
 - **VERIFIED (runtime-selected consumer):** Retail Glue selects `Blizzard_CharacterCreate.lua:193–221`; Forever Glue selects `Camelot/Blizzard_CharacterCreate.lua:220–271`. Both original `OnShow` handlers reset before updating race and class. See the [selection contract](../../specs/character-create-selection-state.md#new-character-reset) for the measured chooser and supplied data boundary.

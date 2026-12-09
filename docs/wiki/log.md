@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Forever pet bar, possession, and portrait refresh
+
+Recorded the [original consumer routes and R88h241 evidence limits](investigations/consumer-selection-and-red-proof.md#forever-pet-bar-possession-and-portrait-refresh).
+
 ## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
 
 Recorded [Audit 47 original consumers and producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md).
