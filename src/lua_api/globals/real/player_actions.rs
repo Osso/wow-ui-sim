@@ -22,7 +22,7 @@ const MELEE_DRAWN: u8 = 2;
 #[derive(Debug)]
 pub struct PlayerActionState {
     pub sheath_state: u8,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub self_highlight: bool,
     pub allow_low_level_raid: bool,
     pub out_of_bounds: bool,
@@ -34,7 +34,7 @@ impl Default for PlayerActionState {
     fn default() -> Self {
         Self {
             sheath_state: SHEATHED,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             self_highlight: false,
             allow_low_level_raid: false,
             out_of_bounds: false,
@@ -58,13 +58,14 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "ToggleSelfHighlight", toggle_self_highlight)?;
     Ok(())
 }
 
-// PlayerScriptDocumentation.lua:1840; INFERRED scenario-local toggle.
-#[cfg(feature = "client-wowforever")]
+// Retail PlayerScriptDocumentation.lua:1606; Forever :1840.
+// R88h232 VERIFIED (70688): flips a stored byte. INFERRED: return its new state.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn toggle_self_highlight(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = {
         let mut sim = borrow_state_mut(state)?;
