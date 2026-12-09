@@ -1,6 +1,7 @@
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
 
 const SCORE: &str = include_str!("fixtures/ui_fix_68/score.lua");
 const APPEARANCE: &str = include_str!("fixtures/ui_fix_68/appearance.lua");
@@ -39,6 +40,18 @@ fn wardrobe_appearance_link_opens_swords_from_head(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn wardrobe_appearance_link_opens_recruits_shirt(env: &WowLuaEnv) {
+    replay(env, "local from, to = 4, 3", APPEARANCE);
+}
+}
+
+prefork_full_ui_case! {
+fn wardrobe_appearance_link_opens_worn_shortsword(env: &WowLuaEnv) {
+    replay(env, "local from, to = 3, 4", APPEARANCE);
+}
+}
+
+prefork_full_ui_case! {
 fn two_source_custom_set_link_opens_dressing_room(env: &WowLuaEnv) {
     replay(env, "local ids = {190101, 190102}", CUSTOM_SET);
 }
@@ -47,5 +60,37 @@ fn two_source_custom_set_link_opens_dressing_room(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn three_source_custom_set_link_opens_dressing_room(env: &WowLuaEnv) {
     replay(env, "local ids = {190201, 190202, 190203}", CUSTOM_SET);
+}
+}
+
+fn check_tutorial_flyout(env: &WowLuaEnv, id: u32, first: u32, override_id: u32) {
+    env.state().borrow_mut().action_flyout_ids.insert(1, id);
+    let lookup = format!("TutorialHelper:GetActionButtonBySpellID({first})");
+    let expected = format!("Error: No flyout found for ID={id}");
+    let error = env.exec(&lookup).expect_err(&expected);
+    assert!(error.to_string().contains(&expected), "{error}");
+
+    let member_checks = format!(
+        "assert({lookup} == ActionButton1);
+         assert(TutorialHelper:GetActionButtonBySpellID({override_id}) == nil);
+         assert(FlyoutHasSpell({id}, {override_id}) == false)"
+    );
+    for is_known in [false, true] {
+        let slot = SpellFlyoutSlot { spell_id: first, override_spell_id: override_id, is_known, ..Default::default() };
+        let flyout = SpellFlyoutInfo { slots: vec![slot], ..Default::default() };
+        env.state().borrow_mut().spell_flyouts.insert(id, flyout);
+        env.exec(&member_checks).unwrap();
+    }
+}
+
+prefork_full_ui_case! {
+fn tutorial_missing_flyout_93201_raises_error(env: &WowLuaEnv) {
+    check_tutorial_flyout(env, 93201, 3567, 3563);
+}
+}
+
+prefork_full_ui_case! {
+fn tutorial_missing_flyout_93202_raises_error(env: &WowLuaEnv) {
+    check_tutorial_flyout(env, 93202, 3563, 3567);
 }
 }
