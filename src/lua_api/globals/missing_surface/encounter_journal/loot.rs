@@ -157,30 +157,38 @@ fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Va
     let name_str = item.map(|i| i.name).unwrap_or("");
     let icon_id = loot_icon_file_data_id(item) as f64;
     let quality_color = loot_quality_color_code(item);
-    let inv_type_num = item.map(|i| i.inventory_type as f64).unwrap_or(0.0);
     let link_str = item_link(item_id);
-    let slot_str = inv_type_slot(item.map(|i| i.inventory_type).unwrap_or(0));
 
     let name = create_string(state, name_str);
     let item_quality = create_string(state, quality_color);
     let link = create_string(state, &link_str);
-    let slot = create_string(state, slot_str);
     let armor_type = create_string(state, "");
 
     table_set(state, table, "itemID", Val::Num(item_id as f64));
     table_set(state, table, "name", name);
     table_set(state, table, "icon", Val::Num(icon_id));
     table_set(state, table, "itemQuality", item_quality);
-    table_set(state, table, "inventoryType", Val::Num(inv_type_num));
     table_set(state, table, "link", link);
-    table_set(state, table, "slot", slot);
     table_set(state, table, "armorType", armor_type);
     table_set(state, table, "encounterID", Val::Num(encounter_id as f64));
+    publish_loot_slot(state, table, item);
+    publish_loot_display_flags(state, table);
+    table
+}
+
+fn publish_loot_slot(state: &mut LuaState, table: Val, item: Option<&items::ItemInfo>) {
+    let inventory_type = item.map_or(0, |item| item.inventory_type);
+    let slot = create_string(state, inv_type_slot(inventory_type));
+    table_set(
+        state,
+        table,
+        "inventoryType",
+        Val::Num(f64::from(inventory_type)),
+    );
+    table_set(state, table, "slot", slot);
     if let Some(filter_type) = loot_filter_type(item) {
         table_set(state, table, "filterType", Val::Num(f64::from(filter_type)));
     }
-    publish_loot_display_flags(state, table);
-    table
 }
 
 fn publish_loot_display_flags(state: &mut LuaState, table: Val) {
