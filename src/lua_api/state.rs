@@ -1602,6 +1602,8 @@ pub use super::game_data::{
     ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, TargetInfo, XP_LEVELS,
     tick_party_health,
 };
+#[cfg(feature = "client-retail")]
+pub use super::game_data::{NearestTargetUnit, NearestTargetWorld};
 use super::game_data::{
     default_action_bars, default_allied_races, default_major_faction_renown_levels,
     default_major_factions, default_model_scenes, default_party, default_player_buffs,

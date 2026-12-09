@@ -236,7 +236,7 @@ fn hostile_player_bindings_use_both_directions_in_the_supplied_order(env: &WowLu
 }
 
 fn supply_target_world(env: &WowLuaEnv, positions: [[f32; 3]; 3]) {
-    use wow_ui_sim::lua_api::game_data::{NearestTargetUnit, NearestTargetWorld};
+    use wow_ui_sim::lua_api::state::{NearestTargetUnit, NearestTargetWorld};
     supply_enemy_players(env);
     let state = env.state();
     let mut sim = state.borrow_mut();
@@ -250,7 +250,7 @@ fn supply_target_world(env: &WowLuaEnv, positions: [[f32; 3]; 3]) {
 
 fn selected_by_binding(env: &WowLuaEnv, command: &str) -> String {
     run_binding(env, command, "down");
-    env.eval("return UnitName('target')").unwrap()
+    env.eval("return UnitName('target') or '<none>'").unwrap()
 }
 
 prefork_full_ui_case! {
@@ -320,6 +320,31 @@ fn hostile_binding_skips_flagged_creatures_and_dead_or_feigning_units(env: &WowL
         exclude_nearest_units(env, feign);
         assert_eq!(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"), expected);
     }
+}
+}
+
+fn supply_friendly_world(env: &WowLuaEnv) {
+    supply_target_world(env, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]]);
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    let candidates = &mut sim.nearest_target_world.as_mut().unwrap().candidates;
+    for (candidate, name) in candidates.iter_mut().zip(["Fallen", "Guard", "Scout"]) {
+        candidate.unit.name = name.into();
+        candidate.unit.is_enemy = false;
+        candidate.unit.reaction = 5;
+        candidate.can_assist = true;
+        candidate.can_attack = false;
+    }
+    candidates[0].unit.health = 0;
+    candidates[1].unit.is_player = false;
+}
+
+prefork_full_ui_case! {
+fn friendly_bindings_require_living_assistable_units_and_check_player_category(env: &WowLuaEnv) {
+    supply_friendly_world(env);
+    let first = selected_by_binding(env, "TARGETNEARESTFRIEND");
+    let player = selected_by_binding(env, "TARGETPREVIOUSFRIENDPLAYER");
+    assert_eq!([first, player], ["Guard", "Scout"]);
 }
 }
 
