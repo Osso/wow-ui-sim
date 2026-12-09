@@ -11,6 +11,12 @@
 
 Simulator policy: storage starts empty, and an unset getter returns zero values, consistent with the pinned may-return-nothing contract but not proof of native defaults. Numeric indices and strict boolean values are required. Native coercion, bounds and validation remain unproven; proof is restricted to explicitly written indices 1–4.
 
+## Retail ordinary Wardrobe links
+
+- [x] **INFERRED (R88h243):** A General chat `transmogset:` link selects the set's class, highlights its base row, and shows the named base or variant without a callback error. Numeric navigation continues to select the same records.
+- **VERIFIED:** The Retail chat handler supplies a string (`Mainline/ItemRefHandlers.lua:131–134`); `Blizzard_APIDocumentationGenerated/TransmogSetsDocumentation.lua:70,167,199` declares the affected reads. Exact native coercion and notification timing remain UNKNOWN.
+- `tests/ui_fix_69.rs` replays the original General-chat action. Appearance and custom-set links are separate routes.
+
 ## How it works
 
 - [C API audit architecture](../wiki/systems/patch-api-audit-manifest.md)

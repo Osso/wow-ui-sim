@@ -1,6 +1,6 @@
-// Retail 12.1.5.70688: exact-case projection of the native component inputs.
+// Retail 12.1.5.70688: projection of the native component inputs.
 // Index 0 starts at step 0. Advance once when any registered component changes.
-// An absent component reads as zero. RAIDSSAO vs RAIDssao is INFERRED exact-case.
+// R88h244: component keys compare ASCII case-insensitively; public names stay byte-exact.
 // Handoff input SHA-256:
 // retail-70688-graphics-preset-components.tsv: f9d2b98f85d70cf228b60492bee5f0f2478cc9dd5e53190eba47e2aab62c01f8
 // retail-70688-graphics-preset-labels.tsv: 1b3ae3e7c2296fed25a23fe24a3213ab4b51a99af3640996c7727f9d914fc0f8
@@ -28,7 +28,7 @@
     ("raidGraphicsShadowQuality", [0, 0, 0, 1, 2, 3, 3, 4, 5, 5]),
     ("raidGraphicsLiquidDetail", [0, 0, 1, 1, 2, 2, 2, 2, 2, 3]),
     ("raidGraphicsParticleDensity", [0, 1, 1, 2, 3, 4, 4, 5, 5, 5]),
-    ("raidGraphicsSSAO", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    ("raidGraphicsSSAO", [0, 0, 0, 1, 2, 3, 3, 4, 4, 4]),
     ("raidGraphicsDepthEffects", [0, 0, 0, 1, 2, 3, 3, 3, 3, 3]),
     ("raidGraphicsComputeEffects", [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]),
     ("raidGraphicsOutlineMode", [0, 0, 0, 0, 1, 1, 2, 2, 2, 2]),

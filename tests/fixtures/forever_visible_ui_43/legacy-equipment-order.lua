@@ -19,8 +19,8 @@ local cases = {
 }
 for _, case in ipairs(cases) do
     local data = C_TooltipInfo.GetEquipmentSet(case[1])
-    local expected = forever and {} or expected_missing(case[2])
-    if forever then
+    local expected = owned and {} or expected_missing(case[2])
+    if owned then
         for _, line in ipairs(data.lines) do
             for _, label in ipairs(labels) do
                 assert(line.leftText ~= ITEM_MISSING:format(label))
@@ -36,7 +36,7 @@ end
 assert(select('#', C_TooltipInfo.GetEquipmentSet(99)) == 0,
     'unknown saved set must take the missing route')
 
-if forever then
+if owned then
     A_Admin.UnequipItem(1); A_Admin.UnequipItem(16)
     local data = C_TooltipInfo.GetEquipmentSet(1)
     assert(data.lines[#data.lines-1].leftText==ITEM_MISSING:format(MAINHANDSLOT))

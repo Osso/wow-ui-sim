@@ -9,6 +9,12 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 - [ ] INFERRED: Accepting the original COD prompt debits the supplied quote once per message, transfers the selected attachment, and clears the COD amount. Cancel, insufficient money, and failed bag insertion leave the priced attachment and balance unchanged. The original confirmed auto-loot route uses the same settlement policy.
 - VERIFIED: The pinned Forever `Blizzard_StaticPopup_Game/GameDialogDefs.lua:960–973` calls `TakeInboxItem` only on Accept; the mailbox presents the price before that call.
 
+## Retail single attachment
+
+- [x] **INFERRED (R88h243):** A valid non-COD attachment claim with no space leaves the attachment available and reports `ERR_INV_FULL` through `UI_ERROR_MESSAGE`. After the player frees one general bag slot, clicking the same attachment transfers the item and clears it from the message.
+- **VERIFIED:** Retail `Blizzard_MailFrame.toc:5–8` selects `MailFrame.xml:252–258` and the non-COD click in `MailFrame.lua:913–924`. `SystemDocumentation.lua:189–197` declares `UI_ERROR_MESSAGE`. R88h243 verifies the click and existing error metadata, not the error produced by the server or the native retry outcome.
+- `tests/ui_fix_69.rs` uses the original sword and helm attachment buttons. Open All, COD and outgoing mail retain their existing behavior.
+
 ## Forever inbox reads
 
 - [x] VERIFIED (R88h203): a valid unread `GetInboxText(index)` read can set the header's `wasRead` bit before returning. INFERRED: the simulator applies that transition to the selected record on a body read and refreshes its unread-sender projection. Reading headers does not mark mail read. The simulator uses the original click handler's inbox refresh; native `MAIL_INBOX_UPDATE` timing is UNKNOWN.

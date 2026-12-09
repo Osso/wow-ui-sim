@@ -1,3 +1,8 @@
+## [2026-12-09] implementation | Retail equipment, Wardrobe, loot slots and mail
+
+Recorded [Audit 50 original consumers and R88h243 evidence limits](investigations/retail-visible-ui-audit50.md).
+
+
 ## [2026-12-09] implementation | Retail Mount Journal chat links
 
 Recorded the [stock modified-click route](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) and the three distinct link results.

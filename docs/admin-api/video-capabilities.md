@@ -37,4 +37,4 @@ VERIFIED (R88h240, Retail 70688): `GetGraphicsCVarValueForQualityLevel(name, ind
 
 VERIFIED (70688 component tables): each context has 13 public groups and 10 presets. Preset 0 starts at step 0; the step advances once when any component in the group changes. The simulator reads the [converted preset projection](../../data/retail-70688-graphics-preset-projection.rs), not host overrides or live or default CVar values.
 
-INFERRED: exact-case matching treats the raid SSAO component as absent: registration uses `RAIDSSAO`, but the preset table uses `RAIDssao`. The simulator returns step 0 at all ten raid SSAO levels. The native initialized lookup's comparison mode is UNKNOWN.
+VERIFIED (R88h244, Retail 70688): public CVar names compare byte-exactly, but the native ASCII-mode preset scan matches component names without regard to case. The simulator projects that mode: `RAIDSSAO` matches `RAIDssao` and returns `0,0,0,1,2,3,3,4,4,4` at indices 0–9. The comparison mode in a particular live client is UNKNOWN.
