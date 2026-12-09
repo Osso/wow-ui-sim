@@ -15,6 +15,8 @@ fn retail_speed_reads_movement_capabilities_and_player_aliases() {
         A_Admin.SetFlying(true)
         assert(select(1, GetUnitSpeed('player')) == 7)
         A_Admin.SetSwimming(true)
+        assert(select(1, GetUnitSpeed('player')) == 7)
+        A_Admin.SetFlying(false)
         assert(select(1, GetUnitSpeed('player')) == 4.722222)
         A_Admin.SetSwimming(false)
         assert(select(1, GetUnitSpeed('player')) == 7)
@@ -52,6 +54,8 @@ fn retail_speed_uses_configured_capabilities() {
         A_Admin.SetFlying(true)
         assert(select(1, GetUnitSpeed('player')) == 15)
         A_Admin.SetSwimming(true)
+        assert(select(1, GetUnitSpeed('player')) == 15)
+        A_Admin.SetFlying(false)
         assert(select(1, GetUnitSpeed('player')) == 5)
         "#,
     )

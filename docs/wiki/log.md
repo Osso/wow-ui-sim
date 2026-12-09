@@ -2,6 +2,10 @@
 
 Recorded the [stock consumer routes and native limits](investigations/consumer-selection-and-red-proof.md#forever-black-market-repair-and-original-bindings).
 
+## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
+
+Recorded the original ten binding routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
 
 [Original Retail routes](investigations/consumer-selection-and-red-proof.md#retail-quest-glyph-area-query-and-movement-bindings) record the R88h224 area, glyph and autorun evidence and remaining native limits.

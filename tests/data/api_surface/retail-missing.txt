@@ -1101,7 +1101,6 @@ TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
 TargetNearest # not-yet
-TargetNearestEnemyPlayer # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet
 TargetToggle # not-yet
@@ -1113,7 +1112,6 @@ ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
-ToggleRun # not-yet
 ToggleSelfHighlight # not-yet
 ToggleTris # not-yet
 ToggleWindowed # not-yet
@@ -1130,17 +1128,9 @@ UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
 UpdateWarGamesList # not-yet
 UseWorldMapActionButtonSpellOnQuest # not-yet
-VehicleAimDecrement # not-yet
-VehicleAimDownStart # not-yet
-VehicleAimDownStop # not-yet
 VehicleAimGetNormPower # not-yet
-VehicleAimIncrement # not-yet
 VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet
-VehicleAimUpStart # not-yet
-VehicleAimUpStop # not-yet
-VehicleNextSeat # not-yet
-VehiclePrevSeat # not-yet
 ViewGuildRecipes # not-yet
 WarGameRespond # not-yet
 debuglocals # not-yet: temporary Lua workaround

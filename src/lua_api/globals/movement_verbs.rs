@@ -86,9 +86,19 @@ fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
         change_translation(state, |movement| movement.steering = false)
     })?;
     LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;
+    LuaApiMut::register_function(lua, "ToggleRun", toggle_walk_mode)?;
     LuaApiMut::register_function(lua, "DescendStop", |state| {
         change_translation(state, |movement| movement.descending = false)
     })
+}
+
+// VERIFIED (R88h229, Retail 70688): operations 18/17 set/clear the walk bit.
+#[cfg(feature = "client-retail")]
+fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let movement = &mut sim.player.movement;
+    movement.walking = !movement.walking;
+    Ok(0)
 }
 
 #[cfg(feature = "client-retail")]

@@ -7,6 +7,8 @@
 //! and notify VEHICLE_PASSENGERS_CHANGED, the event the indicator refreshes on (R9-5).
 
 mod inputs;
+#[cfg(feature = "client-retail")]
+pub(crate) mod pitch;
 
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -26,6 +28,10 @@ pub struct VehicleSeat {
     pub occupant: Option<(String, String)>,
     pub ejectable: bool,
     pub can_switch: bool,
+    #[cfg(feature = "client-retail")]
+    next_seat: Option<usize>,
+    #[cfg(feature = "client-retail")]
+    previous_seat: Option<usize>,
 }
 
 #[derive(Debug, Clone)]
@@ -33,6 +39,19 @@ pub struct VehicleIndicator {
     pub background: u32,
     /// (virtual seat index, x, y) per indicator seat, in display order.
     pub seats: Vec<(u32, f64, f64)>,
+}
+
+/// Supplied Vehicle row, current pitch, and held input for an aimable vehicle.
+#[cfg(feature = "client-retail")]
+#[derive(Debug, Clone, Copy)]
+pub struct VehiclePitch {
+    radians: f64,
+    vehicle_flags: u32,
+    row_minimum_radians: f64,
+    row_maximum_radians: f64,
+    radians_per_second: f64,
+    pub up_held: bool,
+    pub down_held: bool,
 }
 
 #[derive(Debug, Default)]
@@ -43,6 +62,8 @@ pub struct VehicleSeatState {
     pub player_seat: Option<usize>,
     pub hides_pet_frame: bool,
     pub has_combo_points: bool,
+    #[cfg(feature = "client-retail")]
+    pub pitch: Option<VehiclePitch>,
 }
 
 impl VehicleSeatState {
@@ -52,6 +73,10 @@ impl VehicleSeatState {
         self.player_seat = None;
         self.hides_pet_frame = false;
         self.has_combo_points = false;
+        #[cfg(feature = "client-retail")]
+        {
+            self.pitch = None;
+        }
     }
 }
 
@@ -79,7 +104,21 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    #[cfg(feature = "client-retail")]
+    register_retail_bindings(lua)?;
     Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_bindings(lua: &mut rilua::Lua) -> LuaResult<()> {
+    pitch::register(lua)?;
+    // VERIFIED (R88h229, Retail 70688): these request forward and reverse, respectively.
+    LuaApiMut::register_function(lua, "VehicleNextSeat", |state| {
+        apply_supplied_seat_change(state, |current| current.next_seat)
+    })?;
+    LuaApiMut::register_function(lua, "VehiclePrevSeat", |state| {
+        apply_supplied_seat_change(state, |current| current.previous_seat)
+    })
 }
 
 /// Seats exist only while the player is in a vehicle; other unit tokens have none.
@@ -212,6 +251,27 @@ fn unit_switch_to_vehicle_seat(state: &mut LuaState) -> LuaResult<u32> {
     if !unit_is_player(state, 1) || !seat_accepts_player(&*borrow_state(state)?, seat) {
         return Ok(0);
     }
+    change_player_seat(state, seat)
+}
+
+#[cfg(feature = "client-retail")]
+fn apply_supplied_seat_change(
+    state: &mut LuaState,
+    destination: impl FnOnce(&VehicleSeat) -> Option<usize>,
+) -> LuaResult<u32> {
+    let seat = {
+        let sim = borrow_state(state)?;
+        sim.vehicle_seats
+            .player_seat
+            .and_then(|seat| player_seats(&sim).get(seat - 1))
+            .and_then(destination)
+            .filter(|&seat| seat_accepts_player(&sim, seat))
+    };
+    let Some(seat) = seat else { return Ok(0) };
+    change_player_seat(state, seat)
+}
+
+fn change_player_seat(state: &mut LuaState, seat: usize) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.vehicle_seats.player_seat = Some(seat);
