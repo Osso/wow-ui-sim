@@ -946,12 +946,8 @@ fn append_keystone_affix_rows<'a>(
     let Some(affix_color) = named_color(state, "FRIENDLY_STATUS_COLOR") else {
         return Ok(());
     };
-    for id in plan
-        .affix_modifier_ids
-        .into_iter()
-        .flatten()
-        .filter(|&id| id != 0)
-    {
+    let ids = plan.affix_modifier_ids.into_iter().flatten();
+    for id in ids.filter(|&id| id != 0) {
         let Some(name) = affix_name(id) else {
             continue;
         };
