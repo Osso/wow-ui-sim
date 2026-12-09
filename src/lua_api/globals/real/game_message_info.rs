@@ -64,7 +64,7 @@ pub(crate) fn default_rows() -> std::collections::HashMap<u32, GameMessageInfo> 
         .collect()
 }
 
-fn register_forever_message_indices(lua: &mut rilua::Lua) {
+fn register_forever_voice_indices(lua: &mut rilua::Lua) {
     for (index, name, _) in forever_message_rows() {
         let key = format!("LE_GAME_{name}");
         crate::c_api::set_global_val(lua.state_mut(), &key, Val::Num(f64::from(index)));
@@ -73,7 +73,7 @@ fn register_forever_message_indices(lua: &mut rilua::Lua) {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        register_forever_message_indices(lua);
+        register_forever_voice_indices(lua);
         return crate::lua_api::globals::security::register_native_function_with_flags(
             lua,
             "GetGameMessageInfo",
