@@ -2,8 +2,9 @@ A_Admin.SetChallengeModeMapInfo(id, {
     name = name, id = id, mapID = mapID,
     timeLimit = 1800, texture = 134400, backgroundTexture = 134400,
 })
-A_Admin.SetWeeklyRewardsReady(true)
 A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())
+local onTime = timed == 1
+A_Admin.RecordMythicPlusRun(id, level, onTime and 1700 or 1900, onTime, 100, true)
 PVEFrame_ShowFrame('ChallengesFrame')
 assert(ChallengesFrame and ChallengesFrame:IsVisible(), 'original Mythic+ panel did not open')
 tick()
@@ -11,6 +12,7 @@ local notice = ChallengesFrame.SeasonChangeNoticeFrame
 if notice and notice:IsVisible() then notice.Leave:Click(); tick() end
 local scoreButton = ChallengesFrame.WeeklyInfo.Child.DungeonScoreInfo
 assert(scoreButton:IsVisible(), 'original Dungeon Score button is hidden')
+assert(scoreButton.Score:GetText() == '100', 'original Dungeon Score button did not show the current score')
 SetModifiedClick('CHATLINK', 'SHIFT')
 local map = ('[{"mapChallengeModeID":%d,"level":%d,"completedInTime":%d,"dungeonScore":100,"name":"%s"}]')
     :format(id, level, timed, name)
