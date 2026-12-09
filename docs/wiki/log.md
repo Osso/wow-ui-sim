@@ -1,6 +1,9 @@
 ## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
 
 Updated the [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) and [event system](systems/event-system.md#onupdate-tick) to distinguish native R88h233 dispatch from simulator host-boundary policy.
+## [2026-12-09] implementation | Retail score and Wardrobe chat links
+
+Recorded the [Audit 49 original consumers and R88h242 limits](investigations/retail-visible-ui-audit49.md).
 
 ## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
 

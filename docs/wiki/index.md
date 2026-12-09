@@ -1,6 +1,9 @@
 ## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
 
 [R88h233 dispatch and visibility](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) separates direct setter work, the scheduled update and other drain paths.
+## [2026-12-09] implementation | Retail score and Wardrobe chat links
+
+[Audit 49 producer boundaries](investigations/retail-visible-ui-audit49.md) record the selected chat consumers and R88h242 evidence limits.
 
 ## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
 

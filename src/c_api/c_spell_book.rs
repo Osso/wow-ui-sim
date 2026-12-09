@@ -1548,7 +1548,7 @@ pub(crate) fn get_flyout_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-// R88h224: for an existing flyout, publish one Boolean in Retail.
+// Retail 70688: compare the first slot ID, independent of override and known state.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
@@ -1557,9 +1557,18 @@ pub(crate) fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
         .spell_flyouts
         .get(&id)
         .map(|info| info.slots.iter().any(|slot| slot.spell_id == spell));
-    let Some(found) = found else { return Ok(0) };
-    state.push(Val::Bool(found));
-    Ok(1)
+    match found {
+        Some(found) => {
+            state.push(Val::Bool(found));
+            Ok(1)
+        }
+        None if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail => {
+            Err(rilua::runtime_error(format!(
+                "Error: No flyout found for ID={id}"
+            )))
+        }
+        None => Ok(0),
+    }
 }
 
 fn spell_flyout_info(state: &mut LuaState, flyout_id: u32) -> LuaResult<Option<SpellFlyoutInfo>> {
