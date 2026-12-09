@@ -366,6 +366,7 @@ fn first_possession_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
     Ok(match ACTIVE {
         ClientProfile::Retail => sim.possession_spell_id,
         // GetPossessInfo(1) reads this slot on Forever, not the Retail writer.
+        #[cfg(feature = "client-wowforever")]
         ClientProfile::WowForever => sim.action_bar_state.possess_slots[0]
             .as_ref()
             .map(|slot| slot.spell_id),
