@@ -67,6 +67,10 @@ impl CreationResetInput {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod class_catalog;
+#[cfg(feature = "client-retail")]
+mod class_visual_requests;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod race_catalog;
 
 /// One racial ability row and its signed DB2 comparison key.
@@ -150,7 +154,7 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     )?;
     table_set_rust_fn_static(state, ns, "GetSelectedRace", query_creation_race)?;
     table_set_rust_fn_static(state, ns, "SetSelectedRace", set_creation_race)?;
-    table_set_rust_fn_static(state, ns, "GetSelectedClass", query_creation_class)?;
+    register_class_catalog(state, ns)?;
     table_set_rust_fn_static(state, ns, "SetSelectedClass", set_creation_class)?;
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
@@ -274,16 +278,19 @@ fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn query_creation_class(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::methods::{call_function_state, table_get};
-    let id = borrow_state(state)?.character_create_selected_class_id;
-    let namespace = LuaApiMut::get_global_val(state, "C_CharacterCreation");
-    let get_classes = table_get(state, namespace, "GetAvailableClasses");
-    let classes = call_function_state(state, get_classes, &[])?;
-    let class = find_creation_catalog_row(state, classes, "classID", Val::Num(id as f64))
-        .unwrap_or_else(|| catalog_row(state, classes, 1));
-    state.push(class);
-    Ok(1)
+fn register_class_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetSelectedClass",
+        class_catalog::publish_selected_class,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetAvailableClasses",
+        class_catalog::publish_available_classes,
+    )
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -580,6 +587,8 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     super::c_character_creation_submit_ptr::update_registration(state, namespace, is_glue)?;
     super::c_character_creation_naming::update_validation_registration(state, namespace, is_glue)?;
     update_default_facing_registration(state, namespace, is_glue)?;
+    #[cfg(feature = "client-retail")]
+    class_visual_requests::update_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
     update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)

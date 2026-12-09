@@ -311,13 +311,6 @@ end
 function C_CharacterCreation.GetRaceDataByID(raceID)
     return raceID ~= nil and find_race(raceID) or nil
 end
-function C_CharacterCreation.GetAvailableClasses()
-    local out = {}
-    for index, classData in ipairs(classes) do
-        out[index] = clone_table(classData)
-    end
-    return out
-end
 function C_CharacterCreation.GetFactionForRace(raceID)
     local raceData = find_race(raceID)
     return raceData and raceData.factionInternalName or "Alliance"
