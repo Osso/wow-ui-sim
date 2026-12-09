@@ -1,7 +1,6 @@
 [
   "wt-global-api-C_CharacterServices.AssignRaceOrFactionChangeDistribution-241",
   "wt-global-api-C_ClassTalents.ViewLoadout-245",
-  "wt-global-api-C_DateAndTime.AdjustTimeByMonths-246",
   "wt-global-api-C_ExpansionTrial.OnTrialLevelUpDialogClicked-251",
   "wt-global-api-C_ExpansionTrial.OnTrialLevelUpDialogShown-252",
   "wt-global-api-C_TradeSkillUI.IsEnchantTargetValid-280",
