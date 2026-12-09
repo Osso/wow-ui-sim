@@ -37,18 +37,16 @@ fn link_prowler(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn mount_modified_click_inserts_selected_link_fields(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::MountLinkSelection;
     {
         let mut sim = env.state().borrow_mut();
         let inputs = [(6, 430, 731, 947, "IIJIIs"), (91, 1064, 0, 0, "")];
         for (id, spell, creature_display_id, replacement, customization_text) in inputs {
             let mount = sim.world.mounts.iter_mut().find(|mount| mount.mount_id == id).unwrap();
             mount.spell_id = spell;
-            mount.link_selection = Some(MountLinkSelection {
-                creature_display_id,
-                replacement,
-                customization_text: customization_text.into(),
-            });
+            let selection = mount.link_selection.get_or_insert_with(Default::default);
+            selection.creature_display_id = creature_display_id;
+            selection.replacement = replacement;
+            selection.customization_text = customization_text.into();
         }
     }
     replay(env, "", include_str!("fixtures/ui_fix_64/mount_link_payload.lua"));
