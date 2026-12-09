@@ -15,6 +15,9 @@ fn sit_binding_distinguishes_ground_from_flight() {
         env.exec("RunBinding('SITORSTAND', 'down')").unwrap();
         let observed = env.state().borrow().player.movement.clone();
         assert_eq!((observed.sitting, observed.moving), (sitting, moving));
+        env.exec("RunBinding('SITORSTAND', 'up')").unwrap();
+        let released = env.state().borrow().player.movement.clone();
+        assert_eq!((released.sitting, released.descending, released.moving), (sitting, false, false));
     }
 }
 
@@ -115,13 +118,12 @@ const JOURNAL_LINKS: &str = r#"
     A_Admin.SetShiftKeyDown(true)
     local n = 0
     for i = 1, C_PetJournal.GetNumPets() do
-        local _, species, owned, customName, _, _, _, _, name = C_PetJournal.GetPetInfoByIndex(i)
-        name = customName or name
+        local _, species, owned, _, _, _, _, name = C_PetJournal.GetPetInfoByIndex(i)
         if owned and species and name then
             edit:SetText('')
             PetJournalListItem_OnClick({index=i}, 'LeftButton')
             local text = edit:GetText()
-            assert(text:find('['..name..']', 1, true), 'link for displayed companion '..name)
+            assert(text == '|cffffd200|Hnonbattlepet:'..species..'|h['..name..']|h|r', 'link for displayed companion '..name)
             n = n + 1
             if n == 2 then break end
         end
@@ -150,10 +152,12 @@ fn merchant_bag_hover_distinguishes_sale_from_empty_slot() {
     let env = forever_game_env();
     env.exec(BAG_HOVER_SETUP).unwrap();
     let pointer = env.state().borrow().cursor_storage.presentation_display;
-    env.exec("Gap25Hover(1)").unwrap();
-    assert_ne!(env.state().borrow().cursor_storage.presentation_display, pointer);
     env.exec("Gap25Hover(2)").unwrap();
     assert_eq!(env.state().borrow().cursor_storage.presentation_display, pointer);
+    env.exec("Gap25Hover(1)").unwrap();
+    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 3);
+    env.exec("Gap25Hover(2)").unwrap();
+    assert_eq!(env.state().borrow().cursor_storage.presentation_display, 3);
     env.exec("assert(C_Container.GetContainerItemInfo(0,1).stackCount == 2 and GetCursorInfo() == nil)").unwrap();
 }
 
@@ -161,6 +165,8 @@ fn merchant_bag_hover_distinguishes_sale_from_empty_slot() {
 const OFFER_ROWS: &str = r#"
     QuestInfoFrame.questLog = false
     QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
+    assert(C_QuestLog.ShouldShowQuestRewards(GetQuestID()), 'offer reward gate')
+    assert(GetNumQuestChoices() == 2, 'offer has two visible choices')
     QuestInfo_ShowRewards()
     local shown = {}
     for _, row in ipairs(QuestInfoRewardsFrame.RewardButtons) do
@@ -168,7 +174,7 @@ const OFFER_ROWS: &str = r#"
             shown[row.currencyInfo.currencyID] = row.Count:GetText()
         end
     end
-    assert(shown[1166] == '5' and shown[1792] == '9', 'two currency choices rendered in the quest offer')
+    assert(shown[515] == '5' and shown[3402] == '9', 'two currency choices rendered in the quest offer')
 "#;
 
 #[test]
@@ -182,7 +188,9 @@ fn quest_offer_renders_each_currency_choice() {
     sim.gossip.active = true;
     sim.gossip.active_quests = vec![wow_ui_sim::lua_api::state::GossipQuestRow { quest_id: 80001, ..Default::default() }];
     sim.quest_log_entries.readiness.dialog = Some((80001, QuestDialogPhase::Rewards));
-    for (index, currency_id, amount, name) in [(1, 1166, 5, "Timewarped Badge"), (2, 1792, 9, "Honor")] {
+    let entry = sim.quest_log_entries.entries.iter_mut().find(|entry| entry.quest_id == 80001).unwrap();
+    entry.currency_rewards.push(QuestRewardCurrency { currency_id: 515, name: "Darkmoon Prize Ticket".into(), texture: String::new(), total_reward_amount: 1, base_reward_amount: Some(1) });
+    for (index, currency_id, amount, name) in [(1, 515, 5, "Darkmoon Prize Ticket"), (2, 3402, 9, "Merchant's Favor")] {
         let currency = QuestRewardCurrency {
             currency_id, name: name.into(), texture: String::new(),
             total_reward_amount: amount, base_reward_amount: Some(amount),
@@ -223,10 +231,13 @@ fn campaign_overview_displays_the_requested_campaign_lore() {
 
 
 const ORDER_MAIL: &str = r#"
+    A_Admin.SetManualClock(100)
     A_Admin.OpenMailbox()
     A_Admin.AdvanceTime(.9)
     for index, message in ipairs({CRAFTING_ORDER_MAIL_CANCELED_BODY, CRAFTING_ORDER_MAIL_EXPIRED_BODY}) do
-        InboxFrame_OnClick(assert(_G['MailItem'..index..'Button']), index)
+        local button = assert(_G['MailItem'..index..'Button'])
+        button:SetChecked(true)
+        InboxFrame_OnClick(button, index)
         assert(OpenMailFrame:IsVisible() and ConsortiumMailFrame:IsShown())
         assert(ConsortiumMailFrame.OpeningText:GetText() == message)
         OpenMailFrame:Hide()

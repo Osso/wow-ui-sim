@@ -34,24 +34,22 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "SetBagPortraitTexture", bag_portrait)
 }
 
-// Forever ContainerDocumentation.lua:523. INFERRED: merchant hover uses a
-// transaction cursor for a positive-price carried item, without moving it.
+// VERIFIED R88h239: an eligible item selects display 3, and a miss
+// preserves the prior presentation. INFERRED: use sell-price eligibility
+// until the native item-block predicate is identified.
 #[cfg(feature = "client-wowforever")]
 fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
-    let sellable = {
-        let sim = borrow_state(state)?;
-        if !sim.merchant_frame_open {
-            return Ok(0);
-        }
-        sim.bag_items
-            .get(&(bag, slot))
-            .filter(|item| item.stack_count > 0)
-            .and_then(|item| crate::items::get_item(item.item_id))
-            .is_some_and(|item| item.sell_price > 0)
-    };
-    crate::lua_api::globals::real::cursor_presentation::display_vendor_hover(state, sellable)?;
+    let sellable = borrow_state(state)?
+        .bag_items
+        .get(&(bag, slot))
+        .filter(|item| item.stack_count > 0)
+        .and_then(|item| crate::items::get_item(item.item_id))
+        .is_some_and(|item| item.sell_price > 0);
+    if sellable {
+        crate::lua_api::globals::real::cursor_presentation::display_vendor_hover(state)?;
+    }
     Ok(0)
 }
 

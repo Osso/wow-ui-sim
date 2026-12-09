@@ -87,9 +87,7 @@ fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
     })?;
     LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;
     LuaApiMut::register_function(lua, "ToggleRun", toggle_walk_mode)?;
-    LuaApiMut::register_function(lua, "DescendStop", |state| {
-        change_translation(state, |movement| movement.descending = false)
-    })
+    register_stance_release(lua)
 }
 
 // VERIFIED (R88h229, Retail 70688): operations 18/17 set/clear the walk bit.
@@ -109,6 +107,13 @@ fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
         if !movement.flying {
             movement.sitting = !movement.sitting;
         }
+    })
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_stance_release(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "DescendStop", |state| {
+        change_translation(state, |movement| movement.descending = false)
     })
 }
 
@@ -152,6 +157,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-retail")]
     register_retail_movement(lua)?;
     #[cfg(feature = "client-wowforever")]
-    LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;
+    {
+        LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;
+        register_stance_release(lua)?;
+    }
     Ok(())
 }

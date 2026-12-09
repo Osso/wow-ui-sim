@@ -497,23 +497,43 @@ fn encode_retail_battle_pet_link(pet: &PetData) -> String {
     )
 }
 
-// Forever PetJournalInfoDocumentation.lua:61. INFERRED: reuse the companion
-// hyperlink already understood by this profile's chat UI.
+// VERIFIED R88h239: the index selects a species; no pet stats or nickname
+// are part of the native nonbattlepet link. The catalog supplies its caption.
 #[cfg(feature = "client-wowforever")]
 fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)?;
-    let link = {
+    let row = {
         let sim = borrow_state(state)?;
         index
             .checked_sub(1)
             .and_then(|slot| displayed_pets(&sim).nth(slot as usize))
-            .filter(|pet| pet.is_collected)
-            .map(encode_forever_companion_link)
-            .unwrap_or_default()
+            .map(|pet| (pet.species_id, pet.name.clone()))
     };
+    let link = row.map_or_else(String::new, |(species, name)| {
+        let [a, r, g, b] = normal_font_argb(state);
+        format!("|c{a:02x}{r:02x}{g:02x}{b:02x}|Hnonbattlepet:{species}|h[{name}]|h|r")
+    });
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn normal_font_argb(state: &LuaState) -> [u8; 4] {
+    // VERIFIED R88h239: native missing named-color value is opaque magenta.
+    const MISSING_NAMED_COLOR: [u8; 4] = 0xffff00ff_u32.to_be_bytes();
+    let Ok(sim) = borrow_state(state) else {
+        return MISSING_NAMED_COLOR;
+    };
+    let Some([r, g, b, a]) = sim.supplied_ui_colors.as_ref().and_then(|colors| {
+        colors
+            .iter()
+            .find(|(tag, _)| tag == "NORMAL_FONT_COLOR")
+            .map(|(_, rgba)| *rgba)
+    }) else {
+        return MISSING_NAMED_COLOR;
+    };
+    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
 }
 
 // INFERRED: preserve Forever's own companion hyperlink projection.
