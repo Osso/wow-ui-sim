@@ -1,5 +1,8 @@
 //! Owned-item state for Retail equip requests (WM44-B, WM57).
 
+#[cfg(feature = "client-retail")]
+pub(crate) mod dialogs;
+
 use std::collections::HashMap;
 
 use crate::c_api::item_location::ItemSlot;
