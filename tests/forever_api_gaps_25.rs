@@ -122,19 +122,20 @@ const JOURNAL_LINKS: &str = r#"
     ChatFrameUtil.OpenChat('', ChatFrame1)
     SetModifiedClick('CHATLINK', 'SHIFT')
     A_Admin.SetShiftKeyDown(true)
-    local n = 0
+    local expected = {
+        [39] = '|cffffd200|Hnonbattlepet:39|h[Mechanical Squirrel]|h|r',
+        [87] = '|cffffd200|Hnonbattlepet:87|h[Sprite Darter Hatchling]|h|r',
+    }
     for i = 1, C_PetJournal.GetNumPets() do
-        local _, species, owned, _, _, _, _, name = C_PetJournal.GetPetInfoByIndex(i)
-        if owned and species and name then
+        local _, species, owned = C_PetJournal.GetPetInfoByIndex(i)
+        if owned and expected[species] then
             edit:SetText('')
             PetJournalListItem_OnClick({index=i}, 'LeftButton')
-            local text = edit:GetText()
-            assert(text == '|cffffd200|Hnonbattlepet:'..species..'|h['..name..']|h|r', 'link for displayed companion '..name)
-            n = n + 1
-            if n == 2 then break end
+            assert(edit:GetText() == expected[species], 'link for displayed companion '..species)
+            expected[species] = nil
         end
     end
-    assert(n == 2, 'two owned companions')
+    assert(next(expected) == nil, 'both verified species were displayed')
 "#;
 
 #[test]
@@ -174,11 +175,9 @@ fn merchant_bag_hover_distinguishes_sale_from_empty_slot() {
 }
 
 const OFFER_ROWS: &str = r#"
-    QuestInfoFrame.questLog = false
-    QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
     assert(C_QuestLog.ShouldShowQuestRewards(GetQuestID()), 'offer reward gate')
     assert(GetNumQuestChoices() == 2, 'offer has two visible choices')
-    QuestInfo_ShowRewards()
+    QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
     local shown = {}
     for _, row in ipairs(QuestInfoRewardsFrame.RewardButtons) do
         if row:IsShown() and row.objectType == 'currency' then

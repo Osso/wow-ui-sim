@@ -1,0 +1,4 @@
+# R88h239: BattlePetSpecies.CreatureID joined to Creature.Name; verified enUS base rows only.
+species_id	creature_id	name
+39	2671	Mechanical Squirrel
+87	9662	Sprite Darter Hatchling
