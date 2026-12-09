@@ -979,12 +979,12 @@ fn forever_original_ui_error_uses_native_vocal_selectors() {
 }
 
 #[cfg(feature = "client-wowforever")]
-fn assert_stock_vocal_error(env: &WowLuaEnv, symbol: &str, index: u32, selector: u32, sex: u32, kit: u32) {
+fn assert_stock_vocal_error(env: &WowLuaEnv, symbol: &str, index: i32, selector: i32, sex: i32, kit: u32) {
     env.state().borrow_mut().last_sound_kit_requested = None;
     env.exec(&format!("A_Admin.SetPlayerSex({sex}); UIErrorsFrame:Clear(); A_Admin.FireEvent('UI_ERROR_MESSAGE', {index}, {symbol})")).unwrap();
     assert_eq!(env.eval::<i32>("return UIErrorsFrame:GetNumMessages()").unwrap(), 1);
     assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit), "{symbol}, sex {sex}");
-    let (published, name, sound, voice): (u32, String, Option<u32>, u32) = env
+    let (published, name, sound, voice): (i32, String, Option<i32>, i32) = env
         .eval(&format!("return LE_GAME_{symbol}, GetGameMessageInfo({index})")).unwrap();
     assert_eq!((published, name.as_str(), sound, voice), (index, symbol, None, selector));
 }
