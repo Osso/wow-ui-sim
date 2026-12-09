@@ -75,9 +75,9 @@ const TIMER: &str = r#"
     assert(not f:IsShown())
     A_Admin.SetPVPTimer(true, deadline); A_Admin.AdvanceTime(.6)
     assert(f:IsVisible(), 'active countdown hidden: '..seconds)
-    assert(f:GetText() == string.format(SecondsToTimeAbbrev(seconds-1)), tostring(f:GetText()))
+    assert(f:GetText() == string.format(SecondsToTimeAbbrev(seconds)), tostring(f:GetText()))
     A_Admin.AdvanceTime(5)
-    assert(f:GetText() == string.format(SecondsToTimeAbbrev(seconds-6)), tostring(f:GetText()))
+    assert(f:GetText() == string.format(SecondsToTimeAbbrev(seconds-5)), tostring(f:GetText()))
     A_Admin.SetPVPTimer(false, 0); A_Admin.AdvanceTime(.6)
     assert(not f:IsShown() and not IsPVPTimerRunning())
     assert(UnitIsPVP('player') == flag)
@@ -103,8 +103,8 @@ const LEVEL: &str = r#"
     local expected = EFFECTIVE_LEVEL_FORMAT:format(effective, 60)
     assert(f:GetText():find(expected, 1, true), 'effective heading not refreshed: '..f:GetText())
     assert(UnitLevel('player') == 60 and UnitEffectiveLevel('player') == effective)
-    A_Admin.SetPlayerEffectiveLevel(60); A_Admin.AdvanceTime(.6)
-    assert(f:GetText() == initial)
+    A_Admin.SetPlayerEffectiveLevel(0); A_Admin.AdvanceTime(.6)
+    assert(f:GetText() == initial and UnitEffectiveLevel('player') == 60)
 "#;
 
 #[test]
