@@ -62,7 +62,6 @@
   "wt-global-api-GetNumQuestWatches-629",
   "wt-global-api-GetPlayerAuraBySpellID-539",
   "wt-global-api-GetQuestIndexForWatch-638",
-  "wt-global-api-GetQuestLogChoiceInfoLootType-541",
   "wt-global-api-GetQuestLogIndexByID-640",
   "wt-global-api-GetQuestLogPushable-642",
   "wt-global-api-GetQuestLogRequiredMoney-643",
