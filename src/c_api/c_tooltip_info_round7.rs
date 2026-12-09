@@ -83,6 +83,8 @@ pub struct ItemInteractionTooltipLine {
     pub line_type: f64,
     pub left_text: String,
     pub left_color: Option<(f64, f64, f64)>,
+    /// Supplied alpha for classification; absent RGB alpha is opaque.
+    pub left_color_alpha: Option<f64>,
     pub wrap: bool,
 }
 

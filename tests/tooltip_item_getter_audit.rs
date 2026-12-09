@@ -430,3 +430,26 @@ const LINE_KIND_ASSERTIONS: &str = r#"
     local r,g,b = GameTooltipTextLeft4:GetTextColor()
     assert(r == 0 and g == 1 and b == 0, 'explicit type must not paint a green row red')
 "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn tooltip_original_line_filter_keeps_alpha_distinct() {
+    let env = item_env();
+    seed_item_interaction(&env, "ordinary");
+    let color = (1.0, 32.0 / 255.0, 32.0 / 255.0);
+    let rows = [1.0, 0.0].into_iter().map(|alpha| ItemInteractionTooltipLine {
+        left_text: format!("alpha {alpha}"),
+        left_color: Some(color),
+        left_color_alpha: Some(alpha),
+        ..Default::default()
+    }).collect();
+    env.state().borrow_mut().item_interaction_tooltip_input.as_mut().unwrap().cleansing_rows = rows;
+    env.exec(r#"
+        GameTooltip:SetItemInteractionItem()
+        local data = GameTooltip:GetPrimaryTooltipData()
+        local selected = TooltipUtil.FindLinesFromData({41}, data)
+        assert(#selected == 1 and selected[1].leftText == 'alpha 1')
+        assert(data.lines[2].type == 0)
+        assert(data.lines[1].leftColor.r == data.lines[2].leftColor.r)
+    "#).unwrap();
+}

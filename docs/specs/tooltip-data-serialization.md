@@ -161,3 +161,8 @@ keys, and any getter that would request a second identity assignment.
 
 - [Loot/buyback](tooltip-loot-buyback.md)
 - [Lua API](../wiki/systems/lua-api.md#tooltip-data-and-merchant-cursor-presentation)
+
+### Ordinary line kind
+
+- **VERIFIED** (70688 and 70707): classify an input type of zero by complete packed left ARGB equality against `ERROR_COLOR` first, then `DISABLED_FONT_COLOR`. Select 41 or 42 respectively; otherwise keep zero. A missing named comparison supplies `0xffff00ff`; a present zero is not missing. Nonzero input types remain unchanged.
+- **INFERRED** simulator mapping: use the existing scenario float-to-byte quantization and named RGBA globals. The live native color provider and named-color mutation semantics are **UNKNOWN**. RGB-only scenario inputs are opaque; supplied cleansing rows can include alpha for classification. The published modern side color remains RGB, and the stock tooltip renderer does not replace its supplied color with a color selected from the line type.
