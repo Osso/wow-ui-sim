@@ -3,16 +3,14 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
+use rilua::{LuaResult, Val, vm::state::LuaState};
 use serde::Deserialize;
 
 use crate::c_api::c_allied_races::build_sequence;
 use crate::lua_api::methods::{borrow_state, create_string, create_table_with_fields};
 use crate::lua_bridge::FromStack;
 
-use super::is_female_creation_sex;
-
-use super::{CreationRacialAbilities, CreationRacialAbility};
+use super::{CreationRacialAbilities, CreationRacialAbility, is_female_creation_sex};
 
 #[derive(Deserialize)]
 struct RaceCatalog {

@@ -7,10 +7,9 @@ use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
 use serde::Deserialize;
 
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, create_table_with_fields, table_get,
+    borrow_state, create_string, create_table, create_table_with_fields, table_get, table_set_num,
     table_set_static,
 };
-use crate::lua_bridge::table_set_num;
 
 use super::catalog_row;
 
@@ -115,9 +114,15 @@ pub(super) fn publish_selected_class(state: &mut LuaState) -> LuaResult<u32> {
     let Some(data) = catalog().get(&id) else {
         return Ok(0);
     };
+    let row = publish_class_selection(state, id, sex, data);
+    state.push(row);
+    Ok(1)
+}
+
+fn publish_class_selection(state: &mut LuaState, id: i64, sex: i64, data: &ClassInfo) -> Val {
     let name = create_string(state, data.name(sex));
     let file_name = create_string(state, &data.file_name);
-    let row = create_table_with_fields(
+    create_table_with_fields(
         state,
         &[
             ("classID", Val::Num(id as f64)),
@@ -130,9 +135,7 @@ pub(super) fn publish_selected_class(state: &mut LuaState) -> LuaResult<u32> {
                 Val::Num(f64::from(data.loop_wait_ms) / 1000.0),
             ),
         ],
-    );
-    state.push(row);
-    Ok(1)
+    )
 }
 
 fn optional_kit(kit: Option<i32>) -> Val {
