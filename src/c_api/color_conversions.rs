@@ -29,7 +29,7 @@ fn color_code(state: &mut LuaState, color: Val) -> LuaResult<String> {
     let red = color_byte(state, color, "r");
     let green = color_byte(state, color, "g");
     let blue = color_byte(state, color, "b");
-    // INFERRED: retain truncation and the documented opaque alpha.
+    // VERIFIED (70688/70707): literal opaque alpha; RGB truncation is INFERRED.
     Ok(format!("ff{red:02x}{green:02x}{blue:02x}"))
 }
 
@@ -54,8 +54,8 @@ fn wrap_text_color(state: &mut LuaState) -> LuaResult<u32> {
 
 fn wrap_text_code(state: &mut LuaState) -> LuaResult<u32> {
     let code = val_to_string(state, stack_val(state, 2)).unwrap_or_else(|| "ffffffff".into());
-    let code = code.strip_prefix("|c").unwrap_or(&code);
-    wrap_text(state, code)
+    // VERIFIED (70688/70707): the supplied code is not normalized.
+    wrap_text(state, &code)
 }
 
 fn wrap_text(state: &mut LuaState, code: &str) -> LuaResult<u32> {

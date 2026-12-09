@@ -8,6 +8,8 @@ This spec defines the Retail `C_ColorOverrides` API and its state model. See the
 
 - [x] For Poor and Epic quality, `GetDefaultColorForQuality` returns the matching `GlobalColor` colors. It does not read overrides.
 - [x] `GetColorForQuality` uses overrides for two backed quality/type pairs and returns defaults after clear.
+- [x] VERIFIED (70688/70707): Heirloom (7) and WoW Token (8) share override provider index 7. A provider miss selects the original quality's named default, and the default accessor does not consult the override provider.
+- [x] VERIFIED (Mainline ColorManager): the original bag-border helper only maps Heirloom to provider 7; WoW Token retains its default border.
 - [ ] A missing default row returns the native magenta fallback. This branch is not reachable with the current generated catalog.
 
 ### Override records
@@ -41,6 +43,7 @@ This spec defines the Retail `C_ColorOverrides` API and its state model. See the
 
 - `tests/blizzard_ui_unit.rs::original_color_manager_tracks_globalcolor_defaults_and_color_overrides`
 - `tests/blizzard_ui_unit.rs::original_color_manager_bag_quality_uses_default_without_override`
+- `tests/blizzard_ui_unit.rs::original_color_manager_token_and_heirloom_share_provider_not_bag_override`
 - `src/loader/tests/wow_api_globals/startup_namespaces.rs::test_bootstrap_registers_color_override_members`
 - `src/c_api/c_color_overrides.rs::tests::secure_color_override_namespace_matches_verified_r88y_members`
 - `src/c_api/c_color_overrides.rs::tests::player_color_overrides_setting_roundtrips_and_replaces_active_records`

@@ -4,8 +4,9 @@ VERIFIED: Retail and Forever `ColorUtilDocumentation.lua:91,107,124` and Mists `
 
 ## What it must do
 
-- [ ] Generate lowercase ARGB color code with opaque alpha and truncation of normalized RGB channels.
-- [ ] Prefix supplied text with the color markup and suffix with the reset markup, using either an RGB color or a supplied code.
+- [x] Generate lowercase ARGB color code with literal `ff` alpha (VERIFIED, 70688/70707); normalized RGB truncation remains INFERRED.
+- [x] Prefix supplied text with the color markup and suffix with the reset markup, using either an RGB color or a supplied code.
+- [x] Pass the supplied code through unchanged, including mixed case and any existing markup opener (VERIFIED formatter operands, 70688/70707). The formatter adds its own opener and reset. Public malformed-input acceptance and rendering remain UNKNOWN.
 
 ## Implementation inventory
 

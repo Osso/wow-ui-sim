@@ -334,13 +334,10 @@ fn rounded_channel(component: f32) -> u8 {
 }
 
 fn color_for_quality(state: &mut LuaState, quality: u8) -> u32 {
-    // Retail ColorConstants maps qualities 0–7 to equal-valued override types.
-    let override_type = (quality < OVERRIDE_TYPE_COUNT).then_some(quality);
-    let override_color = override_type.and_then(|override_type| {
-        let record = read_override_record(state, override_type);
-        record_packed_color(state, record)
-    });
-    override_color
+    // VERIFIED (70688/70707): both quality 7 and 8 use provider index 7;
+    // a provider miss uses the original quality's named default.
+    read_item_quality_override(state, i32::from(quality))
+        .map(|(packed, _)| packed)
         .or_else(|| default_packed_color(quality))
         .unwrap_or(MISSING_DEFAULT_COLOR)
 }
