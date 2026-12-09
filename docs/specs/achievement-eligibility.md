@@ -20,3 +20,9 @@
 The selected `Blizzard_ObjectiveTracker.toc` loads `Blizzard_AchievementObjectiveTracker.lua` and its XML. `LayoutContents` reads tracked IDs (:96–116); `AddAchievement` uses the per-criterion tuple for **any positive visible count** (:126–131), and calls the global for the zero-visible path before coloring the real line (:182–183). The catalog-backed #6 zero-visible tests each traverse both Normal and Failed with actual font-string style/RGB: missing versus null group, and matching versus mismatching supplied leaf. The #948 multi-criterion tracker proof remains unchanged; a single visible criterion is also on the positive-count bypass. See `tests/achievement_eligible_tracker.rs` and `tests/achievement_eligible_api.rs`.
 
 Pinned owner runtime Lua is identical on Retail 12.1.5.70575, PTR 12.1.7.70493, and Forever 1.60.1.70707 for the tracker file. **INFERRED** PTR and Forever publication is based on those actual selected original calls (separate commit); neither result is a native contract for those profiles. Retail native evidence is separately build 70688. No Blizzard Lua changes.
+
+## Legacy reward and information fields
+
+VERIFIED (Retail 70688 and Forever 70707 ordinary paths): `GetAchievementNumRewards(id)` publishes a record-existence boolean, not a count. `GetAchievementReward(id, index)` reads two numeric inputs and publishes the signed points byte or one explicit nil for a missing record. UNKNOWN: how the second input affects the native lookup. INFERRED: the supplied achievement catalog is the record source. Result 3 of `GetAchievementInfo` uses the same signed conversion; slot 11 is independent reward text and slots 5/6 are month/day. No item reward list is inferred from this API.
+
+Publication sweep `patch_3_0_2_exact_factory_publication_gaps` on `e7f98d4ba5` reported no new gaps and only resolved row `wt-global-api-GetAchievementNumRewards-168`.

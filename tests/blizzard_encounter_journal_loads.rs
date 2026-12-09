@@ -414,3 +414,42 @@ fn original_journey_companion_lock_tooltip(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[test]
+fn original_journey_highlight_cards_preserve_supplied_levels() {
+    use wow_ui_sim::c_api::c_major_factions::{MajorFactionData, RenownHighlightInfo};
+    let env = load_full_game_ui();
+    let mut row = MajorFactionData {
+        faction_id: 2696,
+        ..Default::default()
+    };
+    row.highlights = vec![
+        RenownHighlightInfo {
+            title: "First highlight".into(),
+            description: "First details".into(),
+            level: 17,
+        },
+        RenownHighlightInfo {
+            title: "Second highlight".into(),
+            description: "Second details".into(),
+            level: 0,
+        },
+    ];
+    env.state().borrow_mut().major_factions.insert(2696, row);
+    env.exec(JOURNEY_HIGHLIGHTS).unwrap();
+}
+
+const JOURNEY_HIGHLIGHTS: &str = r#"
+    ToggleEncounterJournal()
+    local overview = EncounterJournal.JourneysFrame.JourneyOverview
+    overview.majorFactionData = C_MajorFactions.GetMajorFactionData(2696)
+    overview:SetupHighlights()
+    local labels = {}
+    for card in overview.Highlights.highlightPool:EnumerateActive() do
+        labels[card.HighlightTitle:GetText()] = {card.HighlightDescription:GetText(), card.HighlightLevel:GetText()}
+    end
+    assert(labels['First highlight'][1] == 'First details')
+    assert(labels['First highlight'][2] == JOURNEYS_HIGHLIGHT_LEVEL_LABEL:format(17))
+    assert(labels['Second highlight'][1] == 'Second details')
+    assert(labels['Second highlight'][2] == '')
+"#;

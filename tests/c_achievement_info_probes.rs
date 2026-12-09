@@ -730,3 +730,19 @@ fn set_focused_achievement_overwrites_previous_id() {
     env.eval::<()>("SetFocusedAchievement(42)").unwrap();
     assert_eq!(env.state().borrow().focused_achievement, Some(42));
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn achievement_reward_points_byte_and_missing_record() {
+    let env = env();
+    for (points, expected) in [(0, 0), (255, -1)] {
+        env.state()
+            .borrow_mut()
+            .achievements
+            .get_mut(&776)
+            .unwrap()
+            .points = points;
+        env.exec(&format!("assert(GetAchievementNumRewards(776) == true); assert(GetAchievementReward(776,1) == {expected}); assert(select(3,GetAchievementInfo(776)) == {expected})")).unwrap();
+    }
+    env.exec("assert(GetAchievementNumRewards(99999999) == false); assert(select('#', GetAchievementReward(99999999,1)) == 1); assert(GetAchievementReward(99999999,1) == nil)").unwrap();
+}

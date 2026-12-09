@@ -7,6 +7,8 @@ pub struct MajorFactionData {
     pub highlights: Vec<RenownHighlightInfo>,
     pub bounty_set_id: i32,
     pub use_journey_unlock_toast: bool,
+    /// Forever-only supplied toast visibility policy.
+    pub hide_renown_level_up_toast: bool,
     pub renown_track_level_effect_id: Option<i32>,
     pub player_companion_id: Option<i32>,
     pub faction_id: i64,

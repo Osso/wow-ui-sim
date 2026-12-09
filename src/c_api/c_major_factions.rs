@@ -513,6 +513,20 @@ fn publish_extract_fields(state: &mut LuaState, table: Val, data: &MajorFactionD
         "useJourneyUnlockToast",
         Val::Bool(data.use_journey_unlock_toast),
     );
+    // VERIFIED: Forever MajorFactionsDocumentation.lua:271 declares the required flag.
+    if cfg!(feature = "client-wowforever") {
+        table_set_static(
+            state,
+            table,
+            "hideRenownLevelUpToast",
+            Val::Bool(data.hide_renown_level_up_toast),
+        );
+    }
+    publish_optional_faction_ids(state, table, data);
+    publish_highlights(state, table, data);
+}
+
+fn publish_optional_faction_ids(state: &mut LuaState, table: Val, data: &MajorFactionData) {
     for (key, value) in [
         (
             "renownTrackLevelEffectID",
@@ -524,6 +538,9 @@ fn publish_extract_fields(state: &mut LuaState, table: Val, data: &MajorFactionD
             table_set_static(state, table, key, number(i64::from(value)));
         }
     }
+}
+
+fn publish_highlights(state: &mut LuaState, table: Val, data: &MajorFactionData) {
     let highlights = create_table(state);
     table_set_static(state, table, "highlights", highlights);
     for (index, highlight) in data.highlights.iter().enumerate() {

@@ -238,3 +238,52 @@ fn gossip_dialog_reads_current_npc_state() {
     let env = consumer_env();
     env.exec(GOSSIP_DIALOG_CASE).unwrap();
 }
+
+#[test]
+fn original_gossip_rows_preserve_optional_fields_and_order() {
+    use wow_ui_sim::lua_api::state::GossipQuestRow;
+    let env = consumer_env();
+    let make_row = |id, repeatable, is_complete| GossipQuestRow {
+        quest_id: id,
+        title: format!("Quest {id}"),
+        quest_level: 23,
+        quest_info_id: 0,
+        repeatable,
+        is_complete,
+        frequency: Some(0),
+        ..Default::default()
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.gossip.available_quests = vec![make_row(990030, Some(true), None)];
+        sim.gossip.active_quests = vec![
+            make_row(990031, Some(false), Some(false)),
+            make_row(990032, None, None),
+        ];
+    }
+    env.exec(GOSSIP_ROWS).unwrap();
+}
+
+const GOSSIP_ROWS: &str = r#"
+    GossipFrame.gossipOptions = {}
+    GossipFrame:Update()
+    local rows = {}
+    for _, element in GossipFrame.GreetingPanel.ScrollBox:GetDataProvider():Enumerate() do
+        if element.info and element.info.questID then
+            assert(element.index == #rows + 1)
+            rows[#rows + 1] = element.info
+        end
+    end
+    assert(#rows == 3)
+    assert(rows[1].questID == 990030 and rows[1].repeatable == true)
+    assert(rows[2].questID == 990031 and rows[2].repeatable == false)
+    assert(rows[3].questID == 990032 and rows[3].repeatable == nil)
+    assert(rows[1].isComplete == nil and rows[2].isComplete == false)
+    assert(rows[3].isComplete == nil, 'absent active completion remains nil')
+    for _, row in ipairs(rows) do
+        assert(row.frequency == 0 and row.questLevel == 23 and row.questInfoID == 0)
+        assert(row.title == 'Quest '..row.questID)
+        assert(row.isTrivial == false and row.isIgnored == false and row.isImportant == false)
+        assert(row.isLegendary == false and row.isMeta == false)
+    end
+"#;
