@@ -46,18 +46,34 @@ fn test_set_player_name_after_startup_has_no_raid_ui_errors() {
     env.apply_post_load_workarounds();
     crate::common::install_error_collector(&env, "__raid_name_errors");
     wow_ui_sim::startup::fire_startup_events(&env);
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    open_character_panel_after_raid_bootstrap(&env);
     crate::common::drain_string_table(&env, "__raid_name_errors");
 
+    let mut errors = Vec::new();
     for name in ["R88g8 First Name", "R88g8 Second Name"] {
         let actual: String = env
             .eval(&format!("A_Admin.SetPlayerName({name:?}); return UnitName('player')"))
             .expect("player name update");
         assert_eq!(actual, name);
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        env.exec("assert(CharacterFrame.TitleContainer.TitleText:GetText() == UnitPVPName('player'))")
+            .expect("the original CharacterFrame title should follow UNIT_NAME_UPDATE");
+        errors.extend(crate::common::drain_string_table(&env, "__raid_name_errors"));
     }
-    assert!(
-        crate::common::drain_string_table(&env, "__raid_name_errors").is_empty(),
-        "name updates must not add Lua errors after roster startup"
-    );
+    assert!(errors.is_empty(), "name updates added Lua errors: {errors:#?}");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn open_character_panel_after_raid_bootstrap(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_RaidUI"), "the original RaidUI must receive name updates")
+        ToggleCharacter("PaperDollFrame", true)
+        assert(CharacterFrame:IsShown() and PaperDollFrame:IsShown())
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
