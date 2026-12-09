@@ -79,89 +79,61 @@ fn altered_form_requires_a_host_supplied_model() {
         .expect("the host-supplied model exposes the stored choice");
 }
 
+const ALTERED_FORM_WITH_MODELS: &str = r#"
+    C_CharacterCreation.SetViewingAlteredForm(true)
+    C_CharacterCreation.SetSelectedRace(1)
+    assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'same race keeps value')
+    C_CharacterCreation.SetSelectedSex(1)
+    assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'sex rebuild keeps altered-form value')
+    C_CharacterCreation.SetSelectedClass(2)
+    assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'class rebuild keeps altered-form value')
+    C_CharacterCreation.ResetCharCustomize()
+    assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'customization rebuild keeps altered-form value')
+    C_CharacterCreation.SetSelectedRace(2)
+    assert(C_CharacterCreation.IsViewingAlteredForm() == false, 'actual race change clears value')
+"#;
+
+fn set_orc_altered_form_model(env: &WowLuaEnv, available: bool) {
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    if available {
+        sim.character_create_altered_form_races.insert(2);
+    } else {
+        sim.character_create_altered_form_races.remove(&2);
+    }
+}
+
+fn assert_rebuild_without_model_clears_altered_form(env: &WowLuaEnv, rebuild: &str) {
+    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)").unwrap();
+    set_orc_altered_form_model(env, false);
+    env.exec(rebuild).unwrap();
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+    set_orc_altered_form_model(env, true);
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+}
+
+fn assert_creation_entry_clears_altered_form(env: &WowLuaEnv) {
+    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)").unwrap();
+    env.set_screen_mode(ScreenKind::CharacterCreate);
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+    env.exec("C_CharacterCreation.SetViewingAlteredForm(true); C_CharacterCreation.SetInCharacterCreate(true)").unwrap();
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+}
+
 #[test]
 fn altered_form_state_tracks_character_create_screen_and_selection_setters() {
     let env = character_create_env();
-    env.state()
-        .borrow_mut()
-        .character_create_altered_form_races
-        .extend([1, 2]);
-    env.exec(
-        r#"
-        C_CharacterCreation.SetViewingAlteredForm(true)
-        C_CharacterCreation.SetSelectedRace(1)
-        assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'same race keeps value')
-        C_CharacterCreation.SetSelectedSex(1)
-        assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'sex rebuild keeps altered-form value')
-        C_CharacterCreation.SetSelectedClass(2)
-        assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'class rebuild keeps altered-form value')
-        C_CharacterCreation.ResetCharCustomize()
-        assert(C_CharacterCreation.IsViewingAlteredForm() == true, 'customization rebuild keeps altered-form value')
-        C_CharacterCreation.SetSelectedRace(2)
-        assert(C_CharacterCreation.IsViewingAlteredForm() == false, 'actual race change clears value')
-        C_CharacterCreation.SetViewingAlteredForm(true)
-        "#,
-    )
-    .expect("race, sex and class state transitions");
-
-    env.state()
-        .borrow_mut()
-        .character_create_altered_form_races
-        .remove(&2);
-    env.exec(
-        r#"
-        C_CharacterCreation.SetSelectedSex(0)
-        assert(C_CharacterCreation.IsViewingAlteredForm() == false)
-        "#,
-    )
-    .expect("sex rebuild clears stored state when the race has no altered model");
-    env.state()
-        .borrow_mut()
-        .character_create_altered_form_races
-        .insert(2);
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
-        .expect("the cleared value stays false if the host model returns");
-    env.state()
-        .borrow_mut()
-        .character_create_altered_form_races
-        .remove(&2);
-    env.exec(
-        "C_CharacterCreation.SetViewingAlteredForm(true); C_CharacterCreation.ResetCharCustomize()",
-    )
-    .expect("customization rebuild without an altered model");
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
-        .expect("customization rebuild clears state without an altered model");
-
-    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)")
-        .expect("restore altered-form choice");
-    env.state()
-        .borrow_mut()
-        .character_create_altered_form_races
-        .remove(&2);
-    env.exec("C_CharacterCreation.SetSelectedClass(1)")
-        .expect("class rebuild on race without altered model");
-    env.state()
-        .borrow_mut()
-        .character_create_altered_form_races
-        .insert(2);
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
-        .expect("class rebuild clears the stored value without an altered model");
-
-    env.state()
-        .borrow_mut()
-        .character_create_altered_form_races
-        .insert(2);
-    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)")
-        .expect("set state before screen initialization");
-    env.set_screen_mode(ScreenKind::CharacterCreate);
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
-        .expect("CharacterCreate screen initialization clears the value");
-    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)")
-        .expect("set state before mode entry");
-    env.exec("C_CharacterCreation.SetInCharacterCreate(true)")
-        .expect("enter character-create mode");
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
-        .expect("mode entry clears the value");
+    env.state().borrow_mut().character_create_altered_form_races.extend([1, 2]);
+    env.exec(ALTERED_FORM_WITH_MODELS).unwrap();
+    env.state().borrow_mut().character_create_reset.races = vec![2];
+    for rebuild in [
+        "C_CharacterCreation.SetSelectedSex(0)",
+        "C_CharacterCreation.ResetCharCustomize()",
+        "C_CharacterCreation.SetSelectedClass(1)",
+    ] {
+        assert_rebuild_without_model_clears_altered_form(&env, rebuild);
+    }
+    assert_creation_entry_clears_altered_form(&env);
 }
 
 #[test]

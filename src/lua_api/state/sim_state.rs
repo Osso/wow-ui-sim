@@ -941,6 +941,11 @@ pub struct SimState {
     #[cfg(feature = "client-wowforever")]
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
+    #[cfg(feature = "client-retail")]
+    pub nearest_target_world: Option<crate::lua_api::game_data::NearestTargetWorld>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) nearest_target_list:
+        Option<crate::lua_api::globals::targeting_verbs::nearest::NearestTargetList>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
     /// Modeled setting only; not linked to CVar state or audio playback.
@@ -1660,6 +1665,7 @@ pub struct SimState {
     /// Selected race and class in the character creation scene.
     pub character_create_selected_race_id: i64,
     pub character_create_selected_class_id: i64,
+    pub character_create_reset: crate::c_api::c_character_creation::CreationResetInput,
     /// Supplied racial traits for character creation, keyed by race ID.
     pub character_create_racial_abilities: HashMap<i64, Vec<AlliedRaceRacialAbility>>,
     /// Selected sex in the character creation scene (Enum.UnitSex).

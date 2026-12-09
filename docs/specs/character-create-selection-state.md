@@ -20,6 +20,13 @@ VERIFIED (original executables 70688 and 70707): `GetSelectedRace` selects a sig
 - [ ] VERIFIED (70688 and 70707): Each class or race catalog call returns an independent array and independent rows.
 - VERIFIED (Forever Camelot UI): The original refresh selects the first enabled class in list order when the selected class is incompatible. Retail refresh does not do this. The simulator does not implement that UI decision in `SetSelectedRace`.
 
+## New-character reset
+
+- [x] VERIFIED (70688/70707): The reset selects the prepared race by the high 32 bits of the unsigned draw × candidate count product, or uses race 1 if no candidates exist. The ordinary class chooser uses the accepted race-row default or selects from qualifying alternatives by the same rule. The original Glue `OnShow` refresh displays both selections.
+- VERIFIED (70688/70707): With no qualifying class, the examined chooser returns class byte 0. Game modes 2 and 3 instead store class bytes 14 and 15. These bytes do not establish the Lua result of a missing catalog row.
+- INFERRED: A host supplies the ordered candidate lists, the accepted default class, and both draws. The offline scenario supplies Human/Warrior. Native eligibility, random-source lifetime, the alternate selection source, and Lua publication of a missing class row remain UNKNOWN.
+- VERIFIED (selected consumer): Retail `Blizzard_CharacterCreate.lua:193–221` and Forever `Camelot/Blizzard_CharacterCreate.lua:220–271` call `ResetCharCustomize` with no arguments before refreshing a new character. No matching method declaration was found in either pinned generated API documentation set.
+
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs`: selection and catalog lookup.

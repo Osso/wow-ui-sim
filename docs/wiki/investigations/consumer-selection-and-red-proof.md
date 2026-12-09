@@ -2,6 +2,11 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Glue creation reset and Retail spatial targeting
+
+- **VERIFIED (runtime-selected consumer):** Retail Glue selects `Blizzard_CharacterCreate.lua:193–221`; Forever Glue selects `Camelot/Blizzard_CharacterCreate.lua:220–271`. Both original `OnShow` handlers reset before updating race and class. See the [selection contract](../../specs/character-create-selection-state.md#new-character-reset) for the measured chooser and supplied data boundary.
+- **VERIFIED (runtime-selected consumer):** Retail Game selects `Blizzard_FrameXML/Bindings_Standard.xml:990–1025`. Same-category reuse and fresh spatial ranking are distinct; a caller that only advances through supplied order cannot prove either. See the [targeting contract](../../specs/target-selection-history.md#retail-spatial-nearest-targeting).
+
 ## Retail vehicle, walk and hostile-player bindings
 
 - **VERIFIED (Retail 70783):** `src/loader/addon.rs:406–410,1149–1157` selects `Blizzard_FrameXML/Bindings_Standard.xml` in the Retail Game load. Lines 102–104 toggle walk mode; lines 1014–1019 pass omitted/true to `TargetNearestEnemyPlayer`; lines 1604–1629 dispatch eight vehicle commands. `TargetScriptDocumentation.lua:117–124` declares `reverse`. The other nine legacy globals have 70688 Game publication rows and no matching declaration in the pinned 70783 generated documentation.

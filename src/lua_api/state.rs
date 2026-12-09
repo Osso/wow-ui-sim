@@ -791,6 +791,10 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-wowforever")]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            nearest_target_world: None,
+            #[cfg(feature = "client-retail")]
+            nearest_target_list: None,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
             #[cfg(feature = "client-mists")]
@@ -1361,6 +1365,7 @@ macro_rules! build_empty_sim_state {
             character_create_allied_race_requirements: Default::default(),
             character_create_selected_race_id: 1,
             character_create_selected_class_id: 1,
+            character_create_reset: crate::c_api::c_character_creation::CreationResetInput::offline_fixture(),
             character_create_racial_abilities: Default::default(),
             character_create_selected_sex: 0,
             character_create_type: 0,
@@ -1601,6 +1606,8 @@ pub use super::game_data::{
     ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, TargetInfo, XP_LEVELS,
     tick_party_health,
 };
+#[cfg(feature = "client-retail")]
+pub use super::game_data::{NearestTargetUnit, NearestTargetWorld};
 use super::game_data::{
     default_action_bars, default_allied_races, default_major_faction_renown_levels,
     default_major_factions, default_model_scenes, default_party, default_player_buffs,

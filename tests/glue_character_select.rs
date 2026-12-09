@@ -2401,6 +2401,43 @@ fn forever_race_data_publishes_supplied_racial_ability_fields() {
 
 #[test]
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_original_on_show_resets_race_and_class() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut observed = Vec::new();
+    for draw in [0, u32::MAX] {
+        supply_creation_reset(&env, draw);
+        observed.push(env.eval::<(i64, i64)>(READ_ORIGINAL_RESET_SELECTION).unwrap());
+    }
+    assert_eq!(observed, [(3, 3), (4, 11)]);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const READ_ORIGINAL_RESET_SELECTION: &str = r#"
+    local frame = CharacterCreateFrame
+    frame:OnShow()
+    return frame.RaceAndClassFrame.selectedRaceID, frame.RaceAndClassFrame.selectedClassID
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn supply_creation_reset(env: &WowLuaEnv, draw: u32) {
+    use wow_ui_sim::c_api::c_character_creation::{CreationResetClasses, CreationResetInput};
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    sim.character_create_selected_race_id = 2;
+    sim.character_create_selected_class_id = 1;
+    sim.character_create_reset = CreationResetInput {
+        races: vec![3, 4],
+        race_draw: draw,
+        classes_by_race: [
+            (3, CreationResetClasses { accepted_default: Some(3), candidates: vec![2] }),
+            (4, CreationResetClasses { accepted_default: None, candidates: vec![5, 11] }),
+        ].into(),
+        class_draw: draw,
+    };
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn character_create_original_race_selection_reads_host_state() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
     let mut selections = Vec::new();

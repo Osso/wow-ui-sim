@@ -23,17 +23,24 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 ## Known gaps (current cycle)
 
 - VERIFIED (R88h169): Native last-enemy resolves a saved identity before targeting; neither declaration lists a Boolean argument. The model retains a GUID and restores it only if it still resolves in modeled state.
-- UNKNOWN: Native range and candidate ordering, hostile storage lifetime, and the meaning of the unchanged slash argument.
+- UNKNOWN: Hostile history storage lifetime and the meaning of the unchanged slash argument. See the separate spatial contract for the measured Retail nearest-target path.
 
 ## Out of scope
 
-- Physical key handling and spatial targeting.
+- Physical key handling and native world enumeration.
 
 ## Retail hostile-player binding
 
-- [ ] `TargetNearestEnemyPlayer` advances in the supplied enemy pool, restricted to hostile player identities. The original next binding uses the default direction and the previous binding uses reverse. `tests/api_gaps_81_bindings.rs` exercises three player identities and a creature control.
-- **VERIFIED (R88h229, Retail 70688):** The native reverse byte is separate from selector 66; the ordinary enemy selector is 64. The pinned 70783 declaration is `TargetScriptDocumentation.lua:117–124`.
-- **UNKNOWN:** Native ordering, life-state and visibility filtering, and how range affects the traversal. The simulator uses supplied order and does not infer these filters for Retail.
+- INFERRED: With order-only enemy input, `TargetNearestEnemyPlayer` advances through the supplied hostile-player order. The original next binding uses the default direction; previous passes reverse.
+
+## Retail spatial nearest targeting
+
+- [x] VERIFIED (70688, R88h229): Give priority to angles below 30° or above 330° relative to the reference facing. Admit a squared 3D distance up to 2601 for that group and 100 otherwise. Sort first by group and then by ascending squared distance. In a fresh list of two or three tied entries, input A,B becomes B,A and A,B,C becomes B,C,A.
+- [x] VERIFIED (70688): The resolved hostile candidate must pass the attack check and must not be dead or feigning death. Friendly candidates need positive raw, non-predicted health and must pass the assist check. The player selectors restrict the corresponding categories to players. The fresh builder omits a creature-type row with flag bit 0 set.
+- [x] VERIFIED (70688): Reuse a nonempty list of the same category strictly before 3,000 ms. Reverse wraps from first to last on reuse. A fresh search with no matching comparison identity tries its first ranked entry in either direction. Scan forward if a row no longer resolves or qualifies.
+- INFERRED: The host supplies world coordinates, ordered resolved candidates, raw health, creature-type flags and attack/assist results. The model uses the current simulated target as comparison identity and prepares a fresh list at the end of forward traversal. No world observation means the pre-existing order-only scenario, not coordinates inferred from map-pin positions.
+- UNKNOWN: Native enumeration, exact scan bounds, large-list tie order, other invalidation triggers, saved-ID paths after clearing a target, and executable parity in 70783. The model does not infer line of sight from resolution.
+- VERIFIED (selected Retail 70783 consumer): `Blizzard_FrameXML/Bindings_Standard.xml:990–1025` calls the four selection functions declared in `TargetScriptDocumentation.lua:107–144`. `tests/api_gaps_81_bindings.rs` exercises the stock bindings.
 
 ## Friendly target history and player selection
 
