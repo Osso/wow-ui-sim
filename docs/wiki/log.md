@@ -8,6 +8,9 @@ Recorded the selected Glue and Game routes in [[consumer-selection-and-red-proof
 ## [2026-12-08] implementation | Retail display, social and local action consumers
 
 Recorded ten selected Game consumer routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].
+## [2026-12-08] implementation | Forever Black Market, repair, and bindings
+
+Recorded the [stock consumer routes and native limits](investigations/consumer-selection-and-red-proof.md#forever-black-market-repair-and-original-bindings).
 
 ## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
 

@@ -86,7 +86,7 @@ fn set_black_market_state(state: &mut LuaState) -> LuaResult<u32> {
         runtime_error("A_Admin.SetBlackMarketState requires a Black Market JSON object")
     })?;
     validate_state(&supplied)?;
-    let reopen = featured_card_needs_reset(state, &supplied)?;
+    let reopen = market_panel_needs_reopen(state, &supplied)?;
     if reopen {
         dispatch_market_interaction(state, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")?;
     }
@@ -108,12 +108,16 @@ fn publish_market_snapshot(
     dispatch_event_now(state, "BLACK_MARKET_ITEM_UPDATE", &[])
 }
 
-fn featured_card_needs_reset(state: &LuaState, supplied: &BlackMarketState) -> LuaResult<bool> {
+fn market_panel_needs_reopen(state: &LuaState, supplied: &BlackMarketState) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     let market = &sim.black_market;
-    let lost_featured_item =
-        market.interaction_open && market.hot_item().is_some() && supplied.hot_item().is_none();
-    if !lost_featured_item {
+    if !market.interaction_open {
+        return Ok(false);
+    }
+    let lost_featured_item = market.hot_item().is_some() && supplied.hot_item().is_none();
+    let mode_changed =
+        cfg!(feature = "client-wowforever") && market.view_only != supplied.view_only;
+    if !lost_featured_item && !mode_changed {
         return Ok(false);
     }
     Ok(sim
@@ -122,8 +126,8 @@ fn featured_card_needs_reset(state: &LuaState, supplied: &BlackMarketState) -> L
         .is_some_and(|id| sim.widgets.is_ancestor_visible(id)))
 }
 
-// INFERRED: the Blizzard panel clears its previous featured card only on show.
-// Restart a visible interaction through its registered NPC lifecycle.
+// INFERRED: restart the visible interaction through its registered NPC lifecycle.
+// The stock panel clears its featured card and reads view-only mode on show.
 fn dispatch_market_interaction(state: &mut LuaState, event: &str) -> LuaResult<()> {
     let interaction = crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE
         .1
@@ -160,7 +164,7 @@ fn request_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn item_place_bid(state: &mut LuaState) -> LuaResult<u32> {
-    if !borrow_state(state)?.black_market.interaction_open {
+    if !accepts_bid_requests(&borrow_state(state)?.black_market) {
         return Ok(0);
     }
     let market_id = u32::from_stack(state, 1)?;
@@ -175,31 +179,41 @@ fn item_place_bid(state: &mut LuaState) -> LuaResult<u32> {
         }
         place_bid(&mut sim.black_market, market_id, bid)
     };
-    dispatch_event_now(
-        state,
-        "BLACK_MARKET_BID_RESULT",
-        &[Val::Num(market_id as f64), Val::Num(result_code as f64)],
-    )?;
+    if let Some(code) = result_code {
+        dispatch_event_now(
+            state,
+            "BLACK_MARKET_BID_RESULT",
+            &[Val::Num(market_id as f64), Val::Num(code as f64)],
+        )?;
+    }
     Ok(0)
 }
 
-fn place_bid(market: &mut BlackMarketState, market_id: u32, bid: u64) -> u32 {
-    let listing_index = market
+fn accepts_bid_requests(market: &BlackMarketState) -> bool {
+    market.interaction_open && !(cfg!(feature = "client-wowforever") && market.view_only)
+}
+
+fn place_bid(market: &mut BlackMarketState, market_id: u32, bid: u64) -> Option<u32> {
+    let Some(item) = market
         .items
-        .iter()
-        .position(|item| item.market_id == market_id);
-    match listing_index {
-        None => BID_RESULT_MARKET_NOT_FOUND,
-        Some(index) if market.items[index].time_left <= 0 => {
-            // INFERRED (R88em): expired listings use the existing not-found result code.
-            BID_RESULT_MARKET_NOT_FOUND
-        }
-        Some(index) if bid < minimum_accepted_bid(&market.items[index]) => BID_RESULT_BELOW_MINIMUM,
-        Some(index) => {
-            apply_bid(&mut market.items[index], bid);
-            BID_RESULT_SUCCESS
-        }
+        .iter_mut()
+        .find(|item| item.market_id == market_id)
+    else {
+        return Some(BID_RESULT_MARKET_NOT_FOUND);
+    };
+    if item.time_left <= 0 {
+        // INFERRED (R88em): expired listings use the existing not-found result code.
+        return Some(BID_RESULT_MARKET_NOT_FOUND);
     }
+    // INFERRED (R88h230): reject an already-leading bid without assuming a native result code.
+    if cfg!(feature = "client-wowforever") && item.you_have_high_bid {
+        return None;
+    }
+    if bid < minimum_accepted_bid(item) {
+        return Some(BID_RESULT_BELOW_MINIMUM);
+    }
+    apply_bid(item, bid);
+    Some(BID_RESULT_SUCCESS)
 }
 
 fn minimum_accepted_bid(item: &BlackMarketItem) -> u64 {

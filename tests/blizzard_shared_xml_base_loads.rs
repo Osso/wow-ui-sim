@@ -962,6 +962,35 @@ fn forever_original_ui_error_requests_supplied_vocal_kits() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
+fn forever_original_ui_error_uses_native_vocal_selectors() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(&["Blizzard_UIErrorsFrame"], &[], |env, _| {
+        env.exec("SetCVar('Sound_EnableAllSound', '1'); SetCVar('Sound_EnableDialog', '1'); SetCVar('Sound_EnableErrorSpeech', '1'); A_Admin.SetPlayerRace(0); A_Admin.SetPlayerClass(1)").unwrap();
+        for (symbol, index, selector, kits) in [
+            ("ERR_INV_FULL", 3, 0, [1875, 1999]),
+            ("ERR_LOOT_LOCKED", 178, 33, [1901, 2025]),
+            ("ERR_MUST_EQUIP_ITEM", 213, 49, [1916, 2040]),
+        ] {
+            for (sex, kit) in (2..=3).zip(kits) {
+                assert_stock_vocal_error(env, symbol, index, selector, sex, kit);
+            }
+        }
+    });
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_stock_vocal_error(env: &WowLuaEnv, symbol: &str, index: i32, selector: i32, sex: i32, kit: u32) {
+    env.state().borrow_mut().last_sound_kit_requested = None;
+    env.exec(&format!("A_Admin.SetPlayerSex({sex}); UIErrorsFrame:Clear(); A_Admin.FireEvent('UI_ERROR_MESSAGE', {index}, {symbol})")).unwrap();
+    assert_eq!(env.eval::<i32>("return UIErrorsFrame:GetNumMessages()").unwrap(), 1);
+    assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit), "{symbol}, sex {sex}");
+    let (published, name, sound, voice): (i32, String, Option<i32>, i32) = env
+        .eval(&format!("return LE_GAME_{symbol}, GetGameMessageInfo({index})")).unwrap();
+    assert_eq!((published, name.as_str(), sound, voice), (index, symbol, None, selector));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
 fn forever_original_color_loader_uses_recovered_catalog() {
     use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
     with_blizzard_addon_closure(&["Blizzard_SharedXMLBase"], &[], |env, _| {
