@@ -1361,7 +1361,7 @@ macro_rules! build_empty_sim_state {
             character_create_allied_race_requirements: Default::default(),
             character_create_selected_race_id: 1,
             character_create_selected_class_id: 1,
-            character_create_reset: Default::default(),
+            character_create_reset: crate::c_api::c_character_creation::CreationResetInput::offline_fixture(),
             character_create_racial_abilities: Default::default(),
             character_create_selected_sex: 0,
             character_create_type: 0,

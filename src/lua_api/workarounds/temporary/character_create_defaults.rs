@@ -241,7 +241,6 @@ if rawget(C_CharacterCreation, "GetNameForRace") == nil then
 end
 for _, name in ipairs({
     "ClearCharacterTemplate",
-    "ResetCharCustomize",
     "SetCharCustomizeFrame",
     "SetCharCustomizeBackground",
     "SetModelAlpha",
@@ -250,9 +249,7 @@ for _, name in ipairs({
     "DestroyAuxModel",
 }) do
     if rawget(C_CharacterCreation, name) == nil then
-        C_CharacterCreation[name] = name == "ResetCharCustomize"
-            and clear_altered_form_when_race_has_no_model
-            or noop
+        C_CharacterCreation[name] = noop
     end
 end
 if rawget(C_CharacterCreation, "GetAvailableCustomizations") == nil then
@@ -534,6 +531,9 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_CREATION_SELECTION_LUA: &str = r#"
+if rawget(C_CharacterCreation, "ResetCharCustomize") == nil then
+    C_CharacterCreation.ResetCharCustomize = clear_altered_form_when_race_has_no_model
+end
 rawset(_G, "__wow_character_create_type", rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0))
 if rawget(C_CharacterCreation, "IsTimerunningEnabled") == nil then
     function C_CharacterCreation.IsTimerunningEnabled()

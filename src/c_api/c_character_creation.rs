@@ -47,6 +47,25 @@ pub struct CreationResetClasses {
     pub candidates: Vec<u8>,
 }
 
+const HUMAN_RACE_ID: u8 = 1;
+const WARRIOR_CLASS_ID: u8 = 1;
+
+impl CreationResetInput {
+    pub(crate) fn offline_fixture() -> Self {
+        Self {
+            races: vec![HUMAN_RACE_ID],
+            classes_by_race: std::collections::HashMap::from([(
+                HUMAN_RACE_ID,
+                CreationResetClasses {
+                    accepted_default: Some(WARRIOR_CLASS_ID),
+                    candidates: Vec::new(),
+                },
+            )]),
+            ..Default::default()
+        }
+    }
+}
+
 /// Host-supplied fields read by the Retail class eligibility tooltip.
 #[derive(Clone, Debug)]
 pub struct ClassRaceInput {
@@ -111,6 +130,7 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     table_set_rust_fn_static(state, ns, "SetSelectedClass", set_creation_class)?;
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
+    table_set_rust_fn_static(state, ns, "ResetCharCustomize", reset_character_creation)?;
     #[cfg(feature = "client-wowforever")]
     register_racial_traits_input(state)?;
     Ok(())
@@ -197,6 +217,49 @@ fn set_creation_timerunning_season(state: &mut LuaState) -> LuaResult<u32> {
     let season = Option::<i64>::from_stack(state, 1)?;
     borrow_state_mut(state)?.character_create_timerunning_season = season;
     Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn reset_character_creation(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let input = &sim.character_create_reset;
+    let race = pick_reset_candidate(&input.races, input.race_draw).unwrap_or(HUMAN_RACE_ID);
+    let class = pick_reset_class(input, race, sim.game_rules.active_game_mode);
+    let race_id = i64::from(race as i8);
+    if sim.character_create_selected_race_id != race_id
+        || !sim.character_create_altered_form_races.contains(&race_id)
+    {
+        sim.character_create_viewing_altered_form = false;
+    }
+    sim.character_create_selected_race_id = race_id;
+    sim.character_create_selected_class_id = i64::from(class as i8);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn pick_reset_candidate(candidates: &[u8], draw: u32) -> Option<u8> {
+    // VERIFIED (70688/70707): use the high half of the unsigned product.
+    let index = (u64::from(draw) * candidates.len() as u64) >> u32::BITS;
+    candidates.get(index as usize).copied()
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn pick_reset_class(input: &CreationResetInput, race: u8, game_mode: i32) -> u8 {
+    use super::game_mode::{PLUNDERSTORM, WOWHACK};
+    // VERIFIED (70688/70707): these two modes write class bytes directly.
+    const PLUNDERSTORM_CLASS_ID: u8 = 14;
+    const WOWHACK_CLASS_ID: u8 = 15;
+    match game_mode {
+        PLUNDERSTORM => return PLUNDERSTORM_CLASS_ID,
+        WOWHACK => return WOWHACK_CLASS_ID,
+        _ => {}
+    }
+    input.classes_by_race.get(&race).map_or(0, |classes| {
+        classes
+            .accepted_default
+            .or_else(|| pick_reset_candidate(&classes.candidates, input.class_draw))
+            .unwrap_or(0)
+    })
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
