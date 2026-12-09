@@ -1170,3 +1170,80 @@ fn original_stance_bar_keeps_refreshing_after_a_level_change() {
         include_str!("fixtures/forever_fix_51/level_stance.lua"),
     );
 }
+
+#[cfg(feature = "client-wowforever")]
+mod resource_notifications {
+    use super::replay_with_initial_state;
+
+    fn check_bar(setup: &str, apply: &str, current: i32, maximum: i32) {
+        replay_with_initial_state("A_Admin.SetPlayerClass(8)", &format!(r#"
+            {setup}
+            A_Admin.AdvanceTime(.3)
+            assert(bar:IsVisible())
+            local _, initialMax = bar:GetMinMaxValues()
+            assert(initialMax ~= {maximum}, 'initial range must differ')
+            {apply}
+            A_Admin.AdvanceTime(.6)
+            assert(bar:IsVisible())
+            local minimum, maximum = bar:GetMinMaxValues()
+            assert(minimum == 0 and maximum == {maximum}, 'stale maximum: '..maximum)
+            assert(bar:GetValue() == {current}, 'wrong current value')
+        "#));
+    }
+
+    fn focus_health(current: i32, maximum: i32) {
+        check_bar(
+            "A_Admin.SetFocus('Audit Observer',20,8,false); local bar = FocusFrame.healthbar",
+            &format!("A_Admin.SetFocusHealth({current},{maximum})"), current, maximum,
+        );
+    }
+
+    fn target_mana(current: i32, maximum: i32) {
+        check_bar(
+            "A_Admin.SetTarget('Audit Caster',20,8,false); local bar = TargetFrame.manabar",
+            &format!("A_Admin.SetTargetPower({current},{maximum},0)"), current, maximum,
+        );
+    }
+
+    fn player_mana(current: i32, maximum: i32) {
+        check_bar(
+            "local bar = PlayerFrame_GetManaBar()",
+            &format!("A_Admin.SetPlayerPower({current},{maximum},0)"), current, maximum,
+        );
+    }
+
+    fn combo_points(count: i32) {
+        replay_with_initial_state("A_Admin.SetPlayerClass(4); SetCVar('comboPointLocation','1')", &format!(r#"
+            A_Admin.SetTarget('Audit Training Dummy',20,1,true)
+            A_Admin.AdvanceTime(.3)
+            assert(not ComboFrame:IsVisible())
+            assert(GetComboPoints('player','target') == 0)
+            A_Admin.SetPlayerPower({count},5,4)
+            A_Admin.AdvanceTime(.6)
+            assert(GetComboPoints('player','target') == {count})
+            assert(ComboFrame:IsVisible(), 'combo frame remains hidden')
+            local filled = 0
+            for _, point in ipairs(ComboFrame.ComboPoints) do
+                if point:IsVisible() and point.isFull then filled = filled + 1 end
+            end
+            assert(filled == {count}, 'wrong displayed combo count: '..filled)
+        "#));
+    }
+
+    #[test]
+    fn focus_health_27() { focus_health(27, 100); }
+    #[test]
+    fn focus_health_63() { focus_health(63, 200); }
+    #[test]
+    fn target_mana_27() { target_mana(27, 100); }
+    #[test]
+    fn target_mana_63() { target_mana(63, 200); }
+    #[test]
+    fn player_mana_27() { player_mana(27, 100); }
+    #[test]
+    fn player_mana_63() { player_mana(63, 200); }
+    #[test]
+    fn combo_points_2() { combo_points(2); }
+    #[test]
+    fn combo_points_4() { combo_points(4); }
+}

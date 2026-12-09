@@ -38,7 +38,7 @@ Sets the player's current and maximum power/resource.
 | 6 | Runic Power |
 
 - **Affects:** `UnitPower("player")`, `UnitPowerMax("player")`
-- **Fires:** `UNIT_POWER_UPDATE`
+- **Fires (WoW Forever):** `UNIT_MAXPOWER("player", powerToken)` if the supplied maximum changes, then `UNIT_POWER_UPDATE("player", powerToken)`. Secondary pools use their own token and do not change the primary power type.
 - **Example:**
 ```lua
 A_Admin.SetPlayerPower(50000, 100000, 0)    -- 50% mana
@@ -63,6 +63,13 @@ Sets the current target's health values.
 A_Admin.SetTarget("Hogger", 11, 1, true)
 A_Admin.SetTargetHealth(22000, 45000)   -- target at ~50% HP
 ```
+
+### WoW Forever focus health and target power notifications
+
+- `A_Admin.SetFocusHealth(current, max)` updates the selected focus, then fires `UNIT_HEALTH("focus")` and, if the maximum changes, `UNIT_MAXHEALTH("focus")`.
+- `A_Admin.SetTargetPower(current, max [, powerType])` updates the selected target, then fires `UNIT_MAXPOWER("target", powerToken)` if the maximum changes and `UNIT_POWER_UPDATE("target", powerToken)` for known resource tokens.
+- With no selected unit, these inputs have no effect and fire no notification.
+- **INFERRED (forever-visible-ui-51, QUESTIONS 1–4):** these are host-input publication rules, not verified native event sequences. Forever `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua:4396–4415,4552–4560` declares the maximum and power-update payloads. `Blizzard_UnitFrame/Mainline/UnitFrame.lua:625,653–663,804–818,856–908,939–951` consumes them; `Camelot/ComboFrame.lua:26–31,50–69,98–130` refreshes the target-bound combo ring. Native order, equal-input suppression, display-power changes and focus-power notifications remain unknown.
 
 ### A_Admin.SetReleaseTimeRemaining(seconds)
 
