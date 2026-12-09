@@ -1458,7 +1458,7 @@ macro_rules! build_empty_sim_state {
             pending_resurrect: None,
             corpse_available: false,
             corpse_map_positions: HashMap::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             death_release_positions: HashMap::new(),
             active_trade: None,
             #[cfg(any(

@@ -1770,7 +1770,7 @@ pub struct SimState {
     pub corpse_available: bool,
     /// Supplied corpse coordinates by UI map; never inferred from player position.
     pub corpse_map_positions: HashMap<i32, (f64, f64)>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
     /// Host-supplied trade-money pickup restriction result.

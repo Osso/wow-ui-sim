@@ -23,6 +23,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             read_mount_displays,
         )?;
     }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        // Forever MountJournalDocumentation.lua:53, supplied mount display rows.
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetAllCreatureDisplayIDsForMountID",
+            read_mount_displays,
+        )?;
+    }
     table_set_rust_fn_static(state, namespace, "GetMountFromSpell", get_mount_from_spell)
 }
 

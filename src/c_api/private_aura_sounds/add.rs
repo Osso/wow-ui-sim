@@ -24,7 +24,7 @@ pub(super) fn add_private(state: &mut LuaState) -> LuaResult<u32> {
     register_sound(state, registration)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(super) fn add_modern(state: &mut LuaState) -> LuaResult<u32> {
     // Authenticate BOTH originals before any type/domain/host-context validation.
     let trigger = unwrap_secret(state, stack_val(state, 1))

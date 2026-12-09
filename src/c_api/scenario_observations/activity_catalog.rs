@@ -47,7 +47,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_MythicPlus",
         &[("GetRewardLevelForDifficultyLevel", reward_levels)],
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_methods(
         state,
         "C_MythicPlus",
@@ -251,7 +251,7 @@ fn auction_cancellation_permission_follows_existing_owned_rows() {
 }
 
 // MythicPlusInfoDocumentation.lua:122. Legacy weekly chest consumer formats this as its reward.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn keystone_reward_level(state: &mut LuaState) -> LuaResult<u32> {
     let key = u32::from_stack(state, 1)?;
     let level = borrow_state(state)?
