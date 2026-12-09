@@ -58,6 +58,9 @@ fn register_forever_journal(
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     mutations::register_ownership_filters(state, namespace)?;
+    // Forever PetJournalInfoDocumentation.lua:15–17,219–225.
+    table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
+    table_set_rust_fn_static(state, namespace, "ClearSearchFilter", clear_search_filter)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -125,7 +128,15 @@ pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let term = val_to_string(state, value)
         .ok_or_else(|| rilua::runtime_error("SetSearchFilter: expected a search string"))?;
-    let search = CollectionNameSearch::new(&term);
+    apply_search_filter(state, CollectionNameSearch::new(&term))
+}
+
+#[cfg(feature = "client-wowforever")]
+fn clear_search_filter(state: &mut LuaState) -> LuaResult<u32> {
+    apply_search_filter(state, CollectionNameSearch::default())
+}
+
+fn apply_search_filter(state: &mut LuaState, search: CollectionNameSearch) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         if sim.pet_journal_search == search {
@@ -138,7 +149,7 @@ pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // PetJournalInfoDocumentation.lua:219–225; the housing editor caches and restores the text.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn search_filter(state: &mut LuaState) -> LuaResult<u32> {
     let term = borrow_state(state)?.pet_journal_search.term().to_owned();
     let value = create_string(state, &term);

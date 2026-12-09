@@ -12,12 +12,12 @@ pub(crate) fn register(lua: &mut Lua) -> LuaResult<()> {
         "ClearPendingBindConversionItem",
         dialogs::clear_conversion,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     armor::register(lua)?;
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod armor {
     use super::{Lua, LuaApiMut, LuaResult};
     use {
@@ -28,6 +28,7 @@ mod armor {
         rilua::{Val, vm::state::LuaState},
     };
 
+    // Forever PlayerScriptDocumentation.lua:1360–1371; preferred subclass is INFERRED.
     pub(super) fn register(lua: &mut Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "IsItemPreferredArmorType", is_preferred_armor)
     }
