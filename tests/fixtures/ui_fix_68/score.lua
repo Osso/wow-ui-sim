@@ -3,7 +3,9 @@ A_Admin.SetChallengeModeMapInfo(id, {
     timeLimit = 1800, texture = 134400, backgroundTexture = 134400,
 })
 A_Admin.SetWeeklyRewardsReady(true)
+A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())
 PVEFrame_ShowFrame('ChallengesFrame')
+assert(ChallengesFrame and ChallengesFrame:IsVisible(), 'original Mythic+ panel did not open')
 tick()
 local notice = ChallengesFrame.SeasonChangeNoticeFrame
 if notice and notice:IsVisible() then notice.Leave:Click(); tick() end
