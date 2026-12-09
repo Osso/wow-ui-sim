@@ -521,7 +521,6 @@ pub fn target_nearest_enemy(state: &mut LuaState) -> LuaResult<u32> {
     select_candidate(state, candidate)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn target_nearest_enemy_player(state: &mut LuaState) -> LuaResult<u32> {
     let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
     let candidate = {
@@ -656,7 +655,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, g, "CanBeRaidTarget", can_be_raid_target)?;
     table_set_rust_fn_static(state, g, "GetRaidTargetIndex", get_raid_target_index)?;
     register_target_markers(state, g)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_enemy_player_cycle(state, g)?;
     register_raid_cycle(state, g)?;
     register_target_history(state, g)
@@ -678,13 +676,16 @@ fn register_target_markers(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_enemy_player_cycle(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     // TargetScriptDocumentation.lua:117 (Retail), :128 (Forever).
     // R88h229 verifies the Retail selector and direction, not candidate order.
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
     table_set_rust_fn_static(
         state,
         globals,
