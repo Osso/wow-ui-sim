@@ -316,6 +316,37 @@ pub(super) fn tooltip_for_spell_id(state: &mut LuaState, spell_id: u32) -> Val {
     tooltip_for_spell_options(state, spell_id, false, false)
 }
 
+pub(super) fn tooltip_for_trait_rank(
+    state: &mut LuaState,
+    spell_id: u32,
+    description: Option<&str>,
+) -> Val {
+    let Some(description) = description else {
+        return tooltip_for_spell_id(state, spell_id);
+    };
+    let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_SPELL, spell_id);
+    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
+        return tooltip;
+    };
+    let saved_top = state.top;
+    state.push(tooltip);
+    stamp_data_instance(state, tooltip);
+    let lines = table_get(state, tooltip, "lines");
+    push_spell_name_line(state, lines, 1, spell.name);
+    push_tooltip_line(
+        state,
+        lines,
+        2,
+        LINE_TYPE_SPELL_DESCRIPTION,
+        description,
+        None,
+        true,
+    );
+    set_spell_tooltip_width_hint(state, tooltip);
+    state.top = saved_top;
+    tooltip
+}
+
 pub(super) fn tooltip_for_spell_options(
     state: &mut LuaState,
     spell_id: u32,

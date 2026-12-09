@@ -1047,3 +1047,5 @@ mod pet_battle_runtime_queries;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod pet_battle_type_chart;
+
+pub(crate) mod lfg_proposal_catalog;

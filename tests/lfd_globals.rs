@@ -60,14 +60,14 @@ fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
             r#"
             local enabled = GetLFDChoiceEnabledState()
             if type(enabled) ~= "table" then return "type=" .. type(enabled) end
-            for _, id in ipairs({1201, 1203, 1205, 1206, 1208}) do
+            for _, id in ipairs({ARA_KARA_ID, 1203, 1205, 1206, 1208}) do
                 if enabled[id] ~= true then
                     return "unchecked=" .. id .. ":" .. tostring(enabled[id])
                 end
             end
             if enabled[1202] then return "follower=" .. tostring(enabled[1202]) end
             return "ok"
-            "#,
+            "#.replace("ARA_KARA_ID", if cfg!(feature = "client-retail") { "2604" } else { "1201" }).as_str(),
         )
         .unwrap();
     assert_eq!(
@@ -403,22 +403,24 @@ fn admin_lfg_queue_pop_delay_defaults_persists_and_clamps_invalid_values() {
 #[test]
 fn zero_delay_lfg_queue_pop_transitions_to_active_proposal() {
     let env = env();
-    env.exec(
-        r#"
+    env.exec(&proposal_test_input(PROPOSAL_JOIN)).unwrap();
+    assert_eq!(env.process_timers().unwrap(), 1, "zero-delay LFG pop should fire exactly one timer");
+    let result: String = env.eval(&proposal_test_input(PROPOSAL_TRANSITION)).unwrap();
+    assert_eq!(result, "ok", "LFG proposal transition: {result}");
+}
+
+fn proposal_test_input(script: &str) -> String {
+    let (id, texture, inactive) = if cfg!(feature = "client-retail") { ("2604", "nil", "nil") } else { ("1203", "\"\"", "false") };
+    script.replace("PROPOSAL_ID", id).replace("PROPOSAL_TEXTURE", texture).replace("PROPOSAL_INACTIVE", inactive)
+}
+
+const PROPOSAL_JOIN: &str = r#"
         A_Admin.SetLfgQueuePopDelay(0)
         ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-        SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+        SetLFGDungeon(LE_LFG_CATEGORY_LFD, PROPOSAL_ID)
         JoinLFG(LE_LFG_CATEGORY_LFD)
-        "#,
-    )
-    .unwrap();
-
-    let fired = env.process_timers().unwrap();
-    assert_eq!(fired, 1, "zero-delay LFG pop should fire exactly one timer");
-
-    let result: String = env
-        .eval(
-            r#"
+        "#;
+const PROPOSAL_TRANSITION: &str = r#"
             local mode, submode = GetLFGMode(LE_LFG_CATEGORY_LFD)
             if mode ~= "proposal" then return "mode=" .. tostring(mode) end
             if submode ~= "unaccepted" then return "submode=" .. tostring(submode) end
@@ -427,7 +429,7 @@ fn zero_delay_lfg_queue_pop_transitions_to_active_proposal() {
                 hasResponded, totalEncounters, completedEncounters, numMembers, isLeader,
                 isHoliday, proposalCategory, isSilent = GetLFGProposal()
             if proposalExists ~= true then return "proposalExists=" .. tostring(proposalExists) end
-            if id ~= 1203 then return "id=" .. tostring(id) end
+            if id ~= PROPOSAL_ID then return "id=" .. tostring(id) end
             if typeID ~= 2 then return "typeID=" .. tostring(typeID) end
             if subtypeID ~= 2 then return "subtypeID=" .. tostring(subtypeID) end
             if type(name) ~= "string" or name == "" then return "name=" .. tostring(name) end
@@ -454,14 +456,10 @@ fn zero_delay_lfg_queue_pop_transitions_to_active_proposal() {
 
             local bossName, texture, isKilled = GetLFGProposalEncounter(1)
             if type(bossName) ~= "string" or bossName == "" then return "bossName=" .. tostring(bossName) end
-            if texture ~= "" then return "texture=" .. tostring(texture) end
+            if texture ~= PROPOSAL_TEXTURE then return "texture=" .. tostring(texture) end
             if isKilled ~= false then return "isKilled=" .. tostring(isKilled) end
             return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "LFG proposal transition: {result}");
-}
+            "#;
 
 #[test]
 fn leave_lfg_other_category_does_not_hide_active_proposal() {
@@ -494,20 +492,16 @@ fn leave_lfg_other_category_does_not_hide_active_proposal() {
 #[test]
 fn lfg_proposal_response_globals_clear_active_proposal() {
     let env = env();
-    env.exec(
-        r#"
-        A_Admin.SetLfgQueuePopDelay(0)
-        ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-        SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
-        JoinLFG(LE_LFG_CATEGORY_LFD)
-        "#,
-    )
-    .unwrap();
+    env.exec(&proposal_test_input(PROPOSAL_JOIN)).unwrap();
     assert_eq!(env.process_timers().unwrap(), 1);
+    let result: String = env.eval(&proposal_test_input(PROPOSAL_ACCEPT)).unwrap();
+    assert_eq!(result, "ok", "AcceptProposal clears proposal: {result}");
+    assert_eq!(env.process_timers().unwrap(), 1);
+    let result: String = env.eval(&proposal_test_input(PROPOSAL_REJECT)).unwrap();
+    assert_eq!(result, "ok", "RejectProposal clears proposal: {result}");
+}
 
-    let result: String = env
-        .eval(
-            r#"
+const PROPOSAL_ACCEPT: &str = r#"
             if type(AcceptProposal) ~= "function" then
                 return "missing_accept=" .. type(AcceptProposal)
             end
@@ -517,31 +511,20 @@ fn lfg_proposal_response_globals_clear_active_proposal() {
 
             AcceptProposal()
             local proposalExists = GetLFGProposal()
-            if proposalExists ~= false then return "proposal_after_accept=" .. tostring(proposalExists) end
+            if proposalExists ~= PROPOSAL_INACTIVE then return "proposal_after_accept=" .. tostring(proposalExists) end
 
-            SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+            SetLFGDungeon(LE_LFG_CATEGORY_LFD, PROPOSAL_ID)
             JoinLFG(LE_LFG_CATEGORY_LFD)
             return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "AcceptProposal clears proposal: {result}");
-
-    assert_eq!(env.process_timers().unwrap(), 1);
-    let result: String = env
-        .eval(
-            r#"
+            "#;
+const PROPOSAL_REJECT: &str = r#"
             RejectProposal()
             local proposalExists = GetLFGProposal()
-            if proposalExists ~= false then return "proposal_after_reject=" .. tostring(proposalExists) end
+            if proposalExists ~= PROPOSAL_INACTIVE then return "proposal_after_reject=" .. tostring(proposalExists) end
             local mode = GetLFGMode(LE_LFG_CATEGORY_LFD)
             if mode ~= nil then return "mode_after_reject=" .. tostring(mode) end
             return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "RejectProposal clears proposal: {result}");
-}
+            "#;
 
 #[test]
 fn lfg_queue_stats_and_queued_list_track_selected_dungeons() {

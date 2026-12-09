@@ -430,7 +430,30 @@ fn push_node_active_entry(
     lookup_node_id: Option<u32>,
     config: i32,
 ) {
-    let entry_id = borrow_state(state).ok().and_then(|sim| {
+    let entry_id = active_entry_for_config(state, lookup_node_id, config);
+    let Some(entry_id) = entry_id else {
+        table_set(state, info, "activeEntry", Val::Nil);
+        return;
+    };
+
+    let rank = node_rank_for_config(state, config, lookup_node_id);
+    let preview_rank = if cfg!(feature = "client-retail") {
+        rank.max(1)
+    } else {
+        rank
+    };
+    push_entry_rank(state, info, "activeEntry", entry_id, preview_rank);
+    if cfg!(feature = "client-retail") {
+        push_next_entry_rank(state, info, lookup_node_id, entry_id, rank);
+    }
+}
+
+fn active_entry_for_config(
+    state: &LuaState,
+    lookup_node_id: Option<u32>,
+    config: i32,
+) -> Option<u32> {
+    borrow_state(state).ok().and_then(|sim| {
         let selections = config_loadout(&sim, config)
             .map_or(&sim.talents.node_selections, |loadout| {
                 &loadout.node_selections
@@ -442,17 +465,29 @@ fn push_node_active_entry(
                     .and_then(|id| TRAIT_NODE_DB.get(&id))
                     .and_then(|node| matches!(node.node_type, 0 | 1).then_some(node.entry_ids[0]))
             })
-    });
-    let Some(entry_id) = entry_id else {
-        table_set(state, info, "activeEntry", Val::Nil);
+    })
+}
+
+fn push_entry_rank(state: &mut LuaState, info: Val, key: &str, entry_id: u32, rank: u32) {
+    let entry = create_table_with_capacity(state, ACTIVE_ENTRY_HASH_FIELDS);
+    table_set(state, entry, "entryID", Val::Num(entry_id as f64));
+    table_set(state, entry, "rank", Val::Num(rank as f64));
+    table_set(state, info, key, entry);
+}
+
+fn push_next_entry_rank(
+    state: &mut LuaState,
+    info: Val,
+    node_id: Option<u32>,
+    entry_id: u32,
+    rank: u32,
+) {
+    let Some(node) = node_id.and_then(|id| TRAIT_NODE_DB.get(&id)) else {
         return;
     };
-
-    let active_entry = create_table_with_capacity(state, ACTIVE_ENTRY_HASH_FIELDS);
-    let rank = node_rank_for_config(state, config, lookup_node_id);
-    table_set(state, active_entry, "entryID", Val::Num(entry_id as f64));
-    table_set(state, active_entry, "rank", Val::Num(rank as f64));
-    table_set(state, info, "activeEntry", active_entry);
+    if rank > 0 && node.entry_ids.len() == 1 && rank < node_max_ranks(node) {
+        push_entry_rank(state, info, "nextEntry", entry_id, rank + 1);
+    }
 }
 
 fn push_node_rank_fields(
@@ -466,7 +501,12 @@ fn push_node_rank_fields(
     table_set(state, info, "ranksPurchased", rank_val);
     table_set(state, info, "currentRank", rank_val);
     table_set(state, info, "activeRank", rank_val);
-    table_set(state, info, "ranksIncreased", rank_val);
+    let increased = if cfg!(feature = "client-retail") {
+        Val::Num(0.0)
+    } else {
+        rank_val
+    };
+    table_set(state, info, "ranksIncreased", increased);
     let entry_ranks_increased = create_table(state);
     table_set(
         state,

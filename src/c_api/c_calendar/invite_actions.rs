@@ -102,11 +102,13 @@ fn sort_invites(state: &mut LuaState) -> LuaResult<u32> {
         let Some(event) = host.calendar_context_policy.editable.as_mut() else {
             return Ok(0);
         };
+        let previous_direction = event.sort_criterion == criterion && event.sort_reverse;
+        let descending = previous_direction ^ reverse;
         event
             .invites
-            .sort_by(|a, b| compare_invites(a, b, &criterion, reverse));
+            .sort_by(|a, b| compare_invites(a, b, &criterion, descending));
         event.sort_criterion = criterion;
-        event.sort_reverse = reverse;
+        event.sort_reverse = descending;
     }
     publish_invite_change(state)
 }

@@ -185,13 +185,7 @@ fn pop_lfg_queue(state: &mut LuaState) -> LuaResult<u32> {
             sim.lfg_queue_pop_due_at = None;
             return Ok(0);
         };
-        sim.lfg_active_categories.remove(&category);
-        sim.lfg_queued_dungeons.remove(&category);
-        sim.lfg_queue_pop_due_at = None;
-        sim.lfg_active_proposal = Some(crate::lua_api::state::LfgProposalState {
-            category,
-            dungeon_id,
-        });
+        activate_lfg_proposal(&mut sim, category, dungeon_id);
         true
     };
     if should_dispatch {
@@ -200,6 +194,26 @@ fn pop_lfg_queue(state: &mut LuaState) -> LuaResult<u32> {
         dispatch_event_now(state, "LFG_QUEUE_STATUS_UPDATE", &[])?;
     }
     Ok(0)
+}
+
+fn activate_lfg_proposal(
+    sim: &mut crate::lua_api::state::SimState,
+    category: i32,
+    dungeon_id: i32,
+) {
+    sim.lfg_active_categories.remove(&category);
+    sim.lfg_queued_dungeons.remove(&category);
+    sim.lfg_queue_pop_due_at = None;
+    let encounters = sim
+        .lfg_proposal_encounters
+        .get(&dungeon_id)
+        .cloned()
+        .unwrap_or_default();
+    sim.lfg_active_proposal = Some(crate::lua_api::state::LfgProposalState {
+        category,
+        dungeon_id,
+        encounters,
+    });
 }
 
 fn first_active_queue(sim: &crate::lua_api::state::SimState) -> Option<(i32, i32)> {
@@ -378,17 +392,52 @@ fn active_lfg_proposal(state: &LuaState) -> LuaResult<Option<(i32, i32, LfdDunge
 }
 
 /// `GetLFGProposal()` returns the active proposal tuple consumed by
-/// `LFGDungeonReadyPopup_Update`, or the full inert no-proposal shape.
+/// `LFGDungeonReadyPopup_Update`. R88h254: unresolved Retail proposals return nothing.
 pub(super) fn get_lfg_proposal(state: &mut LuaState) -> LuaResult<u32> {
     let Some((category, dungeon_id, dungeon)) = active_lfg_proposal(state)? else {
+        if cfg!(feature = "client-retail") {
+            return Ok(0);
+        }
         push_inactive_lfg_proposal(state);
         return Ok(15);
     };
-    let role = {
-        let sim = borrow_state(state)?;
-        proposal_player_role(&sim)
-    };
+    let (role, total, completed) = proposal_status(state)?;
+    push_proposal_identity(state, dungeon_id, &dungeon, role);
+    state.push(Val::Bool(false)); // hasResponded
+    state.push(Val::Num(total as f64)); // totalEncounters
+    state.push(Val::Num(completed as f64)); // completedEncounters
+    state.push(Val::Num(5.0)); // numMembers
+    state.push(Val::Bool(true)); // isLeader
+    state.push(Val::Bool(dungeon.is_holiday)); // isHoliday
+    state.push(Val::Num(category as f64)); // proposalCategory
+    state.push(Val::Bool(false)); // isSilent
+    Ok(15)
+}
 
+fn proposal_status(state: &LuaState) -> LuaResult<(&'static str, usize, usize)> {
+    let sim = borrow_state(state)?;
+    let role = proposal_player_role(&sim);
+    if !cfg!(feature = "client-retail") {
+        return Ok((role, 3, 0));
+    }
+    let rows = &sim
+        .lfg_active_proposal
+        .as_ref()
+        .expect("resolved proposal")
+        .encounters;
+    Ok((
+        role,
+        rows.len(),
+        rows.iter().filter(|row| row.killed).count(),
+    ))
+}
+
+fn push_proposal_identity(
+    state: &mut LuaState,
+    dungeon_id: i32,
+    dungeon: &LfdDungeonInfo,
+    role: &str,
+) {
     state.push(Val::Bool(true)); // proposalExists
     state.push(Val::Num(dungeon_id as f64)); // id
     state.push(Val::Num(dungeon.type_id as f64)); // typeID
@@ -399,15 +448,6 @@ pub(super) fn get_lfg_proposal(state: &mut LuaState) -> LuaResult<u32> {
     state.push(background);
     let role = create_string(state, role);
     state.push(role);
-    state.push(Val::Bool(false)); // hasResponded
-    state.push(Val::Num(3.0)); // totalEncounters
-    state.push(Val::Num(0.0)); // completedEncounters
-    state.push(Val::Num(5.0)); // numMembers
-    state.push(Val::Bool(true)); // isLeader
-    state.push(Val::Bool(dungeon.is_holiday)); // isHoliday
-    state.push(Val::Num(category as f64)); // proposalCategory
-    state.push(Val::Bool(false)); // isSilent
-    Ok(15)
 }
 
 fn push_inactive_lfg_proposal(state: &mut LuaState) {
@@ -512,11 +552,37 @@ fn class_token(class_index: i32) -> &'static str {
     }
 }
 
-/// `GetLFGProposalEncounter(index)` returns boss rows for the proposal
-/// tooltip. The simulator tracks only encounter count, so names are stable
-/// placeholders and every boss is alive.
+/// R88h254: Retail publishes (name, nil, killed, false) for an eligible row.
 pub(super) fn get_lfg_proposal_encounter(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
+    if !cfg!(feature = "client-retail") {
+        return legacy_proposal_encounter(state, index);
+    }
+    let resolved = active_lfg_proposal(state)?.is_some();
+    let encounter = if resolved && index > 0 {
+        borrow_state(state)?
+            .lfg_active_proposal
+            .as_ref()
+            .and_then(|proposal| proposal.encounters.get((index - 1) as usize))
+            .cloned()
+    } else {
+        None
+    };
+    if let Some(row) = encounter {
+        let name = create_string(state, &row.name);
+        state.push(name);
+        state.push(Val::Nil);
+        state.push(Val::Bool(row.killed));
+        state.push(Val::Bool(false));
+    } else {
+        for _ in 0..4 {
+            state.push(Val::Nil);
+        }
+    }
+    Ok(4)
+}
+
+fn legacy_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32> {
     let has_encounter = active_lfg_proposal(state)?.is_some() && (1..=3).contains(&index);
     let name = if has_encounter {
         format!("Encounter {index}")

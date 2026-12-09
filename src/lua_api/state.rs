@@ -1056,7 +1056,7 @@ macro_rules! build_empty_sim_state {
             lfg_queue_pop_delay_seconds: DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS,
             lfg_queue_pop_due_at: None,
             lfg_active_proposal: None,
-            lfg_proposal_encounters: HashMap::new(),
+            lfg_proposal_encounters: crate::c_api::lfg_proposal_catalog::default_encounters(),
             lfg_random_cooldown_units: ::std::collections::HashSet::new(),
             lfg_activity_groups: default_lfg_activity_groups(),
             lfg_activities: default_lfg_activities(),
