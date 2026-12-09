@@ -250,6 +250,31 @@ pub(super) fn seed_retail_mount_displays(world: &mut WorldState) {
     );
 }
 
+// INFERRED for 70707: use the user-approved, readable 71139 association
+// rows as demo selections. The encrypted rows and native selection order are unknown.
+pub(super) fn seed_forever_mount_links(world: &mut WorldState) {
+    let rows = include_str!("../../data/db2/wowforever-1.60.1.71139/MountLinkDisplays.tsv");
+    for row in rows.lines().skip(1) {
+        let columns: Vec<u32> = row
+            .split('\t')
+            .map(|value| value.parse().expect("Forever mount link data value"))
+            .collect();
+        let [mount_id, spell_id, _, display_id, condition_id] = columns[..] else {
+            panic!("Forever mount link data columns");
+        };
+        assert_eq!(condition_id, 0, "demo mount display must be unconditional");
+        let mount = world
+            .mounts
+            .iter_mut()
+            .find(|mount| mount.mount_id == mount_id && mount.spell_id == spell_id)
+            .expect("Forever mount link data must match a demo mount");
+        mount.link_selection = Some(MountLinkSelection {
+            creature_display_id: display_id,
+            ..Default::default()
+        });
+    }
+}
+
 fn mount_link_data_pairs(rows: &str) -> impl Iterator<Item = (u32, u32)> + '_ {
     rows.lines().skip(1).map(|row| {
         let (key, value) = row.split_once('\t').expect("mount link data columns");

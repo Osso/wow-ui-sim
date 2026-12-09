@@ -260,8 +260,11 @@ fn apply_collection_defaults(ws: &mut WorldState) {
     ws.transmog_source_type_filters = (1..=7).collect();
     ws.transmog_search_text.clear();
     ws.mounts = default_mounts();
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        seed_retail_mount_displays(ws);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail => seed_retail_mount_displays(ws),
+        ClientProfile::WowForever => seed_forever_mount_links(ws),
+        _ => {}
     }
     ws.mount_filters = crate::c_api::mount_filters::MountFilters::from_mounts(&ws.mounts);
     ws.pets = default_pets();

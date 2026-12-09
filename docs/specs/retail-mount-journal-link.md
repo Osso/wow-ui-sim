@@ -20,11 +20,13 @@
 - `src/lua_api/state_types/collections.rs`: stores ordered display rows, the supplied player mask/condition outcomes, model relationship counts and appearance query outputs. The existing resolved selection remains available to Forever.
 - `data/db2/retail-12.1.5.70688/MountLinkDisplays.tsv` and `MountLinkModelCounts.tsv`: VERIFIED retained base display rows and relationship counts; source digests are in `MountLinkDisplays.provenance.json`.
 - `src/lua_api/state_defaults.rs`: INFERRED demo policy seeds only the retained display rows and counts, mask zero, no appearance overrides. Unknown condition fields are not asserted to be zero.
+- `data/db2/wowforever-1.60.1.71139/MountLinkDisplays.tsv`: INFERRED for Forever 70707, use the user-approved readable 71139 rows as the demo selections for spells 458 and 23227. R88h249 verifies zero ChrModel matches for both displays. The adjacent provenance records the build mismatch, decoded record ranges, and unreadable sections; the full association lists and native order remain UNKNOWN.
 
 ## Tests asserting this spec
 
 - `tests/ui_fix_64.rs`: `mount_modified_click_inserts_selected_link_fields` asserts full edit-box text for two stock modified clicks across three mask cases and two exhausted row sets. The supplied condition IDs, mount-to-row combinations and replacement output are synthetic controls, not native sample values.
 - `src/c_api/c_mount_spell_lookup.rs`: `retail_mount_link_distinguishes_missing_selection_and_name_record` covers the absence paths; `retail_mount_link_with_empty_caption_keeps_full_payload` covers the empty caption.
+- `tests/forever_visible_ui_16.rs`: `original_mount_modified_click_inserts_two_distinct_links` checks the original Forever drag-button consumer and both complete inferred demo payloads.
 
 ## Known gaps (current cycle)
 
@@ -33,4 +35,4 @@
 ## Out of scope
 
 - Running the native condition evaluator, deriving the player's mask, or selecting and encoding live player customizations. The model uses supplied outcomes and pre-encoded appearance text.
-- Forever's existing output remains unchanged. R88h244 VERIFIED the static Camelot Mainline route to the formatter; actual live link insertion remains UNKNOWN.
+- Forever native live link insertion and display selection remain UNKNOWN. R88h244 VERIFIED the static Camelot Mainline route to the formatter; the demo selection is not a native provider implementation.
