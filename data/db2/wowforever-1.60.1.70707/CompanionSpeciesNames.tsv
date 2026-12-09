@@ -1,4 +1,115 @@
-# R88h239: BattlePetSpecies.CreatureID joined to Creature.Name; verified enUS base rows only.
+# R88h239: BattlePetSpecies.CreatureID joined to Creature.Name; verified 70707 enUS base rows only.
 species_id	creature_id	name
 39	2671	Mechanical Squirrel
+40	7385	Bombay
+41	7384	Cornish Rex
+42	7383	Black Tabby
+43	7382	Orange Tabby
+44	7380	Siamese
+45	7381	Silver Tabby
+46	7386	White Kitten
+47	7390	Cockatiel
+49	7391	Hyacinth Macaw
+50	7387	Green Wing Macaw
+51	7389	Senegal
+52	7394	Ancona Chicken
+55	7395	Cockroach
+56	7543	Dark Whelpling
+57	7547	Azure Whelpling
+58	7544	Crimson Whelpling
+59	7545	Emerald Whelpling
+64	7550	Wood Frog
+65	7549	Tree Frog
+67	7555	Hawk Owl
+68	7553	Great Horned Owl
+69	7554	Snowy Owl
+70	271972	Brown Prairie Dog
+72	7560	Snowshoe Rabbit
+74	7561	Albino Snake
+75	7565	Black Kingsnake
+77	7562	Brown Snake
+78	7567	Crimson Snake
+83	8376	Mechanical Chicken
+85	9656	Tiny Walking Bomb
+86	9657	Lil' Smoky
 87	9662	Sprite Darter Hatchling
+89	10259	Worg Pup
+90	10598	Smolderweb Hatchling
+92	11325	Panda Cub
+93	11326	Mini Diablo
+94	11327	Zergling
+95	12419	Lifelike Toad
+106	14878	Jubling
+107	15186	Murky
+111	15358	White Baby Murloc
+114	15429	Disgusting Oozeling
+116	15699	Tranquil Mechanical Yeti
+117	15710	Tiny Snowman
+118	15706	Winter Reindeer
+119	15698	Father Winter's Helper
+120	15705	Winter's Little Helper
+121	16069	Gurky
+122	16085	Peddlefeet
+124	16456	Poley
+125	16547	Speedy
+126	16548	Mr. Wiggles
+127	16549	Whiskers the Rat
+128	16701	Spirit of Summer
+130	17255	Hippogryph Hatchling
+162	23909	Sinister Squashling
+341	55571	Lunar Lantern
+342	55574	Festival Lantern
+757	14755	Tiny Green Dragon
+758	14756	Tiny Red Dragon
+1073	16445	Terky
+1168	15361	Murki
+1563	7546	Bronze Whelpling
+1927	17254	White Tiger Cub
+4172	7388	Cockatoo
+4180	7559	Arctic Hare
+4182	7569	Green Water Snake
+4183	7568	Ribbon Snake
+4184	7566	Scarlet Snake
+4185	7570	Elven Wisp
+5004	7392	Prairie Chicken
+5005	259842	Musical Gustjumper
+5006	9936	Corrupted Kitten
+5008	260580	Mini Uber Diablo
+5018	261680	Snowy Wolf Pup
+5047	263559	Child of By'zaali
+5069	265797	Wild Chicken
+5075	266735	Excitable Slime
+5094	267842	Bitter Baitling
+5121	268707	Prairie Wolf Pup
+5122	268840	Spectral Bear Cub
+5135	271368	Shadowgale Squirrel
+5136	271636	Weevil K. Neevil
+5138	271867	Pachimari
+5139	271870	Galestrider Chick
+5140	271874	Black Furbolg Pet
+5141	271875	Brown Furbolg Pet
+5142	271876	Gray Furbolg Pet
+5143	271877	Tan Furbolg Pet
+5144	271878	White Furbolg Pet
+5145	271888	Purple Ent Pet
+5146	271889	Red Ent Pet
+5147	271890	Blue Ent Pet
+5148	271891	Gray Ent Pet
+5149	271892	Orange Ent Pet
+5150	271893	Yellow Ent Pet
+5151	271913	Plagued Cockroach
+5152	271914	Undercity Cockroach
+5153	271915	Jungle Boa
+5154	271979	Brown Ground Squirrel
+5155	271980	Red Ground Squirrel
+5157	271993	Brown Rabbit
+5158	7556	Eagle Owl
+5159	272330	Panda Cub
+5160	272329	Zergling
+5161	272328	Mini Diablo
+5162	273391	Baby Crocolisk
+5167	273956	Condor Hatchling
+5172	274334	Tallstrider Hatchling
+5174	274412	Minfernal
+5176	274947	Minimule
+5183	276331	Spawn of Grubthor
