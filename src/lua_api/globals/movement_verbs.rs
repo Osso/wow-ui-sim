@@ -94,9 +94,9 @@ fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
 #[cfg(feature = "client-retail")]
 fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     change_translation(state, |movement| {
-        if movement.flying || movement.swimming {
-            movement.descending = true;
-        } else {
+        // VERIFIED R88h228: press submits descent input before checking flight for stance.
+        movement.descending = true;
+        if !movement.flying {
             movement.sitting = !movement.sitting;
         }
     })

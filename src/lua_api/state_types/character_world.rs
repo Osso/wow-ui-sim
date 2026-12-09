@@ -208,6 +208,7 @@ pub struct MovementState {
     pub manual_moving: bool,
     pub auto_running: bool,
     pub steering: bool,
+    /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
     pub sitting: bool,
     pub mounted: bool,
@@ -227,8 +228,11 @@ impl MovementState {
     }
 
     pub fn refresh_translation(&mut self) {
-        self.moving = self.manual_moving || self.auto_running || self.steering || self.descending;
-        if self.moving {
+        let ground_input = self.manual_moving || self.auto_running || self.steering;
+        // INFERRED: only flight or swimming turns a descent request into translation.
+        let descent_moves = self.descending && (self.flying || self.swimming);
+        self.moving = ground_input || descent_moves;
+        if ground_input {
             self.sitting = false;
         }
     }

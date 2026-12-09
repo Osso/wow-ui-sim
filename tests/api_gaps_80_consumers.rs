@@ -112,7 +112,8 @@ fn quest_map_share_submits_the_selected_shareable_quest(env: &WowLuaEnv) {
 }
 
 fn binding(env: &WowLuaEnv, command: &str, phase: &str) {
-    env.exec(&format!("RunBinding('{command}', '{phase}')")).unwrap();
+    env.exec(&format!("RunBinding('{command}', '{phase}')"))
+        .unwrap();
 }
 
 fn supply_movement(env: &WowLuaEnv, movement: MovementState) {
@@ -187,17 +188,20 @@ fn move_and_steer_release_preserves_autorun(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
-fn sit_stand_binding_selects_stance_or_descent(env: &WowLuaEnv) {
+fn sit_stand_binding_requests_descent_independently_of_stance(env: &WowLuaEnv) {
     supply_movement(env, MovementState::default());
     binding(env, "SITORSTAND", "down");
-    assert!(movement(env).sitting, "grounded player sits");
+    let grounded = movement(env);
+    assert!(grounded.sitting, "grounded player sits");
+    assert!(grounded.descending && !grounded.moving, "grounded press requests descent without translation");
     binding(env, "SITORSTAND", "down");
     assert!(!movement(env).sitting, "seated player stands");
     for flying in [false, true] {
         supply_movement(env, MovementState { flying, swimming: !flying, ..Default::default() });
         binding(env, "SITORSTAND", "down");
         let actual = movement(env);
-        assert!(actual.descending && actual.moving && !actual.sitting, "airborne or swimming player descends");
+        assert!(actual.descending && actual.moving, "airborne or swimming player descends");
+        assert_eq!(actual.sitting, !flying, "flight alone suppresses the stance request");
     }
 }
 }
