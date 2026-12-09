@@ -470,8 +470,13 @@ fn black_market_view_only_rejects_stale_confirmations() {
             local id, bid, original = unpack(case)
             open(writable)
             local popup = confirm(id, bid)
+            local confirmation = popup.data
             A_Admin.SetBlackMarketState(readOnly); A_Admin.AdvanceTime(.25)
-            if popup:IsShown() then popup:GetButton1():Click() end
+            if popup:IsShown() then
+                popup:GetButton1():Click()
+            else
+                StaticPopupDialogs.BID_BLACKMARKET.OnAccept(popup, confirmation)
+            end
             bidState(id, original, false, 1)
             A_Admin.SetBlackMarketState(writable); A_Admin.AdvanceTime(.25)
             confirm(id, bid):GetButton1():Click()

@@ -561,7 +561,7 @@ fn original_repair_all_clears_broken_equipment_warning() {
 #[cfg(feature = "client-wowforever")]
 const REPAIR_ALL_ALERT: &str = r#"
 A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
-for _, case in ipairs({{16,1728,9,DurabilityWeapon}, {1,12640,1,DurabilityHead}}) do
+for _, case in ipairs({{16,1728,9,DurabilityWeapon}, {1,211993,1,DurabilityHead}}) do
     local slot, item, alertIndex, icon = unpack(case)
     A_Admin.EquipItem(slot,item); A_Admin.SetEquippedItemDurability(slot,0,100)
     A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.9)
