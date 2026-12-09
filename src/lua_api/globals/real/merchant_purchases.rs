@@ -12,6 +12,7 @@
 //! purchase that cannot fit changes nothing. A purchase fires `PLAYER_MONEY`,
 //! `BAG_UPDATE(bag)` and `MERCHANT_UPDATE`.
 
+#[cfg(feature = "client-retail")]
 use super::cursor_model;
 use super::interaction_dialogs::{Arg, fire, push_optional_string};
 use super::merchant_filter::visible_merchant_item;
