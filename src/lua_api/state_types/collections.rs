@@ -47,6 +47,29 @@ pub struct MountLinkSelection {
     pub customization_text: String,
 }
 
+/// A supplied MountXDisplay row. None means that the condition field is unknown.
+#[derive(Debug, Clone, Copy)]
+pub struct MountDisplayRow {
+    pub display_id: u32,
+    pub condition_id: Option<u32>,
+}
+
+/// Resolved player customization data for a primary creature display.
+#[derive(Debug, Default, Clone)]
+pub struct MountLinkAppearance {
+    pub replacement_display_id: u32,
+    pub customization_text: String,
+}
+
+/// Supplied inputs at the Retail link selector's condition/model lookup boundaries.
+#[derive(Debug, Default, Clone)]
+pub struct RetailMountLinkInputs {
+    pub display_mask: u8,
+    pub passing_conditions: std::collections::HashSet<u32>,
+    pub model_match_counts: std::collections::HashMap<u32, usize>,
+    pub appearances: std::collections::HashMap<u32, MountLinkAppearance>,
+}
+
 /// A mount in the mount journal.
 #[derive(Debug, Clone)]
 pub struct MountData {

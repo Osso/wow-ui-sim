@@ -164,18 +164,25 @@ fn original_pet_rows_insert_two_distinct_chat_links(env: &WowLuaEnv) {
 
 const PET_LINK: &str = r#"
     local prefix = 'Pet: '
-    for _, pet in ipairs(pets) do
-        local id, name = unpack(pet)
-        C_PetJournal.SetCustomName(id, 'Alias for '..name)
+    local cases = {
+        {pets[1][1], '|cff1eff00|Hbattlepet:39:25:2:630:63:38:BattlePet-0-00000001:39|h[Mechanical Squirrel]|h|r'},
+        {pets[2][1], '|cff1eff00|Hbattlepet:87:25:2:630:63:38:BattlePet-0-00000002:87|h[Sprite Darter Hatchling]|h|r'},
+    }
+    for slot, pet in ipairs(cases) do
+        local id, expected = unpack(pet)
+        C_PetJournal.SetCustomName(id, 'Journal Alias '..slot)
+        C_PetJournal.SetPetLoadOutInfo(slot, id)
         A_Admin.AdvanceTime(.3)
-        local species, alias, level, _, _, display = C_PetJournal.GetPetInfoByPetID(id)
-        assert(alias == 'Alias for '..name)
-        local _, health, power, speed, quality = C_PetJournal.GetPetStats(id)
-        local raw = quality - 1
-        local expected = string.format('%s|Hbattlepet:%d:%d:%d:%d:%d:%d:%s:%d|h[%s]|h|r',
-            ITEM_QUALITY_COLORS[raw].hex, species, level, raw, health, power, speed, id, display, name)
-        local draft = shiftClick(findRow(id), prefix)
-        check(draft == prefix..expected, name..': wrong owned link in '..draft, failures)
+        local row = findRow(id)
+        row:Click('LeftButton'); A_Admin.AdvanceTime(.3)
+        local plate = PetJournal.Loadout['Pet'..slot]
+        assert(PetJournalPetCard.petID == id and plate.petID == id)
+        for route, button in pairs({row = row, drag = row.dragButton,
+                loadout = plate.dragButton, card = PetJournalPetCard.PetInfo}) do
+            assert(button:IsVisible(), 'hidden pet link control: '..route)
+            local draft = shiftClick(button, prefix)
+            check(draft == prefix..expected, id..' '..route..': wrong owned link in '..draft, failures)
+        end
     end
     check(select('#', C_PetJournal.GetBattlePetLink('BattlePet-0-FFFFFFFF')) == 0,
         'unknown pet link must return no values', failures)

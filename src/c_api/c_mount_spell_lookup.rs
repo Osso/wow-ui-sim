@@ -147,7 +147,7 @@ fn read_mount_displays(state: &mut LuaState) -> LuaResult<u32> {
     let mount = u32::from_stack(state, 1)?;
     let displays = borrow_state(state)?
         .world
-        .mount_creature_display_ids
+        .mount_display_rows
         .get(&mount)
         .cloned();
     let result = create_table(state);
@@ -155,6 +155,7 @@ fn read_mount_displays(state: &mut LuaState) -> LuaResult<u32> {
     for (index, display) in displays
         .into_iter()
         .flatten()
+        .map(|row| row.display_id)
         .filter(|&display| display != 0)
         .enumerate()
     {
