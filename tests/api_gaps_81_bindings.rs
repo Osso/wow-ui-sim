@@ -341,7 +341,7 @@ fn hostile_bindings_skip_ghosts_with_positive_health(env: &WowLuaEnv) {
     env.exec("A_Admin.SetManualClock(100)").unwrap();
     let mut observed = Vec::new();
     for (binding, ghost, positions) in [
-        ("TARGETNEARESTENEMY", 0, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]]),
+        ("TARGETPREVIOUSENEMY", 0, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]]),
         ("TARGETNEARESTENEMYPLAYER", 2, [[2.0, 0.0, 0.0], [3.0, 0.0, 0.0], [1.0, 0.0, 0.0]]),
     ] {
         advance(env, 10.0);
