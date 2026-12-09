@@ -250,6 +250,14 @@ pub(super) fn default_pets() -> Vec<PetData> {
 fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
     let (species, name, icon, pet_type, level, quality, collected) = seed;
     let (species_id, icon, pet_type) = retail_pet_identity(species, icon, pet_type);
+    // R88h226/R88h230: Retail species 87 is Sprite Darter, not Phoenix (175).
+    let name = if species_id == 87
+        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+    {
+        "Sprite Darter Hatchling"
+    } else {
+        name
+    };
     PetData {
         pet_id: format!("BattlePet-0-{:08X}", index + 1),
         species_id,
