@@ -241,11 +241,24 @@ fn supply_target_world(env: &WowLuaEnv, positions: [[f32; 3]; 3]) {
     let state = env.state();
     let mut sim = state.borrow_mut();
     sim.player.facing = Some(0.0);
-    let candidates = sim.enemy_pool[1..].iter().cloned().zip(positions).map(|(unit, position)| {
-        NearestTargetUnit { unit, position, creature_type_flags: 0, feigning_death: false,
-            can_attack: true, can_assist: false }
-    }).collect();
-    sim.nearest_target_world = Some(NearestTargetWorld { origin: [0.0; 3], candidates });
+    let candidates = sim.enemy_pool[1..]
+        .iter()
+        .cloned()
+        .zip(positions)
+        .map(|(unit, position)| NearestTargetUnit {
+            unit,
+            position,
+            creature_type_flags: 0,
+            is_ghost: false,
+            feigning_death: false,
+            can_attack: true,
+            can_assist: false,
+        })
+        .collect();
+    sim.nearest_target_world = Some(NearestTargetWorld {
+        origin: [0.0; 3],
+        candidates,
+    });
 }
 
 fn selected_by_binding(env: &WowLuaEnv, command: &str) -> String {
@@ -320,6 +333,23 @@ fn hostile_binding_skips_flagged_creatures_and_dead_or_feigning_units(env: &WowL
         exclude_nearest_units(env, feign);
         assert_eq!(selected_by_binding(env, "TARGETNEARESTENEMYPLAYER"), expected);
     }
+}
+}
+
+prefork_full_ui_case! {
+fn hostile_bindings_skip_ghosts_with_positive_health(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    let mut observed = Vec::new();
+    for (binding, ghost, positions) in [
+        ("TARGETPREVIOUSENEMY", 0, [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]]),
+        ("TARGETNEARESTENEMYPLAYER", 2, [[2.0, 0.0, 0.0], [3.0, 0.0, 0.0], [1.0, 0.0, 0.0]]),
+    ] {
+        advance(env, 10.0);
+        supply_target_world(env, positions);
+        env.state().borrow_mut().nearest_target_world.as_mut().unwrap().candidates[ghost].is_ghost = true;
+        observed.push(selected_by_binding(env, binding));
+    }
+    assert_eq!(observed, ["Enemy Two", "Enemy One"]);
 }
 }
 

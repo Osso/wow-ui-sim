@@ -125,7 +125,7 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
+fn load_currency_transfer(currency: i32) -> WowLuaEnv {
     let env = load_full_game_ui();
     env.exec(&format!(
         r#"
@@ -146,7 +146,55 @@ fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
     #[cfg(feature = "client-wowforever")]
     env.exec("A_Admin.CompleteAccountCurrencyData()").unwrap();
     open_currency_transfer_input(&env, currency);
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
+    let env = load_currency_transfer(currency);
     assert_currency_input_clamp(&env, currency, expected);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CREATE_TRANSFER_INPUT: &str = r#"
+    TransferProbe = CreateFrame('EditBox', nil, UIParent, 'CurrencyTransferAmountInputEditBoxTemplate')
+    assert(TransferProbe:IsVisible() and TransferProbe:GetText() == '')
+    TransferEdits = {}
+    TransferProbe:HookScript('OnTextSet', function(self)
+        TransferEdits[#TransferEdits + 1] = 'set:' .. self:GetText()
+    end)
+    TransferProbe:HookScript('OnTextChanged', function(self, origin)
+        TransferEdits[#TransferEdits + 1] = 'changed:' .. self:GetText() .. ':' .. tostring(origin)
+    end)
+    TransferProbe:SetText('')
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_transfer_editbox_notifies_for_changes_not_empty_or_equal_writes() {
+    let env = load_currency_transfer(1560);
+    env.exec(CREATE_TRANSFER_INPUT).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let initial: (String, Option<i32>, String) = env.eval(
+        "return TransferProbe:GetText(), TransferProbe.currentValue, table.concat(TransferEdits, ',')",
+    ).unwrap();
+    for number in [11, 29] {
+        assert_transfer_edit(&env, number);
+    }
+    assert_eq!(initial, (String::new(), None, String::new()), "fresh empty write ran the original consumer");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_transfer_edit(env: &WowLuaEnv, number: i32) {
+    env.exec(&format!(
+        "TransferEdits = {{}}; TransferProbe:SetNumber({number}); \
+        TransferProbe:SetText('{number}'); TransferProbe:SetNumber({number})"
+    )).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let observed: (i32, String) = env
+        .eval("return TransferProbe.currentValue, table.concat(TransferEdits, ',')")
+        .unwrap();
+    assert_eq!(observed, (number, format!("set:{number},changed:{number}:false")));
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

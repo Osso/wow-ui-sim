@@ -55,6 +55,8 @@ pub struct NearestTargetUnit {
     pub unit: TargetInfo,
     pub position: [f32; 3],
     pub creature_type_flags: u32,
+    /// Released-spirit observation, independent of the unit's supplied health.
+    pub is_ghost: bool,
     pub feigning_death: bool,
     pub can_attack: bool,
     pub can_assist: bool,

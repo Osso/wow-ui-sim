@@ -43,7 +43,8 @@ pub(crate) fn flush(env: &WowLuaEnv) -> crate::Result<()> {
     })
 }
 
-/// INFERRED R88et-c: defer host-input changes until keyboard dispatch completes.
+/// Simulator host boundary: defer user-input changes until keyboard dispatch completes.
+/// R88h233 verifies the native scheduled route, not this host boundary.
 pub(crate) fn flush_at_host_boundary(env: &WowLuaEnv) -> crate::Result<()> {
     let mut lua = env.rilua_mut();
     let state = lua.state_mut();
@@ -360,7 +361,8 @@ fn take_text_change(sim: &Rc<RefCell<SimState>>, id: u64) -> Option<EditBoxUpdat
     })
 }
 
-/// INFERRED — R88g8 (native evidence pending): hidden EditBoxes retain notifications until visible.
+/// VERIFIED (R88h233): the native default scheduled pass requires effective visibility.
+/// The simulator also uses this gate at host boundaries; other native routes are UNKNOWN.
 fn take_visible_text_change(sim: &mut SimState, id: u64, defer_user_input: bool) -> Option<bool> {
     if !sim.widgets.is_ancestor_visible(id) {
         return None;
