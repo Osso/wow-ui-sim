@@ -4948,7 +4948,8 @@ fn forever_character_create_traits(env: &WowLuaEnv, race: i64) -> String {
     env.eval(r#"
         CharacterCreateFrame.RaceAndClassFrame:UpdateState()
         local texts = {}
-        for row in RaceDetailsList.buttonPool:EnumerateActive() do
+        local details = CharacterCreateFrame.DetailsListVerticalLayoutFrame.RaceDetailsList
+        for row in details.buttonPool:EnumerateActive() do
             texts[row.layoutIndex - 3] = row.Text:GetText() or ''
         end
         return table.concat(texts, '|')
@@ -5023,7 +5024,8 @@ fn forever_character_create_class_details_use_db2_text() {
         env.state().borrow_mut().character_create_selected_class_id = class;
         descriptions.push(env.eval::<String>(r#"
             CharacterCreateFrame.RaceAndClassFrame:UpdateState()
-            for row in ClassDetailsList.labelPool:EnumerateActive() do
+            local details = CharacterCreateFrame.DetailsListVerticalLayoutFrame.ClassDetailsList
+            for row in details.labelPool:EnumerateActive() do
                 return row.Label:GetText()
             end
             error('missing Camelot class description')
