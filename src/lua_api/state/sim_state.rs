@@ -1040,7 +1040,7 @@ pub struct SimState {
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    pub indexed_urls: HashMap<(i32, Option<i32>), String>,
+    pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
     /// The current UI environment has installed the untainted secure state template.
