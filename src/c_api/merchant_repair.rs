@@ -218,8 +218,9 @@ fn pay_and_restore_bag_item(sim: &mut SimState, slot: (i32, i32)) -> bool {
     true
 }
 
-/// INFERRED R88h222: repair mode settles the selected equipped item in place.
-#[cfg(feature = "client-wowforever")]
+/// VERIFIED (Retail R88h234): repair mode has priority over equipped pickup.
+/// INFERRED (R88h222/R88h234): settle a positive quote in place in the simulator.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResult<bool> {
     use crate::lua_api::globals::real::cursor_presentation::REPAIR;
     let repaired = {
@@ -231,6 +232,7 @@ pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResul
     };
     if repaired {
         dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
+        #[cfg(feature = "client-wowforever")]
         dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
         dispatch_event_now(state, "PLAYER_MONEY", &[])?;
         dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
@@ -238,7 +240,7 @@ pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResul
     Ok(true)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn pay_and_restore_equipped_item(sim: &mut SimState, slot: i32) -> bool {
     let Some(cost) =
         equipped_repair_quote(sim, slot).filter(|&cost| cost > 0 && sim.player.money >= cost)
