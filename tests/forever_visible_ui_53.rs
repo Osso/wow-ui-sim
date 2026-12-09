@@ -49,7 +49,9 @@ const RANK: &str = r#"
         if id ~= spell then assert(after[id], 'unmarked spell disappeared: '..id); other=other+1 end
     end
     assert(other > 0)
-    SetCVar('ShowAllSpellRanks', 1); A_Admin.AdvanceTime(.6)
+    SetCVar('ShowAllSpellRanks', 1)
+    A_Admin.SetSpellBookItemLowRank(spell, false)
+    A_Admin.SetSpellBookItemLowRank(spell, true); A_Admin.AdvanceTime(.6)
     assert(rows()[spell], 'all ranks setting must display the marked spell')
     SetCVar('ShowAllSpellRanks', 0); A_Admin.AdvanceTime(.6)
     A_Admin.SetSpellBookItemLowRank(spell, false); A_Admin.AdvanceTime(.6)
@@ -73,9 +75,9 @@ const TIMER: &str = r#"
     assert(not f:IsShown())
     A_Admin.SetPVPTimer(true, deadline); A_Admin.AdvanceTime(.6)
     assert(f:IsVisible(), 'active countdown hidden: '..seconds)
-    assert(f:GetText() == SecondsToTimeAbbrev(seconds-1), tostring(f:GetText()))
+    assert(f:GetText() == string.format(SecondsToTimeAbbrev(seconds-1)), tostring(f:GetText()))
     A_Admin.AdvanceTime(5)
-    assert(f:GetText() == SecondsToTimeAbbrev(seconds-6), tostring(f:GetText()))
+    assert(f:GetText() == string.format(SecondsToTimeAbbrev(seconds-6)), tostring(f:GetText()))
     A_Admin.SetPVPTimer(false, 0); A_Admin.AdvanceTime(.6)
     assert(not f:IsShown() and not IsPVPTimerRunning())
     assert(UnitIsPVP('player') == flag)
@@ -117,6 +119,8 @@ fn guild_perks_reselection_reads_frostbolt_snapshot() {
 
 // Preservation: the selected consumer refreshes on show, not on events.
 const PERK: &str = r#"
+    A_Admin.SetPlayerBattleNetInfo('Uther#1234',42,nil,nil,nil,nil,nil,true,true)
+    assert(BNConnected())
     A_Admin.SetGuildInfo('Audit Guild','Guild Master',2)
     A_Admin.SetGuildPerks(430,1)
     ToggleGuildFrame(); A_Admin.AdvanceTime(.6)
