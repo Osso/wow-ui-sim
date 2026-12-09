@@ -7,6 +7,7 @@ use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::state::BagItem;
 use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -55,8 +56,46 @@ fn read_bag(state: &mut LuaState) -> Option<(i32, i32)> {
 }
 
 fn eligible_item(sim: &SimState, origin: (i32, i32)) -> Option<u32> {
-    let item = sim.bag_items.get(&origin)?;
-    (item.stack_count > 0 && EQUIPMENT_ITEMS.contains(&item.item_id)).then_some(item.item_id)
+    if let Some(item) = sim.bag_items.get(&origin) {
+        return is_equipment_stack(item).then_some(item.item_id);
+    }
+    held_at_source(sim, origin).map(|item| item.item_id)
+}
+
+fn is_equipment_stack(item: &BagItem) -> bool {
+    item.stack_count > 0 && EQUIPMENT_ITEMS.contains(&item.item_id)
+}
+
+// INFERRED (R88h247): only the empty original bag slot resolves the held stack.
+pub(crate) fn held_at_source(sim: &SimState, origin: (i32, i32)) -> Option<BagItem> {
+    if sim.bag_items.contains_key(&origin) {
+        return None;
+    }
+    super::super::container_inventory::bag_item_on_cursor_at(sim, origin.0, origin.1)
+        .filter(is_equipment_stack)
+}
+
+pub(crate) fn locked_at_source(sim: &SimState, origin: (i32, i32)) -> bool {
+    sim.bag_items.get(&origin).is_some_and(is_equipment_stack)
+        && super::super::item_spell::item_equip::is_locked_at(
+            sim,
+            ItemSlot::Bag(origin.0, origin.1),
+        )
+}
+
+// The original journal locks before sending a request or showing its pending preview.
+// The caller clears the in-flight drag after it locks the returned instance.
+pub(crate) fn reserve_cursor_for_lock(sim: &mut SimState, slot: ItemSlot) -> bool {
+    let ItemSlot::Bag(bag, index) = slot else {
+        return false;
+    };
+    if held_at_source(sim, (bag, index)).is_none() {
+        return false;
+    }
+    if super::super::item_spell::item_equip::ensure_cursor_identity(sim).is_none() {
+        return false;
+    }
+    super::super::container_inventory::return_bag_cursor_to_source(sim) == Ok(Some(bag))
 }
 
 fn is_equipment(state: &mut LuaState) -> LuaResult<u32> {

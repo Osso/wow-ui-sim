@@ -390,7 +390,7 @@ pub struct SimState {
     pub equipped_item_durability: HashMap<i32, (u32, u32)>,
     /// Host-supplied socket metadata copied from a selected bag instance.
     pub item_tooltip_socket_projections:
-        HashMap<(i32, i32), Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>>,
+        HashMap<u64, Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>>,
     pub blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
     /// Explicit test scenario only; no combat or spell-secrecy inference.
     #[cfg(feature = "client-wowforever")]

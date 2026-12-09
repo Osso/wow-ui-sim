@@ -21,6 +21,7 @@
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::{BagItem, SimState};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -118,6 +119,37 @@ fn upgrade_heirloom(state: &mut LuaState) -> LuaResult<u32> {
         fire_named_event_state(state, "HEIRLOOMS_UPDATED", &[Val::Num(item_id as f64)]);
     }
     Ok(0)
+}
+
+// Retail Collections Mainline/Blizzard_HeirloomCollection.lua:71–84.
+pub(crate) fn create_heirloom(state: &mut LuaState) -> LuaResult<u32> {
+    let item_id = u32::from_stack(state, 1)?;
+    let bag = receive_heirloom_copy(&mut *borrow_state_mut(state)?, item_id);
+    if let Some(bag) = bag {
+        fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))]);
+        fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
+    }
+    Ok(0)
+}
+
+fn receive_heirloom_copy(sim: &mut SimState, item_id: u32) -> Option<i32> {
+    let known = sim
+        .world
+        .heirlooms
+        .iter()
+        .any(|entry| entry.item_id == item_id);
+    if !known || !sim.world.collected_heirlooms.contains(&item_id) {
+        return None;
+    }
+    // INFERRED (R88h247): pick the first available general carried slot.
+    sim.receive_bag_item(BagItem {
+        item_id,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    })
 }
 
 pub(crate) mod filters;

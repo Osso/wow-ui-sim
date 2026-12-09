@@ -209,18 +209,14 @@ fn compose_bag_item_with_request(
     selected_level: Option<u32>,
 ) -> Val {
     let instance = borrow_state(state).ok().and_then(|sim| {
-        let (item_id, _) = sim.get_bag_item(bag, slot)?;
-        let projection = sim
-            .item_tooltip_socket_projections
-            .get(&(bag, slot))
-            .cloned()
-            .unwrap_or_default();
+        let item = sim.bag_items.get(&(bag, slot))?;
+        let projection = sim.owned_socket_rows(item.owned_identity).to_vec();
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         let selected_level = selected_level.or_else(|| {
             use crate::c_api::item_location::ItemSlot;
             crate::c_api::item_upgrade_preview::owned_level(&sim, ItemSlot::Bag(bag, slot))
         });
-        Some((item_id, projection, selected_level))
+        Some((item.item_id, projection, selected_level))
     });
     let Some((item_id, projection, level)) = instance else {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
@@ -318,6 +314,38 @@ pub(super) fn merchant_item_id(state: &LuaState, slot: i32) -> Option<u32> {
             *sim.merchant_items.get(index)?
         };
     (item_id != 0).then_some(item_id)
+}
+
+// INFERRED (R88h247): the player's offer uses the owned copy's presentation.
+pub(super) fn tooltip_for_trade_player_item(state: &mut LuaState, slot: i32) -> Val {
+    let Some(item_id) = trade_slot_item_id(state, slot, true) else {
+        return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
+    };
+    let owned = trade_offer_presentation(state, slot);
+    if let Some((rows, level)) = owned {
+        tooltip_for_bag_item_id(state, item_id, None, &rows, level)
+    } else {
+        tooltip_for_item_id(state, item_id)
+    }
+}
+
+fn trade_offer_presentation(
+    state: &LuaState,
+    slot: i32,
+) -> Option<(
+    Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>,
+    Option<u32>,
+)> {
+    let index = usize::try_from(slot.checked_sub(1)?).ok()?;
+    let sim = borrow_state(state).ok()?;
+    let offer = sim.active_trade.as_ref()?.bag_offers.get(index)?.as_ref()?;
+    let identity = offer.item.owned_identity;
+    let rows = sim.owned_socket_rows(identity).to_vec();
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let level = crate::c_api::item_upgrade_preview::owned_level_by_identity(&sim, identity);
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let level = None;
+    Some((rows, level))
 }
 
 pub(super) fn trade_slot_item_id(

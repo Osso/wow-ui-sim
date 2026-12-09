@@ -111,24 +111,38 @@ fn get_item_location(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_script_lock(state: &mut LuaState, slot: ItemSlot, locked: bool) -> LuaResult<u32> {
-    let changed = {
+    let (changed, reserved) = {
         let mut sim = borrow_state_mut(state)?;
-        #[cfg(feature = "client-wowforever")]
-        if locked {
-            reserve_cursor_item(&mut sim, slot);
-        }
-        if slot.item_id(&sim).is_none() {
-            return Ok(0);
-        }
+        let reserved = locked && reserve_cursor_for_script_lock(&mut sim, slot);
         let Some(identity) = ensure_identity(&mut sim, slot) else {
             return Ok(0);
         };
-        set_lock_reason(&mut sim, slot, identity, SCRIPT_LOCK_REASON, locked)
+        let changed = set_lock_reason(&mut sim, slot, identity, SCRIPT_LOCK_REASON, locked);
+        (changed, reserved)
     };
+    if reserved {
+        // No observer may act on both the locked bag stack and the old drag.
+        crate::lua_api::globals::real::cursor_model::clear(state)?;
+    }
     if changed {
         dispatch_lock_transition(state, slot, locked)?;
     }
     Ok(0)
+}
+
+fn reserve_cursor_for_script_lock(sim: &mut SimState, slot: ItemSlot) -> bool {
+    #[cfg(feature = "client-retail")]
+    return crate::c_api::scenario_observations::mount_equipment::reserve_cursor_for_lock(
+        sim, slot,
+    );
+    #[cfg(not(feature = "client-retail"))]
+    {
+        #[cfg(feature = "client-wowforever")]
+        reserve_cursor_item(sim, slot);
+        #[cfg(not(feature = "client-wowforever"))]
+        let _ = (sim, slot);
+        false
+    }
 }
 
 // INFERRED from the original auction sell switch (R88h132): the item stays

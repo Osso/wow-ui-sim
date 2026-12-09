@@ -15,6 +15,14 @@ pub struct ItemSocketProjectionRow {
     pub gem_item_id: Option<u32>,
 }
 
+impl crate::lua_api::SimState {
+    pub(crate) fn owned_socket_rows(&self, identity: Option<u64>) -> &[ItemSocketProjectionRow] {
+        identity
+            .and_then(|id| self.item_tooltip_socket_projections.get(&id))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if ACTIVE != ClientProfile::Retail {
         return Ok(builder);

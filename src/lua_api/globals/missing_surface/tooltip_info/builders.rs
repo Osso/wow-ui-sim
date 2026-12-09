@@ -875,11 +875,28 @@ pub(super) fn tooltip_for_bag_item_id(
     let Some(item) = items::get_item(item_id) else {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
+    let item = with_owned_item_level(item, current_level);
+    build_item_tooltip(state, item_id, &item, request, Some(projection))
+}
+
+pub(super) fn tooltip_for_socket_description(
+    state: &mut LuaState,
+    item_id: u32,
+    level: Option<u32>,
+) -> Val {
+    let Some(item) = items::get_item(item_id) else {
+        return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
+    };
+    let item = with_owned_item_level(item, level);
+    tooltip_for_item_info(state, item_id, &item)
+}
+
+fn with_owned_item_level(item: &items::ItemInfo, level: Option<u32>) -> items::ItemInfo {
     let mut item = item.clone();
-    if let Some(level) = current_level.and_then(|level| u16::try_from(level).ok()) {
+    if let Some(level) = level.and_then(|level| u16::try_from(level).ok()) {
         item.item_level = level;
     }
-    build_item_tooltip(state, item_id, &item, request, Some(projection))
+    item
 }
 
 pub(super) fn tooltip_for_item_info(

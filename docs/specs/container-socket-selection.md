@@ -6,6 +6,8 @@ Contract for the original Retail panel consumer.
 
 - [x] INFERRED: an owned bag item with supplied typed socket rows opens the original socketing panel; item identity, socket count and types follow the selected bag slot. Empty slots and items without supplied typed sockets do not open it.
 
+- [x] INFERRED (R88h247): The original panel description shows the selected copy’s effective item level. The panel still renders its socket buttons separately; native description socket rows are UNKNOWN.
+
 ## Implementation inventory
 
 - `src/c_api/container_socketing.rs`, `src/lua_api/globals/missing_surface/item_socket_info.rs`.
@@ -13,6 +15,7 @@ Contract for the original Retail panel consumer.
 ## Tests asserting this spec
 
 - `tests/retail_visible_ui_12.rs`.
+- `tests/ui_fix_70.rs`: two upgraded copies opened from original backpack buttons.
 
 ## Known gaps (current cycle)
 
