@@ -934,6 +934,23 @@ pub struct GuildLogo {
     pub tabard_metadata: Option<crate::c_api::c_guild_info::GuildTabardMetadata>,
 }
 
+/// Supplied group loot texture; a file ID and a scenario path are distinct.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LootRollTexture {
+    FileId(u32),
+    Path(String),
+}
+
+/// Supplied eligibility and requirement values for results 9–13.
+#[derive(Debug, Clone, Default)]
+pub struct LootRollEligibility {
+    pub reason_need: Option<i32>,
+    pub reason_greed: Option<i32>,
+    pub reason_disenchant: Option<i32>,
+    pub disenchant_skill_required: i32,
+    pub can_transmog: bool,
+}
+
 /// An active loot roll (group loot item pending a player decision).
 #[derive(Debug, Clone)]
 pub struct LootRollInfo {
@@ -944,9 +961,9 @@ pub struct LootRollInfo {
     /// Duration in milliseconds supplied with START_LOOT_ROLL.
     pub roll_time: f64,
     /// Item texture path/ID.
-    pub texture: String,
-    /// Item display name.
-    pub name: String,
+    pub texture: Option<LootRollTexture>,
+    /// Item or currency display name; nil and empty are distinct.
+    pub name: Option<String>,
     /// Stack count.
     pub count: i32,
     /// Item quality (0=Poor..4=Epic).
@@ -959,8 +976,7 @@ pub struct LootRollInfo {
     pub can_greed: bool,
     /// Whether disenchant roll is allowed.
     pub can_disenchant: bool,
-    /// Disenchant required skill level.
-    pub disenchant_level: i32,
+    pub eligibility: LootRollEligibility,
     /// Item level.
     pub item_level: i32,
     /// Item link string.
