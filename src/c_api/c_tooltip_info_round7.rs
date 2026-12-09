@@ -12,8 +12,8 @@ use crate::lua_api::globals::missing_surface::tooltip_info::{
     named_color, tooltip_for_item_context, tooltip_for_spell,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_set,
-    val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_get,
+    table_set, val_to_string,
 };
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -702,7 +702,7 @@ pub(crate) fn append_linked_keystone_rows(
     }
     let saved_top = state.top;
     state.push(tooltip);
-    let result = compose_linked_keystone_rows(state, tooltip, item.quality, link);
+    let result = compose_linked_keystone_rows(state, tooltip, link);
     state.top = saved_top;
     result
 }
@@ -710,22 +710,37 @@ pub(crate) fn append_linked_keystone_rows(
 fn compose_linked_keystone_rows(
     state: &mut LuaState,
     tooltip: Val,
-    quality: u8,
     link: &KeystoneLink,
 ) -> LuaResult<()> {
     let Some(plan) = build_linked_keystone_plan(state, link)? else {
         return Ok(());
     };
-    let Some(normal_color) = named_color(state, "NORMAL_FONT_COLOR") else {
-        return Ok(());
-    };
-    // INFERRED: keep the existing common rows, as in the slotted composition.
-    append_keystone_title_and_level_rows(state, tooltip, quality, normal_color, &plan);
+    // INFERRED: replace the modeled item header but retain its metadata and footer.
+    replace_linked_keystone_header(state, tooltip, &plan);
+    if let Some(text) = plan.resilient_level.as_deref()
+        && let Some(color) = named_color(state, "NORMAL_FONT_COLOR")
+    {
+        append_keystone_row(state, tooltip, text, color, None);
+    }
     append_keystone_affix_rows(state, tooltip, &plan, |id| {
         i32::try_from(id)
             .ok()
             .and_then(super::c_mythic_plus::affix_name)
     })
+}
+
+fn replace_linked_keystone_header(state: &mut LuaState, tooltip: Val, plan: &KeystoneTooltipPlan) {
+    let Val::Table(lines) = table_get(state, tooltip, "lines") else {
+        return;
+    };
+    let Some(lines) = state.gc.tables.get(lines) else {
+        return;
+    };
+    let (title, level) = (lines.get_int(1), lines.get_int(2));
+    for (line, text) in [(title, &plan.title), (level, &plan.power_level)] {
+        let value = create_string(state, text);
+        table_set(state, line, "leftText", value);
+    }
 }
 
 fn build_linked_keystone_plan(
