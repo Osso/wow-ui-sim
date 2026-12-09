@@ -64,6 +64,12 @@ local name, rank = GetGuildInfo("player")
 -- name="Knights of the Ebon Blade", rank="Champion"
 ```
 
+### A_Admin.SetGuildRoster(json)
+
+Replaces the supplied member snapshot. Each member has `name`, optional `guid`, `rankIndex`, and `online`.
+
+On Forever, `GUILD_ROSTER_UPDATE(false)` follows the snapshot replacement synchronously. The original guild member list invalidates its displayed roster without requesting another snapshot. INFERRED (audit 52); native payload selection and equal-write policy are UNKNOWN.
+
 ### A_Admin.SetGuildTradeSkillsEnabled(enabled)
 
 Retail and Forever: accepts a boolean and supplies `C_TradeSkillUI.IsGuildTradeSkillsEnabled`. The default is false until supplied. The original Communities guild roster menu includes its Profession option only when enabled. This observation does not supply profession roster data or emit a native service event. See [guild trade-skill availability](../specs/guild-trade-skill-availability.md).

@@ -2,7 +2,7 @@
 
 ## Supplied block chance
 
-On Retail and Forever, `A_Admin.SetPlayerBlockChance(percent)` sets the current modeled block chance. The value must be finite and nonnegative. Apply it after equipping or removing an item, which recomputes the character stats. This observation does not classify the item as a shield; see [Offhand shield query](../specs/offhand-shield-query.md).
+On Retail and Forever, `A_Admin.SetPlayerBlockChance(percent)` sets the current modeled block chance. The value must be finite and nonnegative. Apply it after equipping or removing an item, which recomputes the character stats. This observation does not classify the item as a shield; see [Offhand shield query](../specs/offhand-shield-query.md). On Forever, it synchronously sends `COMBAT_RATING_UPDATE` after storing the percentage, so the original Camelot Block row and subsequent hover reflect the supplied value. This notification is INFERRED (audit 52); native equal-write policy is UNKNOWN.
 
 ## Equipped item durability
 

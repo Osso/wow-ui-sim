@@ -44,6 +44,10 @@ pub(super) fn set_player_block_chance(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     borrow_state_mut(state)?.player.stats.block_chance = percent;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        // INFERRED (audit 52): invalidate the original Camelot stat pane.
+        super::state_backed_queries::dispatch_event_now(state, "COMBAT_RATING_UPDATE", &[])?;
+    }
     Ok(0)
 }
 

@@ -6,6 +6,7 @@
 //! them into the A_Admin TableBuilder chain.
 
 use super::state_backed_queries::dispatch_event_now;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::state::GuildMember;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -76,6 +77,7 @@ pub(super) fn set_in_instance(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_money(state: &mut LuaState) -> LuaResult<u32> {
     let copper = i64::from_stack(state, 1)?;
     borrow_state_mut(state)?.player.money = copper;
+    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     Ok(0)
 }
 
@@ -228,6 +230,10 @@ pub(super) fn set_guild_roster(state: &mut LuaState) -> LuaResult<u32> {
     let members = serde_json::from_str::<Vec<GuildMember>>(&input)
         .map_err(|_| runtime_error("SetGuildRoster requires a JSON member array"))?;
     borrow_state_mut(state)?.world.guild_members = members;
+    if ACTIVE == ClientProfile::WowForever {
+        // INFERRED (audit 52): a supplied snapshot needs no further roster request.
+        dispatch_event_now(state, "GUILD_ROSTER_UPDATE", &[Val::Bool(false)])?;
+    }
     Ok(0)
 }
 
@@ -343,9 +349,15 @@ pub(super) fn set_zone_pvp(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_else(|| "contested".into());
     let is_sub_zone = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let faction = Option::<String>::from_stack(state, 3)?.filter(|s| !s.is_empty());
-    let mut st = borrow_state_mut(state)?;
-    st.world.pvp_type = pvp_type;
-    st.world.is_sub_zone_pvp = is_sub_zone;
-    st.world.pvp_faction_name = faction;
+    {
+        let mut st = borrow_state_mut(state)?;
+        st.world.pvp_type = pvp_type;
+        st.world.is_sub_zone_pvp = is_sub_zone;
+        st.world.pvp_faction_name = faction;
+    }
+    if ACTIVE == ClientProfile::WowForever {
+        // INFERRED (audit 52): territory control can refresh without a map change.
+        dispatch_event_now(state, "ZONE_CHANGED", &[])?;
+    }
     Ok(0)
 }
