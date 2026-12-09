@@ -1,9 +1,11 @@
+use crate::c_api::c_encounter_journal_loot::{loot_filter_type, matches_loot_slot};
 use crate::encounter_journal_data as data;
 use crate::items;
 use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, val_to_string,
 };
+use crate::lua_api::state::EncounterJournalState;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -46,22 +48,11 @@ pub(super) fn get_loot_info(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_loot_info_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
-    let (current_encounter, current_instance, difficulty) = {
-        let sim = borrow_state(state)?;
-        (
-            sim.encounter_journal.current_encounter,
-            sim.encounter_journal.current_instance,
-            sim.encounter_journal.difficulty,
-        )
-    };
-    let loot = filtered_loot(current_encounter, current_instance, difficulty);
-    if index == 0 || index > loot.len() {
+    let loot = selected_loot(state)?;
+    let Some(row) = index.checked_sub(1).and_then(|offset| loot.get(offset)) else {
         return Ok(0);
-    }
-    let row = loot[index - 1];
-    let item_id = row.item_id;
-    let encounter_id = row.encounter_id;
-    let table = build_loot_table(state, item_id, encounter_id);
+    };
+    let table = build_loot_table(state, row.item_id, row.encounter_id);
     state.push(table);
     Ok(1)
 }
@@ -76,15 +67,7 @@ pub(super) fn instance_has_loot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn ej_get_num_loot(state: &mut LuaState) -> LuaResult<u32> {
-    let (encounter, instance, difficulty) = {
-        let sim = borrow_state(state)?;
-        (
-            sim.encounter_journal.current_encounter,
-            sim.encounter_journal.current_instance,
-            sim.encounter_journal.difficulty,
-        )
-    };
-    let count = filtered_loot(encounter, instance, difficulty).len();
+    let count = selected_loot(state)?.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -193,14 +176,20 @@ fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Va
     table_set(state, table, "slot", slot);
     table_set(state, table, "armorType", armor_type);
     table_set(state, table, "encounterID", Val::Num(encounter_id as f64));
+    if let Some(filter_type) = loot_filter_type(item) {
+        table_set(state, table, "filterType", Val::Num(f64::from(filter_type)));
+    }
+    publish_loot_display_flags(state, table);
+    table
+}
+
+fn publish_loot_display_flags(state: &mut LuaState, table: Val) {
     table_set(state, table, "displayAsPerPlayerLoot", Val::Bool(false));
     table_set(state, table, "displayAsExtremelyRare", Val::Bool(false));
     table_set(state, table, "displayAsVeryRare", Val::Bool(false));
     table_set(state, table, "handError", Val::Bool(false));
     table_set(state, table, "weaponTypeError", Val::Bool(false));
     table_set(state, table, "displaySeasonID", Val::Nil);
-    table_set(state, table, "filterType", Val::Num(0.0));
-    table
 }
 
 fn loot_icon_file_data_id(item: Option<&items::ItemInfo>) -> u32 {
@@ -237,7 +226,18 @@ fn inv_type_slot(inv_type: u8) -> &'static str {
         .unwrap_or("")
 }
 
-fn filtered_loot(encounter_id: u32, instance_id: u32, difficulty: u32) -> Vec<&'static data::Loot> {
+fn selected_loot(state: &LuaState) -> LuaResult<Vec<&'static data::Loot>> {
+    let sim = borrow_state(state)?;
+    let journal = &sim.encounter_journal;
+    let mut loot = available_loot(journal);
+    loot.retain(|row| matches_loot_slot(row.item_id, journal.slot_filter));
+    Ok(loot)
+}
+
+fn available_loot(journal: &EncounterJournalState) -> Vec<&'static data::Loot> {
+    let encounter_id = journal.current_encounter;
+    let instance_id = journal.current_instance;
+    let difficulty = journal.difficulty;
     if encounter_id != 0 {
         return data::loot_for_encounter(encounter_id)
             .iter()

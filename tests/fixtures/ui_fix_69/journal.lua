@@ -21,22 +21,22 @@ local function pick(filter)
     end
     error('loot menu does not offer slot filter ' .. filter)
 end
-local function check_rows(label, count)
-    local shown = 0
+local function check_rows(label, count, itemID)
+    local found = false
     loot.ScrollBox:ForEachFrame(function(row)
         if row:IsVisible() and row.itemID and row.slot then
-            shown = shown + 1
+            found = found or row.itemID == itemID
             assert(row.slot:GetText() == label, 'visible loot is not restricted to ' .. label)
         end
     end)
-    assert(shown > 0 and EJ_GetNumLoot() == count, 'wrong loot count for ' .. label)
+    assert(found and EJ_GetNumLoot() == count, 'wrong loot rows for ' .. label)
 end
 local first = C_EncounterJournal.GetLootInfoByIndex(1)
 assert(EJ_GetNumLoot() == total and first.itemID == trinket and first.slot == 'Trinket')
 pick(types.Head)
-check_rows(INVTYPE_HEAD, heads)
+check_rows(INVTYPE_HEAD, heads, headItem)
 pick(types.Wrist)
-check_rows(INVTYPE_WRIST, wrists)
+check_rows(INVTYPE_WRIST, wrists, wristItem)
 pick(types.NoFilter)
 assert(EJ_GetNumLoot() == total and C_EncounterJournal.GetLootInfoByIndex(1).itemID == trinket)
 local restored = false
@@ -44,3 +44,12 @@ loot.ScrollBox:ForEachFrame(function(row)
     if row:IsVisible() and row.itemID == trinket and row.slot:GetText() == INVTYPE_TRINKET then restored = true end
 end)
 assert(restored, 'All Slots did not restore the visible trinket')
+local expected = { [headItem] = types.Head, [wristItem] = types.Wrist, [nativeTrinket] = types.Trinket }
+for index = 1, EJ_GetNumLoot() do
+    local row = C_EncounterJournal.GetLootInfoByIndex(index)
+    if expected[row.itemID] then
+        assert(row.filterType == expected[row.itemID], 'wrong filter type for ' .. row.itemID)
+        expected[row.itemID] = nil
+    end
+end
+assert(not next(expected), 'All Slots omitted a known item')

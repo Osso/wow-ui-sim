@@ -16,6 +16,7 @@ pub(crate) mod c_black_market;
 pub mod c_cinematic_list;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_difficulty;
+pub(crate) mod c_encounter_journal_loot;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_flyout;
 #[cfg(feature = "client-retail")]

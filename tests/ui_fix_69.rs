@@ -56,13 +56,13 @@ fn ordinary_wardrobe_link_selects_paladin_variant(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn terrace_loot_filters_head_and_wrist(env: &WowLuaEnv) {
-    replay(env, "local instance, total, heads, wrists, trinket = 1300, 31, 2, 2, 250246", "", JOURNAL);
+    replay(env, "local instance, total, heads, wrists, trinket = 1300, 31, 2, 2, 250246; local headItem, wristItem, nativeTrinket = 251119, 251108, 250257", "", JOURNAL);
 }
 }
 
 prefork_full_ui_case! {
 fn manaforge_loot_filters_head_and_wrist(env: &WowLuaEnv) {
-    replay(env, "local instance, total, heads, wrists, trinket = 1302, 132, 4, 9, 242394", "", JOURNAL);
+    replay(env, "local instance, total, heads, wrists, trinket = 1302, 132, 4, 9, 242394; local headItem, wristItem, nativeTrinket = 237525, 237534, 242394", "", JOURNAL);
 }
 }
 
