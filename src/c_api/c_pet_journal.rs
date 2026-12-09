@@ -55,6 +55,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetBattlePetLink",
         forever_battle_pet_link,
     )?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetNonBattlePetLinkByIndex",
+        companion_link_at_index,
+    )?;
     summon::register(state, namespace)?;
     Ok(())
 }
@@ -490,6 +497,25 @@ fn encode_retail_battle_pet_link(pet: &PetData) -> String {
     )
 }
 
+// Forever PetJournalInfoDocumentation.lua:61. INFERRED: reuse the companion
+// hyperlink already understood by this profile's chat UI.
+#[cfg(feature = "client-wowforever")]
+fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)?;
+    let link = {
+        let sim = borrow_state(state)?;
+        index
+            .checked_sub(1)
+            .and_then(|slot| displayed_pets(&sim).nth(slot as usize))
+            .filter(|pet| pet.is_collected)
+            .map(encode_forever_companion_link)
+            .unwrap_or_default()
+    };
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
 // INFERRED: preserve Forever's own companion hyperlink projection.
 #[cfg(feature = "client-wowforever")]
 fn forever_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
@@ -498,13 +524,18 @@ fn forever_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let (health, power, speed, rarity) = pet_stats(&pet);
-    let name = pet.custom_name.as_deref().unwrap_or(&pet.name);
-    let link = format!(
-        "|Hbattlepet:{}:{}:{rarity}:{health}:{power}:{speed}|h[{name}]|h",
-        pet.species_id, pet.level
-    );
+    let link = encode_forever_companion_link(&pet);
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn encode_forever_companion_link(pet: &PetData) -> String {
+    let (health, power, speed, rarity) = pet_stats(pet);
+    let name = pet.custom_name.as_deref().unwrap_or(&pet.name);
+    format!(
+        "|Hbattlepet:{}:{}:{rarity}:{health}:{power}:{speed}|h[{name}]|h",
+        pet.species_id, pet.level
+    )
 }

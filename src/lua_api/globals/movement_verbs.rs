@@ -101,7 +101,7 @@ fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     change_translation(state, |movement| {
         // VERIFIED R88h228: press submits descent input before checking flight for stance.
@@ -151,5 +151,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(feature = "client-retail")]
     register_retail_movement(lua)?;
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;
     Ok(())
 }

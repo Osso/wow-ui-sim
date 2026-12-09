@@ -35,6 +35,14 @@ fn push_named_frame(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     Ok(1)
 }
 
+pub(crate) fn register_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    rilua::LuaApiMut::register_function(lua, "ReloadUI", request_reload)?;
+    // Forever ClientDocumentation.lua:99; selected SettingsPanel.lua:411.
+    #[cfg(feature = "client-wowforever")]
+    rilua::LuaApiMut::register_function(lua, "UIReload", request_reload)?;
+    Ok(())
+}
+
 pub(crate) fn request_reload(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.ui_reload_requested = true;
     Ok(0)

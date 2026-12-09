@@ -23,7 +23,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildInfo", get_guild_info)?;
     LuaApiMut::register_function(lua, "GetAverageItemLevel", get_average_item_level)?;
     LuaApiMut::register_function(lua, "FireEvent", fire_event)?;
-    LuaApiMut::register_function(lua, "ReloadUI", crate::c_api::c_ui::request_reload)?;
+    crate::c_api::c_ui::register_globals(lua)?;
     LuaApiMut::register_function(lua, "GetLootRollItemInfo", get_loot_roll_item_info)?;
     LuaApiMut::register_function(lua, "GetLootRollItemLink", get_loot_roll_item_link)?;
     LuaApiMut::register_function(lua, "GetLootRollTimeLeft", get_loot_roll_time_left)?;
@@ -34,6 +34,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitSexBase", unit_sex)?;
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
     LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
+    register_cursor_globals(lua)?;
+    register_legacy_guild_globals(lua)
+}
+
+fn register_cursor_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
     LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)?;
     if matches!(
@@ -44,6 +49,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         super::real::cursor_presentation::register_all(lua)?;
     }
+    Ok(())
+}
+
+fn register_legacy_guild_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Camelot uses C_SpecializationInfo; its deprecated alias addon is excluded.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         LuaApiMut::register_function(lua, "GetSpecialization", get_specialization)?;
