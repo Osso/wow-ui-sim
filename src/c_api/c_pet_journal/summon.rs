@@ -81,10 +81,25 @@ fn summoned_guid(state: &mut LuaState) -> LuaResult<u32> {
 
 fn summon_pet(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
-    if owns_pet(state, &guid) {
-        change_pet(state, Some(guid))?;
-    }
+    // INFERRED R88h231: the Retail Journal and dismiss slash command repeat the active GUID.
+    let toggle_active =
+        crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+    request_owned_pet(state, guid, toggle_active)?;
     Ok(0)
+}
+
+pub(super) fn request_owned_pet(
+    state: &mut LuaState,
+    guid: String,
+    toggle_active: bool,
+) -> LuaResult<bool> {
+    if !owns_pet(state, &guid) {
+        return Ok(false);
+    }
+    let dismiss = toggle_active
+        && borrow_state(state)?.pet.summoned_battle_pet_guid.as_deref() == Some(guid.as_str());
+    change_pet(state, if dismiss { None } else { Some(guid) })?;
+    Ok(true)
 }
 
 fn summon_random_pet(state: &mut LuaState) -> LuaResult<u32> {
