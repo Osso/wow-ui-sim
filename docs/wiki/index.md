@@ -1,3 +1,7 @@
+## [2026-12-09] implementation | Forever gamepad, item confirmations, and score links
+
+[Forever consumer routes](investigations/consumer-selection-and-red-proof.md#forever-gamepad-item-confirmations-and-score-links) record selected gamepad actions, item confirmations, score links, and the R88h245 evidence boundary.
+
 ## [2026-12-09] implementation | Retail Mount Journal chat links
 
 [Original mount chat routes](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) distinguish the selected display, the later replacement, and the spell caption.
