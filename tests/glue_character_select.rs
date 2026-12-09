@@ -1630,6 +1630,17 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
         assert(button:IsEnabled(), "initial customization navigation must be enabled")
         click(button, "LeftButton")
         CharacterCreateFrame.NameChoiceFrame.EditBox:SetText("Newhero")
+        assert(CharacterCreateFrame.NameChoiceFrame.EditBox:GetText() == "Newhero")
+    "#,
+    );
+    // R88et-c and R88h207 item 6 verify native dispatch entry, not completion
+    // of the installed Lua callback before the next statement. Give the
+    // simulator its host callback boundary before checking the actual button.
+    let submission = submission.and_then(|_| {
+        env.exec(
+            r#"
+        local button = CharacterCreateFrame.ForwardButton
+        local click = button:GetScript("OnClick")
         for step = 1, 3 do
             if CharacterCreateFrame.creatingCharacter then break end
             assert(button:IsEnabled(), "real Create navigation must be enabled")
@@ -1638,7 +1649,8 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
         assert(CharacterCreateFrame.creatingCharacter == true,
             "the real Create button must reach the submission consumer")
     "#,
-    );
+        )
+    });
     let first_error = env.state().borrow().lua_errors[errors_before..]
         .first()
         .map(|error| error.lines().next().unwrap_or_default().to_owned());
@@ -1678,14 +1690,14 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
         r#"
             local args = __creationSubmitCalls[1]
             assert(args[2] == CharacterCreateFrame:GetSelectedSurname())
-            assert(args[3] == ZoneChoiceFrame.useNPE)
-            assert(args[4] == RaceAndClassFrame:GetCreateCharacterFaction())
+            assert(args[3] == CharacterCreateFrame.ZoneChoiceFrame.useNPE)
+            assert(args[4] == CharacterCreateFrame.RaceAndClassFrame:GetCreateCharacterFaction())
         "#
     } else {
         r#"
             local args = __creationSubmitCalls[1]
-            assert(args[2] == ZoneChoiceFrame.useNPE)
-            assert(args[3] == RaceAndClassFrame:GetCreateCharacterFaction())
+            assert(args[2] == CharacterCreateFrame.ZoneChoiceFrame.useNPE)
+            assert(args[3] == CharacterCreateFrame.RaceAndClassFrame:GetCreateCharacterFaction())
         "#
     })
     .unwrap();

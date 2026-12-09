@@ -158,8 +158,17 @@ fn identity_restricted_unit_apis_return_secrets_for_secret_identities() {
 fn secret_identity_values_keep_payload_and_block_addon_reads() {
     let env = raid_identity_env();
     let guid = party1_guid(&env);
-    env.exec("PublicClass = {UnitClass('party1')}; PublicRace = {UnitRace('party1')}")
-        .expect("public payloads");
+    env.exec(
+        r#"
+        PublicClass = {UnitClass('party1')}; PublicRace = {UnitRace('party1')}
+        PublicRaidIndex = UnitInRaid('party1')
+        local otherIndex = UnitInRaid('party2')
+        assert(type(PublicRaidIndex) == 'number' and type(otherIndex) == 'number')
+        assert(PublicRaidIndex ~= otherIndex, 'different raid members have different indices')
+        assert(UnitInRaid('target') == nil, 'non-member has no raid index')
+        "#,
+    )
+    .expect("public payloads");
     classify_secret(&env, &guid);
     env.exec(
         r#"
@@ -169,12 +178,15 @@ fn secret_identity_values_keep_payload_and_block_addon_reads() {
         assert(secretunwrap(id) == PublicClass[3], 'class id payload')
         local race = UnitRace('party1')
         assert(secretunwrap(race) == PublicRace[1], 'race payload')
+        -- VERIFIED R88h207 item 5: a nullable numeric index, secret when
+        -- identity is restricted. Direct truth testing of that value is UNKNOWN.
+        assert(issecretvalue(UnitInRaid('party1')), 'restricted raid index is secret')
+        assert(secretunwrap(UnitInRaid('party1')) == PublicRaidIndex, 'raid index payload')
         local function addonCaller()
             local _, classFile = UnitClass('party1')
             assert(not pcall(string.upper, classFile), 'addon class string conversion must reject')
-            assert(not pcall(function()
-                if UnitInRaid('party1') then return 1 else return 0 end
-            end), 'addon raid-membership branch must reject')
+            assert(issecretvalue(UnitInRaid('party1')), 'addon receives a secret raid index')
+            assert(not issecretvalue(UnitInRaid('party2')), 'unrestricted raid index stays public')
         end
         debug.setobjecttaint(addonCaller, 'UnitSecrecyFixtureAddon')
         addonCaller()

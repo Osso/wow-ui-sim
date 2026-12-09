@@ -1,0 +1,41 @@
+{
+  "status": "INFERRED for Forever 1.60.1.70707: user-approved demo selections from readable 1.60.1.71139 rows; no complete provider list or native selection order established.",
+  "product": "wowf",
+  "source_build": "1.60.1.71139",
+  "build_key": "7a16decda3672d84db0d34d0784fda98",
+  "root_content_key": "640a6b7df0f45b4ba1d107b2ee09f76b",
+  "target_build": "1.60.1.70707",
+  "exporter": "game-engine/scripts/export_db2_csv.py with explicit empty available section-key census; WoWDBDefs layout hashes",
+  "tables": {
+    "Mount": {
+      "fdid": 921760,
+      "layout": "E4B71B79",
+      "target_content_key": "28898ebc0bdaf1e3c1f249cd27242a3f",
+      "source_content_key": "3dbf576bd2875c5f45bb78710adabef8",
+      "zero_filled_md5": "a9d8628e19f5129ff0645d95a9a02ad5",
+      "zero_filled_sha256": "7c8aabcecdba15703b5bc0815342e30e8b7c204e580bd4adc5b75fc131e6e1b3",
+      "readable_csv_sha256": "9abbb50136ba5b24285c2c5b30d1506fa43979b4e491bc884f8108bba24e4f17",
+      "dbd_sha256": "5b76a642631ec55c95032fb2318ada9a690a523ee997e10e1ac057213309f417",
+      "readable_records": 141,
+      "unreadable_records": 3,
+      "clear_record_ranges_by_id": {"6": [808, 828], "91": [2208, 2228]},
+      "zero_filled_ranges": [[6104, 6143], [6143, 6182], [6182, 6218]]
+    },
+    "MountXDisplay": {
+      "fdid": 1576117,
+      "layout": "C05B05EF",
+      "target_content_key": "36706ae43cc602401ec4486d97bebf6c",
+      "source_content_key": "36706ae43cc602401ec4486d97bebf6c",
+      "zero_filled_md5": "4e29e6675ca2083590f9e5a87743f3e5",
+      "zero_filled_sha256": "883fd6b33c8fee6a067dfb8cfac9a4659731c55507ea821f3af1405b6f843d5d",
+      "readable_csv_sha256": "5e80149b89fbf1d1af7032e36142118cbcd9f966f73bd2490d7a30f80edc694e",
+      "dbd_sha256": "db882c5216a0c905fefdcb704a8cb710f494914bce094830e200ee5df36bbd12",
+      "readable_records": 216,
+      "unreadable_records": 3,
+      "clear_record_ranges_by_id": {"1": [472, 475], "86": [718, 721]},
+      "zero_filled_ranges": [[3726, 3753], [3753, 3780], [3780, 3807]]
+    }
+  },
+  "ranges": "Half-open decoded-file offsets. Selected records are in unencrypted section key 0. Unknown section TACT keys: 1C43CC2976172D0C, C508E508FE8885A7, E7FB635D039786E5. The complete payload MD5 does not match either source key because of the zero-filled sections. Additional associations in unreadable rows cannot be excluded.",
+  "appearance": "R88h249: VERIFIED zero ChrModel relationships for display 2404 and 14582 on Forever 70707. The demo uses no replacement or customization for the inferred association."
+}
