@@ -938,8 +938,9 @@ pub struct SimState {
     /// Host-supplied GUIDs owned or controlled by the player.
     pub player_owned_or_controlled_unit_guids: HashSet<String>,
     pub previous_target: Option<TargetInfo>,
-    /// INFERRED R88h260: held priority-highlight request and requested start delay.
-    pub target_priority_highlight: Option<bool>,
+    /// R88h260: active priority-highlight request, independent of selection.
+    pub target_priority_highlight:
+        Option<crate::lua_api::globals::targeting_verbs::PriorityHighlightRequest>,
     pub(crate) previous_hostile_guid: Option<String>,
     pub(crate) previous_friendly_guid: Option<String>,
     pub current_focus: Option<TargetInfo>,

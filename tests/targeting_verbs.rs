@@ -672,11 +672,21 @@ fn raid_target_icons_record_and_notify_after_mutation() {
 fn target_priority_highlight_preserves_selection_and_releases_request() {
     let env = env();
     env.exec("TargetUnit('player'); local guid=UnitGUID('target'); assert(select('#', TargetPriorityHighlightStart(true))==0 and UnitGUID('target')==guid)").unwrap();
-    assert_eq!(env.state().borrow().target_priority_highlight, Some(true));
+    assert_priority_request(&env, true, true);
     env.exec("local guid=UnitGUID('target'); assert(select('#', TargetPriorityHighlightEnd())==0 and UnitGUID('target')==guid)").unwrap();
     assert_eq!(env.state().borrow().target_priority_highlight, None);
     env.exec("ClearTarget(); assert(select('#', TargetPriorityHighlightStart())==0 and UnitGUID('target')==nil)").unwrap();
-    assert_eq!(env.state().borrow().target_priority_highlight, Some(false));
+    assert_priority_request(&env, false, false);
     env.exec("TargetPriorityHighlightEnd(); assert(UnitGUID('target')==nil)").unwrap();
     assert_eq!(env.state().borrow().target_priority_highlight, None);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_priority_request(env: &WowLuaEnv, delay: bool, has_target: bool) {
+    let sim = env.state().borrow();
+    let held = sim.target_priority_highlight.as_ref().expect("active highlight request");
+    assert_eq!(held.use_start_delay, delay);
+    assert_eq!(held.deadline, None);
+    assert_eq!(held.saved_guid.as_deref(), sim.current_target.as_ref().map(|target| target.guid.as_str()));
+    assert_eq!(held.saved_guid.is_some(), has_target);
 }
