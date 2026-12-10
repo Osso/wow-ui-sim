@@ -310,11 +310,29 @@ fn read_item_search_entry(
     let mut remaining = index;
     for (actual_key, bucket) in item_search_buckets(sim, key) {
         if let Some(entry) = bucket.entries.get(remaining) {
-            return Some((actual_key, entry.clone()));
+            let mut result = entry.clone();
+            if retail_auction_results() && is_personal_item_listing(sim, actual_key, entry) {
+                result.contains_owner_item = true;
+            }
+            return Some((actual_key, result));
         }
         remaining -= bucket.entries.len();
     }
     None
+}
+
+// R88h265: INFERRED association by the supplied listing's identity, not its display label.
+fn is_personal_item_listing(
+    sim: &crate::lua_api::SimState,
+    key: ItemSearchKey,
+    entry: &ItemSearchResultInfo,
+) -> bool {
+    entry.owners.len() == 1 && sim.auction_owned.iter().any(|owned| {
+        i64::from(owned.auction_id) == entry.auction_id
+            && owned.item_id == key.0
+            && owned.item_level == key.1
+            && owned.status == AUCTION_STATUS_ACTIVE
+    })
 }
 
 fn c_auction_house_get_item_search_results_quantity(state: &mut LuaState) -> LuaResult<u32> {
@@ -505,6 +523,9 @@ fn set_item_search_result_identity_fields(
         None => Val::Nil,
     };
     table_set_static(state, table, "owners", owners);
+    if retail_auction_results() && entry.owners.len() == 1 {
+        table_set_static(state, table, "totalNumberOfOwners", Val::Num(1.0));
+    }
     table_set_static(state, table, "timeLeft", Val::Num(entry.time_left as f64));
     table_set_static(state, table, "auctionID", Val::Num(entry.auction_id as f64));
     table_set_static(state, table, "quantity", Val::Num(entry.quantity as f64));
