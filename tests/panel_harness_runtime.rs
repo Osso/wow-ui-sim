@@ -1136,21 +1136,79 @@ fn original_class_color_cache_uses_base_color_bytes() {
 #[test]
 fn original_forever_pet_card_empty_base_text_and_tuple_counts() {
     let env = load_achievement_ui_consumer();
-    env.exec(r#"
+    env.state().borrow_mut().world.pets[0].custom_name = Some("Sprocket".into());
+    env.exec(FOREVER_PET_CARD).unwrap();
+    let pet_id = {
+        let mut state = env.state().borrow_mut();
+        let pet = &mut state.world.pets[0];
+        pet.species_id = 0;
+        pet.pet_id.clone()
+    };
+    env.exec(&format!("assert(select('#', C_PetJournal.GetPetInfoByPetID({pet_id:?})) == 7)")).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_PET_CARD: &str = r#"
         assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
         A_Admin.SetManualClock(100)
         ToggleCollectionsJournal(2)
-        for _, row in ipairs({{39,'Mechanical Squirrel'}, {40,'Bombay'}}) do
+        for _, row in ipairs({{39,'Mechanical Squirrel','Sprocket'}, {40,'Bombay','Bombay'}}) do
             C_PetJournal.SetSearchFilter(row[2]); A_Admin.AdvanceTime(.4)
             local id, species = C_PetJournal.GetPetInfoByIndex(1)
             assert(species == row[1] and id)
             PetJournal_ShowPetCardByID(id)
             local card = PetJournalPetCard.PetInfo
-            assert(card.name:GetText() == row[2] and card.sourceText == '')
+            assert(card.name:GetText() == row[3] and card.sourceText == '' and card.description == nil)
+            assert(card.subName:IsShown() == (row[2] ~= row[3]))
+            if card.subName:IsShown() then assert(card.subName:GetText() == row[2]) end
+            local button = PetJournal.ScrollBox:FindFrameByPredicate(function(_,data) return data.index==1 end)
+            assert(button and button.name:GetText() == row[3])
+            assert(select('#', C_PetJournal.GetPetInfoByIndex(1)) == 18)
             GameTooltip:Hide(); card:GetScript('OnEnter')(card)
             assert(not GameTooltip:IsShown(), 'empty source must not open portrait tooltip')
             assert(select('#', C_PetJournal.GetPetInfoByPetID(id)) == 18, 'found pet tuple count: '..row[2])
         end
         assert(select('#', C_PetJournal.GetPetInfoByPetID('missing')) == 0)
-    "#).unwrap();
+    "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_retail_pet_card_preserves_item_text_and_flag_order() {
+    let env = load_achievement_ui_consumer();
+    env.exec(RETAIL_PET_CARD).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+const RETAIL_PET_CARD: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
+    A_Admin.SetManualClock(100)
+    ToggleCollectionsJournal(2)
+    local cases = {
+        {39, 4401, 'Mechanical Squirrel', 2671, 7937, true, false, 'Engineering'},
+        {40, 8485, 'Bombay Cat', 7385, 5556, true, false, 'Donni Anthania'},
+        {1266, 101771, 'Xu-Fu, Cub of Xuen', 71942, 49846, false, true, 'Tournament of Celestials'},
+    }
+    for _, row in ipairs(cases) do
+        local name, _, _, creature, source, description, _, _, tradable, unique, _, display, species = C_PetJournal.GetPetInfoByItemID(row[2])
+        assert(name==row[3] and species==row[1] and creature==row[4] and display==row[5])
+        assert(tradable==row[6] and unique==row[7] and source:find(row[8],1,true))
+        local _,_,_,_,_,_,_,_,speciesTrade,speciesUnique = C_PetJournal.GetPetInfoBySpeciesID(species)
+        assert(speciesTrade==tradable and speciesUnique==unique)
+        C_PetJournal.SetSearchFilter(name); A_Admin.AdvanceTime(.4)
+        local id = C_PetJournal.GetPetInfoByIndex(1)
+        PetJournal_ShowPetCardByID(id)
+        local card = PetJournalPetCard.PetInfo
+        assert(card.name:GetText()==name and card.sourceText==source and card.description:find(description,1,true))
+        GameTooltip:Hide(); GameTooltip:ClearLines()
+        card:GetScript('OnEnter')(card)
+        assert(GameTooltip:IsShown())
+        local notTrade, uniqueLine
+        for i=1,GameTooltip:NumLines() do
+            local text=GameTooltip:GetLeftLine(i):GetText()
+            if text==BATTLE_PET_NOT_TRADABLE then notTrade=i end
+            if text==ITEM_UNIQUE then uniqueLine=i end
+        end
+        assert((notTrade~=nil)==(not tradable) and (uniqueLine~=nil)==unique)
+        if uniqueLine and notTrade then assert(notTrade<uniqueLine) end
+    end
+"#;
