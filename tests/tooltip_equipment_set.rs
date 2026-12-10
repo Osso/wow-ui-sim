@@ -26,4 +26,11 @@ tooltip_selection_getters_fixture! {
         setup_sets(&env);
         exec_equipment_fixture(&env, include_str!("fixtures/forever_visible_ui_43/legacy-equipment-order.lua"));
     }
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn tooltip_equipment_set_original_filter_distinguishes_disabled_and_error_rows() {
+        let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+        setup_sets(&env);
+        env.exec(include_str!("fixtures/keep_models_77/tooltip-line-kinds.lua")).unwrap();
+    }
 }

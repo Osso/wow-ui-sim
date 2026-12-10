@@ -1,0 +1,7 @@
+A_Admin.AddBuybackItem(2840, 7, 20, true, false)
+A_Admin.AddBuybackItem(6948, 3, 30, true, false)
+A_Admin.OpenMerchant()
+MerchantFrameTab2:Click()
+assert(MerchantFrame:IsShown() and MerchantFrame.selectedTab == 2)
+assert(MerchantItem1Name:GetText() == 'Copper Bar')
+assert(MerchantItem2Name:GetText() == 'Hearthstone')

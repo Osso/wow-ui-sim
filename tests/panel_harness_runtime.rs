@@ -1362,3 +1362,27 @@ const FOREVER_LISTING_COUNTS: &str = r#"
         assert(not GameTooltip:IsShown())
     end
 "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn achievement_original_guild_reputation_row_follows_supplied_requirement() {
+    use wow_ui_sim::lua_api::state::AchievementGuildRep;
+    let env = load_achievement_ui_consumer();
+    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))"#).unwrap();
+    for (has_rep, rep_level) in [(false, 5), (true, 7)] {
+        env.state().borrow_mut().achievement_guild_rep.insert(6, AchievementGuildRep {
+            requires_rep: true, has_rep, rep_level: Some(rep_level),
+        });
+        let script = include_str!("fixtures/keep_models_77/guild-reputation.lua");
+        env.exec(&format!("local has_rep, rep_level = {has_rep}, {rep_level}\n{script}")).unwrap();
+    }
+    env.state().borrow_mut().achievement_guild_rep.clear();
+    env.exec(r#"
+        local objectives = AchievementFrameAchievementsObjectives
+        objectives:Clear()
+        objectives.completed = false
+        AchievementObjectives_DisplayCriteria(objectives, 6)
+        assert(not objectives.RepCriteria:IsShown())
+        assert(select('#', GetAchievementGuildRep(6)) == 1, 'absent requirement returns one false')
+    "#).unwrap();
+}
