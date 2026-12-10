@@ -1227,7 +1227,7 @@ fn original_pet_card_owned_and_species_tradability() {
     ] {
         let id = {
             let mut sim = env.state().borrow_mut();
-            sim.world.pets[1].journal_species_flags = Some(16);
+            sim.world.pets.iter_mut().find(|pet| pet.species_id == 40).unwrap().journal_species_flags = Some(16);
             let pet = &mut sim.world.pets[0];
             pet.journal_species_flags = Some(species_flags);
             pet.journal_owned_flags = Some(PetJournalOwnedFlags {instance_flags, secondary_species_id: secondary});
@@ -1252,7 +1252,7 @@ fn original_lfg_reward_hover_reads_supplied_encounters() {
     use wow_ui_sim::lua_api::state::LfgProposalEncounter;
     let env = load_achievement_ui_consumer();
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))").unwrap();
-    for (killed, mask) in [(false, 0), (true, 4), (true, 8)] {
+    for (killed, mask) in [(true, 4), (false, 0), (true, 8)] {
         {
             let mut sim = env.state().borrow_mut();
             sim.lfg_proposal_encounters.insert(1201, vec![

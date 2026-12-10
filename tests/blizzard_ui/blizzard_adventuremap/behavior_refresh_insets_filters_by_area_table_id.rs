@@ -111,6 +111,8 @@ fn adventure_map_original_refresh_uses_fixed_twelve_tiles() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const INSET_FIXED_TILES: &str = r#"
     local map = AdventureMapFrame
+    map.expandedMapInsetsByMapID = {}
+    map.ScrollContainer.zoomLevels = {{scale=1}}
     map:ClearAreaTableIDAvailableForInsets()
     map:SetAreaTableIDAvailableForInsets(1001)
     map:RefreshInsets()
