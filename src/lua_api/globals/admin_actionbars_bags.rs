@@ -18,9 +18,16 @@ use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn set_possess_bar_visible(state: &mut LuaState) -> LuaResult<u32> {
     let visible = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .action_bar_state
-        .possess_bar_visible = visible;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let previous = sim.action_bar_state.possess_bar_visible;
+        sim.action_bar_state.possess_bar_visible = visible;
+        previous != visible
+    };
+    // INFERRED (R88h264): refresh supplied visibility independently of slot identity.
+    if cfg!(feature = "client-wowforever") && changed {
+        super::state_backed_queries::dispatch_event_now(state, "UPDATE_POSSESS_BAR", &[])?;
+    }
     Ok(0)
 }
 
