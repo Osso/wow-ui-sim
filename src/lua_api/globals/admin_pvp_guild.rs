@@ -89,6 +89,15 @@ pub(super) fn set_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         Default::default()
     };
+    drop(sim);
+    // INFERRED (R88h257): notify after replacing the supplied queue.
+    if cfg!(feature = "client-wowforever") {
+        dispatch_event_now(
+            state,
+            "UPDATE_BATTLEFIELD_STATUS",
+            &[rilua::Val::Num(index.into())],
+        )?;
+    }
     Ok(0)
 }
 
