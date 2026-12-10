@@ -437,7 +437,7 @@ impl SimState {
         sw: f32,
         sh: f32,
         cache: &mut crate::layout::LayoutCache,
-        depth: u32,
+        depth: u8,
     ) {
         let mut stack = std::mem::take(&mut cache.anchor_stack);
         push_anchor_dependents(widgets, target_id, depth, cache, &mut stack);
@@ -1029,9 +1029,9 @@ fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
 fn push_anchor_dependents(
     widgets: &crate::widget::WidgetRegistry,
     target_id: u64,
-    depth: u32,
+    depth: u8,
     cache: &mut crate::layout::LayoutCache,
-    stack: &mut Vec<(u64, u32)>,
+    stack: &mut Vec<(u64, u8)>,
 ) {
     if depth > 16 {
         return;
@@ -1043,7 +1043,8 @@ fn push_anchor_dependents(
         return;
     };
     let start = stack.len();
-    stack.extend(dependents.iter().map(|&id| (id, depth + 1)));
+    let next_depth = depth + 1;
+    stack.extend(dependents.iter().map(|&id| (id, next_depth)));
     // Retain the original recursive DFS order of reverse-index entries.
     stack[start..].reverse();
 }

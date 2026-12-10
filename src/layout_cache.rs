@@ -1,6 +1,7 @@
 //! Per-pass memoization for frame geometry and bounded dependency traversal.
 use rustc_hash::FxHashMap;
 use std::cell::Cell;
+use std::num::NonZeroU8;
 
 use crate::LayoutRect;
 use crate::widget::WidgetRegistry;
@@ -20,7 +21,7 @@ struct LayoutMemo {
     recomputed: bool,
     // In-progress sentinels also count as cycle-dependent when read.
     depends_on_cycle: bool,
-    anchor_depth: Option<u32>,
+    anchor_depth: Option<NonZeroU8>,
 }
 
 pub(crate) enum LayoutRecompute {
@@ -43,7 +44,7 @@ pub struct LayoutCache {
     cycle_observations: Cell<u64>,
     /// Scratch storage reused by sequential subtree and dependency walks.
     pub(crate) layout_stack: Vec<u64>,
-    pub(crate) anchor_stack: Vec<(u64, u32)>,
+    pub(crate) anchor_stack: Vec<(u64, u8)>,
 }
 
 impl LayoutCache {
@@ -147,7 +148,9 @@ impl LayoutCache {
     }
 
     /// Revisit a target only if the shorter path can reach deeper dependents.
-    pub(crate) fn claim_anchor_walk(&mut self, id: u64, depth: u32) -> bool {
+    pub(crate) fn claim_anchor_walk(&mut self, id: u64, depth: u8) -> bool {
+        // Store depth + 1 so absence takes no extra byte. The walk is depth-limited.
+        let depth = NonZeroU8::new(depth + 1).expect("bounded anchor depth");
         let entry = self.entry_mut(id);
         if entry.anchor_depth.is_some_and(|best| best <= depth) {
             return false;
