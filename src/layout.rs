@@ -150,11 +150,11 @@ fn resolve_anchor_relative_rect(
     registry: &WidgetRegistry,
     anchor: &Anchor,
     parent: (Option<u64>, LayoutRect),
-    screen_width: f32,
-    screen_height: f32,
+    screen_size: (f32, f32),
     cache: &mut LayoutCache,
 ) -> LayoutRect {
     let (parent_id, parent_rect) = parent;
+    let (screen_width, screen_height) = screen_size;
     let target_id = anchor.relative_to_id.map(|id| id as u64);
     if let Some(id) = target_id.filter(|id| Some(*id) != parent_id) {
         return compute_frame_rect_cached(registry, id, screen_width, screen_height, cache).rect;
@@ -176,8 +176,7 @@ fn resolve_multi_anchor_target(
         registry,
         anchor,
         (frame.parent_id, parent_rect),
-        screen_width,
-        screen_height,
+        (screen_width, screen_height),
         cache,
     );
     let target = resolve_anchor_target(registry, frame, anchor, relative_rect);
@@ -394,13 +393,11 @@ fn resolve_single_anchor(
     let anchor = &frame.anchors[0];
     let width = registry.round_layout_dimension(frame, frame.width) * eff_scale;
     let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame)) * eff_scale;
-
     let relative_rect = resolve_anchor_relative_rect(
         registry,
         anchor,
         (frame.parent_id, parent_rect),
-        screen_width,
-        screen_height,
+        (screen_width, screen_height),
         cache,
     );
     let (target_x, target_y) = resolve_anchor_target(registry, frame, anchor, relative_rect);
@@ -481,7 +478,6 @@ fn resolve_uncached_frame_layout(
         registry,
         frame,
         parent_rect,
-        scale,
         screen_width,
         screen_height,
         cache,
@@ -658,33 +654,30 @@ fn resolve_frame_layout_rect(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     parent_rect: LayoutRect,
-    scale: f32,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> LayoutRect {
-    if frame.anchors.is_empty() {
-        return anchorless_rect(registry, frame, parent_rect, scale);
-    }
-    if frame.anchors.len() >= 2 {
-        return resolve_multiple_anchors(
+    match frame.anchors.len() {
+        0 => anchorless_rect(registry, frame, parent_rect, frame.effective_scale),
+        1 => resolve_single_anchor(
+            registry,
+            frame,
+            parent_rect,
+            frame.effective_scale,
+            screen_width,
+            screen_height,
+            cache,
+        ),
+        _ => resolve_multiple_anchors(
             registry,
             frame,
             parent_rect,
             screen_width,
             screen_height,
             cache,
-        );
+        ),
     }
-    resolve_single_anchor(
-        registry,
-        frame,
-        parent_rect,
-        scale,
-        screen_width,
-        screen_height,
-        cache,
-    )
 }
 
 fn resolve_multiple_anchors(
