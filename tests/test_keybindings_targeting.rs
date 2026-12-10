@@ -139,6 +139,9 @@ const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_VisualAlerts",
     "Blizzard_PrivateAurasUI",
     "Blizzard_AuraContainer",
+    // Mainline UnitFrame TOC declares PingUI; its template supplies SetGUIDMatch.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    "Blizzard_PingUI",
     "Blizzard_UnitFrame",
 ];
 
@@ -228,6 +231,7 @@ fn target_frame_shown_for_enemy() {
     test_timeout! {
         let env = setup_env();
         install_test_error_handler(&env);
+        env.exec("A_Admin.SetEnemyPool({name='Targeting fixture enemy', level=11, class_index=1})").unwrap();
 
         if frame_is_shown(&env, "TargetFrame") {
             env.exec("TargetFrame:Hide()").unwrap();
@@ -235,6 +239,7 @@ fn target_frame_shown_for_enemy() {
 
         // TAB = target nearest enemy → TargetFrame should show
         env.send_key_press("TAB", None).expect("TAB keybind failed");
+        assert_eq!(env.eval::<String>("return UnitName('target')").unwrap(), "Targeting fixture enemy");
         let _ = drain_test_errors(&env); // non-fatal errors from TargetFrame:Update()
         assert!(
             frame_is_shown(&env, "TargetFrame"),
@@ -381,10 +386,12 @@ fn keybind_f6_targets_enemy() {
     test_timeout! {
         let env = setup_env();
         install_test_error_handler(&env);
+        env.exec("A_Admin.SetEnemyPool({name='Targeting fixture enemy', level=11, class_index=1})").unwrap();
         if frame_is_shown(&env, "TargetFrame") {
             env.exec("TargetFrame:Hide()").unwrap();
         }
         env.send_key_press("F6", None).expect("F6 keybind failed");
+        assert_eq!(env.eval::<String>("return UnitName('target')").unwrap(), "Targeting fixture enemy");
         let _ = drain_test_errors(&env);
         assert!(
             frame_is_shown(&env, "TargetFrame"),

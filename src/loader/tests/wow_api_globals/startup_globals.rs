@@ -6,79 +6,41 @@ use super::super::*;
 #[test]
 fn test_startup_utility_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
-    let (
-        get_text_ty,
-        get_text_value,
-        game_time_ty,
-        hour,
-        minute,
-        trial_ty,
-        trial_value,
-        restricted_ty,
-        restricted_value,
-    ): (String, String, String, i64, i64, String, bool, String, bool) = env
-        .eval(
-            r#"
-            local hour, minute = GetGameTime()
-            return type(GetText),
-                GetText("ERR_FAKE_TOKEN"),
-                type(GetGameTime),
-                hour,
-                minute,
-                type(IsTrialAccount),
-                IsTrialAccount(),
-                type(IsRestrictedAccount),
-                IsRestrictedAccount()
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(get_text_ty, "function");
-    assert_eq!(get_text_value, "ERR_FAKE_TOKEN");
-    assert_eq!(game_time_ty, "function");
-    assert!((0..=23).contains(&hour));
-    assert!((0..=59).contains(&minute));
-    assert_eq!(trial_ty, "function");
-    assert!(!trial_value);
-    assert_eq!(restricted_ty, "function");
-    assert!(!restricted_value);
-
-    let (
-        stream_ty,
-        stream_value,
-        callstack_ty,
-        callstack_height,
-        arena_ty,
-        arena_specs,
-        kiosk_ty,
-        kiosk_enabled_ty,
-        kiosk_enabled,
-    ): (String, i64, String, i64, String, i64, String, String, bool) = env
-        .eval(
-            r#"
-            return type(GetFileStreamingStatus),
-                GetFileStreamingStatus(),
-                type(GetErrorCallstackHeight),
-                GetErrorCallstackHeight(),
-                type(GetNumArenaOpponentSpecs),
-                GetNumArenaOpponentSpecs(),
-                type(Kiosk),
-                type(Kiosk and Kiosk.IsEnabled),
-                Kiosk and Kiosk.IsEnabled and Kiosk.IsEnabled() or false
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(stream_ty, "function");
-    assert_eq!(stream_value, 0);
-    assert_eq!(callstack_ty, "function");
-    assert_eq!(callstack_height, 0);
-    assert_eq!(arena_ty, "function");
-    assert_eq!(arena_specs, 0);
-    assert_eq!(kiosk_ty, "table");
-    assert_eq!(kiosk_enabled_ty, "function");
-    assert!(!kiosk_enabled);
+    let modeled_error_height = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    env.exec(&format!(
+        "local modeledErrorHeight = {modeled_error_height}\n{UTILITY_GLOBALS}"
+    ))
+    .unwrap();
 }
+
+const UTILITY_GLOBALS: &str = r#"
+    assert(type(GetText) == 'function' and GetText('ERR_FAKE_TOKEN') == 'ERR_FAKE_TOKEN')
+    assert(type(GetGameTime) == 'function')
+    local hour, minute = GetGameTime()
+    assert(type(hour) == 'number' and hour >= 0 and hour <= 23 and hour % 1 == 0)
+    assert(type(minute) == 'number' and minute >= 0 and minute <= 59 and minute % 1 == 0)
+    assert(type(IsTrialAccount) == 'function' and IsTrialAccount() == false)
+    assert(type(IsRestrictedAccount) == 'function' and IsRestrictedAccount() == false)
+    assert(type(GetFileStreamingStatus) == 'function' and GetFileStreamingStatus() == 0)
+    assert(type(GetErrorCallstackHeight) == 'function')
+    -- FrameScriptDocumentation.lua:189-195 declares a nilable height; the
+    -- model leaves it unset until SetErrorCallstackHeight supplies one.
+    if modeledErrorHeight then
+        assert(GetErrorCallstackHeight() == nil)
+        SetErrorCallstackHeight(4)
+        assert(GetErrorCallstackHeight() == 4)
+        SetErrorCallstackHeight(nil)
+        assert(GetErrorCallstackHeight() == nil)
+    else
+        assert(GetErrorCallstackHeight() == 0)
+    end
+    assert(type(GetNumArenaOpponentSpecs) == 'function' and GetNumArenaOpponentSpecs() == 0)
+    assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function' and Kiosk.IsEnabled() == false)
+"#;
+
 #[cfg(feature = "retail-12-0-7")]
 #[test]
 fn test_patch_12_0_7_duration_objects_and_text_binding() {

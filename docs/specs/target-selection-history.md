@@ -56,3 +56,10 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 - INFERRED: Bare `/follow` uses the current target through the existing name/token and follow-status model.
 - UNKNOWN: Native empty/nil/default equivalence, assist with no target, and follow range or server eligibility. No movement simulation is specified here.
 - Behavioral proof: `tests/visible_ui_defects.rs`, original chat Enter callback on Retail and Forever.
+
+## Target priority highlight
+
+- VERIFIED: Retail `TargetScriptDocumentation.lua:167–179` and Forever `:178–190` declare `TargetPriorityHighlightStart(useStartDelay=false)` and `TargetPriorityHighlightEnd()`, both with no returns. Retail `Bindings_Standard.xml:990–998` selects an enemy, then requests highlight start on key down; it ends the request on key up.
+- VERIFIED (R88h260, retained Retail 70688): Start records flags, a deadline and the saved target GUID; End clears the flags. Start is not a second target selection. INFERRED: store the active request, requested delay and selection GUID, clear only the active flag on End while preserving the saved GUID and deadline, leave deadline absent until observed. Native 70783 deadline value, visuals, events and taint policy are UNKNOWN (R88h260).
+
+- VERIFIED (R88h260, 70688/70707): no-delay Start arms immediately; a requested nonpositive configured delay clears flags without overwriting previous deadline/ID. Repeat-window equality clears the saved ID. The fallback values 300/1000 are not observed 70783 settings. Exact timing and supplied settings are outside the current local request model.

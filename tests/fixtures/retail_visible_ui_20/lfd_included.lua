@@ -12,6 +12,6 @@ local function tooltip()
 end
 A_Admin.SetLFDRandomMembers(dice.randomID)
 assert(tooltip():find(INCLUDED_DUNGEONS_EMPTY,1,true))
-A_Admin.SetLFDRandomMembers(dice.randomID,1201,1203)
+A_Admin.SetLFDRandomMembers(dice.randomID,2604,1203)
 local text=tooltip()
-assert(text:find((GetLFGDungeonInfo(1201)),1,true) and text:find((GetLFGDungeonInfo(1203)),1,true))
+assert(text:find((GetLFGDungeonInfo(2604)),1,true) and text:find((GetLFGDungeonInfo(1203)),1,true))

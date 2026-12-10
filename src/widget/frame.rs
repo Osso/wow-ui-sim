@@ -732,12 +732,23 @@ impl Frame {
             frame.frame_strata = FrameStrata::Tooltip;
             frame.has_fixed_frame_strata = true;
         }
-        // The client starts an EditBox's text at the left (`GetJustifyH()`
-        // is "LEFT" on a new box), unlike a FontString's CENTER.
         if widget_type == WidgetType::EditBox {
-            frame.justify_h = TextJustify::Left;
+            frame.initialize_editbox();
         }
         frame
+    }
+
+    fn initialize_editbox(&mut self) {
+        // The client starts EditBox text at the left, unlike FontString.
+        self.justify_h = TextJustify::Left;
+        // VERIFIED R88h259 (Retail 70688 and Forever 70707): pending flag 2,
+        // user-input origin flag 16 clear. Delivery uses the existing queue.
+        if cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        )) {
+            self.mark_editbox_text_changed(Some(false));
+        }
     }
 
     /// EnableMouse: clicks and motion together.

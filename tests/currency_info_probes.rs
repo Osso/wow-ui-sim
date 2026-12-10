@@ -337,7 +337,7 @@ fn get_currency_list_info_reflects_successive_existing_currency_updates() {
 
 // Forever's modeled list now includes the modern identity and weekly/transfer fields.
 const WATCHED_LIST_DISPLAY: &str = r#"
-    local modern, expectedCount = ...
+    local modern, expectedCount, retail = ...
     local listed = C_CurrencyInfo.GetCurrencyListInfo(2)
     assert(listed.currencyTypesID == FirstWatchedID)
     if modern then assert(listed.currencyID == FirstWatchedID) end
@@ -349,6 +349,12 @@ const WATCHED_LIST_DISPLAY: &str = r#"
     assert(fieldCount == expectedCount, 'unexpected list field count: '..fieldCount)
     local detail = C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)
     assert(detail.currencyID == FirstWatchedID)
+    if retail then
+        -- CurrencyInfoDocumentation.lua:297-310,705-707 declares these fields.
+        assert(type(listed.isAccountWide) == 'boolean' and listed.isAccountWide == detail.isAccountWide)
+        assert(type(listed.isAccountTransferable) == 'boolean' and listed.isAccountTransferable == detail.isAccountTransferable)
+        assert(listed.transferPercentage == detail.transferPercentage)
+    end
     assert(listed.name == detail.name)
     assert(listed.quantity == detail.quantity)
     assert(listed.maxQuantity == detail.maxQuantity)
@@ -359,12 +365,12 @@ const WATCHED_LIST_DISPLAY: &str = r#"
 
 fn query_watched_list_display(env: &WowLuaEnv) -> (String, i32, i32, i64, i32) {
     let (modern, expected_count) = match ACTIVE {
-        ClientProfile::Retail => (true, 13),
+        ClientProfile::Retail => (true, 15),
         ClientProfile::WowForever => (true, 20),
         _ => (false, 9),
     };
     env.eval(&format!(
-        "local query = function(...) {WATCHED_LIST_DISPLAY} end; return query({modern}, {expected_count})"
+        "local query = function(...) {WATCHED_LIST_DISPLAY} end; return query({modern}, {expected_count}, {})", ACTIVE == ClientProfile::Retail
     ))
     .unwrap()
 }

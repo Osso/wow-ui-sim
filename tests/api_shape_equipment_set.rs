@@ -62,22 +62,32 @@ fn assert_original_equipment_consumer(env: &WowLuaEnv, selected: &str) {
 
 fn seed_saved_equipment_fixture(env: &WowLuaEnv) {
     env.state().borrow_mut().player.equipped_items.clear();
-    env.exec(
-        r#"
-        A_Admin.EquipItem(1, 211995)
-        A_Admin.EquipItem(2, 211996)
-        C_EquipmentSet.CreateEquipmentSet('Lock fixture', '12345')
-        lockSetID = C_EquipmentSet.GetEquipmentSetID('Lock fixture')
-        assert(type(lockSetID) == 'number', 'saved numeric set ID')
-        A_Admin.EquipItem(1, 211993)
-        equipmentSwaps = 0
-        local observer = CreateFrame('Frame')
-        observer:RegisterEvent('EQUIPMENT_SWAP_PENDING')
-        observer:SetScript('OnEvent', function() equipmentSwaps = equipmentSwaps + 1 end)
-        "#,
-    )
-    .unwrap();
+    env.exec(&format!("local retailOwnedSets = {}\n{SAVED_EQUIPMENT_FIXTURE}", ACTIVE == ClientProfile::Retail)).unwrap();
 }
+
+// R88h237: Retail set entries identify owned instances. Move them into
+// distinct bag slots before replacing equipment with a supplied item.
+const SAVED_EQUIPMENT_FIXTURE: &str = r#"
+    A_Admin.ClearBags()
+    function replaceFixtureHead(itemID, bagSlot)
+        if retailOwnedSets then
+            PickupInventoryItem(1)
+            C_Container.PickupContainerItem(0, bagSlot)
+            assert(GetCursorInfo() == nil and C_Container.GetContainerItemID(0, bagSlot))
+        end
+        A_Admin.EquipItem(1, itemID)
+    end
+    A_Admin.EquipItem(1, 211995)
+    A_Admin.EquipItem(2, 211996)
+    C_EquipmentSet.CreateEquipmentSet('Lock fixture', '12345')
+    lockSetID = C_EquipmentSet.GetEquipmentSetID('Lock fixture')
+    assert(type(lockSetID) == 'number', 'saved numeric set ID')
+    replaceFixtureHead(211993, 1)
+    equipmentSwaps = 0
+    local observer = CreateFrame('Frame')
+    observer:RegisterEvent('EQUIPMENT_SWAP_PENDING')
+    observer:SetScript('OnEvent', function() equipmentSwaps = equipmentSwaps + 1 end)
+"#;
 
 // The preliminary missing-admin RED is input plumbing, not consumer proof.
 #[test]
@@ -139,33 +149,12 @@ fn equipment_lock_admin_requires_explicit_boolean() {
 fn equipment_set_original_equip_set_contract() {
     let env = load_equipment_consumer();
     env.exec(
-        r#"
-        A_Admin.SetEquipmentItemLock(211995, true)
-        A_Admin.SetEquipmentItemLock(211996, false)
-        EquipmentManager_EquipSet(lockSetID)
-        assert(GetInventoryItemID('player', 1) == 211993,
-            'LOCKED: original consumer must not equip the saved item')
-        assert(equipmentSwaps == 0, 'LOCKED: no swap may start')
-        "#,
+        LOCKED_EQUIPMENT_SET,
     )
     .expect("original consumer must reject a supplied locked saved item");
     assert_eq!(env.state().borrow().equipment_manager.last_used_set_id, None);
     env.exec(
-        r#"
-        A_Admin.SetEquipmentItemLock(211995, false)
-        EquipmentManager_EquipSet(lockSetID)
-        assert(GetInventoryItemID('player', 1) == 211995, 'UNLOCKED: saved item equipped')
-        assert(GetInventoryItemID('player', 2) == 211996, 'UNLOCKED: second saved item equipped')
-        assert(equipmentSwaps == 1, 'UNLOCKED: exactly one swap')
-        assert(select('#', C_EquipmentSet.EquipmentSetContainsLockedItems(lockSetID)) == 1)
-        assert(C_EquipmentSet.EquipmentSetContainsLockedItems(lockSetID) == false)
-        A_Admin.EquipItem(1, 211993)
-        A_Admin.SetEquipmentItemLock(211996, true)
-        EquipmentManager_EquipSet(lockSetID)
-        assert(GetInventoryItemID('player', 1) == 211993, 'RELOCKED: second saved item blocks swap')
-        assert(equipmentSwaps == 1, 'RELOCKED: no additional swap')
-        assert(C_EquipmentSet.EquipmentSetContainsLockedItems(lockSetID) == true)
-        "#,
+        UNLOCKED_AND_RELOCKED_SET,
     )
     .expect("original consumer must follow unlocked and relocked observations");
     let set_id: i32 = env.eval("return lockSetID").unwrap();
@@ -176,7 +165,37 @@ fn equipment_set_original_equip_set_contract() {
 fn equipment_set_locks_follow_live_saved_contents() {
     let env = load_equipment_consumer();
     env.exec(
-        r#"
+        LIVE_SAVED_SET_CONTENTS,
+    )
+    .expect("original consumer joins observations to current saved-set items, not all inventory");
+}
+
+const LOCKED_EQUIPMENT_SET: &str = r#"
+        A_Admin.SetEquipmentItemLock(211995, true)
+        A_Admin.SetEquipmentItemLock(211996, false)
+        EquipmentManager_EquipSet(lockSetID)
+        assert(GetInventoryItemID('player', 1) == 211993,
+            'LOCKED: original consumer must not equip the saved item')
+        assert(equipmentSwaps == 0, 'LOCKED: no swap may start')
+        "#;
+
+const UNLOCKED_AND_RELOCKED_SET: &str = r#"
+        A_Admin.SetEquipmentItemLock(211995, false)
+        EquipmentManager_EquipSet(lockSetID)
+        assert(GetInventoryItemID('player', 1) == 211995, 'UNLOCKED: saved item equipped')
+        assert(GetInventoryItemID('player', 2) == 211996, 'UNLOCKED: second saved item equipped')
+        assert(equipmentSwaps == 1, 'UNLOCKED: exactly one swap')
+        assert(select('#', C_EquipmentSet.EquipmentSetContainsLockedItems(lockSetID)) == 1)
+        assert(C_EquipmentSet.EquipmentSetContainsLockedItems(lockSetID) == false)
+        replaceFixtureHead(211993, 3)
+        A_Admin.SetEquipmentItemLock(211996, true)
+        EquipmentManager_EquipSet(lockSetID)
+        assert(GetInventoryItemID('player', 1) == 211993, 'RELOCKED: second saved item blocks swap')
+        assert(equipmentSwaps == 1, 'RELOCKED: no additional swap')
+        assert(C_EquipmentSet.EquipmentSetContainsLockedItems(lockSetID) == true)
+        "#;
+
+const LIVE_SAVED_SET_CONTENTS: &str = r#"
         A_Admin.SetEquipmentItemLock(211995, false)
         A_Admin.SetEquipmentItemLock(211996, false)
         A_Admin.SetEquipmentItemLock(211997, true)
@@ -184,9 +203,9 @@ fn equipment_set_locks_follow_live_saved_contents() {
         assert(GetInventoryItemID('player', 1) == 211995,
             'UNRELATED: a locked item outside the saved set must not block equip')
         assert(equipmentSwaps == 1)
-        A_Admin.EquipItem(1, 211997)
+        replaceFixtureHead(211997, 2)
         C_EquipmentSet.SaveEquipmentSet(lockSetID)
-        A_Admin.EquipItem(1, 211993)
+        replaceFixtureHead(211993, 3)
         EquipmentManager_EquipSet(lockSetID)
         assert(GetInventoryItemID('player', 1) == 211993,
             'RESAVED: newly saved locked item must block equip')
@@ -195,10 +214,7 @@ fn equipment_set_locks_follow_live_saved_contents() {
         EquipmentManager_EquipSet(lockSetID)
         assert(GetInventoryItemID('player', 1) == 211997, 'RESAVED: unlocked new saved contents equip')
         assert(equipmentSwaps == 2)
-        "#,
-    )
-    .expect("original consumer joins observations to current saved-set items, not all inventory");
-}
+        "#;
 
 #[test]
 fn equipment_set_unsupplied_locks_and_unknown_sets_are_explicit_errors() {

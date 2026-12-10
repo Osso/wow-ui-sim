@@ -787,6 +787,7 @@ macro_rules! build_empty_sim_state {
             unit_guid_overrides: HashMap::new(),
             player_owned_or_controlled_unit_guids: HashSet::new(),
             previous_target: None,
+            target_priority_highlight: Default::default(),
             previous_hostile_guid: None,
             previous_friendly_guid: None,
             current_focus: $runtime.current_focus,

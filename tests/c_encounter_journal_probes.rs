@@ -124,11 +124,14 @@ fn test_get_instance_info_unknown_returns_nothing() {
 #[test]
 fn test_get_instance_info_links_current_dungeons_to_lfd_ids() {
     let env = env();
+    // R88h254 verifies Retail normal Ara-Kara ID 2604.
+    let ara_kara_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
+    env.exec(&format!("ARA_KARA_ID = {ara_kara_id}")).unwrap();
     let result: String = env
         .eval(
             r#"
             local _, _, _, _, _, _, _, _, linkDungeonID = C_EncounterJournal.GetInstanceInfo(1271)
-            if linkDungeonID ~= 1201 then
+            if linkDungeonID ~= ARA_KARA_ID then
                 return "c_link=" .. tostring(linkDungeonID)
             end
 

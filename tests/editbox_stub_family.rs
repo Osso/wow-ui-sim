@@ -492,3 +492,32 @@ fn editbox_insert_refreshes_stripped_render_text() {
         "Insert should keep renderer-facing stripped text in sync with typed text"
     );
 }
+
+// R88h259: both constructors start with a change pending and origin clear.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fresh_hidden_editboxes_deliver_one_programmatic_change_on_update() {
+    let env = env();
+    env.exec(FRESH_HIDDEN_EDITBOXES).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(#InitialEdits == 0); InitialBoxA:Show(); InitialBoxB:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(table.concat(InitialEdits, ',') == 'A:false:,B:false:'); InitialBoxA:Hide(); InitialBoxA:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(#InitialEdits == 2); InitialBoxA:SetText(''); InitialBoxB:SetText('')").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(#InitialEdits == 2)").unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const FRESH_HIDDEN_EDITBOXES: &str = r#"
+    InitialEdits = {}
+    for _, name in ipairs({'A', 'B'}) do
+        local box = CreateFrame('EditBox', 'InitialBox'..name, UIParent)
+        box:Hide()
+        box:SetScript('OnTextChanged', function(self, origin)
+            InitialEdits[#InitialEdits+1] = name..':'..tostring(origin)..':'..self:GetText()
+        end)
+        if name == 'A' then box:SetText('') end
+    end
+"#;
