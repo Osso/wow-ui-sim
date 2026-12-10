@@ -40,8 +40,9 @@ fn load_original_consumer() -> WowLuaEnv {
         assert(type(LossOfControlFrame.UpdateDisplay) == 'function')
         assert(LossOfControlFrame.TimeLeft.secondsWidth ==
             LossOfControlFrame.TimeLeft.SecondsText:GetStringWidth(), 'original OnLoad completed')
-        -- PTR LossOfControlConstantsDocumentation.lua:10 declares active index 1.
-        Constants.LossOfControlConsts = { LOSS_OF_CONTROL_ACTIVE_INDEX = 1 }
+        -- PTR LossOfControlConstantsDocumentation.lua:10 declares active index 1;
+        -- R88h267 VERIFIED the registrar installs it.
+        assert(Constants.LossOfControlConsts.LOSS_OF_CONTROL_ACTIVE_INDEX == 1)
         LossOfControlFrame.isInEditMode = false
         "#,
     )

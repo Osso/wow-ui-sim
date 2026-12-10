@@ -894,7 +894,7 @@ fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
         env.exec(include_str!("fixtures/loss_of_control.lua")).unwrap();
         let loss_of_control_enabled: bool = env
             .eval(
-                "Constants.LossOfControlConsts = { LOSS_OF_CONTROL_ACTIVE_INDEX = 1 }; \
+                "assert(Constants.LossOfControlConsts.LOSS_OF_CONTROL_ACTIVE_INDEX == 1); \
                  RegisterCVar('lossOfControl', '0'); return SetCVar('lossOfControl', '1')",
             )
             .expect("failed to register and enable loss-of-control events");

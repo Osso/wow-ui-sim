@@ -74,7 +74,7 @@ fn loss_of_control_original_display_tracks_supplied_state() {
         r#"
         assert(LossOfControlFrame, 'original selected FrameXML consumer must load')
         assert(type(LossOfControlFrame.UpdateDisplay) == 'function')
-        Constants.LossOfControlConsts = { LOSS_OF_CONTROL_ACTIVE_INDEX = 1 }
+        assert(Constants.LossOfControlConsts.LOSS_OF_CONTROL_ACTIVE_INDEX == 1)
         LossOfControlFrame.isInEditMode = false
         LossOfControlFrame:UpdateDisplay()
         assert(not LossOfControlFrame:IsShown(), 'fresh original consumer must hide without LOC')
