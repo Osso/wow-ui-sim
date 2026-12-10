@@ -104,7 +104,9 @@ fn supply_account_wide_currency(state: &mut LuaState) -> LuaResult<u32> {
         let flags = sim
             .currency_tooltip_inputs
             .entry(currency)
-            .or_default()
+            .or_insert_with(|| {
+                crate::c_api::c_tooltip_info_currency::base_currency_tooltip_inputs(currency)
+            })
             .flags_0
             .get_or_insert(0);
         *flags = (*flags & !mask) | if account_wide { mask } else { 0 };

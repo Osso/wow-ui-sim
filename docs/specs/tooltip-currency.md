@@ -31,7 +31,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 - [x] Populated payloads use type 5 and a data-instance ID, include the currency ID only when it is nonzero, and omit top-level quantity.
 - [x] The first supplied CurrencyContainer text row matching currency ID and signed quantity wins; bounds are inclusive and maximum zero is unbounded. No match uses ordinary currency text.
-- [x] Currency title, account labels and description use type 0; numeric rows use type 14 and the spacer uses type 1. Rows are left-only. Account labels follow their verified flag/field gates and order. The description is the only wrapped row.
+- [x] Currency title, account labels and description use type 0; numeric rows use type 14 and the spacer uses type 1. Rows are left-only. The account label is exclusive (VERIFIED Retail 70688): the two account bits win, otherwise a positive transfer percentage wins, otherwise a qualifying Faction field 6 bit wins, otherwise no label. The description is the only wrapped row.
 - [x] The XP row uses the getter's amount and ends the producer before spacer or cap rows.
 - [x] A supplied local currency record with Flags_0 bit 22 clear permits the spacer and cap section; bit 22 suppresses both.
 - [x] Weekly and total/season rows follow their verified maximum-source, scaling, flag and seasonal-exclusivity rules.
@@ -76,3 +76,5 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 - Other non-Retail currency producer changes and currency getters.
 - Guessed quest-list sources, missing-result behavior, error-row predicates, recharge state, balance formulas or formatter modes.
+
+**VERIFIED base data (Retail 70688 and 70783):** Honor 1792 has Flags_0=2, Flags_1=0; Valorstones 3008 has Flags_0=3154402, Flags_1=32. Both have transfer percentage 80; neither has the account mask bits. **INFERRED:** the simulator uses these retained base values for token tooltip presentation unless host observations replace them. Native 70783 live tooltip labels and result Boolean linkage are UNKNOWN; Forever base rows are UNKNOWN.

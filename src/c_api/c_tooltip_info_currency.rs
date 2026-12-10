@@ -44,7 +44,7 @@ pub struct CurrencyTooltipInputs {
     pub flags_0: Option<u32>,
     /// Supplied `CurrencyTypes.Flags_1`; absence means no flag data was supplied.
     pub flags_1: Option<u32>,
-    /// The low byte read from `CurrencyTypes` field 6 for the reputation label.
+    /// Low byte of Faction field 6 after resolving a nonzero CurrencyTypes field 9.
     pub field_6_low_byte: Option<u8>,
     /// `CurrencyTypes` field 11 (`XpQuestDifficulty`).
     pub field_11_xp_quest_difficulty: Option<i32>,
@@ -87,6 +87,29 @@ pub struct CurrencyTooltipTextRange {
     pub description: String,
 }
 
+/// VERIFIED R88h256 supplement: identical Retail 70688 and 70783 base
+/// CurrencyTypes rows for Honor and Valorstones. The retained transfer catalog
+/// agrees on Flags_0 and the transfer percentage; supply authenticated Flags_1.
+/// This is not a source for the public live result Booleans.
+pub(crate) fn base_currency_tooltip_inputs(currency_id: i32) -> CurrencyTooltipInputs {
+    if !cfg!(feature = "client-retail") {
+        return CurrencyTooltipInputs::default();
+    }
+    let flags_1 = match currency_id {
+        1792 => 0,
+        3008 => 32,
+        _ => return CurrencyTooltipInputs::default(),
+    };
+    let (flags_0, _, percentage) = sim_data::currency_transfer::get(currency_id)
+        .expect("authenticated Retail currency row in transfer catalog");
+    CurrencyTooltipInputs {
+        flags_0: Some(flags_0),
+        flags_1: Some(flags_1),
+        field_16_transfer_percentage: Some(percentage),
+        ..Default::default()
+    }
+}
+
 /// Build the populated Retail currency payload. `amount` is already normalized
 /// by its getter; this shared producer never divides it.
 pub(crate) fn build_currency_tooltip(
@@ -103,7 +126,7 @@ pub(crate) fn build_currency_tooltip(
             .currency_tooltip_inputs
             .get(&currency_id)
             .cloned()
-            .unwrap_or_default();
+            .unwrap_or_else(|| base_currency_tooltip_inputs(currency_id));
         (currency, inputs)
     };
     let (title, description) = select_currency_text(&currency, &inputs, amount);
@@ -191,11 +214,9 @@ fn append_account_rows(
         .is_some_and(|field| field & FIELD_6_REPUTATION_LABEL != 0);
     if level {
         append_account_label(state, tooltip, "ACCOUNT_LEVEL_CURRENCY")?;
-    }
-    if transferable {
+    } else if transferable {
         append_account_label(state, tooltip, "ACCOUNT_TRANSFERRABLE_CURRENCY")?;
-    }
-    if reputation {
+    } else if reputation {
         append_account_label(state, tooltip, "REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL")?;
     }
     Ok(())
