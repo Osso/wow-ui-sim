@@ -376,7 +376,7 @@ fn raf_recruitment_popup_requests_refresh_only_when_allowed(env: &WowLuaEnv) {
 
 
 fn supply_guild_recipe_members(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::GuildRecipeMember;
+    use wow_ui_sim::lua_api::state::GuildRecipeMember;
     let mut sim = env.state().borrow_mut();
     sim.world.guild_recipe_query_results.extend([
         ((164, 2660, Some(1)), 2660), ((165, 2149, Some(2)), 2152),
@@ -415,7 +415,7 @@ fn guild_recipe_reply_projects_resolved_members(env: &WowLuaEnv) {
 }
 
 fn supply_friend_of_friend_rows(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::FriendOfFriend;
+    use wow_ui_sim::lua_api::state::FriendOfFriend;
     let mut sim = env.state().borrow_mut();
     sim.world.friend_of_friend_rows.extend([
         (101, vec![FriendOfFriend { id: 201, account_name: "Mutual".into(), mutual: true }]),
@@ -450,7 +450,7 @@ fn friends_friends_panel_uses_requested_accounts(env: &WowLuaEnv) {
 }
 
 fn supply_reward_packs(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::RewardPack;
+    use wow_ui_sim::lua_api::state::RewardPack;
     let mut sim = env.state().borrow_mut();
     for id in [1, 2] {
         sim.world.reward_packs.insert(id, RewardPack {
