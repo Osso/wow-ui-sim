@@ -343,25 +343,22 @@ fn c_auction_house_has_full_item_search_results(state: &mut LuaState) -> LuaResu
 }
 
 fn c_auction_house_get_max_item_search_result_bid(state: &mut LuaState) -> LuaResult<u32> {
-    let arg = Val::from_stack(state, 1)?;
-    let max = with_item_search_buckets(state, arg, |buckets| {
-        buckets
-            .iter()
-            .map(|(_, bucket)| max_bid_amount(bucket))
-            .max()
-            .unwrap_or(0)
-    })?
-    .unwrap_or(0);
-    push_max_money_value(state, max);
-    Ok(1)
+    push_max_item_search_amount(state, |entry| entry.bid_amount)
 }
 
 fn c_auction_house_get_max_item_search_result_buyout(state: &mut LuaState) -> LuaResult<u32> {
+    push_max_item_search_amount(state, |entry| entry.buyout_amount)
+}
+
+fn push_max_item_search_amount(
+    state: &mut LuaState,
+    amount: impl Fn(&ItemSearchResultInfo) -> Option<i64>,
+) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
     let max = with_item_search_buckets(state, arg, |buckets| {
-        buckets
-            .iter()
-            .map(|(_, bucket)| max_buyout_amount(bucket))
+        let entries = buckets.iter().flat_map(|(_, bucket)| &bucket.entries);
+        entries
+            .map(|entry| amount(entry).unwrap_or(0))
             .max()
             .unwrap_or(0)
     })?
@@ -415,24 +412,6 @@ fn c_auction_house_has_search_results(state: &mut LuaState) -> LuaResult<u32> {
 
 fn sum_quantity(bucket: &ItemSearchResults) -> i64 {
     bucket.entries.iter().map(|e| e.quantity as i64).sum()
-}
-
-fn max_bid_amount(bucket: &ItemSearchResults) -> i64 {
-    bucket
-        .entries
-        .iter()
-        .map(|e| e.bid_amount.unwrap_or(0))
-        .max()
-        .unwrap_or(0)
-}
-
-fn max_buyout_amount(bucket: &ItemSearchResults) -> i64 {
-    bucket
-        .entries
-        .iter()
-        .map(|e| e.buyout_amount.unwrap_or(0))
-        .max()
-        .unwrap_or(0)
 }
 
 // R88h263: the standard equipment sale request clears level and suffix.

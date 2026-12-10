@@ -714,10 +714,13 @@ fn retail_auction_results() -> bool {
     crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
 }
 
-// INFERRED R88h263: ordinary catalog weapon/armor with an equipment slot.
-// Shirt, tabard, and non-equipment inventory types are not ordinary gear.
+// INFERRED R88h263: ordinary weapon/armor inventory slots. Profession
+// catalog overrides supply inventory type but can omit item class.
 fn item_is_ordinary_equipment(item: &items::ItemInfo) -> bool {
-    matches!(item.item_class, Some(2 | 4)) && !matches!(item.inventory_type, 0 | 4 | 19)
+    // Ordinary slots from the ordered INVTYPE tokens in item_spell/item_type.rs.
+    let ordinary_slot = matches!(item.inventory_type, 1..=3 | 5..=17 | 20..=23 | 25..=26);
+    let ordinary_class = item.item_class.is_none_or(|class| matches!(class, 2 | 4));
+    ordinary_slot && ordinary_class
 }
 
 fn item_is_commodity(item: &items::ItemInfo) -> bool {
