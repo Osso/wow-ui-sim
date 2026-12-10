@@ -1,13 +1,9 @@
 //! Frame creation from XML definitions.
 
-use std::time::Instant;
-
 use crate::lua_api::LoaderEnv;
 
 use crate::loader::LoadTiming;
 use crate::loader::error::LoadError;
-use crate::loader::helpers::lua_frame_ref_by_id;
-use crate::loader::xml_frame_codegen::build_frame_lua_code;
 
 use finalize::finalize_frame;
 use preparation::{PreparedFrameCreation, prepare_frame_creation, register_virtual_or_intrinsic};
@@ -118,7 +114,7 @@ fn create_prepared_frame_from_xml(
         parent_id_override,
         &prepared.parent,
     )?;
-    let frame_id = build_and_setup_frame(
+    let frame_id = setup_prepared_frame(
         env,
         timing,
         frame,
@@ -165,8 +161,8 @@ pub fn fast_create_frame_profile_body_report() -> Option<String> {
     setup::fast_create_frame_profile_body_report()
 }
 
-/// Build the CreateFrame Lua code and run the setup phase.
-fn build_and_setup_frame(
+/// Run setup with the resolved parent and template chain.
+fn setup_prepared_frame(
     env: &LoaderEnv<'_>,
     timing: &mut LoadTiming,
     frame: &crate::xml::FrameXml,
@@ -175,18 +171,13 @@ fn build_and_setup_frame(
     parent_id: u64,
     intrinsic_base: Option<&str>,
 ) -> Result<u64, LoadError> {
-    let build_start = Instant::now();
-    let lua_code = build_prepared_frame_lua(frame, widget_type, prepared, parent_id);
-    timing.frame_code_build_time += build_start.elapsed();
-
     setup_frame(
         env,
         timing,
         SetupFrame {
             widget_type,
-            lua_code: &lua_code,
             name: &prepared.name,
-            explicit_parent: prepared.explicit_parent.is_some(),
+            explicit_parent: prepared.explicit_parent.as_deref(),
             initial_hidden: prepared.initial_hidden,
             frame,
             inherits: &prepared.inherits,
@@ -194,23 +185,5 @@ fn build_and_setup_frame(
             parent_id,
             intrinsic_base,
         },
-    )
-}
-
-fn build_prepared_frame_lua(
-    frame: &crate::xml::FrameXml,
-    widget_type: &str,
-    prepared: &PreparedFrameCreation,
-    parent_id: u64,
-) -> String {
-    let parent_ref_expr = lua_frame_ref_by_id(parent_id);
-    build_frame_lua_code(
-        widget_type,
-        &prepared.name,
-        prepared.explicit_parent.as_deref(),
-        &prepared.inherits,
-        frame,
-        &prepared.parent,
-        &parent_ref_expr,
     )
 }
