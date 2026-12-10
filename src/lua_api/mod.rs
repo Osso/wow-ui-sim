@@ -33,7 +33,6 @@ mod host_chat_events;
 pub mod host_chat_inputs;
 #[cfg(feature = "retail-12-0-7")]
 mod host_url_texture_events;
-#[allow(dead_code)] // Track 1 sub-item 1: pure data, consumers land in sub-items 2-4
 pub(crate) mod hot_literals;
 mod key_dispatch;
 mod layout;
