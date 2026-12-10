@@ -235,6 +235,16 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
 }
 
 fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    register_unit_context(lua)?;
+    register_unit_details(lua)?;
+    register_input_and_location(lua)?;
+    register_interaction_and_merchant_actions(lua)?;
+    register_merchant_and_guild_context(lua)?;
+    register_world_context(lua)?;
+    Ok(())
+}
+
+fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::unit_probes::register_all(lua)?;
     super::real::combo_points::register_all(lua)?;
     super::real::unit_interaction::register_all(lua)?;
@@ -254,6 +264,10 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::unit_stagger::register_all(lua)?;
     #[cfg(feature = "charged-power-points")]
     super::real::unit_charged_power_points::register_all(lua)?;
+    Ok(())
+}
+
+fn register_unit_details(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::unit_power_display_mod::register_all(lua)?;
     super::real::preferred_interact::register_all(lua)?;
@@ -263,6 +277,10 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     // 12.1.0 removed the global; C_PaperDollInfo.GetInventorySlotInfo replaces it.
     #[cfg(not(feature = "retail-12-1-0"))]
     super::inventory_slot::register_all(lua)?;
+    Ok(())
+}
+
+fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::zone_text::register_all(lua)?;
     super::real::modifier_keys::register_all(lua)?;
     #[cfg(any(
@@ -277,6 +295,10 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::recent_allies_location::register_all(lua)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::real::neighborhood_invites::register_all(lua)?;
+    Ok(())
+}
+
+fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail/Forever byte-identical documentation blocks over shared host state.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
@@ -301,12 +323,20 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::session_logging::register_all(lua)?;
     super::real::merchant_buyback::register_all(lua)?;
+    Ok(())
+}
+
+fn register_merchant_and_guild_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::merchant_affordability::register_all(lua)?;
     super::real::merchant_filter::register_all(lua)?;
     super::real::merchant_item_link::register_all(lua)?;
     super::real::inventory_candidates::register_all(lua)?;
     super::real::guild_logo::register_all(lua)?;
     super::guild_control::register_all(lua)?;
+    Ok(())
+}
+
+fn register_world_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::targeting_verbs::register_all(lua)?;
     #[cfg(feature = "raid-target-removal")]
     super::real::raid_targets::register_all(lua)?;

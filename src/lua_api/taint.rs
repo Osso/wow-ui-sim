@@ -12,14 +12,6 @@ pub fn enable_taint_mode(lua: &mut rilua::Lua) {
 ///
 /// Rilua owns generation-safe weak closure keys, so collected closures cannot
 /// transfer their taint to a later allocation in the same arena slot.
-pub fn stamp_addon_taint(
-    lua: &mut rilua::Lua,
-    func: &rilua::Function,
-    addon_name: &str,
-) -> rilua::LuaResult<()> {
-    stamp_addon_taint_state(lua.state_mut(), func, addon_name)
-}
-
 pub fn stamp_addon_taint_state(
     state: &mut LuaState,
     func: &rilua::Function,
@@ -32,13 +24,6 @@ pub fn stamp_addon_taint_state(
 pub fn set_frame_taint(state: &mut LuaState, addon_name: Option<&str>) {
     if let Some(ci) = state.call_stack.get_mut(state.ci) {
         ci.taint = addon_name.map(|s| s.to_string());
-    }
-}
-
-/// Clear taint for secure (Blizzard) code execution.
-pub fn clear_frame_taint(state: &mut LuaState) {
-    if let Some(ci) = state.call_stack.get_mut(state.ci) {
-        ci.taint = None;
     }
 }
 

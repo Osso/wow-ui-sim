@@ -358,49 +358,10 @@ fn write_item_spell_power(
 /// restrictions in CSV order, Difficulty fallbacks and difficulty-0 effect targets.
 fn write_item_spell_ranges(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let spells = collect_item_referenced_spells(wow_data)?;
-    let mut misc = Vec::new();
-    for_each_csv_row(wow_data, "SpellMisc.csv", |row| {
-        let spell = row.get("SpellID").parse::<u32>()?;
-        if spells.contains(&spell) && row.get("DifficultyID") == "0" {
-            let attributes = row.get("Attributes_0").parse::<i32>()?;
-            misc.push((spell, attributes, row.get("RangeIndex").parse::<u32>()?));
-        }
-        Ok(())
-    })?;
-    misc.sort_unstable();
-    let mut ranges = Vec::new();
-    for_each_csv_row(wow_data, "SpellRange.csv", |row| {
-        let min: [f32; 2] = [
-            row.get("RangeMin_0").parse()?,
-            row.get("RangeMin_1").parse()?,
-        ];
-        let max: [f32; 2] = [
-            row.get("RangeMax_0").parse()?,
-            row.get("RangeMax_1").parse()?,
-        ];
-        ranges.push((row.get("ID").parse::<u32>()?, min, max));
-        Ok(())
-    })?;
-    ranges.sort_unstable_by_key(|row| row.0);
-    let mut restrictions = Vec::new();
-    for_each_csv_row(wow_data, "SpellTargetRestrictions.csv", |row| {
-        let spell = row.get("SpellID").parse::<u32>()?;
-        if spells.contains(&spell) {
-            let difficulty = row.get("DifficultyID").parse::<i32>()?;
-            restrictions.push((spell, difficulty, row.get("Targets").parse::<u32>()?));
-        }
-        Ok(())
-    })?;
-    // Stable sort: within a spell, the first CSV row for a difficulty wins.
-    restrictions.sort_by_key(|row| row.0);
-    let mut fallbacks = Vec::new();
-    for_each_csv_row(wow_data, "Difficulty.csv", |row| {
-        let fallback = row.get("FallbackDifficultyID").parse::<i32>()?;
-        fallbacks.push((row.get("ID").parse::<i32>()?, fallback));
-        Ok(())
-    })?;
-    fallbacks.sort_unstable();
-    reject_fallback_cycles(&fallbacks)?;
+    let misc = collect_item_spell_misc_ranges(wow_data, &spells)?;
+    let ranges = collect_spell_ranges(wow_data)?;
+    let restrictions = collect_spell_target_restrictions(wow_data, &spells)?;
+    let fallbacks = collect_difficulty_fallbacks(wow_data)?;
     let effects = collect_effect_targets(wow_data, &spells)?;
     let mut out = File::create("crates/sim-data/data/item_spell_ranges.rs")?;
     writeln!(
@@ -426,6 +387,75 @@ fn write_item_spell_ranges(wow_data: &Path) -> Result<(), Box<dyn std::error::Er
         &effects,
     )?;
     Ok(())
+}
+
+fn collect_item_spell_misc_ranges(
+    wow_data: &Path,
+    spells: &HashSet<u32>,
+) -> Result<Vec<(u32, i32, u32)>, Box<dyn std::error::Error>> {
+    let mut misc = Vec::new();
+    for_each_csv_row(wow_data, "SpellMisc.csv", |row| {
+        let spell = row.get("SpellID").parse::<u32>()?;
+        if spells.contains(&spell) && row.get("DifficultyID") == "0" {
+            let attributes = row.get("Attributes_0").parse::<i32>()?;
+            misc.push((spell, attributes, row.get("RangeIndex").parse::<u32>()?));
+        }
+        Ok(())
+    })?;
+    misc.sort_unstable();
+    Ok(misc)
+}
+
+fn collect_spell_ranges(
+    wow_data: &Path,
+) -> Result<Vec<(u32, [f32; 2], [f32; 2])>, Box<dyn std::error::Error>> {
+    let mut ranges = Vec::new();
+    for_each_csv_row(wow_data, "SpellRange.csv", |row| {
+        let min: [f32; 2] = [
+            row.get("RangeMin_0").parse()?,
+            row.get("RangeMin_1").parse()?,
+        ];
+        let max: [f32; 2] = [
+            row.get("RangeMax_0").parse()?,
+            row.get("RangeMax_1").parse()?,
+        ];
+        ranges.push((row.get("ID").parse::<u32>()?, min, max));
+        Ok(())
+    })?;
+    ranges.sort_unstable_by_key(|row| row.0);
+    Ok(ranges)
+}
+
+fn collect_spell_target_restrictions(
+    wow_data: &Path,
+    spells: &HashSet<u32>,
+) -> Result<Vec<(u32, i32, u32)>, Box<dyn std::error::Error>> {
+    let mut restrictions = Vec::new();
+    for_each_csv_row(wow_data, "SpellTargetRestrictions.csv", |row| {
+        let spell = row.get("SpellID").parse::<u32>()?;
+        if spells.contains(&spell) {
+            let difficulty = row.get("DifficultyID").parse::<i32>()?;
+            restrictions.push((spell, difficulty, row.get("Targets").parse::<u32>()?));
+        }
+        Ok(())
+    })?;
+    // Stable sort: within a spell, the first CSV row for a difficulty wins.
+    restrictions.sort_by_key(|row| row.0);
+    Ok(restrictions)
+}
+
+fn collect_difficulty_fallbacks(
+    wow_data: &Path,
+) -> Result<Vec<(i32, i32)>, Box<dyn std::error::Error>> {
+    let mut fallbacks = Vec::new();
+    for_each_csv_row(wow_data, "Difficulty.csv", |row| {
+        let fallback = row.get("FallbackDifficultyID").parse::<i32>()?;
+        fallbacks.push((row.get("ID").parse::<i32>()?, fallback));
+        Ok(())
+    })?;
+    fallbacks.sort_unstable();
+    reject_fallback_cycles(&fallbacks)?;
+    Ok(fallbacks)
 }
 
 /// Spells reachable from ItemEffect rows or type-7 enchantment effects.

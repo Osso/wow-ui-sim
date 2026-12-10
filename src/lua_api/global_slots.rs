@@ -48,6 +48,7 @@ const G_LIVE_REGISTRY_KEY: &[u8] = b"__rilua_g_live";
 pub const SLOT_COUNT: usize = 1 + HOT_GLOBALS.len() + HOT_NAMESPACES.len();
 
 /// Slot index for `_G` itself. Always 0 by ABI.
+#[cfg(test)]
 pub const SLOT_G: usize = 0;
 
 /// First slot reserved for [`HOT_GLOBALS`] entries. Slot
@@ -93,9 +94,11 @@ pub struct GlobalSlotTable {
     /// Pre-interned key per slot. Slot 0 stores the real `_G` key so
     /// rilua's slot opcode can still fall back through custom closure
     /// environments; the wow-ui-sim read path short-circuits on `idx == 0`.
+    #[cfg(test)]
     name_keys: Box<[GcRef<LuaString>]>,
     /// Pre-interned `"__rilua_g_live"` registry key. Cached once so the
     /// read path never calls `intern_string_static` (which needs `&mut`).
+    #[cfg(test)]
     g_live_key: GcRef<LuaString>,
     /// Whitelist version the slot indexes were computed against.
     /// Sub-item 4 wires this into the bytecode cache key so stale
@@ -108,10 +111,6 @@ impl GlobalSlotTable {
     /// version this table was built against.
     pub fn len(&self) -> usize {
         self.values.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.values.is_empty()
     }
 
     /// Whitelist version the slot indexes were computed against.
@@ -180,7 +179,9 @@ pub fn install(state: &mut LuaState) -> GlobalSlotTable {
     );
     GlobalSlotTable {
         values: values.into_boxed_slice(),
+        #[cfg(test)]
         name_keys: name_keys.into_boxed_slice(),
+        #[cfg(test)]
         g_live_key,
         version: WHITELIST_VERSION,
     }
@@ -199,6 +200,7 @@ pub fn install(state: &mut LuaState) -> GlobalSlotTable {
 ///      valid, so return it directly.
 ///   4. Otherwise look the slot's pre-interned name key up on the
 ///      shadow; return the override if non-nil, else the raw slot.
+#[cfg(test)]
 pub fn read_slot(state: &LuaState, slots: &GlobalSlotTable, idx: usize) -> Val {
     if idx == SLOT_G {
         return slots.raw(idx);
@@ -226,6 +228,7 @@ pub fn read_slot(state: &LuaState, slots: &GlobalSlotTable, idx: usize) -> Val {
 /// pre-interned key cached on [`GlobalSlotTable`]. Returns `None` if
 /// the registry entry is absent or not a table (e.g. in unit tests that
 /// skip `freeze_globals_with_live_shadow`).
+#[cfg(test)]
 fn lookup_g_live(
     state: &LuaState,
     g_live_key: GcRef<LuaString>,
@@ -237,6 +240,7 @@ fn lookup_g_live(
     }
 }
 
+#[cfg(test)]
 fn current_global_value(state: &LuaState, key: GcRef<LuaString>) -> Val {
     state
         .gc

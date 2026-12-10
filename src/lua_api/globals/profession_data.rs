@@ -132,19 +132,6 @@ const fn reagent(item_id: u32, quantity: i32) -> ReagentSlot {
     }
 }
 
-#[allow(dead_code)]
-const fn reagent_with_deps(
-    item_id: u32,
-    quantity: i32,
-    dependent_reagents: &'static [ReagentSlot],
-) -> ReagentSlot {
-    ReagentSlot {
-        item_id,
-        quantity,
-        dependent_reagents,
-    }
-}
-
 static ROUGH_SHARPENING_STONE_REAGENTS: &[ReagentSlot] = &[reagent(2835, 1)];
 static COPPER_CHAIN_PANTS_REAGENTS: &[ReagentSlot] = &[reagent(2840, 4)];
 static FEL_IRON_PLATE_GLOVES_REAGENTS: &[ReagentSlot] = &[reagent(23445, 4)];

@@ -5,12 +5,12 @@ use super::{
 use crate::c_api::on_update_modes::OnUpdateMode;
 use crate::lua_api::handler_timing;
 use crate::lua_api::methods::{borrow_state, create_string, frame_ref, val_to_string};
+use rilua::Val;
 use rilua::vm::closure::Closure;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::string::LuaString;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, Val};
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::time::Instant;
@@ -177,21 +177,11 @@ fn resolve_event_subtable(
     }
 }
 
-/// Dispatch a script handler for a frame via rilua.
-///
-/// Looks up the script handler in the rilua registry and calls it with the
-/// frame value as the first argument, followed by any additional args.
-///
-/// This is the rilua equivalent of calling `get_script` + `handler.call(frame_val)`.
-pub fn dispatch_script(
-    lua: &mut rilua::Lua,
-    widget_id: u64,
-    handler_name: &str,
-    extra_args: &[Val],
-) -> rilua::LuaResult<()> {
-    dispatch_script_state(lua.state_mut(), widget_id, handler_name, extra_args)
-}
-
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-retail",
+    feature = "client-wowforever"
+))]
 pub(crate) fn dispatch_script_state(
     state: &mut LuaState,
     widget_id: u64,
@@ -212,6 +202,11 @@ pub(crate) fn dispatch_script_state(
     Ok(())
 }
 
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-retail",
+    feature = "client-wowforever"
+))]
 fn dispatch_script_handler(state: &mut LuaState, widget_id: u64, handler: Val, args: &[Val]) {
     if !matches!(handler, Val::Function(_)) {
         return;

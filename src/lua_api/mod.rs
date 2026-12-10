@@ -24,8 +24,6 @@ pub(crate) mod frame;
 pub(crate) mod frame_substates;
 pub(crate) mod game_data;
 pub(crate) mod global_colors;
-#[allow(dead_code)]
-// Track 3 sub-item 2: populator + read path; compiler fast path lands in sub-items 3-5
 pub(crate) mod global_slots;
 pub mod globals;
 pub(crate) mod handler_timing;
@@ -35,7 +33,6 @@ mod host_chat_events;
 pub mod host_chat_inputs;
 #[cfg(feature = "retail-12-0-7")]
 mod host_url_texture_events;
-#[allow(dead_code)] // Track 1 sub-item 1: pure data, consumers land in sub-items 2-4
 pub(crate) mod hot_literals;
 mod key_dispatch;
 mod layout;
@@ -43,7 +40,6 @@ pub(crate) mod loader_env;
 pub(crate) mod manual_clock;
 mod manual_timers;
 pub mod message_frame;
-#[allow(dead_code)] // Phase 3 infrastructure — callers added during VM switch
 pub(crate) mod methods;
 pub(crate) mod on_update;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
@@ -53,7 +49,6 @@ mod placed_frames;
 pub(crate) mod rect_geometry;
 #[cfg(test)]
 mod reload_factory_tests;
-#[allow(dead_code)] // Phase 3 infrastructure — callers added during VM switch
 pub(crate) mod script_helpers;
 #[cfg(feature = "forbidden-aspects")]
 pub(crate) mod script_object_transfer;
@@ -71,11 +66,9 @@ pub(crate) mod state_render;
 pub(crate) mod state_types;
 pub(crate) mod string_format;
 pub(crate) mod string_format_legacy;
-#[allow(dead_code)] // Phase 3 infrastructure — callers added during VM switch
 pub(crate) mod taint;
 pub(crate) mod talent_state;
 mod timer_dispatch;
-#[allow(dead_code)] // Phase 3 infrastructure — callers added during VM switch
 pub(crate) mod timer_layout;
 mod timer_processing;
 pub mod tooltip;

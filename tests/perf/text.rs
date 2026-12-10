@@ -48,23 +48,8 @@ pub fn measure_glyph_text_shaping_for_representative_strings() -> Duration {
             &mut batch,
             &mut font_system,
             &mut glyph_atlas,
-            case.text,
-            case.bounds_rect(index),
-            None,
-            case.font_size,
-            [1.0, 1.0, 1.0, 1.0],
-            TextJustify::Left,
-            TextJustify::Left,
+            case.text_request(index),
             0,
-            None,
-            (0.0, 0.0),
-            TextOutline::None,
-            case.word_wrap,
-            0,
-            0.0,
-            false,
-            None,
-            None,
         );
     }
     let elapsed = started.elapsed();
@@ -84,6 +69,31 @@ struct TextPerfCase {
 }
 
 impl TextPerfCase {
+    fn text_request(&self, index: usize) -> wow_ui_sim::render::glyph::StyledTextRequest<'_> {
+        wow_ui_sim::render::glyph::StyledTextRequest {
+            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+                text: self.text,
+                bounds: self.bounds_rect(index),
+                font_path: None,
+                font_size: self.font_size,
+                word_wrap: self.word_wrap,
+                max_lines: 0,
+                spacing: 0.0,
+                smooth_scaling: false,
+            },
+            style: wow_ui_sim::render::glyph::TextStyle {
+                color: [1.0, 1.0, 1.0, 1.0],
+                justify_h: TextJustify::Left,
+                justify_v: TextJustify::Left,
+                shadow: None,
+                shadow_offset: (0.0, 0.0),
+                outline: TextOutline::None,
+                alpha_gradient: None,
+            },
+            pre_stripped: None,
+        }
+    }
+
     fn bounds_rect(&self, index: usize) -> Rectangle {
         Rectangle::new(
             Point::new(16.0, 16.0 + index as f32 * 48.0),

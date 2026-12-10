@@ -125,95 +125,124 @@ fn one<'a>(
     }
     Ok(entries[0])
 }
+type SpellRow = BTreeMap<String, Value>;
+type KeyedSpellRows<'a> = BTreeMap<u32, Vec<&'a SpellRow>>;
+
+struct SpellTables<'a> {
+    names: KeyedSpellRows<'a>,
+    texts: KeyedSpellRows<'a>,
+    misc: KeyedSpellRows<'a>,
+    effects: KeyedSpellRows<'a>,
+    costs: KeyedSpellRows<'a>,
+}
+
+impl<'a> SpellTables<'a> {
+    fn load(data: &'a FileData, selected: &BTreeSet<u32>) -> Result<Self, String> {
+        Ok(Self {
+            names: keyed_rows(table(data, "SpellName", "782EE721")?, "ID", selected, true)?,
+            texts: keyed_rows(table(data, "Spell", "E3D134FB")?, "ID", selected, true)?,
+            misc: keyed_rows(
+                table(data, "SpellMisc", "434B3607")?,
+                "SpellID",
+                selected,
+                true,
+            )?,
+            effects: keyed_rows(
+                table(data, "SpellEffect", "5362E3D4")?,
+                "SpellID",
+                selected,
+                true,
+            )?,
+            costs: keyed_rows(
+                table(data, "SpellPower", "61AD223F")?,
+                "SpellID",
+                selected,
+                false,
+            )?,
+        })
+    }
+}
+
 fn parse(data: FileData) -> Result<Catalog, String> {
     if data.schema != 1 || data.build != "1.60.1.70685" || data.tables.len() != 5 {
         return Err("unsupported Forever spell cache schema or build".into());
     }
     let selected = crate::forever_spell_data::selected_ids()?;
-    let names = keyed_rows(
-        table(&data, "SpellName", "782EE721")?,
-        "ID",
-        &selected,
-        true,
-    )?;
-    let texts = keyed_rows(table(&data, "Spell", "E3D134FB")?, "ID", &selected, true)?;
-    let misc = keyed_rows(
-        table(&data, "SpellMisc", "434B3607")?,
-        "SpellID",
-        &selected,
-        true,
-    )?;
-    let effects = keyed_rows(
-        table(&data, "SpellEffect", "5362E3D4")?,
-        "SpellID",
-        &selected,
-        true,
-    )?;
-    let costs = keyed_rows(
-        table(&data, "SpellPower", "61AD223F")?,
-        "SpellID",
-        &selected,
-        false,
-    )?;
-    let mut spells = BTreeMap::new();
-    let mut descriptions = BTreeMap::new();
-    let mut power = BTreeMap::new();
+    let tables = SpellTables::load(&data, &selected)?;
+    let mut catalog = Catalog {
+        spells: BTreeMap::new(),
+        descriptions: BTreeMap::new(),
+        power: BTreeMap::new(),
+    };
     for id in selected {
-        let name = one(&names, id, "name")?;
-        let texts = one(&texts, id, "text")?;
-        let misc = misc[&id]
-            .iter()
-            .find(|r| number(r, "DifficultyID") == Ok(0))
-            .ok_or_else(|| format!("Forever spell {id} lacks default misc"))?;
-        let effect = effects[&id]
-            .iter()
-            .find(|r| number(r, "DifficultyID") == Ok(0) && number(r, "EffectIndex") == Ok(0))
-            .ok_or_else(|| format!("Forever spell {id} lacks default effect"))?;
-        spells.insert(
-            id,
-            SpellInfo {
-                name: text(name, "Name_lang")?,
-                subtext: text(texts, "NameSubtext_lang")?,
-                icon_file_data_id: integer(misc, "SpellIconFileDataID")?,
-                school_mask: integer(misc, "SchoolMask")?,
-                attributes_9: Some(number(misc, "Attributes_9")? as u32),
-                implicit_target: u8::try_from(integer(effect, "ImplicitTarget_0")?)
-                    .map_err(|_| format!("Forever spell {id} has invalid target"))?,
-            },
-        );
-        descriptions.insert(id, text(texts, "Description_lang")?);
-        let mut ordered = costs
-            .get(&id)
-            .into_iter()
-            .flatten()
-            .map(|row| number(row, "OrderIndex").map(|order| (order, *row)))
-            .collect::<Result<Vec<_>, _>>()?;
-        ordered.sort_by_key(|(order, _)| *order);
-        let entries = ordered
-            .iter()
-            .map(|(_, row)| {
-                Ok(SpellPowerCost {
-                    power_type: i8::try_from(number(row, "PowerType")?)
-                        .map_err(|_| format!("Forever spell {id} has invalid power type"))?,
-                    mana_cost: i32::try_from(number(row, "ManaCost")?)
-                        .map_err(|_| format!("Forever spell {id} has invalid mana cost"))?,
-                    cost_pct: float(row, "PowerCostPct")?,
-                    cost_max_pct: float(row, "PowerCostMaxPct")?,
-                    cost_per_sec: number(row, "ManaPerSecond")? as f32,
-                    required_aura_id: integer(row, "RequiredAuraSpellID")?,
-                    optional_cost: i32::try_from(number(row, "OptionalCost")?)
-                        .map_err(|_| format!("Forever spell {id} has invalid optional cost"))?,
-                })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
-        power.insert(id, entries);
+        let name = one(&tables.names, id, "name")?;
+        let texts = one(&tables.texts, id, "text")?;
+        let spell = parse_spell(&tables, id, name, texts)?;
+        catalog.spells.insert(id, spell);
+        catalog
+            .descriptions
+            .insert(id, text(texts, "Description_lang")?);
+        catalog
+            .power
+            .insert(id, parse_power_costs(&tables.costs, id)?);
     }
-    Ok(Catalog {
-        spells,
-        descriptions,
-        power,
+    Ok(catalog)
+}
+
+fn parse_spell(
+    tables: &SpellTables<'_>,
+    id: u32,
+    name: &SpellRow,
+    texts: &SpellRow,
+) -> Result<SpellInfo, String> {
+    let misc = tables.misc[&id]
+        .iter()
+        .find(|r| number(r, "DifficultyID") == Ok(0))
+        .ok_or_else(|| format!("Forever spell {id} lacks default misc"))?;
+    let effect = tables.effects[&id]
+        .iter()
+        .find(|r| number(r, "DifficultyID") == Ok(0) && number(r, "EffectIndex") == Ok(0))
+        .ok_or_else(|| format!("Forever spell {id} lacks default effect"))?;
+    Ok(SpellInfo {
+        name: text(name, "Name_lang")?,
+        subtext: text(texts, "NameSubtext_lang")?,
+        icon_file_data_id: integer(misc, "SpellIconFileDataID")?,
+        school_mask: integer(misc, "SchoolMask")?,
+        attributes_9: Some(number(misc, "Attributes_9")? as u32),
+        implicit_target: u8::try_from(integer(effect, "ImplicitTarget_0")?)
+            .map_err(|_| format!("Forever spell {id} has invalid target"))?,
     })
 }
+
+fn parse_power_costs(costs: &KeyedSpellRows<'_>, id: u32) -> Result<Vec<SpellPowerCost>, String> {
+    let mut ordered = costs
+        .get(&id)
+        .into_iter()
+        .flatten()
+        .map(|row| number(row, "OrderIndex").map(|order| (order, *row)))
+        .collect::<Result<Vec<_>, _>>()?;
+    ordered.sort_by_key(|(order, _)| *order);
+    ordered
+        .iter()
+        .map(|(_, row)| parse_power_cost(row, id))
+        .collect()
+}
+
+fn parse_power_cost(row: &SpellRow, id: u32) -> Result<SpellPowerCost, String> {
+    Ok(SpellPowerCost {
+        power_type: i8::try_from(number(row, "PowerType")?)
+            .map_err(|_| format!("Forever spell {id} has invalid power type"))?,
+        mana_cost: i32::try_from(number(row, "ManaCost")?)
+            .map_err(|_| format!("Forever spell {id} has invalid mana cost"))?,
+        cost_pct: float(row, "PowerCostPct")?,
+        cost_max_pct: float(row, "PowerCostMaxPct")?,
+        cost_per_sec: number(row, "ManaPerSecond")? as f32,
+        required_aura_id: integer(row, "RequiredAuraSpellID")?,
+        optional_cost: i32::try_from(number(row, "OptionalCost")?)
+            .map_err(|_| format!("Forever spell {id} has invalid optional cost"))?,
+    })
+}
+
 fn catalog() -> Result<&'static Catalog, String> {
     CATALOG.get_or_init(load).as_ref().map_err(Clone::clone)
 }

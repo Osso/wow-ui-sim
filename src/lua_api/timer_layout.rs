@@ -249,6 +249,7 @@ fn validate_seconds(seconds: f64) -> LuaResult<f64> {
 
 /// Extract a function `Val` from the stack, accepting plain functions only.
 /// Returns an error for non-function values.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn extract_callback(state: &LuaState, index: i32) -> LuaResult<Val> {
     let val = stack_val(state, index);
     match val {
