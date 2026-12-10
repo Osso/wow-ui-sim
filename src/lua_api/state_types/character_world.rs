@@ -595,6 +595,33 @@ pub enum LfgLocaleProvider {
     Rows(Vec<(u8, String)>),
 }
 
+/// Supplied member of a resolved guild recipe query.
+#[derive(Debug, Clone)]
+pub struct GuildRecipeMember {
+    pub display_name: String,
+    pub full_name: String,
+    pub class_file_name: String,
+    pub online: bool,
+}
+
+/// Supplied friend-of-friend account in a Battle.net query result.
+#[derive(Debug, Clone)]
+pub struct FriendOfFriend {
+    pub id: i32,
+    pub account_name: String,
+    pub mutual: bool,
+}
+
+/// Supplied reward pack catalog entry. IDs and quantities come from the host.
+#[derive(Debug, Default, Clone)]
+pub struct RewardPack {
+    pub items: Vec<u32>,
+    pub currencies: Vec<(u32, u32)>,
+    pub money: u64,
+    pub artifact_power: u32,
+    pub title: Option<u32>,
+}
+
 /// World/instance state: zone, guild, collections, vault, loot.
 ///
 /// `Default::default()` produces a fully-empty / zero-valued state. The
@@ -603,6 +630,12 @@ pub enum LfgLocaleProvider {
 /// by `SimState::Default`.
 #[derive(Debug, Default, Clone)]
 pub struct WorldState {
+    pub guild_recipe_members: HashMap<(i32, i32), Vec<GuildRecipeMember>>,
+    pub active_guild_recipe: Option<(i32, i32)>,
+    pub friend_of_friend_rows: HashMap<i32, Vec<FriendOfFriend>>,
+    pub active_friend_of_friend_account: Option<i32>,
+    pub reward_packs: HashMap<u32, RewardPack>,
+    pub reward_titles: HashMap<u32, String>,
     pub guild_recipe_member_requests: Vec<(String, i32)>,
     pub guild_recipe_requests: Vec<crate::c_api::c_guild_info::GuildRecipeQuery>,
     pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
