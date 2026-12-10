@@ -486,6 +486,41 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertEqual(tail_steps['lib'][0]['exit'], 0)
         self.assertGreater(step['tail_threads'], 0)
 
+    def test_tail_admission_reserves_memory_until_tail_exits(self):
+        names = ['ordinary::a', 'ordinary::b']
+        tail_binary = self.root / 'memory-tail'
+        write_executable(tail_binary, "import pathlib, time\n"
+            "root = pathlib.Path(__file__).parent\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} 9\\n')\n"
+            "(root / 'tail-started').touch()\n"
+            "deadline = time.monotonic() + 10\n"
+            "while not list(root.glob('done-*')):\n"
+            "    assert time.monotonic() < deadline\n"
+            "    time.sleep(.01)\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} -9\\n')\n")
+        body = selection_script(names,
+            "deadline = time.monotonic() + 10\n"
+            "while not (root / 'tail-started').exists():\n"
+            "    assert time.monotonic() < deadline\n"
+            "    time.sleep(.01)\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} 6\\n')\n"
+            "time.sleep(.5)\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} -6\\n')\n"
+            "(root / ('done-' + name)).touch()")
+        tail = [{'name': 'lib', 'command': [str(tail_binary)]}]
+        peaks = {'peak_bytes': {name: 4 * 1024 ** 3 for name in names}, 'headroom_percent': 50}
+        step, tail_steps, _ = self.run_suite(body, budget=self.runner.TestBudget(4, 16),
+                                            tail=tail, memory_costs=peaks)
+        self.assertEqual(step['exit'], 0)
+        self.assertEqual(tail_steps['lib'][0]['exit'], 0)
+        events = sorted((float(at), int(delta)) for at, delta in
+                        (line.split() for line in (self.root / 'spans').read_text().splitlines()))
+        active = peak = 0
+        for _, delta in events:
+            active += delta
+            peak = max(peak, active)
+        self.assertEqual(peak, 15, 'tail plus integration exceeded the 16 GiB budget')
+
 
 def write_executable(path, body):
     path.write_text(f"#!{sys.executable}\n" + body)
