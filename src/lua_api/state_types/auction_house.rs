@@ -91,9 +91,9 @@ pub struct ItemSearchResultInfo {
     /// `nil` when no bid; player GUID when the player is the high
     /// bidder; any other string when another bidder leads.
     pub bidder: Option<String>,
-    pub min_bid: i64,
-    pub bid_amount: i64,
-    pub buyout_amount: i64,
+    pub min_bid: Option<i64>,
+    pub bid_amount: Option<i64>,
+    pub buyout_amount: Option<i64>,
     pub time_left_seconds: i64,
 }
 

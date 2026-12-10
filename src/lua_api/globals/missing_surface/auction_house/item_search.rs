@@ -385,7 +385,7 @@ fn max_bid_amount(bucket: &ItemSearchResults) -> i64 {
     bucket
         .entries
         .iter()
-        .map(|e| e.bid_amount)
+        .map(|e| e.bid_amount.unwrap_or(0))
         .max()
         .unwrap_or(0)
 }
@@ -394,7 +394,7 @@ fn max_buyout_amount(bucket: &ItemSearchResults) -> i64 {
     bucket
         .entries
         .iter()
-        .map(|e| e.buyout_amount)
+        .map(|e| e.buyout_amount.unwrap_or(0))
         .max()
         .unwrap_or(0)
 }
@@ -514,20 +514,19 @@ fn set_item_search_result_price_fields(
     table: Val,
     entry: &ItemSearchResultInfo,
 ) {
-    table_set_static(state, table, "minBid", Val::Num(entry.min_bid as f64));
-    table_set_static(state, table, "bidAmount", Val::Num(entry.bid_amount as f64));
-    table_set_static(
-        state,
-        table,
-        "buyoutAmount",
-        Val::Num(entry.buyout_amount as f64),
-    );
+    table_set_static(state, table, "minBid", optional_price(entry.min_bid));
+    table_set_static(state, table, "bidAmount", optional_price(entry.bid_amount));
+    table_set_static(state, table, "buyoutAmount", optional_price(entry.buyout_amount));
     table_set_static(
         state,
         table,
         "timeLeftSeconds",
         Val::Num(entry.time_left_seconds as f64),
     );
+}
+
+fn optional_price(amount: Option<i64>) -> Val {
+    amount.map_or(Val::Nil, |copper| Val::Num(copper as f64))
 }
 
 fn build_owners_array(state: &mut LuaState, owners: &[String]) -> Val {

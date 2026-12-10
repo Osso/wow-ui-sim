@@ -246,7 +246,9 @@ fn sort_buyer_item_results(
     };
     if let Some(bucket) = borrow_state_mut(state)?.auction_item_searches.get_mut(key) {
         bucket.entries.sort_by(|left, right| {
-            let order = left.buyout_amount.cmp(&right.buyout_amount);
+            let left_price = left.buyout_amount.unwrap_or(0);
+            let right_price = right.buyout_amount.unwrap_or(0);
+            let order = left_price.cmp(&right_price);
             if sort.reverse_sort { order.reverse() } else { order }
         });
     }

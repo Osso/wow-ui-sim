@@ -38,9 +38,9 @@ fn seed_searchable_auction(env: &WowLuaEnv, auction_id: i64, bid: i64, buyout: i
         contains_account_item: false,
         contains_socketed_item: false,
         bidder: None,
-        min_bid: bid,
-        bid_amount: bid,
-        buyout_amount: buyout,
+        min_bid: Some(bid),
+        bid_amount: Some(bid),
+        buyout_amount: Some(buyout),
         time_left_seconds: 48 * 60 * 60,
     });
     results.has_full_results = true;

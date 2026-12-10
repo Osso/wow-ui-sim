@@ -26,9 +26,9 @@ fn sample_item_search_entry() -> ItemSearchResultInfo {
         contains_account_item: false,
         contains_socketed_item: false,
         bidder: None,
-        min_bid: 100,
-        bid_amount: 100,
-        buyout_amount: 200,
+        min_bid: Some(100),
+        bid_amount: Some(100),
+        buyout_amount: Some(200),
         time_left_seconds: 4 * 60 * 60,
     }
 }
