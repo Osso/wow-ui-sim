@@ -34,10 +34,8 @@
 
 use crate::lua_api::hot_literals::{HOT_GLOBALS, HOT_NAMESPACES, WHITELIST_VERSION};
 use rilua::Val;
-#[cfg(test)]
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
-#[cfg(test)]
 use rilua::vm::string::LuaString;
 
 /// Registry key for the `_G_live` shadow table installed by
