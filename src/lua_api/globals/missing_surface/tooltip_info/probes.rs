@@ -21,6 +21,9 @@ use super::spell::{
     tooltip_for_unit_aura,
 };
 use super::unit::{tooltip_for_unit, tooltip_for_world_loot};
+#[cfg(feature = "client-retail")]
+use crate::c_api::action_macros::macro_tooltip_directive;
+use crate::c_api::action_macros::macro_tooltip_spell;
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 use crate::c_api::tooltip_info_retail_epoch_and_forever::c_tooltip_info_outfit::push_action_outfit;
@@ -938,22 +941,4 @@ fn explicit_retail_macro_tooltip(state: &mut LuaState, body: &str) -> Option<Val
     }
     #[cfg(not(feature = "client-retail"))]
     None
-}
-
-fn macro_tooltip_directive(body: &str) -> Option<&str> {
-    body.lines().find_map(|line| {
-        let rest = line.trim_start().strip_prefix("#showtooltip")?;
-        rest.starts_with([' ', '\t']).then_some(rest.trim())
-    })
-}
-
-fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
-    let name = macro_tooltip_directive(body)?;
-    let known =
-        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        known.or_else(|| crate::c_api::c_spell::spell_id_by_name(name, None))
-    } else {
-        known
-    }
 }
