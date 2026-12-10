@@ -415,6 +415,7 @@ pub const HOT_LOADER_SENTINELS: &[&[u8]] = &[
 ];
 
 /// Total count of whitelisted literals, sum of all category slices.
+#[cfg(test)]
 pub const HOT_LITERAL_COUNT: usize = HOT_GLOBALS.len()
     + HOT_NAMESPACES.len()
     + HOT_FRAME_METHODS.len()
@@ -441,16 +442,21 @@ use rilua::vm::string::LuaString;
 /// (Track 1 sub-item 3).
 #[derive(Clone)]
 pub struct HotLiteralHandles {
+    #[cfg(test)]
     globals: Box<[GcRef<LuaString>]>,
+    #[cfg(test)]
     namespaces: Box<[GcRef<LuaString>]>,
+    #[cfg(test)]
     frame_methods: Box<[GcRef<LuaString>]>,
     metatable_keys: Box<[GcRef<LuaString>]>,
+    #[cfg(test)]
     loader_sentinels: Box<[GcRef<LuaString>]>,
 }
 
 impl HotLiteralHandles {
     /// Total number of handles stored, across all categories. Always equal
     /// to [`HOT_LITERAL_COUNT`] after a successful [`install`].
+    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.globals.len()
             + self.namespaces.len()
@@ -459,21 +465,20 @@ impl HotLiteralHandles {
             + self.loader_sentinels.len()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-
     /// Indexed handle for [`HOT_GLOBALS`]. Panics on out-of-range index.
+    #[cfg(test)]
     pub fn global(&self, index: usize) -> GcRef<LuaString> {
         self.globals[index]
     }
 
     /// Indexed handle for [`HOT_NAMESPACES`]. Panics on out-of-range index.
+    #[cfg(test)]
     pub fn namespace(&self, index: usize) -> GcRef<LuaString> {
         self.namespaces[index]
     }
 
     /// Indexed handle for [`HOT_FRAME_METHODS`]. Panics on out-of-range index.
+    #[cfg(test)]
     pub fn frame_method(&self, index: usize) -> GcRef<LuaString> {
         self.frame_methods[index]
     }
@@ -484,6 +489,7 @@ impl HotLiteralHandles {
     }
 
     /// Indexed handle for [`HOT_LOADER_SENTINELS`]. Panics on out-of-range index.
+    #[cfg(test)]
     pub fn loader_sentinel(&self, index: usize) -> GcRef<LuaString> {
         self.loader_sentinels[index]
     }
@@ -518,53 +524,74 @@ pub mod metatable_idx {
     /// Position of `b"__newindex"` in [`super::HOT_METATABLE_KEYS`].
     pub const NEWINDEX: usize = 1;
     /// Position of `b"__tostring"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const TOSTRING: usize = 2;
     /// Position of `b"__gc"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const GC: usize = 3;
     /// Position of `b"__eq"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const EQ: usize = 4;
     /// Position of `b"__lt"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const LT: usize = 5;
     /// Position of `b"__le"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const LE: usize = 6;
     /// Position of `b"__add"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const ADD: usize = 7;
     /// Position of `b"__sub"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const SUB: usize = 8;
     /// Position of `b"__mul"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const MUL: usize = 9;
     /// Position of `b"__div"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const DIV: usize = 10;
     /// Position of `b"__mod"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const MOD: usize = 11;
     /// Position of `b"__pow"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const POW: usize = 12;
     /// Position of `b"__unm"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const UNM: usize = 13;
     /// Position of `b"__concat"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const CONCAT: usize = 14;
     /// Position of `b"__len"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const LEN: usize = 15;
     /// Position of `b"__call"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const CALL: usize = 16;
     /// Position of `b"__metatable"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const METATABLE: usize = 17;
     /// Position of `b"__rilua_frame_mt"` in [`super::HOT_METATABLE_KEYS`].
     pub const RILUA_FRAME_MT: usize = 18;
     /// Position of `b"__rilua_frame_refs"` in [`super::HOT_METATABLE_KEYS`].
     pub const RILUA_FRAME_REFS: usize = 19;
     /// Position of `b"__sim_print"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const SIM_PRINT: usize = 20;
     /// Position of `b"__secureenv"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const SECUREENV: usize = 21;
     /// Position of `b"__cvars"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const CVARS: usize = 22;
     /// Position of `b"__original_string_format"` in [`super::HOT_METATABLE_KEYS`].
+    #[cfg(test)]
     pub const ORIGINAL_STRING_FORMAT: usize = 23;
 }
 
 /// Index constants into [`HOT_FRAME_METHODS`]. Grows as builder call
 /// sites hardcode a method name and opt into the named constant.
+#[cfg(test)]
 pub mod frame_method_idx {
     /// Position of `b"SetText"` in [`super::HOT_FRAME_METHODS`].
     pub const SET_TEXT: usize = 53;
@@ -573,6 +600,7 @@ pub mod frame_method_idx {
 /// Index constants into [`HOT_LOADER_SENTINELS`]. First four entries are
 /// non-template helpers (`getfenv`, `setfenv`, `MARK_SECURE_PROBE`,
 /// `from-secureenv`), so the template-inline-* indices start at 4.
+#[cfg(test)]
 pub mod loader_sentinel_idx {
     pub const TEMPLATE_INLINE_FUNCTION_NOARGS: usize = 4;
     pub const TEMPLATE_INLINE_FUNCTION_SELF_ID: usize = 5;
@@ -597,12 +625,24 @@ impl HotLiteralRegistry {
     /// [`HotLiteralHandles`] populated with the resulting handles in the
     /// same order as each category slice.
     pub fn install(state: &mut LuaState) -> HotLiteralHandles {
+        let globals = Self::intern_all(state, HOT_GLOBALS);
+        let namespaces = Self::intern_all(state, HOT_NAMESPACES);
+        let frame_methods = Self::intern_all(state, HOT_FRAME_METHODS);
+        let metatable_keys = Self::intern_all(state, HOT_METATABLE_KEYS);
+        let loader_sentinels = Self::intern_all(state, HOT_LOADER_SENTINELS);
+        // The interner owns the roots; only tests inspect these handle arrays.
+        #[cfg(not(test))]
+        drop((globals, namespaces, frame_methods, loader_sentinels));
         HotLiteralHandles {
-            globals: Self::intern_all(state, HOT_GLOBALS),
-            namespaces: Self::intern_all(state, HOT_NAMESPACES),
-            frame_methods: Self::intern_all(state, HOT_FRAME_METHODS),
-            metatable_keys: Self::intern_all(state, HOT_METATABLE_KEYS),
-            loader_sentinels: Self::intern_all(state, HOT_LOADER_SENTINELS),
+            #[cfg(test)]
+            globals,
+            #[cfg(test)]
+            namespaces,
+            #[cfg(test)]
+            frame_methods,
+            metatable_keys,
+            #[cfg(test)]
+            loader_sentinels,
         }
     }
 
