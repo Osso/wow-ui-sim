@@ -663,6 +663,33 @@ fn currency_account_label_reputation_or_none() {
     }, "nil", true);
 }
 
+fn check_base_transfer_label(id: i32) {
+    let Some(env) = retail_env() else { return; };
+    env.exec(&format!(r#"
+        GameTooltip:SetCurrencyByID({id}, 0)
+        local data = assert(GameTooltip:GetPrimaryTooltipData())
+        assert(data.id == {id})
+        local transfer = 0
+        for _, line in ipairs(data.lines) do
+            assert(line.leftText ~= ACCOUNT_LEVEL_CURRENCY)
+            assert(line.leftText ~= REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL)
+            if line.leftText == ACCOUNT_TRANSFERRABLE_CURRENCY then transfer = transfer + 1 end
+        end
+        assert(transfer == 1, 'missing base transfer label')
+    "#)).unwrap();
+}
+
+#[test]
+fn currency_base_honor_transfer_label() {
+    check_base_transfer_label(1792);
+}
+
+#[test]
+fn currency_base_valorstones_transfer_label() {
+    check_base_transfer_label(3008);
+}
+
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_currency_hover_does_not_synthesize_zero_amount() {
     let env = crate::common::forever_game_env();
