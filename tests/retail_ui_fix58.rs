@@ -299,3 +299,9 @@ fn auction_79_level(env: &WowLuaEnv) {
     run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_79/level.lua")));
 }
 }
+
+prefork_full_ui_case! {
+fn auction_79_filter(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_79/filter.lua")));
+}
+}
