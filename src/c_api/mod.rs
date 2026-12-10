@@ -1050,3 +1050,6 @@ mod pet_battle_runtime_queries;
 mod pet_battle_type_chart;
 
 pub(crate) mod lfg_proposal_catalog;
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+mod forever_api_gaps_29_tests;
