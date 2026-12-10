@@ -545,7 +545,12 @@ fn c_auction_house_close_auction_house(_state: &mut LuaState) -> LuaResult<u32> 
     Ok(0)
 }
 
-fn c_auction_house_query_bids(_state: &mut LuaState) -> LuaResult<u32> {
+fn c_auction_house_query_bids(state: &mut LuaState) -> LuaResult<u32> {
+    if retail_auction_results() {
+        let sorts = owned_list_sorts(state)?;
+        borrow_state_mut(state)?.auction_bids.sort_by(|left, right| compare_auction_rows(left, right, &sorts));
+        dispatch_event_now(state, "BIDS_UPDATED", &[])?;
+    }
     Ok(0)
 }
 
@@ -587,11 +592,37 @@ fn c_auction_house_get_bid_type(state: &mut LuaState) -> LuaResult<u32> {
     push_distinct_item_key_at_index(state, &item_keys, index)
 }
 
-fn c_auction_house_query_owned_auctions(_state: &mut LuaState) -> LuaResult<u32> {
-    // Real WoW would fire OWNED_AUCTIONS_UPDATED; the sim has no
-    // back-end query, so it's a no-op — `auction_owned` is whatever
-    // `A_Admin.AddOwnedAuction` (or seeded defaults) put there.
+fn c_auction_house_query_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
+    if retail_auction_results() {
+        let sorts = owned_list_sorts(state)?;
+        borrow_state_mut(state)?.auction_owned.sort_by(|left, right| compare_auction_rows(left, right, &sorts));
+        dispatch_owned_auctions_updated(state)?;
+    }
     Ok(0)
+}
+
+fn owned_list_sorts(state: &mut LuaState) -> LuaResult<Vec<AuctionSortSpec>> {
+    let Val::Table(array) = Val::from_stack(state, 1)? else { return Ok(Vec::new()); };
+    let keys = intern_browse_query_keys(state);
+    Ok(read_sort_array(state, array, &keys))
+}
+
+// R88h265: INFERRED sort order for distinct positive prices. Native tie and nil policy unknown.
+fn compare_auction_rows<T: AuctionRow>(left: &T, right: &T, sorts: &[AuctionSortSpec]) -> std::cmp::Ordering {
+    for sort in sorts {
+        let order = compare_auction_column(left, right, sort.sort_order);
+        if !order.is_eq() {
+            return if sort.reverse_sort { order.reverse() } else { order };
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+fn compare_auction_column<T: AuctionRow>(left: &T, right: &T, column: i32) -> std::cmp::Ordering {
+    match column {
+        4 => left.buyout_amount().cmp(&right.buyout_amount()),
+        _ => std::cmp::Ordering::Equal,
+    }
 }
 
 fn c_auction_house_get_num_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
