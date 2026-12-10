@@ -42,14 +42,16 @@ impl WidgetRegistry {
     }
 
     pub(crate) fn round_layout_displacement(&self, frame: &Frame, value: f32) -> f32 {
-        self.round_layout_value(frame, value, false)
+        self.layout_pixel_scale.round_value(frame, value, false)
     }
 
     pub(crate) fn round_layout_dimension(&self, frame: &Frame, value: f32) -> f32 {
-        self.round_layout_value(frame, value, true)
+        self.layout_pixel_scale.round_value(frame, value, true)
     }
+}
 
-    fn round_layout_value(&self, frame: &Frame, value: f32, is_dimension: bool) -> f32 {
+impl LayoutPixelScale {
+    pub(super) fn round_value(&self, frame: &Frame, value: f32, is_dimension: bool) -> f32 {
         if !frame.round_layout_to_nearest_pixel {
             return value;
         }
@@ -57,12 +59,11 @@ impl WidgetRegistry {
             return round_retail_layout_value(
                 value,
                 frame.effective_scale,
-                self.layout_pixel_scale.retail_display_scale,
+                self.retail_display_scale,
                 is_dimension,
             );
         }
-        let pixels_per_unit =
-            self.layout_pixel_scale.legacy_pixels_per_unit * frame.effective_scale;
+        let pixels_per_unit = self.legacy_pixels_per_unit * frame.effective_scale;
         (value * pixels_per_unit).round() / pixels_per_unit
     }
 }

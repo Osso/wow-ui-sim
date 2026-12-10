@@ -886,10 +886,6 @@ impl WidgetRegistry {
         std::mem::take(&mut self.pending_layout_ids)
     }
 
-    pub fn mark_layout_resolved(&mut self, id: u64) {
-        self.pending_layout_ids.remove(&id);
-    }
-
     fn record_visual_dirty(&self, id: u64) {
         self.render_dirty_ids.borrow_mut().insert(id);
         let Some(source) = self.current_dirty_source.borrow().clone() else {

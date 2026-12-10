@@ -389,14 +389,9 @@ impl SimState {
             screen_height,
             cache,
         );
-        if let Some(frame) = widgets.get_mut(id) {
-            frame.layout_rect = Some(layout.rect);
-            frame.rect_valid = layout.rect_valid;
-            frame.anchor_invalidated = layout.anchor_invalidated;
-            stack.extend(frame.children.iter().rev().copied());
+        if let Some(children) = widgets.store_resolved_layout(id, layout) {
+            stack.extend(children.iter().rev().copied());
         }
-        widgets.note_layout_size(id);
-        widgets.mark_layout_resolved(id);
     }
 
     /// Recompute frames anchored to `target_id` using the reverse index.
