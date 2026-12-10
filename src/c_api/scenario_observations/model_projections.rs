@@ -106,24 +106,32 @@ fn supply_currency_quantity(state: &mut LuaState) -> LuaResult<u32> {
     {
         return Err(runtime_error("currency quantity must be nonnegative"));
     }
-    let (previous_quantity, currency_id) = {
-        let mut sim = borrow_state_mut(state)?;
-        let row = sim
-            .currency_info
-            .get_mut(&input.currency_id)
-            .ok_or_else(|| runtime_error("unknown currency ID"))?;
-        let previous_quantity = row.quantity;
-        row.quantity = input.quantity;
-        row.max_quantity = input.max_quantity;
-        row.quantity_earned_this_week = input.quantity_earned_this_week;
-        row.max_weekly_quantity = input.max_weekly_quantity;
-        row.total_earned = input.total_earned;
-        row.use_total_earned_for_max_qty = input.use_total_earned_for_max_qty;
-        (previous_quantity, input.currency_id)
-    };
+    #[cfg(feature = "client-wowforever")]
+    let (previous_quantity, currency_id) = store_currency_quantity(state, &input)?;
+    #[cfg(not(feature = "client-wowforever"))]
+    store_currency_quantity(state, &input)?;
     #[cfg(feature = "client-wowforever")]
     dispatch_currency_display_update(state, previous_quantity, currency_id, input.quantity)?;
     Ok(0)
+}
+
+fn store_currency_quantity(
+    state: &mut LuaState,
+    input: &CurrencyQuantityInput,
+) -> LuaResult<(i32, i32)> {
+    let mut sim = borrow_state_mut(state)?;
+    let row = sim
+        .currency_info
+        .get_mut(&input.currency_id)
+        .ok_or_else(|| runtime_error("unknown currency ID"))?;
+    let previous_quantity = row.quantity;
+    row.quantity = input.quantity;
+    row.max_quantity = input.max_quantity;
+    row.quantity_earned_this_week = input.quantity_earned_this_week;
+    row.max_weekly_quantity = input.max_weekly_quantity;
+    row.total_earned = input.total_earned;
+    row.use_total_earned_for_max_qty = input.use_total_earned_for_max_qty;
+    Ok((previous_quantity, input.currency_id))
 }
 
 #[cfg(feature = "client-wowforever")]
