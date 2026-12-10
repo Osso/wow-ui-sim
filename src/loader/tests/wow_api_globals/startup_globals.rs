@@ -6,9 +6,14 @@ use super::super::*;
 #[test]
 fn test_startup_utility_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
-    let modeled_error_height = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
-    env.exec(&format!("local modeledErrorHeight = {modeled_error_height}\n{UTILITY_GLOBALS}"))
-        .unwrap();
+    let modeled_error_height = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    env.exec(&format!(
+        "local modeledErrorHeight = {modeled_error_height}\n{UTILITY_GLOBALS}"
+    ))
+    .unwrap();
 }
 
 const UTILITY_GLOBALS: &str = r#"
