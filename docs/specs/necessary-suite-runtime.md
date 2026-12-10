@@ -17,6 +17,7 @@ The NECESSARY Retail suite must complete in at most 600 seconds of wall time on 
 ### Resource limits
 
 - [x] Run single-threaded integration shards with measured process-tree memory envelopes plus headroom; use the largest observed envelope for unmeasured cases.
+- [ ] Give each integration lane one distinct inherited CPU, including its re-exec children. Tail work uses only the remaining CPUs and must not exceed each target's own thread cap. Reserve the tail's memory until it exits; compute admission for the complete integration batch before removing it from the queue. If the budget cannot fit overlap, run the tail after integration.
 - [x] Request and enforce a private test-slice budget, default 16 CPUs/24 GiB, with lower `--test-cpus`/`--test-mem-gib` overrides and required capacity ADD admission.
 - [x] Record budget, configured worker/permit counts and private slice in result JSON.
 - [x] Preserve the global timeout-slot semaphore and exclusive-workload gate; support a configured harness-policy bound from 2 through 6, defaulting to 2 when unset.

@@ -143,8 +143,23 @@ fn test_invslot_constants() {
 
 #[test]
 fn test_color_globals_expose_expected_rgb_values() {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
     let env = WowLuaEnv::new().unwrap();
     env.exec(COLOR_GLOBAL_CHANNELS).unwrap();
+    let warrior: (f64, f64, f64) = env
+        .eval("return RAID_CLASS_COLORS.WARRIOR:GetRGB()")
+        .unwrap();
+    // ClassColors.tsv: VERIFIED bytes 198, 155, 109 on both profiles.
+    // c-ui-color-get-colors.md: VERIFIED Retail 70688 binary32 reciprocal
+    // multiply, Forever 70707 binary32 division. Class publication uses
+    // those packed-color rules (INFERRED, class-color-data.md).
+    let expected = match ACTIVE {
+        ClientProfile::Retail => (0.7764706611633301, 0.6078431606292725, 0.4274510145187378),
+        ClientProfile::WowForever => (0.7764706015586853, 0.6078431606292725, 0.4274509847164154),
+        _ => (198.0 / 255.0, 155.0 / 255.0, 109.0 / 255.0),
+    };
+    assert_eq!(warrior, expected);
 }
 
 const COLOR_GLOBAL_CHANNELS: &str = r#"
@@ -152,8 +167,6 @@ const COLOR_GLOBAL_CHANNELS: &str = r#"
     assert(math.abs(r - 0.90196) < 0.0001
         and math.abs(g - 0.05098) < 0.0001
         and math.abs(b - 0.07059) < 0.0001)
-    r, g, b = RAID_CLASS_COLORS.WARRIOR:GetRGB()
-    assert(r == 198/255 and g == 155/255 and b == 109/255)
     local magic = DebuffTypeColor.Magic
     assert(type(DebuffTypeColor) == "table" and type(magic) == "table"
         and type(magic.r) == "number" and type(magic.g) == "number"

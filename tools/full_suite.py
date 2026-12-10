@@ -5,6 +5,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 import heapq
 import io
+from itertools import islice
 import fcntl
 import hashlib
 import json
@@ -311,12 +312,19 @@ def admission_bytes(names, memory_costs):
 
 
 def lane_plan(budget, has_tail):
-    """Keep integration lanes dense unless a tail job needs a reserved 9GiB slot."""
-    if not has_tail:
-        return budget.shard_count, 0
+    """Overlap only when both integration and the reserved tail fit."""
     by_memory = (budget.memory_bytes - TAIL_MEMORY_BYTES) // WORKER_SHARE_BYTES
-    lanes = max(2, min(budget.shard_count, by_memory, budget.cpus - 1))
-    return lanes, max(1, budget.cpus - lanes)
+    if not has_tail or budget.cpus < 2 or by_memory < 1:
+        return budget.shard_count, 0
+    lanes = min(budget.shard_count, by_memory, budget.cpus - 1)
+    return lanes, budget.cpus - lanes
+
+
+def affine_command(command, cpus):
+    """Give each test process tree its lane's CPU allocation."""
+    split = command.index("--")
+    affinity = "CPUAffinity=" + " ".join(map(str, cpus))
+    return [*command[:split], "-p", affinity, *command[split:]]
 
 
 def family_of(name):
@@ -413,6 +421,8 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
     pending = family_queues(ordinary, costs, grouped_families)
     shared_fixture_families = set(grouped_families)
     guards = family_queues(guarded, costs)
+    cpus = sorted(os.sched_getaffinity(0))[:budget.cpus]
+    budget = TestBudget(len(cpus), budget.mem_gib)
     lanes, tail_threads = lane_plan(budget, bool(tail_jobs))
     # Guarded cases may wait on the global permit semaphore; keep running room
     # for ordinary work, and never exceed the configured permit bound.
@@ -423,7 +433,7 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
     slot = Path(env.get("CARGO_TARGET_DIR", "integration")).name.removeprefix("slot-")
     workspace = Path(tempfile.mkdtemp(prefix="full-suite-batches-"))
     lock = threading.Condition()
-    state = {"admitted": 0, "guarded": 0}
+    state = {"admitted": TAIL_MEMORY_BYTES if tail_threads else 0, "guarded": 0}
     records = {}
     steps = []
     tail_results = []
@@ -449,14 +459,14 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                 single = (kind == "guarded"
                           or head in memory_costs["peak_bytes"]
                           or (not shared_fixture and costs.get(head, 0) >= ISOLATE_SECONDS))
-                # Families are ordered heaviest-first, so the head name bounds the
-                # batch's admission; check before taking so nothing must be requeued.
-                admission = admission_bytes([head], memory_costs)
+                # Wall-time ordering does not bound the memory of later names.
+                preview = deque([deque(islice(families[0], BATCH_MAX_NAMES))])
+                batch = take_batch(preview, costs, single, shared_fixture)
+                admission = admission_bytes(batch, memory_costs)
                 if state["admitted"] + admission > budget.memory_bytes:
                     lock.wait(0.2)
                     continue
                 batch = take_batch(families, costs, single, shared_fixture)
-                admission = admission_bytes(batch, memory_costs)
                 state["admitted"] += admission
                 if kind == "guarded":
                     state["guarded"] += 1
@@ -470,7 +480,7 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                 state["guarded"] -= 1
             lock.notify_all()
 
-    def run_batch(kind, batch, admission):
+    def run_batch(kind, batch, admission, cpu):
         with lock:
             sequence[0] += 1
             index = sequence[0]
@@ -479,6 +489,7 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
         batch_command = [f"--unit={unit}" if arg == base_unit else arg for arg in command]
         memory_index = next(i for i, arg in enumerate(batch_command) if arg.startswith("MemoryMax="))
         batch_command[memory_index] = f"MemoryMax={memory}"
+        batch_command = affine_command(batch_command, [cpu])
         manifest = workspace / f"batch-{index}.json"
         result_path = workspace / f"batch-{index}.result.json"
         manifest.write_text(json.dumps({"binary": command[-1], "names": batch,
@@ -510,32 +521,40 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                 path.unlink(missing_ok=True)
             confirm_terminated(unit, slot)
 
-    def lane():
+    def lane(index):
         while True:
             kind, batch, admission = next_job()
             if batch is None:
                 return
             try:
-                step, output = run_batch(kind, batch, admission)
+                step, output = run_batch(kind, batch, admission, cpus[index])
             finally:
                 settle(kind, admission)
             with lock:
                 steps.append({"step": step, "output": output})
 
     def run_tail():
-        for job in tail_jobs:
-            step, output = run_step(job["name"], job["command"], checkout, io.StringIO(),
-                                    dict(env, RUST_TEST_THREADS=str(tail_threads),
-                                         WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots)))
-            tail_results.append((job["name"], step, output))
-            log.write(output)
-            log.flush()
+        tail_cpus = cpus[lanes:] if tail_threads else cpus
+        try:
+            for job in tail_jobs:
+                threads = min(int(job["env"]["RUST_TEST_THREADS"]), len(tail_cpus))
+                job_env = dict(job["env"], RUST_TEST_THREADS=str(threads),
+                               WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots))
+                tail_command = affine_command(job["command"], tail_cpus)
+                step, output = run_step(job["name"], tail_command, checkout, io.StringIO(), job_env)
+                tail_results.append((job["name"], step, output))
+                log.write(output)
+                log.flush()
+        finally:
+            if tail_threads:
+                settle("tail", TAIL_MEMORY_BYTES)
 
     def run_reserved():
         if not reserved:
             return
         unit = f"{base_unit.removeprefix('--unit=')}-conformance"
         conformance = [f"--unit={unit}" if arg == base_unit else arg for arg in command]
+        conformance = affine_command(conformance, cpus)
         step, output = run_step("integration:conformance", conformance + ["--exact", *reserved],
                                 checkout, io.StringIO(),
                                 dict(env, RUST_TEST_THREADS="1",
@@ -546,15 +565,17 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
 
     try:
         run_reserved()
-        tail_worker = threading.Thread(target=run_tail, name="tail-overlap") if tail_jobs else None
+        tail_worker = threading.Thread(target=run_tail, name="tail-overlap") if tail_threads else None
         if tail_worker is not None:
             tail_worker.start()
         try:
             with ThreadPoolExecutor(max_workers=lanes) as executor:
-                list(executor.map(lambda _: lane(), range(lanes)))
+                list(executor.map(lane, range(lanes)))
         finally:
             if tail_worker is not None:
                 tail_worker.join()
+        if tail_jobs and not tail_threads:
+            run_tail()
     finally:
         for path in workspace.glob("*"):
             path.unlink(missing_ok=True)

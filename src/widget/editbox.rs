@@ -88,31 +88,9 @@ pub struct EditBoxPresentation {
     pub(crate) scroll_content_height: Option<f32>,
     /// Frame-local x/y/width/height; y is negative below the frame's top edge.
     pub(crate) cursor_geometry: Option<(f32, f32, f32, f32)>,
-    text_changed: bool,
-    user_input: bool,
 }
 
 impl EditBoxPresentation {
-    pub(crate) fn mark_text_changed(&mut self, user_input: Option<bool>) {
-        self.text_changed = true;
-        if let Some(user_input) = user_input {
-            self.user_input = user_input;
-        }
-    }
-
-    pub(crate) fn has_text_change(&self, defer_user_input: bool) -> bool {
-        let deferred = defer_user_input && self.user_input;
-        self.text_changed && !deferred
-    }
-
-    pub(crate) fn take_text_change(&mut self, defer_user_input: bool) -> Option<bool> {
-        if !self.has_text_change(defer_user_input) {
-            return None;
-        }
-        self.text_changed = false;
-        Some(std::mem::take(&mut self.user_input))
-    }
-
     pub fn storage_estimate_bytes(&self) -> usize {
         std::mem::size_of::<Self>()
             + self
@@ -163,7 +141,24 @@ impl Frame {
     }
 
     pub(crate) fn mark_editbox_text_changed(&mut self, user_input: Option<bool>) {
-        self.editbox_presentation_mut()
-            .mark_text_changed(user_input);
+        // Real edits need cursor presentation even when hidden. The initial
+        // constructor notification does not imply a text edit (R88h259).
+        self.editbox_presentation_mut();
+        let origin = user_input
+            .or(self.editbox_pending_text_change)
+            .unwrap_or(false);
+        self.editbox_pending_text_change = Some(origin);
+    }
+
+    pub(crate) fn has_editbox_text_change(&self, defer_user_input: bool) -> bool {
+        self.editbox_pending_text_change
+            .is_some_and(|user_input| !(defer_user_input && user_input))
+    }
+
+    pub(crate) fn take_editbox_text_change(&mut self, defer_user_input: bool) -> Option<bool> {
+        if !self.has_editbox_text_change(defer_user_input) {
+            return None;
+        }
+        self.editbox_pending_text_change.take()
     }
 }

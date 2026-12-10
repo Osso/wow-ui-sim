@@ -190,7 +190,10 @@ class IntegrationShardingTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.launcher = self.root / 'systemd-run'
         write_executable(self.launcher,
-            "import subprocess, sys\n"
+            "import os, subprocess, sys\n"
+            "for arg in sys.argv[1:sys.argv.index('--')]:\n"
+            "    if arg.startswith('CPUAffinity='):\n"
+            "        os.sched_setaffinity(0, set(map(int, arg.split('=', 1)[1].split())))\n"
             "sys.exit(subprocess.call(sys.argv[sys.argv.index('--') + 1:]))\n")
         self.runner.confirm_terminated = lambda *args: None
 
@@ -204,6 +207,10 @@ class IntegrationShardingTests(unittest.TestCase):
             self.root, io.StringIO(), dict(os.environ), costs or {},
             budget or self.runner.TestBudget(2, 24), guards,
             memory_costs or self.memory_costs, tail, timings)
+
+    def tail_plan(self, binary, threads=16):
+        return {'name': 'lib', 'command': [str(self.launcher), '--unit=tail', '--', str(binary)],
+                'env': dict(os.environ, RUST_TEST_THREADS=str(threads))}
 
     def test_profile_grouping_uses_only_measured_forever_families(self):
         families = ['protected_method_coverage', 'blizzard_ui_blizzard_apidocumentation']
@@ -249,7 +256,8 @@ class IntegrationShardingTests(unittest.TestCase):
         budget = self.runner.TestBudget(16, 24)
         self.assertEqual(self.runner.lane_plan(budget, False), (16, 0))
         self.assertEqual(self.runner.lane_plan(budget, True), (10, 6))
-        self.assertEqual(self.runner.lane_plan(self.runner.TestBudget(4, 6), True), (2, 2))
+        self.assertEqual(self.runner.lane_plan(self.runner.TestBudget(4, 6), True), (4, 0))
+        self.assertEqual(self.runner.lane_plan(self.runner.TestBudget(1, 24), True), (1, 0))
 
     def test_conformance_runs_exclusively_before_shared_work(self):
         names = ['timeout_reexec::capacity', 'ordinary::a', 'ordinary::b']
@@ -465,8 +473,9 @@ class IntegrationShardingTests(unittest.TestCase):
     def test_tail_steps_run_concurrently_with_integration(self):
         tail_binary = self.root / 'tail-binary'
         write_executable(tail_binary,
-            "import pathlib, sys, time\n"
+            "import os, pathlib, sys, time\n"
             "root = pathlib.Path(__file__).parent\n"
+            "(root / 'tail-cpus').write_text(repr(sorted(os.sched_getaffinity(0))))\n"
             "deadline = time.monotonic() + 5\n"
             "while not (root / 'integration-started').exists():\n"
             "    assert time.monotonic() < deadline, 'tail started after integration'\n"
@@ -474,17 +483,71 @@ class IntegrationShardingTests(unittest.TestCase):
             "(root / 'tail-ran').touch()\n"
             "print('test tail::one ... ok')\n")
         names = ['ordinary::a']
-        body = selection_script(names,
+        body = "import subprocess\n" + selection_script(names,
+            "child_mask = subprocess.check_output([sys.executable, '-c',\n"
+            "    'import os; print(sorted(os.sched_getaffinity(0)))'], text=True)\n"
+            "(root / 'child-cpus').write_text(child_mask)\n"
             "(root / 'integration-started').touch()\n"
             "deadline = time.monotonic() + 5\n"
             "while not (root / 'tail-ran').exists():\n"
             "    assert time.monotonic() < deadline, 'tail did not overlap integration'\n"
             "    time.sleep(.01)")
-        tail = [{'name': 'lib', 'command': [str(tail_binary)]}]
+        tail = [self.tail_plan(tail_binary)]
         step, tail_steps, _ = self.run_suite(body, tail=tail)
         self.assertEqual(step['exit'], 0)
         self.assertEqual(tail_steps['lib'][0]['exit'], 0)
         self.assertGreater(step['tail_threads'], 0)
+        child_cpus = set(json.loads((self.root / 'child-cpus').read_text()))
+        tail_cpus = set(json.loads((self.root / 'tail-cpus').read_text()))
+        self.assertEqual(len(child_cpus), 1)
+        self.assertEqual(len(tail_cpus), 1)
+        self.assertFalse(child_cpus & tail_cpus, 'reexec child competes with tail CPU')
+
+    def test_tail_worker_preserves_planned_thread_cap(self):
+        binary = self.root / 'bounded-tail'
+        write_executable(binary, "import os, pathlib\n"
+            "pathlib.Path(__file__).with_name('tail-threads').write_text(os.environ['RUST_TEST_THREADS'])\n")
+        body = selection_script(['ordinary::a'], 'pass')
+        step, results, _ = self.run_suite(body, budget=self.runner.TestBudget(16, 24),
+                                         tail=[self.tail_plan(binary, threads=3)])
+        self.assertEqual(step['exit'], 0)
+        self.assertEqual(results['lib'][0]['exit'], 0)
+        self.assertEqual((self.root / 'tail-threads').read_text(), '3')
+
+    def test_tail_admission_reserves_memory_until_tail_exits(self):
+        names = ['ordinary::a', 'ordinary::b']
+        tail_binary = self.root / 'memory-tail'
+        write_executable(tail_binary, "import pathlib, time\n"
+            "root = pathlib.Path(__file__).parent\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} 9\\n')\n"
+            "(root / 'tail-started').touch()\n"
+            "deadline = time.monotonic() + 10\n"
+            "while not list(root.glob('done-*')):\n"
+            "    assert time.monotonic() < deadline\n"
+            "    time.sleep(.01)\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} -9\\n')\n")
+        body = selection_script(names,
+            "deadline = time.monotonic() + 10\n"
+            "while not (root / 'tail-started').exists():\n"
+            "    assert time.monotonic() < deadline\n"
+            "    time.sleep(.01)\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} 6\\n')\n"
+            "time.sleep(.5)\n"
+            "with (root / 'spans').open('a') as f: f.write(f'{time.monotonic()} -6\\n')\n"
+            "(root / ('done-' + name)).touch()")
+        tail = [self.tail_plan(tail_binary)]
+        peaks = {'peak_bytes': {name: 4 * 1024 ** 3 for name in names}, 'headroom_percent': 50}
+        step, tail_steps, _ = self.run_suite(body, budget=self.runner.TestBudget(4, 16),
+                                            tail=tail, memory_costs=peaks)
+        self.assertEqual(step['exit'], 0)
+        self.assertEqual(tail_steps['lib'][0]['exit'], 0)
+        events = sorted((float(at), int(delta)) for at, delta in
+                        (line.split() for line in (self.root / 'spans').read_text().splitlines()))
+        active = peak = 0
+        for _, delta in events:
+            active += delta
+            peak = max(peak, active)
+        self.assertEqual(peak, 15, 'tail plus integration exceeded the 16 GiB budget')
 
 
 def write_executable(path, body):
