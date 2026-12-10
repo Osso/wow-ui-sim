@@ -7,11 +7,13 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
-    let list = ensure_namespace(state, "C_LFGList")?;
-    table_set_rust_fn_static(state, list, "GetRoleCheckInfo", role_check_info)?;
+    if ACTIVE == ClientProfile::Retail {
+        let list = ensure_namespace(state, "C_LFGList")?;
+        table_set_rust_fn_static(state, list, "GetRoleCheckInfo", role_check_info)?;
+    }
     let info = ensure_namespace(state, "C_LFGInfo")?;
     // LFGInfoDocumentation.lua:185–192.
     table_set_rust_fn_static(

@@ -44,7 +44,7 @@ use rilua::{LuaResult, Val};
 pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_MajorFactions")?;
     register_renown_query(state, ns)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, ns, "IsWeeklyRenownCapped", weekly_renown_capped)?;
     #[cfg(feature = "client-wowforever")]
     progression::register(state, ns)?;
@@ -112,7 +112,6 @@ fn register_display_policy(
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
     let builder = builder.set_function("SetMajorFactionWeeklyRenownCap", set_weekly_renown_cap)?;
     builder
         .set_function("SetMajorFactionJourneyFlags", set_journey_flags)?
@@ -545,7 +544,7 @@ fn publish_highlights(state: &mut LuaState, table: Val, data: &MajorFactionData)
 }
 
 // MajorFactionsDocumentation.lua:141. INFERRED: a supplied weekly cap is inclusive.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn weekly_renown_capped(state: &mut LuaState) -> LuaResult<u32> {
     let id = i64::from_stack(state, 1)?;
     let capped = {
@@ -559,7 +558,7 @@ fn weekly_renown_capped(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_weekly_renown_cap(state: &mut LuaState) -> LuaResult<u32> {
     let id = i64::from_stack(state, 1)?;
     let cap = Option::<i32>::from_stack(state, 2)?;

@@ -85,7 +85,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         register_news_filters(state, namespace)?;
         register_membership_query(state, namespace)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetGuildRankOrder", get_guild_rank_order)?;
     // Forever GuildInfoDocumentation.lua declares Demote/SetLeader/Disband
     // byte-identically to Retail 12.1.5.
@@ -602,7 +602,7 @@ fn register_membership_query(state: &mut LuaState, ns: GcRef<Table>) -> LuaResul
 }
 
 // GuildInfoDocumentation.lua:77. INFERRED: roster order is one-based; unknown GUID has no rank.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_guild_rank_order(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let rank = borrow_state(state)?

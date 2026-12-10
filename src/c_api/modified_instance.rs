@@ -16,6 +16,16 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        // Forever UIModifiedInstanceDocumentation.lua:11.
+        let ns = super::ensure_namespace(state, "C_ModifiedInstance")?;
+        return crate::lua_bridge::table_set_rust_fn_static(
+            state,
+            ns,
+            "GetModifiedInstanceInfoFromMapID",
+            read_modified_instance,
+        );
+    }
     if !crate::client_profile::is_active_retail_12_1_5() {
         return Ok(());
     }

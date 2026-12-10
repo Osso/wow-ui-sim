@@ -39,7 +39,7 @@ impl ProfessionSpecInputs {
             .get(&config)
             .map(|baseline| *baseline != self.current_ranks(config))
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) fn can_refund_path(&self, path: i32, config: i32) -> bool {
         let Some(baseline) = self.staged_baselines.get(&config) else {
             return false;

@@ -529,7 +529,7 @@ macro_rules! build_empty_sim_state {
             possession_spell_id: None,
             possession_object: None,
             major_factions: HashMap::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             major_faction_weekly_renown_caps: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             major_factions_hidden: HashSet::new(),

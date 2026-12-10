@@ -132,6 +132,13 @@ mod forever {
         env.exec("assert(C_ProfSpecs.CanUnlockTab(101, 700)); assert(not C_ProfSpecs.CanUnlockTab(102, 700))").unwrap();
     }
 
+    fn path_ranks(current: i32, effective_max: i32) -> ProfessionPathRanks {
+        ProfessionPathRanks {
+            current,
+            effective_max,
+        }
+    }
+
     #[test]
     fn can_refund_path() {
         let env = WowLuaEnv::new().unwrap();
@@ -139,20 +146,8 @@ mod forever {
         let inputs = &mut sim.profession_spec_inputs;
         inputs.trait_config_ids.insert(700);
         inputs.path_ranks_by_config.extend([
-            (
-                (1001, 700),
-                ProfessionPathRanks {
-                    current: 2,
-                    effective_max: 4,
-                },
-            ),
-            (
-                (2001, 700),
-                ProfessionPathRanks {
-                    current: 3,
-                    effective_max: 5,
-                },
-            ),
+            ((1001, 700), path_ranks(2, 4)),
+            ((2001, 700), path_ranks(3, 5)),
         ]);
         drop(sim);
         env.exec("assert(C_Traits.StageConfig(700))").unwrap();

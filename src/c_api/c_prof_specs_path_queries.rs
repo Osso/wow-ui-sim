@@ -22,7 +22,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_ProfSpecs")?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "CanRefundPath", can_refund_path)?;
     table_set_rust_fn_static(state, namespace, "GetStateForPath", get_state_for_path)?;
     table_set_rust_fn_static(state, namespace, "GetSpendEntryForPath", get_spend_entry)?;
@@ -165,7 +165,7 @@ fn get_entry_id_for_perk(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // ProfessionSpecUIDocumentation.lua:11. INFERRED: only staged, uncommitted increases can be refunded.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn can_refund_path(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let path = i32::from_stack(state, 1)?;
