@@ -349,8 +349,25 @@ fn apply_browse_selection(
         });
     }
     rows.retain(|row| matches_browse_level(row, query) && matches_browse_class(row, query));
+    if retail_auction_results() {
+        rows.retain(|row| matches_browse_rarity(row, query));
+    }
     rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
     rows
+}
+
+// R88h265: INFERRED scenario rarity projection from the selected ordinary quality IDs.
+// Empty/no quality selection is not a verified native exclusion rule.
+fn matches_browse_rarity(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+    const RARITY_CATEGORY: i32 = 2;
+    let group = retail_filter_groups().iter().find(|group| group.category == RARITY_CATEGORY)
+        .expect("rarity group in Retail catalog");
+    let selected = group.filters.iter().filter(|id| query.filters.contains(id)).count();
+    if selected == 0 || selected == group.filters.len() {
+        return true;
+    }
+    let Some(item) = items::get_item(row.item_id as u32) else { return false; };
+    group.filters.get(item.quality as usize).is_some_and(|id| query.filters.contains(id))
 }
 
 // R88h194: INFERRED catalog matcher. OR across records, AND within a record.
@@ -535,8 +552,41 @@ fn c_auction_house_set_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[derive(serde::Deserialize)]
+struct AuctionFilterGroup {
+    category: i32,
+    filters: Vec<i32>,
+}
+
+#[derive(serde::Deserialize)]
+struct AuctionFilterCatalog {
+    groups: Vec<AuctionFilterGroup>,
+}
+
+fn retail_filter_groups() -> &'static [AuctionFilterGroup] {
+    static CATALOG: std::sync::OnceLock<AuctionFilterCatalog> = std::sync::OnceLock::new();
+    &CATALOG.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../../../data/auction-house/retail-filter-groups.json"))
+            .expect("Retail Auction House filter catalog")
+    }).groups
+}
+
+fn push_auction_filter_group(state: &mut LuaState, group: &AuctionFilterGroup) -> Val {
+    let filters = create_table(state);
+    for (index, filter) in group.filters.iter().enumerate() {
+        set_table_array(state, filters, index as i64 + 1, Val::Num(*filter as f64));
+    }
+    create_table_with_fields(state, &[("category", Val::Num(group.category as f64)), ("filters", filters)])
+}
+
 fn c_auction_house_get_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
     let groups = create_table(state);
+    if retail_auction_results() {
+        for (index, group) in retail_filter_groups().iter().enumerate() {
+            let entry = push_auction_filter_group(state, group);
+            set_table_array(state, groups, index as i64 + 1, entry);
+        }
+    }
     state.push(groups);
     Ok(1)
 }
