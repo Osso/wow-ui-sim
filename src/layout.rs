@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 #[path = "layout_cache.rs"]
 mod layout_cache;
+pub(crate) use layout_cache::LayoutRecompute;
 pub use layout_cache::{CachedFrameLayout, LayoutCache};
 
 #[path = "iced_app/layout_line.rs"]
@@ -145,23 +146,18 @@ fn empty_anchor_point_targets() -> AnchorPointTargets {
     AnchorPointTargets([None; 9])
 }
 
-fn resolve_multi_anchor_relative_rect(
+fn resolve_anchor_relative_rect(
     registry: &WidgetRegistry,
-    anchor: &crate::widget::Anchor,
-    parent_rect: LayoutRect,
+    anchor: &Anchor,
+    parent: (Option<u64>, LayoutRect),
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> LayoutRect {
-    if let Some(rel_id) = anchor.relative_to_id {
-        return compute_frame_rect_cached(
-            registry,
-            rel_id as u64,
-            screen_width,
-            screen_height,
-            cache,
-        )
-        .rect;
+    let (parent_id, parent_rect) = parent;
+    let target_id = anchor.relative_to_id.map(|id| id as u64);
+    if let Some(id) = target_id.filter(|id| Some(*id) != parent_id) {
+        return compute_frame_rect_cached(registry, id, screen_width, screen_height, cache).rect;
     }
     parent_rect
 }
@@ -176,10 +172,10 @@ fn resolve_multi_anchor_target(
     screen_height: f32,
     cache: &mut LayoutCache,
 ) {
-    let relative_rect = resolve_multi_anchor_relative_rect(
+    let relative_rect = resolve_anchor_relative_rect(
         registry,
         anchor,
-        parent_rect,
+        (frame.parent_id, parent_rect),
         screen_width,
         screen_height,
         cache,
@@ -399,9 +395,14 @@ fn resolve_single_anchor(
     let width = registry.round_layout_dimension(frame, frame.width) * eff_scale;
     let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame)) * eff_scale;
 
-    let relative_rect = anchor.relative_to_id.map_or(parent_rect, |rel_id| {
-        compute_frame_rect_cached(registry, rel_id as u64, screen_width, screen_height, cache).rect
-    });
+    let relative_rect = resolve_anchor_relative_rect(
+        registry,
+        anchor,
+        (frame.parent_id, parent_rect),
+        screen_width,
+        screen_height,
+        cache,
+    );
     let (target_x, target_y) = resolve_anchor_target(registry, frame, anchor, relative_rect);
     let (frame_x, frame_y) =
         frame_position_from_anchor(anchor.point, target_x, target_y, width, height);
@@ -429,7 +430,7 @@ pub fn compute_frame_rect_cached(
     // Break parent/anchor cycles. Real WoW tolerates invalid layout graphs
     // without recursing forever; the unresolved edge falls back to zero rect
     // for the recursive leg, then the outer frame result overwrites it.
-    cache.insert(id, missing_frame_layout());
+    cache.begin_resolving(id);
     compute_frame_rect_with_sentinel(registry, id, screen_width, screen_height, cache)
 }
 
@@ -666,7 +667,7 @@ fn resolve_frame_layout_rect(
         return anchorless_rect(registry, frame, parent_rect, scale);
     }
     if frame.anchors.len() >= 2 {
-        let edges = resolve_multi_anchor_edges(
+        return resolve_multiple_anchors(
             registry,
             frame,
             parent_rect,
@@ -674,7 +675,6 @@ fn resolve_frame_layout_rect(
             screen_height,
             cache,
         );
-        return compute_rect_from_edges(registry, edges, frame, parent_rect, scale);
     }
     resolve_single_anchor(
         registry,
@@ -685,6 +685,75 @@ fn resolve_frame_layout_rect(
         screen_height,
         cache,
     )
+}
+
+fn resolve_multiple_anchors(
+    registry: &WidgetRegistry,
+    frame: &crate::widget::Frame,
+    parent_rect: LayoutRect,
+    screen_width: f32,
+    screen_height: f32,
+    cache: &mut LayoutCache,
+) -> LayoutRect {
+    if let Some(rect) = resolve_parent_opposite_corners(registry, frame, parent_rect) {
+        return rect;
+    }
+    let edges = resolve_multi_anchor_edges(
+        registry,
+        frame,
+        parent_rect,
+        screen_width,
+        screen_height,
+        cache,
+    );
+    compute_rect_from_edges(registry, edges, frame, parent_rect, frame.effective_scale)
+}
+
+/// Two opposite corners constrain both dimensions regardless of explicit size.
+fn resolve_parent_opposite_corners(
+    registry: &WidgetRegistry,
+    frame: &crate::widget::Frame,
+    parent_rect: LayoutRect,
+) -> Option<LayoutRect> {
+    use AnchorPoint::{BottomRight, TopLeft};
+    let [first, second] = frame.anchors.as_slice() else {
+        return None;
+    };
+    let uses_parent = |anchor: &Anchor| {
+        anchor
+            .relative_to_id
+            .is_none_or(|id| Some(id as u64) == frame.parent_id)
+    };
+    if !uses_parent(first) || !uses_parent(second) {
+        return None;
+    }
+    let (top_left, bottom_right) = match (first.point, second.point) {
+        (TopLeft, BottomRight) => (first, second),
+        (BottomRight, TopLeft) => (second, first),
+        _ => return None,
+    };
+    let top_left = resolve_anchor_target(registry, frame, top_left, parent_rect);
+    let bottom_right = resolve_anchor_target(registry, frame, bottom_right, parent_rect);
+    Some(rect_from_opposite_corners(top_left, bottom_right))
+}
+
+fn rect_from_opposite_corners(top_left: (f32, f32), bottom_right: (f32, f32)) -> LayoutRect {
+    let (left, right) = ordered_coordinates(top_left.0, bottom_right.0);
+    let (top, bottom) = ordered_coordinates(top_left.1, bottom_right.1);
+    LayoutRect {
+        x: left,
+        y: top,
+        width: right - left,
+        height: bottom - top,
+    }
+}
+
+fn ordered_coordinates(start: f32, end: f32) -> (f32, f32) {
+    if start > end {
+        (end, start)
+    } else {
+        (start, end)
+    }
 }
 
 fn anchorless_rect(

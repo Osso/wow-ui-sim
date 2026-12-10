@@ -1,5 +1,6 @@
 //! Per-pass memoization for frame geometry and bounded dependency traversal.
 use rustc_hash::FxHashMap;
+use std::cell::Cell;
 
 use crate::LayoutRect;
 use crate::widget::WidgetRegistry;
@@ -17,7 +18,14 @@ pub struct CachedFrameLayout {
 struct LayoutMemo {
     layout: Option<CachedFrameLayout>,
     recomputed: bool,
+    resolving: bool,
     anchor_depth: Option<u32>,
+}
+
+pub(crate) enum LayoutRecompute {
+    AlreadyStored,
+    Resolve,
+    Reuse(CachedFrameLayout),
 }
 
 /// A bulk pass can amortize dense storage across roots and their descendants.
@@ -31,6 +39,7 @@ pub struct LayoutCache {
     dense: Vec<LayoutMemo>,
     /// Includes coordinate roots and missing IDs outside the registry span.
     sparse: FxHashMap<u64, LayoutMemo>,
+    cycle_seen: Cell<bool>,
     /// Scratch storage reused by sequential subtree and dependency walks.
     pub(crate) layout_stack: Vec<u64>,
     pub(crate) anchor_stack: Vec<(u64, u32)>,
@@ -51,6 +60,7 @@ impl LayoutCache {
     pub(crate) fn clear(&mut self) {
         self.dense.fill(LayoutMemo::default());
         self.sparse.clear();
+        self.cycle_seen.set(false);
         self.layout_stack.clear();
         self.anchor_stack.clear();
     }
@@ -75,30 +85,52 @@ impl LayoutCache {
     }
 
     pub(super) fn get(&self, id: u64) -> Option<CachedFrameLayout> {
-        self.entry(id)?.layout
+        let entry = self.entry(id)?;
+        if entry.resolving {
+            self.cycle_seen.set(true);
+        }
+        entry.layout
+    }
+
+    pub(super) fn begin_resolving(&mut self, id: u64) {
+        let entry = self.entry_mut(id);
+        install_cycle_sentinel(entry);
     }
 
     pub(super) fn insert(&mut self, id: u64, layout: CachedFrameLayout) {
-        self.entry_mut(id).layout = Some(layout);
+        let entry = self.entry_mut(id);
+        entry.resolving = false;
+        entry.layout = Some(layout);
     }
 
     pub fn remove(&mut self, id: &u64) {
         if let Some(index) = self.dense_index(*id) {
             self.dense[index].layout = None;
+            self.dense[index].resolving = false;
         } else if let Some(entry) = self.sparse.get_mut(id) {
             entry.layout = None;
+            entry.resolving = false;
         }
     }
 
-    /// Claim a stored-rect rewrite and install its cycle sentinel once per pass.
-    pub(crate) fn claim_recompute(&mut self, id: u64) -> bool {
+    /// A valid dependency calculation can be stored without resolving it again.
+    /// Cycles retain the original traversal and re-resolution order.
+    pub(crate) fn claim_recompute(&mut self, id: u64) -> LayoutRecompute {
+        let can_reuse = !self.dense.is_empty() && !self.cycle_seen.get();
         let entry = self.entry_mut(id);
         if entry.recomputed {
-            return false;
+            return LayoutRecompute::AlreadyStored;
         }
         entry.recomputed = true;
-        entry.layout = Some(super::missing_frame_layout());
-        true
+        if can_reuse
+            && let Some(layout) = entry
+                .layout
+                .filter(|value| value.rect_valid && !value.anchor_invalidated)
+        {
+            return LayoutRecompute::Reuse(layout);
+        }
+        install_cycle_sentinel(entry);
+        LayoutRecompute::Resolve
     }
 
     /// Revisit a target only if the shorter path can reach deeper dependents.
@@ -110,6 +142,11 @@ impl LayoutCache {
         entry.anchor_depth = Some(depth);
         true
     }
+}
+
+fn install_cycle_sentinel(entry: &mut LayoutMemo) {
+    entry.resolving = true;
+    entry.layout = Some(super::missing_frame_layout());
 }
 
 fn dense_span(registry: &WidgetRegistry, roots: usize) -> Option<(u64, usize)> {

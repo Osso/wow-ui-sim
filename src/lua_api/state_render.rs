@@ -379,16 +379,18 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
-        if !cache.claim_recompute(id) {
-            return;
-        }
-        let layout = crate::layout::compute_frame_rect_with_sentinel(
-            widgets,
-            id,
-            screen_width,
-            screen_height,
-            cache,
-        );
+        use crate::layout::LayoutRecompute;
+        let layout = match cache.claim_recompute(id) {
+            LayoutRecompute::AlreadyStored => return,
+            LayoutRecompute::Reuse(layout) => layout,
+            LayoutRecompute::Resolve => crate::layout::compute_frame_rect_with_sentinel(
+                widgets,
+                id,
+                screen_width,
+                screen_height,
+                cache,
+            ),
+        };
         if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
         }

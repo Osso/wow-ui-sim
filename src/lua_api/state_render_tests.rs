@@ -34,6 +34,59 @@ fn register_child(
     state.widgets.add_child(parent_id, id);
 }
 
+fn dependency_layout_fixture(cycle: bool) -> SimState {
+    use crate::widget::AnchorPoint;
+    let mut state = SimState::default();
+    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    register_child(&mut state, 2, WidgetType::Frame, 1, true);
+    register_child(&mut state, 3, WidgetType::Frame, 1, true);
+    let target = if cycle { 3 } else { 1 };
+    set_dependency_anchor(&mut state, 2, target, AnchorPoint::TopLeft, (10.0, -20.0));
+    set_dependency_anchor(&mut state, 3, 2, AnchorPoint::BottomRight, (30.0, -40.0));
+    state
+}
+
+fn set_dependency_anchor(
+    state: &mut SimState,
+    id: u64,
+    target: usize,
+    point: crate::widget::AnchorPoint,
+    (x, y): (f32, f32),
+) {
+    state.widgets.get_mut(id).unwrap().set_point(
+        crate::widget::AnchorPoint::TopLeft,
+        Some(target),
+        point,
+        x,
+        y,
+    );
+}
+
+fn resolve_dependency_layout(state: &mut SimState, cache: &mut crate::layout::LayoutCache) {
+    for id in [3, 2, 1] {
+        SimState::recompute_layout_subtree(&mut state.widgets, id, 1024.0, 768.0, cache);
+    }
+}
+
+#[test]
+fn bulk_layout_dependency_storage_matches_sparse_recomputation() {
+    for cycle in [false, true] {
+        let mut expected = dependency_layout_fixture(cycle);
+        let mut actual = dependency_layout_fixture(cycle);
+        let mut reference = crate::layout::LayoutCache::default();
+        let mut bulk = crate::layout::LayoutCache::for_bulk(&actual.widgets, 3);
+        resolve_dependency_layout(&mut expected, &mut reference);
+        resolve_dependency_layout(&mut actual, &mut bulk);
+        for id in [1, 2, 3] {
+            let expected = expected.widgets.get(id).unwrap();
+            let actual = actual.widgets.get(id).unwrap();
+            assert_eq!(actual.layout_rect, expected.layout_rect);
+            assert_eq!(actual.rect_valid, expected.rect_valid);
+            assert_eq!(actual.anchor_invalidated, expected.anchor_invalidated);
+        }
+    }
+}
+
 fn medium_bucket(state: &mut SimState) -> Vec<u64> {
     state
         .get_strata_buckets()
