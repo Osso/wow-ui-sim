@@ -414,6 +414,18 @@ fn write_module(
     writeln!(out)?;
     write_struct_defs(out)?;
 
+    write_tiers(out, tiers)?;
+    write_instances(out, instances)?;
+    write_encounters(out, encounters)?;
+    write_creatures(out, creatures)?;
+    write_sections(out, sections)?;
+    write_loot(out, loot)?;
+    write_tier_instances(out, tier_instances)?;
+    write_lookup_fns(out)?;
+    Ok(())
+}
+
+fn write_tiers(out: &mut File, tiers: &[Tier]) -> std::io::Result<()> {
     writeln!(out, "pub static TIERS: &[Tier] = &[")?;
     for tier in tiers {
         writeln!(
@@ -428,6 +440,10 @@ fn write_module(
     writeln!(out, "];")?;
     writeln!(out)?;
 
+    Ok(())
+}
+
+fn write_instances(out: &mut File, instances: &[Instance]) -> std::io::Result<()> {
     writeln!(out, "pub static INSTANCES: &[Instance] = &[")?;
     for instance in instances {
         writeln!(
@@ -451,6 +467,10 @@ fn write_module(
     writeln!(out, "];")?;
     writeln!(out)?;
 
+    Ok(())
+}
+
+fn write_encounters(out: &mut File, encounters: &[Encounter]) -> std::io::Result<()> {
     writeln!(out, "pub static ENCOUNTERS: &[Encounter] = &[")?;
     for encounter in encounters {
         writeln!(
@@ -475,6 +495,10 @@ fn write_module(
     writeln!(out, "];")?;
     writeln!(out)?;
 
+    Ok(())
+}
+
+fn write_creatures(out: &mut File, creatures: &[Creature]) -> std::io::Result<()> {
     writeln!(out, "pub static CREATURES: &[Creature] = &[")?;
     for creature in creatures {
         writeln!(
@@ -494,6 +518,10 @@ fn write_module(
     writeln!(out, "];")?;
     writeln!(out)?;
 
+    Ok(())
+}
+
+fn write_sections(out: &mut File, sections: &[Section]) -> std::io::Result<()> {
     writeln!(out, "pub static SECTIONS: &[Section] = &[")?;
     for section in sections {
         writeln!(
@@ -523,6 +551,10 @@ fn write_module(
     writeln!(out, "];")?;
     writeln!(out)?;
 
+    Ok(())
+}
+
+fn write_loot(out: &mut File, loot: &[Loot]) -> std::io::Result<()> {
     writeln!(out, "pub static LOOT: &[Loot] = &[")?;
     for row in loot {
         writeln!(
@@ -535,6 +567,10 @@ fn write_module(
     writeln!(out, "];")?;
     writeln!(out)?;
 
+    Ok(())
+}
+
+fn write_tier_instances(out: &mut File, tier_instances: &[TierInstance]) -> std::io::Result<()> {
     writeln!(out, "pub static TIER_INSTANCES: &[TierInstance] = &[")?;
     for ti in tier_instances {
         writeln!(
@@ -546,7 +582,6 @@ fn write_module(
     writeln!(out, "];")?;
     writeln!(out)?;
 
-    write_lookup_fns(out)?;
     Ok(())
 }
 
