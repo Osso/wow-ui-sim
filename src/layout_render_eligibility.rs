@@ -5,8 +5,8 @@ pub fn frame_has_layout_anchor(
     frame: &crate::widget::Frame,
     id: u64,
 ) -> bool {
-    is_root_screen_frame(frame, id)
-        || !frame.anchors.is_empty()
+    !frame.anchors.is_empty()
+        || is_root_screen_frame(frame, id)
         || is_layout_owned_child(registry, frame)
         || super::resolved_slider_thumb_rect(registry, frame).is_some()
 }

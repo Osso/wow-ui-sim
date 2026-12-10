@@ -48,11 +48,9 @@ impl SimState {
     ) -> (Owners, FxHashMap<u64, ToplevelGroup>) {
         let mut owners = FxHashMap::default();
         let mut groups = FxHashMap::<u64, ToplevelGroup>::default();
-        let mut unraised_cache = ToplevelOwnerCache::default();
-        // Existing raw buckets preserve local strata, level and region ordering.
+        let mut unraised_cache = ToplevelOwnerCache::new(&self.widgets);
+        // Prefer active owners; unraised owners still isolate their descendants.
         for &id in buckets.iter().flatten() {
-            // Retain existing nested active-owner selection; unraised roots
-            // also isolate their descendants from independent strata roots.
             let owner = self
                 .nearest_toplevel_owner(id, raised_cache, true)
                 .or_else(|| self.nearest_toplevel_owner(id, &mut unraised_cache, false));

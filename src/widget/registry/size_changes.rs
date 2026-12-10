@@ -27,7 +27,9 @@ impl WidgetRegistry {
         id: u64,
         layout: CachedFrameLayout,
     ) -> Option<&[u64]> {
-        self.pending_layout_ids.remove(&id);
+        if !self.pending_layout_ids.is_empty() {
+            self.pending_layout_ids.remove(&id);
+        }
         let frame = self.widgets.get_mut(&id)?;
         frame.layout_rect = Some(layout.rect);
         frame.rect_valid = layout.rect_valid;

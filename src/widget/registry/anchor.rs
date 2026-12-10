@@ -115,10 +115,7 @@ impl WidgetRegistry {
             return;
         }
         for target in direct_targets {
-            self.anchor_dependents
-                .entry(target)
-                .or_default()
-                .insert(frame_id);
+            self.anchor_dependents.insert(target, frame_id);
         }
     }
 
@@ -254,11 +251,7 @@ impl WidgetRegistry {
 
     /// Record that `frame_id` is anchored to `target_id`.
     pub fn add_anchor_dependent(&mut self, target_id: u64, frame_id: u64) {
-        let inserted = self
-            .anchor_dependents
-            .entry(target_id)
-            .or_default()
-            .insert(frame_id);
+        let inserted = self.anchor_dependents.insert(target_id, frame_id);
         self.frame_anchor_targets
             .entry(frame_id)
             .or_default()
@@ -297,12 +290,7 @@ impl WidgetRegistry {
     }
 
     fn remove_anchor_dependent_from_target(&mut self, target_id: u64, frame_id: u64) {
-        if let Some(set) = self.anchor_dependents.get_mut(&target_id) {
-            set.remove(&frame_id);
-            if set.is_empty() {
-                self.anchor_dependents.remove(&target_id);
-            }
-        }
+        self.anchor_dependents.remove(target_id, frame_id);
         if uses_retail_clamp_producers()
             && let Some(ids) = self.ordered_anchor_dependents.get_mut(&target_id)
         {

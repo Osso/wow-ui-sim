@@ -5,6 +5,8 @@ pub(crate) mod clamp_geometry;
 pub(crate) mod editbox;
 mod editbox_history;
 mod frame;
+mod frame_id_cache;
+pub(crate) use frame_id_cache::FrameIdCache;
 use sim_widget::widget::frame_enums;
 mod frame_size;
 use sim_widget::widget::frame_types;

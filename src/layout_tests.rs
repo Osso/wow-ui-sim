@@ -145,6 +145,52 @@ fn test_nil_relative_to_anchors_multi_anchor_frame_to_screen() {
 }
 
 #[test]
+fn parent_anchor_status_tracks_invalid_then_restored_parent() {
+    let mut registry = build_three_slice_registry();
+    let parent = registry.get_mut(10).unwrap();
+    parent.anchors[0].relative_to_id = Some(999);
+    let invalid =
+        compute_frame_rect_cached(&registry, 20, 1024.0, 768.0, &mut LayoutCache::default());
+    assert!(!invalid.rect_valid);
+    let parent = registry.get_mut(10).unwrap();
+    parent.anchors[0].relative_to_id = Some(1);
+    let valid =
+        compute_frame_rect_cached(&registry, 20, 1024.0, 768.0, &mut LayoutCache::default());
+    assert!(valid.rect_valid);
+    assert!(!valid.anchor_invalidated);
+    assert_eq!(valid.rect.width, 32.0);
+    assert_eq!(valid.rect.height, 39.0);
+    assert_eq!(valid.rect.x, 412.0);
+}
+
+#[test]
+fn opposite_parent_corners_normalize_crossed_bounds_in_both_orders() {
+    let mut registry = WidgetRegistry::new();
+    register_ui_parent(&mut registry);
+    let mut left =
+        Anchor::from_relative_id(AnchorPoint::TopLeft, Some(1), AnchorPoint::BottomRight);
+    left.x_offset = -4.0;
+    left.y_offset = 2.0;
+    let right = Anchor::from_relative_id(AnchorPoint::BottomRight, None, AnchorPoint::TopLeft);
+    registry.register(make_frame(
+        2,
+        Some(1),
+        123.0,
+        456.0,
+        vec![],
+        vec![left, right],
+    ));
+    for _ in 0..2 {
+        let rect = compute_frame_rect(&registry, 2, 1024.0, 768.0);
+        assert_eq!(rect.x.to_bits(), 0.0f32.to_bits());
+        assert_eq!(rect.y.to_bits(), 0.0f32.to_bits());
+        assert_eq!(rect.width.to_bits(), 1020.0f32.to_bits());
+        assert_eq!(rect.height.to_bits(), 766.0f32.to_bits());
+        registry.get_mut(2).unwrap().anchors.reverse();
+    }
+}
+
+#[test]
 fn duplicate_left_edge_uses_frame_point_priority_not_anchor_order() {
     for points in [
         [AnchorPoint::TopLeft, AnchorPoint::BottomLeft],

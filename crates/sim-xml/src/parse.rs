@@ -221,6 +221,13 @@ fn empty_numeric_attr_regex() -> regex::Regex {
 ///
 /// `<!--@no-lib-strip@-->` / `<!--@end-no-lib-strip@-->` are similarly stripped.
 fn strip_packager_xml_comments(xml: &str) -> String {
+    if !xml.contains("<!--@") && !xml.contains("@end-") {
+        return xml.to_owned();
+    }
+    strip_packager_markers(xml)
+}
+
+fn strip_packager_markers(xml: &str) -> String {
     // Self-closing markers: remove the entire comment line
     let xml = xml.replace("<!--@non-debug@-->", "");
     let xml = xml.replace("<!--@end-non-debug@-->", "");
@@ -230,21 +237,9 @@ fn strip_packager_xml_comments(xml: &str) -> String {
     let xml = xml.replace("<!--@end-no-lib-strip@-->", "");
 
     // Block-wrapper openers: `<!--@tag@` (no closing `-->` on same line)
-    let xml = xml.replace(
-        "<!--@non-debug@
-",
-        "",
-    );
-    let xml = xml.replace(
-        "<!--@debug@
-",
-        "",
-    );
-    let xml = xml.replace(
-        "<!--@no-lib-strip@
-",
-        "",
-    );
+    let xml = xml.replace("<!--@non-debug@\n", "");
+    let xml = xml.replace("<!--@debug@\n", "");
+    let xml = xml.replace("<!--@no-lib-strip@\n", "");
 
     // Block-wrapper closers: `@end-tag@-->` (no opening `<!--` on same line)
     let xml = xml.replace("@end-non-debug@-->", "");
@@ -261,45 +256,49 @@ fn strip_packager_xml_comments(xml: &str) -> String {
 /// test.xml). quick-xml's serde can't handle duplicate fields. We keep only
 /// the last occurrence (matching WoW's behavior where the last one wins).
 fn strip_duplicate_self_closing(xml: &str, tag: &str) -> Result<String, quick_xml::DeError> {
-    use quick_xml::events::Event;
-    use std::collections::HashMap;
+    let mut remove = duplicate_self_closing_spans(xml, tag)?;
+    remove.sort_unstable();
+    Ok(remove_xml_spans(xml, remove))
+}
 
+fn duplicate_self_closing_spans(
+    xml: &str,
+    tag: &str,
+) -> Result<Vec<(usize, usize)>, quick_xml::DeError> {
+    use quick_xml::events::Event;
     let mut reader = quick_xml::Reader::from_str(xml);
-    let mut parents = vec![0usize];
-    let mut next_parent = 1usize;
-    let mut seen = HashMap::new();
+    // Keep the last matching child of each currently open parent.
+    let mut parents = vec![None];
     let mut remove = Vec::new();
     loop {
         let start = reader.buffer_position() as usize;
         match reader.read_event()? {
-            Event::Start(_) => {
-                parents.push(next_parent);
-                next_parent += 1;
-            }
+            Event::Start(_) => parents.push(None),
             Event::End(_) => {
                 parents.pop();
             }
             Event::Empty(element) if element.name().as_ref() == tag.as_bytes() => {
                 let end = reader.buffer_position() as usize;
-                if let Some(previous) =
-                    seen.insert(*parents.last().expect("XML parent"), (start, end))
-                {
+                let parent = parents.last_mut().expect("XML parent");
+                if let Some(previous) = parent.replace((start, end)) {
                     remove.push(previous);
                 }
             }
-            Event::Eof => break,
+            Event::Eof => return Ok(remove),
             _ => {}
         }
     }
-    remove.sort_unstable();
+}
+
+fn remove_xml_spans(xml: &str, spans: Vec<(usize, usize)>) -> String {
     let mut result = String::with_capacity(xml.len());
     let mut previous = 0;
-    for (start, end) in remove {
+    for (start, end) in spans {
         result.push_str(&xml[previous..start]);
         previous = end;
     }
     result.push_str(&xml[previous..]);
-    Ok(result)
+    result
 }
 
 /// Remove duplicate script handler elements within `<Scripts>` blocks.
@@ -478,6 +477,16 @@ mod tests {
         let xml = r#"<Anchor x=" -3.5" y="2.0 "/>"#;
         let result = normalize_whitespace_padded_numbers(xml);
         assert_eq!(result, r#"<Anchor x="-3.5" y="2.0"/>"#);
+    }
+
+    #[test]
+    fn duplicate_sizes_keep_last_per_parent_across_nested_siblings() {
+        let input = r#"<Frame><Size x="1"/><Frames><Frame><Size x="2"/><Size x="3"/></Frame><Frame><Size x="4"/></Frame></Frames><Size x="5"/></Frame>"#;
+        let expected = r#"<Frame><Frames><Frame><Size x="3"/></Frame><Frame><Size x="4"/></Frame></Frames><Size x="5"/></Frame>"#;
+        assert_eq!(
+            strip_duplicate_self_closing(input, "Size").unwrap(),
+            expected
+        );
     }
 
     #[test]
