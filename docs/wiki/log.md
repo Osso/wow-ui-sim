@@ -4715,3 +4715,7 @@ Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [
 ## [2026-12-09] investigation | Pet Journal, LFG reward hover and Adventure Map insets
 
 Recorded the selected consumers and handoff evidence for separate species/instance flags, Retail LFG encounter masks, Forever rank progression and Adventure Map inset projection.
+
+## [2026-12-09] implementation | Retail audit 56 pet ability links
+
+Updated [the collection investigation](investigations/retail-visible-ui-audit8.md#collections) with proc-turn ordering and hint-flag boundaries from R88h258.

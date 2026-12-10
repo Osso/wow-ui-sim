@@ -24,7 +24,7 @@ The item quality color API resolves named color globals at call time. The implem
 
 ## Known gaps (current cycle)
 
-- [ ] VERIFIED (Retail 70688, Forever 70707): ordinary provider index remap is 0,1,2,3,4,5,6,7,7. Retail publishes packed channels using a single-precision reciprocal multiply; Forever uses single-precision division.
+- [ ] VERIFIED (Retail 70688, Forever 70707): ordinary provider index remap is 0,1,2,3,4,5,6,7,7. The ordinary numeric conversion multiplies the byte by a binary32 reciprocal in Retail and divides by binary32 255 in Forever; both widen afterward. The final API return remains UNKNOWN; the simulator projection is INFERRED.
 - [ ] The simulator uses its existing named-global resolver and color-override records. Native behavior of the resolver for mutable Lua globals, provider membership and named text formatting remains UNKNOWN.
 - [ ] Native behavior for nonnumeric inputs and malformed color globals is not established.
 

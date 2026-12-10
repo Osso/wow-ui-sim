@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Project the pinned Retail battle-pet parser inputs from CSV."""
 import csv
+from collections import defaultdict
 import json
 from pathlib import Path
 
@@ -12,11 +13,24 @@ def rows(table):
         return list(csv.DictReader(source))
 
 
-def normal_turns():
-    return {
-        row["ID"]: (int(row["BattlePetAbilityID"]), int(row["OrderIndex"]))
-        for row in rows("BattlePetAbilityTurn") if row["TurnTypeEnum"] == "0"
-    }
+def catalog_turns():
+    groups = defaultdict(list)
+    for row in rows("BattlePetAbilityTurn"):
+        groups[int(row["BattlePetAbilityID"])].append(row)
+    turns, normal_counts, proc_indices = {}, {}, {}
+    for ability, entries in groups.items():
+        # R88h258: VERIFIED type-0 then type-1 passes, one-based ordinal.
+        # INFERRED tie order: tie on stored OrderIndex breaks by row ID.
+        ordered = sorted(entries, key=lambda row: tuple(int(row[key]) for key in (
+            "TurnTypeEnum", "OrderIndex", "ID")))
+        for index, row in enumerate(ordered, 1):
+            turns[row["ID"]] = (ability, index)
+            if row["TurnTypeEnum"] == "0":
+                normal_counts[ability] = index
+            elif row["TurnTypeEnum"] == "1":
+                event = int(row["EventTypeEnum"])
+                proc_indices.setdefault(ability, {}).setdefault(event, index)
+    return turns, normal_counts, proc_indices
 
 
 def effect_labels():
@@ -59,13 +73,13 @@ def state_modifications():
 
 
 def main():
-    turns = normal_turns()
+    turns, normal_counts, proc_indices = catalog_turns()
     labels = effect_labels()
     result = {
         "effect_names": sorted({name for names in labels.values() for name in names if name}),
         "effects": effects(turns, labels),
-        "turn_counts": {ability: max(order for a, order in turns.values() if a == ability)
-                        for ability in {a for a, _ in turns.values()}},
+        "turn_counts": normal_counts,
+        "proc_indices": proc_indices,
         "state_ids": {row["LuaName"]: int(row["ID"])
                       for row in rows("BattlePetState") if row["LuaName"]},
         "state_modifications": state_modifications(),

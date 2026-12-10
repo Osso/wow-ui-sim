@@ -28,5 +28,6 @@
     }
   },
   "generator": "tools/gen_pet_ability_effects.py",
-  "output_sha256": "d46ca4989d60e7b18a7020924117c44c4f1ce475b7ca38b2e7660495406880e2"
+  "output_sha256": "ff364dc90c05ba7d9e98fcf987696dce033b27749150e9144f1edb2b69ff06fe",
+  "native_evidence": "R88h258: matching-key base tables; type-0 then type-1 order verified in 70688, row-ID tie order inferred."
 }

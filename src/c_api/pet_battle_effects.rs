@@ -14,6 +14,7 @@ struct Catalog {
     effect_names: Vec<String>,
     effects: HashMap<u32, Ability>,
     turn_counts: HashMap<u32, u32>,
+    proc_indices: HashMap<u32, HashMap<u32, i32>>,
     state_ids: BTreeMap<String, u32>,
     state_modifications: HashMap<u32, HashMap<u32, i32>>,
 }
@@ -51,6 +52,12 @@ pub(super) fn turn_count(id: i32) -> Val {
     count.map_or(Val::Nil, |&count| Val::Num(count.into()))
 }
 
+pub(super) fn proc_turn_index(id: i32, event: i32) -> Option<i32> {
+    let ability = u32::try_from(id).ok()?;
+    let event = u32::try_from(event).ok()?;
+    CATALOG.proc_indices.get(&ability)?.get(&event).copied()
+}
+
 fn ability_effect_info(state: &mut LuaState) -> LuaResult<u32> {
     let ability = u32::from_stack(state, 1)?;
     let turn = i32::from_stack(state, 2)?;
@@ -60,7 +67,7 @@ fn ability_effect_info(state: &mut LuaState) -> LuaResult<u32> {
     if turn <= 0 || effect <= 0 {
         return Ok(0);
     }
-    // INFERRED: normal turns use DB2 OrderIndex; a missing parameter returns nil.
+    // INFERRED R88h258: shared catalog order with the proc selector; absent parameters return nil.
     let parameters = CATALOG
         .effects
         .get(&ability)

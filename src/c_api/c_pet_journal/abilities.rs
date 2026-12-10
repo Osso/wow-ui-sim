@@ -21,6 +21,7 @@ pub(in crate::c_api) struct CatalogAbility {
     pub pet_type: i32,
     pub cooldown: i32,
     pub description: String,
+    pub flags: u32,
 }
 
 pub(in crate::c_api) fn catalog_ability(id: u32) -> Option<&'static CatalogAbility> {
