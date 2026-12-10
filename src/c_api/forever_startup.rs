@@ -481,19 +481,29 @@ fn read_bank_type_ids(state: &LuaState, value: Val) -> LuaResult<Vec<i32>> {
 
 fn next_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
-    let offer = borrow_state(state)?
-        .forever_startup
-        .next_bank_tabs
-        .get(&bank_type)
-        .cloned();
-    let value = offer
-        .as_ref()
-        .map_or(Val::Nil, |offer| create_bank_offer_table(state, offer));
+    let host = borrow_state(state)?;
+    let offer = host.forever_startup.next_bank_tabs.get(&bank_type).cloned();
+    let money = host.player.money;
+    drop(host);
+    let value = offer.as_ref().map_or(Val::Nil, |offer| {
+        create_bank_offer_table(state, offer, bank_offer_affordable(offer, money))
+    });
     state.push(value);
     Ok(1)
 }
 
-fn create_bank_offer_table(state: &mut LuaState, offer: &PurchasableBankTab) -> Val {
+/// R88h267 VERIFIED (70688): an existing offer's canAfford is exactly
+/// character money >= offered tab cost; equality is sufficient and no
+/// max-tab or ownership test is folded in.
+fn bank_offer_affordable(offer: &PurchasableBankTab, money: i64) -> bool {
+    money >= 0 && (money as u64) >= offer.tab_cost
+}
+
+fn create_bank_offer_table(
+    state: &mut LuaState,
+    offer: &PurchasableBankTab,
+    can_afford: bool,
+) -> Val {
     let title = create_string(state, &offer.purchase_prompt_title);
     let body = create_string(state, &offer.purchase_prompt_body);
     let confirmation = create_string(state, &offer.purchase_prompt_confirmation);
@@ -501,7 +511,7 @@ fn create_bank_offer_table(state: &mut LuaState, offer: &PurchasableBankTab) -> 
         state,
         &[
             ("tabCost", Val::Num(offer.tab_cost as f64)),
-            ("canAfford", Val::Bool(offer.can_afford)),
+            ("canAfford", Val::Bool(can_afford)),
             ("purchasePromptTitle", title),
             ("purchasePromptBody", body),
             ("purchasePromptConfirmation", confirmation),
@@ -632,11 +642,14 @@ fn ammo_needed(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Supplied 70532 PurchasableBankTabData; no price or affordability policy is inferred.
+/// Supplied 70532 PurchasableBankTabData offer fields. The supplied
+/// canAfford flag is retained for scenario input compatibility but the
+/// published value is derived from player money (R88h267 VERIFIED).
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PurchasableBankTab {
     pub tab_cost: u64,
+    #[serde(default)]
     pub can_afford: bool,
     pub purchase_prompt_title: String,
     pub purchase_prompt_body: String,
