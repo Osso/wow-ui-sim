@@ -52,11 +52,20 @@ The siphash saving is larger than the layout saving because `LayoutCache` was hi
 - `resolve_parent_rect` recursion is bounded by parent-chain depth (typically ≤ 10). Already memoised via `LayoutCache`.
 - `recompute_layout_subtree` fires on invalidation (anchors/size/scale/parent changed). Batching invalidations or skipping unchanged subtrees could reduce this further.
 
+## Retail release-gate follow-up (December 10, 2026)
+
+VERIFIED: The Retail optional strata test times first-use layout settlement and bucket ordering together. The full-quad test also times tooltip collection, bucket cloning, quad construction, and batch destruction; font-system and glyph-atlas construction precede its timer. An order-only diagnostic settles layout first and is not a substitute for the unchanged test.
+
+VERIFIED: One CPU-8 sample at `62c77e627a` retired 65.3M instructions in 375.6M user cycles (0.174 IPC), with 1.68M L1 data-load misses, 403K dTLB-load misses, and two page faults. The layout-only sample had no counted page faults, but recorded 639K AMD demand data-cache fills from DRAM or MMIO. The host did not expose the generic LLC-load-miss event. This is a different workload from the historical startup profile above.
+
+INFERRED: Instruction count alone does not establish a release margin. Compare cycles and supported cache counters for the same phase, and report exact-selector wall results separately. A CPU pin is not isolation from shared-host contention.
+
 ## Sources
 
 - `src/iced_app/layout.rs` — `LayoutCache`, `compute_frame_rect_cached`, `resolve_*`
 - `src/lua_api/state_render.rs` — `invalidate_layout`, `recompute_layout_subtree` callers
 - Commit `5dc4d1c6` — the FxHashMap fix
+- [`tests/perf/layout.rs`](../../../tests/perf/layout.rs) — optional release timing boundaries; `release-perf-6` handoff contains the FIFO-gated sample logs
 
 ## See Also
 

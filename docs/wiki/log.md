@@ -1,3 +1,7 @@
+## [2026-12-10] investigation | Retail release layout timing
+
+Recorded the timing boundaries and a cycles, cache and page-fault baseline in the [layout profile](investigations/layout-profile.md#retail-release-gate-follow-up-december-10-2026).
+
 ## [2026-12-09] implementation | Forever mail, currency, and unit-frame refresh
 
 Recorded [Audit 50 routes and R88h248 evidence limits](investigations/forever-visible-ui-audit50.md).
