@@ -338,6 +338,36 @@ fn late_resolve_anchor_with_parent_prefix_suffix() {
 }
 
 #[test]
+fn anchor_dependents_preserve_lookup_and_order_for_sparse_targets() {
+    let mut registry = WidgetRegistry::default();
+    let mut reference = FxHashSet::default();
+    for id in [5, 9, 12] {
+        reference.insert(id);
+    }
+    let expected: Vec<_> = reference.iter().copied().collect();
+    for target in [2, u64::MAX - 1] {
+        for dependent in [5, 9, 12] {
+            registry.add_anchor_dependent(target, dependent);
+        }
+        let actual: Vec<_> = registry
+            .get_anchor_dependents(target)
+            .unwrap()
+            .iter()
+            .copied()
+            .collect();
+        assert_eq!(actual, expected);
+        registry.remove_anchor_dependent(target, 9);
+        assert_eq!(
+            registry.get_anchor_dependents(target),
+            Some(&FxHashSet::from_iter([5, 12]))
+        );
+        registry.remove_anchor_dependent(target, 5);
+        registry.remove_anchor_dependent(target, 12);
+        assert!(registry.get_anchor_dependents(target).is_none());
+    }
+}
+
+#[test]
 fn anchor_dependents_keep_forward_and_reverse_indexes_in_sync() {
     let mut registry = WidgetRegistry::default();
 

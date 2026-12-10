@@ -9,7 +9,7 @@ pub(super) fn registry_storage_estimate_bytes(registry: &WidgetRegistry) -> usiz
         + hash_set_u64_bytes(&registry.render_dirty_ids.borrow())
         + render_dirty_sources_bytes(&registry.render_dirty_sources.borrow())
         + dirty_source_bytes(&registry.current_dirty_source.borrow())
-        + hash_map_u64_hash_set_u64_bytes(&registry.anchor_dependents)
+        + registry.anchor_dependents.storage_estimate_bytes()
         + registry.ordered_anchor_dependents.capacity() * std::mem::size_of::<(u64, Vec<u64>)>()
         + registry
             .ordered_anchor_dependents
