@@ -1,4 +1,4 @@
-A_Admin.SetLFDDungeonHeader(1201,-1)
+A_Admin.SetLFDDungeonHeader(2604,-1)
 A_Admin.SetLFDDungeonHeader(1203,-1)
 ToggleLFDParentFrame(); tick()
 LFDQueueFrame.TypeDropdown:OpenMenu(); tick()
@@ -16,6 +16,6 @@ for _, collapsed in ipairs({true,false}) do
     end
     assert(button and button:IsEnabled()); button:Click(); tick()
     local saved=GetLFDChoiceCollapseState()
-    assert(saved[-1]==collapsed and saved[1201]==collapsed and saved[1203]==collapsed)
-    assert((dungeonRow(1201)==nil)==collapsed and (dungeonRow(1203)==nil)==collapsed)
+    assert(saved[-1]==collapsed and saved[2604]==collapsed and saved[1203]==collapsed)
+    assert((dungeonRow(2604)==nil)==collapsed and (dungeonRow(1203)==nil)==collapsed)
 end

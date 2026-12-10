@@ -104,14 +104,17 @@ fn get_random_dungeon_best_choice() {
 #[test]
 fn dungeon_appears_in_random_lfd_reports_lfd_category_for_seeded_dungeons() {
     let env = env();
+    // R88h254 verifies Retail normal Ara-Kara ID 2604.
+    let ara_kara_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
+    env.exec(&format!("ARA_KARA_ID = {ara_kara_id}")).unwrap();
     let result: String = env
         .eval(
             r#"
             if type(DungeonAppearsInRandomLFD) ~= "function" then
                 return "type=" .. type(DungeonAppearsInRandomLFD)
             end
-            if DungeonAppearsInRandomLFD(1201) ~= LE_LFG_CATEGORY_LFD then
-                return "known=" .. tostring(DungeonAppearsInRandomLFD(1201))
+            if DungeonAppearsInRandomLFD(ARA_KARA_ID) ~= LE_LFG_CATEGORY_LFD then
+                return "known=" .. tostring(DungeonAppearsInRandomLFD(ARA_KARA_ID))
             end
             if DungeonAppearsInRandomLFD(-1) ~= nil then
                 return "header=" .. tostring(DungeonAppearsInRandomLFD(-1))
