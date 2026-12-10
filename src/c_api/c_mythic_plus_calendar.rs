@@ -37,6 +37,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "GetSeasonBestForMap", season)
 }
 
+#[cfg(feature = "client-wowforever")]
 pub(crate) fn register_season_best(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetSeasonBestForMap", season)
 }
