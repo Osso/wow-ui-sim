@@ -438,10 +438,22 @@ fn get_available_post_count_reads_carried_stack_not_listings() {
         A_Admin.AddBagItem(0, 2, 2840, 3)
         A_Admin.AddBagItem(0, 3, 2835, 7)
         A_Admin.AddOwnedAuction(101, 2840, 0, 10, 0, 100, 0, 2, 1800)
-        assert(C_AuctionHouse.GetAvailablePostCount(ItemLocation:CreateFromBagAndSlot(0, 2)) == 3)
-        assert(C_AuctionHouse.GetAvailablePostCount(ItemLocation:CreateFromBagAndSlot(0, 3)) == 7)
-        assert(C_AuctionHouse.GetAvailablePostCount(ItemLocation:CreateFromBagAndSlot(0, 4)) == 0)
+        assert(C_AuctionHouse.GetAvailablePostCount({bagID = 0, slotIndex = 2}) == 3)
+        assert(C_AuctionHouse.GetAvailablePostCount({bagID = 0, slotIndex = 3}) == 7)
+        assert(C_AuctionHouse.GetAvailablePostCount({bagID = 0, slotIndex = 4}) == 0)
         assert(C_AuctionHouse.GetAvailablePostCount({itemID = 2840}) == 0)
+        A_Admin.SetMoney(500000)
+        for _, sample in ipairs({{2, 3}, {3, 7}}) do
+            local location = {bagID = 0, slotIndex = sample[1]}
+            local before = C_AuctionHouse.GetNumOwnedAuctions()
+            C_AuctionHouse.PostCommodity(location, 1, sample[2] + 1, 100)
+            assert(C_AuctionHouse.GetNumOwnedAuctions() == before)
+            assert(C_AuctionHouse.GetAvailablePostCount(location) == sample[2])
+            C_AuctionHouse.PostCommodity(location, 1, sample[2], 100)
+            assert(C_AuctionHouse.GetNumOwnedAuctions() == before + 1)
+            assert(C_AuctionHouse.GetAvailablePostCount(location) == 0)
+            assert(C_AuctionHouse.GetOwnedAuctionInfo(before + 1).quantity == sample[2])
+        end
     "#).unwrap();
 }
 
