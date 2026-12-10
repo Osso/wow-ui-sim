@@ -235,14 +235,11 @@ fn editbox_arrow_pressed_alt_mode_requires_alt_and_releases_plain_arrows_to_bind
     assert_eq!(env.eval::<i32>("return #arrowCalls").unwrap(), 3);
 }
 
-#[test]
-fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
+// Audited all seven shipped caches on 2026-10-18. Wrath has neither
+// AutoCompleteEditBox_OnArrowPressed nor its XML binding.
+fn has_original_arrow_consumer() -> bool {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    // Audited all seven shipped caches on 2026-10-18. These six define and
-    // bind AutoCompleteEditBox_OnArrowPressed in Blizzard_AutoComplete.
-    // Wrath FrameXML/AutoComplete.lua and .xml have neither the function nor
-    // an OnArrowPressed binding; this consumer is not its engine oracle.
-    let shipped_arrow_consumer = matches!(
+    matches!(
         ACTIVE,
         ClientProfile::Retail
             | ClientProfile::Ptr
@@ -250,12 +247,10 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
             | ClientProfile::Era
             | ClientProfile::Anniversary
             | ClientProfile::WowForever
-    );
-    if !shipped_arrow_consumer {
-        return;
-    }
-    let env = WowLuaEnv::new().unwrap();
-    let root = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
+    )
+}
+
+fn load_original_arrow_lua(env: &WowLuaEnv, root: &std::path::Path) {
     for path in [
         "Blizzard_SharedXMLBase/Compat.lua",
         "Blizzard_AutoComplete/AutoComplete.lua",
@@ -263,6 +258,11 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
         let lua = std::fs::read_to_string(root.join(path)).unwrap();
         env.exec(&lua).unwrap();
     }
+}
+
+fn load_original_arrow_template(env: &WowLuaEnv) {
+    let root = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
+    load_original_arrow_lua(env, &root);
     let ui = parse_xml_file(&root.join("Blizzard_AutoComplete/AutoComplete.xml")).unwrap();
     let template = ui
         .elements
@@ -286,10 +286,15 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
         &mut LoadTiming::default(),
     )
     .unwrap();
-    env.exec(
-        r#"
+}
+
+const ORIGINAL_ARROW_SETUP: &str = r#"
         arrowBox = CreateFrame("EditBox", "OriginalArrowConsumer", UIParent, "AutoCompleteEditBoxTemplate")
         assert(arrowBox:GetScript("OnArrowPressed") == AutoCompleteEditBox_OnArrowPressed)
+        -- R88h259: creation queues a programmatic OnTextChanged. The original
+        -- AutoComplete.lua:367-377 hides attached results for blank text.
+        -- Supply a query before presenting its three results.
+        arrowBox:SetText("Ma")
         AutoCompleteBox = CreateFrame("Frame", nil, UIParent)
         AutoCompleteBox.parent = arrowBox
         AutoCompleteBox.numResults = 3
@@ -299,9 +304,17 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
         AutoComplete_SetSelectedIndex(AutoCompleteBox, 1)
         AutoCompleteBox:Show()
         arrowBox:SetFocus()
-        "#,
-    )
-    .unwrap();
+"#;
+
+#[test]
+fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
+    if !has_original_arrow_consumer() {
+        return;
+    }
+    let env = WowLuaEnv::new().unwrap();
+    load_original_arrow_template(&env);
+    env.exec(ORIGINAL_ARROW_SETUP).unwrap();
+    env.exec("assert(AutoCompleteBox:IsShown())").unwrap();
     for (key, selected) in [("DOWN", 2), ("UP", 1), ("UP", 3)] {
         env.send_key_press(key, None).unwrap();
         assert_eq!(
@@ -310,4 +323,6 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
             selected
         );
     }
+    env.exec("arrowBox:SetText('')").unwrap();
+    env.exec("assert(not AutoCompleteBox:IsShown())").unwrap();
 }
