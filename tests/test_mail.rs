@@ -148,7 +148,8 @@ fn get_inbox_num_items_set_count() {
 #[test]
 fn get_inbox_header_info_returns_fields() {
     let env = env();
-    let text_created = !cfg!(feature = "client-wowforever");
+    // R88h214: Retail and Forever position 11 reports copied text, not body presence.
+    let text_created = !cfg!(any(feature = "client-retail", feature = "client-wowforever"));
     env.exec(&format!("expectedTextCreated = {text_created}"))
         .unwrap();
     let result: String = env
