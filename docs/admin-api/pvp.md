@@ -23,6 +23,8 @@ Toggles the player's PvP flag.
 - **enabled** `boolean`
 - **Affects:** `UnitIsPVP("player")`
 - **Fires:** `UPDATE_FACTION`
+
+Forever (INFERRED, R88h264): this host setter supplies both the existing desired observation and a separate actual player flag. The stock Camelot player badge reads the actual flag; after an actual transition the host also sends `UNIT_FACTION("player")`. This does not model PvP requests, server acceptance, timer transitions, or native notification order.
 - **Example:**
 ```lua
 A_Admin.SetPvPEnabled(true)

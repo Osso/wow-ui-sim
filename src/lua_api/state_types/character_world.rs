@@ -333,6 +333,9 @@ pub struct PlayerState {
     #[cfg(feature = "client-wowforever")]
     pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
     pub pvp_enabled: bool,
+    /// Supplied actual PvP flag, independent of desired intent (R88h264).
+    #[cfg(feature = "client-wowforever")]
+    pub pvp_actual: bool,
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
     pub movement: MovementState,
