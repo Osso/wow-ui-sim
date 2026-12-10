@@ -5591,3 +5591,7 @@ and choice-order boundaries. See the [spec](../specs/character-creation-submit.m
 ## [2026-11-17] system | Retail StoreSecure VAS
 
 The [VAS system page](systems/store-secure-vas.md) records the empty-default Retail VAS model, typed request state, response ordering, and original StoreUI/GlueXML call sites. **VERIFIED (R88al and tests):** `GetBnetTransferInfo` has a two-value result contract and reaches the original transfer purchase consumer. **UNKNOWN:** the initial native snapshot and context-dependent secret marking.
+
+## [2026-12-09] investigation | Pet Journal, LFG reward hover and Adventure Map insets
+
+[Selected original consumers](investigations/consumer-selection-and-red-proof.md#pet-journal-lfg-reward-hover-and-adventure-map-inset-inputs) separate species and instance flags, encounter masks and inset descriptors.

@@ -1070,6 +1070,7 @@ fn forever_pvp_rank_panel_displays_current_season() {
 #[test]
 fn forever_pvp_rank_detail_uses_reputation_difference() {
     let env = load_forever_game_ui();
+    env.exec("A_Admin.SetManualClock(1000)").unwrap();
     for (previous, current, week) in [(280, 730, 7), (280, 280, 107), (100, 900, 107)] {
         let mut row = pvp_rank_fixture(1, 33);
         row.renown_level_threshold = 44;
@@ -1080,6 +1081,10 @@ fn forever_pvp_rank_detail_uses_reputation_difference() {
         env.state().borrow_mut().major_factions.insert(2800, row);
         env.exec(&format!("local increase, week = {}, {week}; {PVP_CAP_DETAILS}", current - previous)).unwrap();
     }
+    let mut row = pvp_rank_fixture(2, 12);
+    row.renown_level_threshold = 120;
+    env.state().borrow_mut().major_factions.insert(2800, row);
+    env.exec(PVP_BAR_ONLY).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -1088,6 +1093,8 @@ const PVP_CAP_DETAILS: &str = r#"
     local row = C_MajorFactions.GetMajorFactionProgressionInfo(2800)
     local count=0; for _ in pairs(row) do count=count+1 end
     assert(count==7 and row.weekNumber==week)
+    assert(row.renownLevel==1 and row.previousWeekProgressiveMaxLevel==3 and row.currentWeekProgressiveMaxLevel==4 and row.maxLevel==5)
+    assert(row.renownReputationEarned==33 and row.renownLevelThreshold==44)
     local found = false
     local expected = format(PVP_RANK_WEEKLY_CAP_INCREASE, increase)
     local pool = PVPRankFrame.DetailFrame.rowPools:GetPool('CharacterFrameSidePaneWrappedRowTemplate')
@@ -1095,5 +1102,15 @@ const PVP_CAP_DETAILS: &str = r#"
         if frame.Label:GetText() == expected then found=true end
     end
     assert(found == (increase>0), 'weekly reputation point increase')
+    assert(PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()==format(PVP_RANK_CURRENT_PROGRESS,33,44))
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const PVP_BAR_ONLY: &str = r#"
+    local bar = PVPRankFrame.MainInfoFrame.RankProgressBarDisplay
+    bar:Update()
+    assert(bar.NextRewardLevel.LevelLabel:GetText()=='2')
+    local start, duration=bar:GetCooldownTimes()
+    assert(math.abs(start-(GetTime()-10)*1000)<1 and duration==100000)
     assert(PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()==format(PVP_RANK_CURRENT_PROGRESS,33,44))
 "#;

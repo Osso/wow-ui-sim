@@ -552,34 +552,25 @@ fn class_token(class_index: i32) -> &'static str {
     }
 }
 
-/// R88h254: Retail publishes (name, nil, killed, false) for an eligible row.
+/// VERIFIED R88h254: Retail publishes (name, nil, killed, mask bit).
 pub(super) fn get_lfg_proposal_encounter(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
     if !cfg!(feature = "client-retail") {
         return legacy_proposal_encounter(state, index);
     }
-    let resolved = active_lfg_proposal(state)?.is_some();
-    let encounter = if resolved && index > 0 {
-        borrow_state(state)?
-            .lfg_active_proposal
-            .as_ref()
-            .and_then(|proposal| proposal.encounters.get((index - 1) as usize))
-            .cloned()
-    } else {
-        None
+    let Some((_, dungeon_id, _)) = active_lfg_proposal(state)? else {
+        return super::publish_retail_encounter(state, 0, index, None);
     };
-    if let Some(row) = encounter {
-        let name = create_string(state, &row.name);
-        state.push(name);
-        state.push(Val::Nil);
-        state.push(Val::Bool(row.killed));
-        state.push(Val::Bool(false));
-    } else {
-        for _ in 0..4 {
-            state.push(Val::Nil);
-        }
-    }
-    Ok(4)
+    let row = borrow_state(state)?
+        .lfg_active_proposal
+        .as_ref()
+        .and_then(|proposal| {
+            index
+                .checked_sub(1)
+                .and_then(|slot| proposal.encounters.get(slot as usize))
+        })
+        .cloned();
+    super::publish_retail_encounter(state, dungeon_id, index, row)
 }
 
 fn legacy_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32> {

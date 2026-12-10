@@ -70,7 +70,7 @@ pub struct AdventureMapQuestOffer {
 /// close-up panel published by `C_AdventureMap.GetMapInsetInfo`.
 /// `normalized_x` and `normalized_y` are 0..1 canvas coordinates that
 /// `AdventureMapInsetMixin:Initialize` converts to a `SetPoint` offset.
-/// `num_detail_tiles` is the count `BuildDetailTiles` iterates over;
+/// `num_detail_tiles` is the legacy-profile count; Retail and Forever publish twelve.
 /// `detail_tiles` holds the BLP file-data ids `Texture:SetTexture`
 /// receives one per slot. The two are decoupled so the simulator can
 /// publish a different `num_detail_tiles` from `detail_tiles.len()` if

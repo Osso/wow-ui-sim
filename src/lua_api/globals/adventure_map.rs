@@ -122,18 +122,56 @@ fn get_map_inset_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(inset) = descriptor else {
         return Ok(0);
     };
+    Ok(publish_map_inset(state, &inset))
+}
+
+fn native_inset_tuple() -> bool {
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ))
+}
+
+fn push_inset_coordinates(
+    state: &mut LuaState,
+    inset: &crate::lua_api::AdventureMapInset,
+    positioned: bool,
+) {
+    for coordinate in [inset.normalized_x, inset.normalized_y] {
+        state.push(if positioned {
+            Val::Num(coordinate)
+        } else {
+            Val::Nil
+        });
+    }
+}
+
+fn publish_map_inset(state: &mut LuaState, inset: &crate::lua_api::AdventureMapInset) -> u32 {
+    let native_tuple = native_inset_tuple();
+    let positioned = !native_tuple || !inset.position_missing;
     let title = create_string(state, &inset.title);
     let description = create_string(state, &inset.description);
     let collapsed_icon = create_string(state, &inset.collapsed_icon);
-    state.push(Val::Num(inset.map_id as f64));
+    state.push(Val::Num(if positioned { inset.map_id as f64 } else { 0.0 }));
     state.push(title);
     state.push(description);
     state.push(collapsed_icon);
     state.push(Val::Num(inset.area_table_id as f64));
-    state.push(Val::Num(inset.num_detail_tiles as f64));
-    state.push(Val::Num(inset.normalized_x));
-    state.push(Val::Num(inset.normalized_y));
-    Ok(8)
+    // VERIFIED Retail 70688 / Forever 70707: slot six is fixed at twelve.
+    const INSET_DETAIL_TILE_COUNT: i64 = 12;
+    let tiles = if native_tuple {
+        INSET_DETAIL_TILE_COUNT
+    } else {
+        inset.num_detail_tiles
+    };
+    state.push(Val::Num(tiles as f64));
+    push_inset_coordinates(state, inset, positioned);
+    if native_tuple {
+        state.push(Val::Num(f64::from(inset.unnamed_result)));
+        9
+    } else {
+        8
+    }
 }
 
 fn get_map_inset_detail_tile_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -154,7 +192,12 @@ fn get_map_inset_detail_tile_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = file_data_id else {
         return Ok(0);
     };
-    state.push(Val::Num(id as f64));
+    let tile = if native_inset_tuple() {
+        f64::from(id as i32)
+    } else {
+        id as f64
+    };
+    state.push(Val::Num(tile));
     Ok(1)
 }
 
