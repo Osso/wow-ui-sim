@@ -40,7 +40,6 @@ pub(crate) mod loader_env;
 pub(crate) mod manual_clock;
 mod manual_timers;
 pub mod message_frame;
-#[allow(dead_code)] // Phase 3 infrastructure — callers added during VM switch
 pub(crate) mod methods;
 pub(crate) mod on_update;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
