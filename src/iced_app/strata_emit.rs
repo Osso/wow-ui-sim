@@ -10,7 +10,7 @@ use crate::render::texture::UI_SCALE;
 use crate::widget::WidgetRegistry;
 use crate::widget::WidgetType;
 
-use super::frame_collect::{CollectedFrames, collect_hittable_frames, collect_subtree_ids};
+use super::frame_collect::{CollectedFrames, collect_subtree_ids};
 use super::quad_builders::{
     FrameQuadEmit, build_texture_quads, emit_button_highlight, emit_frame_quads,
 };
@@ -479,22 +479,14 @@ pub fn build_quad_batch_for_registry(params: RegistryQuadBatchParams<'_, '_>) ->
 }
 
 pub fn build_quad_batch_for_registry_with_quest_blobs(
-    params: RegistryQuadBatchParams<'_, '_>,
+    mut params: RegistryQuadBatchParams<'_, '_>,
 ) -> QuadBatch {
-    let mut text_ctx = params.text_ctx;
-    let (batch, _) = build_quad_batch_with_cache(CachedQuadBatchParams {
-        registry: params.registry,
-        screen_size: params.screen_size,
-        root_name: params.root_name,
-        pressed_frame: params.pressed_frame,
-        hovered_frame: params.hovered_frame,
-        text_ctx: &mut text_ctx,
-        message_frames: params.message_frames,
-        tooltip_data: params.tooltip_data,
-        quest_blobs: params.quest_blobs,
-        strata_buckets: params.strata_buckets,
-        elapsed_secs: 0.0,
-    });
+    let mut batch = build_background_batch(params.screen_size);
+    let visible_ids = params
+        .root_name
+        .map(|name| collect_subtree_ids(params.registry, name));
+    emit_cached_strata(&mut batch, &mut params, &visible_ids);
+    append_hover_highlight(&mut batch, &params, &visible_ids);
     batch
 }
 
@@ -528,37 +520,6 @@ pub fn build_hittable_rects(
         .collect()
 }
 
-/// Build a QuadBatch by iterating visible-only strata buckets directly.
-///
-/// Also builds a hittable frame list as a side output for hit testing.
-pub struct CachedQuadBatchParams<'a, 'text, 'font> {
-    pub registry: &'a WidgetRegistry,
-    pub screen_size: (f32, f32),
-    pub root_name: Option<&'a str>,
-    pub pressed_frame: Option<u64>,
-    pub hovered_frame: Option<u64>,
-    pub text_ctx: &'text mut Option<(&'font mut WowFontSystem, &'font mut GlyphAtlas)>,
-    pub message_frames: Option<&'a MessageFrameMap>,
-    pub tooltip_data: Option<&'a TooltipDataMap>,
-    pub quest_blobs: Option<&'a QuestBlobMap>,
-    pub strata_buckets: &'a [Vec<u64>],
-    pub elapsed_secs: f64,
-}
-
-pub fn build_quad_batch_with_cache(
-    mut params: CachedQuadBatchParams<'_, '_, '_>,
-) -> (QuadBatch, CollectedFrames) {
-    let mut batch = build_background_batch(params.screen_size);
-    let visible_ids = params
-        .root_name
-        .map(|name| collect_subtree_ids(params.registry, name));
-    let collected = collect_hittable_frames(params.registry, params.strata_buckets);
-
-    emit_cached_strata(&mut batch, &mut params, &visible_ids);
-    append_hover_highlight(&mut batch, &params, &visible_ids);
-    (batch, collected)
-}
-
 fn build_background_batch(screen_size: (f32, f32)) -> QuadBatch {
     let mut batch = QuadBatch::with_capacity(1000);
     let size = Size::new(screen_size.0, screen_size.1);
@@ -576,13 +537,13 @@ fn build_background_batch(screen_size: (f32, f32)) -> QuadBatch {
 
 fn emit_cached_strata(
     batch: &mut QuadBatch,
-    params: &mut CachedQuadBatchParams<'_, '_, '_>,
+    params: &mut RegistryQuadBatchParams<'_, '_>,
     visible_ids: &Option<FxHashSet<u64>>,
 ) {
     for bucket in params.strata_buckets {
         emit_single_strata(
             batch,
-            params.text_ctx,
+            &mut params.text_ctx,
             SingleStrataEmit {
                 bucket,
                 registry: params.registry,
@@ -593,7 +554,7 @@ fn emit_cached_strata(
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,
                 quest_blobs: params.quest_blobs,
-                elapsed_secs: params.elapsed_secs,
+                elapsed_secs: 0.0,
             },
         );
     }
@@ -601,20 +562,13 @@ fn emit_cached_strata(
 
 fn append_hover_highlight(
     batch: &mut QuadBatch,
-    params: &CachedQuadBatchParams<'_, '_, '_>,
+    params: &RegistryQuadBatchParams<'_, '_>,
     visible_ids: &Option<FxHashSet<u64>>,
 ) {
-    let Some(hovered_id) = params.hovered_frame else {
-        return;
-    };
-    if visible_ids
-        .as_ref()
-        .is_some_and(|ids| !ids.contains(&hovered_id))
-    {
-        return;
-    }
-
-    let Some(frame) = params.registry.get(hovered_id) else {
+    let hovered_id = params
+        .hovered_frame
+        .filter(|id| visible_ids.as_ref().is_none_or(|ids| ids.contains(id)));
+    let Some(frame) = hovered_id.and_then(|id| params.registry.get(id)) else {
         return;
     };
     if !matches!(
@@ -623,7 +577,7 @@ fn append_hover_highlight(
     ) {
         return;
     }
-    if params.pressed_frame == Some(hovered_id)
+    if params.pressed_frame == hovered_id
         || frame.button_state == 1
         || !super::button_vis::should_append_hover_highlight(params.registry, frame)
     {
@@ -686,6 +640,71 @@ fn clip_hover_highlight(batch: &mut QuadBatch, before: usize, id: u64, registry:
 mod tests {
     use super::{build_render_list, resolve_eff_alpha};
     use crate::widget::{AnchorPoint, Frame, WidgetRegistry, WidgetType};
+
+    const BYTE_LAYOUT_FIXTURE: &str = r#"
+        LayoutByteFixture = CreateFrame('Frame', 'LayoutByteFixture', UIParent)
+        LayoutByteFixture:SetSize(400, 400)
+        LayoutByteFixture:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 20, -20)
+        for index = 1, 64 do
+            local child = CreateFrame('Frame', nil, LayoutByteFixture)
+            child:SetSize(12, 12)
+            child:SetPoint('TOPLEFT', LayoutByteFixture, 'TOPLEFT', index * 3, -index * 3)
+            local texture = child:CreateTexture(nil, 'ARTWORK')
+            texture:SetAllPoints(child)
+            texture:SetColorTexture(index / 64, 0.25, 0.75, 1)
+        end
+    "#;
+
+    fn fixture_batch(
+        state: &mut crate::lua_api::SimState,
+    ) -> (Vec<Vec<u64>>, crate::render::QuadBatch) {
+        let buckets = state.get_strata_buckets().unwrap().clone();
+        let batch = super::build_quad_batch_for_registry(
+            super::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+                .root_name(Some("LayoutByteFixture")),
+        );
+        (buckets, batch)
+    }
+
+    fn assert_batch_bytes_match(
+        before: &crate::render::QuadBatch,
+        after: &crate::render::QuadBatch,
+    ) {
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(&before.vertices),
+            bytemuck::cast_slice::<_, u8>(&after.vertices)
+        );
+        assert_eq!(before.indices, after.indices);
+        assert_eq!(before.texture_requests.len(), after.texture_requests.len());
+        for (left, right) in before.texture_requests.iter().zip(&after.texture_requests) {
+            assert_eq!(left.path, right.path);
+            assert_eq!(left.vertex_start, right.vertex_start);
+            assert_eq!(left.vertex_count, right.vertex_count);
+            assert_eq!(left.use_uv_inset, right.use_uv_inset);
+        }
+        assert!(before.mask_texture_requests.is_empty());
+        assert!(after.mask_texture_requests.is_empty());
+    }
+
+    #[test]
+    fn bulk_layout_produces_identical_strata_and_quad_bytes_to_root_recompute() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(BYTE_LAYOUT_FIXTURE).unwrap();
+        let mut state = env.state().borrow_mut();
+        let ids: Vec<_> = state.widgets.iter_ids().collect();
+        for id in ids {
+            state.widgets.mark_rect_dirty(id);
+        }
+        let (buckets, before) = fixture_batch(&mut state);
+        assert!(before.quad_count() >= 64);
+        let root = state.widgets.get_id_by_name("UIParent").unwrap();
+        state.invalidate_layout(root);
+        state.strata_buckets = None;
+        let (rebuilt_buckets, after) = fixture_batch(&mut state);
+        assert_eq!(buckets, rebuilt_buckets);
+        assert_batch_bytes_match(&before, &after);
+    }
 
     #[test]
     fn slider_thumb_render_rect_tracks_mutations_without_query_side_effects() {

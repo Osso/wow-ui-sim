@@ -94,6 +94,41 @@ fn multiple_dirty_ancestors_resolve_correctly() {
     );
 }
 
+const ANCHOR_DIAMOND: &str = r#"
+    local function frame(point, relative, relativePoint)
+        local child = CreateFrame('Frame', nil, UIParent)
+        child:SetSize(20, 20)
+        child:SetPoint(point, relative, relativePoint)
+        return child
+    end
+    LaneLayoutRoot = frame('TOPLEFT', UIParent, 'TOPLEFT')
+    local left = frame('TOPLEFT', LaneLayoutRoot, 'BOTTOMLEFT')
+    local right = frame('TOPLEFT', LaneLayoutRoot, 'BOTTOMRIGHT')
+    local span = frame('TOPLEFT', left, 'TOPLEFT')
+    span:SetPoint('BOTTOMRIGHT', right, 'BOTTOMRIGHT')
+    local tail = CreateFrame('Frame', 'LaneLayoutTail', UIParent)
+    tail:SetSize(10, 10)
+    tail:SetPoint('TOPLEFT', span, 'BOTTOMRIGHT')
+"#;
+
+#[test]
+fn layout_refreshes_a_dependent_beyond_a_shared_anchor_target() {
+    let env = env();
+    env.exec(ANCHOR_DIAMOND).unwrap();
+    let state = env.state();
+    let id = state.borrow().widgets.get_id_by_name("LaneLayoutTail").unwrap();
+    let resolve_tail = || {
+        let mut state = state.borrow_mut();
+        state.ensure_layout_rects();
+        state.widgets.get(id).unwrap().layout_rect.unwrap()
+    };
+    let before = resolve_tail();
+    env.exec("LaneLayoutRoot:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 60, -40)")
+        .unwrap();
+    let after = resolve_tail();
+    assert_eq!((after.x - before.x, after.y - before.y), (60.0, 40.0));
+}
+
 #[test]
 fn querying_resized_anchor_target_updates_dependent_siblings() {
     let env = env();

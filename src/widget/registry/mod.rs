@@ -469,6 +469,16 @@ impl WidgetRegistry {
         self.widgets.keys().copied()
     }
 
+    /// Iterate registry entries without a second hash lookup per frame.
+    pub(crate) fn iter_frames(&self) -> impl Iterator<Item = (u64, &Frame)> + '_ {
+        self.widgets.iter().map(|(&id, frame)| (id, frame))
+    }
+
+    /// The span of creation IDs, used to size a dense bulk-layout cache.
+    pub(crate) fn widget_id_span(&self) -> Option<(u64, u64)> {
+        Some((*self.ordered_ids.first()?, *self.ordered_ids.last()?))
+    }
+
     /// IDs of all registered `Cooldown` widgets.
     pub fn cooldown_ids(&self) -> impl Iterator<Item = u64> + '_ {
         self.cooldown_ids.iter().copied()
@@ -783,6 +793,10 @@ impl WidgetRegistry {
         !self.pending_layout_ids.is_empty() || !self.rect_dirty_ids.is_empty()
     }
 
+    pub(crate) fn layout_work_count(&self) -> usize {
+        self.pending_layout_ids.len() + self.rect_dirty_ids.len()
+    }
+
     /// Snapshot pending layout roots before a layout pass drains them.
     pub fn pending_layout_roots(&self) -> Vec<u64> {
         let mut roots: FxHashSet<u64> = self.pending_layout_ids.clone();
@@ -849,14 +863,18 @@ impl WidgetRegistry {
     }
 
     pub fn clear_rect_dirty_subtree(&mut self, id: u64) {
-        self.rect_dirty_ids.remove(&id);
-        let children = self
-            .widgets
-            .get(&id)
-            .map(|f| f.children.clone())
-            .unwrap_or_default();
-        for child_id in children {
-            self.clear_rect_dirty_subtree(child_id);
+        Self::clear_rect_dirty_tree(&self.widgets, &mut self.rect_dirty_ids, id);
+    }
+
+    fn clear_rect_dirty_tree(widgets: &FxHashMap<u64, Frame>, dirty: &mut FxHashSet<u64>, id: u64) {
+        if dirty.is_empty() {
+            return;
+        }
+        dirty.remove(&id);
+        if let Some(frame) = widgets.get(&id) {
+            for &child_id in &frame.children {
+                Self::clear_rect_dirty_tree(widgets, dirty, child_id);
+            }
         }
     }
 
@@ -866,10 +884,6 @@ impl WidgetRegistry {
 
     pub fn drain_pending_layout(&mut self) -> FxHashSet<u64> {
         std::mem::take(&mut self.pending_layout_ids)
-    }
-
-    pub fn mark_layout_resolved(&mut self, id: u64) {
-        self.pending_layout_ids.remove(&id);
     }
 
     fn record_visual_dirty(&self, id: u64) {

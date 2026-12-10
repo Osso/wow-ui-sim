@@ -70,9 +70,8 @@ impl SimState {
         let mut buckets = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
         let mut raised_cache = ToplevelOwnerCache::default();
         for (si, ids) in strata_map.iter().enumerate() {
-            let mut region_roots = self.find_strata_region_roots(ids, si, &visible);
+            let (mut region_roots, mut roots) = self.partition_strata_roots(ids, si, &visible);
             self.sort_root_regions(&mut region_roots);
-            let mut roots = self.find_strata_roots(ids, si, &visible);
             self.sort_by_frame_level(&mut roots);
             let bucket = &mut buckets[si];
             bucket.extend(region_roots);
@@ -88,10 +87,7 @@ impl SimState {
         let mut visible = FxHashSet::default();
         let mut strata_map = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
         let mut parent_visibility = FxHashMap::default();
-        for id in self.widgets.iter_ids() {
-            let Some(frame) = self.widgets.get(id) else {
-                continue;
-            };
+        for (id, frame) in self.widgets.iter_frames() {
             if !self.cached_strata_visibility(frame, &mut parent_visibility) {
                 continue;
             }
@@ -107,8 +103,7 @@ impl SimState {
         parents: &mut FxHashMap<u64, bool>,
     ) -> bool {
         let displayed = frame.is_displayed();
-        let uses_parent = frame.alpha > 0.0 && uses_parent_alpha_fallback(frame);
-        if !displayed && !uses_parent {
+        if !displayed && !hidden_region_can_render(frame) {
             return false;
         }
         let Some(parent) = frame.parent_id else {
@@ -124,6 +119,9 @@ impl SimState {
         bucket: &mut Vec<u64>,
         raised_cache: &mut ToplevelOwnerCache,
     ) {
+        if self.active_toplevel_show_orders.is_empty() {
+            return;
+        }
         let (regular_ids, mut segments) =
             self.partition_raised_toplevel_segments(bucket, raised_cache);
         segments.sort_by_key(|segment| (segment.show_order, segment.owner_id));
@@ -165,6 +163,9 @@ impl SimState {
         cache: &mut FxHashMap<u64, Option<(u64, u64)>>,
         raised_only: bool,
     ) -> Option<(u64, u64)> {
+        if raised_only && self.active_toplevel_show_orders.is_empty() {
+            return None;
+        }
         if let Some(owner) = cache.get(&id) {
             return *owner;
         }
@@ -234,72 +235,51 @@ impl SimState {
     }
 
     fn hidden_button_texture_has_visible_parent(&self, frame: &crate::widget::Frame) -> bool {
-        frame.alpha > 0.0
-            && uses_parent_alpha_fallback(frame)
+        hidden_region_can_render(frame)
             && frame
                 .parent_id
                 .is_some_and(|parent_id| self.widgets.is_ancestor_visible(parent_id))
     }
 
-    /// Find root frames in a strata: no parent, parent in different strata, or parent not visible.
-    fn find_strata_roots(
+    /// Find region and frame roots in one scan of the visible strata IDs.
+    fn partition_strata_roots(
         &self,
         ids: &[u64],
         strata_idx: usize,
         visible: &FxHashSet<u64>,
-    ) -> Vec<u64> {
-        ids.iter()
-            .copied()
-            .filter(|&id| {
-                let Some(f) = self.widgets.get(id) else {
-                    return false;
-                };
-                if is_region(f.widget_type) || is_strata_root_boundary(f) {
-                    return false;
-                }
-                match f.parent_id {
-                    None => true,
-                    Some(pid) => {
-                        let Some(parent) = self.widgets.get(pid) else {
-                            return true;
-                        };
-                        let same_strata = self.frame_bucket_strata(parent).as_index() == strata_idx;
-                        !same_strata || !visible.contains(&pid) || is_strata_root_boundary(parent)
-                    }
-                }
-            })
-            .collect()
+    ) -> (Vec<u64>, Vec<u64>) {
+        let mut regions = Vec::new();
+        let mut frames = Vec::new();
+        for &id in ids {
+            let Some(frame) = self.widgets.get(id) else {
+                continue;
+            };
+            if !self.is_strata_bucket_root(frame, strata_idx, visible) {
+                continue;
+            }
+            if is_region(frame.widget_type) {
+                regions.push(id);
+            } else if !is_strata_root_boundary(frame) {
+                frames.push(id);
+            }
+        }
+        (regions, frames)
     }
 
-    fn find_strata_region_roots(
+    fn is_strata_bucket_root(
         &self,
-        ids: &[u64],
+        frame: &crate::widget::Frame,
         strata_idx: usize,
         visible: &FxHashSet<u64>,
-    ) -> Vec<u64> {
-        ids.iter()
-            .copied()
-            .filter(|&id| {
-                let Some(frame) = self.widgets.get(id) else {
-                    return false;
-                };
-                if !is_region(frame.widget_type) {
-                    return false;
-                }
-                match frame.parent_id {
-                    None => true,
-                    Some(parent_id) => {
-                        let Some(parent) = self.widgets.get(parent_id) else {
-                            return true;
-                        };
-                        let same_strata = self.frame_bucket_strata(parent).as_index() == strata_idx;
-                        !same_strata
-                            || !visible.contains(&parent_id)
-                            || is_strata_root_boundary(parent)
-                    }
-                }
-            })
-            .collect()
+    ) -> bool {
+        let Some(parent_id) = frame.parent_id else {
+            return true;
+        };
+        let Some(parent) = self.widgets.get(parent_id) else {
+            return true;
+        };
+        let same_strata = self.frame_bucket_strata(parent).as_index() == strata_idx;
+        !same_strata || !visible.contains(&parent_id) || is_strata_root_boundary(parent)
     }
 
     /// Sort root frame IDs so explicit Raise() wins within the same raw level.
@@ -376,31 +356,41 @@ impl SimState {
         screen_height: f32,
         cache: &mut crate::layout::LayoutCache,
     ) {
+        let mut stack = std::mem::take(&mut cache.layout_stack);
+        Self::recompute_layout_node(widgets, id, screen_width, screen_height, cache, &mut stack);
+        while let Some(id) = stack.pop() {
+            Self::recompute_layout_node(
+                widgets,
+                id,
+                screen_width,
+                screen_height,
+                cache,
+                &mut stack,
+            );
+        }
+        cache.layout_stack = stack;
+    }
+
+    fn recompute_layout_node(
+        widgets: &mut crate::widget::WidgetRegistry,
+        id: u64,
+        screen_width: f32,
+        screen_height: f32,
+        cache: &mut crate::layout::LayoutCache,
+        stack: &mut Vec<u64>,
+    ) {
         if !cache.claim_recompute(id) {
             return;
         }
-        // Remove stale entry so compute_frame_rect_cached recomputes.
-        cache.remove(&id);
-        let layout = crate::layout::compute_frame_rect_cached(
+        let layout = crate::layout::compute_frame_rect_with_sentinel(
             widgets,
             id,
             screen_width,
             screen_height,
             cache,
         );
-        let children: Vec<u64> = widgets
-            .get(id)
-            .map(|f| f.children.clone())
-            .unwrap_or_default();
-        if let Some(frame) = widgets.get_mut(id) {
-            frame.layout_rect = Some(layout.rect);
-            frame.rect_valid = layout.rect_valid;
-            frame.anchor_invalidated = layout.anchor_invalidated;
-        }
-        widgets.note_layout_size(id);
-        widgets.mark_layout_resolved(id);
-        for child_id in children {
-            Self::recompute_layout_subtree(widgets, child_id, screen_width, screen_height, cache);
+        if let Some(children) = widgets.store_resolved_layout(id, layout) {
+            stack.extend(children.iter().rev().copied());
         }
     }
 
@@ -416,55 +406,75 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         depth: u32,
     ) {
-        if depth > 16 {
-            return; // guard against cycles
+        let mut stack = std::mem::take(&mut cache.anchor_stack);
+        push_anchor_dependents(widgets, target_id, depth, cache, &mut stack);
+        while let Some((id, depth)) = stack.pop() {
+            Self::recompute_layout_subtree(widgets, id, sw, sh, cache);
+            push_anchor_dependents(widgets, id, depth, cache, &mut stack);
         }
-        for dep_id in anchor_dependent_ids(widgets, target_id, depth) {
-            Self::recompute_layout_subtree(widgets, dep_id, sw, sh, cache);
-            Self::recompute_anchor_dependents(widgets, dep_id, sw, sh, cache, depth + 1);
-        }
+        cache.anchor_stack = stack;
     }
 
     /// Ensure every frame has a layout_rect and resolve dirty roots.
     /// Called before quad rebuilds (acts as the "next frame" layout resolution).
     pub fn ensure_layout_rects(&mut self) {
-        // Phase 1: frames that never had layout computed
+        let roots = self.widgets.layout_work_count();
+        if roots == 0 {
+            return;
+        }
+        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, roots);
         let pending = self.widgets.drain_pending_layout();
-        if !pending.is_empty() {
-            let sw = self.screen_width;
-            let sh = self.screen_height;
-            let mut cache = crate::layout::LayoutCache::default();
-            let pending_root_ids: Vec<u64> = pending
-                .iter()
-                .copied()
-                .filter(|id| {
-                    self.widgets
-                        .get(*id)
-                        .and_then(|f| f.parent_id)
-                        .is_none_or(|parent_id| !pending.contains(&parent_id))
-                })
-                .collect();
-            for id in pending_root_ids {
-                if self
-                    .widgets
-                    .get(id)
-                    .is_some_and(|f| f.layout_rect.is_none())
-                {
-                    Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
-                    self.widgets.clear_rect_dirty_subtree(id);
-                }
+        let has_pending = !pending.is_empty();
+        self.resolve_pending_layout(&pending, &mut cache);
+        let dirty = self.widgets.drain_rect_dirty();
+        if dirty.is_empty() {
+            return;
+        }
+        if has_pending {
+            cache.clear();
+        }
+        self.resolve_dirty_layout(&dirty, &mut cache);
+    }
+
+    fn resolve_pending_layout(
+        &mut self,
+        pending: &FxHashSet<u64>,
+        cache: &mut crate::layout::LayoutCache,
+    ) {
+        let sw = self.screen_width;
+        let sh = self.screen_height;
+        let pending_root_ids: Vec<u64> = pending
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.widgets
+                    .get(*id)
+                    .and_then(|f| f.parent_id)
+                    .is_none_or(|parent_id| !pending.contains(&parent_id))
+            })
+            .collect();
+        for id in pending_root_ids {
+            if self
+                .widgets
+                .get(id)
+                .is_some_and(|f| f.layout_rect.is_none())
+            {
+                Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, cache);
+                self.widgets.clear_rect_dirty_subtree(id);
             }
         }
-        // Phase 2: dirty roots — recompute subtree + anchor dependents
-        let dirty = self.widgets.drain_rect_dirty();
-        if !dirty.is_empty() {
-            let sw = self.screen_width;
-            let sh = self.screen_height;
-            let mut cache = crate::layout::LayoutCache::default();
-            for id in &dirty {
-                Self::recompute_layout_subtree(&mut self.widgets, *id, sw, sh, &mut cache);
-                Self::recompute_anchor_dependents(&mut self.widgets, *id, sw, sh, &mut cache, 0);
-            }
+    }
+
+    fn resolve_dirty_layout(
+        &mut self,
+        dirty: &FxHashSet<u64>,
+        cache: &mut crate::layout::LayoutCache,
+    ) {
+        let sw = self.screen_width;
+        let sh = self.screen_height;
+        for &id in dirty {
+            Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, cache);
+            Self::recompute_anchor_dependents(&mut self.widgets, id, sw, sh, cache, 0);
         }
     }
 
@@ -517,11 +527,13 @@ impl SimState {
     }
 
     fn queue_hit_grid_layout_changes(&mut self, root_id: u64) {
-        let mut ids = vec![root_id];
-        collect_transitive_anchor_dependent_ids(&self.widgets, root_id, &mut ids, 0);
-        for id in ids {
-            self.pending_hit_grid_changes.push((id, true));
+        if self.widgets.get_anchor_dependents(root_id).is_none() {
+            self.pending_hit_grid_changes.push((root_id, true));
+            return;
         }
+        let ids = collect_hit_grid_layout_roots(&self.widgets, root_id);
+        self.pending_hit_grid_changes
+            .extend(ids.into_iter().map(|id| (id, true)));
     }
 
     /// Set whether a shown frame participates in top-level show ordering.
@@ -977,30 +989,55 @@ fn anchor_toplevel_owner(ids: &mut Vec<u64>, owner_id: u64) {
     }
 }
 
-fn anchor_dependent_ids(
-    widgets: &crate::widget::WidgetRegistry,
-    target_id: u64,
-    depth: u32,
-) -> Vec<u64> {
-    if depth > 16 {
-        return Vec::new();
-    }
-    widgets
-        .get_anchor_dependents(target_id)
-        .map(|set| set.iter().copied().collect())
-        .unwrap_or_default()
+fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
+    frame.alpha > 0.0 && uses_parent_alpha_fallback(frame)
 }
 
-fn collect_transitive_anchor_dependent_ids(
+fn push_anchor_dependents(
     widgets: &crate::widget::WidgetRegistry,
     target_id: u64,
-    ids: &mut Vec<u64>,
     depth: u32,
+    cache: &mut crate::layout::LayoutCache,
+    stack: &mut Vec<(u64, u32)>,
 ) {
-    for dep_id in anchor_dependent_ids(widgets, target_id, depth) {
-        ids.push(dep_id);
-        collect_transitive_anchor_dependent_ids(widgets, dep_id, ids, depth + 1);
+    if depth > 16 {
+        return;
     }
+    let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
+        return;
+    };
+    if !cache.claim_anchor_walk(target_id, depth) {
+        return;
+    }
+    let start = stack.len();
+    stack.extend(dependents.iter().map(|&id| (id, depth + 1)));
+    // Retain the original recursive DFS order of reverse-index entries.
+    stack[start..].reverse();
+}
+
+fn collect_hit_grid_layout_roots(
+    widgets: &crate::widget::WidgetRegistry,
+    root_id: u64,
+) -> Vec<u64> {
+    // Breadth-first levels retain the original depth limit: depth 16 emits
+    // its immediate dependents. Grid repair uses final state, not queue order.
+    let mut visited = FxHashSet::default();
+    visited.insert(root_id);
+    let mut ids = vec![root_id];
+    let mut start = 0;
+    for _ in 0..=16 {
+        let end = ids.len();
+        for index in start..end {
+            if let Some(dependents) = widgets.get_anchor_dependents(ids[index]) {
+                ids.extend(dependents.iter().copied().filter(|id| visited.insert(*id)));
+            }
+        }
+        if ids.len() == end {
+            break;
+        }
+        start = end;
+    }
+    ids
 }
 
 #[cfg(test)]
