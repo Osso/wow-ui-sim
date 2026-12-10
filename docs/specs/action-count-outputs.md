@@ -89,3 +89,9 @@ Only exact237/241 promote: **194 pending /153 bounded /14 partial /1 metadata â†
 ## Out of scope
 
 Native UI/consumer parity, primitive nominal secret types, native datasets/source acquisition, full action-type classification, all-profile or global privacy parity. Legacy `GetActionCount`, Consumable/Stackable predicates and other property parsing/methods remain untouched. No native charge acquisition or automatic consumption. No protected aura implementation access or modification. No tests, new state or Cargo changes in this producer. No unrelated data, wiki or PLAN changes. Saved compiled RED authorizes only the exact237/241 getters and minimal charge-reader visibility change.
+
+### Retail ordinary stackable item display (INFERRED, R88h262)
+
+- For an item assignment with a stackable catalog record, use the positive sum in the backpack and ordinary carried bags (0â€“4) as the display quantity. Preserve the existing empty display at zero; this is not a native zero-count assertion. Existing maximum/replacement and restriction handling applies. `GetActionUseCount` is unchanged.
+- Native bank/reagent/warband aggregation, zero-copy and charged-item policy remain UNKNOWN.
+- `tests/ui_fix_77.rs`: the original action button count reflects two different backpack quantities after original bag drag and action drop.
