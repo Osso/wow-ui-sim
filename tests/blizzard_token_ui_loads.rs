@@ -177,13 +177,9 @@ fn original_transfer_editbox_notifies_for_changes_not_empty_or_equal_writes() {
     let initial: (String, Option<i32>, String) = env.eval(
         "return TransferProbe:GetText(), TransferProbe.currentValue, table.concat(TransferEdits, ',')",
     ).unwrap();
-    if cfg!(feature = "client-retail") {
-        // R88h259: the constructor has a pending change even without SetText.
-        assert_eq!((&initial.0[..], initial.1), ("0", Some(0)));
-        assert!(initial.2.contains("changed:0:false"));
-    } else {
-        assert_eq!(initial, (String::new(), None, String::new()));
-    }
+    // R88h259: the constructor has a pending change even without SetText.
+    assert_eq!((&initial.0[..], initial.1), ("0", Some(0)));
+    assert!(initial.2.contains("changed:0:false"));
     env.exec("TransferEdits = {}; TransferProbe:SetText(TransferProbe:GetText())").unwrap();
     env.fire_on_update(0.016).unwrap();
     assert!(env.eval::<bool>("return #TransferEdits == 0").unwrap());
