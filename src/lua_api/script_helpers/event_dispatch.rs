@@ -177,21 +177,6 @@ fn resolve_event_subtable(
     }
 }
 
-/// Dispatch a script handler for a frame via rilua.
-///
-/// Looks up the script handler in the rilua registry and calls it with the
-/// frame value as the first argument, followed by any additional args.
-///
-/// This is the rilua equivalent of calling `get_script` + `handler.call(frame_val)`.
-pub fn dispatch_script(
-    lua: &mut rilua::Lua,
-    widget_id: u64,
-    handler_name: &str,
-    extra_args: &[Val],
-) -> rilua::LuaResult<()> {
-    dispatch_script_state(lua.state_mut(), widget_id, handler_name, extra_args)
-}
-
 pub(crate) fn dispatch_script_state(
     state: &mut LuaState,
     widget_id: u64,
