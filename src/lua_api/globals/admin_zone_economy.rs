@@ -243,9 +243,12 @@ pub(super) fn set_guild_ranks(state: &mut LuaState) -> LuaResult<u32> {
     use rilua::Val;
     let arg = crate::lua_bridge::stack_val(state, 1);
     let Val::Table(list_ref) = arg else {
-        let mut st = borrow_state_mut(state)?;
-        st.world.guild_ranks.clear();
-        st.world.guild_selected_rank = 0;
+        {
+            let mut st = borrow_state_mut(state)?;
+            st.world.guild_ranks.clear();
+            st.world.guild_selected_rank = 0;
+        }
+        publish_guild_ranks_update(state)?;
         return Ok(0);
     };
     // Snapshot the list's array part before we touch state mutably.
@@ -265,12 +268,24 @@ pub(super) fn set_guild_ranks(state: &mut LuaState) -> LuaResult<u32> {
         .into_iter()
         .map(|entry_ref| read_rank_entry(state, entry_ref))
         .collect();
-    let mut st = borrow_state_mut(state)?;
-    st.world.guild_ranks = ranks;
-    if st.world.guild_selected_rank as usize > st.world.guild_ranks.len() {
-        st.world.guild_selected_rank = 0;
+    {
+        let mut st = borrow_state_mut(state)?;
+        st.world.guild_ranks = ranks;
+        if st.world.guild_selected_rank as usize > st.world.guild_ranks.len() {
+            st.world.guild_selected_rank = 0;
+        }
     }
+    publish_guild_ranks_update(state)?;
     Ok(0)
+}
+
+fn publish_guild_ranks_update(state: &mut LuaState) -> LuaResult<()> {
+    // VERIFIED (R88h266): replacement copies records, compares nothing, then
+    // dispatches the general rank event. INFERRED: this setter is that write.
+    if ACTIVE == ClientProfile::WowForever {
+        dispatch_event_now(state, "GUILD_RANKS_UPDATE", &[])?;
+    }
+    Ok(())
 }
 
 fn read_rank_entry(
