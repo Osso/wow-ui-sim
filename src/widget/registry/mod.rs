@@ -863,14 +863,18 @@ impl WidgetRegistry {
     }
 
     pub fn clear_rect_dirty_subtree(&mut self, id: u64) {
-        self.rect_dirty_ids.remove(&id);
-        let children = self
-            .widgets
-            .get(&id)
-            .map(|f| f.children.clone())
-            .unwrap_or_default();
-        for child_id in children {
-            self.clear_rect_dirty_subtree(child_id);
+        Self::clear_rect_dirty_tree(&self.widgets, &mut self.rect_dirty_ids, id);
+    }
+
+    fn clear_rect_dirty_tree(widgets: &FxHashMap<u64, Frame>, dirty: &mut FxHashSet<u64>, id: u64) {
+        if dirty.is_empty() {
+            return;
+        }
+        dirty.remove(&id);
+        if let Some(frame) = widgets.get(&id) {
+            for &child_id in &frame.children {
+                Self::clear_rect_dirty_tree(widgets, dirty, child_id);
+            }
         }
     }
 

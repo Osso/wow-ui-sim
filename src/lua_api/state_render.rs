@@ -356,6 +356,28 @@ impl SimState {
         screen_height: f32,
         cache: &mut crate::layout::LayoutCache,
     ) {
+        let mut stack = Vec::new();
+        Self::recompute_layout_node(widgets, id, screen_width, screen_height, cache, &mut stack);
+        while let Some(id) = stack.pop() {
+            Self::recompute_layout_node(
+                widgets,
+                id,
+                screen_width,
+                screen_height,
+                cache,
+                &mut stack,
+            );
+        }
+    }
+
+    fn recompute_layout_node(
+        widgets: &mut crate::widget::WidgetRegistry,
+        id: u64,
+        screen_width: f32,
+        screen_height: f32,
+        cache: &mut crate::layout::LayoutCache,
+        stack: &mut Vec<u64>,
+    ) {
         if !cache.claim_recompute(id) {
             return;
         }
@@ -366,19 +388,14 @@ impl SimState {
             screen_height,
             cache,
         );
-        let children = if let Some(frame) = widgets.get_mut(id) {
+        if let Some(frame) = widgets.get_mut(id) {
             frame.layout_rect = Some(layout.rect);
             frame.rect_valid = layout.rect_valid;
             frame.anchor_invalidated = layout.anchor_invalidated;
-            frame.children.clone()
-        } else {
-            Vec::new()
-        };
+            stack.extend(frame.children.iter().rev().copied());
+        }
         widgets.note_layout_size(id);
         widgets.mark_layout_resolved(id);
-        for child_id in children {
-            Self::recompute_layout_subtree(widgets, child_id, screen_width, screen_height, cache);
-        }
     }
 
     /// Recompute frames anchored to `target_id` using the reverse index.
@@ -393,19 +410,11 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         depth: u32,
     ) {
-        if depth > 16 {
-            return;
-        }
-        let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
-            return;
-        };
-        if !cache.claim_anchor_walk(target_id, depth) {
-            return;
-        }
-        let dependent_ids: Vec<_> = dependents.iter().copied().collect();
-        for dep_id in dependent_ids {
-            Self::recompute_layout_subtree(widgets, dep_id, sw, sh, cache);
-            Self::recompute_anchor_dependents(widgets, dep_id, sw, sh, cache, depth + 1);
+        let mut stack = Vec::new();
+        push_anchor_dependents(widgets, target_id, depth, cache, &mut stack);
+        while let Some((id, depth)) = stack.pop() {
+            Self::recompute_layout_subtree(widgets, id, sw, sh, cache);
+            push_anchor_dependents(widgets, id, depth, cache, &mut stack);
         }
     }
 
@@ -985,6 +994,28 @@ fn anchor_toplevel_owner(ids: &mut Vec<u64>, owner_id: u64) {
 
 fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
     frame.alpha > 0.0 && uses_parent_alpha_fallback(frame)
+}
+
+fn push_anchor_dependents(
+    widgets: &crate::widget::WidgetRegistry,
+    target_id: u64,
+    depth: u32,
+    cache: &mut crate::layout::LayoutCache,
+    stack: &mut Vec<(u64, u32)>,
+) {
+    if depth > 16 {
+        return;
+    }
+    let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
+        return;
+    };
+    if !cache.claim_anchor_walk(target_id, depth) {
+        return;
+    }
+    let start = stack.len();
+    stack.extend(dependents.iter().map(|&id| (id, depth + 1)));
+    // Retain the original recursive DFS order of reverse-index entries.
+    stack[start..].reverse();
 }
 
 fn collect_hit_grid_layout_roots(
