@@ -1,5 +1,5 @@
 //! INFERRED simulator projection over the existing item and equipped-slot catalogs.
-//! No initialized gear, equip event, native cache, or weapon/bag-selection policy is supplied.
+//! No initialized gear, equip event, native cache, or special weapon/bag-selection policy is supplied.
 
 use std::collections::BTreeMap;
 
@@ -97,6 +97,18 @@ fn supported_slots(inventory_type: u8) -> &'static [i32] {
     }
 }
 
+/// INFERRED R88h256: compare an ordinary one-hand candidate against an
+/// occupied main hand only when the off hand is empty. Special policies are unknown.
+fn comparison_slots(sim: &SimState, inventory_type: u8) -> &'static [i32] {
+    if cfg!(feature = "client-retail")
+        && inventory_type == 13
+        && !sim.player.equipped_items.contains_key(&17)
+    {
+        return &[16];
+    }
+    supported_slots(inventory_type)
+}
+
 pub(super) fn select(
     state: &LuaState,
     comparison: &ComparisonItem,
@@ -105,7 +117,7 @@ pub(super) fn select(
     let Some(source) = resolve(&sim, comparison) else {
         return Ok(None);
     };
-    let mut links = supported_slots(source.info.inventory_type)
+    let mut links = comparison_slots(&sim, source.info.inventory_type)
         .iter()
         .filter_map(|slot| selected_equipment(&sim, *slot));
     let Some(first) = links.next() else {
@@ -128,7 +140,7 @@ pub(super) fn select(
 fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
     let equipped = sim.player.equipped_items.get(&slot)?;
     let info = crate::items::get_item(equipped.item_id)?;
-    if !supported_slots(info.inventory_type).contains(&slot) {
+    if !comparison_slots(sim, info.inventory_type).contains(&slot) {
         return None;
     }
     let link = item_link_for_id(equipped.item_id)?;
