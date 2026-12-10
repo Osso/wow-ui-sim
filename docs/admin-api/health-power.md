@@ -64,12 +64,12 @@ A_Admin.SetTarget("Hogger", 11, 1, true)
 A_Admin.SetTargetHealth(22000, 45000)   -- target at ~50% HP
 ```
 
-### WoW Forever focus health and target power notifications
+### WoW Forever focus health and selected-unit power notifications
 
 - `A_Admin.SetFocusHealth(current, max)` updates the selected focus, then fires `UNIT_HEALTH("focus")` and, if the maximum changes, `UNIT_MAXHEALTH("focus")`.
-- `A_Admin.SetTargetPower(current, max [, powerType])` updates the selected target, then fires `UNIT_MAXPOWER("target", powerToken)` if the maximum changes and `UNIT_POWER_UPDATE("target", powerToken)` for known resource tokens.
+- `A_Admin.SetTargetPower(current, max [, powerType])` and `A_Admin.SetFocusPower(current, max [, powerType])` update the selected unit, then fire `UNIT_MAXPOWER(unit, powerToken)` if the maximum changes and `UNIT_POWER_UPDATE(unit, powerToken)` for known resource tokens. The unit token is `target` or `focus`, respectively.
 - With no selected unit, these inputs have no effect and fire no notification.
-- **INFERRED (forever-visible-ui-51, QUESTIONS 1–4):** these are host-input publication rules, not verified native event sequences. Forever `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua:4396–4415,4552–4560` declares the maximum and power-update payloads. `Blizzard_UnitFrame/Mainline/UnitFrame.lua:625,653–663,804–818,856–908,939–951` consumes them; `Camelot/ComboFrame.lua:26–31,50–69,98–130` refreshes the target-bound combo ring. Native order, equal-input suppression, display-power changes and focus-power notifications remain unknown.
+- **INFERRED (forever-visible-ui-51, QUESTIONS 1–4):** these are host-input publication rules, not verified native event sequences. Forever `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua:4396–4415,4552–4560` declares the maximum and power-update payloads. `Blizzard_UnitFrame/Mainline/UnitFrame.lua:625,653–663,804–818,856–908,939–951` consumes them; `Camelot/ComboFrame.lua:26–31,50–69,98–130` refreshes the target-bound combo ring. **VERIFIED (R88h250, selected stock Lua):** the primary bars poll current power and use a separate maximum/display refresh for the range. **UNKNOWN:** native transition events and their order, including equal-input suppression and display-power production.
 
 ### A_Admin.SetReleaseTimeRemaining(seconds)
 
