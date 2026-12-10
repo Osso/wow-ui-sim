@@ -31,6 +31,9 @@ pub struct LayoutCache {
     dense: Vec<LayoutMemo>,
     /// Includes coordinate roots and missing IDs outside the registry span.
     sparse: FxHashMap<u64, LayoutMemo>,
+    /// Scratch storage reused by sequential subtree and dependency walks.
+    pub(crate) layout_stack: Vec<u64>,
+    pub(crate) anchor_stack: Vec<(u64, u32)>,
 }
 
 impl LayoutCache {
@@ -41,13 +44,15 @@ impl LayoutCache {
         Self {
             dense_start: start,
             dense: vec![LayoutMemo::default(); len],
-            sparse: FxHashMap::default(),
+            ..Self::default()
         }
     }
 
     pub(crate) fn clear(&mut self) {
         self.dense.fill(LayoutMemo::default());
         self.sparse.clear();
+        self.layout_stack.clear();
+        self.anchor_stack.clear();
     }
 
     fn dense_index(&self, id: u64) -> Option<usize> {

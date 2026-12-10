@@ -356,7 +356,7 @@ impl SimState {
         screen_height: f32,
         cache: &mut crate::layout::LayoutCache,
     ) {
-        let mut stack = Vec::new();
+        let mut stack = std::mem::take(&mut cache.layout_stack);
         Self::recompute_layout_node(widgets, id, screen_width, screen_height, cache, &mut stack);
         while let Some(id) = stack.pop() {
             Self::recompute_layout_node(
@@ -368,6 +368,7 @@ impl SimState {
                 &mut stack,
             );
         }
+        cache.layout_stack = stack;
     }
 
     fn recompute_layout_node(
@@ -410,12 +411,13 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         depth: u32,
     ) {
-        let mut stack = Vec::new();
+        let mut stack = std::mem::take(&mut cache.anchor_stack);
         push_anchor_dependents(widgets, target_id, depth, cache, &mut stack);
         while let Some((id, depth)) = stack.pop() {
             Self::recompute_layout_subtree(widgets, id, sw, sh, cache);
             push_anchor_dependents(widgets, id, depth, cache, &mut stack);
         }
+        cache.anchor_stack = stack;
     }
 
     /// Ensure every frame has a layout_rect and resolve dirty roots.
