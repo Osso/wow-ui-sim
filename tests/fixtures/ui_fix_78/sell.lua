@@ -1,0 +1,25 @@
+
+for _, sample in ipairs({{1728,29,2700},{2852,4,4600}}) do
+    local id,level,price=unpack(sample)
+    A_Admin.ClearBags(); A_Admin.AddBagItem(0,2,id,1); A_Admin.ClearAuctionItemSearchResults()
+    A_Admin.AddAuctionItemSearchResult(id,level,202,1,1700,1800,price,2,3600,'OtherSeller')
+    A_Admin.AddAuctionItemSearchResult(id,level,203,2,1900,2000,price+900,2,3600,'HigherPrice')
+    A_Admin.AddAuctionItemSearchResult(id,level+10,204,1,100,200,300,1,1800,'DifferentLevel')
+    ShowAuctionHouseFrame(); tick(); AuctionHouseFrame.SellTab:Click(); OpenBackpack(); tick()
+    local b=assert(find_visible(function(f) return f.GetBagID and f:GetBagID()==0 and f:GetID()==2 end))
+    b:Click('RightButton'); tick()
+    local sell=AuctionHouseFrame.ItemSellFrame
+    assert(sell:IsVisible() and sell:GetItem() ~= nil)
+    sell:UpdateNoneAvailableEntry()
+    local best = assert(sell:GetBestEntry(), 'missing best entry')
+    assert(best.auctionID == 202 and best.buyoutAmount == price and best.itemKey.itemLevel == level and best.itemKey.itemID == id)
+    assert(not sell.noneAvailableEntry, 'matching level incorrectly absent')
+    local list = sell:GetItemSellList()
+    local selected = listing(list,function(d) return d.auctionID == 202 end)
+    selected:Click('LeftButton'); tick()
+    assert(sell.PriceInput:GetAmount() == price, 'sell price selection')
+    local other = listing(list,function(d) return d.auctionID == 204 end):GetRowData()
+    assert(other.itemKey.itemLevel == level+10 and other.itemKey.itemID == id and other.buyoutAmount == 300)
+    assert(best.quantity == 1 and best.bidAmount == 1800 and best.minBid == 1700 and best.owners[1] == 'OtherSeller' and best.timeLeftSeconds == 3600)
+    close_auction()
+end
