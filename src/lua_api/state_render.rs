@@ -1003,12 +1003,12 @@ fn push_anchor_dependents(
     if depth > 16 {
         return;
     }
-    let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
-        return;
-    };
     if !cache.claim_anchor_walk(target_id, depth) {
         return;
     }
+    let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
+        return;
+    };
     let start = stack.len();
     stack.extend(dependents.iter().map(|&id| (id, depth + 1)));
     // Retain the original recursive DFS order of reverse-index entries.

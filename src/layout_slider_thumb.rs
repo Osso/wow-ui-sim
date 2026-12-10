@@ -11,8 +11,11 @@ fn bound_slider_thumb_parent<'a>(registry: &'a WidgetRegistry, frame: &Frame) ->
         return None;
     }
     let parent = registry.get(frame.parent_id?)?;
+    if parent.widget_type != WidgetType::Slider {
+        return None;
+    }
     let bound = parent.children_keys.get("ThumbTexture") == Some(&frame.id);
-    (parent.widget_type == WidgetType::Slider && bound).then_some(parent)
+    bound.then_some(parent)
 }
 
 fn has_positive_finite_dimensions(width: f32, height: f32) -> bool {
@@ -24,10 +27,12 @@ fn has_positive_finite_size(rect: LayoutRect) -> bool {
 }
 
 pub(crate) fn has_sized_slider_thumb_binding(registry: &WidgetRegistry, frame: &Frame) -> bool {
-    let is_bound = bound_slider_thumb_parent(registry, frame).is_some();
+    if bound_slider_thumb_parent(registry, frame).is_none() {
+        return false;
+    }
     let width = registry.round_layout_dimension(frame, frame.width) * frame.effective_scale;
     let height = registry.round_layout_dimension(frame, frame.height) * frame.effective_scale;
-    is_bound && has_positive_finite_dimensions(width, height)
+    has_positive_finite_dimensions(width, height)
 }
 
 /// Admission uses the real stored layout result, never binding identity alone.
