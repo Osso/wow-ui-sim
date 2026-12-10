@@ -238,7 +238,7 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_unit_context(lua)?;
     register_unit_details(lua)?;
     register_input_and_location(lua)?;
-    register_interaction_requests(lua)?;
+    register_interaction_and_merchant_actions(lua)?;
     register_merchant_and_guild_context(lua)?;
     register_world_context(lua)?;
     Ok(())
@@ -298,7 +298,7 @@ fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn register_interaction_requests(lua: &mut rilua::Lua) -> crate::Result<()> {
+fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail/Forever byte-identical documentation blocks over shared host state.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
@@ -318,15 +318,15 @@ fn register_interaction_requests(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::quest_giver_requests::register_all(lua)?;
     #[cfg(feature = "player-requests")]
     super::real::player_requests::register_all(lua)?;
-    Ok(())
-}
-
-fn register_merchant_and_guild_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-retail")]
     super::real::merchant_purchases::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::session_logging::register_all(lua)?;
     super::real::merchant_buyback::register_all(lua)?;
+    Ok(())
+}
+
+fn register_merchant_and_guild_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::merchant_affordability::register_all(lua)?;
     super::real::merchant_filter::register_all(lua)?;
     super::real::merchant_item_link::register_all(lua)?;
