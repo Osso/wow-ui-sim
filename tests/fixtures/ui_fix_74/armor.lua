@@ -1,6 +1,7 @@
 EncounterJournal_LoadUI(); EncounterJournal_OpenJournal(nil,1300); tick()
 local ej=EncounterJournal
 assert(C_AddOns.IsAddOnLoaded('Blizzard_EncounterJournal') and ej:IsVisible())
+EJ_SetLootFilter(0,0); local class,spec=EJ_GetLootFilter(); assert(class==0 and spec==0)
 ej.encounter.info.lootTab:Click(); tick()
 local b=assert(ej.encounter.info.LootContainer.ScrollBox:FindFrameByPredicate(function(f) return f.itemID==item end))
 assert(b:IsVisible() and b.armorType:IsVisible())
