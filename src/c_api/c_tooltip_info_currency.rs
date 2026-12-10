@@ -87,7 +87,7 @@ pub struct CurrencyTooltipTextRange {
     pub description: String,
 }
 
-/// VERIFIED R88h256 supplement: identical Retail 70688 and 70783 base
+/// VERIFIED currency-base-rows-and-result-fields supplement: identical Retail 70688 and 70783 base
 /// CurrencyTypes rows for Honor and Valorstones. The retained transfer catalog
 /// agrees on Flags_0 and the transfer percentage; supply authenticated Flags_1.
 /// This is not a source for the public live result Booleans.
@@ -110,6 +110,17 @@ pub(crate) fn base_currency_tooltip_inputs(currency_id: i32) -> CurrencyTooltipI
     }
 }
 
+fn currency_tooltip_inputs(
+    model: &crate::lua_api::state::SimState,
+    id: i32,
+) -> CurrencyTooltipInputs {
+    model
+        .currency_tooltip_inputs
+        .get(&id)
+        .cloned()
+        .unwrap_or_else(|| base_currency_tooltip_inputs(id))
+}
+
 /// Build the populated Retail currency payload. `amount` is already normalized
 /// by its getter; this shared producer never divides it.
 pub(crate) fn build_currency_tooltip(
@@ -122,11 +133,7 @@ pub(crate) fn build_currency_tooltip(
         let Some(currency) = model.currency_info.get(&currency_id).cloned() else {
             return Ok(None);
         };
-        let inputs = model
-            .currency_tooltip_inputs
-            .get(&currency_id)
-            .cloned()
-            .unwrap_or_else(|| base_currency_tooltip_inputs(currency_id));
+        let inputs = currency_tooltip_inputs(&model, currency_id);
         (currency, inputs)
     };
     let (title, description) = select_currency_text(&currency, &inputs, amount);

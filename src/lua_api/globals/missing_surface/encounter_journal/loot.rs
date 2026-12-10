@@ -182,14 +182,15 @@ fn loot_armor_material(item: Option<&items::ItemInfo>) -> &'static str {
     if !cfg!(feature = "client-retail") {
         return "";
     }
-    match item {
-        Some(item) if matches!(item.inventory_type, 1 | 3 | 5..=10 | 20) => {
-            match (item.item_class, item.item_subclass) {
-                (Some(4), Some(subclass @ 1..=4)) => {
-                    crate::c_api::item_spell::helpers::item_subclass_name(4, i32::from(subclass))
-                }
-                _ => "",
-            }
+    let Some(item) = item else {
+        return "";
+    };
+    if !matches!(item.inventory_type, 1 | 3 | 5..=10 | 20) {
+        return "";
+    }
+    match (item.item_class, item.item_subclass) {
+        (Some(4), Some(subclass @ 1..=4)) => {
+            crate::c_api::item_spell::helpers::item_subclass_name(4, i32::from(subclass))
         }
         _ => "",
     }
