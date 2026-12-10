@@ -368,15 +368,14 @@ impl SimState {
             screen_height,
             cache,
         );
-        let children: Vec<u64> = widgets
-            .get(id)
-            .map(|f| f.children.clone())
-            .unwrap_or_default();
-        if let Some(frame) = widgets.get_mut(id) {
+        let children = if let Some(frame) = widgets.get_mut(id) {
             frame.layout_rect = Some(layout.rect);
             frame.rect_valid = layout.rect_valid;
             frame.anchor_invalidated = layout.anchor_invalidated;
-        }
+            frame.children.clone()
+        } else {
+            Vec::new()
+        };
         widgets.note_layout_size(id);
         widgets.mark_layout_resolved(id);
         for child_id in children {
@@ -396,10 +395,17 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         depth: u32,
     ) {
-        if depth > 16 || !cache.claim_anchor_walk(target_id, depth) {
+        if depth > 16 {
             return;
         }
-        for dep_id in anchor_dependent_ids(widgets, target_id, depth) {
+        let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
+            return;
+        };
+        if !cache.claim_anchor_walk(target_id, depth) {
+            return;
+        }
+        let dependent_ids: Vec<_> = dependents.iter().copied().collect();
+        for dep_id in dependent_ids {
             Self::recompute_layout_subtree(widgets, dep_id, sw, sh, cache);
             Self::recompute_anchor_dependents(widgets, dep_id, sw, sh, cache, depth + 1);
         }
@@ -961,20 +967,6 @@ fn anchor_toplevel_owner(ids: &mut Vec<u64>, owner_id: u64) {
 
 fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
     frame.alpha > 0.0 && uses_parent_alpha_fallback(frame)
-}
-
-fn anchor_dependent_ids(
-    widgets: &crate::widget::WidgetRegistry,
-    target_id: u64,
-    depth: u32,
-) -> Vec<u64> {
-    if depth > 16 {
-        return Vec::new();
-    }
-    widgets
-        .get_anchor_dependents(target_id)
-        .map(|set| set.iter().copied().collect())
-        .unwrap_or_default()
 }
 
 fn collect_hit_grid_layout_roots(
