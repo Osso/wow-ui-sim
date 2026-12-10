@@ -865,41 +865,26 @@ fn c_guild_info_set_motd_round_trips_through_world_state() {
 #[test]
 fn admin_set_guild_challenges_replaces_world_state_rows() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.eval::<()>(
-        r#"
-        A_Admin.SetGuildChallenges({
-            { challengeType = 1, current = 3, max = 7, gold = 100, maxGold = 700 },
-            { challengeType = 5, current = 1, max = 1, gold = 999, maxGold = 999 },
-        })
-    "#,
-    )
-    .expect("SetGuildChallenges should accept a list");
-
-    let count: f64 = env.eval("return GetNumGuildChallenges()").unwrap();
-    assert_eq!(count, 2.0);
-
-    let dungeon: String = env
-        .eval(
-            r#"
-        local id, current, max, gold, maxGold = GetGuildChallengeInfo(1)
-        return tostring(id) .. ":" .. tostring(current) .. "/" .. tostring(max) .. " " .. tostring(gold) .. "/" .. tostring(maxGold)
-    "#,
-        )
-        .unwrap();
-    assert_eq!(dungeon, "1:3/7 100/700");
-
-    let mythic: String = env
-        .eval(
-            r#"
-        local id, current, max, gold, maxGold = GetGuildChallengeInfo(5)
-        return tostring(id) .. ":" .. tostring(current) .. "/" .. tostring(max) .. " " .. tostring(gold) .. "/" .. tostring(maxGold)
-    "#,
-        )
-        .unwrap();
-    assert_eq!(mythic, "5:1/1 999/999");
-
-    let missing: bool = env.eval("return GetGuildChallengeInfo(2) == nil").unwrap();
-    assert!(missing, "challenge type 2 was not seeded, expected nil");
+    let forever = cfg!(feature = "client-wowforever");
+    env.exec(&format!(r#"
+        A_Admin.SetGuildChallenges({{
+            {{challengeType = 1, current = 3, max = 7, gold = 100, maxGold = 700}},
+            {{challengeType = 5, current = 1, max = 1, gold = 999, maxGold = 999}},
+        }})
+        assert(GetNumGuildChallenges() == 2)
+        local function check(index, expectedID, expectedCurrent, expectedMax, expectedGold, expectedMaxGold)
+            local id, current, max, gold, maxGold = GetGuildChallengeInfo(index)
+            assert(id == expectedID and current == expectedCurrent and max == expectedMax and gold == expectedGold and maxGold == expectedMaxGold)
+        end
+        check(1, 1, 3, 7, 100, 700)
+        if {forever} then
+            check(2, 5, 1, 1, 999, 999)
+            assert(select('#', GetGuildChallengeInfo(3)) == 0)
+        else
+            check(5, 5, 1, 1, 999, 999)
+            assert(GetGuildChallengeInfo(2) == nil)
+        end
+    "#)).unwrap();
 }
 
 #[cfg(feature = "client-retail")]

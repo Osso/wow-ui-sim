@@ -437,3 +437,22 @@ fn forever_challenge_notification_two() {
 fn forever_challenge_notification_four() {
     assert_challenge_notification(4, 400);
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_sparse_guild_challenge_ordinals_display_correct_row() {
+    let env = load_communities();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/forever-challenge-ordinal-proof.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_guild_challenge_getters_scan_positive_maximum_slots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(include_str!(
+        "fixtures/forever-challenge-ordinal-getters.lua"
+    ))
+    .unwrap();
+}
