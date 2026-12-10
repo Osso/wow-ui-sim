@@ -34,7 +34,7 @@ const AUDIT57_MOUNT: &str = r#"
     end
     assert(select(11, C_MountJournal.GetMountInfoByID(mountID)) ~= collected, 'initial mount state')
     local before = row()
-    assert((before.name:GetFontObject() == GameFontDisable) == (not collected), 'initial mount row font')
+    assert((before.name:GetFontObject() == GameFontDisable) == collected, 'initial mount row font')
     A_Admin.SetMountCollected(mountID, collected); A_Admin.AdvanceTime(.6)
     assert(select(11, C_MountJournal.GetMountInfoByID(mountID)) == collected, 'mount getter')
     local expected = collected and '10' or '8'
