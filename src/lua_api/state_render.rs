@@ -359,8 +359,6 @@ impl SimState {
         if !cache.claim_recompute(id) {
             return;
         }
-        // Remove stale entry so compute_frame_rect_cached recomputes.
-        cache.remove(&id);
         let layout = crate::layout::compute_frame_rect_cached(
             widgets,
             id,
@@ -414,43 +412,63 @@ impl SimState {
     /// Ensure every frame has a layout_rect and resolve dirty roots.
     /// Called before quad rebuilds (acts as the "next frame" layout resolution).
     pub fn ensure_layout_rects(&mut self) {
-        // Phase 1: frames that never had layout computed
+        let roots = self.widgets.layout_work_count();
+        if roots == 0 {
+            return;
+        }
+        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, roots);
         let pending = self.widgets.drain_pending_layout();
-        if !pending.is_empty() {
-            let sw = self.screen_width;
-            let sh = self.screen_height;
-            let mut cache = crate::layout::LayoutCache::default();
-            let pending_root_ids: Vec<u64> = pending
-                .iter()
-                .copied()
-                .filter(|id| {
-                    self.widgets
-                        .get(*id)
-                        .and_then(|f| f.parent_id)
-                        .is_none_or(|parent_id| !pending.contains(&parent_id))
-                })
-                .collect();
-            for id in pending_root_ids {
-                if self
-                    .widgets
-                    .get(id)
-                    .is_some_and(|f| f.layout_rect.is_none())
-                {
-                    Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, &mut cache);
-                    self.widgets.clear_rect_dirty_subtree(id);
-                }
+        let has_pending = !pending.is_empty();
+        self.resolve_pending_layout(&pending, &mut cache);
+        let dirty = self.widgets.drain_rect_dirty();
+        if dirty.is_empty() {
+            return;
+        }
+        if has_pending {
+            cache.clear();
+        }
+        self.resolve_dirty_layout(&dirty, &mut cache);
+    }
+
+    fn resolve_pending_layout(
+        &mut self,
+        pending: &FxHashSet<u64>,
+        cache: &mut crate::layout::LayoutCache,
+    ) {
+        let sw = self.screen_width;
+        let sh = self.screen_height;
+        let pending_root_ids: Vec<u64> = pending
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.widgets
+                    .get(*id)
+                    .and_then(|f| f.parent_id)
+                    .is_none_or(|parent_id| !pending.contains(&parent_id))
+            })
+            .collect();
+        for id in pending_root_ids {
+            if self
+                .widgets
+                .get(id)
+                .is_some_and(|f| f.layout_rect.is_none())
+            {
+                Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, cache);
+                self.widgets.clear_rect_dirty_subtree(id);
             }
         }
-        // Phase 2: dirty roots — recompute subtree + anchor dependents
-        let dirty = self.widgets.drain_rect_dirty();
-        if !dirty.is_empty() {
-            let sw = self.screen_width;
-            let sh = self.screen_height;
-            let mut cache = crate::layout::LayoutCache::default();
-            for id in &dirty {
-                Self::recompute_layout_subtree(&mut self.widgets, *id, sw, sh, &mut cache);
-                Self::recompute_anchor_dependents(&mut self.widgets, *id, sw, sh, &mut cache, 0);
-            }
+    }
+
+    fn resolve_dirty_layout(
+        &mut self,
+        dirty: &FxHashSet<u64>,
+        cache: &mut crate::layout::LayoutCache,
+    ) {
+        let sw = self.screen_width;
+        let sh = self.screen_height;
+        for &id in dirty {
+            Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, cache);
+            Self::recompute_anchor_dependents(&mut self.widgets, id, sw, sh, cache, 0);
         }
     }
 

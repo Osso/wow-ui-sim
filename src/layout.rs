@@ -1,6 +1,10 @@
 //! Layout computation helpers for WoW frame positioning.
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
+
+#[path = "layout_cache.rs"]
+mod layout_cache;
+pub use layout_cache::{CachedFrameLayout, LayoutCache};
 
 #[path = "iced_app/layout_line.rs"]
 mod layout_line;
@@ -89,67 +93,6 @@ impl ScrollOffsetCache {
         rect.x -= total.0;
         rect.y -= total.1;
         rect
-    }
-}
-
-/// Cached layout result: computed rect, validity and effective scale.
-#[derive(Clone, Copy)]
-pub struct CachedFrameLayout {
-    pub rect: LayoutRect,
-    pub rect_valid: bool,
-    pub anchor_invalidated: bool,
-    pub eff_scale: f32,
-}
-
-/// Memoization cache for frame layout computation.
-///
-/// Each frame is computed at most once per cache lifetime; siblings share
-/// the cached parent result instead of redundantly walking the parent chain.
-/// `FxHashMap` keeps the lookup cost low — `u64` frame IDs don't need a
-/// DOS-resistant hash, and the default siphash dominated the layout
-/// profile (~1% of total wall time).
-#[derive(Default)]
-pub struct LayoutCache {
-    resolved: FxHashMap<u64, CachedFrameLayout>,
-    /// Frames whose stored rect was already rewritten during this pass.
-    recomputed: FxHashSet<u64>,
-    anchor_walk_depths: FxHashMap<u64, u32>,
-}
-
-impl LayoutCache {
-    fn get(&self, id: u64) -> Option<CachedFrameLayout> {
-        self.resolved.get(&id).copied()
-    }
-
-    fn insert(&mut self, id: u64, layout: CachedFrameLayout) {
-        self.resolved.insert(id, layout);
-    }
-
-    pub fn remove(&mut self, id: &u64) {
-        self.resolved.remove(id);
-    }
-
-    /// Claim `id` for a stored-rect rewrite in this pass. Rects depend only on
-    /// registry state, never on stored `layout_rect`s, so a second rewrite in
-    /// the same pass would produce the same result.
-    pub(crate) fn claim_recompute(&mut self, id: u64) -> bool {
-        self.recomputed.insert(id)
-    }
-
-    /// Revisit a target only if the shorter path can reach deeper dependents.
-    pub(crate) fn claim_anchor_walk(&mut self, id: u64, depth: u32) -> bool {
-        use std::collections::hash_map::Entry;
-        match self.anchor_walk_depths.entry(id) {
-            Entry::Vacant(entry) => {
-                entry.insert(depth);
-                true
-            }
-            Entry::Occupied(mut entry) if depth < *entry.get() => {
-                entry.insert(depth);
-                true
-            }
-            Entry::Occupied(_) => false,
-        }
     }
 }
 

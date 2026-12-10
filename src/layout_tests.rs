@@ -75,6 +75,29 @@ fn register_center_frame(reg: &mut WidgetRegistry) {
     ));
 }
 
+fn layout_result_bits(layout: CachedFrameLayout) -> ([u32; 5], bool, bool) {
+    let rect = layout.rect;
+    let bits = [rect.x, rect.y, rect.width, rect.height, layout.eff_scale].map(f32::to_bits);
+    (bits, layout.rect_valid, layout.anchor_invalidated)
+}
+
+#[test]
+fn bulk_layout_reuses_exact_geometry_across_anchored_and_missing_frames() {
+    let registry = build_three_slice_registry();
+    let mut reference = LayoutCache::default();
+    let mut bulk = LayoutCache::for_bulk(&registry, 5);
+    for id in [22, 20, 21, 10, 1, 0, u64::MAX, 22] {
+        let expected = compute_frame_rect_cached(&registry, id, 1024.0, 768.0, &mut reference);
+        let actual = compute_frame_rect_cached(&registry, id, 1024.0, 768.0, &mut bulk);
+        assert_eq!(layout_result_bits(actual), layout_result_bits(expected));
+    }
+    reference.remove(&22);
+    bulk.remove(&22);
+    let expected = compute_frame_rect_cached(&registry, 22, 1024.0, 768.0, &mut reference);
+    let actual = compute_frame_rect_cached(&registry, 22, 1024.0, 768.0, &mut bulk);
+    assert_eq!(layout_result_bits(actual), layout_result_bits(expected));
+}
+
 #[test]
 fn test_cross_frame_anchor_center_texture() {
     let registry = build_three_slice_registry();

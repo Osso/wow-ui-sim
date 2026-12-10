@@ -474,6 +474,11 @@ impl WidgetRegistry {
         self.widgets.iter().map(|(&id, frame)| (id, frame))
     }
 
+    /// The span of creation IDs, used to size a dense bulk-layout cache.
+    pub(crate) fn widget_id_span(&self) -> Option<(u64, u64)> {
+        Some((*self.ordered_ids.first()?, *self.ordered_ids.last()?))
+    }
+
     /// IDs of all registered `Cooldown` widgets.
     pub fn cooldown_ids(&self) -> impl Iterator<Item = u64> + '_ {
         self.cooldown_ids.iter().copied()
@@ -786,6 +791,10 @@ impl WidgetRegistry {
     /// Whether the next layout pass can change one or more cached frame rects.
     pub fn has_pending_layout_work(&self) -> bool {
         !self.pending_layout_ids.is_empty() || !self.rect_dirty_ids.is_empty()
+    }
+
+    pub(crate) fn layout_work_count(&self) -> usize {
+        self.pending_layout_ids.len() + self.rect_dirty_ids.len()
     }
 
     /// Snapshot pending layout roots before a layout pass drains them.
