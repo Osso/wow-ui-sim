@@ -3,7 +3,9 @@
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::patch_12_0_7_inputs::{authenticate_arguments, integer_selector};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_api::state::{MythicPlusRun, MythicPlusWeeklyBest};
+#[cfg(feature = "retail-12-0-7")]
+use crate::lua_api::state::MythicPlusRun;
+use crate::lua_api::state::MythicPlusWeeklyBest;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;

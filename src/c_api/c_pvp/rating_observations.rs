@@ -75,7 +75,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetInspectRatings", supply_inspected)?;
     #[cfg(feature = "client-retail")]
     let builder = builder.set_function("SetRatedPvpSpecStats", supply_stats);
-    builder
+    Ok(builder)
 }
 
 fn supply_inspected(state: &mut LuaState) -> LuaResult<u32> {
