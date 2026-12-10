@@ -149,12 +149,40 @@ pub fn get_quest_log_special_item_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let charges = inputs.special_item_charges.get(&index).copied();
+    let (link, icon) = quest_item_presentation(&sim, item_id);
     drop(sim);
-    state.push(Val::Nil);
-    state.push(Val::Num(f64::from(item_id)));
+    let link = link.map_or(Val::Nil, |link| create_string(state, &link));
+    state.push(link);
+    state.push(Val::Num(f64::from(icon)));
     state.push(charges.map_or(Val::Nil, |count| Val::Num(f64::from(count))));
     state.push(Val::Bool(false));
     Ok(4)
+}
+
+// R88h262: the stock tracker consumes a link and file texture. The exact
+// native owned-copy selection is UNKNOWN; use the first modeled carried copy.
+fn quest_item_presentation(sim: &crate::lua_api::SimState, item_id: u32) -> (Option<String>, u32) {
+    if ACTIVE != ClientProfile::Retail {
+        return (None, item_id);
+    }
+    let owned = sim
+        .bag_items
+        .iter()
+        .filter(|((bag, _), item)| {
+            (0..=4).contains(bag) && item.item_id == item_id && item.stack_count > 0
+        })
+        .min_by_key(|(location, _)| *location);
+    let Some((_, owned)) = owned else {
+        return (None, item_id);
+    };
+    let Some(item) = crate::items::get_item(item_id) else {
+        return (None, item_id);
+    };
+    let link = owned
+        .hyperlink
+        .clone()
+        .or_else(|| crate::c_api::item_spell::item_link_for_id(item_id));
+    (link, item.icon_file_data_id)
 }
 
 // INFERRED from Blizzard_ObjectiveTrackerShared.lua:53–67.
