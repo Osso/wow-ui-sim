@@ -249,7 +249,11 @@ fn sort_buyer_item_results(
             let left_price = left.buyout_amount.unwrap_or(0);
             let right_price = right.buyout_amount.unwrap_or(0);
             let order = left_price.cmp(&right_price);
-            if sort.reverse_sort { order.reverse() } else { order }
+            if sort.reverse_sort {
+                order.reverse()
+            } else {
+                order
+            }
         });
     }
     Ok(())
@@ -272,8 +276,10 @@ fn bucket_exists(state: &mut LuaState, side: SearchSide, key: &ItemSearchKey) ->
     let sim = borrow_state(state)?;
     Ok(match side {
         SearchSide::Buyer => !item_search_buckets(&sim, *key).is_empty(),
-        SearchSide::Seller => sim.auction_sell_search_results.contains_key(key)
-            || (is_equipment_search_key(*key) && !item_search_buckets(&sim, *key).is_empty()),
+        SearchSide::Seller => {
+            sim.auction_sell_search_results.contains_key(key)
+                || (is_equipment_search_key(*key) && !item_search_buckets(&sim, *key).is_empty())
+        }
     })
 }
 
