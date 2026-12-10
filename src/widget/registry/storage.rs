@@ -1,5 +1,4 @@
 use super::{RenderDirtySource, WidgetRegistry};
-use crate::widget::Frame;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) fn registry_storage_estimate_bytes(registry: &WidgetRegistry) -> usize {
@@ -25,12 +24,7 @@ pub(super) fn registry_storage_estimate_bytes(registry: &WidgetRegistry) -> usiz
 }
 
 fn widgets_bytes(registry: &WidgetRegistry) -> usize {
-    registry.widgets.capacity() * std::mem::size_of::<(u64, Frame)>()
-        + registry
-            .widgets
-            .values()
-            .map(Frame::storage_estimate_bytes)
-            .sum::<usize>()
+    registry.widgets.storage_estimate_bytes()
 }
 
 fn names_bytes(registry: &WidgetRegistry) -> usize {
