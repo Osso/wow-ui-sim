@@ -1,4 +1,4 @@
-for _,name in ipairs({'Mechanical Squirrel','Phoenix Hatchling'}) do
+for _,name in ipairs({'Mechanical Squirrel','Sprite Darter Hatchling'}) do
     local species,id=C_PetJournal.FindPetIDByName(name)
     assert(id and visiblePet(id))
     local _, owned=C_PetJournal.GetNumPets()

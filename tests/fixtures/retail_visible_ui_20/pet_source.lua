@@ -7,7 +7,7 @@ for _, action in ipairs({{UNCHECK_ALL,false,0},{CHECK_ALL,true,total}}) do
     assert((visiblePet(squirrel)~=nil)==action[2])
 end
 
-local _, phoenix=C_PetJournal.FindPetIDByName('Phoenix Hatchling')
+local _, phoenix=C_PetJournal.FindPetIDByName('Sprite Darter Hatchling')
 openPetMenu(SOURCES); row(BATTLE_PET_SOURCE_1):Click(); tick()
 assert(not C_PetJournal.IsPetSourceChecked(1) and C_PetJournal.IsPetSourceChecked(2))
 assert(not visiblePet(squirrel) and visiblePet(phoenix))

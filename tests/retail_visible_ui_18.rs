@@ -185,7 +185,7 @@ fn original_visible_19_pet_summon(env: &WowLuaEnv) {
     env.exec(&format!("AuditCheckPetLookup({first}, {second})")).unwrap();
     env.state().borrow_mut().world.pets.iter_mut()
         .filter(|pet| pet.species_id == second).for_each(|pet| pet.is_collected = false);
-    env.exec(&format!("local id, guid = C_PetJournal.FindPetIDByName('Phoenix Hatchling'); assert(id == {second} and guid == nil); assert(select('#', C_PetJournal.FindPetIDByName('Phoenix Hatchling')) == 2)")).unwrap();
+    env.exec(&format!("local id, guid = C_PetJournal.FindPetIDByName('Sprite Darter Hatchling'); assert(id == {second} and guid == nil); assert(select('#', C_PetJournal.FindPetIDByName('Sprite Darter Hatchling')) == 2)")).unwrap();
 }
 }
 
