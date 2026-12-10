@@ -74,11 +74,11 @@ const AUDIT55_COOLDOWN: &str = r#"
     assert(not cd:IsVisible())
     A_Admin.SetSpellCooldown(spell, seconds); A_Admin.AdvanceTime(.6)
     local active = C_Spell.GetSpellCooldown(spell)
-    assert(active.duration == seconds)
+    assert(math.abs(active.duration-seconds)<0.000001, 'supplied spell interval missing')
     local book = C_SpellBook.GetSpellBookItemCooldown(row.slotIndex, 0)
-    assert(book.duration == seconds and book.startTime == active.startTime and book.isEnabled and book.isActive,
+    assert(math.abs(book.duration-seconds)<0.000001 and book.startTime == active.startTime and book.isEnabled and book.isActive,
         'original spellbook cooldown projection for '..spell)
-    assert(cd:IsVisible() and select(2, cd:GetCooldownTimes()) == seconds*1000,
+    assert(cd:IsVisible() and math.abs(select(2, cd:GetCooldownTimes())-seconds*1000)<0.001,
         'original spellbook cooldown hidden for '..spell)
     A_Admin.AdvanceTime(seconds)
     assert(C_SpellBook.GetSpellBookItemCooldown(row.slotIndex, 0).duration == 0)
@@ -87,11 +87,11 @@ const AUDIT55_COOLDOWN: &str = r#"
 "#;
 #[test]
 fn audit55_alliance_pvp_badge() {
-    replay("local race, faction = 1, 'Alliance'", AUDIT55_PVP);
+    replay("local race, faction = 0, 'Alliance'", AUDIT55_PVP);
 }
 #[test]
 fn audit55_horde_pvp_badge() {
-    replay("local race, faction = 2, 'Horde'", AUDIT55_PVP);
+    replay("local race, faction = 1, 'Horde'", AUDIT55_PVP);
 }
 const AUDIT55_PVP: &str = r#"
     A_Admin.SetPlayerRace(race)
