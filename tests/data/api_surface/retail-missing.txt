@@ -1052,8 +1052,6 @@ TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
 TargetNearest # not-yet
-TargetPriorityHighlightEnd # not-yet
-TargetPriorityHighlightStart # not-yet
 TargetToggle # not-yet
 TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet

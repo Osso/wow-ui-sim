@@ -666,3 +666,17 @@ fn raid_target_icons_record_and_notify_after_mutation() {
     }
     assert_eq!(env.eval::<i64>("return raidIconEvents").unwrap(), 3);
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn target_priority_highlight_preserves_selection_and_releases_request() {
+    let env = env();
+    env.exec("TargetUnit('player'); local guid=UnitGUID('target'); assert(select('#', TargetPriorityHighlightStart(true))==0 and UnitGUID('target')==guid)").unwrap();
+    assert_eq!(env.state().borrow().target_priority_highlight, Some(true));
+    env.exec("local guid=UnitGUID('target'); assert(select('#', TargetPriorityHighlightEnd())==0 and UnitGUID('target')==guid)").unwrap();
+    assert_eq!(env.state().borrow().target_priority_highlight, None);
+    env.exec("ClearTarget(); assert(select('#', TargetPriorityHighlightStart())==0 and UnitGUID('target')==nil)").unwrap();
+    assert_eq!(env.state().borrow().target_priority_highlight, Some(false));
+    env.exec("TargetPriorityHighlightEnd(); assert(UnitGUID('target')==nil)").unwrap();
+    assert_eq!(env.state().borrow().target_priority_highlight, None);
+}

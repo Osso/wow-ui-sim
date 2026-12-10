@@ -671,7 +671,42 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_target_markers(state, g)?;
     register_enemy_player_cycle(state, g)?;
     register_raid_cycle(state, g)?;
+    register_priority_highlight(state, g)?;
     register_target_history(state, g)
+}
+
+fn register_priority_highlight(
+    state: &mut LuaState,
+    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // TargetScriptDocumentation.lua:167–179 (Retail), :178–190 (Forever).
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "TargetPriorityHighlightStart",
+            priority_highlight_start,
+        )?;
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "TargetPriorityHighlightEnd",
+            priority_highlight_end,
+        )?;
+    }
+    Ok(())
+}
+
+fn priority_highlight_start(state: &mut LuaState) -> LuaResult<u32> {
+    let use_start_delay = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    borrow_state_mut(state)?.target_priority_highlight = Some(use_start_delay);
+    Ok(0)
+}
+
+fn priority_highlight_end(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.target_priority_highlight = None;
+    Ok(0)
 }
 
 fn register_target_markers(

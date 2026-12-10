@@ -56,3 +56,8 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 - INFERRED: Bare `/follow` uses the current target through the existing name/token and follow-status model.
 - UNKNOWN: Native empty/nil/default equivalence, assist with no target, and follow range or server eligibility. No movement simulation is specified here.
 - Behavioral proof: `tests/visible_ui_defects.rs`, original chat Enter callback on Retail and Forever.
+
+## Target priority highlight
+
+- VERIFIED: Retail `TargetScriptDocumentation.lua:167–179` and Forever `:178–190` declare `TargetPriorityHighlightStart(useStartDelay=false)` and `TargetPriorityHighlightEnd()`, both with no returns. Retail `Bindings_Standard.xml:990–998` selects an enemy, then requests highlight start on key down; it ends the request on key up.
+- INFERRED (R88h260): store a held request and its requested delay until End. Neither call changes the selected target. Do not infer native highlighting visuals, elapsed delay, or world candidate selection from this request.
