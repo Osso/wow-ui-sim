@@ -135,7 +135,7 @@ pub(super) fn unit_is_owner_or_controller_of_unit(state: &mut LuaState) -> LuaRe
     finish_identity_restricted(state, &[&controlling, &controlled], 1)
 }
 
-/// `UnitIsPVP(unit)` reads supplied PvP state for Retail party and raid units.
+/// `UnitIsPVP(unit)` reads supplied Retail roster or Forever player PvP state.
 pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     #[cfg(feature = "client-retail")]
@@ -143,7 +143,9 @@ pub(super) fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         visible_party_member(&sim, &unit).is_some_and(|member| member.pvp.unwrap_or(false))
     };
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(feature = "client-wowforever")]
+    let is_pvp = unit == "player" && borrow_state(state)?.player.pvp_actual;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let is_pvp = false;
     state.push(Val::Bool(is_pvp));
     finish_identity_restricted(state, &[&unit], 1)

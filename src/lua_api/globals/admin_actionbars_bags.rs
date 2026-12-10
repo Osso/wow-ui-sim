@@ -18,19 +18,40 @@ use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn set_possess_bar_visible(state: &mut LuaState) -> LuaResult<u32> {
     let visible = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .action_bar_state
-        .possess_bar_visible = visible;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let previous = sim.action_bar_state.possess_bar_visible;
+        sim.action_bar_state.possess_bar_visible = visible;
+        previous != visible
+    };
+    // INFERRED (R88h264): refresh supplied visibility independently of slot identity.
+    if cfg!(feature = "client-wowforever") && changed {
+        super::state_backed_queries::dispatch_event_now(state, "UPDATE_POSSESS_BAR", &[])?;
+    }
     Ok(0)
 }
 
 pub(super) fn set_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let spell_id = u32::from_stack(state, 2)?;
-    let mut state = borrow_state_mut(state)?;
-    crate::c_api::action_macros::clear_slot(&mut state, slot);
-    state.action_bars.insert(slot, spell_id);
+    let mut sim = borrow_state_mut(state)?;
+    crate::c_api::action_macros::clear_slot(&mut sim, slot);
+    sim.action_bars.insert(slot, spell_id);
+    drop(sim);
+    publish_supplied_action_slot(state, slot)?;
     Ok(0)
+}
+
+fn publish_supplied_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<()> {
+    // INFERRED (R88h264): refresh the stock spellbook after the supplied write.
+    if cfg!(feature = "client-wowforever") {
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "ACTIONBAR_SLOT_CHANGED",
+            &[Val::Num(slot.into())],
+        )?;
+    }
+    Ok(())
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -104,18 +125,22 @@ fn supply_pet_action_slot(
 
 pub(super) fn clear_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
-    let mut state = borrow_state_mut(state)?;
-    crate::c_api::action_macros::clear_slot(&mut state, slot);
+    let mut sim = borrow_state_mut(state)?;
+    crate::c_api::action_macros::clear_slot(&mut sim, slot);
+    drop(sim);
+    publish_supplied_action_slot(state, slot)?;
     Ok(0)
 }
 
 pub(super) fn clear_action_bars(state: &mut LuaState) -> LuaResult<u32> {
-    let mut state = borrow_state_mut(state)?;
-    state.action_macros.clear();
-    state.action_bars.clear();
-    state.action_collections.clear();
-    state.action_outfits.clear();
-    state.equipped_gear_outfit_action_slots.clear();
+    let mut sim = borrow_state_mut(state)?;
+    sim.action_macros.clear();
+    sim.action_bars.clear();
+    sim.action_collections.clear();
+    sim.action_outfits.clear();
+    sim.equipped_gear_outfit_action_slots.clear();
+    drop(sim);
+    publish_supplied_action_slot(state, 0)?;
     Ok(0)
 }
 

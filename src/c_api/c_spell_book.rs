@@ -986,6 +986,42 @@ mod cooldown_query {
     };
     use crate::lua_api::methods::table_set;
 
+    #[cfg(feature = "client-wowforever")]
+    pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
+        // R88h264: the same-build declaration identifies a player book slot and bank.
+        use crate::lua_bridge::stack_val;
+        let slot = stack_val(state, 1);
+        let bank = stack_val(state, 2);
+        let Some(spell_id) = super::cooldown_spell_for_book_entry(state, slot, bank) else {
+            state.push(Val::Nil);
+            return Ok(1);
+        };
+        publish_ordinary_book_cooldown(state, spell_id)
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn publish_ordinary_book_cooldown(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
+        use crate::lua_api::methods::borrow_state;
+        let (start, duration) = {
+            let sim = borrow_state(state)?;
+            let now = sim.clock_elapsed().as_secs_f64();
+            // INFERRED (R88h264): ordinary supplied spell interval only; GCD policy unknown.
+            crate::c_api::cooldown_duration::select_cooldown_duration_times(
+                &sim, spell_id, now, true,
+            )
+        };
+        let active = duration > 0.0;
+        let cooldown = create_table(state);
+        state.push(cooldown);
+        table_set_static(state, cooldown, "startTime", Val::Num(start));
+        table_set_static(state, cooldown, "duration", Val::Num(duration));
+        table_set_static(state, cooldown, "isEnabled", Val::Bool(active));
+        table_set_static(state, cooldown, "isActive", Val::Bool(active));
+        table_set_static(state, cooldown, "modRate", Val::Num(1.0));
+        Ok(1)
+    }
+
+    #[cfg(not(feature = "client-wowforever"))]
     pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
         let slot = i32::from_stack(state, 1)?;
         if spellbook_data::player_slot(state, slot).is_none() {

@@ -16,9 +16,28 @@ use rilua::vm::state::LuaState;
 // ── PvP & guild ───────────────────────────────────────────────────────────────
 
 pub(super) fn set_pvp_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let v = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.pvp_enabled = v;
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.player.pvp_enabled = enabled;
+    #[cfg(feature = "client-wowforever")]
+    supply_actual_pvp_flag(state, enabled)?;
     Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_actual_pvp_flag(state: &mut LuaState, enabled: bool) -> LuaResult<()> {
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let previous = sim.player.pvp_actual;
+        sim.player.pvp_actual = enabled;
+        previous != enabled
+    };
+    // INFERRED (R88h264): this host input supplies both observations, not server acceptance.
+    if changed {
+        dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+        let unit = rilua::Val::Str(state.gc.intern_string(b"player"));
+        dispatch_event_now(state, "UNIT_FACTION", &[unit])?;
+    }
+    Ok(())
 }
 
 pub(super) fn set_honor_level(state: &mut LuaState) -> LuaResult<u32> {
