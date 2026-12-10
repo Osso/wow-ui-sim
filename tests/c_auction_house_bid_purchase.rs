@@ -33,14 +33,14 @@ fn seed_searchable_auction(env: &WowLuaEnv, auction_id: i64, bid: i64, buyout: i
         time_left: 3,
         auction_id,
         quantity: 1,
-        item_link: format!("|cff9d9d9d|Hitem:{AQIRITE_ID}::::|h[item]|h|r"),
+        item_link: Some(format!("|cff9d9d9d|Hitem:{AQIRITE_ID}::::|h[item]|h|r")),
         contains_owner_item: false,
         contains_account_item: false,
         contains_socketed_item: false,
         bidder: None,
-        min_bid: bid,
-        bid_amount: bid,
-        buyout_amount: buyout,
+        min_bid: Some(bid),
+        bid_amount: Some(bid),
+        buyout_amount: Some(buyout),
         time_left_seconds: 48 * 60 * 60,
     });
     results.has_full_results = true;

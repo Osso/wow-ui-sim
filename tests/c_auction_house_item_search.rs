@@ -20,14 +20,14 @@ fn sample_entry(quantity: i32, bid: i64, buyout: i64) -> ItemSearchResultInfo {
         time_left: 2,
         auction_id: 1234567,
         quantity,
-        item_link: "|cffffffff|Hitem:210935::::::::70:::::|h[Aqirite]|h|r".into(),
+        item_link: Some("|cffffffff|Hitem:210935::::::::70:::::|h[Aqirite]|h|r".into()),
         contains_owner_item: false,
         contains_account_item: false,
         contains_socketed_item: false,
         bidder: None,
-        min_bid: bid,
-        bid_amount: bid,
-        buyout_amount: buyout,
+        min_bid: Some(bid),
+        bid_amount: Some(bid),
+        buyout_amount: Some(buyout),
         time_left_seconds: 4 * 60 * 60,
     }
 }
@@ -79,28 +79,40 @@ fn get_num_item_search_results_counts_seeded_entries() {
     assert_eq!(count, 2);
 }
 
-#[test]
-fn get_item_search_result_info_returns_seeded_row_fields() {
-    let env = env();
-    seed_aqirite_bucket(
-        &env,
-        vec![ItemSearchResultInfo {
-            owners: vec!["Alice-Realm".into(), "Bob-Realm".into()],
-            time_left: 1,
-            auction_id: 9_876_543,
-            quantity: 25,
-            item_link: "|cffffffff|Hitem:210935|h[Aqirite]|h|r".into(),
-            contains_owner_item: true,
-            contains_account_item: false,
-            contains_socketed_item: false,
-            bidder: Some("HighBidder".into()),
-            min_bid: 100,
-            bid_amount: 500,
-            buyout_amount: 9_999,
-            time_left_seconds: 90 * 60,
-        }],
-        true,
-    );
+fn detailed_search_entry() -> ItemSearchResultInfo {
+    ItemSearchResultInfo {
+        owners: vec!["Alice-Realm".into(), "Bob-Realm".into()],
+        time_left: 1,
+        auction_id: 9_876_543,
+        quantity: 25,
+        item_link: Some("|cffffffff|Hitem:210935|h[Aqirite]|h|r".into()),
+        contains_owner_item: true,
+        contains_account_item: false,
+        contains_socketed_item: false,
+        bidder: Some("HighBidder".into()),
+        min_bid: Some(100),
+        bid_amount: Some(500),
+        buyout_amount: Some(9_999),
+        time_left_seconds: 90 * 60,
+    }
+}
+
+type SearchResultFields = (
+    i32,
+    String,
+    i32,
+    i64,
+    i32,
+    String,
+    bool,
+    String,
+    i64,
+    i64,
+    i64,
+    i64,
+);
+
+fn assert_seeded_row_fields(fields: SearchResultFields) {
     let (
         owner_count,
         first_owner,
@@ -114,31 +126,7 @@ fn get_item_search_result_info_returns_seeded_row_fields() {
         bid_amount,
         buyout,
         time_left_seconds,
-    ): (
-        i32,
-        String,
-        i32,
-        i64,
-        i32,
-        String,
-        bool,
-        String,
-        i64,
-        i64,
-        i64,
-        i64,
-    ) = env
-        .eval(
-            r#"
-            local key = C_AuctionHouse.MakeItemKey(210935, 70)
-            local info = C_AuctionHouse.GetItemSearchResultInfo(key, 1)
-            return #info.owners, info.owners[1], info.timeLeft, info.auctionID,
-                   info.quantity, info.itemLink, info.containsOwnerItem,
-                   info.bidder, info.minBid, info.bidAmount, info.buyoutAmount,
-                   info.timeLeftSeconds
-            "#,
-        )
-        .unwrap();
+    ) = fields;
     assert_eq!(owner_count, 2);
     assert_eq!(first_owner, "Alice-Realm");
     assert_eq!(time_left, 1);
@@ -151,6 +139,25 @@ fn get_item_search_result_info_returns_seeded_row_fields() {
     assert_eq!(bid_amount, 500);
     assert_eq!(buyout, 9_999);
     assert_eq!(time_left_seconds, 90 * 60);
+}
+
+#[test]
+fn get_item_search_result_info_returns_seeded_row_fields() {
+    let env = env();
+    seed_aqirite_bucket(&env, vec![detailed_search_entry()], true);
+    let fields: SearchResultFields = env
+        .eval(
+            r#"
+            local key = C_AuctionHouse.MakeItemKey(210935, 70)
+            local info = C_AuctionHouse.GetItemSearchResultInfo(key, 1)
+            return #info.owners, info.owners[1], info.timeLeft, info.auctionID,
+                   info.quantity, info.itemLink, info.containsOwnerItem,
+                   info.bidder, info.minBid, info.bidAmount, info.buyoutAmount,
+                   info.timeLeftSeconds
+            "#,
+        )
+        .unwrap();
+    assert_seeded_row_fields(fields);
 }
 
 #[test]

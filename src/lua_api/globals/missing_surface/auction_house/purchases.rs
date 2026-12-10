@@ -40,8 +40,8 @@ fn search_bid_record(sim: &SimState, auction_id: i64) -> Option<BidAuction> {
             item_id: key.0,
             item_level: key.1,
             quantity: row.quantity,
-            bid_amount: row.bid_amount,
-            buyout_amount: row.buyout_amount,
+            bid_amount: row.bid_amount.unwrap_or(0),
+            buyout_amount: row.buyout_amount.unwrap_or(0),
             time_left: row.time_left,
             time_left_seconds: row.time_left_seconds,
             bidder: row.bidder.clone(),
@@ -126,7 +126,7 @@ fn update_listing_bid(sim: &mut SimState, bid: &BidAuction) {
             .iter_mut()
             .find(|entry| entry.auction_id == auction_id)
     }) {
-        listing.bid_amount = bid.bid_amount;
+        listing.bid_amount = Some(bid.bid_amount);
         listing.bidder.clone_from(&bid.bidder);
     }
     if let Some(indexed) = sim.auction_index.get_mut(&auction_id) {
@@ -253,7 +253,10 @@ fn complete_item_buyout(sim: &mut SimState, auction_id: i64, price: i64) -> Opti
 fn update_browse_after_buyout(sim: &mut SimState, key: ItemSearchKey) {
     let entries = &sim.auction_item_searches[&key].entries;
     let quantity = entries.iter().map(|entry| entry.quantity).sum();
-    let minimum = entries.iter().map(|entry| entry.buyout_amount).min();
+    let minimum = entries
+        .iter()
+        .map(|entry| entry.buyout_amount.unwrap_or(0))
+        .min();
     sim.auction_browse_results.retain_mut(|row| {
         if (row.item_id, row.item_level) != (key.0, key.1) {
             return true;

@@ -84,16 +84,16 @@ pub struct ItemSearchResultInfo {
     pub time_left: i32,
     pub auction_id: i64,
     pub quantity: i32,
-    pub item_link: String,
+    pub item_link: Option<String>,
     pub contains_owner_item: bool,
     pub contains_account_item: bool,
     pub contains_socketed_item: bool,
     /// `nil` when no bid; player GUID when the player is the high
     /// bidder; any other string when another bidder leads.
     pub bidder: Option<String>,
-    pub min_bid: i64,
-    pub bid_amount: i64,
-    pub buyout_amount: i64,
+    pub min_bid: Option<i64>,
+    pub bid_amount: Option<i64>,
+    pub buyout_amount: Option<i64>,
     pub time_left_seconds: i64,
 }
 

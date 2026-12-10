@@ -249,3 +249,29 @@ const RECAP: &str = r#"
     end
     assert(#failures == 0, table.concat(failures, '; '))
 "#;
+
+const AUCTION_UI: &str = include_str!("fixtures/ui_fix_78/helpers.lua");
+
+prefork_full_ui_case! {
+fn auction_listing_hover_preserves_supplied_level(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_78/hover.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn auction_sell_compares_actual_result_levels(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_78/sell.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn auction_browse_equipment_names_display_level(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_78/browse.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn auction_bid_only_buyout_cell_remains_hidden(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_78/buyout.lua")));
+}
+}
