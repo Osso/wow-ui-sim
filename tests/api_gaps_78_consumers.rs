@@ -373,3 +373,148 @@ fn raf_recruitment_popup_requests_refresh_only_when_allowed(env: &WowLuaEnv) {
     }
 }
 }
+
+
+fn supply_guild_recipe_members(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::GuildRecipeMember;
+    let mut sim = env.state().borrow_mut();
+    sim.world.guild_recipe_query_results.extend([
+        ((164, 2660, Some(1)), 2660), ((165, 2149, Some(2)), 2152),
+    ]);
+    for (key, name, online) in [((164, 2660), "Smith", true), ((165, 2152), "Tanner", false)] {
+        sim.world.guild_recipe_members.insert(key, vec![GuildRecipeMember {
+            display_name: name.into(), full_name: format!("{name}-Realm"),
+            class_file_name: "WARRIOR".into(), online,
+        }]);
+    }
+}
+
+const GUILD_RECIPE_RESULT: &str = r#"
+    local listing = CreateFrame('Frame', nil, UIParent, 'ProfessionsGuildListingTemplate')
+    for _, row in ipairs({{164, 2660, 1, 2660, 'Smith', true}, {165, 2149, 2, 2152, 'Tanner', false}}) do
+        listing:Clear()
+        listing:ShowGuildRecipe(row[1], row[2], row[3])
+        assert(listing.waitingOnData)
+        local skill, recipe, count = GetGuildRecipeInfoPostQuery()
+        assert(skill == row[1] and recipe == row[4] and count == 1)
+        listing:OnEvent('GUILD_RECIPE_KNOWN_BY_MEMBERS')
+        assert(not listing.waitingOnData and not listing.Container.Spinner:IsShown())
+        local data = listing.Container.ScrollBox:GetDataProvider():Find(1)
+        assert(data.displayName == row[5] and data.fullName == row[5]..'-Realm')
+        assert(data.classFileName == 'WARRIOR' and data.online == row[6])
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn guild_recipe_reply_projects_resolved_members(env: &WowLuaEnv) {
+    load(env, "Blizzard_Professions");
+    supply_guild_recipe_members(env);
+    env.exec(GUILD_RECIPE_RESULT).unwrap();
+}
+}
+
+fn supply_friend_of_friend_rows(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::FriendOfFriend;
+    let mut sim = env.state().borrow_mut();
+    sim.world.friend_of_friend_rows.extend([
+        (101, vec![FriendOfFriend { id: 201, account_name: "Mutual".into(), mutual: true }]),
+        (102, vec![FriendOfFriend { id: 202, account_name: "Potential".into(), mutual: false }]),
+    ]);
+}
+
+const FRIEND_OF_FRIEND_UPDATE: &str = r#"
+    local frame = FriendsFriendsFrame
+    frame.WaitFrame:Hide()
+    frame.view = EnumUtil.MakeEnum('Potential', 'Mutual', 'All').All
+    for _, row in ipairs({{101, 201, 'Mutual', true}, {102, 202, 'Potential', false}}) do
+        BNRequestFOFInfo(row[1])
+        frame.bnetIDAccount = row[1]
+        local mutual, potential = BNGetNumFOF(row[1])
+        assert(mutual == (row[4] and 1 or 0) and potential == (row[4] and 0 or 1))
+        frame:Update()
+        local provider = frame.ScrollBox:GetDataProvider()
+        assert(provider:GetSize() == 1)
+        local data = provider:Find(1)
+        assert(data.friendID == row[2] and data.accountName == row[3] and data.isMutual == row[4])
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn friends_friends_panel_uses_requested_accounts(env: &WowLuaEnv) {
+    load(env, "Blizzard_FriendsFrame");
+    supply_friend_of_friend_rows(env);
+    env.exec(FRIEND_OF_FRIEND_UPDATE).unwrap();
+}
+}
+
+fn supply_reward_packs(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::RewardPack;
+    let mut sim = env.state().borrow_mut();
+    for id in [1, 2] {
+        sim.world.reward_packs.insert(id, RewardPack {
+            items: vec![1000 + id], currencies: vec![(2000 + id, 3 * id)],
+            money: 10000 * u64::from(id), artifact_power: 5 * id, title: Some(3000 + id),
+        });
+        sim.world.reward_titles.insert(3000 + id, format!("Title {id}"));
+    }
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn reward_pack_items_follow_catalog(env: &WowLuaEnv) {
+    supply_reward_packs(env);
+    env.exec("assert(GetRewardPackItems(1)[1] == 1001); assert(GetRewardPackItems(2)[1] == 1002)").unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn reward_pack_currencies_follow_catalog(env: &WowLuaEnv) {
+    supply_reward_packs(env);
+    env.exec(r#"
+        local a, b = GetRewardPackCurrencies(1)[1], GetRewardPackCurrencies(2)[1]
+        assert(a.currencyType == 2001 and a.quantity == 3)
+        assert(b.currencyType == 2002 and b.quantity == 6)
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn reward_pack_money_follows_catalog(env: &WowLuaEnv) {
+    supply_reward_packs(env);
+    env.exec("assert(GetRewardPackMoney(1) == 10000); assert(GetRewardPackMoney(2) == 20000)").unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn reward_pack_artifact_power_follows_catalog(env: &WowLuaEnv) {
+    supply_reward_packs(env);
+    env.exec("assert(GetRewardPackArtifactPower(1) == 5); assert(GetRewardPackArtifactPower(2) == 10)").unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn reward_pack_title_follows_catalog(env: &WowLuaEnv) {
+    supply_reward_packs(env);
+    env.exec("assert(GetRewardPackTitle(1) == 3001); assert(GetRewardPackTitle(2) == 3002)").unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn reward_pack_title_mixin_uses_title_catalog(env: &WowLuaEnv) {
+    supply_reward_packs(env);
+    env.exec(r#"
+        local reward = CreateFromMixins(PVPHonorRewardTitleMixin)
+        reward:Set(3001)
+        assert(reward.text == 'Title 1')
+        reward:Set(3002)
+        assert(reward.text == 'Title 2')
+    "#).unwrap();
+}
+}

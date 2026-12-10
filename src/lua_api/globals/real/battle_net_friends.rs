@@ -1,5 +1,8 @@
 //! INFERRED legacy Battle.net friend counts from supplied friend and game-account state.
 
+#[cfg(feature = "client-retail")]
+mod friend_of_friend;
+
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -7,6 +10,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
+    #[cfg(feature = "client-retail")]
+    friend_of_friend::register(state)?;
     table_set_rust_fn_static(state, state.global, "BNGetNumFriends", get_num_friends)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(

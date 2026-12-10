@@ -1686,7 +1686,8 @@ mod ui_reload;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub use super::state_types::CraftingOrderMail;
 pub use super::state_types::{
-    LfgLocaleProvider, MountDisplayRow, MountLinkAppearance, RetailMountLinkInputs,
+    FriendOfFriend, GuildRecipeMember, LfgLocaleProvider, MountDisplayRow, MountLinkAppearance,
+    RetailMountLinkInputs, RewardPack,
 };
 pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
