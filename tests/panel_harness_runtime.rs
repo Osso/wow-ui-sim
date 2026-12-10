@@ -389,11 +389,14 @@ const MOUNT_FILTER_LOGIN_AND_RESET: &str = r#"
 #[test]
 fn mount_filter_native_initial_and_reset_consumer() {
     let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(not C_MountJournal.IsUsingDefaultFilters())
         assert(not C_MountJournal.GetCollectedFilterSetting(0))
         assert(not C_MountJournal.IsTypeChecked(3))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.set_screen_size(1024.0, 768.0);
     common::panel_fixtures::seed_addon_search_paths(&env);
     load_panel_harness(&env);
@@ -1109,7 +1112,11 @@ fn load_panel_harness_addons(env: &WowLuaEnv, ui: &std::path::Path) {
 #[test]
 fn original_class_color_cache_uses_base_color_bytes() {
     let env = load_achievement_ui_consumer();
-    let count = if cfg!(feature = "client-wowforever") { 9 } else { 15 };
+    let count = if cfg!(feature = "client-wowforever") {
+        9
+    } else {
+        15
+    };
     env.exec(&format!("expectedClassCount={count}")).unwrap();
     env.exec(r#"
         local function check(class, expected)
@@ -1132,6 +1139,32 @@ fn original_class_color_cache_uses_base_color_bytes() {
     "#).unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_class_color_cache_uses_profile_channel_precision() {
+    let env = load_achievement_ui_consumer();
+    // INFERRED class-color publication: use the verified ordinary packed RGB
+    // arithmetic from Retail 70688 and Forever 70707, not binary64 division.
+    let actual: ((f64, f64, f64), (f64, f64, f64)) = (
+        env.eval("local r,g,b = GetClassColor('PALADIN'); return r,g,b")
+            .unwrap(),
+        env.eval("local r,g,b = GetClassColor('MAGE'); return r,g,b")
+            .unwrap(),
+    );
+    let expected = if cfg!(feature = "client-wowforever") {
+        (
+            (0.95686274766922, 0.5490196347236633, 0.729411780834198),
+            (0.24705882370471954, 0.7803921699523926, 0.9215686321258545),
+        )
+    } else {
+        (
+            (0.9568628072738647, 0.5490196347236633, 0.729411780834198),
+            (0.24705883860588074, 0.7803922295570374, 0.9215686917304993),
+        )
+    };
+    assert_eq!(actual, expected);
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_forever_pet_card_empty_base_text_and_tuple_counts() {
@@ -1144,7 +1177,10 @@ fn original_forever_pet_card_empty_base_text_and_tuple_counts() {
         pet.species_id = 0;
         pet.pet_id.clone()
     };
-    env.exec(&format!("assert(select('#', C_PetJournal.GetPetInfoByPetID({pet_id:?})) == 7)")).unwrap();
+    env.exec(&format!(
+        "assert(select('#', C_PetJournal.GetPetInfoByPetID({pet_id:?})) == 7)"
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
