@@ -5,9 +5,9 @@ INFERRED Retail 12.1.5 behavior from `Blizzard_FriendsFrame/Mainline/FriendsFrie
 ## What it must do
 
 - [ ] `BNRequestFOFInfo` selects the supplied result for a Battle.net account and signals `BN_REQUEST_FOF_SUCCEEDED` when present; no remote request is made.
-- [ ] `BNGetNumFOF` counts mutual and potential rows for the specified account.
-- [ ] `BNGetFOFInfo` indexes the selected result after applying both requested filters and returns account ID, name and mutual status.
-- [ ] The original `FriendsFriendsFrameMixin:Update` displays the supplied rows for the selected account.
+- [x] `BNGetNumFOF` counts mutual and potential rows for the specified account.
+- [x] `BNGetFOFInfo` indexes the selected result after applying both requested filters and returns account ID, name and mutual status.
+- [x] The original `FriendsFriendsFrameMixin:Update` displays the supplied rows for the selected account.
 
 ## Implementation inventory
 

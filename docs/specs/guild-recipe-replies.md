@@ -4,9 +4,9 @@ INFERRED Retail 12.1.5 behavior from the selected original `Blizzard_Professions
 
 ## What it must do
 
-- [ ] `GetGuildRecipeInfoPostQuery` projects the resolved skill line, recipe ID and member count for the last supplied query result.
-- [ ] `GetGuildRecipeMember` projects display name, full name, class file name, and online status by one-based index into that result.
-- [ ] An original `ProfessionsGuildListingMixin` replaces its spinner with the selected recipe's supplied members on receipt of `GUILD_RECIPE_KNOWN_BY_MEMBERS`.
+- [x] `GetGuildRecipeInfoPostQuery` projects the resolved skill line, recipe ID and member count for the last supplied query result.
+- [x] `GetGuildRecipeMember` projects display name, full name, class file name, and online status by one-based index into that result.
+- [x] An original `ProfessionsGuildListingMixin` replaces its spinner with the selected recipe's supplied members on receipt of `GUILD_RECIPE_KNOWN_BY_MEMBERS`.
 
 ## Implementation inventory
 

@@ -4,10 +4,10 @@ INFERRED Retail 12.1.5 projections of supplied reward records. VERIFIED game pub
 
 ## What it must do
 
-- [ ] `GetRewardPackItems` returns the selected pack's item IDs.
-- [ ] `GetRewardPackCurrencies` returns rows with `currencyType` and `quantity` for that pack.
-- [ ] `GetRewardPackMoney`, `GetRewardPackArtifactPower`, and `GetRewardPackTitle` return the corresponding supplied values.
-- [ ] `GetRewardPackTitleName` maps the title ID to supplied title text; `PVPHonorRewardTitleMixin:Set` displays that name.
+- [x] `GetRewardPackItems` returns the selected pack's item IDs.
+- [x] `GetRewardPackCurrencies` returns rows with `currencyType` and `quantity` for that pack.
+- [x] `GetRewardPackMoney`, `GetRewardPackArtifactPower`, and `GetRewardPackTitle` return the corresponding supplied values.
+- [x] `GetRewardPackTitleName` maps the title ID to supplied title text; `PVPHonorRewardTitleMixin:Set` displays that name.
 
 ## Implementation inventory
 
