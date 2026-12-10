@@ -70,9 +70,8 @@ impl SimState {
         let mut buckets = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
         let mut raised_cache = ToplevelOwnerCache::default();
         for (si, ids) in strata_map.iter().enumerate() {
-            let mut region_roots = self.find_strata_region_roots(ids, si, &visible);
+            let (mut region_roots, mut roots) = self.partition_strata_roots(ids, si, &visible);
             self.sort_root_regions(&mut region_roots);
-            let mut roots = self.find_strata_roots(ids, si, &visible);
             self.sort_by_frame_level(&mut roots);
             let bucket = &mut buckets[si];
             bucket.extend(region_roots);
@@ -242,65 +241,45 @@ impl SimState {
                 .is_some_and(|parent_id| self.widgets.is_ancestor_visible(parent_id))
     }
 
-    /// Find root frames in a strata: no parent, parent in different strata, or parent not visible.
-    fn find_strata_roots(
+    /// Find region and frame roots in one scan of the visible strata IDs.
+    fn partition_strata_roots(
         &self,
         ids: &[u64],
         strata_idx: usize,
         visible: &FxHashSet<u64>,
-    ) -> Vec<u64> {
-        ids.iter()
-            .copied()
-            .filter(|&id| {
-                let Some(f) = self.widgets.get(id) else {
-                    return false;
-                };
-                if is_region(f.widget_type) || is_strata_root_boundary(f) {
-                    return false;
-                }
-                match f.parent_id {
-                    None => true,
-                    Some(pid) => {
-                        let Some(parent) = self.widgets.get(pid) else {
-                            return true;
-                        };
-                        let same_strata = self.frame_bucket_strata(parent).as_index() == strata_idx;
-                        !same_strata || !visible.contains(&pid) || is_strata_root_boundary(parent)
-                    }
-                }
-            })
-            .collect()
+    ) -> (Vec<u64>, Vec<u64>) {
+        let mut regions = Vec::new();
+        let mut frames = Vec::new();
+        for &id in ids {
+            let Some(frame) = self.widgets.get(id) else {
+                continue;
+            };
+            if !self.is_strata_bucket_root(frame, strata_idx, visible) {
+                continue;
+            }
+            if is_region(frame.widget_type) {
+                regions.push(id);
+            } else if !is_strata_root_boundary(frame) {
+                frames.push(id);
+            }
+        }
+        (regions, frames)
     }
 
-    fn find_strata_region_roots(
+    fn is_strata_bucket_root(
         &self,
-        ids: &[u64],
+        frame: &crate::widget::Frame,
         strata_idx: usize,
         visible: &FxHashSet<u64>,
-    ) -> Vec<u64> {
-        ids.iter()
-            .copied()
-            .filter(|&id| {
-                let Some(frame) = self.widgets.get(id) else {
-                    return false;
-                };
-                if !is_region(frame.widget_type) {
-                    return false;
-                }
-                match frame.parent_id {
-                    None => true,
-                    Some(parent_id) => {
-                        let Some(parent) = self.widgets.get(parent_id) else {
-                            return true;
-                        };
-                        let same_strata = self.frame_bucket_strata(parent).as_index() == strata_idx;
-                        !same_strata
-                            || !visible.contains(&parent_id)
-                            || is_strata_root_boundary(parent)
-                    }
-                }
-            })
-            .collect()
+    ) -> bool {
+        let Some(parent_id) = frame.parent_id else {
+            return true;
+        };
+        let Some(parent) = self.widgets.get(parent_id) else {
+            return true;
+        };
+        let same_strata = self.frame_bucket_strata(parent).as_index() == strata_idx;
+        !same_strata || !visible.contains(&parent_id) || is_strata_root_boundary(parent)
     }
 
     /// Sort root frame IDs so explicit Raise() wins within the same raw level.
