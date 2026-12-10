@@ -4,7 +4,6 @@
 
 #[cfg(feature = "client-wowforever")]
 mod forever {
-    use super::*;
     use crate::c_api::c_stable_info::forever::PetInfo;
     use crate::lua_api::WowLuaEnv;
 
@@ -12,15 +11,15 @@ mod forever {
     fn inspect_rated_bg() {
         let env = WowLuaEnv::new().unwrap();
         env.exec("local d = C_PaperDollInfo.GetInspectRatedBGData(); assert(d.rating == 0 and d.played == 0 and d.won == 0); assert(C_PaperDollInfo.GetInspectRatedSoloShuffleData().rating == 0)").unwrap();
-        env.state().borrow_mut().inspect_honor.selected_guid = Some("Player-1-00000001".into());
-        env.exec("A_Admin.SetInspectRatings('player-target', '{\"4\":{\"rating\":1500,\"played\":10,\"won\":6}}'); local d = C_PaperDollInfo.GetInspectRatedBGData(); assert(d.rating == 1500 and d.played == 10 and d.won == 6); assert(C_PaperDollInfo.GetInspectRatedSoloShuffleData().rating == 0)").unwrap();
+        env.exec("A_Admin.SetPartySize(1); A_Admin.SetPartyMember(1, 'Jaina', 8, 80); InspectUnit('party1'); A_Admin.FireEvent('INSPECT_READY', UnitGUID('party1'))").unwrap();
+        env.exec("A_Admin.SetInspectRatings('party1', '{\"4\":{\"rating\":1500,\"played\":10,\"won\":6}}'); local d = C_PaperDollInfo.GetInspectRatedBGData(); assert(d.rating == 1500 and d.played == 10 and d.won == 6); assert(C_PaperDollInfo.GetInspectRatedSoloShuffleData().rating == 0)").unwrap();
     }
 
     #[test]
     fn inspect_shuffle_blitz() {
         let env = WowLuaEnv::new().unwrap();
-        env.state().borrow_mut().inspect_honor.selected_guid = Some("Player-1-00000001".into());
-        env.exec("A_Admin.SetInspectRatings('player-target', '{\"7\":{\"rating\":1800,\"played\":20,\"won\":11,\"roundsPlayed\":40,\"roundsWon\":22},\"9\":{\"rating\":1900,\"played\":30,\"won\":17}}'); local s = C_PaperDollInfo.GetInspectRatedSoloShuffleData(); assert(s.rating == 1800 and s.roundsPlayed == 40 and s.roundsWon == 22); local b = C_PaperDollInfo.GetInspectRatedBGBlitzData(); assert(b.rating == 1900 and b.gamesPlayed == 30 and b.gamesWon == 17)").unwrap();
+        env.exec("A_Admin.SetPartySize(1); A_Admin.SetPartyMember(1, 'Jaina', 8, 80); InspectUnit('party1'); A_Admin.FireEvent('INSPECT_READY', UnitGUID('party1'))").unwrap();
+        env.exec("A_Admin.SetInspectRatings('party1', '{\"7\":{\"rating\":1800,\"played\":20,\"won\":11,\"roundsPlayed\":40,\"roundsWon\":22},\"9\":{\"rating\":1900,\"played\":30,\"won\":17}}'); local s = C_PaperDollInfo.GetInspectRatedSoloShuffleData(); assert(s.rating == 1800 and s.roundsPlayed == 40 and s.roundsWon == 22); local b = C_PaperDollInfo.GetInspectRatedBGBlitzData(); assert(b.rating == 1900 and b.gamesPlayed == 30 and b.gamesWon == 17)").unwrap();
     }
 
     #[test]

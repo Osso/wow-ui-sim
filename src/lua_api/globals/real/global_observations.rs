@@ -75,6 +75,9 @@ pub(crate) struct GlobalObservations {
     platform_handheld: bool,
     #[cfg(feature = "client-wowforever")]
     display_raid_roles_in_social_frame: bool,
+    /// INFERRED session-local preference (LocalizationDocumentation.lua:140,164).
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    european_numbers: bool,
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -146,6 +149,14 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetJailersTowerLevel", jailers_tower_level),
     // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
     ("GetNativeRealmID", native_realm_id),
+    // Retail ConnectionDocumentation.lua:60; Forever ConnectionDocumentation.lua:60.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetRealmID", get_realm_id),
+    // Retail/Forever LocalizationDocumentation.lua:140,164.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("IsEuropeanNumbers", is_european_numbers),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("SetEuropeanNumbers", set_european_numbers),
     // Undeclared in generated tables; Retail/Forever CharacterSelectList.lua:10/12.
     ("GetMaxWarbandGroupCount", query_max_warband_group_count),
     // Retail ExpansionDocumentation.lua:176; Forever:185.
@@ -450,6 +461,33 @@ fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
     ));
     state.push(value);
     Ok(1)
+}
+
+// ConnectionDocumentation.lua:60 (Retail, Forever).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_realm_id(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Num(f64::from(
+        borrow_state(state)?.global_observations.native_realm_id,
+    ));
+    state.push(value);
+    Ok(1)
+}
+
+// LocalizationDocumentation.lua:140,164 (Retail, Forever).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn is_european_numbers(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.global_observations.european_numbers;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_european_numbers(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .global_observations
+        .european_numbers = enabled;
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -28,9 +28,14 @@ pub struct MythicPlusMember {
     pub class_id: i32,
 }
 
+#[cfg(feature = "retail-12-0-7")]
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetRunHistory", history)?;
     table_set_rust_fn_static(state, namespace, "GetWeeklyBestForMap", weekly)?;
+    table_set_rust_fn_static(state, namespace, "GetSeasonBestForMap", season)
+}
+
+pub(crate) fn register_season_best(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetSeasonBestForMap", season)
 }
 
@@ -82,6 +87,7 @@ fn push_members(state: &mut LuaState, members: &[MythicPlusMember]) -> Val {
     array
 }
 
+#[cfg(feature = "retail-12-0-7")]
 fn push_run(state: &mut LuaState, run: &MythicPlusRun, date: CalendarTime) -> Val {
     let entry = create_table(state);
     state.push(entry);
@@ -105,6 +111,7 @@ fn push_run(state: &mut LuaState, run: &MythicPlusRun, date: CalendarTime) -> Va
     entry
 }
 
+#[cfg(feature = "retail-12-0-7")]
 fn history(state: &mut LuaState) -> LuaResult<u32> {
     authenticate_arguments(state)?;
     // Existing history filter behavior is unchanged: flags are not modeled.
@@ -123,6 +130,7 @@ fn history(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "retail-12-0-7")]
 fn weekly(state: &mut LuaState) -> LuaResult<u32> {
     let args = authenticate_arguments(state)?;
     let Some(map) = integer_selector(args.first().copied().unwrap_or(Val::Nil)) else {

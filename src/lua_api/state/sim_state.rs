@@ -1289,7 +1289,7 @@ pub struct SimState {
     pub inspect_specialization_cache: Option<(String, u32)>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) inspect_honor: crate::lua_api::globals::real::inspect_honor::InspectHonor,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) pvp_ratings: crate::c_api::c_pvp::rating_observations::RatingObservations,
     pub lfg_queue_pop_delay_seconds: f64,
     pub lfg_queue_pop_due_at: Option<Instant>,
