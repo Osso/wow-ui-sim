@@ -25,11 +25,11 @@ pub struct MythicPlusWeeklyBest {
     pub duration_sec: i32,
     /// Mythic+ score contribution for this run.
     pub score: f64,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub completion_date: Option<crate::c_api::c_mythic_plus_calendar::CalendarTime>,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub affix_ids: Vec<i32>,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub members: Vec<crate::c_api::c_mythic_plus_calendar::MythicPlusMember>,
 }
 
