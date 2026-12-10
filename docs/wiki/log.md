@@ -4711,3 +4711,7 @@ Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [
 ## [2026-12-09] implementation | Retail audit 52
 
 [Owned item and action tooltip routes](investigations/retail-visible-ui-audit52.md) record the four original consumer failures and inference limits.
+
+## [2026-12-09] implementation | Retail audit 56 pet ability links
+
+Updated [the collection investigation](investigations/retail-visible-ui-audit8.md#collections) with proc-turn ordering and hint-flag boundaries from R88h258.
