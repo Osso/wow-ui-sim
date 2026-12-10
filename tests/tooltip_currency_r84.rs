@@ -618,6 +618,7 @@ fn check_account_label(env: &WowLuaEnv, inputs: CurrencyTooltipInputs, expected:
 fn currency_account_label_priority_flags_1() {
     let Some(env) = retail_env() else { return; };
     check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
         flags_1: Some(1 << 3),
         field_6_low_byte: Some(1 << 2),
         field_16_transfer_percentage: Some(80.0),
@@ -630,6 +631,7 @@ fn currency_account_label_priority_flags_1() {
 fn currency_account_label_priority_transfer() {
     let Some(env) = retail_env() else { return; };
     check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
         field_6_low_byte: Some(1 << 2),
         field_16_transfer_percentage: Some(80.0),
         local_currency_record: Some(true),
@@ -653,11 +655,13 @@ fn currency_account_label_priority_flags_0() {
 fn currency_account_label_reputation_or_none() {
     let Some(env) = retail_env() else { return; };
     check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
         field_6_low_byte: Some(1 << 2),
         local_currency_record: Some(true),
         ..Default::default()
     }, "REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL", true);
     check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
         local_currency_record: Some(true),
         ..Default::default()
     }, "nil", true);
