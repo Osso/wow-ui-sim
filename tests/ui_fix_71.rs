@@ -77,3 +77,15 @@ fn macro_item_tooltip_221125(env: &WowLuaEnv) {
     replay(env, "local item = 221125", "", MACRO);
 }
 }
+
+prefork_full_ui_case! {
+fn comparison_upgraded_one_hand_teebu(env: &WowLuaEnv) {
+    replay(env, "local item, other, kind, increase, gem = 1728, 251100, 'Red', 4, 1", OWNED, include_str!("fixtures/keep_models_76/compare_weapon.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn comparison_upgraded_one_hand_mallet(env: &WowLuaEnv) {
+    replay(env, "local item, other, kind, increase, gem = 251100, 1728, 'Red', 7, 1", OWNED, include_str!("fixtures/keep_models_76/compare_weapon.lua"));
+}
+}

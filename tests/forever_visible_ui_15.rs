@@ -1222,6 +1222,11 @@ mod resource_notifications {
         );
     }
 
+    #[test]
+    fn focus_mana_range_and_polling() {
+        replay_with_initial_state("A_Admin.SetPlayerClass(8)", include_str!("fixtures/keep_models_76/focus.lua"));
+    }
+
     fn player_mana(current: i32, maximum: i32) {
         check_bar(
             "local bar = PlayerFrame_GetManaBar()",
@@ -1263,4 +1268,15 @@ mod resource_notifications {
     fn combo_points_2() { combo_points(2); }
     #[test]
     fn combo_points_4() { combo_points(4); }
+}
+
+#[test]
+fn quest_line_reader_preserves_signed_order() {
+    use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
+    replay_with_setup(|env| {
+        env.supply_quest_scenario(QuestScenario {
+            entries: vec![QuestLogEntry::new_supplied(80101, "First quest".into(), false), QuestLogEntry::new_supplied(80104, "Second quest".into(), false)],
+            ..QuestScenario::default()
+        }).unwrap();
+    }, include_str!("fixtures/keep_models_76/quest_line.lua"));
 }

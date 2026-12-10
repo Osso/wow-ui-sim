@@ -136,19 +136,25 @@ pub(super) fn set_target_interactable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_target_power(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some((power_type, max_changed)) =
-        set_selected_unit_power(state, |st| st.current_target.as_mut())?
-    {
-        super::admin::dispatch_power_events(state, "target", power_type, max_changed)?;
+    set_selected_unit_power(state, "target", |st| st.current_target.as_mut())
+}
+
+pub(super) fn set_focus_power(state: &mut LuaState) -> LuaResult<u32> {
+    set_selected_unit_power(state, "focus", |st| st.current_focus.as_mut())
+}
+
+fn set_selected_unit_power(
+    state: &mut LuaState,
+    token: &str,
+    select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
+) -> LuaResult<u32> {
+    if let Some((power_type, max_changed)) = update_selected_unit_power(state, select_unit)? {
+        super::admin::dispatch_power_events(state, token, power_type, max_changed)?;
     }
     Ok(0)
 }
 
-pub(super) fn set_focus_power(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_power(state, |st| st.current_focus.as_mut()).map(|_| 0)
-}
-
-fn set_selected_unit_power(
+fn update_selected_unit_power(
     state: &mut LuaState,
     select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
 ) -> LuaResult<Option<(i32, bool)>> {
