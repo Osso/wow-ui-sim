@@ -425,7 +425,17 @@ pub fn compute_frame_rect_cached(
     // without recursing forever; the unresolved edge falls back to zero rect
     // for the recursive leg, then the outer frame result overwrites it.
     cache.insert(id, missing_frame_layout());
+    compute_frame_rect_with_sentinel(registry, id, screen_width, screen_height, cache)
+}
 
+/// Resolve a frame after its in-progress cycle sentinel is installed.
+pub(crate) fn compute_frame_rect_with_sentinel(
+    registry: &WidgetRegistry,
+    id: u64,
+    screen_width: f32,
+    screen_height: f32,
+    cache: &mut LayoutCache,
+) -> CachedFrameLayout {
     let result = if id == crate::widget::clamp_geometry::COORDINATE_ROOT as u64
         && crate::widget::clamp_geometry::uses_retail_clamp_producers()
     {

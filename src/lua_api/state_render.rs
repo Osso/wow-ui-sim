@@ -381,7 +381,7 @@ impl SimState {
         if !cache.claim_recompute(id) {
             return;
         }
-        let layout = crate::layout::compute_frame_rect_cached(
+        let layout = crate::layout::compute_frame_rect_with_sentinel(
             widgets,
             id,
             screen_width,

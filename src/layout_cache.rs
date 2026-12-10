@@ -85,14 +85,14 @@ impl LayoutCache {
         }
     }
 
-    /// Invalidate and claim a stored-rect rewrite once per pass.
+    /// Claim a stored-rect rewrite and install its cycle sentinel once per pass.
     pub(crate) fn claim_recompute(&mut self, id: u64) -> bool {
         let entry = self.entry_mut(id);
         if entry.recomputed {
             return false;
         }
         entry.recomputed = true;
-        entry.layout = None;
+        entry.layout = Some(super::missing_frame_layout());
         true
     }
 
