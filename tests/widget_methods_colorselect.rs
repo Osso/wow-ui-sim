@@ -343,6 +343,28 @@ fn test_retail_color_picker_setup_and_hex_entry_update_real_consumer() {
     );
 }
 
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_color_picker_clamps_opening_opacity() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_closure(
+        &["Blizzard_ColorPickerFrame"],
+        &[],
+        |env, loaded| {
+            assert!(loaded.iter().any(|name| name == "Blizzard_ColorPickerFrame"));
+            env.exec(r#"
+                local frame = ColorPickerFrame
+                for _, case in ipairs({{-0.25, 0}, {1.25, 1}}) do
+                    frame:Hide()
+                    frame:SetupColorPickerAndShow({r=0.2, g=0.4, b=0.6,
+                        hasOpacity=true, opacity=case[1], swatchFunc=function() end})
+                    assert(frame:GetColorAlpha() == case[2], 'opening opacity not clamped')
+                end
+                frame:Hide()
+            "#).unwrap();
+        },
+    );
+}
+
 #[cfg(feature = "client-retail")]
 fn assert_color_picker_swatch(env: &WowLuaEnv, key: &str, expected: [f32; 3]) {
     let state = env.state().borrow();

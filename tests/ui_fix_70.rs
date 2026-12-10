@@ -8,6 +8,32 @@ const OWNED: &str = include_str!("fixtures/ui_fix_70/owned.lua");
 const TRADE: &str = include_str!("fixtures/ui_fix_70/trade.lua");
 const SOCKET: &str = include_str!("fixtures/ui_fix_70/socket.lua");
 const DURABILITY: &str = include_str!("fixtures/ui_fix_70/durability.lua");
+const SOCKET_HOVER: &str = r#"
+ItemSocketingFrame_LoadUI()
+local sockets = C_ItemSocketInfo._state
+local button = ItemSocketingFrame.SocketingContainer.SocketFrames[1]
+sockets.existingSockets = {{name='Hearthstone', itemID=6948}}
+sockets.newSockets = {}
+button:OnEnter()
+assert(GameTooltip:GetPrimaryTooltipData().id == 6948, 'existing socket hover')
+button:OnLeave()
+sockets.newSockets = {{name='Refreshing Spring Water', itemID=159}}
+button:OnEnter()
+assert(GameTooltip:GetPrimaryTooltipData().id == 159, 'proposed socket hover')
+assert(ShoppingTooltip1:GetPrimaryTooltipData().id == 6948, 'existing comparison')
+button:OnLeave()
+"#;
+const SOCKET_SCROLL: &str = r#"
+ItemSocketingFrame_LoadUI()
+local sockets = C_ItemSocketInfo._state
+local description = ItemSocketingDescription
+description:SetOwner(ItemSocketingScrollChild, 'ANCHOR_PRESERVE')
+for _, id in ipairs({1728, 221125}) do
+    sockets.itemInfo = {itemID=id}
+    ItemSocketingSocketButton_OnScrollRangeChanged()
+    assert(description:GetPrimaryTooltipData().id == id, 'scroll refresh socketed item')
+end
+"#;
 const MOUNT_EQUIPMENT: &str = include_str!("fixtures/ui_fix_70/mount_equipment.lua");
 const HEIRLOOM: &str = include_str!("fixtures/ui_fix_70/heirloom.lua");
 
@@ -50,6 +76,18 @@ fn socket_sword_level(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn socket_helm_level(env: &WowLuaEnv) {
     replay(env, "local item, kind, increase, gem = 221125, 'Red', 6, 3", OWNED, SOCKET);
+}
+}
+
+prefork_full_ui_case! {
+fn socket_hover_selects_pending_item_and_existing_comparison(env: &WowLuaEnv) {
+    env.exec(SOCKET_HOVER).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn socket_scroll_refresh_selects_current_host_item(env: &WowLuaEnv) {
+    env.exec(SOCKET_SCROLL).unwrap();
 }
 }
 
