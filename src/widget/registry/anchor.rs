@@ -115,10 +115,7 @@ impl WidgetRegistry {
             return;
         }
         for target in direct_targets {
-            self.anchor_dependents
-                .entry(target)
-                .or_default()
-                .insert(frame_id);
+            self.anchor_dependents.insert(target, frame_id);
         }
     }
 
