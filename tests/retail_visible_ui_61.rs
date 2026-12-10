@@ -155,10 +155,16 @@ fn divine_shield_uses_separate_durations() {
 }
 
 #[test]
-fn loss_of_control_constant_published_and_consumed() {
+fn loss_of_control_constant_published() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(LOC_CONSTANT_AND_RANGE).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn loss_of_control_original_frame_shows_supplied_state(env: &WowLuaEnv) {
     env.exec(LOC_ORIGINAL_SHOW).unwrap();
+}
 }
 
 #[test]
