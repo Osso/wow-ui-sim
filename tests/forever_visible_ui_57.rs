@@ -26,10 +26,11 @@ const AUDIT57_MOUNT: &str = r#"
     assert(MountJournal:IsEventRegistered('MOUNT_JOURNAL_USABILITY_CHANGED'), 'mount consumer selected')
     assert(MountJournal.MountCount.Count:GetText() == '9', 'initial mount count')
     local box = MountJournal.ScrollBox
+    local function matches(data) return data.mountID == mountID end
     local function row()
-        box:ScrollToElementDataByPredicate(function(_, d) return d.mountID == mountID end)
+        box:ScrollToElementDataByPredicate(matches)
         A_Admin.AdvanceTime(.6)
-        return assert(box:FindFrameByPredicate(function(_, d) return d.mountID == mountID end), 'mount row')
+        return assert(box:FindFrameByPredicate(function(_, data) return matches(data) end), 'mount row')
     end
     assert(select(11, C_MountJournal.GetMountInfoByID(mountID)) ~= collected, 'initial mount state')
     local before = row()
