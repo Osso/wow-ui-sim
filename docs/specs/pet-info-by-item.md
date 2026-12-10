@@ -26,7 +26,7 @@ pinned consumers:
 - [x] Expose the same contract on Retail and PTR, where the pinned sources call the same namespace member.
 - [x] Allow the unmodified PlayerChoice item reward consumer to distinguish a pet item from a non-pet item.
 
-- [ ] VERIFIED Forever 70707 ordinary owned-pet result counts: 18 when species exists, seven without species; the not-found path returns zero under the requested simulator contract (native handoff UNKNOWN). The two base text fields for species 39 and 40 are empty; original Classic portrait hover does not open for empty or absent source. INFERRED: a zero modeled species key denotes the missing-species path; unimported species values remain scenario inputs.
+- [x] VERIFIED Forever 70707 ordinary owned-pet result counts: 18 when species exists, seven without species; the not-found path returns zero under the requested simulator contract (native handoff UNKNOWN). The two base text fields for species 39 and 40 are empty; original Classic portrait hover does not open for empty or absent source. INFERRED: a zero modeled species key denotes the missing-species path; unimported species values remain scenario inputs.
 
 ## How it works
 

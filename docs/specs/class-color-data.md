@@ -4,10 +4,10 @@
 
 ## What it must do
 
-- [ ] VERIFIED base data: select 15 Retail rows and nine Forever rows, using the exact `ChrClasses` RGB bytes. The paired `ClassColors.tsv` files are projections of the committed profile `ChrClasses.csv` columns Filename, ClassColorR, ClassColorG and ClassColorB.
-- [ ] INFERRED: the documented `MayReturnNothing` result applies to missing names, and lookup is case-insensitive to accommodate the stock uppercase ADVENTURER request. The actual native missing-record return and input case matching are UNKNOWN.
-- [ ] VERIFIED matched-record byte rule: optional tint replaces each channel with `(base * tint + 255) / 256` using integer division; alpha is 255. INFERRED: normalized tint input is rounded to the nearest byte.
-- [ ] VERIFIED stock helper: cache miss returns `1, 1, 1, "ffffffff"`; cache hits return the stored channels and hex string. The namespaced API has no white fallback.
+- [x] VERIFIED base data: select 15 Retail rows and nine Forever rows, using the exact `ChrClasses` RGB bytes. The paired `ClassColors.tsv` files are projections of the committed profile `ChrClasses.csv` columns Filename, ClassColorR, ClassColorG and ClassColorB.
+- [x] INFERRED: the documented `MayReturnNothing` result applies to missing names, and lookup is case-insensitive to accommodate the stock uppercase ADVENTURER request. The actual native missing-record return and input case matching are UNKNOWN.
+- [x] VERIFIED matched-record byte rule: optional tint replaces each channel with `(base * tint + 255) / 256` using integer division; alpha is 255. INFERRED: normalized tint input is rounded to the nearest byte.
+- [x] VERIFIED stock helper: cache miss returns `1, 1, 1, "ffffffff"`; cache hits return the stored channels and hex string. The namespaced API has no white fallback.
 
 ## How it works
 

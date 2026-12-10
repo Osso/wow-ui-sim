@@ -4,8 +4,8 @@
 
 ## What it must do
 
-- [ ] VERIFIED 70688/70707: missing GlobalColor row means no export; a present zero packed word is still a color with `baseTag` and `color`.
-- [ ] VERIFIED 70688/70707: decode ARGB to RGBA. Retail multiplies by the rounded single-precision reciprocal of 255; Forever divides by single-precision 255.
+- [x] VERIFIED 70688/70707: missing GlobalColor row means no export; a present zero packed word is still a color with `baseTag` and `color`.
+- [x] VERIFIED 70688/70707: decode ARGB to RGBA. Retail multiplies by the rounded single-precision reciprocal of 255; Forever divides by single-precision 255.
 - [ ] VERIFIED stock toast calls: when faction data exists and its export is absent, use `HIGHLIGHT_FONT_COLOR`. The Journeys progress bar uses the export directly and has no fallback.
 - [ ] INFERRED: Retail default faction fixtures use their 70783 base-data join `Covenant.FactionID -> UiCovenantDisplayInfo.FactionFontColor -> GlobalColor.ID`. No live row or hotfix parity claim.
 

@@ -5,7 +5,7 @@ use crate::lua_api::globals::font_strings_collection::colors::make_rilua_color_t
 use crate::lua_api::methods::{create_table, table_get, table_set, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
 fn rows() -> impl Iterator<Item = (&'static str, [u8; 3])> {
     // INFERRED: other profiles retain the Retail-based scenario palette.
