@@ -961,6 +961,13 @@ pub(crate) fn set_has_earned_talent_point(state: &mut LuaState) -> LuaResult<u32
     crate::lua_api::methods::borrow_state_mut(state)?
         .talents
         .has_earned_talent_point = earned;
+    // INFERRED (R88h266): a supplied history write refreshes the micro-button;
+    // the native first-award trigger and equal-state emission stay UNKNOWN.
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "PLAYER_TALENT_UPDATE",
+        &[],
+    )?;
     Ok(0)
 }
 
