@@ -46,24 +46,9 @@ fn get_color(state: &mut LuaState) -> LuaResult<u32> {
 fn publish_packed_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> {
     let (packed, text) = super::c_color_overrides::read_item_quality_override(state, quality)
         .unwrap_or_else(|| named_quality_record(state, quality));
-    let [_, r, g, b] = packed.to_be_bytes();
-    (
-        publish_channel(r),
-        publish_channel(g),
-        publish_channel(b),
-        text,
-    )
-        .into_stack(state)
-}
-
-// VERIFIED: 70688 multiplies by the f32 reciprocal; 70707 divides in f32.
-fn publish_channel(byte: u8) -> f64 {
-    let channel = f32::from(byte);
-    f64::from(if ACTIVE == ClientProfile::WowForever {
-        channel / 255.0_f32
-    } else {
-        channel * (1.0_f32 / 255.0_f32)
-    })
+    // INFERRED public result; the packed arithmetic itself is VERIFIED.
+    let [r, g, b, _] = super::c_ui_color::channels_from_packed_color(packed);
+    (r, g, b, text).into_stack(state)
 }
 
 fn named_quality_record(state: &mut LuaState, quality: i32) -> (u32, Val) {

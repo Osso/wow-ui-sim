@@ -67,7 +67,16 @@ fn get_class_color(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn build_color(state: &mut LuaState, rgb: [u8; 3]) -> LuaResult<Val> {
-    let [red, green, blue] = rgb.map(|byte| f64::from(byte) / 255.0);
+    let [red, green, blue] = if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    {
+        // INFERRED class-color publication from the verified packed RGB conversion.
+        let [r, g, b] = rgb;
+        let packed = u32::from_be_bytes([255, r, g, b]);
+        let [r, g, b, _] = super::c_ui_color::channels_from_packed_color(packed);
+        [r, g, b]
+    } else {
+        rgb.map(|byte| f64::from(byte) / 255.0)
+    };
     make_rilua_color_table(state, red, green, blue, 1.0)
 }
 
