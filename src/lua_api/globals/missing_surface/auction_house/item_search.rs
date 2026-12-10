@@ -188,6 +188,9 @@ fn cancel_cost_for_buyout(buyout: i64) -> i64 {
 }
 
 fn available_post_count_for_location(state: &mut LuaState, location: Val) -> LuaResult<i32> {
+    if retail_auction_results() {
+        return retail_available_post_count(state, location);
+    }
     let Some(item_id) = extract_item_id_from_location(state, location) else {
         return Ok(0);
     };
@@ -201,6 +204,15 @@ fn available_post_count_for_location(state: &mut LuaState, location: Val) -> Lua
         .map(|row| row.quantity)
         .sum();
     Ok((max_stack - already_listed).max(0))
+}
+
+// R88h265: INFERRED single-stack availability; match local posting's source boundary.
+fn retail_available_post_count(state: &mut LuaState, location: Val) -> LuaResult<i32> {
+    let Some(ItemSlot::Bag(bag, slot)) = read_numeric_item_slot(state, location) else {
+        return Ok(0);
+    };
+    let sim = borrow_state(state)?;
+    Ok(postable_stack(&sim, (bag, slot)).map_or(0, |item| item.stack_count))
 }
 
 fn push_browse_result_table(state: &mut LuaState, row: &AuctionBrowseResult) -> Val {
