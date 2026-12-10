@@ -45,27 +45,33 @@ pub fn measure_glyph_text_shaping_for_representative_strings() -> Duration {
     let started = Instant::now();
     for (index, case) in REPRESENTATIVE_TEXT_CASES.iter().enumerate() {
         emit_text_quads(
-            &mut batch,
-            &mut font_system,
-            &mut glyph_atlas,
-            case.text,
-            case.bounds_rect(index),
-            None,
-            case.font_size,
-            [1.0, 1.0, 1.0, 1.0],
-            TextJustify::Left,
-            TextJustify::Left,
-            0,
-            None,
-            (0.0, 0.0),
-            TextOutline::None,
-            case.word_wrap,
-            0,
-            0.0,
-            false,
-            None,
-            None,
-        );
+&mut batch,
+&mut font_system,
+&mut glyph_atlas,
+wow_ui_sim::render::glyph::StyledTextRequest {
+shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+text: case.text,
+bounds: case.bounds_rect(index),
+font_path: None,
+font_size: case.font_size,
+word_wrap: case.word_wrap,
+max_lines: 0,
+spacing: 0.0,
+smooth_scaling: false,
+},
+style: wow_ui_sim::render::glyph::TextStyle {
+color: [1.0, 1.0, 1.0, 1.0],
+justify_h: TextJustify::Left,
+justify_v: TextJustify::Left,
+shadow: None,
+shadow_offset: (0.0, 0.0),
+outline: TextOutline::None,
+alpha_gradient: None,
+},
+pre_stripped: None,
+},
+0,
+);
     }
     let elapsed = started.elapsed();
 

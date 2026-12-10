@@ -16,80 +16,82 @@ use crate::widget::TextJustify;
 ///
 /// Shapes the text, rasterizes glyphs into the atlas, and pushes textured quads.
 /// The glyph atlas texture must be uploaded separately via `GlyphAtlas::texture_data()`.
-#[allow(clippy::too_many_arguments)]
 pub fn emit_text_quads(
     batch: &mut QuadBatch,
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
-    text: &str,
-    bounds: Rectangle,
-    font_path: Option<&str>,
-    font_size: f32,
-    color: [f32; 4],
-    justify_h: TextJustify,
-    justify_v: TextJustify,
+    request: StyledTextRequest<'_>,
     glyph_tex_index: i32,
-    shadow_color: Option<[f32; 4]>,
-    shadow_offset: (f32, f32),
-    outline: crate::widget::TextOutline,
-    word_wrap: bool,
-    max_lines: u32,
-    spacing: f32,
-    smooth_scaling: bool,
-    pre_stripped: Option<&str>,
-    alpha_gradient: Option<crate::widget::AlphaGradient>,
 ) {
-    if !can_emit_text(text, bounds, font_size) {
+    let shape = request.shape;
+    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
         return;
     }
-
-    let stripped = stripped_text(text, pre_stripped);
+    let stripped = stripped_text(shape.text, request.pre_stripped);
     if stripped.is_empty() {
         return;
     }
-
+    let bounds = shape.bounds;
     let layout = cached_text_layout(
         glyph_atlas,
         font_system,
         TextLayoutCacheRequest {
             text: &stripped,
-            font_path,
-            font_size,
-            bounds,
-            word_wrap,
-            max_lines,
-            spacing,
-            smooth_scaling,
+            ..shape
         },
     );
+    let style = &request.style;
     let pass = TextPassContext {
         runs: &layout.runs,
         bounds,
-        y_offset: vertical_text_offset(justify_v, bounds.height, layout.total_height),
-        justify_h,
+        y_offset: vertical_text_offset(style.justify_v, bounds.height, layout.total_height),
+        justify_h: style.justify_h,
         glyph_tex_index,
-        alpha_gradient,
+        alpha_gradient: style.alpha_gradient,
     };
+    paint_plain_text(batch, glyph_atlas, font_system, &pass, style);
+}
 
-    emit_outline_text_pass(batch, glyph_atlas, font_system, &pass, outline, color[3]);
+fn paint_plain_text(
+    batch: &mut QuadBatch,
+    glyph_atlas: &mut GlyphAtlas,
+    font_system: &mut WowFontSystem,
+    pass: &TextPassContext<'_>,
+    style: &TextStyle,
+) {
+    emit_outline_text_pass(
+        batch,
+        glyph_atlas,
+        font_system,
+        pass,
+        style.outline,
+        style.color[3],
+    );
     emit_shadow_text_pass(
         batch,
         glyph_atlas,
         font_system,
-        &pass,
-        shadow_color,
-        shadow_offset,
+        pass,
+        style.shadow,
+        style.shadow_offset,
     );
-    emit_text_pass(batch, glyph_atlas, font_system, &pass, color, (0.0, 0.0));
+    emit_text_pass(
+        batch,
+        glyph_atlas,
+        font_system,
+        pass,
+        style.color,
+        (0.0, 0.0),
+    );
 }
 
-pub(crate) struct StyledTextRequest<'a> {
+pub struct StyledTextRequest<'a> {
     pub shape: TextLayoutCacheRequest<'a>,
     pub style: TextStyle,
     pub pre_stripped: Option<&'a str>,
 }
 
-pub(crate) struct TextStyle {
+pub struct TextStyle {
     pub color: [f32; 4],
     pub shadow: Option<[f32; 4]>,
     pub shadow_offset: (f32, f32),
@@ -274,7 +276,7 @@ struct CachedTextLayout {
     total_height: f32,
 }
 
-pub(crate) struct TextLayoutCacheRequest<'a> {
+pub struct TextLayoutCacheRequest<'a> {
     pub text: &'a str,
     pub font_path: Option<&'a str>,
     pub font_size: f32,

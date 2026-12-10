@@ -25,7 +25,9 @@ pub use sim_render::inline_markup;
 pub use sim_render::strip_wow_markup;
 
 #[cfg(feature = "gui")]
-pub use glyph::{GlyphAtlas, emit_text_quads};
+pub use glyph::{
+    GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads,
+};
 #[cfg(feature = "gui")]
 pub(crate) use shader::ThreeSlicePathParams;
 #[cfg(feature = "gui")]
