@@ -65,27 +65,24 @@ pub(super) fn clear_auction_browse_results(state: &mut LuaState) -> LuaResult<u3
 }
 
 pub(super) fn add_auction_item_search_result(state: &mut LuaState) -> LuaResult<u32> {
-    let result = item_search_result_from_args(state)?;
-    let key = (result.item_id, result.item_level, 0, 0);
+    let item_id = i32::from_stack(state, 1)?;
+    let item_level = i32::from_stack(state, 2)?;
+    let key = (item_id, item_level, 0, 0);
+    let info = item_search_result_from_args(state, item_id)?;
 
     borrow_state_mut(state)?
         .auction_item_searches
         .entry(key)
         .or_insert_with(empty_item_search_results)
         .entries
-        .push(result.info);
+        .push(info);
     Ok(0)
 }
 
-struct AdminItemSearchResult {
+fn item_search_result_from_args(
+    state: &mut LuaState,
     item_id: i32,
-    item_level: i32,
-    info: ItemSearchResultInfo,
-}
-
-fn item_search_result_from_args(state: &mut LuaState) -> LuaResult<AdminItemSearchResult> {
-    let item_id = i32::from_stack(state, 1)?;
-    let item_level = i32::from_stack(state, 2)?;
+) -> LuaResult<ItemSearchResultInfo> {
     let auction_id = i32::from_stack(state, 3)?;
     let quantity = i32::from_stack(state, 4)?;
     let min_bid = i64::from_stack(state, 5)?;
@@ -94,26 +91,32 @@ fn item_search_result_from_args(state: &mut LuaState) -> LuaResult<AdminItemSear
     let time_left = i32::from_stack(state, 8)?;
     let time_left_seconds = i64::from_stack(state, 9)?;
     let owner = val_to_string(state, Val::from_stack(state, 10)?).unwrap_or_default();
+    let item_link = item_search_link(state, item_id)?;
 
-    Ok(AdminItemSearchResult {
-        item_id,
-        item_level,
-        info: ItemSearchResultInfo {
-            owners: vec![owner],
-            time_left,
-            auction_id: i64::from(auction_id),
-            quantity,
-            item_link: format!("|cffffffff|Hitem:{item_id}|h[Item {item_id}]|h|r"),
-            contains_owner_item: false,
-            contains_account_item: false,
-            contains_socketed_item: false,
-            bidder: None,
-            min_bid,
-            bid_amount,
-            buyout_amount,
-            time_left_seconds,
-        },
+    Ok(ItemSearchResultInfo {
+        owners: vec![owner],
+        time_left,
+        auction_id: i64::from(auction_id),
+        quantity,
+        item_link,
+        contains_owner_item: false,
+        contains_account_item: false,
+        contains_socketed_item: false,
+        bidder: None,
+        min_bid,
+        bid_amount,
+        buyout_amount,
+        time_left_seconds,
     })
+}
+
+// R88h263: a Retail result may lack a listing link. Keep supplied bytes.
+fn item_search_link(state: &mut LuaState, item_id: i32) -> LuaResult<Option<String>> {
+    let supplied = Option::<String>::from_stack(state, 11)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return Ok(supplied);
+    }
+    Ok(supplied.or_else(|| Some(format!("|cffffffff|Hitem:{item_id}|h[Item {item_id}]|h|r"))))
 }
 
 fn empty_item_search_results() -> ItemSearchResults {

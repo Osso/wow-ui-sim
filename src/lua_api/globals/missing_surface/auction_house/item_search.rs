@@ -242,7 +242,7 @@ const ITEM_SEARCH_RESULTS_UPDATED: &str = "ITEM_SEARCH_RESULTS_UPDATED";
 fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
     let link = with_item_search_buckets(state, arg, |buckets| {
-        buckets.first().and_then(|(_, bucket)| bucket.entries.first()).and_then(|row| clean_sample_link(&row.item_link))
+        buckets.first().and_then(|(_, bucket)| bucket.entries.first()).and_then(|row| row.item_link.as_deref().and_then(clean_sample_link))
     })?.flatten();
     let result = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(result);
@@ -471,7 +471,7 @@ fn set_item_search_result_identity_fields(
     entry: &ItemSearchResultInfo,
 ) {
     let owners = build_owners_array(state, &entry.owners);
-    let item_link = create_string(state, &entry.item_link);
+    let item_link = entry.item_link.as_ref().map_or(Val::Nil, |link| create_string(state, link));
     let bidder = match &entry.bidder {
         Some(name) => create_string(state, name),
         None => Val::Nil,

@@ -84,7 +84,7 @@ pub struct ItemSearchResultInfo {
     pub time_left: i32,
     pub auction_id: i64,
     pub quantity: i32,
-    pub item_link: String,
+    pub item_link: Option<String>,
     pub contains_owner_item: bool,
     pub contains_account_item: bool,
     pub contains_socketed_item: bool,

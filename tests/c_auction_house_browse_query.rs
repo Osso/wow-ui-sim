@@ -21,7 +21,7 @@ fn sample_item_search_entry() -> ItemSearchResultInfo {
         time_left: 2,
         auction_id: 7_654_321,
         quantity: 1,
-        item_link: "|cffffffff|Hitem:210935::::::::70:::::|h[Aqirite]|h|r".into(),
+        item_link: Some("|cffffffff|Hitem:210935::::::::70:::::|h[Aqirite]|h|r".into()),
         contains_owner_item: false,
         contains_account_item: false,
         contains_socketed_item: false,
