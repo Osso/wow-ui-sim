@@ -260,6 +260,7 @@ pub fn remove_script(state: &mut LuaState, widget_id: u64, handler_name: &str) {
     remove_script_binding(state, widget_id, handler_name, ScriptBinding::Normal);
 }
 
+#[cfg(feature = "retail-12-1-0")]
 pub fn remove_all_scripts(state: &mut LuaState, widget_id: u64) {
     for binding in [
         ScriptBinding::Precall,
