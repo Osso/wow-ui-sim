@@ -7,8 +7,7 @@ pub fn frame_has_layout_anchor(
 ) -> bool {
     is_root_screen_frame(frame, id)
         || !frame.anchors.is_empty()
-        || is_statusbar_bar_child(registry, frame)
-        || is_scroll_frame_child(registry, frame)
+        || is_layout_owned_child(registry, frame)
         || super::resolved_slider_thumb_rect(registry, frame).is_some()
 }
 
@@ -33,22 +32,12 @@ fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
     frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1)
 }
 
-fn is_statusbar_bar_child(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> bool {
+fn is_layout_owned_child(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> bool {
     let Some(parent_id) = frame.parent_id else {
         return false;
     };
     let Some(parent) = registry.get(parent_id) else {
         return false;
     };
-    parent.statusbar_bar_id == Some(frame.id)
-}
-
-fn is_scroll_frame_child(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> bool {
-    let Some(parent_id) = frame.parent_id else {
-        return false;
-    };
-    let Some(parent) = registry.get(parent_id) else {
-        return false;
-    };
-    parent.scroll_child_id == Some(frame.id)
+    parent.statusbar_bar_id == Some(frame.id) || parent.scroll_child_id == Some(frame.id)
 }

@@ -2,6 +2,7 @@
 
 mod anchor;
 mod anchor_edits;
+mod frame_storage;
 mod pixel_scale;
 mod screen_clamp;
 mod size_changes;
@@ -33,7 +34,7 @@ pub struct RenderDirtyBatch {
 pub struct WidgetRegistry {
     layout_pixel_scale: pixel_scale::LayoutPixelScale,
     /// Widgets by ID.
-    pub(super) widgets: FxHashMap<u64, Frame>,
+    widgets: frame_storage::FrameStorage,
     /// Widget IDs by name.
     names: FxHashMap<String, u64>,
     /// Widget IDs in creation order (monotonically increasing, always sorted).
@@ -83,7 +84,7 @@ impl WidgetRegistry {
     pub fn new() -> Self {
         Self {
             layout_pixel_scale: pixel_scale::LayoutPixelScale::default(),
-            widgets: Self::reserved_widget_map(Self::INITIAL_CAPACITY),
+            widgets: frame_storage::FrameStorage::with_capacity(Self::INITIAL_CAPACITY),
             names: Self::reserved_widget_map(Self::INITIAL_CAPACITY),
             ordered_ids: Vec::with_capacity(Self::INITIAL_CAPACITY),
             child_links: Self::initial_id_pair_set(),
@@ -541,14 +542,14 @@ impl WidgetRegistry {
     /// Clear all cached layout rects (e.g. after screen resize).
     pub fn clear_all_layout_rects(&mut self) {
         self.pending_layout_ids.clear();
-        for (&id, frame) in self.widgets.iter_mut() {
+        self.widgets.for_each_mut(|id, frame| {
             frame.layout_rect = None;
             frame.rect_valid = false;
             frame.anchor_invalidated = false;
             if frame.parent_id.is_none() {
                 self.pending_layout_ids.insert(id);
             }
-        }
+        });
         self.mark_all_visual_dirty();
     }
 
@@ -866,7 +867,11 @@ impl WidgetRegistry {
         Self::clear_rect_dirty_tree(&self.widgets, &mut self.rect_dirty_ids, id);
     }
 
-    fn clear_rect_dirty_tree(widgets: &FxHashMap<u64, Frame>, dirty: &mut FxHashSet<u64>, id: u64) {
+    fn clear_rect_dirty_tree(
+        widgets: &frame_storage::FrameStorage,
+        dirty: &mut FxHashSet<u64>,
+        id: u64,
+    ) {
         if dirty.is_empty() {
             return;
         }
