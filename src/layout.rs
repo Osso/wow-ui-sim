@@ -56,6 +56,7 @@ pub fn apply_scroll_offsets(
 #[derive(Default)]
 pub struct ScrollOffsetCache {
     offsets: FxHashMap<u64, (f32, f32)>,
+    missing: Vec<u64>,
 }
 
 impl ScrollOffsetCache {
@@ -65,21 +66,8 @@ impl ScrollOffsetCache {
         id: u64,
         mut rect: LayoutRect,
     ) -> LayoutRect {
-        let mut missing = Vec::new();
-        let mut current_id = id;
-        while !self.offsets.contains_key(&current_id) {
-            let Some(frame) = registry.get(current_id) else {
-                break;
-            };
-            missing.push(current_id);
-            let Some(parent_id) = frame.parent_id else {
-                break;
-            };
-            current_id = parent_id;
-        }
-
-        let mut total = self.offsets.get(&current_id).copied().unwrap_or_default();
-        for frame_id in missing.into_iter().rev() {
+        let mut total = self.collect_uncached_ancestors(registry, id);
+        for frame_id in self.missing.drain(..).rev() {
             let frame = registry
                 .get(frame_id)
                 .expect("frame collected from registry");
@@ -93,6 +81,23 @@ impl ScrollOffsetCache {
         rect.x -= total.0;
         rect.y -= total.1;
         rect
+    }
+
+    fn collect_uncached_ancestors(&mut self, registry: &WidgetRegistry, id: u64) -> (f32, f32) {
+        let mut current_id = id;
+        loop {
+            if let Some(&offset) = self.offsets.get(&current_id) {
+                return offset;
+            }
+            let Some(frame) = registry.get(current_id) else {
+                return (0.0, 0.0);
+            };
+            self.missing.push(current_id);
+            let Some(parent_id) = frame.parent_id else {
+                return (0.0, 0.0);
+            };
+            current_id = parent_id;
+        }
     }
 }
 
