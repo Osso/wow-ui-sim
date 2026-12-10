@@ -680,6 +680,9 @@ fn push_item_key_info_table(state: &mut LuaState, item: &items::ItemInfo) -> Val
     table_set_static(state, info, "itemName", item_name);
     table_set_static(state, info, "iconFileID", Val::Num(item_icon_file_id(item)));
     table_set_static(state, info, "quality", Val::Num(item.quality as f64));
+    if retail_auction_results() {
+        table_set_static(state, info, "isEquipment", Val::Bool(item_is_ordinary_equipment(item)));
+    }
     table_set_static(
         state,
         info,
