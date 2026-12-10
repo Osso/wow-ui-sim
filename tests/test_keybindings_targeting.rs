@@ -139,6 +139,9 @@ const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_VisualAlerts",
     "Blizzard_PrivateAurasUI",
     "Blizzard_AuraContainer",
+    // Mainline UnitFrame TOC declares PingUI; its template supplies SetGUIDMatch.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    "Blizzard_PingUI",
     "Blizzard_UnitFrame",
 ];
 
