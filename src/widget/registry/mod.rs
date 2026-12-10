@@ -469,6 +469,11 @@ impl WidgetRegistry {
         self.widgets.keys().copied()
     }
 
+    /// Iterate registry entries without a second hash lookup per frame.
+    pub(crate) fn iter_frames(&self) -> impl Iterator<Item = (u64, &Frame)> + '_ {
+        self.widgets.iter().map(|(&id, frame)| (id, frame))
+    }
+
     /// IDs of all registered `Cooldown` widgets.
     pub fn cooldown_ids(&self) -> impl Iterator<Item = u64> + '_ {
         self.cooldown_ids.iter().copied()

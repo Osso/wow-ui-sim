@@ -88,10 +88,7 @@ impl SimState {
         let mut visible = FxHashSet::default();
         let mut strata_map = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
         let mut parent_visibility = FxHashMap::default();
-        for id in self.widgets.iter_ids() {
-            let Some(frame) = self.widgets.get(id) else {
-                continue;
-            };
+        for (id, frame) in self.widgets.iter_frames() {
             if !self.cached_strata_visibility(frame, &mut parent_visibility) {
                 continue;
             }
