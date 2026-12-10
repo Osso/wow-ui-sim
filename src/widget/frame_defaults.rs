@@ -230,6 +230,7 @@ macro_rules! frame_defaults {
 
             // EditBox
             editbox_presentation: None,
+            editbox_pending_text_change: None,
             editbox_cursor_pos: 0,
             editbox_max_letters: 0,
             editbox_max_bytes: 0,

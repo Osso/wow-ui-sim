@@ -437,8 +437,10 @@ pub struct Frame {
     pub statusbar_orientation: String,
 
     // --- EditBox fields ---
-    /// Lazily retained presentation and pending text-notification bits.
+    /// Lazily retained presentation, also allocated by real text edits.
     pub editbox_presentation: Option<Box<super::EditBoxPresentation>>,
+    /// Pending OnTextChanged origin: None = no change, Some(user_input) = pending.
+    pub editbox_pending_text_change: Option<bool>,
     /// Cursor position in editbox.
     pub editbox_cursor_pos: i32,
     /// Maximum letters allowed (0 = unlimited).
@@ -747,7 +749,7 @@ impl Frame {
             feature = "client-retail",
             feature = "client-wowforever"
         )) {
-            self.mark_editbox_text_changed(Some(false));
+            self.editbox_pending_text_change = Some(false);
         }
     }
 

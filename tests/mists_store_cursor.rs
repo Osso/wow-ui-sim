@@ -73,16 +73,9 @@ fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_t
     env.exec("assert(#DeferredTrace == 0); DeferredPanel:Show(); assert(#DeferredTrace == 0)")
         .unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec(
-        r#"
-        assert(table.concat(DeferredTrace, ',') == 'cursor::0,update')
-        DeferredTrace = {}
-        DeferredPanel:Hide()
-        DeferredBox:SetText('latest')
-        DeferredBox:SetCursorPosition(3)
-    "#,
-    )
-    .unwrap();
+    assert_first_visible_trace(&env);
+    env.exec("DeferredTrace = {}; DeferredPanel:Hide(); DeferredBox:SetText('latest'); DeferredBox:SetCursorPosition(3)")
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec("assert(table.concat(DeferredTrace, ',') == 'cursor:latest:3'); DeferredTrace = {}")
         .unwrap();
@@ -96,6 +89,22 @@ fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_t
         "{:?}",
         env.state().borrow().lua_errors
     );
+}
+
+fn assert_first_visible_trace(env: &WowLuaEnv) {
+    // R88h259 verifies the constructor notification only for these profiles.
+    // Existing host-boundary delivery occurs on Show's return, before the
+    // next layout/update pass. No hidden cursor presentation is implied.
+    let expected = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        "text:,cursor::0,update"
+    } else {
+        "cursor::0,update"
+    };
+    let trace: String = env.eval("return table.concat(DeferredTrace, ',')").unwrap();
+    assert_eq!(trace, expected);
 }
 
 const DEFERRED_CURSOR_SETUP: &str = r#"
@@ -120,6 +129,9 @@ const DEFERRED_CURSOR_SETUP: &str = r#"
         box:SetScript('OnUpdate', function(self)
             DeferredTrace[#DeferredTrace + 1] = 'update'
         end)
+        -- R88h233: an equal empty write does not queue a change or turn
+        -- a pristine box into an edited one.
+        box:SetText('')
     "#;
 
 // BasicControls.xml:31 deliberately keeps DebugTools hidden; its real SetText
