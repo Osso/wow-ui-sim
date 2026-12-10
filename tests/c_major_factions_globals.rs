@@ -580,12 +580,12 @@ fn original_major_faction_unlock_toast_distinguishes_missing_color() {
     env.state().borrow_mut().major_factions.extend([(2507, absent), (2511,present)]);
     env.exec(r#"
         local toast = MajorFactionUnlockToast
-        local missing = C_MajorFactions.GetMajorFactionData(2507)
-        assert(missing.factionFontColor == nil, 'absent color is not a black color export')
         toast:PlayMajorFactionUnlockToast(2507)
         local r,g,b = toast.FactionName:GetTextColor()
         local hr,hg,hb = HIGHLIGHT_FONT_COLOR:GetRGB()
-        assert(r==hr and g==hg and b==hb)
+        assert(r==hr and g==hg and b==hb, 'absent faction color must use highlight')
+        local missing = C_MajorFactions.GetMajorFactionData(2507)
+        assert(missing.factionFontColor == nil, 'absent color is not a black color export')
         toast:StopBanner()
         local present = C_MajorFactions.GetMajorFactionData(2511)
         assert(present.factionFontColor and present.factionFontColor.color)

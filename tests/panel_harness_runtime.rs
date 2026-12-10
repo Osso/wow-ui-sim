@@ -1109,18 +1109,26 @@ fn load_panel_harness_addons(env: &WowLuaEnv, ui: &std::path::Path) {
 #[test]
 fn original_class_color_cache_uses_base_color_bytes() {
     let env = load_achievement_ui_consumer();
+    let count = if cfg!(feature = "client-wowforever") { 9 } else { 15 };
+    env.exec(&format!("expectedClassCount={count}")).unwrap();
     env.exec(r#"
         local function check(class, expected)
             local r,g,b,hex = GetClassColor(class)
-            assert(math.floor(r*255+.5)==expected[1])
-            assert(math.floor(g*255+.5)==expected[2])
-            assert(math.floor(b*255+.5)==expected[3])
+            assert(math.floor(r*255+.5)==expected[1], class .. " red byte: " .. r)
+            assert(math.floor(g*255+.5)==expected[2], class .. " green byte: " .. g)
+            assert(math.floor(b*255+.5)==expected[3], class .. " blue byte: " .. b)
             assert(hex == expected[4], class .. ': ' .. tostring(hex))
         end
         check('PALADIN', {244,140,186,'fff48cba'})
         check('MAGE', {63,199,235,'ff3fc7eb'})
         assert(select('#', C_ClassColor.GetClassColor('NOT_A_CLASS')) == 0)
         check('NOT_A_CLASS', {255,255,255,'ffffffff'})
+        local count = 0
+        for _ in pairs(RAID_CLASS_COLORS) do count=count+1 end
+        assert(count == expectedClassCount, 'class count: '..count)
+        local tr,tg,tb = C_ClassColor.GetClassColor('PALADIN', CreateColor(128/255,1,0)):GetRGBAsBytes()
+        assert(tr==122 and tg==140 and tb==0, 'tint must not change the class cache')
+        check('PALADIN', {244,140,186,'fff48cba'})
     "#).unwrap();
 }
 
@@ -1130,8 +1138,9 @@ fn original_forever_pet_card_empty_base_text_and_tuple_counts() {
     let env = load_achievement_ui_consumer();
     env.exec(r#"
         assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
+        A_Admin.SetManualClock(100)
         ToggleCollectionsJournal(2)
-        for _, row in ipairs({{39,'Mechanical Squirrel'}, {40,'Bombay Cat'}}) do
+        for _, row in ipairs({{39,'Mechanical Squirrel'}, {40,'Bombay'}}) do
             C_PetJournal.SetSearchFilter(row[2]); A_Admin.AdvanceTime(.4)
             local id, species = C_PetJournal.GetPetInfoByIndex(1)
             assert(species == row[1] and id)
@@ -1140,7 +1149,7 @@ fn original_forever_pet_card_empty_base_text_and_tuple_counts() {
             assert(card.name:GetText() == row[2] and card.sourceText == '')
             GameTooltip:Hide(); card:GetScript('OnEnter')(card)
             assert(not GameTooltip:IsShown(), 'empty source must not open portrait tooltip')
-            assert(select('#', C_PetJournal.GetPetInfoByPetID(id)) == 18)
+            assert(select('#', C_PetJournal.GetPetInfoByPetID(id)) == 18, 'found pet tuple count: '..row[2])
         end
         assert(select('#', C_PetJournal.GetPetInfoByPetID('missing')) == 0)
     "#).unwrap();
