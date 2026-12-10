@@ -1759,13 +1759,15 @@ pub(super) fn build_admin_buff(
 ) -> AuraInfo {
     build_admin_aura(
         st,
-        spell_id,
-        name,
-        parse_admin_aura_icon(icon),
-        duration,
-        stacks,
-        true,
-        None,
+        AdminAuraInput {
+            spell_id,
+            name,
+            icon: parse_admin_aura_icon(icon),
+            duration,
+            stacks,
+            is_helpful: true,
+            dispel_type: None,
+        },
     )
 }
 
@@ -1785,17 +1787,29 @@ fn admin_aura_expiration_time(st: &crate::lua_api::state::SimState, duration: f6
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+pub(super) struct AdminAuraInput {
+    pub spell_id: i32,
+    pub name: String,
+    pub icon: AuraIcon,
+    pub duration: f64,
+    pub stacks: i32,
+    pub is_helpful: bool,
+    pub dispel_type: Option<String>,
+}
+
 pub(super) fn build_admin_aura(
     st: &crate::lua_api::state::SimState,
-    spell_id: i32,
-    name: String,
-    icon: AuraIcon,
-    duration: f64,
-    stacks: i32,
-    is_helpful: bool,
-    dispel_type: Option<String>,
+    input: AdminAuraInput,
 ) -> AuraInfo {
+    let AdminAuraInput {
+        spell_id,
+        name,
+        icon,
+        duration,
+        stacks,
+        is_helpful,
+        dispel_type,
+    } = input;
     AuraInfo {
         name,
         spell_id,

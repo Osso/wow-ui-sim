@@ -5,7 +5,7 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
-use super::admin::{build_admin_aura, build_admin_buff, opt_string_stack};
+use super::admin::{AdminAuraInput, build_admin_aura, build_admin_buff, opt_string_stack};
 use crate::lua_api::game_data::AuraIcon;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -69,13 +69,15 @@ pub(super) fn add_debuff(state: &mut LuaState) -> LuaResult<u32> {
         let is_helpful = false;
         let debuff = build_admin_aura(
             &st,
-            spell_id,
-            name,
-            AuraIcon::FileId(icon.parse::<i32>().unwrap_or(0)),
-            duration,
-            stacks,
-            is_helpful,
-            dispel_type,
+            AdminAuraInput {
+                spell_id,
+                name,
+                icon: AuraIcon::FileId(icon.parse::<i32>().unwrap_or(0)),
+                duration,
+                stacks,
+                is_helpful,
+                dispel_type,
+            },
         );
         st.player.buffs.push(debuff);
     }
