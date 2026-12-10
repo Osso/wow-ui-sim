@@ -462,6 +462,11 @@ for _,wide in ipairs({true,false}) do
     hover(row)
     assert(GameTooltip:IsVisible() and tooltipContains(C_CurrencyInfo.GetCurrencyInfo(id).name))
     assert(tooltipContains(ACCOUNT_LEVEL_CURRENCY)==wide, 'currency account-wide label mismatch: '..id..' '..tostring(wide))
+    if wide then
+        assert(not tooltipContains(ACCOUNT_TRANSFERRABLE_CURRENCY) and not tooltipContains(REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL))
+    elseif id==1792 then
+        assert(tooltipContains(ACCOUNT_TRANSFERRABLE_CURRENCY), 'Honor transfer label absent')
+    end
     HideUIPanel(CharacterFrame); A_Admin.AdvanceTime(.4)
 end
 "#;

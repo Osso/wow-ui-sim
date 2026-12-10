@@ -4,6 +4,8 @@ Retail 12.0.5 `C_TooltipInfo.GetMountBySpellID` and `GetSpellByID` must accept t
 
 ## What it must do
 
+- [ ] INFERRED R88h256: known mounts without a spell catalog entry publish the existing description immediately after the name so the original Mount Journal drag-icon tooltip can traverse both rows. Exact native lore, cast information, and DTO wording/order remain UNKNOWN.
+
 ### Identifiers and meaningful payloads
 
 - [x] Use the existing strict public `c_spell::read_public_spell_identifier_at` contract: finite integral u32 NUMBER or UTF-8 STRING, with seeded lowercase aliases preceding numeric identity. This representation/validation policy is **inferred**, not native argument-type evidence.

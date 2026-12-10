@@ -1,0 +1,13 @@
+A_Admin.UnequipItem(17)
+A_Admin.EquipItem(slot, worn); A_Admin.ClearBags(); A_Admin.AddBagItem(0,2,bag,1)
+SetCVar('alwaysCompareItems',1); OpenBackpack(); tick()
+assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
+assert(GetInventoryItemID('player',slot)==worn and not GetInventoryItemID('player',17))
+local f=EnumerateFrames()
+while f and not (f:IsVisible() and f.GetBagID and f:GetBagID()==0 and f:GetID()==2) do f=EnumerateFrames(f) end
+assert(f and f.OnEnter==ContainerFrameItemButtonMixin.OnEnter and f.OnUpdate==ContainerFrameItemButtonMixin.OnUpdate)
+A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f,true); tick(); f:OnUpdate(); tick()
+assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText()==bagName)
+assert(ShoppingTooltip1:IsVisible(), 'missing equipped comparison '..worn)
+assert(ShoppingTooltip1:GetLeftLine(1):GetText()==wornName, 'wrong equipped comparison')
+assert(not ShoppingTooltip2:IsVisible())

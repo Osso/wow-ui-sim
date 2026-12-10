@@ -629,7 +629,7 @@ fn build_mount_tooltip(state: &mut LuaState, spell_id: u32, mount_name: &str) ->
     push_tooltip_line(
         state,
         lines,
-        3,
+        2,
         LINE_TYPE_SPELL_DESCRIPTION,
         "Summons this mount.",
         None,

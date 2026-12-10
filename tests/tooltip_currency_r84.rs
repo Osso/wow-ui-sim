@@ -593,84 +593,104 @@ fn currency_total_rows_follow_local_overrides_and_seasonal_exclusivity() {
     .unwrap();
 }
 
-#[test]
-fn currency_account_labels_and_bit_22_control_the_spacer() {
-    let Some(env) = retail_env() else {
-        return;
-    };
-    seed_currency_tooltip_inputs(
-        &env,
-        CurrencyTooltipInputs {
-            flags_0: Some(0),
-            flags_1: Some(1 << 3),
-            field_6_low_byte: Some(1 << 2),
-            field_16_transfer_percentage: Some(1.0),
-            local_currency_record: Some(true),
-            ..CurrencyTooltipInputs::default()
-        },
-    );
-    env.exec(
-        r#"
+fn check_account_label(env: &WowLuaEnv, inputs: CurrencyTooltipInputs, expected: &str, spacer: bool) {
+    seed_currency_tooltip_inputs(env, inputs);
+    env.exec(&format!(r#"
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and #data.lines >= 4, 'account labels are missing')
-        assert(data.lines[2].leftText == ACCOUNT_LEVEL_CURRENCY, 'account-level row')
-        assert(data.lines[3].leftText == ACCOUNT_TRANSFERRABLE_CURRENCY, 'transferable row')
-        assert(data.lines[4].leftText == REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL, 'reputation account-wide row')
-        for index = 2, 4 do
-            local line = data.lines[index]
-            assert(line.type == 0, 'account label row type at ' .. index .. ': ' .. tostring(line.type))
-            assert(line.leftColor ~= nil, 'account label row color at ' .. index)
-        end
-        local hasSpacer = false
+        local count, hasSpacer = 0, false
         for _, line in ipairs(data.lines) do
+            local text = line.leftText
+            if text == ACCOUNT_LEVEL_CURRENCY or text == ACCOUNT_TRANSFERRABLE_CURRENCY
+                or text == REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL then
+                assert(text == {expected}, 'wrong exclusive account label: '..text)
+                assert(line.type == 0 and line.leftColor ~= nil, 'account label shape')
+                count = count + 1
+            end
             if line.type == 1 then hasSpacer = true end
         end
-        assert(hasSpacer, 'supplied local currency record should emit the spacer when bit 22 is clear')
-        "#,
-    )
-    .unwrap();
+        assert(count == ({expected} and 1 or 0), 'wrong account label count')
+        assert(hasSpacer == {spacer}, 'wrong spacer state')
+    "#)).unwrap();
+}
 
-    {
-        let mut state = env.state().borrow_mut();
-        let inputs = state
-            .currency_tooltip_inputs
-            .get_mut(&2245)
-            .expect("currency tooltip input");
-        inputs.flags_0 = Some(1 << 24);
-        inputs.flags_1 = Some(0);
-    }
-    env.exec(
-        r#"
-        GameTooltip:SetCurrencyByID(2245, 0)
-        local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[2].leftText == ACCOUNT_LEVEL_CURRENCY, 'Flags_0 bit 24 should emit the account-level row')
-        "#,
-    )
-    .unwrap();
+#[test]
+fn currency_account_label_priority_flags_1() {
+    let Some(env) = retail_env() else { return; };
+    check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
+        flags_1: Some(1 << 3),
+        field_6_low_byte: Some(1 << 2),
+        field_16_transfer_percentage: Some(80.0),
+        local_currency_record: Some(true),
+        ..Default::default()
+    }, "ACCOUNT_LEVEL_CURRENCY", true);
+}
 
-    env.state()
-        .borrow_mut()
-        .currency_tooltip_inputs
-        .get_mut(&2245)
-        .expect("currency tooltip input")
-        .flags_0 = Some(1 << 22);
-    env.state()
-        .borrow_mut()
-        .currency_tooltip_inputs
-        .get_mut(&2245)
-        .expect("currency tooltip input")
-        .flags_1 = Some(1 << 3);
-    env.exec(
-        r#"
-        GameTooltip:SetCurrencyByID(2245, 0)
-        local data = GameTooltip:GetPrimaryTooltipData()
+#[test]
+fn currency_account_label_priority_transfer() {
+    let Some(env) = retail_env() else { return; };
+    check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
+        field_6_low_byte: Some(1 << 2),
+        field_16_transfer_percentage: Some(80.0),
+        local_currency_record: Some(true),
+        ..Default::default()
+    }, "ACCOUNT_TRANSFERRABLE_CURRENCY", true);
+}
+
+#[test]
+fn currency_account_label_priority_flags_0() {
+    let Some(env) = retail_env() else { return; };
+    check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some((1 << 24) | (1 << 22)),
+        field_6_low_byte: Some(1 << 2),
+        field_16_transfer_percentage: Some(80.0),
+        local_currency_record: Some(true),
+        ..Default::default()
+    }, "ACCOUNT_LEVEL_CURRENCY", false);
+}
+
+#[test]
+fn currency_account_label_reputation_or_none() {
+    let Some(env) = retail_env() else { return; };
+    check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
+        field_6_low_byte: Some(1 << 2),
+        local_currency_record: Some(true),
+        ..Default::default()
+    }, "REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL", true);
+    check_account_label(&env, CurrencyTooltipInputs {
+        flags_0: Some(0),
+        local_currency_record: Some(true),
+        ..Default::default()
+    }, "nil", true);
+}
+
+fn check_base_transfer_label(id: i32) {
+    let Some(env) = retail_env() else { return; };
+    env.exec(&format!(r#"
+        GameTooltip:SetCurrencyByID({id}, 0)
+        local data = assert(GameTooltip:GetPrimaryTooltipData())
+        assert(data.id == {id})
+        local transfer = 0
         for _, line in ipairs(data.lines) do
-            assert(line.type ~= 1, 'Flags_0 bit 22 must suppress the spacer')
+            assert(line.leftText ~= ACCOUNT_LEVEL_CURRENCY)
+            assert(line.leftText ~= REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL)
+            if line.leftText == ACCOUNT_TRANSFERRABLE_CURRENCY then transfer = transfer + 1 end
         end
-        "#,
-    )
-    .unwrap();
+        assert(transfer == 1, 'missing base transfer label')
+    "#)).unwrap();
+}
+
+#[test]
+fn currency_base_honor_transfer_label() {
+    check_base_transfer_label(1792);
+}
+
+#[test]
+fn currency_base_valorstones_transfer_label() {
+    check_base_transfer_label(3008);
 }
 
 #[cfg(feature = "client-wowforever")]
