@@ -62,9 +62,25 @@ fn assert_monk_specialization(spec: &str, expected: &str) {
     }
     let root = tempfile::tempdir().unwrap();
     let data = isolated_data_dir(root.path());
-    let output =bounded_process::output(
-        90,
-        Command::new(env!("CARGO_BIN_EXE_wow-sim"))
+    let output = bounded_process::output(90, &mut monk_command(root.path(), &data, spec)).unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stdout}\n{stderr}");
+    assert!(stderr.contains(expected), "{stdout}\n{stderr}");
+}
+
+const MONK_CONTEXT_LUA: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_PlayerSpells'))
+    local index = GetSpecialization()
+    local frame = CreateFrame('Frame', nil, UIParent, 'ClassSpecContentFrameTemplate')
+    frame:Setup(index, UnitSex('player'), 200, 3)
+    local id, name = C_SpecializationInfo.GetSpecializationInfo(index)
+    print('MONK_CONTEXT:' .. index .. ':' .. id .. ':' .. name .. ':' .. frame.SpecName:GetText())
+"#;
+
+fn monk_command(root: &Path, data: &Path, spec: &str) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_wow-sim"));
+    command
         .arg("--session-wtf-path")
         .arg(data.join("wow-sim"))
         .args([
@@ -75,27 +91,17 @@ fn assert_monk_specialization(spec: &str, expected: &str) {
             "--spec",
             spec,
             "--exec-lua",
-            r#"
-                assert(C_AddOns.LoadAddOn('Blizzard_PlayerSpells'))
-                local index = GetSpecialization()
-                local frame = CreateFrame('Frame', nil, UIParent, 'ClassSpecContentFrameTemplate')
-                frame:Setup(index, UnitSex('player'), 200, 3)
-                local id, name = C_SpecializationInfo.GetSpecializationInfo(index)
-                print('MONK_CONTEXT:' .. index .. ':' .. id .. ':' .. name .. ':' .. frame.SpecName:GetText())
-            "#,
+            MONK_CONTEXT_LUA,
             "dump-tree",
             "--filter",
             "__no_such_frame__",
         ])
         .env("XDG_DATA_HOME", data)
-        .env("WOW_SIM_WTF_PATH", root.path().join("wtf"))
+        .env("WOW_SIM_WTF_PATH", root.join("wtf"))
         .env("WOW_SIM_NO_SOUND", "1")
-        )
-        .unwrap();
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stdout}\n{stderr}");
-    assert!(stderr.contains(expected), "{stdout}\n{stderr}");
+        // The test observes a Lua specialization name, not a rendered asset.
+        .env("WOW_SIM_CASC", "0");
+    command
 }
 
 #[test]
