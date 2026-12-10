@@ -323,6 +323,9 @@ fn communities_guild_news_open_drops_throttled_request() {
 #[cfg(feature = "client-wowforever")]
 fn open_supplied_guild_details() -> WowLuaEnv {
     let env = load_communities();
+    crate::common::supply_connected_battle_net(&env);
+    env.exec("A_Admin.SetGuildInfo('Audit Guild', 'Guild Master', 2)")
+        .unwrap();
     env.set_screen_size(1600.0, 1200.0);
     env.exec(r#"
         A_Admin.SetManualClock(100)
