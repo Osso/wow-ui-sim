@@ -702,6 +702,16 @@ fn item_icon_file_id(item: &items::ItemInfo) -> f64 {
     }
 }
 
+fn retail_auction_results() -> bool {
+    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+}
+
+// INFERRED R88h263: ordinary catalog weapon/armor with an equipment slot.
+// Shirt, tabard, and non-equipment inventory types are not ordinary gear.
+fn item_is_ordinary_equipment(item: &items::ItemInfo) -> bool {
+    matches!(item.item_class, Some(2 | 4)) && !matches!(item.inventory_type, 0 | 4 | 19)
+}
+
 fn item_is_commodity(item: &items::ItemInfo) -> bool {
     item.stackable > 1 && item.inventory_type == 0
 }

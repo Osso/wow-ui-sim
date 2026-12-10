@@ -269,8 +269,9 @@ fn has_buyer_commodity_bucket(
 fn bucket_exists(state: &mut LuaState, side: SearchSide, key: &ItemSearchKey) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     Ok(match side {
-        SearchSide::Buyer => sim.auction_item_searches.contains_key(key),
-        SearchSide::Seller => sim.auction_sell_search_results.contains_key(key),
+        SearchSide::Buyer => !item_search_buckets(&sim, *key).is_empty(),
+        SearchSide::Seller => sim.auction_sell_search_results.contains_key(key)
+            || (is_equipment_search_key(*key) && !item_search_buckets(&sim, *key).is_empty()),
     })
 }
 

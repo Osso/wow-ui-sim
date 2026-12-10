@@ -241,8 +241,8 @@ const ITEM_SEARCH_RESULTS_UPDATED: &str = "ITEM_SEARCH_RESULTS_UPDATED";
 #[cfg(feature = "client-wowforever")]
 fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
-    let link = with_item_search_bucket(state, arg, |bucket| {
-        bucket.entries.first().and_then(|row| clean_sample_link(&row.item_link))
+    let link = with_item_search_buckets(state, arg, |buckets| {
+        buckets.first().and_then(|(_, bucket)| bucket.entries.first()).and_then(|row| clean_sample_link(&row.item_link))
     })?.flatten();
     let result = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(result);
@@ -266,7 +266,9 @@ fn clean_sample_link(link: &str) -> Option<String> {
 
 fn c_auction_house_get_num_item_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
-    let count = with_item_search_bucket(state, arg, |bucket| bucket.entries.len())?.unwrap_or(0);
+    let count = with_item_search_buckets(state, arg, |buckets| {
+        buckets.iter().map(|(_, bucket)| bucket.entries.len()).sum::<usize>()
+    })?.unwrap_or(0);
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -280,19 +282,34 @@ fn c_auction_house_get_item_search_result_info(state: &mut LuaState) -> LuaResul
     let Some(key) = extract_item_search_key(state, arg) else {
         return Ok(0);
     };
-    let entry = borrow_state(state)?
-        .auction_item_searches
-        .get(&key)
-        .and_then(|bucket| bucket.entries.get((index - 1) as usize).cloned());
-    let Some(entry) = entry else { return Ok(0) };
-    let table = push_item_search_result_info_table(state, &entry);
+    let entry = {
+        let sim = borrow_state(state)?;
+        read_item_search_entry(&sim, key, (index - 1) as usize)
+    };
+    let Some((actual_key, entry)) = entry else { return Ok(0) };
+    let table = push_item_search_result_info_table(state, actual_key, &entry);
     state.push(table);
     Ok(1)
 }
 
+fn read_item_search_entry(
+    sim: &crate::lua_api::SimState,
+    key: ItemSearchKey,
+    index: usize,
+) -> Option<(ItemSearchKey, ItemSearchResultInfo)> {
+    let mut remaining = index;
+    for (actual_key, bucket) in item_search_buckets(sim, key) {
+        if let Some(entry) = bucket.entries.get(remaining) {
+            return Some((actual_key, entry.clone()));
+        }
+        remaining -= bucket.entries.len();
+    }
+    None
+}
+
 fn c_auction_house_get_item_search_results_quantity(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
-    let total = with_item_search_bucket(state, arg, sum_quantity)?.unwrap_or(0);
+    let total = with_item_search_buckets(state, arg, |buckets| buckets.iter().map(|(_, bucket)| sum_quantity(bucket)).sum::<i64>())?.unwrap_or(0);
     state.push(Val::Num(total as f64));
     Ok(1)
 }
@@ -302,21 +319,21 @@ fn c_auction_house_has_full_item_search_results(state: &mut LuaState) -> LuaResu
     // Default true when no bucket exists — addons treat "no results yet" as
     // already-full so they don't pointlessly call `RequestMoreItemSearchResults`.
     let full =
-        with_item_search_bucket(state, arg, |bucket| bucket.has_full_results)?.unwrap_or(true);
+        with_item_search_buckets(state, arg, |buckets| buckets.iter().all(|(_, bucket)| bucket.has_full_results))?.unwrap_or(true);
     state.push(Val::Bool(full));
     Ok(1)
 }
 
 fn c_auction_house_get_max_item_search_result_bid(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
-    let max = with_item_search_bucket(state, arg, max_bid_amount)?.unwrap_or(0);
+    let max = with_item_search_buckets(state, arg, |buckets| buckets.iter().map(|(_, bucket)| max_bid_amount(bucket)).max().unwrap_or(0))?.unwrap_or(0);
     push_max_money_value(state, max);
     Ok(1)
 }
 
 fn c_auction_house_get_max_item_search_result_buyout(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
-    let max = with_item_search_bucket(state, arg, max_buyout_amount)?.unwrap_or(0);
+    let max = with_item_search_buckets(state, arg, |buckets| buckets.iter().map(|(_, bucket)| max_buyout_amount(bucket)).max().unwrap_or(0))?.unwrap_or(0);
     push_max_money_value(state, max);
     Ok(1)
 }
@@ -337,10 +354,10 @@ fn c_auction_house_request_more_item_search_results(state: &mut LuaState) -> Lua
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let already_full = borrow_state(state)?
-        .auction_item_searches
-        .get(&key)
-        .is_none_or(|bucket| bucket.has_full_results);
+    let already_full = {
+        let sim = borrow_state(state)?;
+        item_search_buckets(&sim, key).iter().all(|(_, bucket)| bucket.has_full_results)
+    };
     let item_key = push_item_key_table_from_search_key(state, key);
     dispatch_event_now(state, ITEM_SEARCH_RESULTS_UPDATED, &[item_key])?;
     state.push(Val::Bool(!already_full));
@@ -352,10 +369,7 @@ fn c_auction_house_has_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let has = if let Some(key) = extract_item_search_key(state, arg) {
         let sim = borrow_state(state)?;
         sim.auction_commodity_searches.contains_key(&key.0)
-            || sim
-                .auction_item_searches
-                .get(&key)
-                .is_some_and(|bucket| !bucket.entries.is_empty())
+            || item_search_buckets(&sim, key).iter().any(|(_, bucket)| !bucket.entries.is_empty())
     } else {
         false
     };
@@ -385,17 +399,41 @@ fn max_buyout_amount(bucket: &ItemSearchResults) -> i64 {
         .unwrap_or(0)
 }
 
-/// Run `f` against the per-key search bucket, returning `None` when the
-/// argument is not a valid item key or no bucket has been seeded.
-fn with_item_search_bucket<R>(
+// R88h263: the standard equipment sale request clears level and suffix.
+// INFERRED: compare all supplied ordinary equipment buckets for this item.
+fn is_equipment_search_key(key: ItemSearchKey) -> bool {
+    if !retail_auction_results() || (key.1, key.2, key.3) != (0, 0, 0) {
+        return false;
+    }
+    items::get_item(key.0 as u32).is_some_and(item_is_ordinary_equipment)
+}
+
+fn item_search_buckets(
+    sim: &crate::lua_api::SimState,
+    key: ItemSearchKey,
+) -> Vec<(ItemSearchKey, &ItemSearchResults)> {
+    if !is_equipment_search_key(key) {
+        return sim.auction_item_searches.get(&key).map(|bucket| (key, bucket)).into_iter().collect();
+    }
+    let mut buckets: Vec<_> = sim.auction_item_searches.iter()
+        .filter(|(actual, _)| actual.0 == key.0 && actual.3 == 0)
+        .map(|(actual, bucket)| (*actual, bucket)).collect();
+    buckets.sort_by_key(|(actual, _)| *actual);
+    buckets
+}
+
+fn with_item_search_buckets<R>(
     state: &mut LuaState,
     arg: Val,
-    f: impl FnOnce(&ItemSearchResults) -> R,
+    f: impl FnOnce(&[(ItemSearchKey, &ItemSearchResults)]) -> R,
 ) -> LuaResult<Option<R>> {
     let Some(key) = extract_item_search_key(state, arg) else {
         return Ok(None);
     };
-    Ok(borrow_state(state)?.auction_item_searches.get(&key).map(f))
+    let sim = borrow_state(state)?;
+    let buckets = item_search_buckets(&sim, key);
+    if buckets.is_empty() { return Ok(None); }
+    Ok(Some(f(&buckets)))
 }
 
 fn push_item_key_table_from_search_key(state: &mut LuaState, key: ItemSearchKey) -> Val {
@@ -411,8 +449,16 @@ fn push_item_key_table_from_search_key(state: &mut LuaState, key: ItemSearchKey)
     )
 }
 
-fn push_item_search_result_info_table(state: &mut LuaState, entry: &ItemSearchResultInfo) -> Val {
+fn push_item_search_result_info_table(
+    state: &mut LuaState,
+    actual_key: ItemSearchKey,
+    entry: &ItemSearchResultInfo,
+) -> Val {
     let table = create_table(state);
+    if retail_auction_results() {
+        let item_key = push_item_key_table_from_search_key(state, actual_key);
+        table_set_static(state, table, "itemKey", item_key);
+    }
     set_item_search_result_identity_fields(state, table, entry);
     set_item_search_result_flag_fields(state, table, entry);
     set_item_search_result_price_fields(state, table, entry);
