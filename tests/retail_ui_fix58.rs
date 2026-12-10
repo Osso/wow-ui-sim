@@ -275,3 +275,27 @@ fn auction_bid_only_buyout_cell_remains_hidden(env: &WowLuaEnv) {
     run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_78/buyout.lua")));
 }
 }
+
+prefork_full_ui_case! {
+fn auction_79_owner(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_79/owner.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn auction_79_quantity(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_79/quantity.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn auction_79_sort(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_79/sort.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn auction_79_level(env: &WowLuaEnv) {
+    run_ui(env, &format!("{AUCTION_UI}{}", include_str!("fixtures/ui_fix_79/level.lua")));
+}
+}
