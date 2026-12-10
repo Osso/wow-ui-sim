@@ -24,7 +24,7 @@ local filters = {Enum.AuctionHouseFilter.PoorQuality, Enum.AuctionHouseFilter.Co
     Enum.AuctionHouseFilter.UncommonQuality, Enum.AuctionHouseFilter.RareQuality,
     Enum.AuctionHouseFilter.EpicQuality, Enum.AuctionHouseFilter.LegendaryQuality,
     Enum.AuctionHouseFilter.ArtifactQuality}
-for _, sample in ipairs({{1728, 77, 25, 4, 'weapon'}, {221125, 620, 2852, 4, 'armor'}}) do
+for _, sample in ipairs({{1728, 77, 251218, 108, 'weapon'}, {221125, 620, 228844, 623, 'armor'}}) do
     local id, level, control, controlLevel, category = unpack(sample)
     market(id, level, 1)
     A_Admin.AddAuctionBrowseResult(control, controlLevel, 2700, 1, false, 7002)
