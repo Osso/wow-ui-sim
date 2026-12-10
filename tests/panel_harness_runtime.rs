@@ -1249,30 +1249,37 @@ const PET_TRADABILITY: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_lfg_reward_hover_reads_supplied_encounters() {
-    use wow_ui_sim::lua_api::state::LfgProposalEncounter;
+    use wow_ui_sim::lua_api::state::LfgProposalState;
     let env = load_achievement_ui_consumer();
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))").unwrap();
-    for (killed, mask) in [(true, 4), (false, 0), (true, 8)] {
+    env.state().borrow_mut().lfg_active_proposal = Some(LfgProposalState {
+        category: 1,
+        dungeon_id: 2604,
+        encounters: supplied_reward_encounters(true),
+    });
+    for (killed, mask) in [(true, 4), (true, 8), (false, 0)] {
         {
             let mut sim = env.state().borrow_mut();
-            sim.lfg_proposal_encounters.insert(1201, vec![
-                LfgProposalEncounter { name: "Supplied Zulu".into(), killed },
-                LfgProposalEncounter { name: "Supplied Alpha".into(), killed: false },
-            ]);
-            sim.lfg_encounter_masks.insert(1201, (mask, vec![4, 8]));
-            sim.lfg_active_proposal = Some(wow_ui_sim::lua_api::state::LfgProposalState {
-                category: 1, dungeon_id: 1201,
-                encounters: sim.lfg_proposal_encounters[&1201].clone(),
-            });
+            sim.lfg_proposal_encounters.insert(2604, supplied_reward_encounters(killed));
+            sim.lfg_encounter_masks.insert(2604, (mask, vec![4, 8]));
         }
         env.exec(&format!("local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}")).unwrap();
     }
 }
 
 #[cfg(feature = "client-retail")]
+fn supplied_reward_encounters(killed: bool) -> Vec<wow_ui_sim::lua_api::state::LfgProposalEncounter> {
+    use wow_ui_sim::lua_api::state::LfgProposalEncounter;
+    vec![
+        LfgProposalEncounter { name: "Supplied Zulu".into(), killed },
+        LfgProposalEncounter { name: "Supplied Alpha".into(), killed: false },
+    ]
+}
+
+#[cfg(feature = "client-retail")]
 const LFG_REWARD_HOVER: &str = r#"
     local icon = CreateFrame('Frame', nil, UIParent)
-    icon.dungeonID = 1201
+    icon.dungeonID = 2604
     GameTooltip:Hide(); GameTooltip:ClearLines()
     LFGRewardsFrameEncounterList_OnEnter(icon)
     assert(GameTooltip:IsShown() == killed, 'reward hover visibility')
@@ -1287,14 +1294,14 @@ const LFG_REWARD_HOVER: &str = r#"
             assert(math.abs(r-color.r)<.01 and math.abs(g-color.g)<.01 and math.abs(b-color.b)<.01)
         end
     end
-    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(1201,1)
+    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(2604,1)
     assert(name == 'Supplied Zulu' and texture == nil and dead == killed and flag == (mask == 4), 'first encounter tuple')
-    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(1201,2)
+    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(2604,2)
     assert(name == 'Supplied Alpha' and texture == nil and dead == false and flag == (mask == 8), 'second encounter tuple')
     assert(select(4,GetLFGProposalEncounter(1)) == (mask==4))
     assert(select(4,GetLFGProposalEncounter(2)) == (mask==8))
-    local a,b,c,d = GetLFGDungeonEncounterInfo(1201,3)
-    assert(select('#',GetLFGDungeonEncounterInfo(1201,3)) == 4 and a==nil and b==nil and c==nil and d==nil)
+    local a,b,c,d = GetLFGDungeonEncounterInfo(2604,3)
+    assert(select('#',GetLFGDungeonEncounterInfo(2604,3)) == 4 and a==nil and b==nil and c==nil and d==nil)
 "#;
 
 #[cfg(feature = "client-wowforever")]

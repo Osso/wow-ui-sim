@@ -4,9 +4,9 @@ The selected Retail and Forever Adventure Map uses the first eight fields of an 
 
 ## What it must do
 
-- [ ] VERIFIED (70688/70707 handoff 482ebd95): `GetMapInsetInfo` publishes nine results. Slot six is always twelve; slot nine is a signed integer whose semantics are UNKNOWN. No position publishes map ID zero and both coordinates nil; an absent descriptor publishes no values.
-- [ ] VERIFIED: `GetMapInsetDetailTileInfo` publishes one signed low-32-bit number for a supplied tile (including zero), or no values for an absent tile.
-- [ ] VERIFIED stock: the tile builder requests twelve 192-by-192 tiles in three rows of four. INFERRED: descriptor and tile observations are supplied separately; no art catalog selection is inferred.
+- [x] VERIFIED (70688/70707 handoff 482ebd95): `GetMapInsetInfo` publishes nine results. Slot six is always twelve; slot nine is a signed integer whose semantics are UNKNOWN. No position publishes map ID zero and both coordinates nil; an absent descriptor publishes no values.
+- [x] VERIFIED: `GetMapInsetDetailTileInfo` publishes one signed low-32-bit number for a supplied tile (including zero), or no values for an absent tile.
+- [x] VERIFIED stock: the tile builder requests twelve 192-by-192 tiles in three rows of four. INFERRED: descriptor and tile observations are supplied separately; no art catalog selection is inferred.
 
 ## How it works
 
