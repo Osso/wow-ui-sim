@@ -524,3 +524,11 @@ VERIFIED: `Blizzard_Gamepad.toc:5,26–27` selects the stance radial; `Blizzard_
 VERIFIED: `Blizzard_UIPanels_Game.toc:145–147` selects both the dungeon-score tooltip and its chat link handler. `Blizzard_SharedXML.toc:173–174` and `Blizzard_ActionBar.toc:22,27` select the macro-ping receiver and the action button template. This proof does not require the unselected Challenges panel.
 
 VERIFIED: R88h245 found zero rows in the Forever base MountEquipment table. Do not use the Retail mount equipment rows to prove a reachable Forever slot. See [contracts and known limits](../../specs/forever-api-gaps-26.md).
+
+
+## Pet Journal, LFG reward hover, and Adventure Map inset inputs
+
+- **VERIFIED:** Retail `Blizzard_Collections_Mainline.toc:16` selects Shared Pet Collection (card calls at 1254 and 1310); Forever `Blizzard_Collections.toc:28–31` selects Classic for Camelot (587, 594, 628–629). Handoff 1062bb1f differentiates primary species and owned instance restrictions. See [pet item and ordinary journal metadata](../../specs/pet-info-by-item.md).
+- **VERIFIED:** Retail `Blizzard_GroupFinder_Mainline.toc:12–13` selects Shared LFGFrame; reward hover at 1520–1537 is distinct from proposal hover at 994. Forever `Blizzard_GroupFinder.toc:10` excludes Camelot, while VanillaStyle TOC line 5 allows it and line 24 selects listing XML. See [encounter rows](../../specs/lfg-encounter-rows.md).
+- **VERIFIED:** Forever `Blizzard_UIPanels_Game.toc:213–214` selects `Camelot/PVPRankFrame.lua` (91, 134, 260). Weekly cap difference is cumulative reputation, not rank count. See [Forever panel projections](../../specs/forever-original-panel-projections.md).
+- **VERIFIED:** The retained Adventure Map refresh binds eight fields (`Blizzard_AdventureMap.lua:76–78`); `Blizzard_AdventureMapInset.lua:68–91` consumes the fixed count and separate tile data. The original full map initialization in the standalone harness was not established; the test invokes the selected tile builder without changing C_Map. See [inset projection](../../specs/adventure-map-insets.md).

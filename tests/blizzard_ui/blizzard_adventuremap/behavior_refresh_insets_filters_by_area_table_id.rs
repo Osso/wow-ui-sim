@@ -71,6 +71,8 @@ fn test_inset(index: i64, area_table_id: i64) -> AdventureMapInset {
         normalized_x: 0.1 * index as f64,
         normalized_y: 0.2 * index as f64,
         detail_tiles: Vec::new(),
+        position_missing: false,
+        unnamed_result: 0,
     }
 }
 
@@ -90,3 +92,47 @@ fn assert_refresh_inset_filter_surface(surface: RefreshInsetFilterSurface) {
         "`RefreshInsets` must pass through the matching inset map ids"
     );
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn adventure_map_original_tile_builder_uses_fixed_twelve_tiles() {
+    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        let mut first = test_inset(1, 1001);
+        first.unnamed_result = -71;
+        first.detail_tiles = vec![11, 22, 0, 4_294_967_295];
+        let mut second = test_inset(2, 1002);
+        second.unnamed_result = 45;
+        second.position_missing = true;
+        second.detail_tiles = vec![33, 44, 55];
+        env.state().borrow_mut().adventure_map.insets = Some(vec![first, second]);
+        env.exec(INSET_FIXED_TILES).unwrap();
+    });
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const INSET_FIXED_TILES: &str = r#"
+    for index, expected in ipairs({-71,45}) do
+        local mapID, title, desc, icon, area, tiles, x, y = C_AdventureMap.GetMapInsetInfo(index)
+        local inset = AdventureMapFrame:GetMapInsetPool():Acquire()
+        inset:BuildDetailTiles(index, tiles)
+        assert(inset.detailTilePool:GetNumActive()==12, 'fixed twelve detail tiles')
+        local found = {}
+        for tile in inset.detailTilePool:EnumerateActive() do
+            local _, _, _, x, y = tile:GetPoint(1)
+            assert(tile:GetWidth()==192 and tile:GetHeight()==192)
+            found[1 + x/192 - y/192*4] = tile:GetTexture()
+        end
+        assert(found[1]==(index==1 and 11 or 33) and found[2]==(index==1 and 22 or 44))
+        if index==2 then assert(found[3]==55)
+        else
+            assert(select('#',C_AdventureMap.GetMapInsetDetailTileInfo(1,3))==1)
+            assert(C_AdventureMap.GetMapInsetDetailTileInfo(1,3)==0)
+            assert(C_AdventureMap.GetMapInsetDetailTileInfo(1,4)==-1)
+        end
+        assert(select('#',C_AdventureMap.GetMapInsetDetailTileInfo(index,12))==0)
+        assert(select('#',C_AdventureMap.GetMapInsetInfo(index))==9)
+        assert(select(9,C_AdventureMap.GetMapInsetInfo(index))==expected)
+        if index==1 then assert(mapID==7001 and x==0.1 and y==0.2)
+        else assert(mapID==0 and x==nil and y==nil) end
+    end
+"#;

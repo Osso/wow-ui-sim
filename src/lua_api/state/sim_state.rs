@@ -1292,6 +1292,8 @@ pub struct SimState {
     pub lfg_queue_pop_due_at: Option<Instant>,
     pub lfg_active_proposal: Option<LfgProposalState>,
     pub lfg_proposal_encounters: HashMap<i32, Vec<LfgProposalEncounter>>,
+    /// Supplied encounter mask and per-row bit selection, read at publication time.
+    pub lfg_encounter_masks: HashMap<i32, (u32, Vec<u32>)>,
     pub lfg_random_cooldown_units: std::collections::HashSet<String>,
     pub lfg_activity_groups: Vec<LfgActivityGroupInfo>,
     pub lfg_activities: Vec<LfgActivityInfo>,

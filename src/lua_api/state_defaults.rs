@@ -320,6 +320,8 @@ fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
         custom_name: None,
         is_favorite: false,
         release_allowed: false,
+        journal_species_flags: None,
+        journal_owned_flags: None,
         can_attach_to_decor: false,
         creature_model_scale: Some(1.0),
     }

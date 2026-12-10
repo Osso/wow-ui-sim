@@ -18,6 +18,7 @@ pinned consumers:
 
 - [x] INFERRED (R88h253): Retail owned and unowned Journal metadata uses matching source, description, tradable and unique values from the existing species-linked item catalog when its rows agree. Instance name, level and favorite state are unchanged; VERIFIED Retail 70688 flags: tradable iff mask 16 clear, unique iff mask 64 set, obtainable iff mask 32 clear. The existing generated item catalog applies these masks and chooses the first nonzero display at the lowest OrderIndex; ties remain UNKNOWN.
 
+- [x] VERIFIED Retail 70688 / Forever 70707: ordinary unowned tradability uses primary species bit 4; owned tradability first rejects instance bits 2, 3, 9 and 10, otherwise looks up the separate secondary species key and tests its bit 4. Missing secondary row is false. Unique independently tests the primary bit 6. INFERRED simulator inputs: absent raw flags retain previous scenario/catalog values; no live instance or Forever flags for 39/40 are established.
 
 - [ ] Accept a number or numeric string, ignore extra arguments, truncate to a signed 32-bit integer, and report the WM78 usage or overflow error for invalid input.
 - [ ] Return no values for zero, unknown, non-pet, and otherwise unmatched item IDs.

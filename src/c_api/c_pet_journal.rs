@@ -345,6 +345,61 @@ pub(crate) fn find_pet_by_species_id(state: &LuaState, species_id: u32) -> Optio
         .cloned()
 }
 
+// VERIFIED (native handoff 1062bb1f): the primary species and the owned instance take distinct
+// tradability paths. Missing raw flags retain the prior scenario projection.
+const SPECIES_NOT_TRADABLE: u32 = 1 << 4;
+const SPECIES_UNIQUE: u32 = 1 << 6;
+const INSTANCE_NOT_TRADABLE: u32 = (1 << 2) | (1 << 3) | (1 << 9) | (1 << 10);
+
+fn species_trade_flags(
+    pet: &PetData,
+    metadata: Option<&crate::c_api::c_pet_item::PetItem>,
+) -> (bool, bool) {
+    match pet.journal_species_flags {
+        Some(flags) => (
+            flags & SPECIES_NOT_TRADABLE == 0,
+            flags & SPECIES_UNIQUE != 0,
+        ),
+        None => metadata.map_or((false, false), |row| (row.tradeable, row.unique)),
+    }
+}
+
+fn owned_tradeable(state: &LuaState, pet: &PetData) -> bool {
+    let (flags, species_id) = pet
+        .journal_owned_flags
+        .as_ref()
+        .map_or((0, Some(pet.species_id)), |row| {
+            (row.instance_flags, row.secondary_species_id)
+        });
+    if flags & INSTANCE_NOT_TRADABLE != 0 {
+        return false;
+    }
+    let Some(secondary) = species_id.and_then(|id| find_pet_by_species_id(state, id)) else {
+        return false;
+    };
+    let metadata = crate::c_api::c_pet_item::species_metadata(secondary.species_id);
+    species_trade_flags(&secondary, metadata).0
+}
+
+pub(crate) fn journal_trade_flags(
+    state: &LuaState,
+    pet: &PetData,
+    metadata: Option<&crate::c_api::c_pet_item::PetItem>,
+    owned: bool,
+) -> (bool, bool) {
+    let (primary_tradeable, unique) = species_trade_flags(pet, metadata);
+    if owned
+        && cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        ))
+    {
+        (owned_tradeable(state, pet), unique)
+    } else {
+        (primary_tradeable, unique)
+    }
+}
+
 /// `PetJournalPetInfo` for one pet. Species queries leave the owned-pet
 /// fields (customName, petLevel, xp, maxXP, isFavorite, isWild) nil.
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]

@@ -201,6 +201,8 @@ fn sample_inset() -> AdventureMapInset {
         normalized_x: 0.42,
         normalized_y: 0.18,
         detail_tiles: vec![1_001, 1_002, 1_003, 1_004, 1_005, 1_006, 1_007, 1_008],
+        position_missing: false,
+        unnamed_result: 0,
     }
 }
 
@@ -249,35 +251,23 @@ fn get_map_inset_info_returns_no_values_for_non_positive_index() {
 }
 
 #[test]
-fn get_map_inset_info_returns_eight_descriptor_values() {
+fn get_map_inset_info_returns_descriptor_values() {
     let env = WowLuaEnv::new().expect("env");
     env.state().borrow_mut().adventure_map.insets = Some(vec![sample_inset()]);
-
-    env.exec(
-        "mapID, title, description, collapsedIcon, areaTableID, \
-         numDetailTiles, normalizedX, normalizedY = \
-         C_AdventureMap.GetMapInsetInfo(1)",
-    )
-    .unwrap();
-
-    let map_id: f64 = env.eval("return mapID").unwrap();
-    let title: String = env.eval("return title").unwrap();
-    let description: String = env.eval("return description").unwrap();
-    let collapsed_icon: String = env.eval("return collapsedIcon").unwrap();
-    let area_table_id: f64 = env.eval("return areaTableID").unwrap();
-    let num_detail_tiles: f64 = env.eval("return numDetailTiles").unwrap();
-    let normalized_x: f64 = env.eval("return normalizedX").unwrap();
-    let normalized_y: f64 = env.eval("return normalizedY").unwrap();
-
-    assert!((map_id - 627.0).abs() < 1e-6);
-    assert_eq!(title, "Stormheim");
-    assert_eq!(description, "Vrykul homeland and the Halls of Valor.");
-    assert_eq!(collapsed_icon, "AdventureMapIcon-Stormheim");
-    assert!((area_table_id - 7558.0).abs() < 1e-6);
-    assert!((num_detail_tiles - 8.0).abs() < 1e-6);
-    assert!((normalized_x - 0.42).abs() < 1e-6);
-    assert!((normalized_y - 0.18).abs() < 1e-6);
+    let native_tuple = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    let expected_count = if native_tuple { 9 } else { 8 };
+    let expected_tiles = if native_tuple { 12 } else { 8 };
+    env.exec(&format!("local expectedCount, expectedTiles={expected_count},{expected_tiles}; {INSET_DESCRIPTOR}")).unwrap();
 }
+
+const INSET_DESCRIPTOR: &str = r#"
+    assert(select('#',C_AdventureMap.GetMapInsetInfo(1)) == expectedCount)
+    local mapID,title,desc,icon,area,tiles,x,y = C_AdventureMap.GetMapInsetInfo(1)
+    assert(mapID==627 and title=='Stormheim')
+    assert(desc=='Vrykul homeland and the Halls of Valor.')
+    assert(icon=='AdventureMapIcon-Stormheim' and area==7558)
+    assert(tiles==expectedTiles and math.abs(x-.42)<.000001 and math.abs(y-.18)<.000001)
+"#;
 
 #[test]
 fn get_map_inset_info_indexes_one_based() {

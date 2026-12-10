@@ -4711,3 +4711,7 @@ Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [
 ## [2026-12-09] implementation | Retail audit 52
 
 [Owned item and action tooltip routes](investigations/retail-visible-ui-audit52.md) record the four original consumer failures and inference limits.
+
+## [2026-12-09] investigation | Pet Journal, LFG reward hover and Adventure Map insets
+
+Recorded the selected consumers and handoff evidence for separate species/instance flags, Retail LFG encounter masks, Forever rank progression and Adventure Map inset projection.

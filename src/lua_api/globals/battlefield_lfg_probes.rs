@@ -259,6 +259,12 @@ fn get_lfg_mode(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetLFGDungeonNumEncounters(dungeonID)` → `(numEncounters, numCompleted)`.
 fn get_lfg_dungeon_num_encounters(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = stack_i32(state, 1).unwrap_or(0);
+    if cfg!(feature = "client-retail") {
+        let (total, completed) = retail_encounter_counts(state, dungeon_id)?;
+        state.push(Val::Num(total as f64));
+        state.push(Val::Num(completed as f64));
+        return Ok(2);
+    }
     let known = borrow_state(state)?
         .lfd_dungeons
         .iter()
@@ -281,6 +287,9 @@ fn get_lfg_random_cooldown_expiration(state: &mut LuaState) -> LuaResult<u32> {
 fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = stack_i32(state, 1).unwrap_or(0);
     let encounter_index = stack_i32(state, 2).unwrap_or(0);
+    if cfg!(feature = "client-retail") {
+        return retail_dungeon_encounter(state, dungeon_id, encounter_index);
+    }
     let known = borrow_state(state)?
         .lfd_dungeons
         .iter()
@@ -297,6 +306,67 @@ fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
     state.push(Val::Bool(false));
     Ok(3)
+}
+
+fn retail_encounter_counts(state: &LuaState, dungeon_id: i32) -> LuaResult<(usize, usize)> {
+    let sim = borrow_state(state)?;
+    let counts = sim
+        .lfg_proposal_encounters
+        .get(&dungeon_id)
+        .map_or((0, 0), |rows| {
+            (rows.len(), rows.iter().filter(|row| row.killed).count())
+        });
+    Ok(counts)
+}
+
+fn retail_dungeon_encounter(state: &mut LuaState, dungeon_id: i32, index: i32) -> LuaResult<u32> {
+    let row = borrow_state(state)?
+        .lfg_proposal_encounters
+        .get(&dungeon_id)
+        .and_then(|rows| {
+            index
+                .checked_sub(1)
+                .and_then(|slot| rows.get(slot as usize))
+        })
+        .cloned();
+    publish_retail_encounter(state, dungeon_id, index, row)
+}
+
+// VERIFIED R88h254: the selected row's fourth result tests the current mask;
+// the supplied row bit is independent of the killed flag. Absent masks start at zero.
+fn encounter_mask_bit(state: &LuaState, dungeon_id: i32, index: i32) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let selected = sim
+        .lfg_encounter_masks
+        .get(&dungeon_id)
+        .and_then(|(mask, bits)| {
+            index
+                .checked_sub(1)
+                .and_then(|slot| bits.get(slot as usize))
+                .map(|bit| mask & bit != 0)
+        });
+    Ok(selected.unwrap_or(false))
+}
+
+fn publish_retail_encounter(
+    state: &mut LuaState,
+    dungeon_id: i32,
+    index: i32,
+    row: Option<crate::lua_api::state::LfgProposalEncounter>,
+) -> LuaResult<u32> {
+    let Some(row) = row else {
+        for _ in 0..4 {
+            state.push(Val::Nil);
+        }
+        return Ok(4);
+    };
+    let selected = encounter_mask_bit(state, dungeon_id, index)?;
+    let name = create_string(state, &row.name);
+    state.push(name);
+    state.push(Val::Nil);
+    state.push(Val::Bool(row.killed));
+    state.push(Val::Bool(selected));
+    Ok(4)
 }
 
 /// `GetLFDChoiceOrder()` → array of dungeon IDs in seeded order.
