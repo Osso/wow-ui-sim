@@ -69,7 +69,6 @@ pub(crate) mod string_format_legacy;
 pub(crate) mod taint;
 pub(crate) mod talent_state;
 mod timer_dispatch;
-#[allow(dead_code)] // Phase 3 infrastructure — callers added during VM switch
 pub(crate) mod timer_layout;
 mod timer_processing;
 pub mod tooltip;
