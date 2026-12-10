@@ -93,3 +93,9 @@ fn merchant_title_follows_interaction_npc() {
         assert!(guid.contains(&format!("-{id}-")));
     }
 }
+
+#[test]
+fn merchant_buyback_original_labels_follow_slot_names() {
+    let env = load_game_ui();
+    env.exec(include_str!("fixtures/keep_models_77/buyback-names.lua")).unwrap();
+}
