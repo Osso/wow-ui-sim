@@ -700,8 +700,9 @@ fn register_priority_highlight(
 
 /// VERIFIED R88h260 (70688): Start records flags, a deadline and the
 /// selected GUID. The deadline value and visuals remain native-UNKNOWN.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Default, PartialEq)]
 pub struct PriorityHighlightRequest {
+    pub active: bool,
     pub use_start_delay: bool,
     pub deadline: Option<f64>,
     pub saved_guid: Option<String>,
@@ -710,7 +711,8 @@ pub struct PriorityHighlightRequest {
 fn priority_highlight_start(state: &mut LuaState) -> LuaResult<u32> {
     let use_start_delay = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
     let mut sim = borrow_state_mut(state)?;
-    sim.target_priority_highlight = Some(PriorityHighlightRequest {
+    sim.target_priority_highlight = PriorityHighlightRequest {
+        active: true,
         use_start_delay,
         deadline: None,
         saved_guid: sim
@@ -722,7 +724,7 @@ fn priority_highlight_start(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn priority_highlight_end(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.target_priority_highlight = None;
+    borrow_state_mut(state)?.target_priority_highlight.active = false;
     Ok(0)
 }
 

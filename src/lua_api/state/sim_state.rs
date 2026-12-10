@@ -940,7 +940,7 @@ pub struct SimState {
     pub previous_target: Option<TargetInfo>,
     /// R88h260: active priority-highlight request, independent of selection.
     pub target_priority_highlight:
-        Option<crate::lua_api::globals::targeting_verbs::PriorityHighlightRequest>,
+        crate::lua_api::globals::targeting_verbs::PriorityHighlightRequest,
     pub(crate) previous_hostile_guid: Option<String>,
     pub(crate) previous_friendly_guid: Option<String>,
     pub current_focus: Option<TargetInfo>,
