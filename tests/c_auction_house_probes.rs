@@ -403,6 +403,7 @@ fn get_cancel_cost_returns_zero_for_unknown_auction() {
     assert_eq!(cost, 0);
 }
 
+#[cfg(not(feature = "client-retail"))]
 #[test]
 fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
     let env = env();
@@ -425,6 +426,23 @@ fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
         .eval("return C_AuctionHouse.GetAvailablePostCount({ itemID = 210935 })")
         .unwrap();
     assert_eq!(available, 750);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn get_available_post_count_reads_carried_stack_not_listings() {
+    let env = env();
+    env.exec(r#"
+        A_Admin.ClearBags()
+        A_Admin.ClearOwnedAuctions()
+        A_Admin.AddBagItem(0, 2, 2840, 3)
+        A_Admin.AddBagItem(0, 3, 2835, 7)
+        A_Admin.AddOwnedAuction(101, 2840, 0, 10, 0, 100, 0, 2, 1800)
+        assert(C_AuctionHouse.GetAvailablePostCount(ItemLocation:CreateFromBagAndSlot(0, 2)) == 3)
+        assert(C_AuctionHouse.GetAvailablePostCount(ItemLocation:CreateFromBagAndSlot(0, 3)) == 7)
+        assert(C_AuctionHouse.GetAvailablePostCount(ItemLocation:CreateFromBagAndSlot(0, 4)) == 0)
+        assert(C_AuctionHouse.GetAvailablePostCount({itemID = 2840}) == 0)
+    "#).unwrap();
 }
 
 #[test]
