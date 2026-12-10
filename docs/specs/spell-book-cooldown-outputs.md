@@ -104,3 +104,9 @@ Only305/322 promote: **188 pending/159 bounded/14 partial/1 metadata,362 ordered
 ## Out of scope
 
 Public aliases and spell input-policy expansion; new cooldown/catalog/pet/charge state; held-cooldown modeling; duration objects or ignoreGCD changes; optional fields; fake callbacks/root templates; other runtime/registration edits; vendor changes; native/global-privacy/full-profile parity; coverage promotion, wiki/data/PLAN edits, deployment or push. No native field-introduction date is assigned from the cache.
+
+## Forever ordinary intervals (R88h264, audit 55)
+
+VERIFIED: build 70707 `SpellBookDocumentation.lua:235–251` selects a book slot and bank, and the same-build UI2632 publication receipt has five required fields (`startTime`, `duration`, `isEnabled`, `isActive`, `modRate`). The three optional fields have independent presence. `Blizzard_SpellBookItem.lua:363–374` consumes the enabled flag and ordinary interval to update its cooldown widget. This supersedes the earlier disabled Forever projection, not the inverse gate for other profiles.
+
+INFERRED: a valid represented player-bank spell with a supplied active ordinary interval publishes its start and duration with rate 1 and both booleans true; absent or expired ordinary intervals publish zero times and both booleans false. Missing or offspec entries return nil. The Admin interval write sends the existing stance update and a general `SPELL_UPDATE_COOLDOWN` refresh after storing the interval. No GCD, charge, held-state, secret-output, optional-metadata, or native event-order policy is inferred from Retail.

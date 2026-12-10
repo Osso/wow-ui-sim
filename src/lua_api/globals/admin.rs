@@ -1567,7 +1567,11 @@ fn set_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     );
     drop(st);
     #[cfg(feature = "client-wowforever")]
-    super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_COOLDOWN", &[])?;
+    {
+        super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_COOLDOWN", &[])?;
+        // INFERRED (R88h264): nil spell identifier requests the original book refresh.
+        super::state_backed_queries::dispatch_event_now(state, "SPELL_UPDATE_COOLDOWN", &[])?;
+    }
     Ok(0)
 }
 

@@ -663,12 +663,10 @@ mod current {
     feature = "retail-12-0-5",
     any(feature = "profile-retail", feature = "client-ptr")
 )))]
-#[test]
-fn earlier_profiles_keep_public_spell_and_disabled_four_field_book_payloads() {
+fn public_spell_cooldown_fixture() -> wow_ui_sim::lua_api::WowLuaEnv {
     use std::time::{Duration, Instant};
     use wow_ui_sim::lua_api::WowLuaEnv;
     use wow_ui_sim::lua_api::state::SpellCooldownState;
-
     let env = WowLuaEnv::new().unwrap();
     {
         let mut state = env.state().borrow_mut();
@@ -684,13 +682,34 @@ fn earlier_profiles_keep_public_spell_and_disabled_four_field_book_payloads() {
         );
         state.gcd = None;
     }
-    env.exec(
-        r#"
-        local spell = C_Spell.GetSpellCooldown(19750)
-        assert(not issecretvalue(spell.startTime))
-        assert(spell.startTime == 312 and spell.duration == 237)
-        assert(spell.modRate == 1 and spell.isEnabled == true)
-        assert(spell.isActive == true)
+    env.exec(PUBLIC_SPELL_INTERVAL).unwrap();
+    env
+}
+
+#[cfg(not(all(
+    feature = "retail-12-0-5",
+    any(feature = "profile-retail", feature = "client-ptr")
+)))]
+const PUBLIC_SPELL_INTERVAL: &str = r#"
+    local spell = C_Spell.GetSpellCooldown(19750)
+    assert(not issecretvalue(spell.startTime))
+    assert(spell.startTime == 312 and spell.duration == 237)
+    assert(spell.modRate == 1 and spell.isEnabled == true)
+    assert(spell.isActive == true)
+"#;
+
+#[cfg(not(any(
+    all(
+        feature = "retail-12-0-5",
+        any(feature = "profile-retail", feature = "client-ptr")
+    ),
+    feature = "client-wowforever"
+)))]
+#[test]
+fn earlier_profiles_keep_public_spell_and_disabled_four_field_book_payloads() {
+    public_spell_cooldown_fixture()
+        .exec(
+            r#"
         local book = C_SpellBook.GetSpellBookItemCooldown(5, 0)
         assert(not issecretvalue(book.startTime))
         assert(book.startTime == 0 and book.duration == 0)
@@ -700,6 +719,27 @@ fn earlier_profiles_keep_public_spell_and_disabled_four_field_book_payloads() {
         for _ in pairs(book) do count = count + 1 end
         assert(count == 4)
     "#,
-    )
-    .expect("inverse epoch/profile gate keeps existing provider behavior");
+        )
+        .expect("inverse epoch/profile gate keeps existing provider behavior");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_supplied_ordinary_book_cooldown_has_five_required_fields() {
+    public_spell_cooldown_fixture()
+        .exec(
+            r#"
+        local _, id = C_SpellBook.GetSpellBookItemType(5, 0)
+        assert(id == 19750)
+        local book = C_SpellBook.GetSpellBookItemCooldown(5, 0)
+        assert(not issecretvalue(book.startTime))
+        assert(book.startTime == 312 and book.duration == 237)
+        assert(book.modRate == 1 and book.isEnabled == true)
+        assert(book.isActive == true)
+        local count = 0
+        for _ in pairs(book) do count = count + 1 end
+        assert(count == 5)
+    "#,
+        )
+        .expect("R88h264 same-build table shape, inferred ordinary interval");
 }
