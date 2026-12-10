@@ -601,7 +601,7 @@ pub struct SimState {
     /// INFERRED current-player object snapshot with host-supplied candidates.
     pub possession_object: Option<crate::c_api::c_tooltip_info_possession::PossessionObjectInput>,
     pub major_factions: HashMap<i64, MajorFactionData>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub major_faction_weekly_renown_caps: HashMap<i64, i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub major_factions_hidden: HashSet<i64>,

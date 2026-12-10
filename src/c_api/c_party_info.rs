@@ -193,7 +193,7 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_modern_party_commands(state, table_ref)?;
     register_min_level_query(state, table_ref)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table_ref, "GetMinItemLevel", party_min_item_level)?;
     register_loot_method_probes(state, table_ref)?;
     // Forever PartyInfoDocumentation.lua:156,579. INFERRED shared countdown and ping state.
@@ -935,7 +935,7 @@ fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
 
 // PartyInfoDocumentation.lua:307. INFERRED: only the active group contributes;
 // the local player's modeled level is used when category data is absent.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn party_min_item_level(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
     let (level, name) = {
@@ -948,7 +948,7 @@ fn party_min_item_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn minimum_item_level(sim: &crate::lua_api::SimState, category: i32) -> (f64, String) {
     let name = sim.player.name.clone();
     let player_level = sim

@@ -1210,7 +1210,10 @@ fn parse_spell_number_text(text: &str) -> Option<u32> {
     (number.is_finite() && number >= 0.0 && number <= u32::MAX as f64).then_some(number as u32)
 }
 
-fn read_catalogue_spell_identifier(state: &LuaState, api: &str) -> LuaResult<Option<u32>> {
+pub(super) fn read_catalogue_spell_identifier(
+    state: &LuaState,
+    api: &str,
+) -> LuaResult<Option<u32>> {
     let id = read_public_spell_identifier_at(state, 1, api)?;
     Ok(id.or_else(|| {
         let text = val_to_string(state, stack_val(state, 1))?;

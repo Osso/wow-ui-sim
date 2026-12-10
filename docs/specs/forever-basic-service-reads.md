@@ -40,3 +40,23 @@ Actual telemetry transmission, server-backed raid listing, or automatic creation
 - **INFERRED:** `TargetNearestEnemyPlayer` selects living hostile player snapshots from the supplied ordered enemy pool, excluding creatures (TargetScriptDocumentation.lua:128); the original secure slash command cycles those candidates.
 - **INFERRED:** `UnitInAnyGroup` resolves the unit identity against the local roster and supplied category membership (UnitDocumentation.lua:1589). `A_Admin.SetUnitGroupMembershipObservation(guid, category, grouped)` changes the independent observed membership. The original invitation menu distinguishes grouped and solo remote players.
 - **VERIFIED (Forever 70707 executable and retained enUS data):** `GetStablePetFoodTypes` looks up the selected stable pet's family and selects food rows using bit `foodID - 1` of its family mask. A null slot lookup returns a cleared output; a selected row with a zero name displacement contributes an empty string. The committed `data/db2/wowforever-1.60.1.70707/FamilyDiet.tsv` contains 27 family rows and their selected food names. **INFERRED:** the historical root matches build 70707; the simulator uses food-ID order and its existing exact enUS family-name identity. Native iteration order remains UNKNOWN. The original PetHappiness tooltip displays the list or NONE.
+
+## Forever 70707 documented queries (lane 29)
+
+VERIFIED declarations in the pinned `Blizzard_APIDocumentationGenerated` files; the following behavior is INFERRED from the simulator's existing, supplied state. Native failure and secret-argument policies remain UNKNOWN.
+
+| API | Declaration | Contract |
+|---|---|---|
+| `C_GuildInfo.GetGuildRankOrder` | `GuildInfoDocumentation.lua:77` | Read roster rank by member GUID. |
+| `C_MajorFactions.IsWeeklyRenownCapped` | `MajorFactionsDocumentation.lua:172` | Compare the supplied weekly cap with the faction's current renown. No cap implies false. |
+| `C_PartyInfo.GetMinItemLevel` | `PartyInfoDocumentation.lua:307` | Find minimum category-specific item level and member name in the active group. |
+| `C_ModifiedInstance.GetModifiedInstanceInfoFromMapID` | `UIModifiedInstanceDocumentation.lua:11` | Return the supplied map's modified-instance fields; no values for an absent record. |
+| `C_LFGInfo.GetRoleCheckDifficultyDetails` | `LFGInfoDocumentation.lua:185` | Read active role check maximum level and level-reduction flag independently. |
+| `C_LFGInfo.CanPlayerUseScenarioFinder` | `LFGInfoDocumentation.lua:76` | Return supplied availability and reason; no service observation implies unavailable. |
+| `C_KeyBindings.GetTurnStrafeStyle` | `KeyBindingsDocumentation.lua:109` | Classify working A/D bindings; do not depend on temporary overrides. |
+| `C_ProfSpecs.CanUnlockTab` | `ProfessionSpecUIDocumentation.lua:27` | Read supplied tab eligibility; only Unlockable is true. |
+| `C_ProfSpecs.CanRefundPath` | `ProfessionSpecUIDocumentation.lua:11` | Compare current path ranks with staged config baseline; rollback removes the difference. |
+| `C_Spell.IsClassTalentSpell` | `SpellDocumentation.lua:710` | Resolve the public spell identifier and test supplied class-talent membership. |
+| `C_Spell.IsPvPTalentSpell` | `SpellDocumentation.lua:805` | Resolve the public spell identifier and test the supplied PvP talent catalog. |
+
+The two spell classifiers also publish on Retail (`SpellDocumentation.lua:641` and `:736`).

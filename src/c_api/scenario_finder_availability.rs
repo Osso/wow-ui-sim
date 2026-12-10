@@ -28,7 +28,7 @@ fn can_player_use_scenario_finder(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::{FromStack, stack_val};
     let Val::Bool(allowed) = stack_val(state, 1) else {

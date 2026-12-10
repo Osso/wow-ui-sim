@@ -28,6 +28,8 @@ const NEEDS_DIALOG: &str = "accountNeedsTurnStrafeDialog";
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     // Forever 70707 KeyBindingsDocumentation.lua:133–142 and 230–241.
     if ACTIVE == ClientProfile::WowForever {
+        // Forever KeyBindingsDocumentation.lua:109.
+        table_set_rust_fn_static(state, namespace, "GetTurnStrafeStyle", get_style)?;
         return table_set_rust_fn_static(state, namespace, "SetTurnStrafeStyle", set_style);
     }
     if ACTIVE != ClientProfile::Retail {

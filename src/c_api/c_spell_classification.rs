@@ -25,6 +25,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    {
+        table_set_rust_fn_static(state, ns, "IsClassTalentSpell", class_talent)?;
+        table_set_rust_fn_static(state, ns, "IsPvPTalentSpell", pvp_talent)?;
+    }
     Ok(())
 }
 
@@ -87,6 +92,33 @@ fn consumable(state: &mut LuaState) -> LuaResult<u32> {
 fn external_defensive(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_id(state)?;
     let value = classify(state, id)?.external_defensive;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+// Forever SpellDocumentation.lua:710, Retail :641.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn class_talent(state: &mut LuaState) -> LuaResult<u32> {
+    let id = super::c_spell::read_catalogue_spell_identifier(state, "C_Spell.IsClassTalentSpell")?;
+    let sim = borrow_state(state)?;
+    let value = id.is_some_and(|id| sim.spellbook_class_talents.contains(&id));
+    drop(sim);
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+// Forever SpellDocumentation.lua:805, Retail :736.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
+    let id = super::c_spell::read_catalogue_spell_identifier(state, "C_Spell.IsPvPTalentSpell")?;
+    let sim = borrow_state(state)?;
+    let value = id.is_some_and(|id| {
+        sim.pvp_talents
+            .info_by_id
+            .values()
+            .any(|record| record.spell_id == id)
+    });
+    drop(sim);
     state.push(Val::Bool(value));
     Ok(1)
 }

@@ -188,7 +188,10 @@ fn register_service_availability(state: &mut LuaState, table: GcRef<Table>) -> L
     ) {
         super::lfr_availability::register(state, table)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Mists) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Mists | ClientProfile::WowForever
+    ) {
         super::scenario_finder_availability::register(state, table)?;
     }
     #[cfg(feature = "client-retail")]
@@ -417,7 +420,6 @@ pub(crate) fn register_admin(
         .set_function("SetFinderAccess", set_finder_access)?;
     #[cfg(feature = "client-retail")]
     let builder = builder.set_function("SetLfgPartySlot", supply_party_slot)?;
-    #[cfg(feature = "client-retail")]
     let builder = builder.set_function(
         "SetScenarioFinderAvailability",
         super::scenario_finder_availability::supply,
