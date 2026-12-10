@@ -190,7 +190,7 @@ pub(crate) fn item_class_name(class_id: i32) -> &'static str {
         .unwrap_or("Unknown")
 }
 
-pub(super) fn item_subclass_name(class_id: i32, subclass_id: i32) -> &'static str {
+pub(crate) fn item_subclass_name(class_id: i32, subclass_id: i32) -> &'static str {
     if let Some(name) = mists_item_subclass_name(class_id, subclass_id) {
         return name;
     }

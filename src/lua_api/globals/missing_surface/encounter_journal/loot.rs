@@ -162,7 +162,7 @@ fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Va
     let name = create_string(state, name_str);
     let item_quality = create_string(state, quality_color);
     let link = create_string(state, &link_str);
-    let armor_type = create_string(state, "");
+    let armor_type = create_string(state, loot_armor_material(item));
 
     table_set(state, table, "itemID", Val::Num(item_id as f64));
     table_set(state, table, "name", name);
@@ -174,6 +174,25 @@ fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Va
     publish_loot_slot(state, table, item);
     publish_loot_display_flags(state, table);
     table
+}
+
+/// INFERRED R88h256: project the stored armor subclass name for ordinary
+/// wearable armor. Native material and error gates for other slots are unknown.
+fn loot_armor_material(item: Option<&items::ItemInfo>) -> &'static str {
+    if !cfg!(feature = "client-retail") {
+        return "";
+    }
+    match item {
+        Some(item) if matches!(item.inventory_type, 1 | 3 | 5..=10 | 20) => {
+            match (item.item_class, item.item_subclass) {
+                (Some(4), Some(subclass @ 1..=4)) => {
+                    crate::c_api::item_spell::helpers::item_subclass_name(4, i32::from(subclass))
+                }
+                _ => "",
+            }
+        }
+        _ => "",
+    }
 }
 
 fn publish_loot_slot(state: &mut LuaState, table: Val, item: Option<&items::ItemInfo>) {

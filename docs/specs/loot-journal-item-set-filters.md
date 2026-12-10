@@ -25,3 +25,5 @@
 ## Out of scope
 
 Native catalog population and other Adventure Guide filters.
+
+**INFERRED R88h256:** In Retail Adventure Guide normal wearable armor loot rows, the material label projects the catalog armor subclass, separate from the inventory slot. VERIFIED catalog names: Clasp of Compliance (251102) is Cloth and Custodial Cuffs (251103) is Leather. UNKNOWN: live loot DTO material, eligibility/error flags, and which special slots publish a material. Preserve the existing loot slot filter.
