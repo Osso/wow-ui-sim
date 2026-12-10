@@ -161,9 +161,7 @@ fn test_color_globals_expose_expected_rgb_values() {
         .eval(
             r#"
             local r, g, b = RAID_CLASS_COLORS.WARRIOR:GetRGB()
-            return math.abs(r - 0.78) < 0.0001
-                and math.abs(g - 0.61) < 0.0001
-                and math.abs(b - 0.43) < 0.0001
+            return r == 198/255 and g == 155/255 and b == 109/255
             "#,
         )
         .unwrap();

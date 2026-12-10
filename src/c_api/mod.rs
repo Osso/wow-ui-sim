@@ -14,6 +14,7 @@ pub(crate) mod c_behavioral_messaging;
 pub(crate) mod c_black_market;
 #[cfg(feature = "client-retail")]
 pub mod c_cinematic_list;
+pub(crate) mod c_class_color;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_difficulty;
 pub(crate) mod c_encounter_journal_loot;

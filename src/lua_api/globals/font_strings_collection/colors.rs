@@ -2,9 +2,7 @@
 //! C_ClassColor, and tooltip / item-quality / class-name / icon-list stubs.
 
 use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
-use crate::lua_api::methods::{
-    create_string, create_table, table_get, table_set, table_set_num, val_to_string,
-};
+use crate::lua_api::methods::{create_string, create_table, table_get, table_set, table_set_num};
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -108,24 +106,6 @@ const CLASSIC_CASTBAR_COLORS: &[(&str, (f64, f64, f64, f64))] = &[
         (179.0 / 255.0, 179.0 / 255.0, 179.0 / 255.0, 0.0),
     ), // 0x00b3b3b3
     ("CASTBAR_CLASSIC_RED", (1.0, 0.0, 0.0, 0.0)),              // 0x00ff0000
-];
-
-pub(super) const RAID_CLASS_COLORS_DATA: &[(&'static str, (f64, f64, f64, f64))] = &[
-    ("WARRIOR", (0.78, 0.61, 0.43, 1.0)),
-    ("PALADIN", (0.96, 0.55, 0.73, 1.0)),
-    ("HUNTER", (0.67, 0.83, 0.45, 1.0)),
-    ("ROGUE", (1.00, 0.96, 0.41, 1.0)),
-    ("PRIEST", (1.00, 1.00, 1.00, 1.0)),
-    ("DEATHKNIGHT", (0.77, 0.12, 0.23, 1.0)),
-    ("SHAMAN", (0.00, 0.44, 0.87, 1.0)),
-    ("MAGE", (0.25, 0.78, 0.92, 1.0)),
-    ("WARLOCK", (0.53, 0.53, 0.93, 1.0)),
-    ("MONK", (0.00, 1.00, 0.60, 1.0)),
-    ("DRUID", (1.00, 0.49, 0.04, 1.0)),
-    ("DEMONHUNTER", (0.64, 0.19, 0.79, 1.0)),
-    ("EVOKER", (0.20, 0.58, 0.50, 1.0)),
-    ("ADVENTURER", (1.00, 1.00, 1.00, 1.0)),
-    ("TRAVELER", (1.00, 1.00, 1.00, 1.0)),
 ];
 
 const DEBUFF_TYPE_COLORS_DATA: &[(&str, (f64, f64, f64, f64))] = &[
@@ -343,38 +323,6 @@ pub fn register_rilua_icon_list(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-fn build_raid_class_colors(lua: &mut rilua::Lua) -> LuaResult<Val> {
-    let state = lua.state_mut();
-    let raid_class_colors = create_table(state);
-    for &(class_name, (r, g, b, a)) in RAID_CLASS_COLORS_DATA {
-        let color = make_rilua_color_table(state, r, g, b, a)?;
-        table_set(state, raid_class_colors, class_name, color);
-    }
-    Ok(raid_class_colors)
-}
-
-fn build_c_class_color(lua: &mut rilua::Lua) -> LuaResult<Val> {
-    let state = lua.state_mut();
-    let class_color_namespace = create_table(state);
-    let Val::Table(class_color_ref) = class_color_namespace else {
-        unreachable!("create_table must return a table");
-    };
-    table_set_rust_fn_static(state, class_color_ref, "GetClassColor", |state| {
-        let class_name = val_to_string(state, stack_val(state, 1))
-            .unwrap_or_default()
-            .to_ascii_uppercase();
-        let (r, g, b, a) = RAID_CLASS_COLORS_DATA
-            .iter()
-            .find(|(name, _)| *name == class_name)
-            .map(|(_, color)| *color)
-            .unwrap_or((1.0, 1.0, 1.0, 1.0));
-        let color = make_rilua_color_table(state, r, g, b, a)?;
-        state.push(color);
-        Ok(1)
-    })?;
-    Ok(class_color_namespace)
-}
-
 fn build_debuff_type_colors(lua: &mut rilua::Lua) -> LuaResult<Val> {
     let state = lua.state_mut();
     let debuff_type_colors = create_table(state);
@@ -391,11 +339,11 @@ pub fn register_rilua_color_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         let color = make_rilua_color_table(state, r, g, b, a)?;
         set_global_val(state, name, color);
     }
-    let raid_class_colors = build_raid_class_colors(lua)?;
+    let raid_class_colors = crate::c_api::c_class_color::build_cache(lua.state_mut())?;
     set_global_val(lua.state_mut(), "RAID_CLASS_COLORS", raid_class_colors);
     let debuff_type_colors = build_debuff_type_colors(lua)?;
     set_global_val(lua.state_mut(), "DebuffTypeColor", debuff_type_colors);
-    let c_class_color = build_c_class_color(lua)?;
+    let c_class_color = crate::c_api::c_class_color::build_namespace(lua.state_mut())?;
     set_global_val(lua.state_mut(), "C_ClassColor", c_class_color);
     Ok(())
 }
