@@ -121,6 +121,29 @@ fn texture_order(bucket: &[u64]) -> Vec<u64> {
 }
 
 #[test]
+fn sparse_ancestor_visibility_and_raised_group_order_survive_rebuild() {
+    let mut state = SimState::default();
+    let mut root = test_frame(1, WidgetType::Frame, None, true);
+    root.name = Some("UIParent".into());
+    state.widgets.register(root);
+    let panel = u64::MAX - 1;
+    register_child(&mut state, panel, WidgetType::Frame, 1, true);
+    register_child(&mut state, 2, WidgetType::Frame, panel, true);
+    register_child(&mut state, 3, WidgetType::Texture, 2, true);
+    register_child(&mut state, 4, WidgetType::Frame, 1, true);
+    state.set_frame_toplevel(panel, true);
+    state.raise_frame(panel);
+    let initial = medium_bucket(&mut state);
+    assert_eq!(initial, vec![4, panel, 2, 3]);
+    state.set_frame_visible(panel, false);
+    state.invalidate_strata_buckets();
+    assert_eq!(medium_bucket(&mut state), vec![4]);
+    state.set_frame_visible(panel, true);
+    state.invalidate_strata_buckets();
+    assert_eq!(medium_bucket(&mut state), initial);
+}
+
+#[test]
 fn same_level_parent_and_child_regions_sort_by_layer_then_sublevel() {
     let mut state = equal_level_regions();
     assert_eq!(texture_order(&medium_bucket(&mut state)), vec![4, 3, 6, 5]);

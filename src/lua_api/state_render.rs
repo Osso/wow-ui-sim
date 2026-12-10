@@ -3,6 +3,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::state::SimState;
+use crate::widget::FrameIdCache;
 #[path = "state_render_buckets.rs"]
 mod state_render_buckets;
 #[path = "state_render_groups.rs"]
@@ -18,7 +19,19 @@ use state_render_buckets::{
 use state_render_order::order_group_regions;
 use state_render_repairs::{build_strata_bucket_repair_plan, splice_strata_bucket_repair};
 
-type ToplevelOwnerCache = FxHashMap<u64, Option<(u64, u64)>>;
+struct ToplevelOwnerCache {
+    owners: FrameIdCache<Option<(u64, u64)>>,
+    path: Vec<u64>,
+}
+
+impl ToplevelOwnerCache {
+    fn new(registry: &crate::widget::WidgetRegistry) -> Self {
+        Self {
+            owners: FrameIdCache::new(registry),
+            path: Vec::new(),
+        }
+    }
+}
 
 struct RaisedToplevelSegment {
     owner_id: u64,
@@ -68,7 +81,7 @@ impl SimState {
         let (visible, strata_map) = self.collect_visible_strata();
         // For each strata, identify roots and DFS-emit in grouped order.
         let mut buckets = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
-        let mut raised_cache = ToplevelOwnerCache::default();
+        let mut raised_cache = ToplevelOwnerCache::new(&self.widgets);
         for (si, ids) in strata_map.iter().enumerate() {
             let (mut region_roots, mut roots) = self.partition_strata_roots(ids, si, &visible);
             self.sort_root_regions(&mut region_roots);
@@ -86,9 +99,10 @@ impl SimState {
     fn collect_visible_strata(&self) -> (FxHashSet<u64>, Vec<Vec<u64>>) {
         let mut visible = FxHashSet::default();
         let mut strata_map = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
-        let mut parent_visibility = FxHashMap::default();
+        let mut parent_visibility = FrameIdCache::new(&self.widgets);
+        let mut visibility_path = Vec::new();
         for (id, frame) in self.widgets.iter_frames() {
-            if !self.cached_strata_visibility(frame, &mut parent_visibility) {
+            if !self.cached_strata_visibility(frame, &mut parent_visibility, &mut visibility_path) {
                 continue;
             }
             visible.insert(id);
@@ -100,7 +114,8 @@ impl SimState {
     fn cached_strata_visibility(
         &self,
         frame: &crate::widget::Frame,
-        parents: &mut FxHashMap<u64, bool>,
+        parents: &mut FrameIdCache<bool>,
+        path: &mut Vec<u64>,
     ) -> bool {
         let displayed = frame.is_displayed();
         if !displayed && !hidden_region_can_render(frame) {
@@ -109,9 +124,35 @@ impl SimState {
         let Some(parent) = frame.parent_id else {
             return displayed;
         };
-        *parents
-            .entry(parent)
-            .or_insert_with(|| self.widgets.is_ancestor_visible(parent))
+        let visible = self.walk_strata_visibility(parent, parents, path);
+        for id in path.drain(..) {
+            parents.insert(id, visible);
+        }
+        visible
+    }
+
+    fn walk_strata_visibility(
+        &self,
+        mut id: u64,
+        cache: &FrameIdCache<bool>,
+        path: &mut Vec<u64>,
+    ) -> bool {
+        loop {
+            if let Some(visible) = cache.get(id) {
+                return visible;
+            }
+            path.push(id);
+            let Some(frame) = self.widgets.get(id) else {
+                return false;
+            };
+            if !frame.is_displayed() {
+                return false;
+            }
+            let Some(parent) = frame.parent_id else {
+                return true;
+            };
+            id = parent;
+        }
     }
 
     fn move_raised_toplevel_segments_after_regular(
@@ -160,33 +201,33 @@ impl SimState {
     fn nearest_toplevel_owner(
         &self,
         id: u64,
-        cache: &mut FxHashMap<u64, Option<(u64, u64)>>,
+        cache: &mut ToplevelOwnerCache,
         raised_only: bool,
     ) -> Option<(u64, u64)> {
         if raised_only && self.active_toplevel_show_orders.is_empty() {
             return None;
         }
-        if let Some(owner) = cache.get(&id) {
-            return *owner;
+        if let Some(owner) = cache.owners.get(id) {
+            return owner;
         }
-
-        let mut path = Vec::new();
-        let owner = self.walk_toplevel_owner(id, cache, raised_only, &mut path);
-        Self::cache_toplevel_path(cache, path, owner);
+        let owner = self.walk_toplevel_owner(id, &cache.owners, raised_only, &mut cache.path);
+        for id in cache.path.drain(..) {
+            cache.owners.insert(id, owner);
+        }
         owner
     }
 
     fn walk_toplevel_owner(
         &self,
         id: u64,
-        cache: &FxHashMap<u64, Option<(u64, u64)>>,
+        cache: &FrameIdCache<Option<(u64, u64)>>,
         raised_only: bool,
         path: &mut Vec<u64>,
     ) -> Option<(u64, u64)> {
         let mut current_id = Some(id);
         while let Some(frame_id) = current_id {
-            if let Some(owner) = cache.get(&frame_id) {
-                return *owner;
+            if let Some(owner) = cache.get(frame_id) {
+                return owner;
             }
             let frame = self.widgets.get(frame_id)?;
             path.push(frame_id);
@@ -218,16 +259,6 @@ impl SimState {
             return order > 0;
         }
         true
-    }
-
-    fn cache_toplevel_path(
-        cache: &mut FxHashMap<u64, Option<(u64, u64)>>,
-        path: Vec<u64>,
-        owner: Option<(u64, u64)>,
-    ) {
-        for frame_id in path {
-            cache.insert(frame_id, owner);
-        }
     }
 
     fn frame_belongs_in_strata_bucket(&self, id: u64, frame: &crate::widget::Frame) -> bool {
