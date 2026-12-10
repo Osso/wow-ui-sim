@@ -319,3 +319,140 @@ fn communities_guild_news_open_drops_throttled_request() {
     let updates: i32 = env.eval(GUILD_NEWS_CONSUMER_SCRIPT).unwrap();
     assert_eq!(updates, 5);
 }
+
+#[cfg(feature = "client-wowforever")]
+fn open_supplied_guild_details() -> WowLuaEnv {
+    let env = load_communities();
+    crate::common::supply_connected_battle_net(&env);
+    env.exec("A_Admin.SetGuildInfo('Audit Guild', 'Guild Master', 2)")
+        .unwrap();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetGuildMOTD('Old message')
+        A_Admin.SetGuildInfoText('Old details')
+        A_Admin.SetGuildChallenges({{challengeType=1,current=1,max=7,gold=10,maxGold=50}})
+        ToggleGuildFrame()
+        A_Admin.AdvanceTime(0.6)
+        CommunitiesFrame.GuildInfoTab:Click()
+        A_Admin.AdvanceTime(0.6)
+        local d = CommunitiesFrame.GuildDetailsFrame
+        assert(d.Info:IsVisible() and d.News:IsVisible())
+        assert(debug.getinfo(d.Info:GetScript('OnEvent'), 'S').source:find('GuildInfo.lua', 1, true))
+        assert(debug.getinfo(d.News:GetScript('OnEvent'), 'S').source:find('GuildNews.lua', 1, true))
+    "#).unwrap();
+    env
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_motd_notification(value: &str) {
+    open_supplied_guild_details().exec(&format!(r#"
+        local d = CommunitiesFrame.GuildDetailsFrame
+        assert(d.Info:IsEventRegistered('GUILD_MOTD') and d.News:IsEventRegistered('GUILD_MOTD'))
+        local motd = d.Info.MOTDScrollFrame.MOTD
+        local function news_has(expected)
+            local found = false
+            d.News.ScrollBox:ForEachFrame(function(row)
+                if row:IsVisible() and row.text:GetText() == 'MotD: '..expected then found = true end
+            end)
+            return found
+        end
+        assert(motd:IsVisible() and motd:GetText() == 'Old message' and news_has('Old message'))
+        A_Admin.SetGuildMOTD('{value}')
+        A_Admin.AdvanceTime(0.6)
+        assert(C_GuildInfo.GetMOTD() == '{value}')
+        assert(motd:GetText() == '{value}', 'MOTD text must refresh')
+        assert(news_has('{value}'), 'visible news row must refresh')
+    "#)).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_details_notification(value: &str) {
+    open_supplied_guild_details()
+        .exec(&format!(
+            r#"
+        local info = CommunitiesFrame.GuildDetailsFrame.Info
+        assert(info:IsEventRegistered('GUILD_ROSTER_UPDATE'))
+        local details = info.DetailsFrame:GetScrollChild().Details
+        assert(details:IsVisible() and details:GetText() == 'Old details')
+        A_Admin.SetGuildInfoText('{value}')
+        A_Admin.AdvanceTime(0.6)
+        assert(C_GuildInfo.GetInfoText() == '{value}')
+        assert(details:GetText() == '{value}', 'guild details text must refresh')
+    "#
+        ))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_challenge_notification(count: i32, gold: i32) {
+    open_supplied_guild_details().exec(&format!(r#"
+        local info = CommunitiesFrame.GuildDetailsFrame.Info
+        assert(info:IsEventRegistered('GUILD_CHALLENGE_UPDATED'))
+        local row
+        for _, candidate in ipairs(info.Challenges) do
+            if candidate.orderIndex == 1 then row = candidate end
+        end
+        assert(row and row:IsVisible() and row.count:GetText() == '1 / 7')
+        A_Admin.SetGuildChallenges({{{{challengeType=1,current={count},max=7,gold=20,maxGold={gold}}}}})
+        A_Admin.AdvanceTime(0.6)
+        local _, current, max = GetGuildChallengeInfo(1)
+        assert(current == {count} and max == 7)
+        assert(row.count:GetText() == '{count} / 7', 'visible dungeon challenge count must refresh')
+        A_Admin.SetMouseOverFrame(row)
+        row:GetScript('OnEnter')(row)
+        assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == 'Guild Dungeon Challenge')
+    "#)).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_motd_notification_two() {
+    assert_motd_notification("New message 2");
+}
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_motd_notification_four() {
+    assert_motd_notification("New message 4");
+}
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_details_notification_two() {
+    assert_details_notification("New details 2");
+}
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_details_notification_four() {
+    assert_details_notification("New details 4");
+}
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_challenge_notification_two() {
+    assert_challenge_notification(2, 200);
+}
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_challenge_notification_four() {
+    assert_challenge_notification(4, 400);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_sparse_guild_challenge_ordinals_display_correct_row() {
+    let env = load_communities();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/forever-challenge-ordinal-proof.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_guild_challenge_getters_scan_positive_maximum_slots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(include_str!(
+        "fixtures/forever-challenge-ordinal-getters.lua"
+    ))
+    .unwrap();
+}

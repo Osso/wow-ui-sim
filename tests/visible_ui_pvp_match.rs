@@ -279,3 +279,26 @@ fn forever_reward_snapshots_preserve_shared_api_contracts() {
         "#)).unwrap();
     }
 }
+
+#[cfg(feature = "client-wowforever")]
+fn assert_queue_notification(index: i32) {
+    let env = stock_preload::load_full_game_ui().unwrap();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(&format!(
+        "local index = {index}\n{}",
+        include_str!("fixtures/forever_queue_notification.lua")
+    ))
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_queue_notification_index_one() {
+    assert_queue_notification(1);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_queue_notification_index_two() {
+    assert_queue_notification(2);
+}

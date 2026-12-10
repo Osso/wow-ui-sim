@@ -30,6 +30,7 @@
 //!   Pass nil to clear.
 
 use super::guild_verbs::{guild_invite, guild_leave, guild_promote, guild_uninvite};
+use super::state_backed_queries::dispatch_event_now;
 use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_api::state_types::GuildChallenge;
@@ -162,25 +163,49 @@ pub fn set_info_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// VERIFIED R88h257: Forever scans six physical slots with signed max > 0.
+fn forever_active_challenges(rows: &[GuildChallenge]) -> impl Iterator<Item = &GuildChallenge> {
+    (0..6).filter_map(|slot| {
+        rows.iter()
+            .find(|row| row.challenge_type == slot)
+            .filter(|row| row.max > 0)
+    })
+}
+
 pub fn get_num_guild_challenges(state: &mut LuaState) -> LuaResult<u32> {
-    let n = borrow_state(state)?.world.guild_challenges.len() as f64;
-    state.push(Val::Num(n));
+    let n = {
+        let sim = borrow_state(state)?;
+        let rows = &sim.world.guild_challenges;
+        if cfg!(feature = "client-wowforever") {
+            forever_active_challenges(rows).count()
+        } else {
+            rows.len()
+        }
+    };
+    state.push(Val::Num(n as f64));
     Ok(1)
 }
 
-/// `GetGuildChallengeInfo(orderIndex)` — `orderIndex` is the challenge type id
-/// (Blizzard's `GUILD_CHALLENGE_ORDER` maps panel rows → type ids). Returns
-/// `(challengeType, current, max, gold, maxGold)` or nil if no challenge of
-/// that type is active.
+/// Forever uses a one-based active-slot ordinal (R88h257); other profiles retain type lookup.
 pub fn get_guild_challenge_info(state: &mut LuaState) -> LuaResult<u32> {
     let order_index = i32::from_stack(state, 1)?;
-    let challenge = borrow_state(state)?
-        .world
-        .guild_challenges
-        .iter()
-        .find(|c| c.challenge_type == order_index)
-        .cloned();
+    let challenge = {
+        let sim = borrow_state(state)?;
+        let rows = &sim.world.guild_challenges;
+        if cfg!(feature = "client-wowforever") {
+            usize::try_from(order_index)
+                .ok()
+                .and_then(|index| index.checked_sub(1))
+                .and_then(|index| forever_active_challenges(rows).nth(index))
+        } else {
+            rows.iter().find(|c| c.challenge_type == order_index)
+        }
+        .cloned()
+    };
     let Some(c) = challenge else {
+        if cfg!(feature = "client-wowforever") {
+            return Ok(0);
+        }
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -326,7 +351,12 @@ pub fn admin_set_guild_can_speak_in_chat(state: &mut LuaState) -> LuaResult<u32>
 /// `A_Admin.SetGuildMOTD(text?)` — pass nil to clear.
 pub fn admin_set_guild_motd(state: &mut LuaState) -> LuaResult<u32> {
     let text = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    borrow_state_mut(state)?.world.guild_motd = text;
+    borrow_state_mut(state)?.world.guild_motd = text.clone();
+    // INFERRED (R88h257): publish a supplied snapshot after storing it.
+    if cfg!(feature = "client-wowforever") {
+        let payload = create_string(state, &text);
+        dispatch_event_now(state, "GUILD_MOTD", &[payload])?;
+    }
     Ok(0)
 }
 
@@ -334,6 +364,10 @@ pub fn admin_set_guild_motd(state: &mut LuaState) -> LuaResult<u32> {
 pub fn admin_set_guild_info_text(state: &mut LuaState) -> LuaResult<u32> {
     let text = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     borrow_state_mut(state)?.world.guild_info_text = text;
+    // INFERRED (R88h257): supplied details need no further roster request.
+    if cfg!(feature = "client-wowforever") {
+        dispatch_event_now(state, "GUILD_ROSTER_UPDATE", &[Val::Bool(false)])?;
+    }
     Ok(0)
 }
 
@@ -341,39 +375,41 @@ pub fn admin_set_guild_info_text(state: &mut LuaState) -> LuaResult<u32> {
 /// Each row is a table `{ challengeType, current, max, gold, maxGold }`.
 /// Pass nil or an empty table to clear.
 pub fn admin_set_guild_challenges(state: &mut LuaState) -> LuaResult<u32> {
-    let rows: Vec<GuildChallenge> = match Val::from_stack(state, 1)? {
-        Val::Table(tref) => {
-            let len = state
-                .gc
-                .tables
-                .get(tref)
-                .map(|t| t.array_len())
-                .unwrap_or(0);
-            let row_refs: Vec<GcRef<Table>> = (1..=len)
-                .filter_map(|i| {
-                    let val = state.gc.tables.get(tref)?.get_int(i as i64);
-                    if let Val::Table(r) = val {
-                        Some(r)
-                    } else {
-                        None
-                    }
-                })
-                .collect();
-            row_refs
-                .into_iter()
-                .map(|row_ref| GuildChallenge {
-                    challenge_type: read_field_int(state, row_ref, "challengeType"),
-                    current: read_field_int(state, row_ref, "current"),
-                    max: read_field_int(state, row_ref, "max"),
-                    gold: read_field_int(state, row_ref, "gold"),
-                    max_gold: read_field_int(state, row_ref, "maxGold"),
-                })
-                .collect()
-        }
+    let rows = match Val::from_stack(state, 1)? {
+        Val::Table(tref) => read_guild_challenge_rows(state, tref),
         _ => Vec::new(),
     };
     borrow_state_mut(state)?.world.guild_challenges = rows;
+    // INFERRED (R88h257): refresh the original challenge consumer after the snapshot.
+    if cfg!(feature = "client-wowforever") {
+        dispatch_event_now(state, "GUILD_CHALLENGE_UPDATED", &[])?;
+    }
     Ok(0)
+}
+
+fn read_guild_challenge_rows(state: &mut LuaState, table: GcRef<Table>) -> Vec<GuildChallenge> {
+    let len = state
+        .gc
+        .tables
+        .get(table)
+        .map(|t| t.array_len())
+        .unwrap_or(0);
+    let row_refs: Vec<_> = (1..=len)
+        .filter_map(|i| match state.gc.tables.get(table)?.get_int(i as i64) {
+            Val::Table(row) => Some(row),
+            _ => None,
+        })
+        .collect();
+    row_refs
+        .into_iter()
+        .map(|row| GuildChallenge {
+            challenge_type: read_field_int(state, row, "challengeType"),
+            current: read_field_int(state, row, "current"),
+            max: read_field_int(state, row, "max"),
+            gold: read_field_int(state, row, "gold"),
+            max_gold: read_field_int(state, row, "maxGold"),
+        })
+        .collect()
 }
 
 fn read_field_int(state: &mut LuaState, row_ref: GcRef<Table>, key: &str) -> i32 {

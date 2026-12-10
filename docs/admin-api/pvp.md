@@ -1,5 +1,9 @@
 # PvP
 
+### `A_Admin.SetBattlefieldQueue(index, queued)`
+
+Replaces the supplied battlefield queue. On Forever this sends `UPDATE_BATTLEFIELD_STATUS(index)` synchronously after the write, so the stock queue indicator and hover can read the new queue. The event number payload is VERIFIED in R88h257 (`PvpInfoDocumentation.lua:1545–1553`); the host emission and order are INFERRED. Native activation/deactivation timing and equal-write suppression are UNKNOWN.
+
 ### `A_Admin.SetBattlefieldWinner(winner)`
 
 Retail and Forever: supplies a completed battlefield's winning-team identifier. Pass nil to clear the outcome. `GetBattlefieldWinner()` returns the supplied integer or nil; winner identifiers and native completion rules are not inferred. The original `BattlegroundChatFilters.lua:173` uses the presence of a winner to distinguish end-of-match chat filtering. The supplied-state behavior is INFERRED; the unsupplied state is nil.
