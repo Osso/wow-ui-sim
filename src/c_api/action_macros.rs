@@ -49,7 +49,10 @@ pub(crate) fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
     let known =
         spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        known.or_else(|| crate::c_api::c_spell::spell_id_by_name(name, None))
+        // R88h261: an unqualified explicit cast has no rank subtext. The
+        // generic name-only search can select the unrelated Fireball Rank 3.
+        let subtext = simple_explicit_cast_name(body).map(|_| "");
+        known.or_else(|| crate::c_api::c_spell::spell_id_by_name(name, subtext))
     } else {
         known
     }
@@ -57,7 +60,7 @@ pub(crate) fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
 
 // INFERRED R88h261: only the matching two-line explicit spell macro is
 // known to need this projection. Conditional and multi-action macros remain unknown.
-pub(crate) fn simple_explicit_macro_spell(state: &LuaState, body: &str) -> Option<u32> {
+fn simple_explicit_cast_name(body: &str) -> Option<&str> {
     let name = macro_tooltip_directive(body)?;
     let mut lines = body.lines().map(str::trim).filter(|line| !line.is_empty());
     let directive = lines.next()?;
@@ -68,6 +71,11 @@ pub(crate) fn simple_explicit_macro_spell(state: &LuaState, body: &str) -> Optio
     {
         return None;
     }
+    Some(name)
+}
+
+pub(crate) fn simple_explicit_macro_spell(state: &LuaState, body: &str) -> Option<u32> {
+    simple_explicit_cast_name(body)?;
     macro_tooltip_spell(state, body)
 }
 

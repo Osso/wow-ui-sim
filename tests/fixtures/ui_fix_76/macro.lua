@@ -26,6 +26,7 @@ local function inactive(button)
     assert(not button.cooldown:IsShown(), 'unexpected active cooldown on slot '..button.action)
 end
 A_Admin.SetSpellCooldown(id, duration)
+if id == 133 then A_Admin.SetSpellCooldown(343194, 23) end
 refresh()
 assert(a.icon:GetTexture() == b.icon:GetTexture(), 'icons differ')
 local start, elapsed = a.cooldown:GetCooldownTimes()
