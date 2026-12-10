@@ -17,7 +17,9 @@
 use super::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_api::state_types::MythicPlusRatingMapSummary;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+#[cfg(feature = "client-wowforever")]
+use crate::lua_bridge::FromStack;
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
