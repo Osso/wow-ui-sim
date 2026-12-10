@@ -383,6 +383,16 @@ fn get_achievement_guild_rep(state: &mut LuaState) -> LuaResult<u32> {
         .cloned()
         .unwrap_or_default();
     state.push(Val::Bool(entry.requires_rep));
+    // VERIFIED (Retail 70688 and Forever 70707): no requirement returns one false.
+    if !entry.requires_rep
+        && matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        )
+    {
+        return Ok(1);
+    }
     state.push(Val::Bool(entry.has_rep));
     state.push(match entry.rep_level {
         Some(level) => Val::Num(level as f64),
