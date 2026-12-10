@@ -316,7 +316,7 @@ fn seed_major_faction(env: &WowLuaEnv) {
             celebration_sound_kit: 0,
             renown_fanfare_sound_kit_id: 0,
             texture_kit: "councilofdornogal".to_string(),
-            faction_font_color: (0.96, 0.78, 0.40),
+            faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "STORM_MAJOR_FACTION_COLOR".into(), argb: 0xff428efe }),
             ..Default::default()
         },
     );

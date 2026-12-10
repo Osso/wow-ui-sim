@@ -129,13 +129,20 @@ pub(crate) fn copy_mixin_members(
 }
 
 pub(crate) fn channels_from_packed_color(packed_color: u32) -> [f64; 4] {
-    // VERIFIED for Retail 12.1.5.70688; applying this mapping to 70783 data is INFERRED.
+    // VERIFIED 70688 and 70707: Retail multiplies, Forever divides.
     let [alpha, red, green, blue] = packed_color.to_be_bytes();
-    [red, green, blue, alpha].map(|byte| f64::from(f32::from(byte) * COLOR_CHANNEL_RECIPROCAL))
+    [red, green, blue, alpha].map(|byte| {
+        let channel = f32::from(byte);
+        f64::from(if ACTIVE == ClientProfile::WowForever {
+            channel / 255.0_f32
+        } else {
+            channel * COLOR_CHANNEL_RECIPROCAL
+        })
+    })
 }
 
 // VERIFIED R88h221: all rows in ID order including duplicate names.
-// INFERRED: use AARRGGBB channels and the existing Retail normalization.
+// VERIFIED 70707: use AARRGGBB channels with single-precision division.
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn forever_default_colors() -> Vec<(String, [f64; 4])> {
     include_str!("../../data/db2/wowforever-1.60.1.70707/GlobalColor.tsv")

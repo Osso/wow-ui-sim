@@ -26,7 +26,7 @@ fn register_faction_levels(env: &WowLuaEnv, faction_id: i64) {
             celebration_sound_kit: 0,
             renown_fanfare_sound_kit_id: 0,
             texture_kit: "majorfactions_dreamwardens".into(),
-            faction_font_color: (1.0, 1.0, 1.0),
+            faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "WHITE_FONT_COLOR".into(), argb: 0xffffffff }),
             ..Default::default()
         },
     );
