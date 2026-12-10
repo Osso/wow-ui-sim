@@ -9,9 +9,15 @@ local function click(id)
 end
 local name = UnitName('player')
 assert(caption() == name)
+local id
+for i = 1, GetNumTitles() do
+    if GetTitleName(i) == label and IsTitleKnown(i) then id = i; break end
+end
+assert(id, 'missing title '..label)
 click(id)
 assert(GetCurrentTitle() == id and pane.selected == id and UnitName('player') == name)
-local expected = name..' '..GetTitleName(id)
+local expected = format(titleFormat, name)
 assert(caption() == expected, 'caption: '..caption()..' expected: '..expected)
+assert(id == mask, 'incorrect title mask '..id)
 click(-1)
 assert(GetCurrentTitle() == -1 and caption() == name and UnitName('player') == name)

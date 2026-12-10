@@ -44,12 +44,18 @@ fn toy_ball_link_quality(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn patient_caption(env: &WowLuaEnv) {
-    replay(env, "local id = 1", include_str!("fixtures/ui_fix_76/title.lua"));
+    replay(env, "local label, mask, titleFormat = 'the Patient', 137, '%s the Patient'", include_str!("fixtures/ui_fix_76/title.lua"));
 }
 }
 
 prefork_full_ui_case! {
 fn explorer_caption(env: &WowLuaEnv) {
-    replay(env, "local id = 2", include_str!("fixtures/ui_fix_76/title.lua"));
+    replay(env, "local label, mask, titleFormat = 'the Explorer', 47, '%s the Explorer'", include_str!("fixtures/ui_fix_76/title.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn ambassador_prefix_caption(env: &WowLuaEnv) {
+    replay(env, "local label, mask, titleFormat = 'Ambassador', 98, 'Ambassador %s'", include_str!("fixtures/ui_fix_76/title.lua"));
 }
 }

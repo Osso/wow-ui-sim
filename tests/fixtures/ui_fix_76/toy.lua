@@ -17,6 +17,5 @@ local tip = openLink(link)
 local r,g,b = tip:GetLeftLine(1):GetTextColor()
 local expected = format('ff%02x%02x%02x', math.floor(r*255+.5), math.floor(g*255+.5), math.floor(b*255+.5))
 assert(expected == (quality == 1 and 'ffffffff' or 'ff1fff00'))
-local actual = link:match('^|c(%x%x%x%x%x%x%x%x)')
--- Green catalogue colour is 30/255 or 31/255 depending on palette conversion.
-assert(actual == expected or (quality == 2 and actual == 'ff1eff00'), 'toy link colour: '..tostring(actual))
+local actual = tonumber(link:match('^|cnIQ(%d+):|Hitem:'))
+assert(actual == quality, 'toy named quality token: '..tostring(actual)..' expected: '..quality)

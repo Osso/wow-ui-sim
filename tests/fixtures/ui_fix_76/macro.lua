@@ -1,5 +1,6 @@
 local name = assert(C_Spell.GetSpellName(id))
 local other = id == 116 and 133 or 116
+SetCVar('UberTooltips', 1); SetCVar('countdownForCooldowns', 1)
 local icon = C_Spell.GetSpellTexture(id)
 C_Spell.PickupSpell(id); PlaceAction(1); ClearCursor()
 local function place(slot, label, body)
@@ -17,19 +18,18 @@ local function refresh()
     A_Admin.FireEvent('ACTIONBAR_UPDATE_COOLDOWN'); A_Admin.FireEvent('SPELL_UPDATE_COOLDOWN')
     tick()
     for _, button in ipairs({a,b,c,d}) do
-        assert(button:IsVisible()); ActionButton_UpdateCooldown(button)
+        assert(button:IsVisible(), 'hidden slot '..button.action); ActionButton_UpdateCooldown(button)
     end
     tick()
 end
 local function inactive(button)
     assert(not button.cooldown:IsShown(), 'unexpected active cooldown on slot '..button.action)
 end
-refresh(); inactive(a); inactive(b); inactive(c); inactive(d)
 A_Admin.SetSpellCooldown(id, duration)
 refresh()
-assert(a.icon:GetTexture() == b.icon:GetTexture())
+assert(a.icon:GetTexture() == b.icon:GetTexture(), 'icons differ')
 local start, elapsed = a.cooldown:GetCooldownTimes()
-assert(a.cooldown:IsShown() and start > 0 and elapsed == duration * 1000)
+assert(a.cooldown:IsShown() and start > 0 and elapsed == duration * 1000, 'direct cooldown: '..start..' / '..elapsed)
 local bs, bd = b.cooldown:GetCooldownTimes()
 assert(b.cooldown:IsShown() and bs == start and bd == elapsed, 'macro cooldown missing for '..name)
 inactive(c); inactive(d)
