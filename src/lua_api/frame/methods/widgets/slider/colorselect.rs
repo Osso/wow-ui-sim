@@ -170,7 +170,7 @@ fn colorselect_set_color_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let r = read_color_component(state, id, "__color_r", 1.0);
     let g = read_color_component(state, id, "__color_g", 1.0);
     let b = read_color_component(state, id, "__color_b", 1.0);
-    let a = val_to_f64(stack_val(state, 2));
+    let a = val_to_f64(stack_val(state, 2)).clamp(0.0, 1.0);
     write_color_components(state, id, (r, g, b, a));
     Ok(0)
 }
