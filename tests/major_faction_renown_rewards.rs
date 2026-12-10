@@ -10,26 +10,7 @@ use wow_ui_sim::lua_api::{MajorFactionData, RenownLevelInfo, WowLuaEnv};
 fn register_faction_levels(env: &WowLuaEnv, faction_id: i64) {
     let state = env.state();
     let mut state = state.borrow_mut();
-    state.major_factions.insert(
-        faction_id,
-        MajorFactionData {
-            faction_id,
-            name: format!("Fixture faction {faction_id}"),
-            expansion_filter: 9,
-            max_level: 8,
-            renown_level: 7,
-            renown_reputation_earned: 100,
-            renown_level_threshold: 2500,
-            ui_priority: 1,
-            is_unlocked: true,
-            unlock_description: None,
-            celebration_sound_kit: 0,
-            renown_fanfare_sound_kit_id: 0,
-            texture_kit: "majorfactions_dreamwardens".into(),
-            faction_font_color: (1.0, 1.0, 1.0),
-            ..Default::default()
-        },
-    );
+    state.major_factions.insert(faction_id, faction_fixture(faction_id));
     state.major_faction_renown_levels.insert(
         faction_id,
         [7, 8]
@@ -43,6 +24,26 @@ fn register_faction_levels(env: &WowLuaEnv, faction_id: i64) {
             })
             .collect(),
     );
+}
+
+fn faction_fixture(faction_id: i64) -> MajorFactionData {
+    MajorFactionData {
+        faction_id,
+        name: format!("Fixture faction {faction_id}"),
+        expansion_filter: 9,
+        max_level: 8,
+        renown_level: 7,
+        renown_reputation_earned: 100,
+        renown_level_threshold: 2500,
+        ui_priority: 1,
+        is_unlocked: true,
+        unlock_description: None,
+        celebration_sound_kit: 0,
+        renown_fanfare_sound_kit_id: 0,
+        texture_kit: "majorfactions_dreamwardens".into(),
+        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "WHITE_FONT_COLOR".into(), argb: 0xffffffff }),
+        ..Default::default()
+    }
 }
 
 fn sparse_reward(renown_reward_id: i64, ui_order: i32) -> RenownRewardInfo {

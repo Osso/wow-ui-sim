@@ -14,7 +14,7 @@
 //!   bar via `:GetMaxLevel()`. An unknown id yields an empty sequence.
 
 mod data;
-pub use data::{MajorFactionData, RenownHighlightInfo};
+pub use data::{FactionFontColor, MajorFactionData, RenownHighlightInfo};
 #[cfg(feature = "client-wowforever")]
 mod progression;
 #[cfg(feature = "client-wowforever")]
@@ -303,7 +303,7 @@ fn get_major_faction_data(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let table = build_major_faction_data_table(state, &data);
+    let table = build_major_faction_data_table(state, &data)?;
     state.push(table);
     Ok(1)
 }
@@ -359,18 +359,24 @@ fn get_renown_levels(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn build_major_faction_data_table(state: &mut LuaState, data: &MajorFactionData) -> Val {
+fn build_major_faction_data_table(state: &mut LuaState, data: &MajorFactionData) -> LuaResult<Val> {
     let saved_top = state.top;
     let table = create_table(state);
     state.push(table);
     set_major_faction_numbers(state, table, data);
-    set_major_faction_descriptive_fields(state, table, data);
-    publish_extract_fields(state, table, data);
+    let result = set_major_faction_descriptive_fields(state, table, data);
+    if result.is_ok() {
+        publish_extract_fields(state, table, data);
+    }
     state.top = saved_top;
-    table
+    result.map(|()| table)
 }
 
-fn set_major_faction_descriptive_fields(state: &mut LuaState, table: Val, data: &MajorFactionData) {
+fn set_major_faction_descriptive_fields(
+    state: &mut LuaState,
+    table: Val,
+    data: &MajorFactionData,
+) -> LuaResult<()> {
     let name = create_string(state, &data.name);
     let texture_kit = create_string(state, &data.texture_kit);
     let unlock_description = optional_string_val(state, data.unlock_description.as_ref());
@@ -378,8 +384,9 @@ fn set_major_faction_descriptive_fields(state: &mut LuaState, table: Val, data: 
     table_set_static(state, table, "isUnlocked", Val::Bool(data.is_unlocked));
     table_set_static(state, table, "unlockDescription", unlock_description);
     table_set_static(state, table, "textureKit", texture_kit);
-    let faction_font_color = create_faction_font_color(state, data);
+    let faction_font_color = create_faction_font_color(state, data)?;
     table_set_static(state, table, "factionFontColor", faction_font_color);
+    Ok(())
 }
 
 fn set_major_faction_numbers(state: &mut LuaState, table: Val, data: &MajorFactionData) {
@@ -446,36 +453,19 @@ fn number(value: i64) -> Val {
     Val::Num(value as f64)
 }
 
-fn create_faction_font_color(state: &mut LuaState, data: &MajorFactionData) -> Val {
-    let (r, g, b) = data.faction_font_color;
-    let color = create_color_mixin(state, r as f64, g as f64, b as f64);
-    create_table_with_fields(state, &[("color", color)])
-}
-
-fn create_color_mixin(state: &mut LuaState, r: f64, g: f64, b: f64) -> Val {
-    let create_color_key = state.gc.intern_string(b"CreateColor");
-    let create_color = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(create_color_key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    match call_function_state(
-        state,
-        create_color,
-        &[Val::Num(r), Val::Num(g), Val::Num(b), Val::Num(1.0)],
-    ) {
-        Ok(color) => color,
-        Err(_) => create_table_with_fields(
-            state,
-            &[
-                ("r", Val::Num(r)),
-                ("g", Val::Num(g)),
-                ("b", Val::Num(b)),
-                ("a", Val::Num(1.0)),
-            ],
-        ),
-    }
+fn create_faction_font_color(state: &mut LuaState, data: &MajorFactionData) -> LuaResult<Val> {
+    let Some(row) = &data.faction_font_color else {
+        return Ok(Val::Nil);
+    };
+    let rgba = crate::c_api::c_ui_color::channels_from_packed_color(row.argb);
+    let factory = crate::c_api::global_val(state, "CreateColor");
+    let color = call_function_state(state, factory, &rgba.map(Val::Num))?;
+    let top = state.top;
+    state.push(color);
+    let tag = create_string(state, &row.base_tag);
+    let record = create_table_with_fields(state, &[("color", color), ("baseTag", tag)]);
+    state.top = top;
+    Ok(record)
 }
 
 fn optional_string_val(state: &mut LuaState, text: Option<&String>) -> Val {

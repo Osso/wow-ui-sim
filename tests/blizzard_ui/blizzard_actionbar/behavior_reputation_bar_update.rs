@@ -300,26 +300,7 @@ fn remove_major_faction_seed(env: &WowLuaEnv) {
 
 fn seed_major_faction(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
-    state.major_factions.insert(
-        WATCHED_FACTION_ID,
-        MajorFactionData {
-            faction_id: WATCHED_FACTION_ID,
-            name: "Council of Dornogal".to_string(),
-            expansion_filter: 11,
-            max_level: MF_RENOWN_LEVELS_MAX,
-            renown_level: MF_RENOWN_LEVEL,
-            renown_reputation_earned: 0,
-            renown_level_threshold: MF_RENOWN_THRESHOLD,
-            ui_priority: 1,
-            is_unlocked: true,
-            unlock_description: None,
-            celebration_sound_kit: 0,
-            renown_fanfare_sound_kit_id: 0,
-            texture_kit: "councilofdornogal".to_string(),
-            faction_font_color: (0.96, 0.78, 0.40),
-            ..Default::default()
-        },
-    );
+    state.major_factions.insert(WATCHED_FACTION_ID, watched_faction_fixture());
     state.major_faction_renown_levels.insert(
         WATCHED_FACTION_ID,
         (1..=MF_RENOWN_LEVELS_MAX)
@@ -332,6 +313,26 @@ fn seed_major_faction(env: &WowLuaEnv) {
             })
             .collect(),
     );
+}
+
+fn watched_faction_fixture() -> MajorFactionData {
+    MajorFactionData {
+        faction_id: WATCHED_FACTION_ID,
+        name: "Council of Dornogal".to_string(),
+        expansion_filter: 11,
+        max_level: MF_RENOWN_LEVELS_MAX,
+        renown_level: MF_RENOWN_LEVEL,
+        renown_reputation_earned: 0,
+        renown_level_threshold: MF_RENOWN_THRESHOLD,
+        ui_priority: 1,
+        is_unlocked: true,
+        unlock_description: None,
+        celebration_sound_kit: 0,
+        renown_fanfare_sound_kit_id: 0,
+        texture_kit: "councilofdornogal".to_string(),
+        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "STORM_MAJOR_FACTION_COLOR".into(), argb: 0xff428efe }),
+        ..Default::default()
+    }
 }
 
 fn seed_paragon(env: &WowLuaEnv) {

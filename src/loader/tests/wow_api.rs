@@ -144,60 +144,26 @@ fn test_invslot_constants() {
 #[test]
 fn test_color_globals_expose_expected_rgb_values() {
     let env = WowLuaEnv::new().unwrap();
-
-    let faction_ok: bool = env
-        .eval(
-            r#"
-            local r, g, b = PLAYER_FACTION_COLOR_HORDE:GetRGB()
-            return math.abs(r - 0.90196) < 0.0001
-                and math.abs(g - 0.05098) < 0.0001
-                and math.abs(b - 0.07059) < 0.0001
-            "#,
-        )
-        .unwrap();
-    assert!(faction_ok);
-
-    let raid_ok: bool = env
-        .eval(
-            r#"
-            local r, g, b = RAID_CLASS_COLORS.WARRIOR:GetRGB()
-            return math.abs(r - 0.78) < 0.0001
-                and math.abs(g - 0.61) < 0.0001
-                and math.abs(b - 0.43) < 0.0001
-            "#,
-        )
-        .unwrap();
-    assert!(raid_ok);
-
-    let debuff_ok: bool = env
-        .eval(
-            r#"
-            local magic = DebuffTypeColor.Magic
-            return type(DebuffTypeColor) == "table"
-                and type(magic) == "table"
-                and type(magic.r) == "number"
-                and type(magic.g) == "number"
-                and type(magic.b) == "number"
-            "#,
-        )
-        .unwrap();
-    assert!(debuff_ok);
-
-    let legacy_debuff_color_ok: bool = env
-        .eval(
-            r#"
-            local texture = UIParent:CreateTexture()
-            texture:SetVertexColor(DEBUFF_TYPE_MAGIC_COLOR:GetRGBA())
-            local r, g, b, a = texture:GetVertexColor()
-            return math.abs(r - 0.2) < 0.0001
-                and math.abs(g - 0.6) < 0.0001
-                and math.abs(b - 1.0) < 0.0001
-                and math.abs(a - 1.0) < 0.0001
-            "#,
-        )
-        .unwrap();
-    assert!(legacy_debuff_color_ok);
+    env.exec(COLOR_GLOBAL_CHANNELS).unwrap();
 }
+
+const COLOR_GLOBAL_CHANNELS: &str = r#"
+    local r, g, b = PLAYER_FACTION_COLOR_HORDE:GetRGB()
+    assert(math.abs(r - 0.90196) < 0.0001
+        and math.abs(g - 0.05098) < 0.0001
+        and math.abs(b - 0.07059) < 0.0001)
+    r, g, b = RAID_CLASS_COLORS.WARRIOR:GetRGB()
+    assert(r == 198/255 and g == 155/255 and b == 109/255)
+    local magic = DebuffTypeColor.Magic
+    assert(type(DebuffTypeColor) == "table" and type(magic) == "table"
+        and type(magic.r) == "number" and type(magic.g) == "number"
+        and type(magic.b) == "number")
+    local texture = UIParent:CreateTexture()
+    texture:SetVertexColor(DEBUFF_TYPE_MAGIC_COLOR:GetRGBA())
+    local r, g, b, a = texture:GetVertexColor()
+    assert(math.abs(r - 0.2) < 0.0001 and math.abs(g - 0.6) < 0.0001
+        and math.abs(b - 1.0) < 0.0001 and math.abs(a - 1.0) < 0.0001)
+"#;
 
 // ---------------------------------------------------------------------------
 // Item quality description globals
