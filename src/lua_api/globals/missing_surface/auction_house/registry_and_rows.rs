@@ -459,6 +459,9 @@ fn c_auction_house_get_item_key_required_level(state: &mut LuaState) -> LuaResul
 
 fn c_auction_house_get_extra_browse_info(state: &mut LuaState) -> LuaResult<u32> {
     let item_key = Val::from_stack(state, 1)?;
+    if retail_auction_results() {
+        return push_retail_extra_browse_info(state, item_key);
+    }
     let quality = extract_item_key_id(state, item_key)
         .and_then(items::get_item)
         .map(|item| item.quality as f64)
@@ -466,6 +469,20 @@ fn c_auction_house_get_extra_browse_info(state: &mut LuaState) -> LuaResult<u32>
     state.push(Val::Nil);
     state.push(Val::Num(quality));
     Ok(2)
+}
+
+// R88h265: VERIFIED 70688 weapon/armor selector copies the key level.
+fn push_retail_extra_browse_info(state: &mut LuaState, arg: Val) -> LuaResult<u32> {
+    let Some(key) = extract_item_search_key(state, arg) else {
+        return Ok(0);
+    };
+    let equipment_class = items::get_item(key.0 as u32)
+        .is_some_and(|item| matches!(item.item_class, Some(2 | 4)));
+    if !equipment_class || key.3 != 0 {
+        return Ok(0);
+    }
+    state.push(Val::Num(key.1 as f64));
+    Ok(1)
 }
 
 fn c_auction_house_supports_copper_values(state: &mut LuaState) -> LuaResult<u32> {
