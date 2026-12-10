@@ -641,6 +641,71 @@ mod tests {
     use super::{build_render_list, resolve_eff_alpha};
     use crate::widget::{AnchorPoint, Frame, WidgetRegistry, WidgetType};
 
+    const BYTE_LAYOUT_FIXTURE: &str = r#"
+        LayoutByteFixture = CreateFrame('Frame', 'LayoutByteFixture', UIParent)
+        LayoutByteFixture:SetSize(400, 400)
+        LayoutByteFixture:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 20, -20)
+        for index = 1, 64 do
+            local child = CreateFrame('Frame', nil, LayoutByteFixture)
+            child:SetSize(12, 12)
+            child:SetPoint('TOPLEFT', LayoutByteFixture, 'TOPLEFT', index * 3, -index * 3)
+            local texture = child:CreateTexture(nil, 'ARTWORK')
+            texture:SetAllPoints(child)
+            texture:SetColorTexture(index / 64, 0.25, 0.75, 1)
+        end
+    "#;
+
+    fn fixture_batch(
+        state: &mut crate::lua_api::SimState,
+    ) -> (Vec<Vec<u64>>, crate::render::QuadBatch) {
+        let buckets = state.get_strata_buckets().unwrap().clone();
+        let batch = super::build_quad_batch_for_registry(
+            super::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+                .root_name(Some("LayoutByteFixture")),
+        );
+        (buckets, batch)
+    }
+
+    fn assert_batch_bytes_match(
+        before: &crate::render::QuadBatch,
+        after: &crate::render::QuadBatch,
+    ) {
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(&before.vertices),
+            bytemuck::cast_slice::<_, u8>(&after.vertices)
+        );
+        assert_eq!(before.indices, after.indices);
+        assert_eq!(before.texture_requests.len(), after.texture_requests.len());
+        for (left, right) in before.texture_requests.iter().zip(&after.texture_requests) {
+            assert_eq!(left.path, right.path);
+            assert_eq!(left.vertex_start, right.vertex_start);
+            assert_eq!(left.vertex_count, right.vertex_count);
+            assert_eq!(left.use_uv_inset, right.use_uv_inset);
+        }
+        assert!(before.mask_texture_requests.is_empty());
+        assert!(after.mask_texture_requests.is_empty());
+    }
+
+    #[test]
+    fn bulk_layout_produces_identical_strata_and_quad_bytes_to_root_recompute() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(BYTE_LAYOUT_FIXTURE).unwrap();
+        let mut state = env.state().borrow_mut();
+        let ids: Vec<_> = state.widgets.iter_ids().collect();
+        for id in ids {
+            state.widgets.mark_rect_dirty(id);
+        }
+        let (buckets, before) = fixture_batch(&mut state);
+        assert!(before.quad_count() >= 64);
+        let root = state.widgets.get_id_by_name("UIParent").unwrap();
+        state.invalidate_layout(root);
+        state.strata_buckets = None;
+        let (rebuilt_buckets, after) = fixture_batch(&mut state);
+        assert_eq!(buckets, rebuilt_buckets);
+        assert_batch_bytes_match(&before, &after);
+    }
+
     #[test]
     fn slider_thumb_render_rect_tracks_mutations_without_query_side_effects() {
         let env = crate::lua_api::WowLuaEnv::new().unwrap();
