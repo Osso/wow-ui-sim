@@ -1,0 +1,16 @@
+A_Admin.SetFocus('Audit Caster',20,8,false)
+A_Admin.AdvanceTime(.3)
+local bar = FocusFrame.manabar
+assert(bar:IsVisible())
+local function expect(current, maximum)
+    A_Admin.AdvanceTime(.6)
+    local low, high = bar:GetMinMaxValues()
+    assert(low == 0 and high == maximum, 'focus mana range: '..high)
+    assert(bar:GetValue() == current, 'focus mana value: '..bar:GetValue())
+end
+A_Admin.SetFocusPower(27,100,0)
+expect(27,100)
+A_Admin.SetFocusPower(63,100,0)
+expect(63,100)
+A_Admin.SetFocusPower(63,200,0)
+expect(63,200)
