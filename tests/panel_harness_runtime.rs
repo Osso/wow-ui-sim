@@ -1260,6 +1260,10 @@ fn original_lfg_reward_hover_reads_supplied_encounters() {
                 LfgProposalEncounter { name: "Supplied Alpha".into(), killed: false },
             ]);
             sim.lfg_encounter_masks.insert(1201, (mask, vec![4, 8]));
+            sim.lfg_active_proposal = Some(wow_ui_sim::lua_api::state::LfgProposalState {
+                category: 1, dungeon_id: 1201,
+                encounters: sim.lfg_proposal_encounters[&1201].clone(),
+            });
         }
         env.exec(&format!("local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}")).unwrap();
     }
@@ -1287,6 +1291,31 @@ const LFG_REWARD_HOVER: &str = r#"
     assert(name == 'Supplied Zulu' and texture == nil and dead == killed and flag == (mask == 4), 'first encounter tuple')
     local name, texture, dead, flag = GetLFGDungeonEncounterInfo(1201,2)
     assert(name == 'Supplied Alpha' and texture == nil and dead == false and flag == (mask == 8), 'second encounter tuple')
+    assert(select(4,GetLFGProposalEncounter(1)) == (mask==4))
+    assert(select(4,GetLFGProposalEncounter(2)) == (mask==8))
     local a,b,c,d = GetLFGDungeonEncounterInfo(1201,3)
     assert(select('#',GetLFGDungeonEncounterInfo(1201,3)) == 4 and a==nil and b==nil and c==nil and d==nil)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_listing_hover_shows_zero_and_positive_counts() {
+    let env = load_achievement_ui_consumer();
+    env.exec(FOREVER_LISTING_COUNTS).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_LISTING_COUNTS: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
+    local row=CreateFrame('Frame', 'Km75ListingRow', UIParent, 'LFGListingActivityRowTemplate')
+    local icon=row.InstanceLockWarningIcon
+    for _, counts in ipairs({{0,0},{2,4}}) do
+        icon.encountersCompleted,icon.encountersTotal=counts[1],counts[2]
+        GameTooltip:Hide(); GameTooltip:ClearLines()
+        icon:GetScript('OnEnter')(icon)
+        assert(GameTooltip:IsShown() and GameTooltip:NumLines()==1)
+        assert(GameTooltip:GetLeftLine(1):GetText()==format(BOSSES_KILLED,unpack(counts)))
+        icon:GetScript('OnLeave')(icon)
+        assert(not GameTooltip:IsShown())
+    end
 "#;
