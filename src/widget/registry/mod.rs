@@ -471,9 +471,12 @@ impl WidgetRegistry {
         self.widgets.keys().copied()
     }
 
-    /// Iterate registry entries without a second hash lookup per frame.
-    pub(crate) fn iter_frames(&self) -> impl Iterator<Item = (u64, &Frame)> + '_ {
-        self.widgets.iter().map(|(&id, frame)| (id, frame))
+    /// Scan contiguous frame storage; render roots sort independently of scan order.
+    pub(crate) fn iter_frames_in_insertion_order(&self) -> impl Iterator<Item = (u64, &Frame)> {
+        self.ordered_ids
+            .iter()
+            .copied()
+            .zip(self.widgets.frames_in_insertion_order())
     }
 
     /// The span of creation IDs, used to size a dense bulk-layout cache.

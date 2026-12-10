@@ -101,7 +101,7 @@ impl SimState {
         let mut strata_map = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
         let mut parent_visibility = FrameIdCache::new(&self.widgets);
         let mut visibility_path = Vec::new();
-        for (id, frame) in self.widgets.iter_frames() {
+        for (id, frame) in self.widgets.iter_frames_in_insertion_order() {
             if !self.cached_strata_visibility(frame, &mut parent_visibility, &mut visibility_path) {
                 continue;
             }
