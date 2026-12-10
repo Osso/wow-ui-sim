@@ -1065,3 +1065,35 @@ fn forever_pvp_rank_panel_displays_current_season() {
         assert(not field:IsShown())
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_pvp_rank_detail_uses_reputation_difference() {
+    let env = load_forever_game_ui();
+    for (previous, current, week) in [(280, 730, 7), (280, 280, 107), (100, 900, 107)] {
+        let mut row = pvp_rank_fixture(1, 33);
+        row.renown_level_threshold = 44;
+        let caps = row.progression.as_mut().unwrap();
+        caps.week_number = week;
+        caps.total_reputation_by_level.insert(3, previous);
+        caps.total_reputation_by_level.insert(4, current);
+        env.state().borrow_mut().major_factions.insert(2800, row);
+        env.exec(&format!("local increase, week = {}, {week}; {PVP_CAP_DETAILS}", current - previous)).unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+const PVP_CAP_DETAILS: &str = r#"
+    PVPRankFrame:Update()
+    local row = C_MajorFactions.GetMajorFactionProgressionInfo(2800)
+    local count=0; for _ in pairs(row) do count=count+1 end
+    assert(count==7 and row.weekNumber==week)
+    local found = false
+    local expected = format(PVP_RANK_WEEKLY_CAP_INCREASE, increase)
+    local pool = PVPRankFrame.DetailFrame.rowPools:GetPool('CharacterFrameSidePaneWrappedRowTemplate')
+    for frame in pool:EnumerateActive() do
+        if frame.Label:GetText() == expected then found=true end
+    end
+    assert(found == (increase>0), 'weekly reputation point increase')
+    assert(PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()==format(PVP_RANK_CURRENT_PROGRESS,33,44))
+"#;

@@ -170,6 +170,8 @@ fn seed_zone_summary_inputs(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         normalized_x: 0.42,
         normalized_y: 0.18,
         detail_tiles: Vec::new(),
+        position_missing: false,
+        unnamed_result: 0,
     }]);
 }
 

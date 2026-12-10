@@ -1212,3 +1212,81 @@ const RETAIL_PET_CARD: &str = r#"
         if uniqueLine and notTrade then assert(notTrade<uniqueLine) end
     end
 "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_pet_card_owned_and_species_tradability() {
+    use wow_ui_sim::lua_api::state::PetJournalOwnedFlags;
+    let env = load_achievement_ui_consumer();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_Collections')); A_Admin.SetManualClock(100); ToggleCollectionsJournal(2)").unwrap();
+    for (species_flags, instance_flags, secondary, tradable, unique) in [
+        (2, 1 << 9, Some(39), false, false),
+        (2, 0, Some(39), true, false),
+        (66, 0, Some(40), false, true),
+        (2, 0, None, false, false),
+    ] {
+        let id = {
+            let mut sim = env.state().borrow_mut();
+            sim.world.pets[1].journal_species_flags = Some(16);
+            let pet = &mut sim.world.pets[0];
+            pet.journal_species_flags = Some(species_flags);
+            pet.journal_owned_flags = Some(PetJournalOwnedFlags {instance_flags, secondary_species_id: secondary});
+            pet.pet_id.clone()
+        };
+        env.exec(&format!("local id, ownedTrade, unique = {id:?}, {tradable}, {unique}; {PET_TRADABILITY}")).unwrap();
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const PET_TRADABILITY: &str = r#"
+    PetJournal_ShowPetCardByID(id)
+    local card = PetJournalPetCard.PetInfo
+    assert(card.tradable == ownedTrade and card.unique == unique, 'owned card flags')
+    PetJournal_ShowPetCardBySpeciesID(39)
+    assert(card.tradable == true and card.unique == unique, 'unowned card flags')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_lfg_reward_hover_reads_supplied_encounters() {
+    use wow_ui_sim::lua_api::state::LfgProposalEncounter;
+    let env = load_achievement_ui_consumer();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))").unwrap();
+    for (killed, mask) in [(false, 0), (true, 4), (true, 8)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.lfg_proposal_encounters.insert(1201, vec![
+                LfgProposalEncounter { name: "Supplied Zulu".into(), killed },
+                LfgProposalEncounter { name: "Supplied Alpha".into(), killed: false },
+            ]);
+            sim.lfg_encounter_masks.insert(1201, (mask, vec![4, 8]));
+        }
+        env.exec(&format!("local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}")).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const LFG_REWARD_HOVER: &str = r#"
+    local icon = CreateFrame('Frame', nil, UIParent)
+    icon.dungeonID = 1201
+    GameTooltip:Hide(); GameTooltip:ClearLines()
+    LFGRewardsFrameEncounterList_OnEnter(icon)
+    assert(GameTooltip:IsShown() == killed, 'reward hover visibility')
+    if killed then
+        assert(GameTooltip:NumLines() == 3, 'reward line count')
+        assert(GameTooltip:GetLeftLine(1):GetText() == format(ERR_LOOT_GONE, 1, 2))
+        for index, expected in ipairs({'Supplied Zulu', 'Supplied Alpha'}) do
+            local line = GameTooltip:GetLeftLine(index + 1)
+            assert(line:GetText() == expected, 'reward row order')
+            local color = index == 1 and RED_FONT_COLOR or NORMAL_FONT_COLOR
+            local r,g,b = line:GetTextColor()
+            assert(math.abs(r-color.r)<.01 and math.abs(g-color.g)<.01 and math.abs(b-color.b)<.01)
+        end
+    end
+    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(1201,1)
+    assert(name == 'Supplied Zulu' and texture == nil and dead == killed and flag == (mask == 4), 'first encounter tuple')
+    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(1201,2)
+    assert(name == 'Supplied Alpha' and texture == nil and dead == false and flag == (mask == 8), 'second encounter tuple')
+    local a,b,c,d = GetLFGDungeonEncounterInfo(1201,3)
+    assert(select('#',GetLFGDungeonEncounterInfo(1201,3)) == 4 and a==nil and b==nil and c==nil and d==nil)
+"#;

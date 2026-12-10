@@ -201,6 +201,8 @@ fn sample_inset() -> AdventureMapInset {
         normalized_x: 0.42,
         normalized_y: 0.18,
         detail_tiles: vec![1_001, 1_002, 1_003, 1_004, 1_005, 1_006, 1_007, 1_008],
+        position_missing: false,
+        unnamed_result: 0,
     }
 }
 

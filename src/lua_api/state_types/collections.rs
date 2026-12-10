@@ -105,10 +105,20 @@ pub struct PetData {
     pub is_favorite: bool,
     /// Supplied release eligibility, not a species-derived restriction.
     pub release_allowed: bool,
+    /// Supplied primary species flag word; None retains existing scenario metadata.
+    pub journal_species_flags: Option<u32>,
+    /// Supplied instance-only restrictions and separate species lookup key.
+    pub journal_owned_flags: Option<PetJournalOwnedFlags>,
     /// Species may be assigned to housing decor (12.1.0 `canAttachToDecor`).
     pub can_attach_to_decor: bool,
     /// Species model scale (12.1.0 `creatureModelScale`); `None` when unset.
     pub creature_model_scale: Option<f64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PetJournalOwnedFlags {
+    pub instance_flags: u32,
+    pub secondary_species_id: Option<u32>,
 }
 
 impl PetData {

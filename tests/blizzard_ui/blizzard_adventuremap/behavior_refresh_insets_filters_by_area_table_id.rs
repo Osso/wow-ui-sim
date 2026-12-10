@@ -71,6 +71,8 @@ fn test_inset(index: i64, area_table_id: i64) -> AdventureMapInset {
         normalized_x: 0.1 * index as f64,
         normalized_y: 0.2 * index as f64,
         detail_tiles: Vec::new(),
+        position_missing: false,
+        unnamed_result: 0,
     }
 }
 
@@ -90,3 +92,38 @@ fn assert_refresh_inset_filter_surface(surface: RefreshInsetFilterSurface) {
         "`RefreshInsets` must pass through the matching inset map ids"
     );
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn adventure_map_original_refresh_uses_fixed_twelve_tiles() {
+    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        let mut first = test_inset(1, 1001);
+        first.unnamed_result = -71;
+        first.detail_tiles = vec![11, 22];
+        let mut second = test_inset(2, 1002);
+        second.unnamed_result = 45;
+        second.detail_tiles = vec![33, 44, 55];
+        env.state().borrow_mut().adventure_map.insets = Some(vec![first, second]);
+        env.exec(INSET_FIXED_TILES).unwrap();
+    });
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const INSET_FIXED_TILES: &str = r#"
+    local map = AdventureMapFrame
+    map:ClearAreaTableIDAvailableForInsets()
+    map:SetAreaTableIDAvailableForInsets(1001)
+    map:RefreshInsets()
+    assert(map.mapInsetsByIndex[1]:GetHeight() == 501, 'first inset height')
+    assert(map.mapInsetsByIndex[2]==nil)
+    map:ClearAreaTableIDAvailableForInsets()
+    map:SetAreaTableIDAvailableForInsets(1002)
+    map:RefreshInsets()
+    assert(map.mapInsetsByIndex[1]==nil)
+    local inset = map.mapInsetsByIndex[2]
+    assert(inset:GetHeight()==501 and inset.detailTilePool:GetNumActive()==12, 'second inset size and tiles')
+    for index, expected in ipairs({-71,45}) do
+        assert(select('#',C_AdventureMap.GetMapInsetInfo(index))==9)
+        assert(select(9,C_AdventureMap.GetMapInsetInfo(index))==expected)
+    end
+"#;

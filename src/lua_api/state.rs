@@ -1057,6 +1057,7 @@ macro_rules! build_empty_sim_state {
             lfg_queue_pop_due_at: None,
             lfg_active_proposal: None,
             lfg_proposal_encounters: crate::c_api::lfg_proposal_catalog::default_encounters(),
+            lfg_encounter_masks: Default::default(),
             lfg_random_cooldown_units: ::std::collections::HashSet::new(),
             lfg_activity_groups: default_lfg_activity_groups(),
             lfg_activities: default_lfg_activities(),
@@ -1648,13 +1649,13 @@ pub use super::state_types::{
     MythicPlusAffix, MythicPlusLastWeeklyChest, MythicPlusRatingMapSummary,
     MythicPlusRatingSummary, MythicPlusRun, MythicPlusState, MythicPlusWeeklyBest, NilSymbolAccess,
     NilSymbolEnvironment, NilSymbolObservation, NilSymbolObservationKind, OwnedAuction,
-    OwnedKeystone, PendingTimer, PlayerChoiceInfo, PlayerChoiceOptionButtonInfo,
-    PlayerChoiceOptionInfo, PlayerChoiceOptionRewardInfo, PlayerChoiceRewardCurrencyInfo,
-    PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo, PlayerChoiceState, PlayerState,
-    PlayerXpState, ProvingGroundsWave, PvpHonorState, SEEDED_LOCAL_CHARACTER_GUID,
-    SEEDED_LOCAL_CHARACTER_NAME, ScenarioMapIcon, ScenarioMapPois, ScenarioState, ScenarioStep,
-    SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
-    TokenAuctionInfo, WorldState, WowTokenState,
+    OwnedKeystone, PendingTimer, PetJournalOwnedFlags, PlayerChoiceInfo,
+    PlayerChoiceOptionButtonInfo, PlayerChoiceOptionInfo, PlayerChoiceOptionRewardInfo,
+    PlayerChoiceRewardCurrencyInfo, PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo,
+    PlayerChoiceState, PlayerState, PlayerXpState, ProvingGroundsWave, PvpHonorState,
+    SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, ScenarioMapIcon, ScenarioMapPois,
+    ScenarioState, ScenarioStep, SecondaryPowerState, SocialFriend, SocialRestrictionsState,
+    SummonRequestState, TokenAuctionInfo, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};

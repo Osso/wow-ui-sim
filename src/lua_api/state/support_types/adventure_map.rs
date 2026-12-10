@@ -86,6 +86,9 @@ pub struct AdventureMapInset {
     pub normalized_x: f64,
     pub normalized_y: f64,
     pub detail_tiles: Vec<i64>,
+    /// Supplied no-position state and unnamed ninth native result.
+    pub position_missing: bool,
+    pub unnamed_result: i32,
 }
 
 /// Adventure-map (Broken Isles / Garrison-style world map) state. Drives
