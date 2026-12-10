@@ -147,10 +147,15 @@ fn index_owned_listing(sim: &mut SimState, auction_id: i32, ctx: &PostListingCon
     );
 }
 
-fn take_posted_quantity(sim: &mut SimState, source: (i32, i32), quantity: i32) -> Option<BagItem> {
+fn postable_stack(sim: &SimState, source: (i32, i32)) -> Option<&BagItem> {
     if !(0..=5).contains(&source.0) || !(1..=sim.bag_num_slots(source.0)).contains(&source.1) {
         return None;
     }
+    sim.bag_items.get(&source)
+}
+
+fn take_posted_quantity(sim: &mut SimState, source: (i32, i32), quantity: i32) -> Option<BagItem> {
+    postable_stack(sim, source)?;
     let item = sim.bag_items.get_mut(&source)?;
     if item.stack_count < quantity {
         return None;

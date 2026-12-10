@@ -349,8 +349,25 @@ fn apply_browse_selection(
         });
     }
     rows.retain(|row| matches_browse_level(row, query) && matches_browse_class(row, query));
+    if retail_auction_results() {
+        rows.retain(|row| matches_browse_rarity(row, query));
+    }
     rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
     rows
+}
+
+// R88h265: INFERRED scenario rarity projection from the selected ordinary quality IDs.
+// Empty/no quality selection is not a verified native exclusion rule.
+fn matches_browse_rarity(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+    const RARITY_CATEGORY: i32 = 2;
+    let group = retail_filter_groups().iter().find(|group| group.category == RARITY_CATEGORY)
+        .expect("rarity group in Retail catalog");
+    let selected = group.filters.iter().filter(|id| query.filters.contains(id)).count();
+    if selected == 0 || selected == group.filters.len() {
+        return true;
+    }
+    let Some(item) = items::get_item(row.item_id as u32) else { return false; };
+    group.filters.get(item.quality as usize).is_some_and(|id| query.filters.contains(id))
 }
 
 // R88h194: INFERRED catalog matcher. OR across records, AND within a record.
@@ -459,6 +476,9 @@ fn c_auction_house_get_item_key_required_level(state: &mut LuaState) -> LuaResul
 
 fn c_auction_house_get_extra_browse_info(state: &mut LuaState) -> LuaResult<u32> {
     let item_key = Val::from_stack(state, 1)?;
+    if retail_auction_results() {
+        return push_retail_extra_browse_info(state, item_key);
+    }
     let quality = extract_item_key_id(state, item_key)
         .and_then(items::get_item)
         .map(|item| item.quality as f64)
@@ -466,6 +486,20 @@ fn c_auction_house_get_extra_browse_info(state: &mut LuaState) -> LuaResult<u32>
     state.push(Val::Nil);
     state.push(Val::Num(quality));
     Ok(2)
+}
+
+// R88h265: VERIFIED 70688 weapon/armor selector copies the key level.
+fn push_retail_extra_browse_info(state: &mut LuaState, arg: Val) -> LuaResult<u32> {
+    let Some(key) = extract_item_search_key(state, arg) else {
+        return Ok(0);
+    };
+    let equipment_class = items::get_item(key.0 as u32)
+        .is_some_and(|item| matches!(item.item_class, Some(2 | 4)));
+    if !equipment_class || key.3 != 0 {
+        return Ok(0);
+    }
+    state.push(Val::Num(key.1 as f64));
+    Ok(1)
 }
 
 fn c_auction_house_supports_copper_values(state: &mut LuaState) -> LuaResult<u32> {
@@ -518,8 +552,41 @@ fn c_auction_house_set_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[derive(serde::Deserialize)]
+struct AuctionFilterGroup {
+    category: i32,
+    filters: Vec<i32>,
+}
+
+#[derive(serde::Deserialize)]
+struct AuctionFilterCatalog {
+    groups: Vec<AuctionFilterGroup>,
+}
+
+fn retail_filter_groups() -> &'static [AuctionFilterGroup] {
+    static CATALOG: std::sync::OnceLock<AuctionFilterCatalog> = std::sync::OnceLock::new();
+    &CATALOG.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../../../data/auction-house/retail-filter-groups.json"))
+            .expect("Retail Auction House filter catalog")
+    }).groups
+}
+
+fn push_auction_filter_group(state: &mut LuaState, group: &AuctionFilterGroup) -> Val {
+    let filters = create_table(state);
+    for (index, filter) in group.filters.iter().enumerate() {
+        set_table_array(state, filters, index as i64 + 1, Val::Num(*filter as f64));
+    }
+    create_table_with_fields(state, &[("category", Val::Num(group.category as f64)), ("filters", filters)])
+}
+
 fn c_auction_house_get_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
     let groups = create_table(state);
+    if retail_auction_results() {
+        for (index, group) in retail_filter_groups().iter().enumerate() {
+            let entry = push_auction_filter_group(state, group);
+            set_table_array(state, groups, index as i64 + 1, entry);
+        }
+    }
     state.push(groups);
     Ok(1)
 }
@@ -528,7 +595,12 @@ fn c_auction_house_close_auction_house(_state: &mut LuaState) -> LuaResult<u32> 
     Ok(0)
 }
 
-fn c_auction_house_query_bids(_state: &mut LuaState) -> LuaResult<u32> {
+fn c_auction_house_query_bids(state: &mut LuaState) -> LuaResult<u32> {
+    if retail_auction_results() {
+        let sorts = owned_list_sorts(state)?;
+        borrow_state_mut(state)?.auction_bids.sort_by(|left, right| compare_auction_rows(left, right, &sorts));
+        dispatch_event_now(state, "BIDS_UPDATED", &[])?;
+    }
     Ok(0)
 }
 
@@ -570,11 +642,37 @@ fn c_auction_house_get_bid_type(state: &mut LuaState) -> LuaResult<u32> {
     push_distinct_item_key_at_index(state, &item_keys, index)
 }
 
-fn c_auction_house_query_owned_auctions(_state: &mut LuaState) -> LuaResult<u32> {
-    // Real WoW would fire OWNED_AUCTIONS_UPDATED; the sim has no
-    // back-end query, so it's a no-op — `auction_owned` is whatever
-    // `A_Admin.AddOwnedAuction` (or seeded defaults) put there.
+fn c_auction_house_query_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
+    if retail_auction_results() {
+        let sorts = owned_list_sorts(state)?;
+        borrow_state_mut(state)?.auction_owned.sort_by(|left, right| compare_auction_rows(left, right, &sorts));
+        dispatch_owned_auctions_updated(state)?;
+    }
     Ok(0)
+}
+
+fn owned_list_sorts(state: &mut LuaState) -> LuaResult<Vec<AuctionSortSpec>> {
+    let Val::Table(array) = Val::from_stack(state, 1)? else { return Ok(Vec::new()); };
+    let keys = intern_browse_query_keys(state);
+    Ok(read_sort_array(state, array, &keys))
+}
+
+// R88h265: INFERRED sort order for distinct positive prices. Native tie and nil policy unknown.
+fn compare_auction_rows<T: AuctionRow>(left: &T, right: &T, sorts: &[AuctionSortSpec]) -> std::cmp::Ordering {
+    for sort in sorts {
+        let order = compare_auction_column(left, right, sort.sort_order);
+        if !order.is_eq() {
+            return if sort.reverse_sort { order.reverse() } else { order };
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+fn compare_auction_column<T: AuctionRow>(left: &T, right: &T, column: i32) -> std::cmp::Ordering {
+    match column {
+        4 => left.buyout_amount().cmp(&right.buyout_amount()),
+        _ => std::cmp::Ordering::Equal,
+    }
 }
 
 fn c_auction_house_get_num_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
