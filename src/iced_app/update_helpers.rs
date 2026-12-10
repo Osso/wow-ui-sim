@@ -215,6 +215,54 @@ mod tests {
         );
     }
 
+    const DIAMOND_GRID_FIXTURE: &str = r#"
+        local function frame(name, relative, offset)
+            local result = CreateFrame('Frame', name, UIParent)
+            result:SetSize(20, 20)
+            result:SetPoint('TOPLEFT', relative, 'TOPLEFT', offset, 0)
+            return result
+        end
+        GridRoot = frame('GridRoot', UIParent, 100)
+        GridRoot:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 100, -100)
+        local left = frame(nil, GridRoot, 0)
+        local right = frame(nil, GridRoot, 10)
+        GridTail = CreateFrame('Button', 'GridTail', UIParent)
+        GridTail:SetPoint('TOPLEFT', left, 'TOPLEFT')
+        GridTail:SetPoint('BOTTOMRIGHT', right, 'BOTTOMRIGHT')
+        GridTail:EnableMouse(true)
+    "#;
+
+    #[test]
+    fn shared_anchor_paths_refresh_hit_grid_at_the_new_position() {
+        let env = WowLuaEnv::new().unwrap();
+        env.set_screen_size(800.0, 600.0);
+        env.exec(DIAMOND_GRID_FIXTURE).unwrap();
+        let (mut grid, buckets, tail) = {
+            let mut state = env.state().borrow_mut();
+            state.ensure_layout_rects();
+            state.pending_hit_grid_changes.clear();
+            let tail = state.widgets.get_id_by_name("GridTail").unwrap();
+            let buckets = vec![vec![tail]];
+            (rebuilt_grid(&state, &buckets), buckets, tail)
+        };
+        let old = Point::new(110.0, 110.0);
+        let new = Point::new(310.0, 210.0);
+        assert_eq!(grid.topmost_matching_at(old, |_| true), Some(tail));
+        env.exec(
+            "GridRoot:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 300, -200); GridRoot:GetRect()",
+        )
+        .unwrap();
+        let mut state = env.state().borrow_mut();
+        state.ensure_layout_rects();
+        let changes = std::mem::take(&mut state.pending_hit_grid_changes);
+        apply_hit_grid_batch(&mut grid, &state.widgets, &buckets, [], &changes);
+        let rebuilt = rebuilt_grid(&state, &buckets);
+        for (point, expected) in [(old, None), (new, Some(tail))] {
+            assert_eq!(grid.topmost_matching_at(point, |_| true), expected);
+            assert_eq!(rebuilt.topmost_matching_at(point, |_| true), expected);
+        }
+    }
+
     #[test]
     fn coalesced_hide_show_preserves_final_hit_order_without_rebuilding_grid() {
         let env = WowLuaEnv::new().unwrap();

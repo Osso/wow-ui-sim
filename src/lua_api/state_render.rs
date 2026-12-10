@@ -518,11 +518,13 @@ impl SimState {
     }
 
     fn queue_hit_grid_layout_changes(&mut self, root_id: u64) {
-        let mut ids = vec![root_id];
-        collect_transitive_anchor_dependent_ids(&self.widgets, root_id, &mut ids, 0);
-        for id in ids {
-            self.pending_hit_grid_changes.push((id, true));
+        if self.widgets.get_anchor_dependents(root_id).is_none() {
+            self.pending_hit_grid_changes.push((root_id, true));
+            return;
         }
+        let ids = collect_hit_grid_layout_roots(&self.widgets, root_id);
+        self.pending_hit_grid_changes
+            .extend(ids.into_iter().map(|id| (id, true)));
     }
 
     /// Set whether a shown frame participates in top-level show ordering.
@@ -996,16 +998,29 @@ fn anchor_dependent_ids(
         .unwrap_or_default()
 }
 
-fn collect_transitive_anchor_dependent_ids(
+fn collect_hit_grid_layout_roots(
     widgets: &crate::widget::WidgetRegistry,
-    target_id: u64,
-    ids: &mut Vec<u64>,
-    depth: u32,
-) {
-    for dep_id in anchor_dependent_ids(widgets, target_id, depth) {
-        ids.push(dep_id);
-        collect_transitive_anchor_dependent_ids(widgets, dep_id, ids, depth + 1);
+    root_id: u64,
+) -> Vec<u64> {
+    // Breadth-first levels retain the original depth limit: depth 16 emits
+    // its immediate dependents. Grid repair uses final state, not queue order.
+    let mut visited = FxHashSet::default();
+    visited.insert(root_id);
+    let mut ids = vec![root_id];
+    let mut start = 0;
+    for _ in 0..=16 {
+        let end = ids.len();
+        for index in start..end {
+            if let Some(dependents) = widgets.get_anchor_dependents(ids[index]) {
+                ids.extend(dependents.iter().copied().filter(|id| visited.insert(*id)));
+            }
+        }
+        if ids.len() == end {
+            break;
+        }
+        start = end;
     }
+    ids
 }
 
 #[cfg(test)]
