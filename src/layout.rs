@@ -439,6 +439,7 @@ pub(crate) fn compute_frame_rect_with_sentinel(
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> CachedFrameLayout {
+    let cycle_observations = cache.cycle_observations();
     let result = if id == crate::widget::clamp_geometry::COORDINATE_ROOT as u64
         && crate::widget::clamp_geometry::uses_retail_clamp_producers()
     {
@@ -448,7 +449,8 @@ pub(crate) fn compute_frame_rect_with_sentinel(
     } else {
         missing_frame_layout()
     };
-    cache_layout_result(cache, id, result)
+    cache.store_resolution(id, result, cycle_observations);
+    result
 }
 
 fn coordinate_root_layout(screen_width: f32, screen_height: f32) -> CachedFrameLayout {
@@ -472,9 +474,31 @@ fn resolve_uncached_frame_layout(
         return root_frame_layout(frame, screen_width, screen_height);
     }
 
-    let parent_rect = resolve_parent_rect(registry, frame, screen_width, screen_height, cache);
-    let scale = frame.effective_scale;
-    let base_rect = resolve_frame_layout_rect(
+    let parent = resolve_parent_layout(registry, frame, screen_width, screen_height, cache);
+    let rect = resolve_adjusted_rect(
+        registry,
+        frame,
+        parent.rect,
+        (screen_width, screen_height),
+        cache,
+    );
+    let (rect_valid, anchor_invalidated) = frame_rect_status(registry, frame, id, parent, cache);
+    CachedFrameLayout {
+        rect,
+        rect_valid,
+        anchor_invalidated,
+        eff_scale: frame.effective_scale,
+    }
+}
+
+fn resolve_adjusted_rect(
+    registry: &WidgetRegistry,
+    frame: &crate::widget::Frame,
+    parent_rect: LayoutRect,
+    (screen_width, screen_height): (f32, f32),
+    cache: &mut LayoutCache,
+) -> LayoutRect {
+    let base = resolve_frame_layout_rect(
         registry,
         frame,
         parent_rect,
@@ -483,23 +507,16 @@ fn resolve_uncached_frame_layout(
         cache,
     );
     let mut rect = apply_frame_layout_adjustments(
-        base_rect,
+        base,
         registry,
         frame,
-        scale,
+        frame.effective_scale,
         screen_width,
         screen_height,
         cache,
     );
     maybe_clamp_frame_rect(frame, &mut rect, screen_width, screen_height);
-
-    let (rect_valid, anchor_invalidated) = frame_rect_status(registry, frame, id, cache);
-    CachedFrameLayout {
-        rect,
-        rect_valid,
-        anchor_invalidated,
-        eff_scale: scale,
-    }
+    rect
 }
 
 fn missing_frame_layout() -> CachedFrameLayout {
@@ -532,6 +549,14 @@ fn cached_target_rect_status(
     let Some(target) = cache.get(target_id) else {
         return (false, false);
     };
+    resolved_target_rect_status(registry, target_id, target)
+}
+
+fn resolved_target_rect_status(
+    registry: &WidgetRegistry,
+    target_id: u64,
+    target: CachedFrameLayout,
+) -> (bool, bool) {
     let anchor_invalidated = target.anchor_invalidated && registry.is_rect_dirty(target_id);
     (target.rect_valid && !anchor_invalidated, anchor_invalidated)
 }
@@ -540,11 +565,9 @@ fn frame_rect_status(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     id: u64,
+    parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool) {
-    if is_root_screen_frame(frame, id) {
-        return (true, false);
-    }
     let has_layout_anchor = frame_has_layout_anchor(registry, frame, id)
         || layout_slider_thumb::has_sized_slider_thumb_binding(registry, frame);
     if !has_layout_anchor {
@@ -552,7 +575,7 @@ fn frame_rect_status(
     }
 
     let (has_geometry_source, targets_valid, anchor_invalidated) =
-        read_frame_anchor_target_status(registry, frame, cache);
+        read_frame_anchor_target_status(registry, frame, parent, cache);
     let has_position = !has_single_anchor_without_size(frame);
     let rect_valid = has_geometry_source && targets_valid && has_position;
     (rect_valid, anchor_invalidated)
@@ -561,33 +584,32 @@ fn frame_rect_status(
 fn read_frame_anchor_target_status(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
+    parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool, bool) {
-    let mut has_geometry_source = false;
+    if frame.anchors.is_empty() {
+        let Some(parent_id) = frame.parent_id else {
+            return (false, true, false);
+        };
+        let (valid, invalidated) = resolved_target_rect_status(registry, parent_id, parent);
+        return (true, valid, invalidated);
+    }
     let mut targets_valid = true;
     let mut anchor_invalidated = false;
-    if frame.anchors.is_empty() {
-        if let Some(parent_id) = frame.parent_id {
-            has_geometry_source = true;
-            (targets_valid, anchor_invalidated) =
-                cached_target_rect_status(registry, parent_id, cache);
-        }
-    } else {
-        for anchor in &frame.anchors {
-            has_geometry_source = true;
-            let (target_valid, target_invalidated) =
-                frame_anchor_target_rect_status(registry, frame, anchor, cache);
-            targets_valid &= target_valid;
-            anchor_invalidated |= target_invalidated;
-        }
+    for anchor in &frame.anchors {
+        let (target_valid, target_invalidated) =
+            frame_anchor_target_rect_status(registry, frame, anchor, parent, cache);
+        targets_valid &= target_valid;
+        anchor_invalidated |= target_invalidated;
     }
-    (has_geometry_source, targets_valid, anchor_invalidated)
+    (true, targets_valid, anchor_invalidated)
 }
 
 fn frame_anchor_target_rect_status(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     anchor: &Anchor,
+    parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool) {
     if anchor.relative_to_id.is_none() && anchor.relative_to.is_some() {
@@ -600,6 +622,9 @@ fn frame_anchor_target_rect_status(
     let Some(target_id) = target_id else {
         return (true, false);
     };
+    if Some(target_id) == frame.parent_id {
+        return resolved_target_rect_status(registry, target_id, parent);
+    }
     cached_target_rect_status(registry, target_id, cache)
 }
 
@@ -611,15 +636,6 @@ fn has_single_anchor_without_size(frame: &crate::widget::Frame) -> bool {
     let text_extent = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
         && frame.widget_type == WidgetType::FontString;
     !text_extent && frame.anchors.len() == 1 && frame.width == 0.0 && frame.height == 0.0
-}
-
-fn cache_layout_result(
-    cache: &mut LayoutCache,
-    id: u64,
-    result: CachedFrameLayout,
-) -> CachedFrameLayout {
-    cache.insert(id, result);
-    result
 }
 
 fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
@@ -635,19 +651,17 @@ fn full_screen_rect(screen_width: f32, screen_height: f32) -> LayoutRect {
     }
 }
 
-fn resolve_parent_rect(
+fn resolve_parent_layout(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
-) -> LayoutRect {
-    frame
-        .parent_id
-        .map(|parent_id| {
-            compute_frame_rect_cached(registry, parent_id, screen_width, screen_height, cache).rect
-        })
-        .unwrap_or_else(|| full_screen_rect(screen_width, screen_height))
+) -> CachedFrameLayout {
+    frame.parent_id.map_or_else(
+        || coordinate_root_layout(screen_width, screen_height),
+        |id| compute_frame_rect_cached(registry, id, screen_width, screen_height, cache),
+    )
 }
 
 fn resolve_frame_layout_rect(

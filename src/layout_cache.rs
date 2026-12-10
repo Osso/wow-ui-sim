@@ -18,7 +18,8 @@ pub struct CachedFrameLayout {
 struct LayoutMemo {
     layout: Option<CachedFrameLayout>,
     recomputed: bool,
-    resolving: bool,
+    // In-progress sentinels also count as cycle-dependent when read.
+    depends_on_cycle: bool,
     anchor_depth: Option<u32>,
 }
 
@@ -39,7 +40,7 @@ pub struct LayoutCache {
     dense: Vec<LayoutMemo>,
     /// Includes coordinate roots and missing IDs outside the registry span.
     sparse: FxHashMap<u64, LayoutMemo>,
-    cycle_seen: Cell<bool>,
+    cycle_observations: Cell<u64>,
     /// Scratch storage reused by sequential subtree and dependency walks.
     pub(crate) layout_stack: Vec<u64>,
     pub(crate) anchor_stack: Vec<(u64, u32)>,
@@ -60,7 +61,7 @@ impl LayoutCache {
     pub(crate) fn clear(&mut self) {
         self.dense.fill(LayoutMemo::default());
         self.sparse.clear();
-        self.cycle_seen.set(false);
+        self.cycle_observations.set(0);
         self.layout_stack.clear();
         self.anchor_stack.clear();
     }
@@ -86,8 +87,9 @@ impl LayoutCache {
 
     pub(super) fn get(&self, id: u64) -> Option<CachedFrameLayout> {
         let entry = self.entry(id)?;
-        if entry.resolving {
-            self.cycle_seen.set(true);
+        if entry.depends_on_cycle {
+            self.cycle_observations
+                .set(self.cycle_observations.get().wrapping_add(1));
         }
         entry.layout
     }
@@ -97,31 +99,42 @@ impl LayoutCache {
         install_cycle_sentinel(entry);
     }
 
-    pub(super) fn insert(&mut self, id: u64, layout: CachedFrameLayout) {
+    pub(super) fn cycle_observations(&self) -> u64 {
+        self.cycle_observations.get()
+    }
+
+    pub(super) fn store_resolution(
+        &mut self,
+        id: u64,
+        layout: CachedFrameLayout,
+        previous_observations: u64,
+    ) {
+        let depends_on_cycle = self.cycle_observations() != previous_observations;
         let entry = self.entry_mut(id);
-        entry.resolving = false;
+        entry.depends_on_cycle = depends_on_cycle;
         entry.layout = Some(layout);
     }
 
     pub fn remove(&mut self, id: &u64) {
         if let Some(index) = self.dense_index(*id) {
             self.dense[index].layout = None;
-            self.dense[index].resolving = false;
+            self.dense[index].depends_on_cycle = false;
         } else if let Some(entry) = self.sparse.get_mut(id) {
             entry.layout = None;
-            entry.resolving = false;
+            entry.depends_on_cycle = false;
         }
     }
 
     /// A valid dependency calculation can be stored without resolving it again.
     /// Cycles retain the original traversal and re-resolution order.
     pub(crate) fn claim_recompute(&mut self, id: u64) -> LayoutRecompute {
-        let can_reuse = !self.dense.is_empty() && !self.cycle_seen.get();
+        let bulk = !self.dense.is_empty();
         let entry = self.entry_mut(id);
         if entry.recomputed {
             return LayoutRecompute::AlreadyStored;
         }
         entry.recomputed = true;
+        let can_reuse = bulk && !entry.depends_on_cycle;
         if can_reuse
             && let Some(layout) = entry
                 .layout
@@ -145,7 +158,7 @@ impl LayoutCache {
 }
 
 fn install_cycle_sentinel(entry: &mut LayoutMemo) {
-    entry.resolving = true;
+    entry.depends_on_cycle = true;
     entry.layout = Some(super::missing_frame_layout());
 }
 

@@ -145,6 +145,25 @@ fn test_nil_relative_to_anchors_multi_anchor_frame_to_screen() {
 }
 
 #[test]
+fn parent_anchor_status_tracks_invalid_then_restored_parent() {
+    let mut registry = build_three_slice_registry();
+    let parent = registry.get_mut(10).unwrap();
+    parent.anchors[0].relative_to_id = Some(999);
+    let invalid =
+        compute_frame_rect_cached(&registry, 20, 1024.0, 768.0, &mut LayoutCache::default());
+    assert!(!invalid.rect_valid);
+    let parent = registry.get_mut(10).unwrap();
+    parent.anchors[0].relative_to_id = Some(1);
+    let valid =
+        compute_frame_rect_cached(&registry, 20, 1024.0, 768.0, &mut LayoutCache::default());
+    assert!(valid.rect_valid);
+    assert!(!valid.anchor_invalidated);
+    assert_eq!(valid.rect.width, 32.0);
+    assert_eq!(valid.rect.height, 39.0);
+    assert_eq!(valid.rect.x, 412.0);
+}
+
+#[test]
 fn opposite_parent_corners_normalize_crossed_bounds_in_both_orders() {
     let mut registry = WidgetRegistry::new();
     register_ui_parent(&mut registry);
