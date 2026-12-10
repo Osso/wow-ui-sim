@@ -39,10 +39,9 @@ pub(super) fn setup_frame(
     timing: &mut LoadTiming,
     setup: SetupFrame<'_>,
 ) -> Result<u64, LoadError> {
-    let slow_source = build_slow_creation_chunk(&setup, timing);
     let setup_start = Instant::now();
-    let exec_start = Instant::now();
-    let frame_id = match exec_create_frame(env, &setup, slow_source.as_deref()) {
+    let previous_build_time = timing.frame_code_build_time;
+    let frame_id = match exec_create_frame(env, &setup, timing) {
         Ok(frame_id) => frame_id,
         Err(error) => {
             return env.with_state(|state| {
@@ -53,11 +52,12 @@ pub(super) fn setup_frame(
             });
         }
     };
-    timing.frame_exec_lua_time += exec_start.elapsed();
+    let code_build_time = timing.frame_code_build_time - previous_build_time;
+    timing.frame_exec_lua_time += setup_start.elapsed().saturating_sub(code_build_time);
     let props_start = Instant::now();
     apply_xml_setup_properties(env, &setup, frame_id)?;
     timing.frame_apply_props_time += props_start.elapsed();
-    timing.xml_frame_setup_time += setup_start.elapsed();
+    timing.xml_frame_setup_time += setup_start.elapsed().saturating_sub(code_build_time);
     timing.frame_count += 1;
     Ok(frame_id)
 }
@@ -163,8 +163,9 @@ fn build_slow_creation_chunk(setup: &SetupFrame<'_>, timing: &mut LoadTiming) ->
 fn exec_create_frame(
     env: &LoaderEnv<'_>,
     setup: &SetupFrame<'_>,
-    slow_source: Option<&str>,
+    timing: &mut LoadTiming,
 ) -> Result<u64, LoadError> {
+    let slow_source = build_slow_creation_chunk(setup, timing);
     let previous = {
         let mut state = env.state().borrow_mut();
         let previous = (
@@ -177,7 +178,7 @@ fn exec_create_frame(
         state.suppress_runtime_on_load_depth = u32::from(slow_source.is_some());
         previous
     };
-    let exec_result = match slow_source {
+    let exec_result = match slow_source.as_deref() {
         Some(source) => execute_frame_creation_lua(env, setup.name, source),
         None => fast_create_frame(env, setup),
     };
