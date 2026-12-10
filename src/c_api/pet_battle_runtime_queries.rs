@@ -342,6 +342,8 @@ fn register_retail_turn_queries(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
+    // SharedPetBattleTemplates.lua:343 (no generated declaration).
+    table_set_rust_fn_static(state, ns, "GetAbilityProcTurnIndex", get_proc_turn_index)?;
     table_set_rust_fn_static(state, ns, "GetStateValue", get_state_value)?;
     table_set_rust_fn_static(state, ns, "GetTurnTimeInfo", get_turn_time_info)?;
     table_set_rust_fn_static(state, ns, "IsWaitingOnOpponent", is_waiting_on_opponent)?;
@@ -393,4 +395,22 @@ fn get_player_trap_ability(state: &mut LuaState) -> LuaResult<u32> {
         .player_trap_ability_id;
     state.push(ability.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
+}
+
+// INFERRED: a proc maps to a supplied turn; absent mappings have no result.
+fn get_proc_turn_index(state: &mut LuaState) -> LuaResult<u32> {
+    let ability = i32::from_stack(state, 1)?;
+    let proc_type = i32::from_stack(state, 2)?;
+    let turn = borrow_state(state)?
+        .pet_battles
+        .runtime
+        .ability_proc_turns
+        .get(&(ability, proc_type))
+        .copied();
+    if let Some(turn) = turn {
+        state.push(Val::Num(f64::from(turn)));
+        Ok(1)
+    } else {
+        Ok(0)
+    }
 }

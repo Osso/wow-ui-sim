@@ -50,6 +50,9 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     )?;
     table_set_rust_fn_static(state, table, "IsItemHeirloom", is_item_heirloom)?;
     table_set_rust_fn_static(state, table, "IsPendingHeirloomUpgrade", is_pending_upgrade)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(state, table, "GetHeirloomItemIDs", get_heirloom_item_ids)?;
+    }
     table_set_rust_fn_static(state, table, "UpgradeHeirloom", upgrade_heirloom)
 }
 
@@ -153,3 +156,19 @@ fn receive_heirloom_copy(sim: &mut SimState, item_id: u32) -> Option<i32> {
 }
 
 pub(crate) mod filters;
+
+// INFERRED catalog order, including uncollected items (publication CSV line 1956).
+fn get_heirloom_item_ids(state: &mut LuaState) -> LuaResult<u32> {
+    let ids: Vec<_> = borrow_state(state)?
+        .world
+        .heirlooms
+        .iter()
+        .map(|row| row.item_id)
+        .collect();
+    let table = crate::lua_api::methods::create_table(state);
+    for (index, id) in ids.into_iter().enumerate() {
+        super::helpers::set_table_array(state, table, index as i64 + 1, Val::Num(f64::from(id)));
+    }
+    state.push(table);
+    Ok(1)
+}

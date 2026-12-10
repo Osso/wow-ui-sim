@@ -367,3 +367,36 @@ fn supplied_remix_slots_and_specs_drive_original_tutorial(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+fn equipped_relic_fixture() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.equipped_artifact = Some(sample_artifact());
+    sim.equipped_relic_slots.extend([((128910, 70001, 1), true), ((128910, 70002, 2), false)]);
+    drop(sim);
+    env
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn relic_can_apply_depends_on_unlock_policy() {
+    let env = equipped_relic_fixture();
+    env.exec(r#"
+        assert(C_ArtifactUI.CanApplyArtifactRelic(70001, true))
+        assert(not C_ArtifactUI.CanApplyArtifactRelic(70002, true))
+        assert(C_ArtifactUI.CanApplyArtifactRelic(70002, false))
+        assert(not C_ArtifactUI.CanApplyArtifactRelic(70003, false))
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn relic_can_apply_to_equipped_slot_checks_both_keys() {
+    let env = equipped_relic_fixture();
+    env.exec(r#"
+        assert(C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot(70001, 1))
+        assert(not C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot(70001, 2))
+        assert(not C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot(70002, 2))
+    "#).unwrap();
+}

@@ -18,6 +18,14 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
     #[cfg(feature = "client-retail")]
     super::c_pvp::rating_observations::register_inspected(state, ns)?;
     register_inventory_queries(state, ns)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "GetInspectAzeriteItemEmpoweredChoices",
+            inspect_azerite_choices,
+        )?;
+    }
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -377,4 +385,28 @@ fn armor_mitigation_constant(attacker_level: f64) -> f64 {
     }
 
     (HIGH_LEVEL_ARMOR_PER_LEVEL * level - HIGH_LEVEL_ARMOR_OFFSET).max(1.0)
+}
+
+// PaperDollInfoDocumentation.lua:78. INFERRED supplied choices for the unit/slot.
+fn inspect_azerite_choices(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let slot = i32::from_stack(state, 2)?;
+    let powers = borrow_state(state)?
+        .inspected_azerite_powers
+        .get(&(unit, slot))
+        .cloned();
+    let Some(powers) = powers else {
+        return Ok(0);
+    };
+    let result = crate::lua_api::methods::create_table(state);
+    for (index, power) in powers.into_iter().enumerate() {
+        super::helpers::set_table_array(
+            state,
+            result,
+            index as i64 + 1,
+            Val::Num(f64::from(power)),
+        );
+    }
+    state.push(result);
+    Ok(1)
 }

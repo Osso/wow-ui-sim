@@ -214,6 +214,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if has_static_rows() {
         register_modern_queries(state, namespace)?;
     }
+    if ACTIVE == ClientProfile::Retail {
+        table_set_rust_fn_static(state, namespace, "SetMinimapInsetInfo", set_minimap_inset)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "ClearMinimapInsetInfo",
+            clear_minimap_inset,
+        )?;
+    }
     table_set_rust_fn_static(state, namespace, "GetViewRadius", get_view_radius)?;
     table_set_rust_fn_static(state, namespace, "GetNumTrackingTypes", |state| {
         let count = eligible_rows(state)?.count();
@@ -544,4 +553,19 @@ mod tests {
 
         assert_eq!(result, (2, 333));
     }
+}
+
+// MinimapDocumentation.lua:24,222. INFERRED angular overlay configuration;
+// native clipping and validation remain UNKNOWN (R88-api-gaps-86).
+fn set_minimap_inset(state: &mut LuaState) -> LuaResult<u32> {
+    let min = f64::from_stack(state, 1)?;
+    let max = f64::from_stack(state, 2)?;
+    let scalar = f64::from_stack(state, 3)?;
+    borrow_state_mut(state)?.minimap_inset = Some((min, max, scalar));
+    Ok(0)
+}
+
+fn clear_minimap_inset(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.minimap_inset = None;
+    Ok(0)
 }

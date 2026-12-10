@@ -8,6 +8,8 @@ pub struct PetBattleRuntime {
     pub duel_eligible_pairs: std::collections::HashSet<(String, String)>,
     pub qualities: HashMap<(i32, i32), u8>,
     pub abilities: HashMap<i32, PetBattleAbility>,
+    /// Supplied turn index by (ability ID, proc type).
+    pub ability_proc_turns: HashMap<(i32, i32), i32>,
     pub ability_states: HashMap<(i32, i32, i32), PetBattleAbilityState>,
     pub auras: HashMap<(i32, i32), Vec<PetBattleAura>>,
     pub parser_states: BTreeMap<String, i32>,

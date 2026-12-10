@@ -85,6 +85,8 @@ fn register_retail_journal(
     for (name, producer) in [
         ("PetCanBeReleased", pet_can_be_released as rilua::RustFn),
         ("GetSearchFilter", search_filter),
+        // PetJournalInfoDocumentation.lua:15.
+        ("ClearSearchFilter", clear_search_filter),
         ("GetOwnedBattlePetString", owned_pet_string),
         ("GetBattlePetLink", retail_battle_pet_link),
         ("GetNonBattlePetLinkByIndex", companion_link_at_index),
@@ -132,7 +134,7 @@ pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
     apply_search_filter(state, CollectionNameSearch::new(&term))
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn clear_search_filter(state: &mut LuaState) -> LuaResult<u32> {
     apply_search_filter(state, CollectionNameSearch::default())
 }
