@@ -114,7 +114,7 @@ fn create_prepared_frame_from_xml(
         parent_id_override,
         &prepared.parent,
     )?;
-    let frame_id = setup_prepared_frame(
+    let frame_id = build_and_setup_frame(
         env,
         timing,
         frame,
@@ -161,8 +161,8 @@ pub fn fast_create_frame_profile_body_report() -> Option<String> {
     setup::fast_create_frame_profile_body_report()
 }
 
-/// Run setup with the resolved parent and template chain.
-fn setup_prepared_frame(
+/// Run setup with the resolved parent and build Lua only if setup needs it.
+fn build_and_setup_frame(
     env: &LoaderEnv<'_>,
     timing: &mut LoadTiming,
     frame: &crate::xml::FrameXml,
