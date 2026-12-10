@@ -719,7 +719,7 @@ fn priority_highlight_start(state: &mut LuaState) -> LuaResult<u32> {
             .current_target
             .as_ref()
             .map(|target| target.guid.clone()),
-    });
+    };
     Ok(0)
 }
 
