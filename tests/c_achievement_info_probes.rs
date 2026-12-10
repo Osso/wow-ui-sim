@@ -368,11 +368,25 @@ fn get_achievement_link_returns_full_chat_link_for_seeded_id() {
         assert_eq!(actual,("|cffffff00|Hachievement:64030:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Conqueror of the Lair]|h|r".into(),"|cffffff00|Hachievement:776:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Explore Elwynn Forest]|h|r".into()));
         return;
     }
+    if cfg!(feature = "client-retail") {
+        assert_retail_achievement_link(&env);
+        return;
+    }
     let link: String = env.eval("return GetAchievementLink(6)").unwrap();
     assert_eq!(
         link,
         "|cffffff00|Hachievement:6:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Level 10]|h|r"
     );
+}
+
+fn assert_retail_achievement_link(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetAchievementEarned(6, false)").unwrap();
+    let unearned: String = env.eval("return GetAchievementLink(6)").unwrap();
+    assert_eq!(unearned, "|cffffff00|Hachievement:6:Player-1-00000001:0:0:0:-1:0:0:0:0|h[Level 10]|h|r");
+    env.state().borrow_mut().calendar_now = wow_ui_sim::c_api::c_calendar::CivilDateTime { year: 2026, month: 3, day: 7, hour: 12, minute: 0 };
+    env.exec("A_Admin.SetAchievementEarned(6, true)").unwrap();
+    let earned: String = env.eval("return GetAchievementLink(6)").unwrap();
+    assert_eq!(earned, "|cffffff00|Hachievement:6:Player-1-00000001:1:3:7:2026:0:0:0:0|h[Level 10]|h|r");
 }
 
 #[test]

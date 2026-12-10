@@ -112,7 +112,19 @@ fn get_unit_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_pvp_name(state: &mut LuaState) -> LuaResult<u32> {
-    unit_name_string(state)
+    let unit = read_unit_name_token(state)?;
+    let mut name = unit_name_for(state, &unit);
+    if unit == "player" {
+        let sim = borrow_state(state)?;
+        if let Some(format) = sim.title_display_formats.get(&sim.current_title) {
+            // INFERRED R88h261: ordinary display without separate PvP rank.
+            name = format.replace("%s", &name);
+        }
+    }
+    let secret = unit_identity_is_secret(state, &unit)?;
+    let name = identity_output(state, &name, secret);
+    state.push(name);
+    Ok(1)
 }
 
 fn unit_full_name(state: &mut LuaState) -> LuaResult<u32> {

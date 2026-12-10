@@ -37,7 +37,9 @@ fn get_title_name(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         usize::try_from(index.saturating_sub(1))
             .ok()
-            .and_then(|idx| sim.titles.get(idx).cloned())
+            .and_then(|idx| sim.titles.get(idx))
+            .filter(|name| !name.is_empty())
+            .cloned()
     };
     match name {
         Some(name) => {
@@ -53,16 +55,18 @@ fn get_title_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+fn title_known(sim: &crate::lua_api::SimState, index: i32) -> bool {
+    usize::try_from(index.saturating_sub(1))
+        .ok()
+        .and_then(|idx| sim.titles.get(idx))
+        .is_some_and(|name| !name.is_empty())
+}
+
 fn is_title_known(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
-    let known = if index < 1 {
-        false
-    } else {
+    let known = {
         let sim = borrow_state(state)?;
-        usize::try_from(index - 1)
-            .ok()
-            .map(|idx| idx < sim.titles.len())
-            .unwrap_or(false)
+        title_known(&sim, index)
     };
     state.push(Val::Bool(known));
     Ok(1)
@@ -78,13 +82,7 @@ fn set_current_title(state: &mut LuaState) -> LuaResult<u32> {
     let requested = stack_i32(state, 1).unwrap_or(-1);
     {
         let mut sim = borrow_state_mut(state)?;
-        let resolved = if requested < 1 {
-            -1
-        } else if usize::try_from(requested - 1)
-            .ok()
-            .map(|idx| idx < sim.titles.len())
-            .unwrap_or(false)
-        {
+        let resolved = if title_known(&sim, requested) {
             requested
         } else {
             -1

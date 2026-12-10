@@ -252,7 +252,27 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn read_action_cooldown(state: &LuaState) -> LuaResult<(f64, f64)> {
+    if let Some(interval) = simple_macro_action_cooldown(state)? {
+        return Ok(interval);
+    }
     read_action_cooldown_with_gcd(state, false)
+}
+
+fn simple_macro_action_cooldown(state: &LuaState) -> LuaResult<Option<(f64, f64)>> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Retail {
+        return Ok(None);
+    }
+    let Val::Num(slot) = stack_val(state, 1) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    let Some(entry) = super::action_macros::macro_at_action_slot(&sim, slot as u32) else {
+        return Ok(None);
+    };
+    let spell = super::action_macros::simple_explicit_macro_spell(state, &entry.body);
+    let now = sim.clock_elapsed().as_secs_f64();
+    Ok(spell.map(|id| select_cooldown_duration_times(&sim, id, now, false)))
 }
 
 fn read_action_cooldown_with_gcd(state: &LuaState, ignore_gcd: bool) -> LuaResult<(f64, f64)> {

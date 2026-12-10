@@ -498,20 +498,47 @@ fn get_achievement_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let name = borrow_state(state)?
-        .achievements
-        .get(&achievement_id)
-        .map(|info| info.name.clone());
-    let Some(name) = name else {
-        state.push(Val::Nil);
-        return Ok(1);
+    let link = {
+        let sim = borrow_state(state)?;
+        build_achievement_link(&sim, achievement_id)
     };
-    let link = format!(
-        "|cffffff00|Hachievement:{achievement_id}:Player-1-00000001:1:1:15:2025:0:0:0:0|h[{name}]|h|r"
-    );
-    let link_val = create_string(state, &link);
-    state.push(link_val);
+    let value = match link {
+        Some(link) => create_string(state, &link),
+        None => Val::Nil,
+    };
+    state.push(value);
     Ok(1)
+}
+
+fn build_achievement_link(sim: &crate::lua_api::SimState, id: i32) -> Option<String> {
+    let info = sim.achievements.get(&id)?;
+    let guid = crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
+    let (completed, month, day, year) = achievement_link_completion(sim, id, info.is_guild);
+    Some(format!(
+        "|cffffff00|Hachievement:{id}:{guid}:{completed}:{month}:{day}:{year}:0:0:0:0|h[{}]|h|r",
+        info.name
+    ))
+}
+
+fn achievement_link_completion(
+    sim: &crate::lua_api::SimState,
+    id: i32,
+    guild: bool,
+) -> (u8, i32, i32, i32) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Retail || guild {
+        return (1, 1, 15, 2025);
+    }
+    // R88h261: older ordinary self-link uses the completion record; staged
+    // missing date fields are INFERRED. Live criteria words remain UNKNOWN.
+    let date = sim
+        .world
+        .achievement_completion_dates
+        .get(&id)
+        .filter(|_| sim.world.earned_achievements.contains(&id));
+    date.map_or((0, 0, 0, -1), |date| {
+        (1, i32::from(date.month), i32::from(date.day), date.year)
+    })
 }
 
 fn achievement_id_from_stack(state: &LuaState, index: i32) -> Option<i32> {

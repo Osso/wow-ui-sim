@@ -1479,6 +1479,7 @@ pub struct SimState {
     pub gossip: GossipState,
     pub torghast: TorghastState,
     pub titles: Vec<String>,
+    pub title_display_formats: HashMap<i32, String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

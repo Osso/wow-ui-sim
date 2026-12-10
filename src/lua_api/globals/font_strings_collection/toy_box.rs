@@ -178,17 +178,28 @@ fn toy_get_link(state: &mut LuaState) -> LuaResult<u32> {
             .toys
             .iter()
             .find(|t| t.item_id == item_id as u32)
-            .map(|toy| {
-                format!(
-                    "|cff0070dd|Hitem:{}::::::::1:0|h[{}]|h|r",
-                    toy.item_id, toy.name
-                )
-            })
+            .and_then(|toy| toy_item_link(toy.item_id, &toy.name))
     };
     match link {
         Some(s) => create_string(state, &s).into_stack(state),
         None => Val::Nil.into_stack(state),
     }
+}
+
+// R88h261 VERIFIED older ordinary Toy Box path calls the shared item-link
+// formatter. Exact target descriptor and hotfix overrides remain UNKNOWN.
+fn toy_item_link(item_id: u32, name: &str) -> Option<String> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::Retail {
+        // Preserve the represented toy context; do not invent player fields.
+        return crate::c_api::item_spell::item_link_with_fields(
+            item_id,
+            &[0, 0, 0, 0, 0, 0, 0, 1, 0],
+        );
+    }
+    Some(format!(
+        "|cff0070dd|Hitem:{item_id}::::::::1:0|h[{name}]|h|r"
+    ))
 }
 
 fn register_toy_queries(b: TableBuilder) -> LuaResult<TableBuilder> {
