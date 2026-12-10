@@ -255,7 +255,9 @@ pub(crate) fn read_action_cooldown(state: &LuaState) -> LuaResult<(f64, f64)> {
     if let Some(interval) = simple_macro_action_cooldown(state)? {
         return Ok(interval);
     }
-    read_action_cooldown_with_gcd(state, false)
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let include_item_interval = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    read_action_cooldown_with_gcd(state, false, include_item_interval)
 }
 
 fn simple_macro_action_cooldown(state: &LuaState) -> LuaResult<Option<(f64, f64)>> {
@@ -275,7 +277,11 @@ fn simple_macro_action_cooldown(state: &LuaState) -> LuaResult<Option<(f64, f64)
     Ok(spell.map(|id| select_cooldown_duration_times(&sim, id, now, false)))
 }
 
-fn read_action_cooldown_with_gcd(state: &LuaState, ignore_gcd: bool) -> LuaResult<(f64, f64)> {
+fn read_action_cooldown_with_gcd(
+    state: &LuaState,
+    ignore_gcd: bool,
+    include_item_interval: bool,
+) -> LuaResult<(f64, f64)> {
     let slot = match stack_val(state, 1) {
         Val::Num(number) if number >= 0.0 => Some(number as u32),
         _ => None,
@@ -285,28 +291,23 @@ fn read_action_cooldown_with_gcd(state: &LuaState, ignore_gcd: bool) -> LuaResul
     };
     let sim = borrow_state(state)?;
     let now = sim.clock_elapsed().as_secs_f64();
-    if let Some(pair) = forever_item_action_cooldown(&sim, slot, now) {
-        return Ok(pair);
+    if include_item_interval {
+        if let Some(pair) = item_action_cooldown(&sim, slot, now) {
+            return Ok(pair);
+        }
     }
     Ok(sim.action_bars.get(&slot).map_or((0.0, 0.0), |&spell_id| {
         select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd)
     }))
 }
 
-fn forever_item_action_cooldown(
-    sim: &crate::lua_api::SimState,
-    slot: u32,
-    now: f64,
-) -> Option<(f64, f64)> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+fn item_action_cooldown(sim: &crate::lua_api::SimState, slot: u32, now: f64) -> Option<(f64, f64)> {
     use crate::lua_api::state_types::CollectionAction;
-    if ACTIVE != ClientProfile::WowForever {
-        return None;
-    }
     let Some(CollectionAction::Item(id)) = sim.action_collections.get(&slot) else {
         return None;
     };
-    // INFERRED (R88h209): a placed item uses its supplied item-ID interval.
+    // INFERRED (R88h209 Forever, R88h262 Retail): a placed item uses its
+    // supplied item-ID interval. Native equality with bag timing is UNKNOWN.
     let (start, duration) = super::item_spell::helpers::item_cooldown_pair(sim, Some(*id));
     let active = duration > 0.0 && now < start + duration;
     Some(if active {
@@ -318,7 +319,10 @@ fn forever_item_action_cooldown(
 
 pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let ignore_gcd = read_untainted_ignore_gcd(state, 2)?;
-    let (start, seconds) = read_action_cooldown_with_gcd(state, ignore_gcd)?;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // Retail item duration-object parity remains UNKNOWN (R88h262).
+    let include_item_interval = ACTIVE == ClientProfile::WowForever;
+    let (start, seconds) = read_action_cooldown_with_gcd(state, ignore_gcd, include_item_interval)?;
     push_timed_duration_object(state, start, seconds)
 }
 

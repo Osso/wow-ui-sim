@@ -24,3 +24,9 @@ VERIFIED: `Blizzard_ObjectiveTrackerShared.xml:4–23` selects the original ques
 
 - [x] Retail `IsQuestLogSpecialItemInRange(logIndex)` projects the supplied range state as 0 (outside range), 1 (inside range), or nil (no observation). `GetQuestLogSpecialItemInfo(logIndex)` projects supplied charges so the original on-update logic can detect changes. See `Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerShared.lua:46–73`; no generated declaration was found for the legacy range global.
 - Test: `tests/challenge_mode_run.rs::original_quest_item_range_indicator_uses_supplied_state`, which exercises the selected template's indicator colors.
+
+### Retail owned item presentation (INFERRED, R88h262)
+
+- For a tracked special item represented in ordinary carried bags, project the modeled owned hyperlink (or the existing catalog link formatter) and catalog file texture through the first and second returns of `GetQuestLogSpecialItemInfo`. Preserve supplied charges and the existing completion flag. The simulator selects the first matching carried slot in ascending order; native copy selection, exact link, non-inventory items and absent-item arity remain UNKNOWN.
+- VERIFIED consumer roles: `Blizzard_ObjectiveTrackerShared.lua:94–114` inserts the first result and applies the second as the item texture.
+- `tests/ui_fix_77.rs`: independent icon and Shift-click regressions for two supplied items, with original backpack and hover controls.

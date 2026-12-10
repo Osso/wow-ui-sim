@@ -92,15 +92,45 @@ fn read_count_snapshot(state: &LuaState, slot: u32) -> LuaResult<(Option<u32>, O
     let sim = borrow_state(state)?;
     let spell_id = sim.action_bars.get(&slot).copied();
     let use_quantity = matching_use_quantity(&sim, slot, spell_id);
-    let display_quantity = match read_charge_input(&sim, spell_id) {
-        Some(charge) => Some(charge.current_charges),
-        None => use_quantity,
+    let display_quantity = if spell_id.is_none() {
+        ordinary_item_display_quantity(&sim, slot)
+    } else {
+        match read_charge_input(&sim, spell_id) {
+            Some(charge) => Some(charge.current_charges),
+            None => use_quantity,
+        }
     };
     Ok((
         use_quantity,
         display_quantity,
         cooldowns_are_restricted(&sim),
     ))
+}
+
+// INFERRED (R88h262): display the positive quantity in ordinary carried bags.
+// The native zero, reagent-bank and use-count contracts remain unknown.
+fn ordinary_item_display_quantity(sim: &SimState, slot: u32) -> Option<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::lua_api::state_types::CollectionAction;
+    if ACTIVE != ClientProfile::Retail {
+        return None;
+    }
+    let Some(CollectionAction::Item(id)) = sim.action_collections.get(&slot) else {
+        return None;
+    };
+    let item = crate::items::get_item(*id)?;
+    if item.stackable <= 1 {
+        return None;
+    }
+    let count = sim
+        .bag_items
+        .iter()
+        .filter(|((bag, _), item)| {
+            (0..=4).contains(bag) && item.item_id == *id && item.stack_count > 0
+        })
+        .map(|(_, item)| item.stack_count as u32)
+        .fold(0, u32::saturating_add);
+    (count > 0).then_some(count)
 }
 
 pub(crate) fn format_display_count(
