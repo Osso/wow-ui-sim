@@ -841,8 +841,8 @@ pub struct GuildPerk {
 }
 
 /// One row of `GetGuildChallengeInfo(orderIndex)`: returns
-/// `(challengeType, current, max, gold, maxGold)`. `challenge_type` matches
-/// `GUILD_CHALLENGE_TYPE`*N* / `GUILD_CHALLENGE_LABEL`*N* in `GlobalStrings`.
+/// `(challengeType, current, max, gold, maxGold)`. Forever uses `challenge_type`
+/// as the physical slot ID, not the active-slot ordinal (R88h257).
 #[derive(Debug, Clone, Default)]
 pub struct GuildChallenge {
     pub challenge_type: i32,

@@ -1,5 +1,11 @@
 # Guild
 
+### Forever guild information snapshots
+
+`A_Admin.SetGuildMOTD(text?)` and `A_Admin.SetGuildInfoText(text?)` replace the supplied text; nil clears it. On Forever, the host sends `GUILD_MOTD(text)` or `GUILD_ROSTER_UPDATE(false)` synchronously after storage. These notification choices are INFERRED (R88h257); the payload types are VERIFIED in `GuildInfoDocumentation.lua:496–505,622–630`. Local editor actions are separate and unchanged.
+
+`A_Admin.SetGuildChallenges(rows?)` replaces the supplied challenge rows (`challengeType`, `current`, `max`, `gold`, `maxGold`); nil clears them. Forever sends `GUILD_CHALLENGE_UPDATED()` after storage (INFERRED R88h257). The event has no declared payload (VERIFIED `GuildInfoDocumentation.lua:463–467`). Forever `GetNumGuildChallenges()` and `GetGuildChallengeInfo(ordinal)` scan physical slot IDs 0–5 in ascending order, include only `max > 0`, and return the selected physical ID and four values; an invalid or unmatched one-based ordinal returns no values (VERIFIED R88h257 getter evidence). Native category population, event timing and equal-write suppression are UNKNOWN.
+
 ### A_Admin.SetGuildEventsEnabled(enabled)
 
 Sets the Boolean returned by `C_GuildInfo.AreGuildEventsEnabled()` on Retail and WoW Forever. It defaults to `false` until the host supplies availability.
