@@ -18,7 +18,7 @@ def abilities():
     return {
         int(row["ID"]): [
             row["Name_lang"], int(row["IconFileDataID"]), int(row["PetTypeEnum"]) + 1,
-            int(row["Cooldown"]), row["Description_lang"],
+            int(row["Cooldown"]), row["Description_lang"], int(row["Flags"]),
         ]
         for row in rows("BattlePetAbility")
     }

@@ -9,6 +9,7 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 - [ ] VERIFIED (70688 native, R88h157): `GetAbilityEffectInfo` uses one-based turn and effect indices; nonpositive indices bypass lookup. A matching parameter publishes its signed value, including zero. The simulator returns no values for nonpositive indices and INFERRED nil for an absent parameter.
 - [ ] VERIFIED (70688 native, R88h258): the proc selector counts normal turns in a type-0 pass, then type-1 turns, and returns the one-based matching event ordinal. INFERRED for Retail 70783: sort by stored order and row ID within a type, and use the same ordinal for the effect lookup. Unknown live iterator ordering within a type and public missing-proc arity.
 - [ ] VERIFIED (70688 native, R88h157): `GetAbilityStateModification(abilityID, stateID)` publishes the matched row value, or numeric zero when no row matches.
+- [ ] VERIFIED (70688 native, R88h258): present BattlePetAbility record publishes the mask-2 Flags test as its eighth Boolean. INFERRED for matching-key Retail 70783 data; preserve the explicit supplied battle-runtime result. Stock tooltip hides both family hint rows on truthy eighth result, not based on ability description.
 - [ ] VERIFIED (70783 UI, R88h157): `Blizzard_Collections/Shared/Blizzard_PetCollection.lua:1537–1578,1623–1630` uses health and max health 100, power and speed 0 without a pet ID (including Metal Fist and Overtune). With a pet ID it reads the pet's stats. These inputs are not ability stats.
 
 ## How it works
@@ -23,7 +24,7 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 ## Tests asserting this spec
 
 - `tests/retail_visible_ui_8.rs` — native Lua journal hover and floating ability tooltip.
-- `tests/retail_visible_ui_56.rs` — original chat-link tooltip for Call Lightning and Leech Life. The asserted amounts are simulator output from supplied stats and matching base rows, not native tooltip captures.
+- `tests/retail_visible_ui_56.rs` — original chat-link tooltip for Call Lightning and Leech Life. The asserted amounts are simulator output from supplied stats and matching base rows, not native tooltip captures. The Healing Wave and Repair links verify hidden family hints with Metal Fist as the visible damage control.
 
 ## Known gaps (current cycle)
 

@@ -137,7 +137,9 @@ fn push_catalog_ability(
     state.push(description);
     state.push(super::pet_battle_effects::turn_count(id));
     state.push(Val::Num(f64::from(ability.pet_type)));
-    Ok(7)
+    // VERIFIED mask 2 in 70688 (R88h258); same publication for 70783 is INFERRED.
+    state.push(Val::Bool(ability.flags & 2 != 0));
+    Ok(8)
 }
 
 fn push_ability_fields(state: &mut LuaState, id: i32, ability: PetBattleAbility) -> LuaResult<u32> {

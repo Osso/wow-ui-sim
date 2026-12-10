@@ -16,5 +16,6 @@
     "species": 2884
   },
   "generator": "tools/gen_pet_ability_catalog.py",
-  "output_sha256": "d9a33660983c9fe0779c8a02b846cf9fed8aef2d586e40b6acb1c14ee8a64027"
+  "output_sha256": "6ffeb71356102fab37e2720433a09d558c4bd5d5de0a891dbe279854d902d7e0",
+  "native_evidence": "R88h258: matching-key BattlePetAbility base rows; 70688 mask 2 verified, 70783 display inferred."
 }
