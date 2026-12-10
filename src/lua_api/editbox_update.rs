@@ -93,6 +93,9 @@ fn flush_state_at_host_boundary_with_mode(
 /// state borrow, so callers may keep reading `SimState` across `eval`.
 fn has_pending_text_changes(sim: &SimState, defer_user_input: bool) -> bool {
     sim.widgets.iter_editbox_ids().any(|id| {
+        if !sim.widgets.is_ancestor_visible(id) {
+            return false;
+        }
         sim.widgets
             .get(id)
             .and_then(|frame| frame.editbox_presentation.as_ref())
