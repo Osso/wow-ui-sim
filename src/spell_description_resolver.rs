@@ -83,12 +83,12 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
         return cleanup_control_tokens(text);
     }
 
-    let selected = select_compound_alternatives(sim, text);
+    let aura_selected = replace_aura_conditionals(sim, text);
+    let selected = select_compound_alternatives(sim, &aura_selected);
     let expanded = expand_named_references(sim, &selected, depth);
     let expanded = replace_expressions(sim, spell_id, &expanded);
     let expanded = replace_angle_tokens(sim, spell_id, &expanded);
     let expanded = replace_dollar_tokens(sim, spell_id, &expanded);
-    let expanded = replace_aura_conditionals(sim, &expanded);
     let expanded = replace_spell_conditionals(sim, &expanded);
     let expanded = replace_class_conditionals(sim, &expanded);
     cleanup_control_tokens(&expanded)
