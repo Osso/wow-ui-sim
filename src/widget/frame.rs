@@ -9,68 +9,20 @@ use std::sync::OnceLock;
 
 /// A Frame is the base widget type in WoW's UI system.
 #[derive(Debug)]
+#[repr(C)]
 pub struct Frame {
     /// Unique widget ID.
     pub id: u64,
     /// Widget type.
     pub widget_type: WidgetType,
-    /// SimpleHTML styles shared by measurement, rendering and pointer dispatch.
-    pub simple_html: Option<Box<crate::lua_api::simple_html::SimpleHtmlData>>,
-    /// Original type name for GetObjectType() when mapped to a generic WidgetType.
-    /// E.g., "ArchaeologyDigSiteFrame" maps to WidgetType::Frame but GetObjectType
-    /// should still return "ArchaeologyDigSiteFrame".
-    pub object_type_name: Option<String>,
-    /// Global name (optional).
-    pub name: Option<String>,
-    /// Simulator bootstrap stand-in, eligible for replacement by an authored definition.
-    pub is_simulator_placeholder: bool,
     /// Parent widget ID.
     pub parent_id: Option<u64>,
-    /// Child widget IDs.
-    pub children: Vec<u64>,
-    /// Width in pixels.
-    pub width: f32,
-    /// Whether width was set by text auto-sizing (vs explicit SetWidth/anchors).
-    pub width_is_text_auto: bool,
-    /// Height in pixels.
-    pub height: f32,
-    /// Whether height was set by text auto-sizing (vs explicit SetHeight/anchors).
-    pub height_is_text_auto: bool,
-    /// Anchors defining position.
-    pub anchors: Vec<Anchor>,
-    /// XML template declared `setAllPoints="true"`.
-    ///
-    /// Some Blizzard object pools clear anchors immediately after creating a
-    /// frame, then reparent the pooled frame to its live owner. Keeping the XML
-    /// intent lets the hierarchy path restore parent-fill anchors for those
-    /// pooled template instances.
-    pub xml_set_all_points: bool,
     pub visible: bool,
-    /// Roleset tags from `AddRoleset`/`SetRolesets`/XML `roleset`, in add order.
-    pub rolesets: Vec<String>,
     /// Hidden by the active `C_Roleset` filters (or `alwaysBlocked`) while
     /// `visible` keeps the frame's own shown state.
     pub roleset_filtered: bool,
-    /// Derived only from authenticated secret inputs, not declared secret aspects.
-    pub secret_shown: bool,
-    pub secret_text: bool,
-    pub secret_timing: bool,
-    pub secret_width: bool,
-    pub secret_height: bool,
-    pub secret_anchor_points: Vec<AnchorPoint>,
-    pub secret_texture: bool,
-    /// INFERRED: per-input origins keep shared aspects secret until both clear.
-    pub secret_button_state: bool,
-    pub secret_button_enabled: bool,
-    pub secret_scroll_horizontal: bool,
-    pub secret_scroll_vertical: bool,
-    pub show_hide_depth: u16, // reentry depth for Show/Hide mutual recursion limit
-    pub click_depth: u16,     // reentry depth for programmatic Button:Click recursion limit
-    pub collapses_layout: bool,
-    /// Events this frame is registered to receive.
-    pub registered_events: HashSet<String>,
-    /// Unit filters registered via RegisterUnitEvent; no entry means no filter.
-    pub registered_unit_events: HashMap<String, Vec<String>>,
+    /// Frame strata (major draw order).
+    pub frame_strata: FrameStrata,
     /// Frame level (draw order within strata).
     pub frame_level: i32,
     /// Raise/Lower ordering within the raw `frame_level`.
@@ -89,8 +41,6 @@ pub struct Frame {
     /// with parent level changes) yet reports `IsUsingParentLevel() == false`
     /// (verified against retail 12.0.5 via XmlFrameLevelProbe).
     pub uses_parent_level: bool,
-    /// Frame strata (major draw order).
-    pub frame_strata: FrameStrata,
     /// Whether automatic parent-strata propagation is blocked for this frame.
     pub has_fixed_frame_strata: bool,
     /// Whether this frame locally flattens descendant render layers.
@@ -104,24 +54,15 @@ pub struct Frame {
     /// Effective alpha (product of all ancestor alphas × own alpha).
     /// Updated eagerly when visibility or alpha changes. 0.0 when any ancestor is hidden.
     pub effective_alpha: f32,
-    /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
-    pub clamp_rect_insets: (f32, f32, f32, f32),
-    pub clamped_to_screen: bool,
-    /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
-    pub screen_clamp_suppressed: bool,
-    /// Additive animation translation offset (from Animation Translation, not anchors).
-    pub anim_offset_x: f32,
-    /// Additive animation translation offset (from Animation Translation, not anchors).
-    pub anim_offset_y: f32,
     /// Scale factor (affects visible size; default 1.0).
     pub scale: f32,
     /// Whether this frame ignores its parent's effective scale.
     pub ignore_parent_scale: bool,
-    /// Round requested dimensions and anchor offsets during layout, retaining raw inputs.
-    pub round_layout_to_nearest_pixel: bool,
     /// Effective scale (product of all ancestor scales × own scale).
     /// Updated eagerly when scale changes or frame is reparented.
     pub effective_scale: f32,
+    /// Round requested dimensions and anchor offsets during layout, retaining raw inputs.
+    pub round_layout_to_nearest_pixel: bool,
     /// Eagerly computed layout rect (updated on SetPoint, SetSize, etc.).
     pub layout_rect: Option<crate::LayoutRect>,
     /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
@@ -130,8 +71,75 @@ pub struct Frame {
     pub anchor_invalidated: bool,
     /// Size last reported to OnSizeChanged, in frame units (starts at 0x0).
     pub reported_size: (f32, f32),
+    /// Width in pixels.
+    pub width: f32,
+    /// Height in pixels.
+    pub height: f32,
+    /// Whether width was set by text auto-sizing (vs explicit SetWidth/anchors).
+    pub width_is_text_auto: bool,
+    /// Whether height was set by text auto-sizing (vs explicit SetHeight/anchors).
+    pub height_is_text_auto: bool,
+    /// Additive animation translation offset (from Animation Translation, not anchors).
+    pub anim_offset_x: f32,
+    /// Additive animation translation offset (from Animation Translation, not anchors).
+    pub anim_offset_y: f32,
+    /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
+    pub clamp_rect_insets: (f32, f32, f32, f32),
+    pub clamped_to_screen: bool,
+    /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
+    pub screen_clamp_suppressed: bool,
+    pub show_hide_depth: u16, // reentry depth for Show/Hide mutual recursion limit
+    pub click_depth: u16,     // reentry depth for programmatic Button:Click recursion limit
+    pub collapses_layout: bool,
+    /// SimpleHTML styles shared by measurement, rendering and pointer dispatch.
+    pub simple_html: Option<Box<crate::lua_api::simple_html::SimpleHtmlData>>,
+    /// Original type name for GetObjectType() when mapped to a generic WidgetType.
+    /// E.g., "ArchaeologyDigSiteFrame" maps to WidgetType::Frame but GetObjectType
+    /// should still return "ArchaeologyDigSiteFrame".
+    pub object_type_name: Option<String>,
+    /// Global name (optional).
+    pub name: Option<String>,
+    /// Simulator bootstrap stand-in, eligible for replacement by an authored definition.
+    pub is_simulator_placeholder: bool,
+    /// Child widget IDs.
+    pub children: Vec<u64>,
+    /// Anchors defining position.
+    pub anchors: Vec<Anchor>,
+    /// XML template declared `setAllPoints="true"`.
+    ///
+    /// Some Blizzard object pools clear anchors immediately after creating a
+    /// frame, then reparent the pooled frame to its live owner. Keeping the XML
+    /// intent lets the hierarchy path restore parent-fill anchors for those
+    /// pooled template instances.
+    pub xml_set_all_points: bool,
+    /// Roleset tags from `AddRoleset`/`SetRolesets`/XML `roleset`, in add order.
+    pub rolesets: Vec<String>,
+    /// Derived only from authenticated secret inputs, not declared secret aspects.
+    pub secret_shown: bool,
+    pub secret_text: bool,
+    pub secret_timing: bool,
+    pub secret_width: bool,
+    pub secret_height: bool,
+    pub secret_anchor_points: Vec<AnchorPoint>,
+    pub secret_texture: bool,
+    /// INFERRED: per-input origins keep shared aspects secret until both clear.
+    pub secret_button_state: bool,
+    pub secret_button_enabled: bool,
+    pub secret_scroll_horizontal: bool,
+    pub secret_scroll_vertical: bool,
+    /// Events this frame is registered to receive.
+    pub registered_events: HashSet<String>,
+    /// Unit filters registered via RegisterUnitEvent; no entry means no filter.
+    pub registered_unit_events: HashMap<String, Vec<String>>,
     /// Lazily retained presentation, also allocated by real text edits.
     pub editbox_presentation: Option<Box<super::EditBoxPresentation>>,
+    /// Cold widget-specific state behind one allocation; Deref forwards access.
+    pub cold: Box<FrameCold>,
+}
+/// Widget-specific state not touched by layout, strata or quad hot passes.
+#[derive(Debug, Default)]
+#[repr(C)]
+pub struct FrameCold {
     /// Whether mouse clicks are enabled (SetMouseClickEnabled; EnableMouse sets both flags).
     pub mouse_enabled: bool,
     /// Whether mouse wheel events are enabled for this frame.
@@ -630,6 +638,20 @@ pub struct Frame {
     pub vertex_offsets: Option<[(f32, f32); 4]>,
 }
 
+impl std::ops::Deref for Frame {
+    type Target = FrameCold;
+
+    fn deref(&self) -> &FrameCold {
+        &self.cold
+    }
+}
+
+impl std::ops::DerefMut for Frame {
+    fn deref_mut(&mut self) -> &mut FrameCold {
+        &mut self.cold
+    }
+}
+
 // The `frame_defaults!` macro lives in `frame_defaults.rs` (included here
 // so it shares the same scope as the struct definition).
 include!("frame_defaults.rs");
@@ -727,11 +749,11 @@ impl Frame {
             widget_type,
             name,
             parent_id,
-            mouse_enabled,
-            mouse_motion_enabled: mouse_enabled,
-            clips_children: false,
             ..Default::default()
         };
+        frame.mouse_enabled = mouse_enabled;
+        frame.mouse_motion_enabled = mouse_enabled;
+        frame.clips_children = false;
         if widget_type == WidgetType::GameTooltip {
             frame.frame_strata = FrameStrata::Tooltip;
             frame.has_fixed_frame_strata = true;

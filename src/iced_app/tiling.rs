@@ -641,17 +641,15 @@ mod tests {
 
     #[test]
     fn standard_tile_config_crops_subregions_and_uses_fallback_sizes() {
-        let frame = crate::widget::Frame {
-            width: 0.0,
-            height: 0.0,
-            vertex_color: Some(crate::widget::Color {
-                r: 0.25,
-                g: 0.5,
-                b: 0.75,
-                a: 0.8,
-            }),
-            ..Default::default()
-        };
+        let mut frame = crate::widget::Frame::default();
+        frame.width = 0.0;
+        frame.height = 0.0;
+        frame.vertex_color = Some(crate::widget::Color {
+            r: 0.25,
+            g: 0.5,
+            b: 0.75,
+            a: 0.8,
+        });
         let uvs = Rectangle::new(Point::new(0.25, 0.5), Size::new(0.5, 0.25));
 
         let config = standard_tile_config("Interface/Test", &uvs, &frame, 0.5);
@@ -686,11 +684,9 @@ mod tests {
 
     #[test]
     fn horizontal_atlas_tiles_use_source_size() {
-        let frame = crate::widget::Frame {
-            atlas: Some("_128-RedButton-Center".to_string()),
-            horiz_tile: true,
-            ..Default::default()
-        };
+        let mut frame = crate::widget::Frame::default();
+        frame.atlas = Some("_128-RedButton-Center".to_string());
+        frame.horiz_tile = true;
         let uvs = Rectangle::new(Point::new(0.0, 0.000488), Size::new(0.125, 0.0625));
 
         let config = standard_tile_config("Interface\\buttons\\128redbutton", &uvs, &frame, 1.0);
@@ -730,12 +726,10 @@ mod tests {
     #[test]
     fn uv_repeat_atlas_tiles_use_source_size() {
         let mut batch = QuadBatch::new();
-        let mut frame = crate::widget::Frame {
-            atlas: Some("_128-RedButton-Center".to_string()),
-            width: 256.0,
-            height: 256.0,
-            ..Default::default()
-        };
+        let mut frame = crate::widget::Frame::default();
+        frame.atlas = Some("_128-RedButton-Center".to_string());
+        frame.width = 256.0;
+        frame.height = 256.0;
         frame.tex_coords_quad = Some([0.0, 0.0, 0.0, 2.0, 1.0, 0.0, 1.0, 0.0]);
 
         emit_uv_repeat_tiled(

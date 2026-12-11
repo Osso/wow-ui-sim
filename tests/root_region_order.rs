@@ -2,12 +2,11 @@ use wow_ui_sim::lua_api::state::SimState;
 use wow_ui_sim::widget::{DrawLayer, Frame, FrameStrata, WidgetType};
 
 fn visible_root_texture(id: u64, name: &str) -> Frame {
-    Frame {
+    let mut frame = Frame {
         id,
         name: Some(name.to_string()),
         widget_type: WidgetType::Texture,
         frame_strata: FrameStrata::Medium,
-        draw_layer: DrawLayer::Artwork,
         visible: true,
         alpha: 1.0,
         effective_alpha: 1.0,
@@ -20,7 +19,9 @@ fn visible_root_texture(id: u64, name: &str) -> Frame {
             height: 10.0,
         }),
         ..Default::default()
-    }
+    };
+    frame.draw_layer = DrawLayer::Artwork;
+    frame
 }
 
 #[test]

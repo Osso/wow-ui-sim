@@ -215,12 +215,13 @@ mod tests {
     use super::*;
 
     fn frame(id: u64, parent_id: Option<u64>, is_protected: bool) -> Frame {
-        Frame {
+        let mut frame = Frame {
             id,
             parent_id,
-            is_protected,
             ..Default::default()
-        }
+        };
+        frame.is_protected = is_protected;
+        frame
     }
 
     fn registry(frames: &[(u64, Option<u64>, bool)]) -> WidgetRegistry {

@@ -86,6 +86,7 @@ impl FrameStorage {
 
     pub(super) fn storage_estimate_bytes(&self) -> usize {
         self.frames.capacity() * std::mem::size_of::<Frame>()
+            + self.frames.len() * std::mem::size_of::<crate::widget::FrameCold>()
             + self.indices.capacity() * std::mem::size_of::<(u64, usize)>()
             + self
                 .frames

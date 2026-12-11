@@ -328,6 +328,36 @@ mod tests {
     use super::*;
     use wow_ui_sim::widget::{Frame, WidgetType};
 
+
+    fn pin_circle() -> Frame {
+        let mut frame = Frame {
+            id: 30,
+            widget_type: WidgetType::Texture,
+            parent_id: Some(10),
+            width: 32.0,
+            height: 32.0,
+            ..Default::default()
+        };
+        frame.atlas = Some("UI-QuestPoi-QuestNumber".to_string());
+        frame.texture = Some("Interface/Circle".to_string());
+        frame.atlas_tex_coords = Some((0.1, 0.9, 0.2, 0.8));
+        frame
+    }
+
+    fn pin_icon() -> Frame {
+        let mut frame = Frame {
+            id: 40,
+            widget_type: WidgetType::Texture,
+            parent_id: Some(20),
+            width: 16.0,
+            height: 16.0,
+            ..Default::default()
+        };
+        frame.atlas = Some("Worldquest-icon".to_string());
+        frame.texture = Some("Interface/Icon".to_string());
+        frame
+    }
+
     #[test]
     fn world_quest_pin_pairs_collect_matching_circle_and_icon() {
         let mut state = SimState::default();
@@ -344,41 +374,17 @@ mod tests {
             parent_id: Some(10),
             ..Default::default()
         });
-        state.widgets.register(Frame {
-            id: 30,
-            widget_type: WidgetType::Texture,
-            parent_id: Some(10),
-            width: 32.0,
-            height: 32.0,
-            atlas: Some("UI-QuestPoi-QuestNumber".to_string()),
-            texture: Some("Interface/Circle".to_string()),
-            atlas_tex_coords: Some((0.1, 0.9, 0.2, 0.8)),
-            ..Default::default()
-        });
-        state.widgets.register(Frame {
-            id: 40,
-            widget_type: WidgetType::Texture,
-            parent_id: Some(20),
-            width: 16.0,
-            height: 16.0,
-            atlas: Some("Worldquest-icon".to_string()),
-            texture: Some("Interface/Icon".to_string()),
-            ..Default::default()
-        });
+        state.widgets.register(pin_circle());
+        state.widgets.register(pin_icon());
         state.widgets.add_child(10, 20);
         state.widgets.add_child(10, 30);
         state.widgets.add_child(20, 40);
-
         let pairs = world_quest_pin_pairs(&state);
-
         assert_eq!(pairs.len(), 1);
         let (circle_id, icon_id, circle_rect, circle_request, icon_request) = &pairs[0];
         assert_eq!((*circle_id, *icon_id), (30, 40));
         assert_eq!((circle_rect.width, circle_rect.height), (32.0, 32.0));
-        assert_eq!(
-            circle_request,
-            "Interface/Circle@crop:0.100000,0.900000,0.200000,0.800000"
-        );
+        assert_eq!(circle_request, "Interface/Circle@crop:0.100000,0.900000,0.200000,0.800000");
         assert_eq!(icon_request, "Interface/Icon");
     }
 }
