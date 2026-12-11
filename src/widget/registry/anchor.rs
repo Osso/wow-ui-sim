@@ -315,15 +315,6 @@ impl WidgetRegistry {
         self.anchor_dependents.get(&target_id)
     }
 
-    /// Dependents in layout-walk visit order (see `DependentsWalk`).
-    pub(crate) fn anchor_dependents_walk(
-        &self,
-        target_id: u64,
-    ) -> Option<super::anchor_dependents::DependentsWalk<'_>> {
-        let ordered = self.ordered_anchor_dependents.get(&target_id).map(Vec::as_slice);
-        self.anchor_dependents.dependents_in_walk_order(target_id, ordered)
-    }
-
     /// Rebuild the reverse anchor index from all existing anchors.
     /// Call once after initial load to capture anchors set during XML parsing
     /// and frame creation.

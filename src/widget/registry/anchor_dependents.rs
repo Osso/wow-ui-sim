@@ -8,41 +8,6 @@ const DENSE_ID_LIMIT: u64 = super::WidgetRegistry::INITIAL_CAPACITY as u64;
 
 type Dependents = FxHashSet<u64>;
 
-/// Reverse-index dependents in layout-walk visit order, stored reversed so
-/// a forward iteration yields stack-push order. The set arm materializes
-/// its (non-double-ended) hash iteration order once.
-pub(crate) enum DependentsWalk<'a> {
-    Set(Vec<u64>),
-    Ordered(&'a [u64]),
-}
-
-impl<'a> DependentsWalk<'a> {
-    pub(crate) fn rev_ids(self) -> DependentsRevIter<'a> {
-        match self {
-            Self::Set(ids) => DependentsRevIter::Owned(ids.into_iter()),
-            Self::Ordered(ids) => {
-                DependentsRevIter::Slice(ids.iter().rev().copied())
-            }
-        }
-    }
-}
-
-pub(crate) enum DependentsRevIter<'a> {
-    Owned(std::vec::IntoIter<u64>),
-    Slice(std::iter::Copied<std::iter::Rev<std::slice::Iter<'a, u64>>>),
-}
-
-impl Iterator for DependentsRevIter<'_> {
-    type Item = u64;
-
-    fn next(&mut self) -> Option<u64> {
-        match self {
-            Self::Owned(iter) => iter.next(),
-            Self::Slice(iter) => iter.next(),
-        }
-    }
-}
-
 #[derive(Debug, Default)]
 pub(super) struct AnchorDependents {
     dense: Vec<Option<Dependents>>,
@@ -108,25 +73,5 @@ impl AnchorDependents {
             + sets
                 .map(|set| set.capacity() * std::mem::size_of::<u64>())
                 .sum::<usize>()
-    }
-
-    /// Dependents in the insertion order a layout walk must visit them:
-    /// hash-set iteration order for sparse targets, insertion order when an
-    /// ordered mirror exists for a dense target.
-    pub(super) fn dependents_in_walk_order<'a>(
-        &'a self,
-        target: u64,
-        ordered: Option<&'a [u64]>,
-    ) -> Option<DependentsWalk<'a>> {
-        if target < DENSE_ID_LIMIT
-            && let Some(ids) = ordered
-        {
-            return Some(DependentsWalk::Ordered(ids));
-        }
-        self.get(&target).map(|set| {
-            let mut ids: Vec<u64> = set.iter().copied().collect();
-            ids.reverse();
-            DependentsWalk::Set(ids)
-        })
     }
 }

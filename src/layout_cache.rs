@@ -30,11 +30,9 @@ pub(crate) enum LayoutRecompute {
     Reuse(CachedFrameLayout),
 }
 
-/// A bulk pass over the registry resolves most frames, so its memo is dense
-/// over the whole ID span (one entry per frame, contiguous). The per-root
-/// budget only gates very large spans where a sparse map wins.
+/// A bulk pass can amortize dense storage across roots and their descendants.
+/// Small queries use sparse storage and allocate only for the IDs they visit.
 const MAX_DENSE_ENTRIES_PER_ROOT: usize = 16;
-const MAX_DENSE_ENTRIES: usize = 1 << 20;
 
 /// Memoization cache for one frame-layout pass.
 #[derive(Default)]
@@ -171,6 +169,6 @@ fn dense_span(registry: &WidgetRegistry, roots: usize) -> Option<(u64, usize)> {
     let (start, end) = registry.widget_id_span()?;
     let span = end.checked_sub(start)?.checked_add(1)?;
     let len = usize::try_from(span).ok()?;
-    let by_roots = roots.saturating_mul(MAX_DENSE_ENTRIES_PER_ROOT);
-    (len <= by_roots.max(MAX_DENSE_ENTRIES)).then_some((start, len))
+    let max_len = roots.saturating_mul(MAX_DENSE_ENTRIES_PER_ROOT);
+    (len <= max_len).then_some((start, len))
 }
