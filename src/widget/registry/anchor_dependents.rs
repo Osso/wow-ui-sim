@@ -8,6 +8,44 @@ const DENSE_ID_LIMIT: u64 = super::WidgetRegistry::INITIAL_CAPACITY as u64;
 
 type Dependents = FxHashSet<u64>;
 
+/// Reverse-index dependents in layout-walk visit order.
+pub(super) enum DependentsWalk<'a> {
+    Set(&'a Dependents),
+    Ordered(&'a [u64]),
+}
+
+impl DependentsWalk<'_> {
+    pub(super) fn len(&self) -> usize {
+        match self {
+            Self::Set(set) => set.len(),
+            Self::Ordered(ids) => ids.len(),
+        }
+    }
+
+    pub(super) fn iter_rev(&self) -> DependentsRevIter<'_> {
+        match self {
+            Self::Set(set) => DependentsRevIter::Set(set.iter().rev()),
+            Self::Ordered(ids) => DependentsRevIter::Ordered(ids.iter().rev()),
+        }
+    }
+}
+
+pub(super) enum DependentsRevIter<'a> {
+    Set(std::collections::hash_set::Rev<'a, u64>),
+    Ordered(std::slice::IterRev<'a, u64>),
+}
+
+impl Iterator for DependentsRevIter<'_> {
+    type Item = u64;
+
+    fn next(&mut self) -> Option<u64> {
+        match self {
+            Self::Set(iter) => iter.next().copied(),
+            Self::Ordered(iter) => iter.next().copied(),
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub(super) struct AnchorDependents {
     dense: Vec<Option<Dependents>>,
@@ -73,5 +111,21 @@ impl AnchorDependents {
             + sets
                 .map(|set| set.capacity() * std::mem::size_of::<u64>())
                 .sum::<usize>()
+    }
+
+    /// Dependents in the insertion order a layout walk must visit them:
+    /// hash-set iteration order for sparse targets, insertion order when an
+    /// ordered mirror exists for a dense target.
+    pub(super) fn dependents_in_walk_order<'a>(
+        &'a self,
+        target: u64,
+        ordered: Option<&'a [u64]>,
+    ) -> Option<DependentsWalk<'a>> {
+        if target < DENSE_ID_LIMIT
+            && let Some(ids) = ordered
+        {
+            return Some(DependentsWalk::Ordered(ids));
+        }
+        self.get(&target).map(DependentsWalk::Set)
     }
 }

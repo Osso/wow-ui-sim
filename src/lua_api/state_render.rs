@@ -1039,14 +1039,13 @@ fn push_anchor_dependents(
     if !cache.claim_anchor_walk(target_id, depth) {
         return;
     }
-    let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
+    let Some(dependents) = widgets.anchor_dependents_walk(target_id) else {
         return;
     };
-    let start = stack.len();
+    // Push in reverse visit order so the stack pops DFS order; the ordered
+    // mirror is a contiguous slice, the hash set iterates its raw table.
     let next_depth = depth + 1;
-    stack.extend(dependents.iter().map(|&id| (id, next_depth)));
-    // Retain the original recursive DFS order of reverse-index entries.
-    stack[start..].reverse();
+    stack.extend(dependents.iter_rev().map(|id| (id, next_depth)));
 }
 
 fn collect_hit_grid_layout_roots(
