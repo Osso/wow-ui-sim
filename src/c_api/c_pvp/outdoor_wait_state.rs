@@ -18,6 +18,20 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 
 fn query(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local pvpWaitTime = C_PvP.GetOutdoorPvPWaitTime(uiMapID)";
+    let map_id = read_map_id(state, USAGE)?;
+    let keys = wait_keys(map_id);
+    let deadline = read_deadline(state, keys)?;
+    let now = current_unix_seconds()?;
+    let remaining = deadline.map(|deadline| i128::from(deadline) - i128::from(now));
+    let result = match remaining {
+        Some(seconds) if seconds > 0 => Val::Num(seconds as f64),
+        _ => Val::Nil,
+    };
+    state.push(result);
+    Ok(1)
+}
+
+fn read_map_id(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let number = match value {
         Val::Num(number) => Some(number),
@@ -29,34 +43,35 @@ fn query(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|s| s.trim().parse::<f64>().ok()),
         _ => None,
     }
-    .ok_or_else(|| runtime_error(USAGE))?;
+    .ok_or_else(|| runtime_error(usage.to_owned()))?;
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(runtime_error(USAGE));
+        return Err(runtime_error(usage.to_owned()));
     }
-    let keys = match number.trunc() as i32 {
+    Ok(number.trunc() as i32)
+}
+
+fn wait_keys(map_id: i32) -> Option<(i32, i32)> {
+    match map_id {
         123 => Some((3801, 4354)),
         244 => Some((5387, 5332)),
         _ => None,
-    };
-    let deadline = {
-        let sim = borrow_state(state)?;
-        keys.and_then(|(gate, deadline)| {
-            let values = &sim.outdoor_pvp_world_state.values;
-            values
-                .get(&gate)
-                .filter(|value| **value != 0)
-                .map(|_| *values.get(&deadline).unwrap_or(&0))
-        })
-    };
-    let now = SystemTime::now()
+    }
+}
+
+fn read_deadline(state: &mut LuaState, keys: Option<(i32, i32)>) -> LuaResult<Option<i64>> {
+    let sim = borrow_state(state)?;
+    Ok(keys.and_then(|(gate, deadline)| {
+        let values = &sim.outdoor_pvp_world_state.values;
+        values
+            .get(&gate)
+            .filter(|value| **value != 0)
+            .map(|_| *values.get(&deadline).unwrap_or(&0))
+    }))
+}
+
+fn current_unix_seconds() -> LuaResult<i64> {
+    Ok(SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| runtime_error(format!("system clock precedes Unix epoch: {error}")))?
-        .as_secs();
-    let remaining = deadline.map(|deadline| i128::from(deadline) - i128::from(now));
-    let result = match remaining {
-        Some(seconds) if seconds > 0 => Val::Num(seconds as f64),
-        _ => Val::Nil,
-    };
-    state.push(result);
-    Ok(1)
+        .as_secs() as i64)
 }

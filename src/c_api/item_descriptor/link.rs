@@ -41,73 +41,136 @@ fn within_payload(count: i32, field_budget: Option<usize>) -> bool {
 }
 
 fn parse_payload(payload: &str, field_budget: Option<usize>) -> Option<ParsedItemLink> {
-    let mut fields = payload.split(':');
-    let mut field = || fields.next().unwrap_or("").to_owned();
-    let item_id = parse_number(&field())?;
+    let mut fields = FieldReader::new(payload);
+    let item_id = fields.number()?;
     if item_id == 0 {
         return None;
     }
-    let link = ParsedItemLink {
-        descriptor: ItemDescriptor::catalog(item_id),
-        enchant_id: parse_number(&field())?,
-        socket_item_ids: [
-            parse_number(&field())?,
-            parse_number(&field())?,
-            parse_number(&field())?,
-        ],
-        fourth_gem_scalar: parse_number(&field())?,
-        ..ParsedItemLink::default()
-    };
-    // Fields 7 (suffix) and 8 (unique ID) are consumed and discarded.
-    field();
-    field();
-    let mut link = link;
-    link.link_level = parse_number(&field())?;
-    link.request_context = parse_number(&field())?;
-    link.upgrade_mask = parse_number(&field())?;
-    let creation_context = parse_number(&field())? as u8;
-    let bonus_count = parse_number(&field())?;
-    if bonus_count >= 16 {
-        return None;
-    }
-    let mut bonus_list_ids = Vec::new();
-    for _ in 0..bonus_count {
-        bonus_list_ids.push(parse_number(&field())?);
-    }
-    if link.upgrade_mask == 0 {
-        let pairs = parse_signed(&field());
-        if !within_payload(pairs, field_budget.map(|budget| budget / 2)) {
-            return None;
-        }
-        for _ in 0..pairs.max(0) {
-            let key = parse_number(&field())? as u8;
-            let value = parse_number(&field())?;
-            apply_modifier(&mut link.descriptor.modifiers, key, value);
-        }
-    } else {
-        // Legacy upgrade bits consume one discardable field each; they are not modifiers.
-        for bit in 0..30 {
-            if link.upgrade_mask >> bit & 1 == 1 {
-                field();
-            }
-        }
-    }
-    for group in &mut link.socket_bonus_groups {
-        let count = parse_signed(&field());
-        if !within_payload(count, field_budget) {
-            return None;
-        }
-        for _ in 0..count.max(0) {
-            group.push(parse_number(&field())?);
-        }
-    }
-    link.crafter_guid = field();
-    link.trailing_scalar = parse_number(&field())?;
+    let mut link = parse_prefix(&mut fields, item_id)?;
+    let creation_context = fields.number()? as u8;
+    let bonus_list_ids = parse_bonus_ids(&mut fields)?;
+    parse_modifiers_or_upgrades(&mut fields, &mut link, field_budget)?;
+    parse_socket_groups(&mut fields, &mut link, field_budget)?;
+    link.crafter_guid = fields.take();
+    link.trailing_scalar = fields.number()?;
     link.descriptor.bonus_context = Some(ItemBonusContext {
         creation_context,
         bonus_list_ids,
     });
     Some(link)
+}
+
+struct FieldReader<'a> {
+    fields: std::str::Split<'a, char>,
+}
+
+impl<'a> FieldReader<'a> {
+    fn new(payload: &'a str) -> Self {
+        Self {
+            fields: payload.split(':'),
+        }
+    }
+
+    fn take(&mut self) -> String {
+        self.fields.next().unwrap_or("").to_owned()
+    }
+
+    fn number(&mut self) -> Option<u32> {
+        parse_number(&self.take())
+    }
+
+    fn signed(&mut self) -> i32 {
+        parse_signed(&self.take())
+    }
+
+    fn discard(&mut self) {
+        self.take();
+    }
+}
+
+fn parse_prefix(fields: &mut FieldReader<'_>, item_id: u32) -> Option<ParsedItemLink> {
+    let mut link = ParsedItemLink {
+        descriptor: ItemDescriptor::catalog(item_id),
+        enchant_id: fields.number()?,
+        socket_item_ids: [fields.number()?, fields.number()?, fields.number()?],
+        fourth_gem_scalar: fields.number()?,
+        ..ParsedItemLink::default()
+    };
+    // Fields 7 (suffix) and 8 (unique ID) are consumed and discarded.
+    fields.discard();
+    fields.discard();
+    link.link_level = fields.number()?;
+    link.request_context = fields.number()?;
+    link.upgrade_mask = fields.number()?;
+    Some(link)
+}
+
+fn parse_bonus_ids(fields: &mut FieldReader<'_>) -> Option<Vec<u32>> {
+    let bonus_count = fields.number()?;
+    if bonus_count >= 16 {
+        return None;
+    }
+    let mut bonus_list_ids = Vec::new();
+    for _ in 0..bonus_count {
+        bonus_list_ids.push(fields.number()?);
+    }
+    Some(bonus_list_ids)
+}
+
+fn parse_modifiers_or_upgrades(
+    fields: &mut FieldReader<'_>,
+    link: &mut ParsedItemLink,
+    field_budget: Option<usize>,
+) -> Option<()> {
+    if link.upgrade_mask == 0 {
+        parse_modifiers(fields, link, field_budget)
+    } else {
+        discard_legacy_upgrade_fields(fields, link.upgrade_mask);
+        Some(())
+    }
+}
+
+fn parse_modifiers(
+    fields: &mut FieldReader<'_>,
+    link: &mut ParsedItemLink,
+    field_budget: Option<usize>,
+) -> Option<()> {
+    let pairs = fields.signed();
+    if !within_payload(pairs, field_budget.map(|budget| budget / 2)) {
+        return None;
+    }
+    for _ in 0..pairs.max(0) {
+        let key = fields.number()? as u8;
+        let value = fields.number()?;
+        apply_modifier(&mut link.descriptor.modifiers, key, value);
+    }
+    Some(())
+}
+
+fn discard_legacy_upgrade_fields(fields: &mut FieldReader<'_>, upgrade_mask: u32) {
+    // Legacy upgrade bits consume one discardable field each; they are not modifiers.
+    for bit in 0..30 {
+        if upgrade_mask >> bit & 1 == 1 {
+            fields.discard();
+        }
+    }
+}
+
+fn parse_socket_groups(
+    fields: &mut FieldReader<'_>,
+    link: &mut ParsedItemLink,
+    field_budget: Option<usize>,
+) -> Option<()> {
+    for group in &mut link.socket_bonus_groups {
+        let count = fields.signed();
+        if !within_payload(count, field_budget) {
+            return None;
+        }
+        for _ in 0..count.max(0) {
+            group.push(fields.number()?);
+        }
+    }
+    Some(())
 }
 
 /// WM97 DQ1: nonzero updates the first matching entry or appends; zero removes the first.

@@ -155,59 +155,18 @@ fn build_result(sim: &SimState, q: &Query) -> Option<ResultRecord> {
         return None;
     }
     let grid = &sim.talents.forever;
-    let (class_id, group, grants) = if q.inspect {
-        let inspection = grid.inspection.as_ref()?;
-        let target = q.target.as_deref()?;
-        let guid = existing_guid_for_unit(sim, target).unwrap_or_else(|| target.to_owned());
-        if guid != inspection.guid || guid.is_empty() {
-            return None;
-        }
-        let group = group_at(
-            &inspection.groups,
-            q.group.unwrap_or(inspection.current_group as i64),
-        )?;
-        (inspection.class_id, group, Some(&inspection.aura_grants))
-    } else {
-        if !sim.player.present {
-            return None;
-        }
-        let group = group_at(&grid.groups, q.group.unwrap_or(grid.current_group as i64))?;
-        let grants = match q.target.as_deref() {
-            None | Some("player") => Some(&grid.aura_grants),
-            Some(target) => {
-                let guid = existing_guid_for_unit(sim, target).unwrap_or_else(|| target.to_owned());
-                if existing_guid_for_unit(sim, "player").as_deref() == Some(&guid) {
-                    Some(&grid.aura_grants)
-                } else {
-                    grid.subject_aura_grants.get(&guid)
-                }
-            }
-        };
-        (sim.player.class_index as i32, group, grants)
-    };
+    let (class_id, group, grants) = resolve_group_and_grants(sim, q)?;
     let row = select_row(grid, class_id, group.spec_id, q)?;
     if row.id == 0 {
         return None;
     }
     let name = grid.spell_names.get(&row.spell_id)?.clone();
-    let icon = grid.spell_icons.get(&row.spell_id).map_or(0, |icons| {
-        if icons.visual_icon != 0 {
-            icons.visual_icon
-        } else {
-            icons.misc_icon
-        }
-    });
+    let icon = resolve_icon(grid, &row);
     let selected = group.selected_ids.contains(&row.id);
     let granted = grants.is_some_and(|grants| grants.contains(&row.id));
     let current = grid.groups.get(grid.current_group);
     let known = current.is_some_and(|g| g.selected_ids.contains(&row.id));
-    let available = selected
-        || (sim.player.present
-            && !granted
-            && current.is_some_and(|g| {
-                g.tier_mask & (1 << row.tier_id) == 0
-                    && row.tier_id < allowance(grid, sim.player.class_index as i32)
-            }));
+    let available = is_available(sim, grid, &row, selected, granted, current);
     Some(ResultRecord {
         row,
         name,
@@ -217,6 +176,109 @@ fn build_result(sim: &SimState, q: &Query) -> Option<ResultRecord> {
         available,
         granted,
     })
+}
+
+fn resolve_group_and_grants<'a>(
+    sim: &'a SimState,
+    q: &Query,
+) -> Option<(
+    i32,
+    &'a TalentGroup,
+    Option<&'a std::collections::HashSet<u32>>,
+)> {
+    let grid = &sim.talents.forever;
+    if q.inspect {
+        resolve_inspect_group(sim, grid, q)
+    } else {
+        resolve_player_group(sim, grid, q)
+    }
+}
+
+fn resolve_inspect_group<'a>(
+    sim: &SimState,
+    grid: &'a ForeverTalentState,
+    q: &Query,
+) -> Option<(
+    i32,
+    &'a TalentGroup,
+    Option<&'a std::collections::HashSet<u32>>,
+)> {
+    let inspection = grid.inspection.as_ref()?;
+    let target = q.target.as_deref()?;
+    let guid = existing_guid_for_unit(sim, target).unwrap_or_else(|| target.to_owned());
+    if guid != inspection.guid || guid.is_empty() {
+        return None;
+    }
+    let group = group_at(
+        &inspection.groups,
+        q.group.unwrap_or(inspection.current_group as i64),
+    )?;
+    Some((inspection.class_id, group, Some(&inspection.aura_grants)))
+}
+
+fn resolve_player_group<'a>(
+    sim: &'a SimState,
+    grid: &'a ForeverTalentState,
+    q: &Query,
+) -> Option<(
+    i32,
+    &'a TalentGroup,
+    Option<&'a std::collections::HashSet<u32>>,
+)> {
+    if !sim.player.present {
+        return None;
+    }
+    let group = group_at(&grid.groups, q.group.unwrap_or(grid.current_group as i64))?;
+    Some((
+        sim.player.class_index as i32,
+        group,
+        player_aura_grants(sim, grid, q.target.as_deref()),
+    ))
+}
+
+fn player_aura_grants<'a>(
+    sim: &'a SimState,
+    grid: &'a ForeverTalentState,
+    target: Option<&str>,
+) -> Option<&'a std::collections::HashSet<u32>> {
+    match target {
+        None | Some("player") => Some(&grid.aura_grants),
+        Some(target) => {
+            let guid = existing_guid_for_unit(sim, target).unwrap_or_else(|| target.to_owned());
+            if existing_guid_for_unit(sim, "player").as_deref() == Some(&guid) {
+                Some(&grid.aura_grants)
+            } else {
+                grid.subject_aura_grants.get(&guid)
+            }
+        }
+    }
+}
+
+fn resolve_icon(grid: &ForeverTalentState, row: &TalentRow) -> u32 {
+    grid.spell_icons.get(&row.spell_id).map_or(0, |icons| {
+        if icons.visual_icon != 0 {
+            icons.visual_icon
+        } else {
+            icons.misc_icon
+        }
+    })
+}
+
+fn is_available(
+    sim: &SimState,
+    grid: &ForeverTalentState,
+    row: &TalentRow,
+    selected: bool,
+    granted: bool,
+    current: Option<&TalentGroup>,
+) -> bool {
+    selected
+        || (sim.player.present
+            && !granted
+            && current.is_some_and(|g| {
+                g.tier_mask & (1 << row.tier_id) == 0
+                    && row.tier_id < allowance(grid, sim.player.class_index as i32)
+            }))
 }
 
 fn signed_number(value: u32) -> Val {

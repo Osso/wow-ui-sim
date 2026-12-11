@@ -14,23 +14,10 @@ pub(super) fn register(
 }
 
 fn read_row(state: &mut LuaState, method: &str) -> LuaResult<Option<CalendarDayEventRecord>> {
-    let usage = match method {
-        "GetHolidayInfo" => {
-            "Usage: local event = C_Calendar.GetHolidayInfo(monthOffset, monthDay, index)"
-        }
-        _ => "Usage: local info = C_Calendar.GetRaidInfo(offsetMonths, monthDay, eventIndex)",
-    };
-    let offset = civil::numeric_argument(state, 1)?
-        .filter(|n| n.is_finite() && *n >= f64::from(i32::MIN) && *n <= f64::from(i32::MAX))
-        .ok_or_else(|| runtime_error(usage))? as i32;
-    let day = civil::numeric_argument(state, 2)?
-        .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| runtime_error(usage))?;
-    let index = civil::numeric_argument(state, 3)?
-        .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| runtime_error(usage))?;
-    let day = (day - 1.0) as i64;
-    let index = (index - 1.0) as i64;
+    let usage = usage_for(method);
+    let offset = read_offset(state, usage)?;
+    let day = read_day(state, usage)?;
+    let index = read_index(state, usage)?;
     if !(-1..=1).contains(&offset) || day < 0 || index < 0 {
         return Ok(None);
     }
@@ -48,6 +35,36 @@ fn read_row(state: &mut LuaState, method: &str) -> LuaResult<Option<CalendarDayE
         .get(&(offset, day))
         .and_then(|rows| rows.get(index as usize))
         .cloned())
+}
+
+fn usage_for(method: &str) -> &'static str {
+    match method {
+        "GetHolidayInfo" => {
+            "Usage: local event = C_Calendar.GetHolidayInfo(monthOffset, monthDay, index)"
+        }
+        _ => "Usage: local info = C_Calendar.GetRaidInfo(offsetMonths, monthDay, eventIndex)",
+    }
+}
+
+fn read_offset(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
+    let offset = civil::numeric_argument(state, 1)?
+        .filter(|n| n.is_finite() && *n >= f64::from(i32::MIN) && *n <= f64::from(i32::MAX))
+        .ok_or_else(|| runtime_error(usage.to_owned()))? as i32;
+    Ok(offset)
+}
+
+fn read_day(state: &mut LuaState, usage: &str) -> LuaResult<i64> {
+    let day = civil::numeric_argument(state, 2)?
+        .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
+        .ok_or_else(|| runtime_error(usage.to_owned()))?;
+    Ok((day - 1.0) as i64)
+}
+
+fn read_index(state: &mut LuaState, usage: &str) -> LuaResult<i64> {
+    let index = civil::numeric_argument(state, 3)?
+        .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
+        .ok_or_else(|| runtime_error(usage.to_owned()))?;
+    Ok((index - 1.0) as i64)
 }
 
 fn set_text(state: &mut LuaState, table: Val, key: &'static str, value: &str) {

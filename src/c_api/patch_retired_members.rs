@@ -570,6 +570,18 @@ const RETIRED_12_0_7_MEMBERS: &[(&str, &[&str])] = &[
 ];
 
 pub(crate) fn mark_retired_members(state: &mut LuaState) -> LuaResult<()> {
+    mark_legacy_members(state)?;
+    mark_modern_members(state)?;
+    mark_expansion_members(state)?;
+    mark_recent_members(state)?;
+    #[cfg(feature = "retail-12-0-5")]
+    mark_12_0_5_members(state)?;
+    #[cfg(feature = "retail-12-0-7")]
+    mark_members(state, RETIRED_12_0_7_MEMBERS)?;
+    Ok(())
+}
+
+fn mark_legacy_members(state: &mut LuaState) -> LuaResult<()> {
     mark_members(state, RETIRED_5_1_0_MEMBERS)?;
     mark_members(state, RETIRED_8_1_0_MEMBERS)?;
     mark_members(state, RETIRED_8_1_5_MEMBERS)?;
@@ -579,6 +591,10 @@ pub(crate) fn mark_retired_members(state: &mut LuaState) -> LuaResult<()> {
     mark_members(state, RETIRED_7_0_3_MEMBERS)?;
     mark_members(state, RETIRED_8_3_0_MEMBERS)?;
     mark_members(state, RETIRED_9_0_1_MEMBERS)?;
+    Ok(())
+}
+
+fn mark_modern_members(state: &mut LuaState) -> LuaResult<()> {
     mark_members(state, RETIRED_9_0_5_MEMBERS)?;
     mark_members(state, RETIRED_9_0_2_MEMBERS)?;
     mark_members(state, RETIRED_9_1_5_MEMBERS)?;
@@ -588,6 +604,10 @@ pub(crate) fn mark_retired_members(state: &mut LuaState) -> LuaResult<()> {
     mark_members(state, RETIRED_10_0_2_MEMBERS)?;
     mark_members(state, RETIRED_10_0_5_MEMBERS)?;
     mark_members(state, RETIRED_10_1_0_MEMBERS)?;
+    Ok(())
+}
+
+fn mark_expansion_members(state: &mut LuaState) -> LuaResult<()> {
     mark_members(state, RETIRED_10_0_7_MEMBERS)?;
     mark_members(state, RETIRED_10_1_5_MEMBERS)?;
     mark_members(state, RETIRED_10_2_0_MEMBERS)?;
@@ -597,20 +617,23 @@ pub(crate) fn mark_retired_members(state: &mut LuaState) -> LuaResult<()> {
     mark_members(state, RETIRED_11_0_5_MEMBERS)?;
     mark_members(state, RETIRED_11_0_7_MEMBERS)?;
     mark_members(state, RETIRED_11_1_0_MEMBERS)?;
+    Ok(())
+}
+
+fn mark_recent_members(state: &mut LuaState) -> LuaResult<()> {
     mark_members(state, RETIRED_11_1_5_MEMBERS)?;
     mark_members(state, RETIRED_11_1_7_MEMBERS)?;
     mark_members(state, RETIRED_11_2_0_MEMBERS)?;
     mark_members(state, RETIRED_11_2_7_MEMBERS)?;
     mark_members(state, RETIRED_12_0_0_MEMBERS)?;
-    #[cfg(feature = "retail-12-0-5")]
-    {
-        mark_members(state, RETIRED_12_0_1_MEMBERS)?;
-        mark_members(state, RETIRED_12_0_5_MEMBERS)?;
-        mark_namespaces_absent(state, RETIRED_12_0_5_NAMESPACES)?;
-    }
-    #[cfg(feature = "retail-12-0-7")]
-    mark_members(state, RETIRED_12_0_7_MEMBERS)?;
     Ok(())
+}
+
+#[cfg(feature = "retail-12-0-5")]
+fn mark_12_0_5_members(state: &mut LuaState) -> LuaResult<()> {
+    mark_members(state, RETIRED_12_0_1_MEMBERS)?;
+    mark_members(state, RETIRED_12_0_5_MEMBERS)?;
+    mark_namespaces_absent(state, RETIRED_12_0_5_NAMESPACES)
 }
 
 /// Retail 12.1.5 generated documentation and the WM35-G census omit this member.

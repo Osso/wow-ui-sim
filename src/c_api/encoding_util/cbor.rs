@@ -73,55 +73,84 @@ impl Decoder<'_> {
         let additional = initial & 31;
         match major {
             0 => Ok(Val::Num(self.argument(additional)? as f64)),
-            1 => {
-                // Add before the sole integer-to-double conversion; rounding
-                // the argument first can change negative values beyond 2^53.
-                let magnitude = u128::from(self.argument(additional)?) + 1;
-                Ok(Val::Num(-(magnitude as f64)))
-            }
-            2 | 3 => {
-                let length = self.length(additional)?;
-                Ok(create_string_bytes(state, self.take(length)?))
-            }
-            4 | 5 => {
-                if depth >= self.maximum_depth {
-                    return Err(error("EncodingStackSizeLimit exceeded"));
-                }
-                let length = self.length(additional)?;
-                let remaining = self.bytes.len() - self.position;
-                let minimum_bytes_per_entry = if major == 5 { 2 } else { 1 };
-                if length > remaining / minimum_bytes_per_entry {
-                    return Err(error("truncated container"));
-                }
-                let table = create_table(state);
-                let Val::Table(reference) = table else {
-                    unreachable!()
-                };
-                for index in 0..length {
-                    let key = if major == 4 {
-                        Val::Num((index + 1) as f64)
-                    } else {
-                        self.value(state, depth + 1)?
-                    };
-                    let value = self.value(state, depth + 1)?;
-                    if matches!(key, Val::Nil) || matches!(key, Val::Num(value) if value.is_nan()) {
-                        return Err(error("map key cannot be nil or NaN"));
-                    }
-                    state
-                        .gc
-                        .tables
-                        .get_mut(reference)
-                        .unwrap()
-                        .raw_set(key, value, &state.gc.string_arena)
-                        .map_err(|_| error("invalid map key"))?;
-                    state.gc.barrier_back(reference);
-                }
-                Ok(table)
-            }
+            1 => self.negative_integer(additional),
+            2 | 3 => self.byte_string(state, additional),
+            4 | 5 => self.container(state, major, additional, depth),
             6 => Err(error("tagged values are unsupported")),
             7 => self.simple(additional),
             _ => unreachable!(),
         }
+    }
+
+    fn negative_integer(&mut self, additional: u8) -> LuaResult<Val> {
+        // Add before the sole integer-to-double conversion; rounding
+        // the argument first can change negative values beyond 2^53.
+        let magnitude = u128::from(self.argument(additional)?) + 1;
+        Ok(Val::Num(-(magnitude as f64)))
+    }
+
+    fn byte_string(&mut self, state: &mut LuaState, additional: u8) -> LuaResult<Val> {
+        let length = self.length(additional)?;
+        Ok(create_string_bytes(state, self.take(length)?))
+    }
+
+    fn container(
+        &mut self,
+        state: &mut LuaState,
+        major: u8,
+        additional: u8,
+        depth: usize,
+    ) -> LuaResult<Val> {
+        if depth >= self.maximum_depth {
+            return Err(error("EncodingStackSizeLimit exceeded"));
+        }
+        let length = self.length(additional)?;
+        self.check_container_length(major, length)?;
+        let table = create_table(state);
+        let Val::Table(reference) = table else {
+            unreachable!()
+        };
+        for index in 0..length {
+            self.container_entry(state, reference, major, depth, index)?;
+        }
+        Ok(table)
+    }
+
+    fn check_container_length(&self, major: u8, length: usize) -> LuaResult<()> {
+        let remaining = self.bytes.len() - self.position;
+        let minimum_bytes_per_entry = if major == 5 { 2 } else { 1 };
+        if length > remaining / minimum_bytes_per_entry {
+            return Err(error("truncated container"));
+        }
+        Ok(())
+    }
+
+    fn container_entry(
+        &mut self,
+        state: &mut LuaState,
+        reference: GcRef<Table>,
+        major: u8,
+        depth: usize,
+        index: usize,
+    ) -> LuaResult<()> {
+        let key = if major == 4 {
+            Val::Num((index + 1) as f64)
+        } else {
+            self.value(state, depth + 1)?
+        };
+        let value = self.value(state, depth + 1)?;
+        if matches!(key, Val::Nil) || matches!(key, Val::Num(value) if value.is_nan()) {
+            return Err(error("map key cannot be nil or NaN"));
+        }
+        state
+            .gc
+            .tables
+            .get_mut(reference)
+            .unwrap()
+            .raw_set(key, value, &state.gc.string_arena)
+            .map_err(|_| error("invalid map key"))?;
+        state.gc.barrier_back(reference);
+        Ok(())
     }
 
     fn simple(&mut self, additional: u8) -> LuaResult<Val> {
@@ -235,63 +264,91 @@ impl Encoder {
     }
 
     fn table(&mut self, state: &LuaState, reference: GcRef<Table>) -> LuaResult<()> {
+        self.check_table_entry(reference)?;
+        let mut entries = collect_entries(state, reference)?;
+        let dense = is_dense_array(&entries);
+        self.ancestors.push(reference);
+        self.argument(if dense { 4 } else { 5 }, entries.len() as u64);
+        let result = if dense {
+            sort_dense_entries(&mut entries);
+            self.encode_values(state, entries)
+        } else {
+            self.encode_map_entries(state, entries)
+        };
+        self.ancestors.pop();
+        result
+    }
+
+    fn check_table_entry(&self, reference: GcRef<Table>) -> LuaResult<()> {
         if self.ancestors.len() >= self.maximum_depth {
             return Err(encode_error("EncodingStackSizeLimit exceeded"));
         }
         if self.ancestors.contains(&reference) {
             return Err(encode_error("recursive table reference"));
         }
-        let table = state
-            .gc
-            .tables
-            .get(reference)
-            .ok_or_else(|| encode_error("table is unavailable"))?;
-        let mut entries: Vec<(Val, Val)> = table
-            .array_slice()
-            .iter()
-            .copied()
-            .enumerate()
-            .filter(|(_, value)| !matches!(value, Val::Nil))
-            .map(|(index, value)| (Val::Num((index + 1) as f64), value))
-            .chain(
-                table
-                    .hash_entries()
-                    .into_iter()
-                    .filter(|(_, value)| !matches!(value, Val::Nil)),
-            )
-            .collect();
-        let dense = entries.iter().all(|(key, _)| {
-            matches!(key, Val::Num(index)
-            if index.fract() == 0.0 && *index >= 1.0 && *index <= entries.len() as f64)
-        });
-        self.ancestors.push(reference);
-        self.argument(if dense { 4 } else { 5 }, entries.len() as u64);
-        if dense {
-            entries.sort_unstable_by(|(left, _), (right, _)| {
-                let (Val::Num(left), Val::Num(right)) = (left, right) else {
-                    unreachable!()
-                };
-                left.partial_cmp(right).unwrap()
-            });
-            for (_, value) in entries {
-                self.value(state, value)?;
-            }
-        } else {
-            for (key, value) in entries {
-                let key = unwrap_secret(state, key)?;
-                if !matches!(
-                    key,
-                    Val::Bool(_) | Val::Num(_) | Val::Str(_) | Val::Table(_)
-                ) {
-                    return Err(encode_error("unsupported map key"));
-                }
-                self.value(state, key)?;
-                self.value(state, value)?;
-            }
-        }
-        self.ancestors.pop();
         Ok(())
     }
+
+    fn encode_values(&mut self, state: &LuaState, entries: Vec<(Val, Val)>) -> LuaResult<()> {
+        for (_, value) in entries {
+            self.value(state, value)?;
+        }
+        Ok(())
+    }
+
+    fn encode_map_entries(&mut self, state: &LuaState, entries: Vec<(Val, Val)>) -> LuaResult<()> {
+        for (key, value) in entries {
+            let key = unwrap_secret(state, key)?;
+            if !matches!(
+                key,
+                Val::Bool(_) | Val::Num(_) | Val::Str(_) | Val::Table(_)
+            ) {
+                return Err(encode_error("unsupported map key"));
+            }
+            self.value(state, key)?;
+            self.value(state, value)?;
+        }
+        Ok(())
+    }
+}
+
+fn collect_entries(state: &LuaState, reference: GcRef<Table>) -> LuaResult<Vec<(Val, Val)>> {
+    let table = state
+        .gc
+        .tables
+        .get(reference)
+        .ok_or_else(|| encode_error("table is unavailable"))?;
+    let entries = table
+        .array_slice()
+        .iter()
+        .copied()
+        .enumerate()
+        .filter(|(_, value)| !matches!(value, Val::Nil))
+        .map(|(index, value)| (Val::Num((index + 1) as f64), value))
+        .chain(
+            table
+                .hash_entries()
+                .into_iter()
+                .filter(|(_, value)| !matches!(value, Val::Nil)),
+        )
+        .collect();
+    Ok(entries)
+}
+
+fn is_dense_array(entries: &[(Val, Val)]) -> bool {
+    entries.iter().all(|(key, _)| {
+        matches!(key, Val::Num(index)
+        if index.fract() == 0.0 && *index >= 1.0 && *index <= entries.len() as f64)
+    })
+}
+
+fn sort_dense_entries(entries: &mut [(Val, Val)]) {
+    entries.sort_unstable_by(|(left, _), (right, _)| {
+        let (Val::Num(left), Val::Num(right)) = (left, right) else {
+            unreachable!()
+        };
+        left.partial_cmp(right).unwrap()
+    });
 }
 
 fn write_argument(output: &mut Vec<u8>, major: u8, value: u64) {
