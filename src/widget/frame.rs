@@ -117,6 +117,16 @@ pub struct Frame {
     /// Effective scale (product of all ancestor scales × own scale).
     /// Updated eagerly when scale changes or frame is reparented.
     pub effective_scale: f32,
+    /// Eagerly computed layout rect (updated on SetPoint, SetSize, etc.).
+    pub layout_rect: Option<crate::LayoutRect>,
+    /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
+    pub rect_valid: bool,
+    /// The last anchor resolution was invalidated before its target could be used.
+    pub anchor_invalidated: bool,
+    /// Size last reported to OnSizeChanged, in frame units (starts at 0x0).
+    pub reported_size: (f32, f32),
+    /// Lazily retained presentation, also allocated by real text edits.
+    pub editbox_presentation: Option<Box<super::EditBoxPresentation>>,
     /// Whether mouse clicks are enabled (SetMouseClickEnabled; EnableMouse sets both flags).
     pub mouse_enabled: bool,
     /// Whether mouse wheel events are enabled for this frame.
@@ -378,14 +388,6 @@ pub struct Frame {
     pub button_state: u8,
     /// Text offset applied while a button is visually pressed.
     pub pushed_text_offset: (f32, f32),
-    /// Eagerly computed layout rect (updated on SetPoint, SetSize, etc.).
-    pub layout_rect: Option<crate::LayoutRect>,
-    /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
-    pub rect_valid: bool,
-    /// The last anchor resolution was invalidated before its target could be used.
-    pub anchor_invalidated: bool,
-    /// Size last reported to OnSizeChanged, in frame units (starts at 0x0).
-    pub reported_size: (f32, f32),
     // --- Slider fields ---
     /// Current slider value.
     pub slider_value: f64,
@@ -437,8 +439,6 @@ pub struct Frame {
     pub statusbar_orientation: String,
 
     // --- EditBox fields ---
-    /// Lazily retained presentation, also allocated by real text edits.
-    pub editbox_presentation: Option<Box<super::EditBoxPresentation>>,
     /// Pending OnTextChanged origin: None = no change, Some(user_input) = pending.
     pub editbox_pending_text_change: Option<bool>,
     /// Cursor position in editbox.
