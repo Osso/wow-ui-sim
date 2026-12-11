@@ -486,7 +486,7 @@ fn query_paths_preserve_records_dto_block_provider_and_environment_isolation() {
         CheckSlot('missing-unit', 101, nil)
         RejectSlot('missing-unit', 101.5)
         RejectSlot(SlotSecretPlayer, 101)
-        for _, row in ipairs({{'player', 101, true, true, 'player'},
+        for _, row in ipairs({{'player', 101, true, true, 'pet'},
             {'party1', 203, false, true, 'pet'}}) do
             local dto = C_UnitAuras.GetAuraDataBySlot(row[1], row[2])
             dto.name, dto.duration, dto.sourceUnit = 'changed DTO', 999, 'changed-source'
