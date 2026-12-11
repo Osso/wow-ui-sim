@@ -59,14 +59,6 @@ impl LayoutCache {
         }
     }
 
-    pub(crate) fn clear(&mut self) {
-        self.dense.fill(LayoutMemo::default());
-        self.sparse.clear();
-        self.cycle_observations.set(0);
-        self.layout_stack.clear();
-        self.anchor_stack.clear();
-    }
-
     fn dense_index(&self, id: u64) -> Option<usize> {
         let offset = id.wrapping_sub(self.dense_start);
         (offset < self.dense.len() as u64).then_some(offset as usize)
