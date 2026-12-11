@@ -379,17 +379,12 @@ mod tests {
         state.widgets.add_child(10, 20);
         state.widgets.add_child(10, 30);
         state.widgets.add_child(20, 40);
-
         let pairs = world_quest_pin_pairs(&state);
-
         assert_eq!(pairs.len(), 1);
         let (circle_id, icon_id, circle_rect, circle_request, icon_request) = &pairs[0];
         assert_eq!((*circle_id, *icon_id), (30, 40));
         assert_eq!((circle_rect.width, circle_rect.height), (32.0, 32.0));
-        assert_eq!(
-            circle_request,
-            "Interface/Circle@crop:0.100000,0.900000,0.200000,0.800000"
-        );
+        assert_eq!(circle_request, "Interface/Circle@crop:0.100000,0.900000,0.200000,0.800000");
         assert_eq!(icon_request, "Interface/Icon");
     }
 }
