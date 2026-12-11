@@ -411,18 +411,26 @@ impl SimState {
         stack: &mut Vec<u64>,
     ) {
         use crate::layout::LayoutRecompute;
-        let layout = match cache.claim_recompute(id) {
+        let (layout, extend_children) = match cache.claim_recompute(id) {
+            // Already stored this pass: children were queued when it stored.
             LayoutRecompute::AlreadyStored => return,
-            LayoutRecompute::Reuse(layout) => layout,
-            LayoutRecompute::Resolve => crate::layout::compute_frame_rect_with_sentinel(
-                widgets,
-                id,
-                screen_width,
-                screen_height,
-                cache,
+            // Memo-valid layout reused: stored rect is unchanged, so store
+            // again for size-change edges but do not re-walk children.
+            LayoutRecompute::Reuse(layout) => (layout, false),
+            LayoutRecompute::Resolve => (
+                crate::layout::compute_frame_rect_with_sentinel(
+                    widgets,
+                    id,
+                    screen_width,
+                    screen_height,
+                    cache,
+                ),
+                true,
             ),
         };
-        if let Some(children) = widgets.store_resolved_layout(id, layout) {
+        if let Some(children) = widgets.store_resolved_layout(id, layout)
+            && extend_children
+        {
             stack.extend(children.iter().rev().copied());
         }
     }
@@ -493,7 +501,11 @@ impl SimState {
                 .is_some_and(|f| f.layout_rect.is_none())
             {
                 Self::recompute_layout_subtree(&mut self.widgets, id, sw, sh, cache);
-                self.widgets.clear_rect_dirty_subtree(id);
+                // Pending subtrees are usually clean; skip the walk when no
+                // frame in this subtree is rect-dirty (rect_dirty_ids empty).
+                if self.widgets.has_any_rect_dirty() {
+                    self.widgets.clear_rect_dirty_subtree(id);
+                }
             }
         }
     }
