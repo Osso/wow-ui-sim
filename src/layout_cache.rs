@@ -147,22 +147,6 @@ impl LayoutCache {
         self.anchor_stack.clear();
     }
 
-    /// Between bulk phases: keep computed layouts (inputs do not change
-    /// during a bulk pass) but let the next phase claim each frame again.
-    /// Valid entries then take the `Reuse` arm; invalid or cycle-dependent
-    /// entries re-resolve, matching a fresh cache's results.
-    pub(crate) fn reset_recomputed(&mut self) {
-        for entry in &mut self.dense {
-            entry.recomputed = false;
-            entry.anchor_depth = None;
-        }
-        for entry in self.sparse.values_mut() {
-            entry.recomputed = false;
-            entry.anchor_depth = None;
-        }
-        self.cycle_observations.set(0);
-    }
-
     /// Revisit a target only if the shorter path can reach deeper dependents.
     pub(crate) fn claim_anchor_walk(&mut self, id: u64, depth: u8) -> bool {
         // Store depth + 1 so absence takes no extra byte. The walk is depth-limited.
