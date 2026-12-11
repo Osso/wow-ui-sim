@@ -419,13 +419,13 @@ fn original_placed_macro_hover_displays_distinct_titles() {
 
 const ACTION_HOVER_SETUP: &str = r#"
     local b = ActionButton12
-    local function receive(kind, id, title)
+    local function receive(kind, id, title, subtype)
         A_Admin.ClearActionSlot(b.action)
         A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', b.action); tick()
         assert(b:IsVisible() and not HasAction(b.action))
         b:GetScript('OnReceiveDrag')(b); tick()
-        local actualKind, actualID = GetActionInfo(b.action)
-        assert(actualKind == kind and actualID == id, 'wrong placed action')
+        local actualKind, actualID, actualSub = GetActionInfo(b.action)
+        assert(actualKind == kind and actualID == id and actualSub == subtype, 'wrong placed action')
         GameTooltip:Hide(); GameTooltip:ClearLines()
         A_Admin.SetMouseOverFrame(b)
         b:GetScript('OnEnter')(b, true); tick()
@@ -436,11 +436,14 @@ const ACTION_HOVER_SETUP: &str = r#"
 "#;
 
 const MACRO_HOVER: &str = r#"
-    for _, row in ipairs({{'Heal Audit','#showtooltip Flash of Light\n/cast Flash of Light','Flash of Light'},
-        {'Judge Audit','#showtooltip Judgment\n/cast Judgment','Judgment'},
+    -- R88h271 VERIFIED (70707): a macro resolving to a spell returns
+    -- ("macro", spellID, "spell"); only an unresolved macro returns its index.
+    for _, row in ipairs({{'Heal Audit','#showtooltip Flash of Light\n/cast Flash of Light','Flash of Light',19750},
+        {'Judge Audit','#showtooltip Judgment\n/cast Judgment','Judgment',275779},
         {'Hello Audit','/say Hello','Hello Audit'}}) do
         local id = CreateMacro(row[1],134400,row[2],false)
-        PickupMacro(id); receive('macro',id,row[3])
+        PickupMacro(id)
+        receive('macro', row[4] or id, row[3], row[4] and 'spell' or nil)
     end
 "#;
 

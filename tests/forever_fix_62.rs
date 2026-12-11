@@ -55,7 +55,8 @@ const HOLY_SHOCK: &str = r#"
         return table.concat(lines, ' || ')
     end
     local shock = hover(20473)
-    assert(shock:find('dealing 182 Holy damage', 1, true), 'Holy Shock damage: ' .. shock)
+    assert(shock:find('Blasts the target with Holy energy', 1, true), 'Holy Shock text: ' .. shock)
+    assert(shock:find('dealing 182', 1, true), 'Holy Shock damage: ' .. shock)
     assert(shock:find('or 156 healing', 1, true), 'Holy Shock healing: ' .. shock)
     assert(not shock:find('10000', 1, true), 'Holy Shock invented amount: ' .. shock)
     assert(not shock:find('Holy Power', 1, true), 'Holy Shock Holy Power sentence: ' .. shock)
@@ -112,7 +113,7 @@ fn usable_item_tooltip_carries_use_line() {
 }
 
 const MACRO_ACTION_INFO: &str = r#"
-    A_Admin.AdvanceTime(.4)
+    A_Admin.SetManualClock(100)
     local function place(body)
         local id = CreateMacro('Audit62', 134400, body, false)
         A_Admin.SetMacroActionSlot(201, id)
@@ -121,10 +122,12 @@ const MACRO_ACTION_INFO: &str = r#"
         DeleteMacro(id)
         return kind, actual, sub
     end
-    local kind, id = place('/cast Fireball')
-    assert(kind == 'macro' and id == 133, 'bare /cast macro projects spell: ' .. tostring(id))
-    kind, id = place('#showtooltip Fireball\n/cast Fireball')
-    assert(kind == 'macro' and id == 1, 'showtooltip /cast macro keeps index: ' .. tostring(id))
+    local kind, id, sub = place('/say Hello')
+    assert(kind == 'macro' and id == 1 and sub == nil, 'unresolved macro keeps index: ' .. tostring(id))
+    kind, id, sub = place('/cast Fireball')
+    assert(kind == 'macro' and id == 133 and sub == 'spell', 'bare /cast macro projects spell: ' .. tostring(id))
+    kind, id, sub = place('#showtooltip Fireball\n/cast Fireball')
+    assert(kind == 'macro' and id == 133 and sub == 'spell', 'showtooltip /cast macro projects spell: ' .. tostring(id))
 "#;
 
 #[test]
