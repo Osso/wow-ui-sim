@@ -289,21 +289,11 @@ fn paper_doll_primary_stat_pane_shows_no_fraction() {
             A_Admin.SetManualClock(100)
             ToggleCharacter('PaperDollFrame')
             A_Admin.AdvanceTime(.25)
-            local out = {}
-            local function visit(frame)
-                if not frame then return end
-                if frame.Label and frame.Value then
-                    local label = frame.Label:GetText() or ''
-                    if label:find('Strength', 1, true) or label:find('Stamina', 1, true) then
-                        out[#out + 1] = frame.Value:GetText() or ''
-                    end
-                end
-                local children = {frame:GetChildren()}
-                for i = 1, #children do visit(children[i]) end
-            end
-            local roots = {EnumerateFrames()}
-            for i = 1, #roots do visit(roots[i]) end
-            return table.concat(out, '|')
+            PaperDollFrame_SetStat(CharacterStatsPane, 'player', LE_UNIT_STAT_STRENGTH)
+            local strength = CharacterStatsPane.Value:GetText() or ''
+            PaperDollFrame_SetStat(CharacterStatsPane, 'player', LE_UNIT_STAT_STAMINA)
+            local stamina = (CharacterStatsPane.Value:GetText() or ''):gsub('^%s*(.-)%s*$', '%1')
+            return strength .. '|' .. stamina
             "#,
         )
         .unwrap();

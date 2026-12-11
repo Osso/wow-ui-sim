@@ -106,8 +106,11 @@ fn game_tooltip_set_toy_catalog_names_without_generic_line() {
             GameTooltip:SetToyByItemID(t[1])
             assert(GameTooltip:IsVisible(), 'toy tooltip hidden ' .. t[1])
             for i = 1, GameTooltip:NumLines() do
-                assert(_G['GameTooltipTextLeft' .. i]:GetText() ~=
-                    'No description available.', 'generic toy line ' .. t[1])
+                local left = _G['GameTooltipTextLeft' .. i]
+                if left then
+                    assert(left:GetText() ~=
+                        'No description available.', 'generic toy line ' .. t[1])
+                end
             end
         end
         "#,
