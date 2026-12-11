@@ -114,7 +114,13 @@ impl LayoutCache {
         previous_observations: u64,
     ) {
         let depends_on_cycle = self.cycle_observations() != previous_observations;
-        let entry = self.entry_mut(id);
+        if let Some(index) = self.dense_index(id) {
+            let entry = &mut self.dense[index];
+            entry.depends_on_cycle = depends_on_cycle;
+            entry.layout = Some(layout);
+            return;
+        }
+        let entry = self.sparse.entry(id).or_default();
         entry.depends_on_cycle = depends_on_cycle;
         entry.layout = Some(layout);
     }
