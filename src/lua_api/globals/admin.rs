@@ -489,7 +489,7 @@ fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> 
     #[cfg(feature = "client-retail")]
     let builder = super::real::lfd_deserter::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_lobby_matchmaker_info::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_applicants::register_admin(builder)?;
