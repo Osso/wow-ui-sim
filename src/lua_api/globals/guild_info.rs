@@ -135,8 +135,6 @@ fn push_guild_news_info(
     state: &mut LuaState,
     row: &crate::lua_api::state::GuildNewsRow,
 ) -> LuaResult<u32> {
-    let info = create_table(state);
-    state.push(info);
     let who = optional_text(state, &row.who_text);
     let what = optional_text(state, &row.what_text);
     let data = create_table(state);
@@ -144,6 +142,8 @@ fn push_guild_news_info(
     let Val::Table(data_ref) = data else {
         unreachable!()
     };
+    let info = create_table(state);
+    state.push(info);
     for (slot, value) in row.data.iter().enumerate() {
         table_set_num(
             state,
