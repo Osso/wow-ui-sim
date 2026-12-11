@@ -49,7 +49,7 @@ Toggles whether a mount is collected.
 
 - **mountId** `number` -- Mount ID from `C_MountJournal`
 - **collected** `boolean` -- `true` = collected, `false` = not collected
-- **Affects:** `C_MountJournal.GetMountInfoByID(mountId)` -- `isCollected` field
+- **Affects:** `C_MountJournal.GetMountInfoByID(mountId)` -- `isCollected` field. On Forever the stored row then sends the no-payload `MOUNT_JOURNAL_USABILITY_CHANGED` so the open Mount Journal recounts and restyles rows. VERIFIED event shape (R88h268); which event a native ownership transition emits and equal-write policy are INFERRED/UNKNOWN.
 - **Example:**
 ```lua
 A_Admin.SetMountCollected(232, true)    -- Invincible
@@ -61,7 +61,7 @@ Toggles whether a battle pet is collected.
 
 - **petId** `number` -- Pet species ID
 - **collected** `boolean`
-- **Affects:** `C_PetJournal.GetNumCollectedInfo(petId)`
+- **Affects:** `C_PetJournal.GetNumCollectedInfo(petId)`. On Forever the stored row then sends the no-payload `PET_JOURNAL_LIST_UPDATE` so the open Pet Journal recounts and restyles rows and the current card. VERIFIED event shape (R88h268); native emission (list event, companion event, or both) stays UNKNOWN.
 - **Example:**
 ```lua
 A_Admin.SetPetCollected(39, true)       -- Mechanical Squirrel
@@ -73,7 +73,7 @@ Toggles whether a toy is in the toy box.
 
 - **toyId** `number` -- Item ID for the toy
 - **collected** `boolean`
-- **Affects:** `PlayerHasToy(toyId)`. Newly collecting a known catalog toy sets `C_ToyBoxInfo.NeedsFanfare(toyId)` and the fifth `C_ToyBox.GetToyInfo` result; clearing fanfare preserves ownership. Uncollecting clears fanfare. Repeating collection does not rewrap a toy.
+- **Affects:** `PlayerHasToy(toyId)`. Newly collecting a known catalog toy sets `C_ToyBoxInfo.NeedsFanfare(toyId)` and the fifth `C_ToyBox.GetToyInfo` result; clearing fanfare preserves ownership. Uncollecting clears fanfare. Repeating collection does not rewrap a toy. On Forever the stored row then sends `TOYS_UPDATED(itemID, new, fanfare)` with fanfare read from the toy record, so the open Toy Box refreshes pages, progress, and buttons. VERIFIED tuple shape (R88h268); the exact unlearn tuple and equal-write policy are INFERRED/UNKNOWN.
 - **Example:**
 ```lua
 A_Admin.SetToyCollected(37710, true)    -- Paper Flying Machine Kit
@@ -119,7 +119,7 @@ Toggles whether an achievement has been earned.
 
 - **achieveId** `number` -- Achievement ID
 - **earned** `boolean`
-- **Affects:** `GetAchievementInfo(achieveId)` -- `completed` field
+- **Affects:** `GetAchievementInfo(achieveId)` -- `completed` field. On Forever an earn (`earned=true`) then sends `ACHIEVEMENT_EARNED(id)` so the Camelot Legacy Challenges page refreshes realized challenge cards; an uneearn sends no event. VERIFIED consumer path (R88h268); native setter emission and equal-write policy stay UNKNOWN. `EarnAchievement` keeps its existing newly-earned-only queue on every profile.
 - **Example:**
 ```lua
 A_Admin.SetAchievementEarned(2144, true)    -- "What a Long, Strange Trip It's Been"

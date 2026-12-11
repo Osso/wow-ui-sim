@@ -5,6 +5,8 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
+use super::state_backed_queries::dispatch_event_now;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
@@ -194,14 +196,35 @@ pub(super) fn set_can_show_achievement_ui(state: &mut LuaState) -> LuaResult<u32
 pub(super) fn set_achievement_earned(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let collected = bool::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    if collected {
-        record_achievement_earned(&mut st, id);
-    } else {
-        st.world.earned_achievements.remove(&id);
-        st.world.achievement_completion_dates.remove(&id);
+    {
+        let mut st = borrow_state_mut(state)?;
+        if collected {
+            record_achievement_earned(&mut st, id);
+        } else {
+            st.world.earned_achievements.remove(&id);
+            st.world.achievement_completion_dates.remove(&id);
+        }
     }
+    publish_achievement_earned(state, id, collected)?;
     Ok(0)
+}
+
+fn publish_achievement_earned(
+    state: &mut LuaState,
+    achievement_id: i32,
+    earned: bool,
+) -> LuaResult<()> {
+    // VERIFIED (R88h268): the Camelot Legacy page refreshes on this event and
+    // reselects only an already-selected row. INFERRED: this supplied earn
+    // sends it; native emission and equal-write policy stay UNKNOWN.
+    if earned && ACTIVE == ClientProfile::WowForever {
+        dispatch_event_now(
+            state,
+            "ACHIEVEMENT_EARNED",
+            &[Val::Num(f64::from(achievement_id))],
+        )?;
+    }
+    Ok(())
 }
 
 pub(super) fn has_achievement(state: &mut LuaState) -> LuaResult<u32> {
@@ -276,13 +299,27 @@ pub(super) fn uncollect_mount(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn update_mount_collection(state: &mut LuaState, mount_id: u32, collected: bool) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    update_collected_set(&mut st.world.collected_mounts, mount_id, collected);
-    if let Some(mount) = st.world.mounts.iter_mut().find(|m| m.mount_id == mount_id) {
-        mount.is_collected = collected;
-        mount.is_usable = collected;
+    {
+        let mut st = borrow_state_mut(state)?;
+        update_collected_set(&mut st.world.collected_mounts, mount_id, collected);
+        if let Some(mount) = st.world.mounts.iter_mut().find(|m| m.mount_id == mount_id) {
+            mount.is_collected = collected;
+            mount.is_usable = collected;
+        }
     }
+    publish_mount_usability_changed(state)?;
     Ok(0)
+}
+
+fn publish_mount_usability_changed(state: &mut LuaState) -> LuaResult<()> {
+    // VERIFIED (R88h268): this no-payload event rebuilds the open journal;
+    // the journal does not register NEW_MOUNT_ADDED for this refresh.
+    // INFERRED: this supplied write sends it; which event a native ownership
+    // transition emits, its order, and equal-write policy stay UNKNOWN.
+    if ACTIVE == ClientProfile::WowForever {
+        dispatch_event_now(state, "MOUNT_JOURNAL_USABILITY_CHANGED", &[])?;
+    }
+    Ok(())
 }
 
 pub(super) fn collect_pet(state: &mut LuaState) -> LuaResult<u32> {
@@ -294,21 +331,36 @@ pub(super) fn uncollect_pet(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn update_pet_collection(state: &mut LuaState, species_id: u32, collected: bool) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    #[cfg(feature = "client-retail")]
-    if collected {
-        crate::c_api::c_pet_journal::mutations::recollect_released_catalog_pet(&mut st, species_id);
-    }
-    update_collected_set(&mut st.world.collected_pets, species_id, collected);
-    if let Some(pet) = st
-        .world
-        .pets
-        .iter_mut()
-        .find(|p| p.species_id == species_id)
     {
-        pet.is_collected = collected;
+        let mut st = borrow_state_mut(state)?;
+        #[cfg(feature = "client-retail")]
+        if collected {
+            crate::c_api::c_pet_journal::mutations::recollect_released_catalog_pet(
+                &mut st, species_id,
+            );
+        }
+        update_collected_set(&mut st.world.collected_pets, species_id, collected);
+        if let Some(pet) = st
+            .world
+            .pets
+            .iter_mut()
+            .find(|p| p.species_id == species_id)
+        {
+            pet.is_collected = collected;
+        }
     }
+    publish_pet_list_update(state)?;
     Ok(0)
+}
+
+fn publish_pet_list_update(state: &mut LuaState) -> LuaResult<()> {
+    // VERIFIED (R88h268): this no-payload event refreshes the list and the
+    // current card. INFERRED: this supplied write sends it; whether native
+    // collection emits it, COMPANION_UPDATE, or both stays UNKNOWN.
+    if ACTIVE == ClientProfile::WowForever {
+        dispatch_event_now(state, "PET_JOURNAL_LIST_UPDATE", &[])?;
+    }
+    Ok(())
 }
 
 pub(super) fn collect_toy(state: &mut LuaState) -> LuaResult<u32> {
@@ -320,18 +372,50 @@ pub(super) fn uncollect_toy(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn update_toy_collection(state: &mut LuaState, item_id: u32, collected: bool) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    update_collected_set(&mut st.world.collected_toys, item_id, collected);
-    if !collected {
-        st.world.toy_fanfare.clear(item_id);
-    }
-    if let Some(toy) = st.world.toys.iter_mut().find(|t| t.item_id == item_id) {
-        let newly_acquired = collected && !toy.is_collected;
-        toy.is_collected = collected;
-        toy.is_usable = collected;
-        if newly_acquired {
-            st.world.toy_fanfare.mark_acquired(item_id);
+    let newly_acquired = {
+        let mut st = borrow_state_mut(state)?;
+        update_collected_set(&mut st.world.collected_toys, item_id, collected);
+        if !collected {
+            st.world.toy_fanfare.clear(item_id);
         }
-    }
+        let newly_acquired = st
+            .world
+            .toys
+            .iter()
+            .find(|t| t.item_id == item_id)
+            .is_some_and(|toy| collected && !toy.is_collected);
+        if let Some(toy) = st.world.toys.iter_mut().find(|t| t.item_id == item_id) {
+            toy.is_collected = collected;
+            toy.is_usable = collected;
+            if newly_acquired {
+                st.world.toy_fanfare.mark_acquired(item_id);
+            }
+        }
+        newly_acquired
+    };
+    publish_toy_updated(state, item_id, newly_acquired)?;
     Ok(0)
+}
+
+fn publish_toy_updated(state: &mut LuaState, item_id: u32, newly_acquired: bool) -> LuaResult<()> {
+    // VERIFIED (R88h268): TOYS_UPDATED carries (itemID, new, fanfare); one
+    // native path takes fanfare from the toy record. INFERRED: this supplied
+    // learn uses that tuple; the exact unlearn tuple and equal-write policy
+    // stay UNKNOWN.
+    if ACTIVE == ClientProfile::WowForever {
+        let has_fanfare = borrow_state(state)?
+            .world
+            .toy_fanfare
+            .needs_fanfare(item_id);
+        dispatch_event_now(
+            state,
+            "TOYS_UPDATED",
+            &[
+                Val::Num(f64::from(item_id)),
+                Val::Bool(newly_acquired),
+                Val::Bool(has_fanfare),
+            ],
+        )?;
+    }
+    Ok(())
 }
