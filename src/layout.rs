@@ -419,7 +419,7 @@ pub fn compute_frame_rect_cached(
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> CachedFrameLayout {
-    if let Some(cached) = cache.get(id) {
+    if let Some(cached) = cache.claim_for_resolve(id) {
         return cached;
     }
     // The cached sentinel also marks in-progress frames: recursive lookups
@@ -427,7 +427,6 @@ pub fn compute_frame_rect_cached(
     // Break parent/anchor cycles. Real WoW tolerates invalid layout graphs
     // without recursing forever; the unresolved edge falls back to zero rect
     // for the recursive leg, then the outer frame result overwrites it.
-    cache.begin_resolving(id);
     compute_frame_rect_with_sentinel(registry, id, screen_width, screen_height, cache)
 }
 
@@ -639,7 +638,7 @@ fn has_single_anchor_without_size(frame: &crate::widget::Frame) -> bool {
 }
 
 fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
-    frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1)
+    (frame.parent_id.is_none() && id == 1) || frame.name.as_deref() == Some("UIParent")
 }
 
 fn full_screen_rect(screen_width: f32, screen_height: f32) -> LayoutRect {

@@ -59,14 +59,6 @@ impl LayoutCache {
         }
     }
 
-    pub(crate) fn clear(&mut self) {
-        self.dense.fill(LayoutMemo::default());
-        self.sparse.clear();
-        self.cycle_observations.set(0);
-        self.layout_stack.clear();
-        self.anchor_stack.clear();
-    }
-
     fn dense_index(&self, id: u64) -> Option<usize> {
         let offset = id.wrapping_sub(self.dense_start);
         (offset < self.dense.len() as u64).then_some(offset as usize)
@@ -95,9 +87,20 @@ impl LayoutCache {
         entry.layout
     }
 
-    pub(super) fn begin_resolving(&mut self, id: u64) {
+    /// One entry touch for a resolve: `Some` on memo hit (including an
+    /// in-progress cycle sentinel), otherwise install the sentinel and
+    /// return `None` so the caller resolves and stores.
+    pub(super) fn claim_for_resolve(&mut self, id: u64) -> Option<CachedFrameLayout> {
         let entry = self.entry_mut(id);
+        if let Some(layout) = entry.layout {
+            if entry.depends_on_cycle {
+                self.cycle_observations
+                    .set(self.cycle_observations.get().wrapping_add(1));
+            }
+            return Some(layout);
+        }
         install_cycle_sentinel(entry);
+        None
     }
 
     pub(super) fn cycle_observations(&self) -> u64 {
@@ -145,6 +148,14 @@ impl LayoutCache {
         }
         install_cycle_sentinel(entry);
         LayoutRecompute::Resolve
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.dense.fill(LayoutMemo::default());
+        self.sparse.clear();
+        self.cycle_observations.set(0);
+        self.layout_stack.clear();
+        self.anchor_stack.clear();
     }
 
     /// Revisit a target only if the shorter path can reach deeper dependents.

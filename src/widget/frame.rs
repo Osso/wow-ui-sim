@@ -104,6 +104,11 @@ pub struct Frame {
     /// Effective alpha (product of all ancestor alphas × own alpha).
     /// Updated eagerly when visibility or alpha changes. 0.0 when any ancestor is hidden.
     pub effective_alpha: f32,
+    /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
+    pub clamp_rect_insets: (f32, f32, f32, f32),
+    pub clamped_to_screen: bool,
+    /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
+    pub screen_clamp_suppressed: bool,
     /// Additive animation translation offset (from Animation Translation, not anchors).
     pub anim_offset_x: f32,
     /// Additive animation translation offset (from Animation Translation, not anchors).
@@ -117,6 +122,16 @@ pub struct Frame {
     /// Effective scale (product of all ancestor scales × own scale).
     /// Updated eagerly when scale changes or frame is reparented.
     pub effective_scale: f32,
+    /// Eagerly computed layout rect (updated on SetPoint, SetSize, etc.).
+    pub layout_rect: Option<crate::LayoutRect>,
+    /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
+    pub rect_valid: bool,
+    /// The last anchor resolution was invalidated before its target could be used.
+    pub anchor_invalidated: bool,
+    /// Size last reported to OnSizeChanged, in frame units (starts at 0x0).
+    pub reported_size: (f32, f32),
+    /// Lazily retained presentation, also allocated by real text edits.
+    pub editbox_presentation: Option<Box<super::EditBoxPresentation>>,
     /// Whether mouse clicks are enabled (SetMouseClickEnabled; EnableMouse sets both flags).
     pub mouse_enabled: bool,
     /// Whether mouse wheel events are enabled for this frame.
@@ -137,8 +152,6 @@ pub struct Frame {
     pub pass_through_buttons: HashSet<String>,
     /// Hit rect insets (left, right, top, bottom) — shrinks the clickable area.
     pub hit_rect_insets: (f32, f32, f32, f32),
-    /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
-    pub clamp_rect_insets: (f32, f32, f32, f32),
     /// Whether keyboard input is enabled for this frame.
     pub keyboard_enabled: bool,
     /// Whether keyboard input propagates to parent frames.
@@ -208,9 +221,6 @@ pub struct Frame {
     pub registered_drag_buttons: HashSet<String>,
     pub highlight_locked: bool,
     pub ignoring_children_for_bounds: bool,
-    pub clamped_to_screen: bool,
-    /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
-    pub screen_clamp_suppressed: bool,
     /// Last requested/effective anchor propagation state, distinct from suppression.
     pub anchor_propagation: bool,
     /// True stops propagation as well as the entire branch below this region.
@@ -380,14 +390,6 @@ pub struct Frame {
     pub button_state: u8,
     /// Text offset applied while a button is visually pressed.
     pub pushed_text_offset: (f32, f32),
-    /// Eagerly computed layout rect (updated on SetPoint, SetSize, etc.).
-    pub layout_rect: Option<crate::LayoutRect>,
-    /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
-    pub rect_valid: bool,
-    /// The last anchor resolution was invalidated before its target could be used.
-    pub anchor_invalidated: bool,
-    /// Size last reported to OnSizeChanged, in frame units (starts at 0x0).
-    pub reported_size: (f32, f32),
     // --- Slider fields ---
     /// Current slider value.
     pub slider_value: f64,
@@ -439,8 +441,6 @@ pub struct Frame {
     pub statusbar_orientation: String,
 
     // --- EditBox fields ---
-    /// Lazily retained presentation, also allocated by real text edits.
-    pub editbox_presentation: Option<Box<super::EditBoxPresentation>>,
     /// Pending OnTextChanged origin: None = no change, Some(user_input) = pending.
     pub editbox_pending_text_change: Option<bool>,
     /// Cursor position in editbox.
