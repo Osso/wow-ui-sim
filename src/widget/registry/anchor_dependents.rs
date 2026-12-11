@@ -16,7 +16,7 @@ pub(super) enum DependentsWalk<'a> {
 }
 
 impl<'a> DependentsWalk<'a> {
-    pub(super) fn rev_ids(&self) -> DependentsRevIter<'a> {
+    pub(crate) fn rev_ids(&self) -> DependentsRevIter<'a> {
         match self {
             Self::Set(ids) => DependentsRevIter::Owned(ids.iter().rev().copied()),
             Self::Ordered(ids) => DependentsRevIter::Slice(ids.iter().rev().copied()),
@@ -24,9 +24,9 @@ impl<'a> DependentsWalk<'a> {
     }
 }
 
-pub(super) enum DependentsRevIter<'a> {
-    Owned(std::slice::Iter<'a, u64>),
-    Slice(std::iter::Copied<std::slice::Iter<'a, u64>>),
+pub(crate) enum DependentsRevIter<'a> {
+    Owned(std::iter::Rev<std::slice::Iter<'a, u64>>),
+    Slice(std::iter::Copied<std::iter::Rev<std::slice::Iter<'a, u64>>>),
 }
 
 impl Iterator for DependentsRevIter<'_> {
