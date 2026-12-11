@@ -103,11 +103,6 @@ impl LayoutCache {
         None
     }
 
-    pub(super) fn begin_resolving(&mut self, id: u64) {
-        let entry = self.entry_mut(id);
-        install_cycle_sentinel(entry);
-    }
-
     pub(super) fn cycle_observations(&self) -> u64 {
         self.cycle_observations.get()
     }
