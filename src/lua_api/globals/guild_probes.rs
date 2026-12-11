@@ -37,7 +37,9 @@
 
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, create_string, create_string_static};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_string_static,
+};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -285,7 +287,64 @@ fn get_guild_roster_size(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_guild_news(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let count = borrow_state(state)?.world.guild_news.len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+/// INFERRED: sticky flag is numeric (1 = sticky, 0 = not) per the
+/// `Blizzard_Communities/GuildNews.lua` menu buttons. Mutates the supplied row.
+fn guild_news_set_sticky(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let sticky = i32::from_stack(state, 2)? != 0;
+    if let Ok(i) = usize::try_from(index.saturating_sub(1)) {
+        let mut sim = borrow_state_mut(state)?;
+        if let Some(row) = sim.world.guild_news.get_mut(i) {
+            row.sticky = sticky;
+        }
+    }
+    Ok(0)
+}
+
+/// INFERRED (consumer `InstanceDifficulty.lua:218`): counts party members whose
+/// names are on the guild roster. Required is 4 for a five-player party (the
+/// consumer's own fallback), else the group size. Multiplier is 1 with no
+/// supplied guild-XP-bonus state (native UNKNOWN, see QUESTIONS.md).
+fn in_guild_party(state: &mut LuaState) -> LuaResult<u32> {
+    let (in_party, present, required) = {
+        let sim = borrow_state(state)?;
+        let in_party = sim.party_group_active && !sim.party_members.is_empty();
+        let present = if sim.world.guild_name.is_some() {
+            sim.party_members
+                .iter()
+                .filter(|member| {
+                    sim.world
+                        .guild_members
+                        .iter()
+                        .any(|guild| guild.name == member.name)
+                })
+                .count()
+        } else {
+            0
+        };
+        let group_size = sim.party_members.len() + 1;
+        let required = if group_size <= 5 { 4 } else { group_size };
+        (in_party, present, required)
+    };
+    state.push(Val::Bool(in_party));
+    state.push(Val::Num(present as f64));
+    state.push(Val::Num(required as f64));
+    state.push(Val::Num(1.0));
+    Ok(4)
+}
+
+/// INFERRED: in a guild and in an active party/raid group.
+fn is_in_guild_group(state: &mut LuaState) -> LuaResult<u32> {
+    let result = {
+        let sim = borrow_state(state)?;
+        sim.world.guild_name.is_some() && sim.party_group_active && !sim.party_members.is_empty()
+    };
+    state.push(Val::Bool(result));
     Ok(1)
 }
 
@@ -548,5 +607,14 @@ fn register_guild_roster_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildRosterSize", get_guild_roster_size)?;
     LuaApiMut::register_function(lua, "GetGuildRosterMOTD", get_guild_roster_motd)?;
     LuaApiMut::register_function(lua, "GetGuildRosterInfo", get_guild_roster_info)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(lua, "InGuildParty", in_guild_party)?;
+        LuaApiMut::register_function(lua, "IsInGuildGroup", is_in_guild_group)?;
+        LuaApiMut::register_function(lua, "GuildNewsSetSticky", guild_news_set_sticky)?;
+    }
     Ok(())
 }

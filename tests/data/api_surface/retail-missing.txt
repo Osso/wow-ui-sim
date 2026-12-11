@@ -535,17 +535,11 @@ C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
-C_SecureTransfer.AcceptTrade # not-yet
-C_SecureTransfer.Cancel # not-yet
 C_SecureTransfer.CompleteHousingPurchase # not-yet
 C_SecureTransfer.CompleteHousingVCPurchase # not-yet
 C_SecureTransfer.GetHousingPurchaseCost # not-yet
 C_SecureTransfer.GetHousingPurchaseQuantity # not-yet
 C_SecureTransfer.GetHousingVCPurchaseProductID # not-yet
-C_SecureTransfer.GetMailInfo # not-yet
-C_SecureTransfer.GetTradePartner # not-yet
-C_SecureTransfer.SendMail # not-yet
-C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
 C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
 C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
@@ -845,8 +839,6 @@ GetRewardNumSkillUps # not-yet
 GetRewardSkillLineID # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
-GetSavedInstanceChatLink # not-yet
-GetSavedInstanceEncounterInfo # not-yet
 GetScriptBucketThrottleLimits # not-yet: temporary Lua workaround
 GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
@@ -873,13 +865,11 @@ GetWebTicket # not-yet: temporary Lua workaround
 GiveMasterLoot # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
-GuildNewsSetSticky # not-yet
 HandleAtlasMemberCommand # not-yet
 HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
 HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
-InGuildParty # not-yet
 Is64BitClient # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
@@ -889,9 +879,7 @@ IsChatDND # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsGamePadFreelookEnabled # not-yet
-IsGuildRankAssignmentAllowed # not-yet
 IsInAuthenticatedRank # not-yet
-IsInGuildGroup # not-yet
 IsInScenarioGroup # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet

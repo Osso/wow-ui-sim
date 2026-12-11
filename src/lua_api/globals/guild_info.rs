@@ -14,9 +14,11 @@
 //! - `GetInfoText()` / `SetInfoText(text)` — read/write `world.guild_info_text`.
 //!   `SetInfoText` fires `GUILD_ROSTER_UPDATE` so the panel re-runs
 //!   `CommunitiesGuildInfoFrame_UpdateText`.
-//! - `GetGuildNewsInfo(index)` — nil while guild news state is unmodeled.
-//! - `IsGuildRankAssignmentAllowed(guid, rankOrder)` — true. The sim has no
-//!   per-rank authenticator gate, so every rank is freely assignable.
+//! - `GetGuildNewsInfo(index)` — projects host-supplied `world.guild_news` rows;
+//!   nil for an out-of-range index.
+//! - `IsGuildRankAssignmentAllowed(guid, rankOrder)` — INFERRED predicate mirroring
+//!   `c_api::guild_rank_order`: actor (first roster member) rank ≤ 2, target below
+//!   the actor, requested rank below the actor and within `guild_ranks`.
 //! - `SetGuildRankOrder(guid, rankOrder)` — update the supplied member rank.
 //!
 //! Admin:
@@ -32,7 +34,9 @@
 use super::guild_verbs::{guild_invite, guild_leave, guild_promote, guild_uninvite};
 use super::state_backed_queries::dispatch_event_now;
 use crate::event::{Event, EventArg};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_num, table_set_static,
+};
 use crate::lua_api::state_types::GuildChallenge;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -114,12 +118,101 @@ pub(crate) fn guild_request_allowed(
 }
 
 pub fn get_guild_news_info(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
+    let index = i32::from_stack(state, 1)?;
+    let row = usize::try_from(index.saturating_sub(1)).ok().and_then(|i| {
+        borrow_state(state)
+            .ok()
+            .and_then(|sim| sim.world.guild_news.get(i).cloned())
+    });
+    let Some(row) = row else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    push_guild_news_info(state, &row)
+}
+
+fn push_guild_news_info(
+    state: &mut LuaState,
+    row: &crate::lua_api::state::GuildNewsRow,
+) -> LuaResult<u32> {
+    let data = guild_news_data_table(state, &row.data);
+    let info = create_table(state);
+    state.push(info);
+    set_guild_news_fields(state, info, row, data);
     Ok(1)
 }
 
+fn guild_news_data_table(state: &mut LuaState, values: &[i32]) -> Val {
+    let data = create_table(state);
+    state.push(data);
+    let Val::Table(data_ref) = data else {
+        unreachable!()
+    };
+    for (slot, value) in values.iter().enumerate() {
+        table_set_num(
+            state,
+            data_ref,
+            (slot + 1) as f64,
+            Val::Num(f64::from(*value)),
+        );
+    }
+    data
+}
+
+fn set_guild_news_fields(
+    state: &mut LuaState,
+    info: Val,
+    row: &crate::lua_api::state::GuildNewsRow,
+    data: Val,
+) {
+    let who = optional_text(state, &row.who_text);
+    let what = optional_text(state, &row.what_text);
+    table_set_static(state, info, "isSticky", Val::Bool(row.sticky));
+    table_set_static(state, info, "isHeader", Val::Bool(row.header));
+    table_set_static(state, info, "newsType", Val::Num(f64::from(row.news_type)));
+    table_set_static(state, info, "whoText", who);
+    table_set_static(state, info, "whatText", what);
+    table_set_static(
+        state,
+        info,
+        "newsDataID",
+        Val::Num(f64::from(row.news_data_id)),
+    );
+    table_set_static(state, info, "data", data);
+    table_set_static(state, info, "weekday", Val::Num(f64::from(row.weekday)));
+    table_set_static(state, info, "day", Val::Num(f64::from(row.day)));
+    table_set_static(state, info, "month", Val::Num(f64::from(row.month)));
+    table_set_static(state, info, "year", Val::Num(f64::from(row.year)));
+    table_set_static(
+        state,
+        info,
+        "guildMembersPresent",
+        Val::Num(f64::from(row.members_present)),
+    );
+}
+
+fn optional_text(state: &mut LuaState, text: &Option<String>) -> Val {
+    match text {
+        Some(text) => create_string(state, text),
+        None => Val::Nil,
+    }
+}
+
 pub fn is_guild_rank_assignment_allowed(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
+    let guid = String::from_stack(state, 1)?;
+    let rank = i32::from_stack(state, 2)?;
+    let allowed = {
+        let sim = borrow_state(state)?;
+        let world = &sim.world;
+        let actor = world.guild_members.first().map(|member| member.rank_index);
+        let target = world
+            .guild_members
+            .iter()
+            .find(|member| member.guid.as_deref() == Some(guid.as_str()));
+        matches!((actor, target), (Some(actor), Some(target))
+            if actor <= 2 && target.rank_index > actor && rank > actor && (rank as usize) <= world.guild_ranks.len())
+    };
+    state.push(Val::Bool(allowed));
     Ok(1)
 }
 
@@ -324,6 +417,11 @@ fn register_guild_text_methods(state: &mut LuaState, table_ref: GcRef<Table>) ->
 fn register_guild_challenge_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumGuildChallenges", get_num_guild_challenges)?;
     LuaApiMut::register_function(lua, "GetGuildChallengeInfo", get_guild_challenge_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "IsGuildRankAssignmentAllowed",
+        is_guild_rank_assignment_allowed,
+    )?;
     Ok(())
 }
 

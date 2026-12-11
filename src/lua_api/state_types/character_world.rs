@@ -612,6 +612,46 @@ pub struct FriendOfFriend {
     pub mutual: bool,
 }
 
+/// One encounter of a host-supplied saved instance row.
+#[derive(Debug, Default, Clone)]
+pub struct SavedInstanceEncounter {
+    pub boss_name: String,
+    pub texture: i32,
+    pub defeated: bool,
+}
+
+/// Host-supplied saved instance row for `GetSavedInstanceInfo`.
+/// `link` is the exact string `GetSavedInstanceChatLink` returns.
+#[derive(Debug, Default, Clone)]
+pub struct SavedInstanceRow {
+    pub name: String,
+    pub instance_id: i32,
+    pub reset_offset: i32,
+    pub difficulty: i32,
+    pub locked: bool,
+    pub extended: bool,
+    pub instance_id2: i32,
+    pub link: String,
+    pub encounters: Vec<SavedInstanceEncounter>,
+}
+
+/// Host-supplied guild news row for `C_GuildInfo.GetGuildNewsInfo`.
+#[derive(Debug, Default, Clone)]
+pub struct GuildNewsRow {
+    pub sticky: bool,
+    pub header: bool,
+    pub news_type: i32,
+    pub who_text: Option<String>,
+    pub what_text: Option<String>,
+    pub news_data_id: i32,
+    pub data: Vec<i32>,
+    pub weekday: i32,
+    pub day: i32,
+    pub month: i32,
+    pub year: i32,
+    pub members_present: i32,
+}
+
 /// Supplied reward pack catalog entry. IDs and quantities come from the host.
 #[derive(Debug, Default, Clone)]
 pub struct RewardPack {
@@ -639,6 +679,8 @@ pub struct WorldState {
     pub guild_recipe_member_requests: Vec<(String, i32)>,
     pub guild_recipe_requests: Vec<crate::c_api::c_guild_info::GuildRecipeQuery>,
     pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
+    pub saved_instances: Vec<SavedInstanceRow>,
+    pub guild_news: Vec<GuildNewsRow>,
     /// VERIFIED R88h216: No provider or flavor means no ordinary Retail rows.
     pub lfg_locale_provider: Option<LfgLocaleProvider>,
     pub lfg_locale_flavor: Option<u8>,
