@@ -330,10 +330,11 @@ fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usi
             fallback = no;
         }
         rest = &rest[used..];
-        if !rest.starts_with("$?") {
-            break;
-        }
-        rest = &rest[2..];
+        // Chained segments omit `$` after the first: `...][yes]?a<id>[yes]...`
+        let next = rest.strip_prefix("$?").or_else(|| rest.strip_prefix('?'));
+        let Some(next) = next else { break };
+        total += rest.len() - next.len();
+        rest = next;
     }
     Some((selected.or(fallback).unwrap_or(""), total))
 }
