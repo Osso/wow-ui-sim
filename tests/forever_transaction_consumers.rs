@@ -272,13 +272,27 @@ local function hover(spell, amount)
     GameTooltip:Hide()
     return found
 end
-hover(19750,'20000')
+hover(19750, FLASH_AMOUNT)
 -- R88h271 VERIFIED (70707): 82326 has no SpellEffect row; amount is omitted.
 assert(not hover(82326,nil))
 "#;
 
+// Forever resolves 19750 through its evidenced effect row (R88h269/R88h271)
+// and shows its heal figure; Retail has no modelled amount row for 19750
+// and omits the token, so it passes no expected figure.
+#[cfg(feature = "client-wowforever")]
+const FLASH_AMOUNT: &str = "88.9";
+#[cfg(feature = "client-retail")]
+const FLASH_AMOUNT: &str = "nil";
+
 #[test]
-fn action_tooltip_selects_one_healing_alternative() { run_consumer(DESCRIPTION); }
+fn action_tooltip_selects_one_healing_alternative() {
+    crate::common::with_timeout(120, move || {
+        game_env()
+            .exec(&DESCRIPTION.replace("FLASH_AMOUNT", FLASH_AMOUNT))
+            .unwrap()
+    });
+}
 
 const GUILD_SEARCH: &str = r#"
 A_Admin.SetManualClock(100)
