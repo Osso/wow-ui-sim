@@ -104,6 +104,11 @@ pub struct Frame {
     /// Effective alpha (product of all ancestor alphas × own alpha).
     /// Updated eagerly when visibility or alpha changes. 0.0 when any ancestor is hidden.
     pub effective_alpha: f32,
+    /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
+    pub clamp_rect_insets: (f32, f32, f32, f32),
+    pub clamped_to_screen: bool,
+    /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
+    pub screen_clamp_suppressed: bool,
     /// Additive animation translation offset (from Animation Translation, not anchors).
     pub anim_offset_x: f32,
     /// Additive animation translation offset (from Animation Translation, not anchors).
@@ -147,8 +152,6 @@ pub struct Frame {
     pub pass_through_buttons: HashSet<String>,
     /// Hit rect insets (left, right, top, bottom) — shrinks the clickable area.
     pub hit_rect_insets: (f32, f32, f32, f32),
-    /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
-    pub clamp_rect_insets: (f32, f32, f32, f32),
     /// Whether keyboard input is enabled for this frame.
     pub keyboard_enabled: bool,
     /// Whether keyboard input propagates to parent frames.
@@ -216,9 +219,6 @@ pub struct Frame {
     pub registered_drag_buttons: HashSet<String>,
     pub highlight_locked: bool,
     pub ignoring_children_for_bounds: bool,
-    pub clamped_to_screen: bool,
-    /// R88n.5r dedicated geometry bit; not equivalent to moving/user placement.
-    pub screen_clamp_suppressed: bool,
     /// Last requested/effective anchor propagation state, distinct from suppression.
     pub anchor_propagation: bool,
     /// True stops propagation as well as the entire branch below this region.

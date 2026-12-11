@@ -464,7 +464,7 @@ impl SimState {
             return;
         }
         if has_pending {
-            cache.clear();
+            cache.reset_recomputed();
         }
         self.resolve_dirty_layout(&dirty, &mut cache);
     }

@@ -639,7 +639,7 @@ fn has_single_anchor_without_size(frame: &crate::widget::Frame) -> bool {
 }
 
 fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
-    frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1)
+    (frame.parent_id.is_none() && id == 1) || frame.name.as_deref() == Some("UIParent")
 }
 
 fn full_screen_rect(screen_width: f32, screen_height: f32) -> LayoutRect {
