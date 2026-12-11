@@ -11,7 +11,7 @@ type Dependents = FxHashSet<u64>;
 /// Reverse-index dependents in layout-walk visit order, stored reversed so
 /// a forward iteration yields stack-push order. The set arm materializes
 /// its (non-double-ended) hash iteration order once.
-pub(super) enum DependentsWalk<'a> {
+pub(crate) enum DependentsWalk<'a> {
     Set(Vec<u64>),
     Ordered(&'a [u64]),
 }
