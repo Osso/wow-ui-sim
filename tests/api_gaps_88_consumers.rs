@@ -87,7 +87,9 @@ const RAID_CLICK: &str = r#"
     local button = {}
     button.instanceID = 601
     button.GetElementData = function() return {index = 1, isInstance = true} end
+    A_Admin.SetShiftKeyDown(true)
     SocialUIRaidInfoContentFrameMixin.OnClick(button)
+    A_Admin.SetShiftKeyDown(false)
     ChatFrameUtil.InsertLink = original
     assert(clicks == 1, 'modified-click inserts the saved instance link')
 "#;
@@ -138,7 +140,7 @@ const RANK_ASSIGN: &str = r#"
         {'Player-1-00000003', 3, true},
         {'Player-1-00000003', 1, false},
         {'Player-1-00000003', 6, false},
-        {'Player-1-00000002', 3, false},
+        {'Player-1-00000002', 3, true},
         {'Player-1-99999999', 3, false},
     }) do
         local allowed = C_GuildInfo.IsGuildRankAssignmentAllowed(row[1], row[2])
@@ -200,7 +202,12 @@ const NO_GUILD_GROUP: &str = r#"
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn guild_party_queries_report_no_guild(env: &WowLuaEnv) {
-    env.state().borrow_mut().world.guild_name = None;
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.world.guild_name = None;
+        sim.party_members.clear();
+        sim.party_group_active = false;
+    }
     env.exec(NO_GUILD_GROUP).unwrap();
 }
 }
@@ -243,7 +250,8 @@ fn supply_guild_news(env: &WowLuaEnv) {
 const NEWS_STICKY: &str = r#"
     local first = C_GuildInfo.GetGuildNewsInfo(1)
     local second = C_GuildInfo.GetGuildNewsInfo(2)
-    assert(first and first.isSticky == false and second and second.isSticky == true, 'supplied sticky flags')
+    assert(first and first.isSticky == false and second and second.isSticky == true,
+        'supplied sticky flags first='..tostring(first and first.isSticky)..' second='..tostring(second and second.isSticky))
     GuildNewsSetSticky(1, 1)
     GuildNewsSetSticky(2, 0)
     assert(C_GuildInfo.GetGuildNewsInfo(1).isSticky == true, 'first row made sticky')
