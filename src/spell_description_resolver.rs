@@ -83,7 +83,8 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
         return cleanup_control_tokens(text);
     }
 
-    let selected = select_compound_alternatives(sim, text);
+    let aura_selected = replace_aura_conditionals(sim, text);
+    let selected = select_compound_alternatives(sim, &aura_selected);
     let expanded = expand_named_references(sim, &selected, depth);
     let expanded = replace_expressions(sim, spell_id, &expanded);
     let expanded = replace_angle_tokens(sim, spell_id, &expanded);
@@ -143,6 +144,11 @@ fn expand_named_references(sim: &SimState, text: &str, depth: usize) -> String {
 }
 
 fn append_named_reference<'a>(sim: &SimState, out: &mut String, token: &'a str) -> &'a str {
+    // `$@spellicon<id>` renders an icon in native tooltips; the text tier emits
+    // no prose for it, but the token itself must not leak.
+    if let Some(id_text) = token.strip_prefix("spellicon") {
+        return remaining_named_reference(token, "spellicon", id_text);
+    }
     if let Some(id_text) = token.strip_prefix("spellname") {
         append_spell_name_reference(out, id_text);
         return remaining_named_reference(token, "spellname", id_text);
@@ -276,12 +282,84 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
     out
 }
 
+fn parse_plural_token(token: &str, last: f64) -> Option<(String, usize)> {
+    let (choices, rest) = token.strip_prefix(['l', 'L'])?.split_once(';')?;
+    let (singular, plural) = choices.split_once(':')?;
+    let selected = if last == 1.0 { singular } else { plural };
+    Some((selected.to_owned(), token.len() - rest.len()))
+}
+
+fn replace_aura_conditionals(sim: &SimState, text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("$?a") {
+        out.push_str(&rest[..start]);
+        let token = &rest[start + 3..];
+        let Some((branch, consumed)) = select_aura_chain(sim, token) else {
+            out.push_str("$?a");
+            rest = token;
+            continue;
+        };
+        out.push_str(branch);
+        rest = &token[consumed..];
+    }
+    out.push_str(rest);
+    out
+}
+
+// Chained `$?a<id>[yes]` segments are alternatives: the first active aura
+// wins, a trailing bare `$?<id>[yes][]` is the fallback (VERIFIED R88h270
+// for Combustion). A lone conditional keeps its two-branch meaning.
+fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usize)> {
+    let mut rest = token;
+    let mut total = 0usize;
+    let mut selected: Option<&'a str> = None;
+    let mut fallback: Option<&'a str> = None;
+    loop {
+        let (aura_id, digits) = parse_number_prefix(rest);
+        let (yes, no, consumed) = parse_two_branch_conditional(&rest[digits..])?;
+        let used = digits + consumed;
+        total += used;
+        if selected.is_none()
+            && let Some(id) = aura_id
+            && aura_is_active(sim, id)
+        {
+            selected = Some(yes);
+        }
+        if no.is_some() {
+            fallback = no;
+        }
+        rest = &rest[used..];
+        // Chained segments omit `$` after the first: `...][yes]?a<id>[yes]...`
+        let next = rest
+            .strip_prefix("$?a")
+            .or_else(|| rest.strip_prefix("?a"))
+            .or_else(|| rest.strip_prefix("$?"))
+            .or_else(|| rest.strip_prefix('?'));
+        let Some(next) = next else { break };
+        total += rest.len() - next.len();
+        rest = next;
+    }
+    Some((selected.or(fallback).unwrap_or(""), total))
+}
+
+fn aura_is_active(sim: &SimState, aura_id: u32) -> bool {
+    sim.player
+        .buffs
+        .iter()
+        .any(|aura| aura.spell_id as u32 == aura_id)
+        || sim.known_spells.contains(&aura_id)
+}
+
 fn display_value_token(
     sim: &SimState,
     spell_id: u32,
     token: &str,
     last: &mut f64,
 ) -> Option<(String, usize)> {
+    if let Some((text, consumed)) = parse_plural_token(token, *last) {
+        return Some((text, consumed));
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         && let Some(display) = display_forever_text_token(sim, token, *last)
     {

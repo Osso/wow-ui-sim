@@ -416,6 +416,81 @@ fn test_get_spell_description_resolves_main_action_bar_durations() {
     assert_eq!(duration_snippets, vec!["for 6", "for 8", "for 8", "for 8"]);
 }
 
+// ui-fix-81 (retail-visible-ui-62 rank 1): other-spell amount, radius and
+// duration tokens must resolve from generated SpellEffect/SpellMisc data
+// instead of leaking raw database tokens.
+#[cfg(feature = "client-retail")]
+#[test]
+fn test_get_spell_description_resolves_other_spell_tokens() {
+    let env = env();
+    env.exec("A_Admin.LearnSpell(116)").unwrap();
+    let frostbolt: String = env.eval("return C_Spell.GetSpellDescription(116)").unwrap();
+    assert!(
+        frostbolt.contains("slowing movement speed by 50% for 8."),
+        "Frostbolt chilled tokens must resolve: {frostbolt}"
+    );
+    assert!(
+        !frostbolt.contains("228597s1") && !frostbolt.contains("205708s1") && !frostbolt.contains("s1%"),
+        "Frostbolt must not leak raw tokens: {frostbolt}"
+    );
+    let divine_protection: String =
+        env.eval("return C_Spell.GetSpellDescription(498)").unwrap();
+    assert!(
+        divine_protection.contains("by 20% for 8."),
+        "Divine Protection amounts must resolve: {divine_protection}"
+    );
+    assert!(
+        !divine_protection.contains("s1%") && !divine_protection.contains("$d"),
+        "Divine Protection must not leak tokens: {divine_protection}"
+    );
+    env.exec("A_Admin.LearnSpell(1246769)").unwrap();
+    let frostbolt_learned: String =
+        env.eval("return C_Spell.GetSpellDescription(116)").unwrap();
+    assert!(
+        frostbolt_learned.contains("Applies 1 stack of Freezing."),
+        "active Shatter aura must select its branch: {frostbolt_learned}"
+    );
+    assert!(
+        !frostbolt_learned.contains("?a1254512") && !frostbolt_learned.contains("1246769s1"),
+        "Frostbolt aura branch must not leak tokens: {frostbolt_learned}"
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn test_original_spell_tooltip_resolves_token_descriptions() {
+    let env = env();
+    for (spell_id, snippet) in [
+        (116, "slowing movement speed by 50%"),
+        (498, "by 20% for 8."),
+        (45438, "for 10,"),
+        (190319, "critical strike chance by 100%"),
+    ] {
+        env.exec(&format!("GameTooltip:SetSpellByID({spell_id})")).unwrap();
+        let lines: Vec<String> = env
+            .eval(
+                "local lines = {} for i = 1, GameTooltip:NumLines() do lines[i] = GameTooltipTextLeft1:GetText() end return lines",
+            )
+            .unwrap_or_default();
+        let _ = lines;
+        let text: String = env
+            .eval(&format!(
+                "local t = '' for i = 1, GameTooltip:NumLines() do t = t .. (GameTooltip:GetLeftLine(i):GetText() or '') .. ' ' end return t"
+            ))
+            .unwrap();
+        assert!(
+            text.contains(snippet),
+            "original tooltip for {spell_id} must contain {snippet:?}: {text}"
+        );
+        for token in ["228597s1", "205708s1", "382292s1", "?a1254512", "@spellicon", "$s1", "$a1"] {
+            assert!(
+                !text.contains(token),
+                "original tooltip for {spell_id} must not leak {token:?}: {text}"
+            );
+        }
+    }
+}
+
 // ── GetSpellCooldown ─────────────────────────────────────────────────────────
 
 #[test]

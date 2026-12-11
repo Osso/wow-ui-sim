@@ -78,27 +78,88 @@ fn build_loot_roll_info(
     roll_time: f64,
     started_at: std::time::Instant,
 ) -> LootRollInfo {
-    let item_link = opt_string_stack(state, 7, "");
-    let descriptor = crate::c_api::item_descriptor::parse_bounded_item_link(&item_link)
-        .map(|parsed| parsed.descriptor);
+    let mut seed = RollSeed::from_stack(state, roll_id);
+    seed.fill_from_catalog(catalog_id_for_roll(&seed, roll_id));
     let options = crate::lua_bridge::stack_val(state, 8);
     LootRollInfo {
         roll_id,
         started_at,
         roll_time,
-        texture: roll_texture(state),
-        name: val_to_string(state, crate::lua_bridge::stack_val(state, 3)),
+        texture: seed.texture,
+        name: seed.name,
         count: roll_option_number(state, options, "count").unwrap_or(1),
-        quality: roll_number(state, 5, 4),
+        quality: seed.quality,
         bind_on_pickup: roll_option_bool(state, options, "bindOnPickup", true),
         can_need: roll_option_bool(state, options, "canNeed", true),
         can_greed: roll_option_bool(state, options, "canGreed", true),
         can_disenchant: roll_option_bool(state, options, "canDisenchant", false),
         eligibility: roll_eligibility(state, options),
-        item_level: roll_number(state, 6, 0),
-        item_link,
-        descriptor,
+        item_level: seed.item_level,
+        item_link: seed.item_link,
+        descriptor: seed.descriptor,
     }
+}
+
+struct RollSeed {
+    item_link: String,
+    descriptor: Option<crate::c_api::item_descriptor::ItemDescriptor>,
+    name: Option<String>,
+    texture: Option<LootRollTexture>,
+    quality: i32,
+    quality_supplied: bool,
+    item_level: i32,
+    item_level_supplied: bool,
+}
+
+impl RollSeed {
+    fn from_stack(state: &mut LuaState, _roll_id: i32) -> Self {
+        let item_link = opt_string_stack(state, 7, "");
+        Self {
+            descriptor: crate::c_api::item_descriptor::parse_bounded_item_link(&item_link)
+                .map(|parsed| parsed.descriptor),
+            name: val_to_string(state, crate::lua_bridge::stack_val(state, 3)),
+            texture: roll_texture(state),
+            quality: roll_number(state, 5, 4),
+            quality_supplied: crate::lua_bridge::stack_val(state, 5) != Val::Nil,
+            item_level: roll_number(state, 6, 0),
+            item_level_supplied: crate::lua_bridge::stack_val(state, 6) != Val::Nil,
+            item_link,
+        }
+    }
+
+    // ui-fix-81: the two-argument admin form names the item by roll ID;
+    // fill catalog fields so OnShow keeps the frame (VERIFIED R88h270).
+    fn fill_from_catalog(&mut self, catalog_id: Option<u32>) {
+        let Some(item) = catalog_id.and_then(crate::items::get_item) else {
+            return;
+        };
+        self.name.get_or_insert_with(|| item.name.to_string());
+        if self.texture.is_none() {
+            self.texture = Some(LootRollTexture::FileId(item.icon_file_data_id));
+        }
+        if !self.quality_supplied {
+            self.quality = i32::from(item.quality);
+        }
+        if !self.item_level_supplied {
+            self.item_level = i32::from(item.item_level);
+        }
+        if self.item_link.is_empty()
+            && let Some(id) = catalog_id
+        {
+            self.item_link = crate::c_api::item_spell::item_link_for_id(id).unwrap_or_default();
+            self.descriptor =
+                crate::c_api::item_descriptor::parse_bounded_item_link(&self.item_link)
+                    .map(|parsed| parsed.descriptor);
+        }
+    }
+}
+
+fn catalog_id_for_roll(seed: &RollSeed, roll_id: i32) -> Option<u32> {
+    seed.descriptor
+        .as_ref()
+        .map(|value| value.item_id)
+        .filter(|id| *id > 0)
+        .or_else(|| u32::try_from(roll_id).ok().filter(|id| *id > 0))
 }
 
 fn roll_texture(state: &LuaState) -> Option<LootRollTexture> {
