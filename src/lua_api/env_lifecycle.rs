@@ -227,6 +227,7 @@ impl WowLuaEnv {
         let first_error = self.state.borrow().lua_error_records.len();
         let discard = self.fire_shutdown_and_collect_exclusions(first_error, &mut exclusions);
         exclusions.extend(self.addon_save_exclusions());
+        #[cfg(feature = "client-wrath")]
         let mut layout_saved = false;
         if let Some(manager) = saved_vars {
             if discard {
@@ -241,7 +242,10 @@ impl WowLuaEnv {
                 manager.retire_lua_environment_excluding(&exclusions);
             }
         }
-        Ok(layout_saved)
+        #[cfg(feature = "client-wrath")]
+        return Ok(layout_saved);
+        #[cfg(not(feature = "client-wrath"))]
+        Ok(false)
     }
 
     pub(super) fn save_initialized_addons(
