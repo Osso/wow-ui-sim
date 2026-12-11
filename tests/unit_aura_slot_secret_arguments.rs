@@ -94,8 +94,7 @@ fn fixture_env() -> WowLuaEnv {
                 for _, id in ipairs({a, b}) do
                     CheckSlot(unit, id, id)
                     local fromPlayer = id == first
-                    local source = unit == 'player' and 'player' or
-                        (fromPlayer and 'pet' or 'party1')
+                    local source = fromPlayer and 'pet' or 'party1'
                     AssertSlotDTO(C_UnitAuras.GetAuraDataBySlot(unit, id),
                         id, helpful, fromPlayer, source)
                 end
@@ -233,9 +232,9 @@ fn blocked_records_disappear_from_enumeration_but_remain_slot_retrievable() {
             one(helpful + 1, C_UnitAuras.GetAuraSlots(unit, 'HELPFUL'))
             one(harmful - 1, C_UnitAuras.GetAuraSlots(unit, 'HARMFUL'))
             AssertSlotDTO(C_UnitAuras.GetAuraDataBySlot(unit, helpful),
-                helpful, true, true, unit == 'player' and 'player' or 'pet')
+                helpful, true, true, 'pet')
             AssertSlotDTO(C_UnitAuras.GetAuraDataBySlot(unit, harmful),
-                harmful, false, false, unit == 'player' and 'player' or 'party1')
+                harmful, false, false, 'party1')
         end
         "#,
     )
@@ -487,7 +486,7 @@ fn query_paths_preserve_records_dto_block_provider_and_environment_isolation() {
         CheckSlot('missing-unit', 101, nil)
         RejectSlot('missing-unit', 101.5)
         RejectSlot(SlotSecretPlayer, 101)
-        for _, row in ipairs({{'player', 101, true, true, 'player'},
+        for _, row in ipairs({{'player', 101, true, true, 'pet'},
             {'party1', 203, false, true, 'pet'}}) do
             local dto = C_UnitAuras.GetAuraDataBySlot(row[1], row[2])
             dto.name, dto.duration, dto.sourceUnit = 'changed DTO', 999, 'changed-source'

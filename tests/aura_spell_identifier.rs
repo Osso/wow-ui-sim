@@ -84,7 +84,7 @@ fn numeric_player_lookup_preserves_current_dto_identity_and_fields() {
         assert(aura.name == 'Fixture aura 101' and aura.icon == 134973)
         assert(aura.applications == 3 and aura.charges == 3 and aura.stackCount == 3)
         assert(aura.duration == 30 and aura.expirationTime == 45)
-        assert(aura.sourceUnit == 'player' and aura.dispelName == 'Magic')
+        assert(aura.sourceUnit == 'party1' and aura.dispelName == 'Magic')
         assert(aura.isHelpful == true and aura.isHarmful == false)
         assert(aura.canApplyAura == true and type(aura.points) == 'table')
         assert(C_UnitAuras.GetPlayerAuraBySpellID(99999) == nil)

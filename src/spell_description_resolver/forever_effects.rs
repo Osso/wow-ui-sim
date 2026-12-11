@@ -17,6 +17,10 @@ fn effect(spell_id: u32, index: u32) -> Option<Effect> {
         (1752, 1) => Effect::base(3.0),   // 680897: additive weapon damage.
         (1752, 2) => Effect::base(1.0),   // 680898: combo points.
         (5176, 1) => Effect::scaled_by_spell_power(15.0, 0.42899999022), // 683786
+        // R88h269 VERIFIED (70707): Flash of Light Rank 1 first heal effect,
+        // base 46 with bonus coefficient 0.42899999022; the rendered amount is
+        // INFERRED via the same scaled-by-spell-power formula as Fireball.
+        (19750, 1) => Effect::scaled_by_spell_power(46.0, 0.42899999022),
         _ => return paladin_aura_effect(spell_id, index),
     })
 }

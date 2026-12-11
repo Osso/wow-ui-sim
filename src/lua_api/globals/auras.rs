@@ -1006,10 +1006,10 @@ fn write_wrath_legacy_aura_origin(
     aura: &AuraInfo,
     party_fallback: bool,
 ) {
-    // Keep the source projection written by `write_aura_identity`: for an aura
-    // on the player it reports "player", and reading the table avoids
-    // republishing the raw caster token. An empty stored source still reports
-    // nil (unmodeled caster), matching the Wrath tuple contract.
+    // Keep the source projection written by `write_aura_identity` (R88h269:
+    // resolved from the aura's recorded source, so a pet source stays "pet"
+    // on the player). An empty stored source still reports nil (unmodeled
+    // caster), matching the Wrath tuple contract.
     let source = if party_fallback || aura.source_unit.is_empty() {
         Val::Nil
     } else {
@@ -1194,7 +1194,11 @@ pub(crate) fn build_aura_table(state: &mut LuaState, aura: &AuraInfo, unit: &str
 
 fn write_aura_identity(state: &mut LuaState, t: Val, aura: &AuraInfo, unit: &str) {
     let name = create_string(state, &aura.name);
-    let source_unit = if unit == "player" {
+    // R88h269 VERIFIED (70707): sourceUnit resolves from the aura's recorded
+    // source, not the recipient: a local-pet source stays "pet" on the player,
+    // a player source stays "player". An empty stored token is unmodeled;
+    // on the player unit it keeps the established "player" projection.
+    let source_unit = if aura.source_unit.is_empty() && unit == "player" {
         "player"
     } else {
         aura.source_unit.as_str()
