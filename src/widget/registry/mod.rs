@@ -837,6 +837,11 @@ impl WidgetRegistry {
         self.rect_dirty_ids.contains(&id)
     }
 
+    /// Whether any frame is rect-dirty (cheap whole-set check for subtree clears).
+    pub fn has_any_rect_dirty(&self) -> bool {
+        !self.rect_dirty_ids.is_empty()
+    }
+
     /// Check if a frame or any ancestor is rect-dirty.
     pub fn is_rect_dirty(&self, id: u64) -> bool {
         if self.rect_dirty_ids.is_empty() {
