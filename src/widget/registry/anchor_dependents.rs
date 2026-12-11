@@ -25,7 +25,7 @@ impl<'a> DependentsWalk<'a> {
 }
 
 pub(crate) enum DependentsRevIter<'a> {
-    Owned(std::iter::Rev<std::slice::Iter<'a, u64>>),
+    Owned(std::iter::Copied<std::iter::Rev<std::slice::Iter<'a, u64>>>),
     Slice(std::iter::Copied<std::iter::Rev<std::slice::Iter<'a, u64>>>),
 }
 
