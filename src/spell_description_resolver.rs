@@ -26,6 +26,12 @@ fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
     {
         return Some(description.clone());
     }
+    // R88h271 VERIFIED (70707): Holy Shock's English Spell row has no Holy
+    // Power clause; its two amounts resolve through forever_effects.
+    #[cfg(feature = "client-wowforever")]
+    if forever_effects::is_holy_shock_description(spell_id) {
+        return Some(forever_effects::holy_shock_description(sim));
+    }
     let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
     Some(resolve_text(sim, spell_id, raw, 0))
 }
@@ -83,7 +89,10 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
         return cleanup_control_tokens(text);
     }
 
-    let selected = select_compound_alternatives(sim, text);
+    // Compound selection runs first so its `$?a` segments are never
+    // claimed by the standalone aura-chain pass below.
+    let compound_selected = select_compound_alternatives(sim, text);
+    let selected = replace_aura_conditionals(sim, &compound_selected);
     let expanded = expand_named_references(sim, &selected, depth);
     let expanded = replace_expressions(sim, spell_id, &expanded);
     let expanded = replace_angle_tokens(sim, spell_id, &expanded);
@@ -143,6 +152,11 @@ fn expand_named_references(sim: &SimState, text: &str, depth: usize) -> String {
 }
 
 fn append_named_reference<'a>(sim: &SimState, out: &mut String, token: &'a str) -> &'a str {
+    // `$@spellicon<id>` renders an icon in native tooltips; the text tier emits
+    // no prose for it, but the token itself must not leak.
+    if let Some(id_text) = token.strip_prefix("spellicon") {
+        return remaining_named_reference(token, "spellicon", id_text);
+    }
     if let Some(id_text) = token.strip_prefix("spellname") {
         append_spell_name_reference(out, id_text);
         return remaining_named_reference(token, "spellname", id_text);
@@ -276,12 +290,98 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
     out
 }
 
+fn parse_plural_token(token: &str, last: f64) -> Option<(String, usize)> {
+    let (choices, rest) = token.strip_prefix(['l', 'L'])?.split_once(';')?;
+    let (singular, plural) = choices.split_once(':')?;
+    let selected = if last == 1.0 { singular } else { plural };
+    Some((selected.to_owned(), token.len() - rest.len()))
+}
+
+fn replace_aura_conditionals(sim: &SimState, text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = standalone_aura_start(rest) {
+        out.push_str(&rest[..start]);
+        let token = &rest[start + 3..];
+        let Some((branch, consumed)) = select_aura_chain(sim, token) else {
+            out.push_str("$?a");
+            rest = token;
+            continue;
+        };
+        out.push_str(branch);
+        rest = &token[consumed..];
+    }
+    out.push_str(rest);
+    out
+}
+
+// A `$?a` right after `&` is a segment of a `$?$\u2026&$?a\u2026` compound
+// condition; compound selection owns it, so the aura pass must not claim it.
+fn standalone_aura_start(rest: &str) -> Option<usize> {
+    let mut from = 0;
+    while let Some(rel) = rest[from..].find("$?a") {
+        let start = from + rel;
+        if !rest[..start].ends_with('&') {
+            return Some(start);
+        }
+        from = start + 3;
+    }
+    None
+}
+
+// Chained `$?a<id>[yes]` segments are alternatives: the first active aura
+// wins, a trailing bare `$?<id>[yes][]` is the fallback (VERIFIED R88h270
+// for Combustion). A lone conditional keeps its two-branch meaning.
+fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usize)> {
+    let mut rest = token;
+    let mut total = 0usize;
+    let mut selected: Option<&'a str> = None;
+    let mut fallback: Option<&'a str> = None;
+    loop {
+        let (aura_id, digits) = parse_number_prefix(rest);
+        let (yes, no, consumed) = parse_two_branch_conditional(&rest[digits..])?;
+        let used = digits + consumed;
+        total += used;
+        if selected.is_none()
+            && let Some(id) = aura_id
+            && aura_is_active(sim, id)
+        {
+            selected = Some(yes);
+        }
+        if no.is_some() {
+            fallback = no;
+        }
+        rest = &rest[used..];
+        // Chained segments omit `$` after the first: `...][yes]?a<id>[yes]...`
+        let next = rest
+            .strip_prefix("$?a")
+            .or_else(|| rest.strip_prefix("?a"))
+            .or_else(|| rest.strip_prefix("$?"))
+            .or_else(|| rest.strip_prefix('?'));
+        let Some(next) = next else { break };
+        total += rest.len() - next.len();
+        rest = next;
+    }
+    Some((selected.or(fallback).unwrap_or(""), total))
+}
+
+fn aura_is_active(sim: &SimState, aura_id: u32) -> bool {
+    sim.player
+        .buffs
+        .iter()
+        .any(|aura| aura.spell_id as u32 == aura_id)
+        || sim.known_spells.contains(&aura_id)
+}
+
 fn display_value_token(
     sim: &SimState,
     spell_id: u32,
     token: &str,
     last: &mut f64,
 ) -> Option<(String, usize)> {
+    if let Some((text, consumed)) = parse_plural_token(token, *last) {
+        return Some((text, consumed));
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         && let Some(display) = display_forever_text_token(sim, token, *last)
     {
@@ -430,8 +530,10 @@ fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Op
         // the former 20_000 fallback was invented. 19750 resolves through
         // forever_effects; these spell IDs return None here so the resolver
         // drops the unknown token instead of inventing a number.
-        (82326, _) => 35_000.0,
-        (25912, _) | (25914, _) | (20473, _) => 10_000.0,
+        // R88h271 VERIFIED (70707): 82326 has no Spell/SpellEffect row; omit
+        // its amount. 25912/25914 resolve through forever_effects (182/156
+        // bases); 20473's own effect is not an operand, and its description
+        // carries no Holy Power placeholder.
         (132403, 1 | 2) => 160.0,
         _ => return None,
     })
@@ -844,4 +946,72 @@ fn format_number(value: f64) -> String {
 
 fn format_tooltip_value(value: f64) -> String {
     format_number(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lua_api::game_data::{AuraIcon, AuraInfo};
+
+    fn aura(spell_id: i32) -> AuraInfo {
+        AuraInfo {
+            name: format!("Aura {spell_id}"),
+            spell_id,
+            icon: AuraIcon::FileId(spell_id),
+            duration: 30.0,
+            expiration_time: 30.0,
+            applications: 1,
+            source_unit: "player".into(),
+            is_helpful: true,
+            is_raid: false,
+            is_nameplate_only: false,
+            is_stealable: false,
+            can_apply_aura: true,
+            is_from_player_or_player_pet: true,
+            dispel_type: None,
+            aura_instance_id: spell_id,
+        }
+    }
+
+    fn paladin() -> SimState {
+        let mut sim = SimState::default();
+        sim.player.class_index = 2;
+        sim
+    }
+
+    // Flash of Light 19750 shape: the `$?a` sits inside a `$?$c&$?a`
+    // compound, so the aura pre-pass must not claim it.
+    #[test]
+    fn compound_aura_conditional_keeps_its_branch_text() {
+        let mut sim = paladin();
+        let text = "Heal for $?$c2&$?a777[boosted amount][base amount].";
+        assert_eq!(resolve_text(&sim, 19750, text, 0), "Heal for base amount.");
+        sim.player.buffs.push(aura(777));
+        assert_eq!(
+            resolve_text(&sim, 19750, text, 0),
+            "Heal for boosted amount."
+        );
+    }
+
+    // Standalone `$?a` chains (Combustion 190319 shape): single-branch
+    // segments, first active wins, trailing bare segment falls back empty.
+    #[test]
+    fn standalone_aura_chain_still_selects_first_active() {
+        let mut sim = paladin();
+        let text = "Cast.$?a111[first active]?a222[second active]?333[extra][]";
+        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.");
+        sim.player.buffs.push(aura(222));
+        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.second active");
+        sim.player.buffs.push(aura(111));
+        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.first active");
+    }
+
+    #[test]
+    fn standalone_aura_conditional_keeps_two_branch_meaning() {
+        let mut sim = paladin();
+        let text = "Buff.$?a555[while active][while inactive]";
+        assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while inactive");
+        sim.known_spells.insert(555);
+        assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while active");
+    }
 }

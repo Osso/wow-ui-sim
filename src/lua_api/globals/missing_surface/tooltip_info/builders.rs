@@ -1,6 +1,7 @@
 use super::super::{
     LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_LEVEL, LINE_TYPE_ITEM_NAME,
-    LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, ensure_namespace, set_table_array,
+    LINE_TYPE_SPELL_DESCRIPTION, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, ensure_namespace,
+    set_table_array,
 };
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
@@ -776,6 +777,44 @@ fn push_item_binding_line(
     *next_index += 1;
 }
 
+/// R88h271 VERIFIED (70707) components: GlobalStrings "Use:" plus the
+/// item spell's resolved description. The exact native tooltip emission
+/// is UNKNOWN, so this INFERRED generic line is spelled from those inputs.
+fn item_use_text(state: &mut LuaState, item_id: u32) -> Option<String> {
+    let (spell_id, _) = crate::c_api::item_spell::selected_use_spell(item_id)?;
+    let description = {
+        let sim = borrow_state(state).ok()?;
+        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+    };
+    if description.is_empty() {
+        return None;
+    }
+    let label = global_string_or_fallback(state, b"ITEM_SPELL_TRIGGER_ONUSE", "Use:");
+    Some(format!("{label} {description}"))
+}
+
+fn push_item_use_line(state: &mut LuaState, lines: Val, item_id: u32, next_index: &mut i64) {
+    // R88h271 scope is the 70707 Forever tooltip; Retail keeps its pinned
+    // header/body contract until its own evidence lane lands.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        return;
+    }
+    let Some(text) = item_use_text(state, item_id) else {
+        return;
+    };
+    let detail_color = tooltip_detail_color(state);
+    push_tooltip_line(
+        state,
+        lines,
+        *next_index,
+        LINE_TYPE_SPELL_DESCRIPTION,
+        &text,
+        Some(detail_color),
+        true,
+    );
+    *next_index += 1;
+}
+
 fn global_string_or_fallback(state: &mut LuaState, key: &[u8], fallback: &str) -> String {
     let interned_key = state.gc.intern_string(key);
     state
@@ -1098,6 +1137,7 @@ pub(super) fn populate_item_tooltip_lines(
     let mut next_index = 3;
     push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
     push_item_binding_line(state, lines, &mut next_index, item);
+    push_item_use_line(state, lines, item_id, &mut next_index);
     // A standalone Lua state has no host input provider: publish headers only.
     let input = borrow_state(state).ok().and_then(|sim| {
         sim.item_tooltip_inputs
