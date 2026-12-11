@@ -129,8 +129,8 @@ const MACRO_ACTION_INFO: &str = r#"
     end
     local kind, id, sub = place('/say Hello')
     assert(kind == 'macro' and id == 1 and sub == nil, 'unresolved macro keeps index: ' .. tostring(id))
-    kind, id, sub = place('#showtooltip Fireball\n/cast Fireball')
-    assert(kind == 'macro' and id == 133 and sub == 'spell', 'resolved /cast macro projects spell: ' .. tostring(id))
+    kind, id, sub = place('#showtooltip Flash of Light\n/cast Flash of Light')
+    assert(kind == 'macro' and id == 19750 and sub == 'spell', 'resolved /cast macro projects spell: ' .. tostring(id))
 "#;
 
 #[test]
