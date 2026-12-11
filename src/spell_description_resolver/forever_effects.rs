@@ -21,6 +21,12 @@ fn effect(spell_id: u32, index: u32) -> Option<Effect> {
         // base 46 with bonus coefficient 0.42899999022; the rendered amount is
         // INFERRED via the same scaled-by-spell-power formula as Fireball.
         (19750, 1) => Effect::scaled_by_spell_power(46.0, 0.42899999022),
+        // R88h271 VERIFIED (70707): Holy Shock 20473 references 25912 (damage,
+        // row 703627, base 182) and 25914 (healing, row 703629, base 156),
+        // both coefficient 0.429. Rendered amounts are INFERRED via the same
+        // scaled-by-spell-power formula as Fireball.
+        (25912, 1) => Effect::scaled_by_spell_power(182.0, 0.429),
+        (25914, 1) => Effect::scaled_by_spell_power(156.0, 0.429),
         _ => return paladin_aura_effect(spell_id, index),
     })
 }
@@ -50,6 +56,20 @@ fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
         _ => return None,
     };
     Some(Effect::base(base))
+}
+
+pub(super) fn is_holy_shock_description(spell_id: u32) -> bool {
+    spell_id == 20473
+}
+
+pub(super) fn holy_shock_description(sim: &SimState) -> String {
+    let damage = amount(sim, 25912, 1).unwrap_or(182.0);
+    let healing = amount(sim, 25914, 1).unwrap_or(156.0);
+    format!(
+        "Blasts the target with Holy energy, causing {} Holy damage to an enemy, or {} healing to an ally.",
+        super::format_tooltip_value(damage),
+        super::format_tooltip_value(healing)
+    )
 }
 
 pub(super) fn amount(sim: &SimState, spell_id: u32, index: u32) -> Option<f64> {

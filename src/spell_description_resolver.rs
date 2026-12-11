@@ -26,6 +26,12 @@ fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
     {
         return Some(description.clone());
     }
+    // R88h271 VERIFIED (70707): Holy Shock's English Spell row has no Holy
+    // Power clause; its two amounts resolve through forever_effects.
+    #[cfg(feature = "client-wowforever")]
+    if forever_effects::is_holy_shock_description(spell_id) {
+        return Some(forever_effects::holy_shock_description(sim));
+    }
     let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
     Some(resolve_text(sim, spell_id, raw, 0))
 }
@@ -524,8 +530,10 @@ fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Op
         // the former 20_000 fallback was invented. 19750 resolves through
         // forever_effects; these spell IDs return None here so the resolver
         // drops the unknown token instead of inventing a number.
-        (82326, _) => 35_000.0,
-        (25912, _) | (25914, _) | (20473, _) => 10_000.0,
+        // R88h271 VERIFIED (70707): 82326 has no Spell/SpellEffect row; omit
+        // its amount. 25912/25914 resolve through forever_effects (182/156
+        // bases); 20473's own effect is not an operand, and its description
+        // carries no Holy Power placeholder.
         (132403, 1 | 2) => 160.0,
         _ => return None,
     })
