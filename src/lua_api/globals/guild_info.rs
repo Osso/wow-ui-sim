@@ -403,6 +403,11 @@ fn register_guild_text_methods(state: &mut LuaState, table_ref: GcRef<Table>) ->
 fn register_guild_challenge_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumGuildChallenges", get_num_guild_challenges)?;
     LuaApiMut::register_function(lua, "GetGuildChallengeInfo", get_guild_challenge_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "IsGuildRankAssignmentAllowed",
+        is_guild_rank_assignment_allowed,
+    )?;
     Ok(())
 }
 
