@@ -72,11 +72,13 @@ fn rune_count(state: &mut LuaState) -> LuaResult<u32> {
     if kind.fract() != 0.0 || !(1.0..=3.0).contains(&kind) {
         return Ok(0);
     }
-    let sim = borrow_state(state)?;
-    let total = if sim.player.class_index != DEATH_KNIGHT {
-        0.0
-    } else {
-        ready_kind_count(&sim, kind as i32)
+    let total = {
+        let sim = borrow_state(state)?;
+        if sim.player.class_index != DEATH_KNIGHT {
+            0.0
+        } else {
+            ready_kind_count(&sim, kind as i32)
+        }
     };
     state.push(Val::Num(total));
     Ok(1)
