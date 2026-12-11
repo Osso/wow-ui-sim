@@ -4,6 +4,50 @@
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
+fn preparation_env() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(
+        &env,
+        wow_ui_sim::screen::ScreenKind::Game,
+    );
+    env
+}
+
+#[test]
+fn tooltip_loot_roll_short_admin_call_shows_original_frame() {
+    // Production Game-screen startup loads Blizzard_Game (its Startup.lua
+    // registers the START_LOOT_ROLL handler); the tooltip fixture list does
+    // not, so use the production startup inventory for this consumer proof.
+    let env = preparation_env();
+    // ui-fix-81 (retail-visible-ui-62 rank 3): the two-argument admin call
+    // must populate the roll from the generated item catalog so the
+    // original GroupLootFrame stays visible.
+    for (roll, item_id, roll_time) in [(1728, 1728, 100000), (6948, 6948, 60000)] {
+        let item = wow_ui_sim::items::get_item(item_id).expect("generated catalog item");
+        env.exec(&format!(
+            r#"
+            A_Admin.StartLootRoll({roll}, {roll_time})
+            assert(GroupLootFrame1:IsVisible(), 'original loot frame must stay visible for roll {roll}')
+            assert(GroupLootFrame1.rollID == {roll})
+            local texture, name, count, quality = GetLootRollItemInfo({roll})
+            assert(name == {name:?}, 'roll name must come from catalog: '..tostring(name))
+            assert(quality == {quality}, 'roll quality must come from catalog: '..tostring(quality))
+            assert(GetLootRollItemLink({roll}) ~= nil and GetLootRollItemLink({roll}) ~= '', 'roll link must be populated')
+            assert(GetLootRollTimeLeft({roll}) > 0, 'roll time left must be positive')
+            assert(GroupLootFrame1.NeedButton:IsVisible() or GroupLootFrame1.NeedButton:IsShown(), 'need button must be usable')
+            assert(GroupLootFrame1.GreedButton:IsVisible() or GroupLootFrame1.GreedButton:IsShown(), 'greed button must be usable')
+            "#,
+            name = item.name,
+            quality = item.quality,
+        ))
+        .unwrap();
+        env.exec(&format!("A_Admin.EndLootRoll({roll})")).unwrap();
+    }
+}
+
 #[test]
 fn tooltip_loot_roll_original_hover_resolves_stored_descriptor() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
