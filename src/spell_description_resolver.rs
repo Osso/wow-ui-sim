@@ -295,35 +295,52 @@ fn replace_aura_conditionals(sim: &SimState, text: &str) -> String {
     while let Some(start) = rest.find("$?a") {
         out.push_str(&rest[..start]);
         let token = &rest[start + 3..];
-        let (aura_id, digits) = parse_number_prefix(token);
-        let Some(aura_id) = aura_id else {
+        let Some((branch, consumed)) = select_aura_chain(sim, token) else {
             out.push_str("$?a");
             rest = token;
             continue;
         };
-        let Some((true_branch, false_branch, consumed)) =
-            parse_two_branch_conditional(&token[digits..])
-        else {
-            out.push_str("$?a");
-            out.push_str(&token[..digits]);
-            rest = &token[digits..];
-            continue;
-        };
-        let active = sim
-            .player
-            .buffs
-            .iter()
-            .any(|aura| aura.spell_id as u32 == aura_id)
-            || sim.known_spells.contains(&aura_id);
-        out.push_str(if active {
-            true_branch
-        } else {
-            false_branch.unwrap_or("")
-        });
-        rest = &token[digits + consumed..];
+        out.push_str(branch);
+        rest = &token[consumed..];
     }
     out.push_str(rest);
     out
+}
+
+// Chained `$?a<id>[yes]` segments are alternatives: the first active aura
+// wins, a trailing bare `$?<id>[yes][]` is the fallback (VERIFIED R88h270
+// for Combustion). A lone conditional keeps its two-branch meaning.
+fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usize)> {
+    let mut rest = token;
+    let mut total = 0usize;
+    let mut selected: Option<&'a str> = None;
+    let mut fallback: Option<&'a str> = None;
+    loop {
+        let (aura_id, digits) = parse_number_prefix(rest)?;
+        let (yes, no, consumed) = parse_two_branch_conditional(&rest[digits..])?;
+        let used = digits + consumed;
+        total += used;
+        if selected.is_none() && aura_is_active(sim, aura_id?) {
+            selected = Some(yes);
+        }
+        if no.is_some() {
+            fallback = no;
+        }
+        rest = &rest[used..];
+        if !rest.starts_with("$?") {
+            break;
+        }
+        rest = &rest[2..];
+    }
+    Some((selected.or(fallback).unwrap_or(""), total))
+}
+
+fn aura_is_active(sim: &SimState, aura_id: u32) -> bool {
+    sim.player
+        .buffs
+        .iter()
+        .any(|aura| aura.spell_id as u32 == aura_id)
+        || sim.known_spells.contains(&aura_id)
 }
 
 fn display_value_token(
