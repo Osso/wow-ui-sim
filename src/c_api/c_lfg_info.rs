@@ -354,7 +354,7 @@ fn register_queue_state_methods(state: &mut LuaState, table: GcRef<Table>) -> Lu
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
-    let mut entries: Vec<i32> = {
+    let entries: Vec<i32> = {
         let sim = borrow_state(state)?;
         let supplied: Vec<i32> = sim
             .lfg_queue_entries
