@@ -42,8 +42,12 @@ fn append_retail_achievement_rows(
     description: &str,
 ) -> LuaResult<()> {
     append_line(state, tooltip, 1.0, " ", None);
-    let status = achievement_status(state, link)?;
-    append_line(state, tooltip, 0.0, &status, None);
+    // INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 4): a
+    // foreign/unknown GUID has no modeled character cache entry, so omit
+    // the status row instead of publishing a permanent loading line.
+    if let Some(status) = achievement_status(state, link)? {
+        append_line(state, tooltip, 0.0, &status, None);
+    }
     append_line(state, tooltip, 1.0, " ", None);
     let line = append_line(state, tooltip, 0.0, description, None);
     table_set(state, line, "wrapText", Val::Bool(true));
@@ -53,21 +57,20 @@ fn append_retail_achievement_rows(
 fn achievement_status(
     state: &mut LuaState,
     link: &super::parse::AchievementLink,
-) -> LuaResult<String> {
+) -> LuaResult<Option<String>> {
     let name = linked_character_name(state, link.character_guid.as_deref())?;
     match (name, link.completed, link.date) {
-        (Some(name), Some(false), _) => {
+        (Some(name), Some(false), _) => Ok(Some(
             crate::lua_api::globals::missing_surface::tooltip_info::format_global_text(
                 state,
                 "ACHIEVEMENT_TOOLTIP_IN_PROGRESS",
                 &name,
-            )
-        }
+            )?,
+        )),
         (Some(name), Some(true), Some([month, day, year])) => {
-            format_earned_status(state, &name, month, day, year)
+            Ok(Some(format_earned_status(state, &name, month, day, year)?))
         }
-        _ => global_text(state, "RETRIEVING_DATA")
-            .ok_or_else(|| rilua::runtime_error("Missing RETRIEVING_DATA")),
+        _ => Ok(None),
     }
 }
 

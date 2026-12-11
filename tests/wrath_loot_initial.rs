@@ -390,6 +390,7 @@ fn loot_friend() -> wow_ui_sim::lua_api::state::PartyMember {
         name: "LootFriend".into(),
         name_cached: true,
         connected: true,
+        race_index: None,
         class_index: 2,
         level: 60,
         health: 100,

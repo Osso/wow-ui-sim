@@ -398,6 +398,7 @@ fn default_party_member() -> PartyMember {
         name: "Unknown".to_string(),
         name_cached: true,
         connected: true,
+        race_index: None,
         class_index: 1,
         level: 80,
         health: 100_000,

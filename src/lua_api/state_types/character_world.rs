@@ -105,9 +105,12 @@ impl CharacterStats {
     }
 
     /// Add primary stat from gear based on class (Str/Agi/Int).
+    /// INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 1): native
+    /// primary stats are integral, so the modeled gear contribution is
+    /// truncated to a whole number here rather than at publication.
     fn apply_primary_stats(stats: &mut Self, class_index: i32, total_ilvl: f64) {
-        let primary_from_gear = total_ilvl * 1.2;
-        let stamina_from_gear = total_ilvl * 1.8;
+        let primary_from_gear = (total_ilvl * 1.2).trunc();
+        let stamina_from_gear = (total_ilvl * 1.8).trunc();
         match class_index {
             1 | 2 | 6 => stats.strength += primary_from_gear, // Warrior/Paladin/DK
             3 | 4 | 10 | 12 => stats.agility += primary_from_gear, // Hunter/Rogue/Monk/DH

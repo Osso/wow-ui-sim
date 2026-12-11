@@ -286,6 +286,7 @@ fn paper_doll_primary_stat_pane_shows_no_fraction() {
     let shown: String = env
         .eval(
             r#"
+            A_Admin.SetManualClock(100)
             ToggleCharacter('PaperDollFrame')
             A_Admin.AdvanceTime(.25)
             return PaperDollFrameStat1Value:GetText() .. '|' ..

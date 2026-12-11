@@ -259,6 +259,7 @@ fn aura_party_fixture() -> wow_ui_sim::lua_api::state::PartyMember {
         name: "Thrynn".into(),
         name_cached: true,
         connected: true,
+        race_index: None,
         class_index: 5,
         level: 80,
         health: 700,

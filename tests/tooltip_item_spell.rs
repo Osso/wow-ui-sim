@@ -423,6 +423,7 @@ const PARTY_RACE_LINES_LUA: &str = r#"
 #[test]
 fn test_party_unit_tooltips_print_member_race() {
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPartySize(4)").unwrap();
     env.exec(PARTY_RACE_LINES_LUA).unwrap();
 }
 

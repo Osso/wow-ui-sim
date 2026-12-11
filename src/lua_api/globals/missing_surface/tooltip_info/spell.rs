@@ -539,6 +539,16 @@ fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) 
     let Some((spell_id, _)) = crate::c_api::item_spell::selected_use_spell(item_id) else {
         return;
     };
+    // INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 3): when the
+    // use spell has no catalogued description, omit the generic fallback
+    // line instead of printing placeholder text on an ordinary item route.
+    if crate::spell_description_resolver::resolve_spell_description_or_empty(
+        &borrow_state(state).ok()?, spell_id,
+    )
+    .is_empty()
+    {
+        return;
+    }
     let saved_top = state.top;
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
