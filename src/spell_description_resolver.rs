@@ -923,3 +923,71 @@ fn format_number(value: f64) -> String {
 fn format_tooltip_value(value: f64) -> String {
     format_number(value)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lua_api::game_data::{AuraIcon, AuraInfo};
+
+    fn aura(spell_id: i32) -> AuraInfo {
+        AuraInfo {
+            name: format!("Aura {spell_id}"),
+            spell_id,
+            icon: AuraIcon::FileId(spell_id),
+            duration: 30.0,
+            expiration_time: 30.0,
+            applications: 1,
+            source_unit: "player".into(),
+            is_helpful: true,
+            is_raid: false,
+            is_nameplate_only: false,
+            is_stealable: false,
+            can_apply_aura: true,
+            is_from_player_or_player_pet: true,
+            dispel_type: None,
+            aura_instance_id: spell_id,
+        }
+    }
+
+    fn paladin() -> SimState {
+        let mut sim = SimState::default();
+        sim.player.class_index = 2;
+        sim
+    }
+
+    // Flash of Light 19750 shape: the `$?a` sits inside a `$?$c&$?a`
+    // compound, so the aura pre-pass must not claim it.
+    #[test]
+    fn compound_aura_conditional_keeps_its_branch_text() {
+        let mut sim = paladin();
+        let text = "Heal for $?$c2&$?a777[boosted amount][base amount].";
+        assert_eq!(resolve_text(&sim, 19750, text, 0), "Heal for base amount.");
+        sim.player.buffs.push(aura(777));
+        assert_eq!(
+            resolve_text(&sim, 19750, text, 0),
+            "Heal for boosted amount."
+        );
+    }
+
+    // Standalone `$?a` chains (Combustion 190319 shape) still select the
+    // first active segment, else the bare fallback segment.
+    #[test]
+    fn standalone_aura_chain_still_selects_first_active() {
+        let mut sim = paladin();
+        let text = "Cast.$?a111[first active]?a222[second active]?333[fallback][]";
+        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.fallback");
+        sim.player.buffs.push(aura(222));
+        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.second active");
+        sim.player.buffs.push(aura(111));
+        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.first active");
+    }
+
+    #[test]
+    fn standalone_aura_conditional_keeps_two_branch_meaning() {
+        let mut sim = paladin();
+        let text = "Buff.$?a555[while active][while inactive]";
+        assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while inactive");
+        sim.known_spells.insert(555);
+        assert_eq!(resolve_text(&sim, 19750, text, 0), "Buff.while active");
+    }
+}
