@@ -1048,12 +1048,14 @@ fn push_anchor_dependents(
     if depth > 16 {
         return;
     }
-    if !cache.claim_anchor_walk(target_id, depth) {
-        return;
-    }
+    // The reverse index is static during a layout pass: a target with no
+    // dependents never pushes, so it needs no walk-depth claim.
     let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
         return;
     };
+    if !cache.claim_anchor_walk(target_id, depth) {
+        return;
+    }
     let next_depth = depth + 1;
     // Push in reverse iteration order so pops visit DFS order (the original
     // recursive order), in one pass with no intermediate reversal.
