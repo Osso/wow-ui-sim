@@ -331,7 +331,11 @@ fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usi
         }
         rest = &rest[used..];
         // Chained segments omit `$` after the first: `...][yes]?a<id>[yes]...`
-        let next = rest.strip_prefix("$?").or_else(|| rest.strip_prefix('?'));
+        let next = rest
+            .strip_prefix("$?a")
+            .or_else(|| rest.strip_prefix("?a"))
+            .or_else(|| rest.strip_prefix("$?"))
+            .or_else(|| rest.strip_prefix('?'));
         let Some(next) = next else { break };
         total += rest.len() - next.len();
         rest = next;
