@@ -83,8 +83,10 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
         return cleanup_control_tokens(text);
     }
 
-    let aura_selected = replace_aura_conditionals(sim, text);
-    let selected = select_compound_alternatives(sim, &aura_selected);
+    // Compound selection runs first so its `$?a` segments are never
+    // claimed by the standalone aura-chain pass below.
+    let compound_selected = select_compound_alternatives(sim, text);
+    let selected = replace_aura_conditionals(sim, &compound_selected);
     let expanded = expand_named_references(sim, &selected, depth);
     let expanded = replace_expressions(sim, spell_id, &expanded);
     let expanded = replace_angle_tokens(sim, spell_id, &expanded);
@@ -292,7 +294,7 @@ fn parse_plural_token(token: &str, last: f64) -> Option<(String, usize)> {
 fn replace_aura_conditionals(sim: &SimState, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(start) = rest.find("$?a") {
+    while let Some(start) = standalone_aura_start(rest) {
         out.push_str(&rest[..start]);
         let token = &rest[start + 3..];
         let Some((branch, consumed)) = select_aura_chain(sim, token) else {
@@ -305,6 +307,20 @@ fn replace_aura_conditionals(sim: &SimState, text: &str) -> String {
     }
     out.push_str(rest);
     out
+}
+
+// A `$?a` right after `&` is a segment of a `$?$\u2026&$?a\u2026` compound
+// condition; compound selection owns it, so the aura pass must not claim it.
+fn standalone_aura_start(rest: &str) -> Option<usize> {
+    let mut from = 0;
+    while let Some(rel) = rest[from..].find("$?a") {
+        let start = from + rel;
+        if !rest[..start].ends_with('&') {
+            return Some(start);
+        }
+        from = start + 3;
+    }
+    None
 }
 
 // Chained `$?a<id>[yes]` segments are alternatives: the first active aura
@@ -969,13 +985,13 @@ mod tests {
         );
     }
 
-    // Standalone `$?a` chains (Combustion 190319 shape) still select the
-    // first active segment, else the bare fallback segment.
+    // Standalone `$?a` chains (Combustion 190319 shape): single-branch
+    // segments, first active wins, trailing bare segment falls back empty.
     #[test]
     fn standalone_aura_chain_still_selects_first_active() {
         let mut sim = paladin();
-        let text = "Cast.$?a111[first active]?a222[second active]?333[fallback][]";
-        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.fallback");
+        let text = "Cast.$?a111[first active]?a222[second active]?333[extra][]";
+        assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.");
         sim.player.buffs.push(aura(222));
         assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.second active");
         sim.player.buffs.push(aura(111));
