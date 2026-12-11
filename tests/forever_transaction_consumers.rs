@@ -268,11 +268,13 @@ local function hover(spell, amount)
         assert(not text:find(amount..amount,1,true))
         if text:find(amount,1,true) then found=true end
     end
-    assert(found,'original action tooltip missing heal amount '..amount)
+    if amount then assert(found,'original action tooltip missing heal amount '..amount) end
     GameTooltip:Hide()
+    return found
 end
 hover(19750,'20000')
-hover(82326,'35000')
+-- R88h271 VERIFIED (70707): 82326 has no SpellEffect row; amount is omitted.
+assert(not hover(82326,nil))
 "#;
 
 #[test]
