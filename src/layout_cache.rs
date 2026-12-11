@@ -87,6 +87,22 @@ impl LayoutCache {
         entry.layout
     }
 
+    /// One entry touch for a resolve: `Some` on memo hit (including an
+    /// in-progress cycle sentinel), otherwise install the sentinel and
+    /// return `None` so the caller resolves and stores.
+    pub(super) fn claim_for_resolve(&mut self, id: u64) -> Option<CachedFrameLayout> {
+        let entry = self.entry_mut(id);
+        if let Some(layout) = entry.layout {
+            if entry.depends_on_cycle {
+                self.cycle_observations
+                    .set(self.cycle_observations.get().wrapping_add(1));
+            }
+            return Some(layout);
+        }
+        install_cycle_sentinel(entry);
+        None
+    }
+
     pub(super) fn begin_resolving(&mut self, id: u64) {
         let entry = self.entry_mut(id);
         install_cycle_sentinel(entry);
