@@ -160,9 +160,9 @@ pub struct GameRulesState {
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
     pub event_realm_queues: i32,
     /// Independent host capability for mainline lobby entry.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) mainline_lobby_queue_enabled: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) mainline_lobby: crate::c_api::c_lobby_matchmaker_info::LobbyQueue,
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
@@ -189,9 +189,9 @@ impl Default for GameRulesState {
             account_has_sd_enabled: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             mainline_lobby_queue_enabled: false,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             mainline_lobby: Default::default(),
             experience_preset_changed: false,
             classic_experience_chosen: None,
