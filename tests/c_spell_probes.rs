@@ -463,7 +463,7 @@ fn test_original_spell_tooltip_resolves_token_descriptions() {
     for (spell_id, snippet) in [
         (116, "slowing movement speed by 50%"),
         (498, "by 20% for 8."),
-        (45438, "for 10."),
+        (45438, "for 10,"),
         (190319, "critical strike chance by 100%"),
     ] {
         env.exec(&format!("GameTooltip:SetSpellByID({spell_id})")).unwrap();

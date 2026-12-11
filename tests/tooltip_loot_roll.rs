@@ -4,9 +4,24 @@
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
+fn preparation_env() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(
+        &env,
+        wow_ui_sim::screen::ScreenKind::Game,
+    );
+    env
+}
+
 #[test]
 fn tooltip_loot_roll_short_admin_call_shows_original_frame() {
-    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    // Production Game-screen startup loads Blizzard_Game (its Startup.lua
+    // registers the START_LOOT_ROLL handler); the tooltip fixture list does
+    // not, so use the production startup inventory for this consumer proof.
+    let env = preparation_env();
     // ui-fix-81 (retail-visible-ui-62 rank 3): the two-argument admin call
     // must populate the roll from the generated item catalog so the
     // original GroupLootFrame stays visible.
