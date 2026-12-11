@@ -6,49 +6,46 @@ fn load(env: &WowLuaEnv, addon: &str) {
     env.exec(&format!("local ok, why = C_AddOns.LoadAddOn('{addon}'); assert(ok, why)")).unwrap();
 }
 
+fn saved_encounter(name: &str, texture: i32, defeated: bool) -> wow_ui_sim::lua_api::state::SavedInstanceEncounter {
+    wow_ui_sim::lua_api::state::SavedInstanceEncounter {
+        boss_name: name.into(),
+        texture,
+        defeated,
+    }
+}
+
+fn saved_row(
+    name: &str,
+    reset_offset: i32,
+    difficulty: i32,
+    locked: bool,
+    extended: bool,
+    link: &str,
+    encounters: Vec<wow_ui_sim::lua_api::state::SavedInstanceEncounter>,
+) -> wow_ui_sim::lua_api::state::SavedInstanceRow {
+    wow_ui_sim::lua_api::state::SavedInstanceRow {
+        name: name.into(),
+        instance_id: 0,
+        reset_offset,
+        difficulty,
+        locked,
+        extended,
+        instance_id2: 0,
+        link: link.into(),
+        encounters,
+    }
+}
+
 fn supply_saved_instances(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state::SavedInstanceEncounter;
-    use wow_ui_sim::lua_api::state::SavedInstanceRow;
-    let mut sim = env.state().borrow_mut();
-    sim.world.saved_instances = vec![
-        SavedInstanceRow {
-            name: "Vault Alpha".into(),
-            instance_id: 601,
-            reset_offset: 259200,
-            difficulty: 16,
-            locked: true,
-            extended: false,
-            instance_id2: 2599,
-            link: "savedlink-alpha".into(),
-            encounters: vec![
-                SavedInstanceEncounter {
-                    boss_name: "Boss One".into(),
-                    texture: 111,
-                    defeated: true,
-                },
-                SavedInstanceEncounter {
-                    boss_name: "Boss Two".into(),
-                    texture: 222,
-                    defeated: false,
-                },
-            ],
-        },
-        SavedInstanceRow {
-            name: "Vault Beta".into(),
-            instance_id: 602,
-            reset_offset: 86400,
-            difficulty: 23,
-            locked: false,
-            extended: true,
-            instance_id2: 2600,
-            link: "savedlink-beta".into(),
-            encounters: vec![SavedInstanceEncounter {
-                boss_name: "Boss Three".into(),
-                texture: 333,
-                defeated: true,
-            }],
-        },
-    ];
+    let first = saved_row(
+        "Vault Alpha", 259200, 16, true, false, "savedlink-alpha",
+        vec![saved_encounter("Boss One", 111, true), saved_encounter("Boss Two", 222, false)],
+    );
+    let second = saved_row(
+        "Vault Beta", 86400, 23, false, true, "savedlink-beta",
+        vec![saved_encounter("Boss Three", 333, true)],
+    );
+    env.state().borrow_mut().world.saved_instances = vec![first, second];
 }
 
 const SAVED_ROWS: &str = r#"
@@ -103,29 +100,27 @@ fn raid_info_click_inserts_the_saved_instance_chat_link(env: &WowLuaEnv) {
 }
 }
 
+fn guild_member(
+    name: &str,
+    guid: &str,
+    rank_index: i32,
+    online: bool,
+) -> wow_ui_sim::lua_api::state::GuildMember {
+    wow_ui_sim::lua_api::state::GuildMember {
+        name: name.into(),
+        guid: Some(guid.into()),
+        rank_index,
+        online,
+    }
+}
+
 fn supply_guild_ranks(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state::GuildMember;
     let mut sim = env.state().borrow_mut();
     sim.world.guild_name = Some("Heroes of Azeroth".into());
     sim.world.guild_members = vec![
-        GuildMember {
-            name: "Leader".into(),
-            guid: Some("Player-1-00000001".into()),
-            rank_index: 1,
-            online: true,
-        },
-        GuildMember {
-            name: "Officer".into(),
-            guid: Some("Player-1-00000002".into()),
-            rank_index: 2,
-            online: true,
-        },
-        GuildMember {
-            name: "Member".into(),
-            guid: Some("Player-1-00000003".into()),
-            rank_index: 4,
-            online: false,
-        },
+        guild_member("Leader", "Player-1-00000001", 1, true),
+        guild_member("Officer", "Player-1-00000002", 2, true),
+        guild_member("Member", "Player-1-00000003", 4, false),
     ];
     sim.world.guild_ranks = (1..=5)
         .map(|rank| wow_ui_sim::lua_api::state::GuildRank {
@@ -212,39 +207,32 @@ fn guild_party_queries_report_no_guild(env: &WowLuaEnv) {
 }
 }
 
+fn news_row(
+    sticky: bool,
+    who: &str,
+    what: &str,
+    members_present: i32,
+) -> wow_ui_sim::lua_api::state::GuildNewsRow {
+    wow_ui_sim::lua_api::state::GuildNewsRow {
+        sticky,
+        header: false,
+        news_type: 1,
+        who_text: Some(who.into()),
+        what_text: Some(what.into()),
+        news_data_id: 0,
+        data: vec![],
+        weekday: 1,
+        day: 2,
+        month: 3,
+        year: 124,
+        members_present,
+    }
+}
+
 fn supply_guild_news(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state::GuildNewsRow;
-    let mut sim = env.state().borrow_mut();
-    sim.world.guild_news = vec![
-        GuildNewsRow {
-            sticky: false,
-            header: false,
-            news_type: 1,
-            who_text: Some("Member".into()),
-            what_text: Some("joined".into()),
-            news_data_id: 0,
-            data: vec![],
-            weekday: 1,
-            day: 2,
-            month: 3,
-            year: 124,
-            members_present: 2,
-        },
-        GuildNewsRow {
-            sticky: true,
-            header: false,
-            news_type: 2,
-            who_text: Some("Officer".into()),
-            what_text: Some("promoted Member".into()),
-            news_data_id: 0,
-            data: vec![],
-            weekday: 2,
-            day: 3,
-            month: 3,
-            year: 124,
-            members_present: 3,
-        },
-    ];
+    let first = news_row(false, "Member", "joined", 2);
+    let second = news_row(true, "Officer", "promoted Member", 3);
+    env.state().borrow_mut().world.guild_news = vec![first, second];
 }
 
 const NEWS_STICKY: &str = r#"

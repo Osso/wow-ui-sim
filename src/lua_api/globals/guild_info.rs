@@ -135,16 +135,20 @@ fn push_guild_news_info(
     state: &mut LuaState,
     row: &crate::lua_api::state::GuildNewsRow,
 ) -> LuaResult<u32> {
-    let who = optional_text(state, &row.who_text);
-    let what = optional_text(state, &row.what_text);
+    let data = guild_news_data_table(state, &row.data);
+    let info = create_table(state);
+    state.push(info);
+    set_guild_news_fields(state, info, row, data);
+    Ok(1)
+}
+
+fn guild_news_data_table(state: &mut LuaState, values: &[i32]) -> Val {
     let data = create_table(state);
     state.push(data);
     let Val::Table(data_ref) = data else {
         unreachable!()
     };
-    let info = create_table(state);
-    state.push(info);
-    for (slot, value) in row.data.iter().enumerate() {
+    for (slot, value) in values.iter().enumerate() {
         table_set_num(
             state,
             data_ref,
@@ -152,6 +156,17 @@ fn push_guild_news_info(
             Val::Num(f64::from(*value)),
         );
     }
+    data
+}
+
+fn set_guild_news_fields(
+    state: &mut LuaState,
+    info: Val,
+    row: &crate::lua_api::state::GuildNewsRow,
+    data: Val,
+) {
+    let who = optional_text(state, &row.who_text);
+    let what = optional_text(state, &row.what_text);
     table_set_static(state, info, "isSticky", Val::Bool(row.sticky));
     table_set_static(state, info, "isHeader", Val::Bool(row.header));
     table_set_static(state, info, "newsType", Val::Num(f64::from(row.news_type)));
@@ -174,7 +189,6 @@ fn push_guild_news_info(
         "guildMembersPresent",
         Val::Num(f64::from(row.members_present)),
     );
-    Ok(1)
 }
 
 fn optional_text(state: &mut LuaState, text: &Option<String>) -> Val {
