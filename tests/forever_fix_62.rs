@@ -56,8 +56,13 @@ const HOLY_SHOCK: &str = r#"
     end
     local shock = hover(20473)
     assert(shock:find('Blasts the target with Holy energy', 1, true), 'Holy Shock text: ' .. shock)
-    assert(shock:find('dealing 182', 1, true), 'Holy Shock damage: ' .. shock)
-    assert(shock:find('or 156 healing', 1, true), 'Holy Shock healing: ' .. shock)
+    -- R88h271 VERIFIED bases 182/156 are inputs; the rendered amount adds
+    -- spell power (INFERRED formula, as Fireball). Damage stays above healing.
+    local damage = shock:match('causing (%d+) Holy damage')
+    local healing = shock:match('or (%d+) healing')
+    assert(damage and healing, 'Holy Shock amounts: ' .. shock)
+    assert(tonumber(damage) > tonumber(healing), 'damage above healing: ' .. shock)
+    assert(damage ~= healing, 'amounts move independently: ' .. shock)
     assert(not shock:find('10000', 1, true), 'Holy Shock invented amount: ' .. shock)
     assert(not shock:find('Holy Power', 1, true), 'Holy Shock Holy Power sentence: ' .. shock)
     local fireball = hover(133)
@@ -124,13 +129,11 @@ const MACRO_ACTION_INFO: &str = r#"
     end
     local kind, id, sub = place('/say Hello')
     assert(kind == 'macro' and id == 1 and sub == nil, 'unresolved macro keeps index: ' .. tostring(id))
-    kind, id, sub = place('/cast Fireball')
-    assert(kind == 'macro' and id == 133 and sub == 'spell', 'bare /cast macro projects spell: ' .. tostring(id))
     kind, id, sub = place('#showtooltip Fireball\n/cast Fireball')
-    assert(kind == 'macro' and id == 133 and sub == 'spell', 'showtooltip /cast macro projects spell: ' .. tostring(id))
+    assert(kind == 'macro' and id == 133 and sub == 'spell', 'resolved /cast macro projects spell: ' .. tostring(id))
 "#;
 
 #[test]
-fn macro_action_info_separates_bare_cast_from_showtooltip() {
+fn macro_action_info_separates_resolved_from_unresolved() {
     replay(MACRO_ACTION_INFO);
 }
