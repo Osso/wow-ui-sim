@@ -88,6 +88,7 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
     let expanded = replace_expressions(sim, spell_id, &expanded);
     let expanded = replace_angle_tokens(sim, spell_id, &expanded);
     let expanded = replace_dollar_tokens(sim, spell_id, &expanded);
+    let expanded = replace_aura_conditionals(sim, &expanded);
     let expanded = replace_spell_conditionals(sim, &expanded);
     let expanded = replace_class_conditionals(sim, &expanded);
     cleanup_control_tokens(&expanded)
@@ -143,6 +144,11 @@ fn expand_named_references(sim: &SimState, text: &str, depth: usize) -> String {
 }
 
 fn append_named_reference<'a>(sim: &SimState, out: &mut String, token: &'a str) -> &'a str {
+    // `$@spellicon<id>` renders an icon in native tooltips; the text tier emits
+    // no prose for it, but the token itself must not leak.
+    if let Some(id_text) = token.strip_prefix("spellicon") {
+        return remaining_named_reference(token, "spellicon", id_text);
+    }
     if let Some(id_text) = token.strip_prefix("spellname") {
         append_spell_name_reference(out, id_text);
         return remaining_named_reference(token, "spellname", id_text);
@@ -276,12 +282,59 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
     out
 }
 
+fn parse_plural_token(token: &str, last: f64) -> Option<(String, usize)> {
+    let (choices, rest) = token.strip_prefix(['l', 'L'])?.split_once(';')?;
+    let (singular, plural) = choices.split_once(':')?;
+    let selected = if last == 1.0 { singular } else { plural };
+    Some((selected.to_owned(), token.len() - rest.len()))
+}
+
+fn replace_aura_conditionals(sim: &SimState, text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("$?a") {
+        out.push_str(&rest[..start]);
+        let token = &rest[start + 3..];
+        let (aura_id, digits) = parse_number_prefix(token);
+        let Some(aura_id) = aura_id else {
+            out.push_str("$?a");
+            rest = token;
+            continue;
+        };
+        let Some((true_branch, false_branch, consumed)) =
+            parse_two_branch_conditional(&token[digits..])
+        else {
+            out.push_str("$?a");
+            out.push_str(&token[..digits]);
+            rest = &token[digits..];
+            continue;
+        };
+        let active = sim
+            .player
+            .buffs
+            .iter()
+            .any(|aura| aura.spell_id as u32 == aura_id)
+            || sim.known_spells.contains(&aura_id);
+        out.push_str(if active {
+            true_branch
+        } else {
+            false_branch.unwrap_or("")
+        });
+        rest = &token[digits + consumed..];
+    }
+    out.push_str(rest);
+    out
+}
+
 fn display_value_token(
     sim: &SimState,
     spell_id: u32,
     token: &str,
     last: &mut f64,
 ) -> Option<(String, usize)> {
+    if let Some((text, consumed)) = parse_plural_token(token, *last) {
+        return Some((text, consumed));
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         && let Some(display) = display_forever_text_token(sim, token, *last)
     {

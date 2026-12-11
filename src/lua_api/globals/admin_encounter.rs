@@ -78,24 +78,56 @@ fn build_loot_roll_info(
     roll_time: f64,
     started_at: std::time::Instant,
 ) -> LootRollInfo {
-    let item_link = opt_string_stack(state, 7, "");
-    let descriptor = crate::c_api::item_descriptor::parse_bounded_item_link(&item_link)
+    let mut item_link = opt_string_stack(state, 7, "");
+    let mut descriptor = crate::c_api::item_descriptor::parse_bounded_item_link(&item_link)
         .map(|parsed| parsed.descriptor);
+    // ui-fix-81: the two-argument admin form (rollID, rollTime) names an item
+    // by roll ID. Populate catalog fields so the original frame keeps its
+    // OnShow name check (VERIFIED R88h270).
+    let catalog_id = descriptor
+        .as_ref()
+        .map(|value| value.item_id)
+        .filter(|id| *id > 0)
+        .or_else(|| u32::try_from(roll_id).ok().filter(|id| *id > 0));
+    let catalog = catalog_id.and_then(crate::items::get_item);
+    let mut name = val_to_string(state, crate::lua_bridge::stack_val(state, 3));
+    let mut texture = roll_texture(state);
+    let mut quality = roll_number(state, 5, 4);
+    let mut item_level = roll_number(state, 6, 0);
+    if let Some(item) = catalog {
+        name.get_or_insert_with(|| item.name.to_string());
+        if texture.is_none() {
+            texture = Some(LootRollTexture::FileId(item.icon_file_data_id));
+        }
+        if crate::lua_bridge::stack_val(state, 5) == Val::Nil {
+            quality = i32::from(item.quality);
+        }
+        if crate::lua_bridge::stack_val(state, 6) == Val::Nil {
+            item_level = i32::from(item.item_level);
+        }
+        if item_link.is_empty()
+            && let Some(id) = catalog_id
+        {
+            item_link = crate::c_api::item_spell::item_link_for_id(id).unwrap_or_default();
+            descriptor = crate::c_api::item_descriptor::parse_bounded_item_link(&item_link)
+                .map(|parsed| parsed.descriptor);
+        }
+    }
     let options = crate::lua_bridge::stack_val(state, 8);
     LootRollInfo {
         roll_id,
         started_at,
         roll_time,
-        texture: roll_texture(state),
-        name: val_to_string(state, crate::lua_bridge::stack_val(state, 3)),
+        texture,
+        name,
         count: roll_option_number(state, options, "count").unwrap_or(1),
-        quality: roll_number(state, 5, 4),
+        quality,
         bind_on_pickup: roll_option_bool(state, options, "bindOnPickup", true),
         can_need: roll_option_bool(state, options, "canNeed", true),
         can_greed: roll_option_bool(state, options, "canGreed", true),
         can_disenchant: roll_option_bool(state, options, "canDisenchant", false),
         eligibility: roll_eligibility(state, options),
-        item_level: roll_number(state, 6, 0),
+        item_level,
         item_link,
         descriptor,
     }

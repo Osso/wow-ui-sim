@@ -447,7 +447,7 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
     let frostbolt_learned: String =
         env.eval("return C_Spell.GetSpellDescription(116)").unwrap();
     assert!(
-        frostbolt_learned.contains("Applies 1 stack: of Freezing."),
+        frostbolt_learned.contains("Applies 1 stack of Freezing."),
         "active Shatter aura must select its branch: {frostbolt_learned}"
     );
     assert!(
