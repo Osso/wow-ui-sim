@@ -292,10 +292,12 @@ fn paper_doll_primary_stat_pane_shows_no_fraction() {
             A_Admin.SetManualClock(100)
             ToggleCharacter('PaperDollFrame')
             A_Admin.AdvanceTime(.25)
-            PaperDollFrame_SetStat(CharacterStatsPane, 'player', LE_UNIT_STAT_STRENGTH)
-            local strength = CharacterStatsPane.Value:GetText() or ''
-            PaperDollFrame_SetStat(CharacterStatsPane, 'player', LE_UNIT_STAT_STAMINA)
-            local stamina = (CharacterStatsPane.Value:GetText() or ''):gsub('^%s*(.-)%s*$', '%1')
+            local statFrame = CharacterStatsPane.statsFramePool:Acquire()
+            PaperDollFrame_SetStat(statFrame, 'player', LE_UNIT_STAT_STRENGTH)
+            local strength = statFrame.Value:GetText() or ''
+            PaperDollFrame_SetStat(statFrame, 'player', LE_UNIT_STAT_STAMINA)
+            local stamina = statFrame.Value:GetText() or ''
+            CharacterStatsPane.statsFramePool:Release(statFrame)
             return strength .. '|' .. stamina
             "#,
         )
