@@ -542,11 +542,11 @@ fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) 
     // INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 3): when the
     // use spell has no catalogued description, omit the generic fallback
     // line instead of printing placeholder text on an ordinary item route.
-    if crate::spell_description_resolver::resolve_spell_description_or_empty(
-        &borrow_state(state).ok()?, spell_id,
-    )
-    .is_empty()
-    {
+    let described = borrow_state(state).is_ok_and(|sim| {
+        !crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+            .is_empty()
+    });
+    if !described {
         return;
     }
     let saved_top = state.top;

@@ -354,16 +354,20 @@ fn register_queue_state_methods(state: &mut LuaState, table: GcRef<Table>) -> Lu
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
-    let sim = borrow_state(state)?;
-    let mut entries: Vec<i32> = sim
-        .lfg_queue_entries
-        .iter()
-        .filter(|entry| entry.category_id == category)
-        .map(|entry| entry.entry_id)
-        .collect();
-    if entries.is_empty() {
-        entries = stock_lfg_entries(&sim, category);
-    }
+    let mut entries: Vec<i32> = {
+        let sim = borrow_state(state)?;
+        let supplied: Vec<i32> = sim
+            .lfg_queue_entries
+            .iter()
+            .filter(|entry| entry.category_id == category)
+            .map(|entry| entry.entry_id)
+            .collect();
+        if supplied.is_empty() {
+            stock_lfg_entries(&sim, category)
+        } else {
+            supplied
+        }
+    };
     let result = create_table(state);
     for (index, entry_id) in entries.iter().enumerate() {
         set_table_array(

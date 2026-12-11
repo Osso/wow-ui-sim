@@ -381,13 +381,15 @@ fn confirm_loot_roll(_state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_race(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let sim = borrow_state(state)?;
-    let member_race = super::unit_api::active_group_member_index(&sim, &unit)
-        .and_then(|index| sim.party_members.get(index))
-        .and_then(|member| member.race_index);
-    let race_index = member_race
-        .unwrap_or(sim.player.race_index)
-        .min(RACE_DATA.len().saturating_sub(1));
+    let race_index = {
+        let sim = borrow_state(state)?;
+        let member_race = super::unit_api::active_group_member_index(&sim, &unit)
+            .and_then(|index| sim.party_members.get(index))
+            .and_then(|member| member.race_index);
+        member_race
+            .unwrap_or(sim.player.race_index)
+            .min(RACE_DATA.len().saturating_sub(1))
+    };
     let (localized, english, _) = RACE_DATA[race_index];
     let localized = create_string(state, localized);
     let english = create_string(state, english);
