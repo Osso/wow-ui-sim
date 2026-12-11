@@ -137,18 +137,20 @@ fn push_guild_news_info(
 ) -> LuaResult<u32> {
     let info = create_table(state);
     state.push(info);
-    let Val::Table(info) = info else {
-        unreachable!()
-    };
     let who = optional_text(state, &row.who_text);
     let what = optional_text(state, &row.what_text);
     let data = create_table(state);
     state.push(data);
-    let Val::Table(data) = data else {
+    let Val::Table(data_ref) = data else {
         unreachable!()
     };
     for (slot, value) in row.data.iter().enumerate() {
-        table_set_num(state, data, (slot + 1) as f64, Val::Num(f64::from(*value)));
+        table_set_num(
+            state,
+            data_ref,
+            (slot + 1) as f64,
+            Val::Num(f64::from(*value)),
+        );
     }
     table_set_static(state, info, "isSticky", Val::Bool(row.sticky));
     table_set_static(state, info, "isHeader", Val::Bool(row.header));
