@@ -9,7 +9,7 @@ const SIZE_EPSILON: f32 = 1e-3;
 
 /// Whether `GetSize` reads the resolved layout rect instead of the explicit size.
 pub(crate) fn has_queryable_rect(frame: &Frame, id: u64) -> bool {
-    !frame.anchors.is_empty() || frame.name.as_deref() == Some("UIParent") || id == 1
+    id == 1 || !frame.anchors.is_empty() || frame.name.as_deref() == Some("UIParent")
 }
 
 impl WidgetRegistry {

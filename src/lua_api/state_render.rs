@@ -1042,11 +1042,15 @@ fn push_anchor_dependents(
     let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
         return;
     };
-    let start = stack.len();
     let next_depth = depth + 1;
-    stack.extend(dependents.iter().map(|&id| (id, next_depth)));
-    // Retain the original recursive DFS order of reverse-index entries.
-    stack[start..].reverse();
+    // Push in reverse iteration order so pops visit DFS order (the original
+    // recursive order), in one pass with no intermediate reversal.
+    let base = stack.len();
+    stack.reserve(dependents.len());
+    for &id in dependents.iter() {
+        stack.push((id, next_depth));
+    }
+    stack[base..].reverse();
 }
 
 fn collect_hit_grid_layout_roots(

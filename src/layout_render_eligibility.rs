@@ -29,7 +29,7 @@ pub fn frame_has_render_layout(registry: &WidgetRegistry, id: u64) -> bool {
 }
 
 fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
-    frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1)
+    (frame.parent_id.is_none() && id == 1) || frame.name.as_deref() == Some("UIParent")
 }
 
 fn is_layout_owned_child(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> bool {
