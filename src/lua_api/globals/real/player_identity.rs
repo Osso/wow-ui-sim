@@ -63,6 +63,12 @@ fn get_realm_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// ConnectionDocumentation.lua:95 (Retail, Forever).
+// INFERRED: the selected realm is the player's realm in this simulator.
+fn selected_realm_name(state: &mut LuaState) -> LuaResult<u32> {
+    get_realm_name(state)
+}
+
 fn get_normalized_realm_name(state: &mut LuaState) -> LuaResult<u32> {
     let realm = borrow_state(state)?
         .player
@@ -163,6 +169,7 @@ fn can_port_graveyard(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetRealmName", get_realm_name)?;
+    LuaApiMut::register_function(lua, "SelectedRealmName", selected_realm_name)?;
     LuaApiMut::register_function(lua, "GetNormalizedRealmName", get_normalized_realm_name)?;
     if matches!(
         crate::client_profile::ACTIVE,

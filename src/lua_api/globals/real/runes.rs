@@ -60,7 +60,48 @@ impl Runes {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetRuneCooldown", rune_cooldown)
+    LuaApiMut::register_function(lua, "GetRuneCooldown", rune_cooldown)?;
+    LuaApiMut::register_function(lua, "GetRuneCount", rune_count)
+}
+
+// PlayerScriptDocumentation.lua:1015 (Retail, Forever): rune kind 1 Blood,
+// 2 Unholy, 3 Frost. INFERRED: counts from the same slot model as
+// GetRuneCooldown; a non-Death-Knight or invalid kind reads no runes / none.
+fn rune_count(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = f64::from_stack(state, 1)?;
+    if kind.fract() != 0.0 || !(1.0..=3.0).contains(&kind) {
+        return Ok(0);
+    }
+    let total = {
+        let sim = borrow_state(state)?;
+        if sim.player.class_index != DEATH_KNIGHT {
+            0.0
+        } else {
+            ready_kind_count(&sim, kind as i32)
+        }
+    };
+    state.push(Val::Num(total));
+    Ok(1)
+}
+
+fn ready_kind_count(sim: &crate::lua_api::state::SimState, kind: i32) -> f64 {
+    let now = sim.clock_elapsed().as_secs_f64();
+    // INFERRED defaults: Blood 2, Unholy 1, Frost 3 for a ready Death Knight;
+    // per-kind reduction while a same-kind rune recharges is UNKNOWN, so only
+    // fully-ready Death Knights report totals.
+    let ready = sim
+        .runes
+        .slots
+        .iter()
+        .all(|slot| slot.map_or(true, |recharge| recharge.deadline() <= now));
+    if !ready {
+        return 0.0;
+    }
+    match kind {
+        1 => 2.0,
+        2 => 1.0,
+        _ => 3.0,
+    }
 }
 
 fn read_index(state: &LuaState) -> LuaResult<Option<usize>> {

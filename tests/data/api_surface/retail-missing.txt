@@ -535,7 +535,6 @@ C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
-C_RestrictedActions.InCombatLockdown # not-yet
 C_SecureTransfer.AcceptTrade # not-yet
 C_SecureTransfer.Cancel # not-yet
 C_SecureTransfer.CompleteHousingPurchase # not-yet
@@ -553,7 +552,6 @@ C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
-C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
 C_SpectatingUI.LeaveSpectateMode # not-yet
@@ -843,10 +841,8 @@ GetRaidProfileName # not-yet
 GetRaidProfileOption # not-yet
 GetRaidProfileSavedPosition # not-yet
 GetRatedBattleGroundInfo # not-yet
-GetRealmID # not-yet: temporary Lua workaround
 GetRewardNumSkillUps # not-yet
 GetRewardSkillLineID # not-yet
-GetRuneCount # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetSavedInstanceChatLink # not-yet
@@ -892,7 +888,6 @@ IsChatAFK # not-yet
 IsChatDND # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
-IsEuropeanNumbers # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsGuildRankAssignmentAllowed # not-yet
 IsInAuthenticatedRank # not-yet
@@ -984,7 +979,6 @@ SearchLFGGetResults # not-yet
 SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
-SelectedRealmName # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
@@ -993,7 +987,6 @@ SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
-SetEuropeanNumbers # not-yet
 SetGamePadFreeLook # not-yet
 SetGuildMemberRank # not-yet
 SetGuildRosterSelection # not-yet

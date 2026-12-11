@@ -3,7 +3,9 @@
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::patch_12_0_7_inputs::{authenticate_arguments, integer_selector};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_api::state::{MythicPlusRun, MythicPlusWeeklyBest};
+#[cfg(feature = "retail-12-0-7")]
+use crate::lua_api::state::MythicPlusRun;
+use crate::lua_api::state::MythicPlusWeeklyBest;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -28,9 +30,15 @@ pub struct MythicPlusMember {
     pub class_id: i32,
 }
 
+#[cfg(feature = "retail-12-0-7")]
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetRunHistory", history)?;
     table_set_rust_fn_static(state, namespace, "GetWeeklyBestForMap", weekly)?;
+    table_set_rust_fn_static(state, namespace, "GetSeasonBestForMap", season)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_season_best(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetSeasonBestForMap", season)
 }
 
@@ -82,6 +90,7 @@ fn push_members(state: &mut LuaState, members: &[MythicPlusMember]) -> Val {
     array
 }
 
+#[cfg(feature = "retail-12-0-7")]
 fn push_run(state: &mut LuaState, run: &MythicPlusRun, date: CalendarTime) -> Val {
     let entry = create_table(state);
     state.push(entry);
@@ -105,6 +114,7 @@ fn push_run(state: &mut LuaState, run: &MythicPlusRun, date: CalendarTime) -> Va
     entry
 }
 
+#[cfg(feature = "retail-12-0-7")]
 fn history(state: &mut LuaState) -> LuaResult<u32> {
     authenticate_arguments(state)?;
     // Existing history filter behavior is unchanged: flags are not modeled.
@@ -123,6 +133,7 @@ fn history(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "retail-12-0-7")]
 fn weekly(state: &mut LuaState) -> LuaResult<u32> {
     let args = authenticate_arguments(state)?;
     let Some(map) = integer_selector(args.first().copied().unwrap_or(Val::Nil)) else {

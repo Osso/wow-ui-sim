@@ -17,6 +17,8 @@
 use super::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_api::state_types::MythicPlusRatingMapSummary;
+#[cfg(feature = "client-wowforever")]
+use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -34,6 +36,13 @@ pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()
         can_player_use_mount_equipment,
     )?;
     table_set_rust_fn_static(state, ns, "GetDisplayID", get_display_id)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetPetStableCreatureDisplayInfoID",
+        get_pet_stable_display_id,
+    )?;
     table_set_rust_fn_static(state, ns, "GetNativeDisplayID", get_native_display_id)?;
     table_set_rust_fn_static(state, ns, "GetGlidingInfo", get_gliding_info)?;
     table_set_rust_fn_static(
@@ -96,6 +105,21 @@ fn get_alternate_form_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_display_id(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
+    Ok(1)
+}
+
+// PlayerInfoDocumentation.lua:140 (Forever).
+// INFERRED: reuse the Forever stable-pet display_id already backing
+// C_StableInfo reads; an absent slot reads 0.
+#[cfg(feature = "client-wowforever")]
+fn get_pet_stable_display_id(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let id = borrow_state(state)?
+        .stable_reads
+        .pets
+        .get(&slot)
+        .map_or(0, |pet| pet.display_id);
+    state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
 

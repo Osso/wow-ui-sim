@@ -83,7 +83,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::war_mode::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::rating_observations::register_admin(builder)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let builder = if matches!(

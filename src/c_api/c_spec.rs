@@ -89,6 +89,8 @@ const C_SPECIALIZATION_INFO_METHODS: &[(&str, RustLuaFn)] = &[
     ("CanPlayerUseTalentUI", c_spec_can_player_use_talent_ui),
     ("GetActiveSpecGroup", c_spec_get_active_spec_group),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("MatchesCurrentSpecSet", matches_current_spec_set),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("GetPvpTalentInfo", get_pvp_talent_info),
     #[cfg(feature = "client-mists")]
     ("GetTalentInfo", c_spec_get_talent_info),
@@ -1134,6 +1136,22 @@ fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
         .forever
         .combat_config_id_for_group(group);
     state.push(config_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+// SpecializationInfoDocumentation.lua:379 (Retail, Forever).
+// INFERRED: no spec-set catalog is modeled, so the current spec's own ID is
+// the active set; any other ID does not match.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn matches_current_spec_set(state: &mut LuaState) -> LuaResult<u32> {
+    let supplied = crate::lua_bridge::val_to_i32(stack_val(state, 1), 1)?;
+    let active = {
+        let sim = borrow_state(state)?;
+        specializations::specs_for_class(sim.player.class_index as u32)
+            .nth((sim.player.active_spec_index.max(1) - 1) as usize)
+            .map(|spec| spec.id as i32)
+    };
+    state.push(Val::Bool(active == Some(supplied)));
     Ok(1)
 }
 

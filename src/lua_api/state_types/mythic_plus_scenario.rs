@@ -25,11 +25,11 @@ pub struct MythicPlusWeeklyBest {
     pub duration_sec: i32,
     /// Mythic+ score contribution for this run.
     pub score: f64,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub completion_date: Option<crate::c_api::c_mythic_plus_calendar::CalendarTime>,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub affix_ids: Vec<i32>,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub members: Vec<crate::c_api::c_mythic_plus_calendar::MythicPlusMember>,
 }
 
@@ -51,7 +51,7 @@ pub struct MythicPlusRun {
     pub this_week: bool,
     /// Completion time in seconds.
     pub duration_sec: i32,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub completion_date: Option<crate::c_api::c_mythic_plus_calendar::CalendarTime>,
 }
 
@@ -108,7 +108,7 @@ pub struct MythicPlusState {
     pub run_history: Vec<MythicPlusRun>,
     /// Per-map weekly best, keyed by mapChallengeModeID.
     pub weekly_best_per_map: HashMap<i32, MythicPlusWeeklyBest>,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub season_best_per_map:
         HashMap<i32, (Option<MythicPlusWeeklyBest>, Option<MythicPlusWeeklyBest>)>,
     /// INFERRED R88ev (native evidence pending): last admitted map-info request time.
@@ -151,7 +151,7 @@ impl Default for MythicPlusState {
             owned_keystone: None,
             run_history: Vec::new(),
             weekly_best_per_map: HashMap::new(),
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             season_best_per_map: HashMap::new(),
             last_map_info_request_at: None,
             season_active: crate::client_profile::ACTIVE.uses_tracked_season_maps(),

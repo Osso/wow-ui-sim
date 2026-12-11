@@ -357,7 +357,7 @@ mod c_mount_item;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_mount_spell_lookup;
 pub mod c_mythic_plus;
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub mod c_mythic_plus_calendar;
 #[cfg(any(
     feature = "nameplate-configuration",
@@ -1053,3 +1053,6 @@ pub(crate) mod lfg_proposal_catalog;
 
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 mod forever_api_gaps_29_tests;
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod forever_api_gaps_30_tests;

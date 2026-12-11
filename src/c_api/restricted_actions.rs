@@ -62,6 +62,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_RestrictedActions")?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_protected_check(state, namespace)?;
+        // RestrictedActionsDocumentation.lua:45 (Retail, Forever).
+        table_set_rust_fn_static(state, namespace, "InCombatLockdown", in_combat_lockdown)?;
     }
     table_set_rust_fn_static(
         state,
@@ -85,6 +87,12 @@ fn register_protected_check(state: &mut LuaState, namespace: GcRef<Table>) -> Lu
         "CheckAllowProtectedFunctions",
         check_allow_protected_functions,
     )
+}
+
+fn in_combat_lockdown(state: &mut LuaState) -> LuaResult<u32> {
+    let locked = borrow_state(state)?.in_combat_lockdown();
+    state.push(Val::Bool(locked));
+    Ok(1)
 }
 
 fn check_allow_protected_functions(state: &mut LuaState) -> LuaResult<u32> {

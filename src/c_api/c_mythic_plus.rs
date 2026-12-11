@@ -204,6 +204,10 @@ fn register_mythic_plus_season_handlers(state: &mut LuaState, ns: GcRef<Table>) 
     table_set_rust_fn_static(state, ns, "GetRunHistory", get_run_history)?;
     #[cfg(feature = "retail-12-0-7")]
     crate::c_api::c_mythic_plus_calendar::register(state, ns)?;
+    // MythicPlusInfoDocumentation.lua:172 (Forever). INFERRED: reuse the
+    // calendar producer and supplied season-best model on Forever.
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::c_mythic_plus_calendar::register_season_best(state, ns)?;
     Ok(())
 }
 
