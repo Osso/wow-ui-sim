@@ -214,7 +214,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if has_static_rows() {
         register_modern_queries(state, namespace)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "SetMinimapInsetInfo", set_minimap_inset)?;
         table_set_rust_fn_static(
             state,
