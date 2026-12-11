@@ -18,10 +18,10 @@
 //! - `GetWorldElapsedTime(id)`      → supplied `(name, elapsed, type)`, or no
 //!   results when absent on the six challenge profiles. Excluded Wrath retains
 //!   its old ungrounded `(id, 0, 0)` placeholder for a separate lane.
-//! - `GetNumSavedInstances()` / `GetNumSavedWorldBosses()` → zero, because
-//!   no raid-lock backing store is seeded by default.
-//! - `GetSavedInstanceInfo(index)` / `GetSavedWorldBossInfo(index)` → no
-//!   values for empty slots.
+//! - `GetNumSavedInstances()` / `GetSavedInstanceInfo(index)` /
+//!   `GetSavedInstanceChatLink(index)` / `GetSavedInstanceEncounterInfo(row, boss)`
+//!   project host-supplied `WorldState.saved_instances` rows (empty by default).
+//! - `GetSavedWorldBossInfo(index)` → no values for empty slots.
 //! - `IsInLFGDungeon()` → true only when the seeded world state is inside an
 //!   instance with an LFG dungeon id.
 
@@ -265,7 +265,8 @@ fn request_raid_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_saved_instances(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let count = borrow_state(state)?.world.saved_instances.len();
+    state.push(Val::Num(count as f64));
     Ok(1)
 }
 
@@ -274,9 +275,64 @@ fn get_num_saved_world_bosses(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn saved_row(state: &LuaState, one_based: i32) -> Option<crate::lua_api::state::SavedInstanceRow> {
+    let index = usize::try_from(one_based.saturating_sub(1)).ok()?;
+    borrow_state(state)
+        .ok()?
+        .world
+        .saved_instances
+        .get(index)
+        .cloned()
+}
+
 fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
-    push_nil_values(state, 14);
+    let index = stack_i32(state, 1).unwrap_or(0);
+    let Some(row) = saved_row(state, index) else {
+        push_nil_values(state, 14);
+        return Ok(14);
+    };
+    let name = create_string(state, &row.name);
+    let empty = create_string_static(state, "");
+    let link = create_string(state, &row.link);
+    state.push(name);
+    state.push(empty);
+    state.push(Val::Num(f64::from(row.reset_offset)));
+    state.push(Val::Num(f64::from(row.difficulty)));
+    state.push(Val::Bool(row.locked));
+    state.push(Val::Bool(row.extended));
+    state.push(Val::Num(f64::from(row.instance_id2)));
+    state.push(link);
+    push_nil_values(state, 6);
     Ok(14)
+}
+
+fn get_saved_instance_chat_link(state: &mut LuaState) -> LuaResult<u32> {
+    let index = stack_i32(state, 1).unwrap_or(0);
+    match saved_row(state, index) {
+        Some(row) => {
+            let link = create_string(state, &row.link);
+            state.push(link);
+        }
+        None => state.push(Val::Nil),
+    }
+    Ok(1)
+}
+
+fn get_saved_instance_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
+    let row_index = stack_i32(state, 1).unwrap_or(0);
+    let boss_index = stack_i32(state, 2).unwrap_or(0);
+    let encounter = usize::try_from(boss_index.saturating_sub(1))
+        .ok()
+        .and_then(|index| saved_row(state, row_index)?.encounters.get(index).cloned());
+    let Some(encounter) = encounter else {
+        push_nil_values(state, 3);
+        return Ok(3);
+    };
+    let name = create_string(state, &encounter.boss_name);
+    state.push(name);
+    state.push(Val::Num(f64::from(encounter.texture)));
+    state.push(Val::Bool(encounter.defeated));
+    Ok(3)
 }
 
 fn get_saved_world_boss_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -307,6 +363,16 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumSavedInstances", get_num_saved_instances)?;
     LuaApiMut::register_function(lua, "GetNumSavedWorldBosses", get_num_saved_world_bosses)?;
     LuaApiMut::register_function(lua, "GetSavedInstanceInfo", get_saved_instance_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetSavedInstanceChatLink",
+        get_saved_instance_chat_link,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "GetSavedInstanceEncounterInfo",
+        get_saved_instance_encounter_info,
+    )?;
     LuaApiMut::register_function(lua, "GetSavedWorldBossInfo", get_saved_world_boss_info)?;
     LuaApiMut::register_function(lua, "SetSavedInstanceExtend", set_saved_instance_extend)?;
     Ok(())

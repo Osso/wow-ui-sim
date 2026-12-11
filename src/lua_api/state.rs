@@ -1645,10 +1645,10 @@ pub use super::state_types::{
     CommoditySearchResultInfo, CommoditySearchResults, CraftingState, CurrencyInfo, CursorInfo,
     CursorItemOrigin, DeathRecapEntry, DeathRecapEventInfo, EquipmentManagerState, EquipmentSet,
     EquippedItem, GreatVaultActivity, GreatVaultActivityReward, GroupMemberCountsMember,
-    GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildMember, GuildRank,
-    ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, KillingBlowInfo, LfdDungeonInfo,
-    LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter, LfgApplication, LfgBootProposal,
-    LfgCategoryInfo, LfgRoleSelection, LfgTooltipReward, LfgTooltipRewardGroup,
+    GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildMember, GuildNewsRow,
+    GuildRank, ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, KillingBlowInfo,
+    LfdDungeonInfo, LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter, LfgApplication,
+    LfgBootProposal, LfgCategoryInfo, LfgRoleSelection, LfgTooltipReward, LfgTooltipRewardGroup,
     LoadDiagnosticAttribution, LoadDiagnostics, LootHistoryState, LootRollEligibility,
     LootRollInfo, LootRollTexture, LootSlot, LuaErrorRecord, MacroInfo, MapChildRect, MapData,
     MapRect, MirrorTimer, MissingRequirement, MissingRequirementKind, MovementState,
@@ -1659,9 +1659,10 @@ pub use super::state_types::{
     PlayerChoiceOptionButtonInfo, PlayerChoiceOptionInfo, PlayerChoiceOptionRewardInfo,
     PlayerChoiceRewardCurrencyInfo, PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo,
     PlayerChoiceState, PlayerState, PlayerXpState, ProvingGroundsWave, PvpHonorState,
-    SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, ScenarioMapIcon, ScenarioMapPois,
-    ScenarioState, ScenarioStep, SecondaryPowerState, SocialFriend, SocialRestrictionsState,
-    SummonRequestState, TokenAuctionInfo, WorldState, WowTokenState,
+    SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, SavedInstanceEncounter,
+    SavedInstanceRow, ScenarioMapIcon, ScenarioMapPois, ScenarioState, ScenarioStep,
+    SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
+    TokenAuctionInfo, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};

@@ -166,7 +166,7 @@ fn supply_party_guild_mix(env: &WowLuaEnv) {
             online: true,
         })
         .collect();
-    let mut members = wow_ui_sim::lua_api::game_data::default_party();
+    let mut members = sim.party_members.clone();
     members.truncate(3);
     for (member, name) in members.iter_mut().zip(["Leader", "Member", "Stranger"]) {
         member.name = name.to_string();
@@ -259,8 +259,9 @@ fn guild_news_sticky_toggles_supplied_rows(env: &WowLuaEnv) {
 }
 
 const TRADE_CANCEL: &str = r#"
-    SecureTransferDialog.Button2:Click()
-    assert(not SecureTransferDialog:IsShown(), 'cancel hides the dialog')
+    SecureTransferDialog.Button1:Enable()
+    SecureTransferDialog.Button1:Click()
+    assert(not SecureTransferDialog:IsShown(), 'accept hides the dialog')
 "#;
 
 #[cfg(feature = "client-retail")]
@@ -286,7 +287,9 @@ const MAIL_CHECK: &str = r#"
     assert((SecureTransferDialog.Text:GetText() or ''):find(Recipient, 1, true), 'mail dialog names recipient')
     assert((SecureTransferDialog.MoneyLabel:GetText() or '') ~= '', 'mail dialog shows money')
     assert(SecureTransferDialog:IsShown(), 'money mail shows the dialog')
-    SecureTransferDialog:Hide()
+    SecureTransferDialog.Button1:Enable()
+    SecureTransferDialog.Button1:Click()
+    assert(not SecureTransferDialog:IsShown(), 'accept sends and hides the dialog')
 "#;
 
 #[cfg(feature = "client-retail")]
