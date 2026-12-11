@@ -91,6 +91,7 @@ macro_rules! frame_defaults {
             font: None,
             font_size: 14.0,
             font_outline: TextOutline::None,
+            font_flags: FontFlags::default(),
             justify_h: TextJustify::Center,
             justify_v: TextJustify::Center,
             attributes: HashMap::new(),

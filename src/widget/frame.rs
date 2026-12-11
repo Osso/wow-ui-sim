@@ -181,8 +181,10 @@ pub struct Frame {
     pub font: Option<String>,
     /// Font size (for FontString widgets).
     pub font_size: f32,
-    /// Font outline style (OUTLINE, THICKOUTLINE).
+    /// Font outline style (OUTLINE, THICKOUTLINE). Mirrors `font_flags`.
     pub font_outline: TextOutline,
+    /// Canonical font flags for GetFont (all seven names, VERIFIED order).
+    pub font_flags: FontFlags,
     /// Horizontal text justification (LEFT, CENTER, RIGHT).
     pub justify_h: TextJustify,
     /// Vertical text justification (TOP, MIDDLE, BOTTOM).

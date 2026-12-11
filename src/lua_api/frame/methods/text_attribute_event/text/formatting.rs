@@ -444,18 +444,18 @@ fn apply_font_args(
 ) -> bool {
     let font = font.filter(|f| frame.font.as_deref() != Some(f.as_str()));
     let size = size.filter(|&s| frame.font_size != s);
-    let outline = flags
-        .map(|f| crate::widget::TextOutline::from_wow_str(&f))
-        .filter(|&o| frame.font_outline != o);
-    let changed = font.is_some() || size.is_some() || outline.is_some();
+    let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
+    let flags_changed = parsed.filter(|&p| p != frame.font_flags);
+    let changed = font.is_some() || size.is_some() || flags_changed.is_some();
     if let Some(f) = font {
         frame.font = Some(f);
     }
     if let Some(s) = size {
         frame.font_size = s;
     }
-    if let Some(o) = outline {
-        frame.font_outline = o;
+    if let Some(p) = flags_changed {
+        frame.font_flags = p;
+        frame.font_outline = p.outline();
     }
     changed
 }
@@ -475,29 +475,27 @@ pub(crate) fn get_font(state: &mut LuaState) -> LuaResult<u32> {
     }
     let sim = borrow_state(state)?;
     let frame = sim.widgets.get(id);
+    // VERIFIED (70688/70707): absent descriptor -> nil first result; the
+    // served height/flags still return. Empty name -> signed id is UNKNOWN
+    // (no live ids modeled); empty stored name also yields nil here.
     let font_path = frame
         .and_then(|f| f.font.as_deref())
-        .unwrap_or("Fonts\\FRIZQT__.TTF")
-        .to_string();
+        .filter(|p| !p.is_empty())
+        .map(str::to_string);
     let font_size = frame.map(|f| f.font_size).unwrap_or(12.0);
-    let flags = outline_to_str(frame).to_string();
+    let flags = frame
+        .map(|f| f.font_flags.to_wow_string())
+        .unwrap_or_default();
     drop(sim);
-    let font_path_val = create_string(state, &font_path);
-    state.push(font_path_val);
+    let first = match font_path {
+        Some(path) => create_string(state, &path),
+        None => Val::Nil,
+    };
+    state.push(first);
     state.push(Val::Num(font_size as f64));
     let flags_val = create_string(state, &flags);
     state.push(flags_val);
     Ok(3)
-}
-
-fn outline_to_str(frame: Option<&crate::widget::Frame>) -> &'static str {
-    frame
-        .map(|f| match f.font_outline {
-            crate::widget::TextOutline::None => "",
-            crate::widget::TextOutline::Outline => "OUTLINE",
-            crate::widget::TextOutline::ThickOutline => "THICKOUTLINE",
-        })
-        .unwrap_or("")
 }
 
 pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {

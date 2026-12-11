@@ -448,6 +448,7 @@ pub(crate) struct FontObjectFields {
     pub(crate) font_size: Option<f32>,
     pub(crate) spacing: Option<f32>,
     pub(crate) font_outline: Option<crate::widget::TextOutline>,
+    pub(crate) font_flags: Option<crate::widget::FontFlags>,
     pub(crate) justify_h: Option<crate::widget::TextJustify>,
     pub(crate) justify_v: Option<crate::widget::TextJustify>,
     pub(crate) text_color: Option<crate::widget::Color>,
@@ -464,6 +465,8 @@ pub(crate) fn read_font_object_fields(state: &mut LuaState, font_object: Val) ->
             .map(|spacing| spacing as f32),
         font_outline: font_field_string(state, font_object.clone(), "__fontFlags", "__outline")
             .map(|outline| crate::widget::TextOutline::from_wow_str(&outline)),
+        font_flags: font_field_string(state, font_object.clone(), "__fontFlags", "__outline")
+            .map(|flags| crate::widget::FontFlags::from_wow_str(&flags)),
         justify_h: font_field_string(state, font_object.clone(), "__justifyH", "__justifyH")
             .map(|justify| crate::widget::TextJustify::from_wow_str(&justify)),
         justify_v: font_field_string(state, font_object.clone(), "__justifyV", "__justifyV")
@@ -504,6 +507,10 @@ pub(crate) fn apply_font_object_snapshot(
     if let Some(outline) = fields.font_outline {
         fontstring.font_outline = outline;
     }
+    if let Some(flags) = fields.font_flags {
+        fontstring.font_flags = flags;
+        fontstring.font_outline = flags.outline();
+    }
     if let Some(justify_h) = fields.justify_h {
         fontstring.justify_h = justify_h;
     }
@@ -542,6 +549,9 @@ pub(crate) fn font_object_snapshot_changes_frame(
         || fields
             .spacing
             .is_some_and(|spacing| frame.text_line_spacing != spacing)
+        || fields
+            .font_flags
+            .is_some_and(|flags| frame.font_flags != flags)
         || fields
             .font_outline
             .is_some_and(|outline| frame.font_outline != outline)

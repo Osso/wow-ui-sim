@@ -336,6 +336,66 @@ impl TextOutline {
     }
 }
 
+/// Canonical font flags for `FontString:GetFont` (VERIFIED 70688/70707:
+/// comma-space joined, order OUTLINE, THICKOUTLINE, MONOCHROME, FILTER,
+/// FIXEDHEIGHT, NEVERCULL, SLUG; empty when none). Outline bits stay
+/// mirrored on `Frame::font_outline` for rendering.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FontFlags(pub u8);
+
+impl FontFlags {
+    pub const OUTLINE: u8 = 1 << 0;
+    pub const THICKOUTLINE: u8 = 1 << 1;
+    pub const MONOCHROME: u8 = 1 << 2;
+    pub const FILTER: u8 = 1 << 3;
+    pub const FIXEDHEIGHT: u8 = 1 << 4;
+    pub const NEVERCULL: u8 = 1 << 5;
+    pub const SLUG: u8 = 1 << 6;
+    const NAMES: [(u8, &'static str); 7] = [
+        (Self::OUTLINE, "OUTLINE"),
+        (Self::THICKOUTLINE, "THICKOUTLINE"),
+        (Self::MONOCHROME, "MONOCHROME"),
+        (Self::FILTER, "FILTER"),
+        (Self::FIXEDHEIGHT, "FIXEDHEIGHT"),
+        (Self::NEVERCULL, "NEVERCULL"),
+        (Self::SLUG, "SLUG"),
+    ];
+
+    /// Parse a Lua flags string (comma-separated, case-insensitive).
+    /// Tokenizes on commas so THICKOUTLINE does not also set OUTLINE.
+    pub fn from_wow_str(s: &str) -> Self {
+        let mut bits = 0u8;
+        for token in s.split(',') {
+            let token = token.trim();
+            for (bit, name) in Self::NAMES {
+                if token.eq_ignore_ascii_case(name) {
+                    bits |= bit;
+                }
+            }
+        }
+        Self(bits)
+    }
+
+    pub fn outline(&self) -> TextOutline {
+        if self.0 & Self::THICKOUTLINE != 0 {
+            TextOutline::ThickOutline
+        } else if self.0 & Self::OUTLINE != 0 {
+            TextOutline::Outline
+        } else {
+            TextOutline::None
+        }
+    }
+
+    pub fn to_wow_string(&self) -> String {
+        Self::NAMES
+            .iter()
+            .filter(|(bit, _)| self.0 & bit != 0)
+            .map(|(_, name)| *name)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
+
 fn contains_ascii_case_insensitive(haystack: &str, needle: &str) -> bool {
     haystack.len() >= needle.len()
         && haystack
