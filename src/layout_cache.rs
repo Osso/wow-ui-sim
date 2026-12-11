@@ -139,6 +139,14 @@ impl LayoutCache {
         LayoutRecompute::Resolve
     }
 
+    pub(crate) fn clear(&mut self) {
+        self.dense.fill(LayoutMemo::default());
+        self.sparse.clear();
+        self.cycle_observations.set(0);
+        self.layout_stack.clear();
+        self.anchor_stack.clear();
+    }
+
     /// Between bulk phases: keep computed layouts (inputs do not change
     /// during a bulk pass) but let the next phase claim each frame again.
     /// Valid entries then take the `Reuse` arm; invalid or cycle-dependent
@@ -146,10 +154,13 @@ impl LayoutCache {
     pub(crate) fn reset_recomputed(&mut self) {
         for entry in &mut self.dense {
             entry.recomputed = false;
+            entry.anchor_depth = None;
         }
         for entry in self.sparse.values_mut() {
             entry.recomputed = false;
+            entry.anchor_depth = None;
         }
+        self.cycle_observations.set(0);
     }
 
     /// Revisit a target only if the shorter path can reach deeper dependents.
