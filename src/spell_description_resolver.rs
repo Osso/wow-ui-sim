@@ -320,7 +320,10 @@ fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usi
         let (yes, no, consumed) = parse_two_branch_conditional(&rest[digits..])?;
         let used = digits + consumed;
         total += used;
-        if selected.is_none() && aura_is_active(sim, aura_id?) {
+        if selected.is_none()
+            && let Some(id) = aura_id
+            && aura_is_active(sim, id)
+        {
             selected = Some(yes);
         }
         if no.is_some() {
