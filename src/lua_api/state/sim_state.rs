@@ -239,7 +239,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
     /// Host-supplied movie IDs for which playback can start before download completes.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub playable_movies: HashSet<i32>,
     /// Host-supplied lore, independent of campaign progress and metadata.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

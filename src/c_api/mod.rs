@@ -1056,3 +1056,6 @@ mod forever_api_gaps_29_tests;
 
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_api_gaps_30_tests;
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod forever_api_gaps_31_tests;
