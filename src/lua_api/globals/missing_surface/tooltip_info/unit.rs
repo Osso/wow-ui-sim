@@ -41,6 +41,14 @@ pub(super) struct UnitTooltipInfo {
     pub(super) color: (f64, f64, f64),
 }
 
+fn class_line_for(is_player: bool, class_index: i32) -> String {
+    if is_player {
+        class_label(class_index)
+    } else {
+        String::new()
+    }
+}
+
 fn class_label(class_index: i32) -> String {
     CLASS_LABELS
         .get((class_index - 1).max(0) as usize)
@@ -50,11 +58,14 @@ fn class_label(class_index: i32) -> String {
 }
 
 fn target_tooltip_info(target: &TargetInfo) -> UnitTooltipInfo {
+    // R88h269 VERIFIED (70707): the creature path's optional label is the
+    // CreatureType itself; only the player-like path looks up ChrClasses.
+    // So a non-player target never shows its classIndex as a class name.
     UnitTooltipInfo {
         name: target.name.clone(),
         level: target.level,
         race: target.creature_type.clone(),
-        class_name: class_label(target.class_index),
+        class_name: class_line_for(target.is_player, target.class_index),
         color: class_color(target.class_index),
     }
 }
@@ -124,7 +135,9 @@ fn push_unit_tooltip_lines(state: &mut LuaState, lines: Val, info: &UnitTooltipI
     let level_text = format!("Level {}", info.level);
     push_plain_line(state, lines, 2, &level_text);
     push_plain_line(state, lines, 3, &info.race);
-    push_plain_line(state, lines, 4, &info.class_name);
+    if !info.class_name.is_empty() {
+        push_plain_line(state, lines, 4, &info.class_name);
+    }
 }
 
 pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Val {

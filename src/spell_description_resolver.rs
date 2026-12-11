@@ -426,7 +426,10 @@ fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Op
         (209389, 2) => 50.0,
         (198013, 5) => 5.0,
         (26573, 2) => 1.0,
-        (19750, _) | (85673, _) | (130551, _) => 20_000.0,
+        // R88h269 VERIFIED (70707): 19750/85673/130551 have no shared amount;
+        // the former 20_000 fallback was invented. 19750 resolves through
+        // forever_effects; these spell IDs return None here so the resolver
+        // drops the unknown token instead of inventing a number.
         (82326, _) => 35_000.0,
         (25912, _) | (25914, _) | (20473, _) => 10_000.0,
         (132403, 1 | 2) => 160.0,

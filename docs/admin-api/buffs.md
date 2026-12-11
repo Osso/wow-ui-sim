@@ -9,7 +9,7 @@ Adds a buff to the player's aura list.
 - **icon** `number|string` -- File data ID or texture path for the aura icon. Numeric strings are treated as file data IDs.
 - **duration** `number` -- Duration in seconds (0 = permanent/no expiry)
 - **stacks** `number` -- Stack count (`applications` in aura data)
-- **caster** `string?` -- Stored source unit token; defaults to `player`. `player` and `pet` set `isFromPlayerOrPlayerPet`. Player-aura queries currently project `sourceUnit` as `player` regardless of the stored token; native behavior is pending investigation.
+- **caster** `string?` -- Stored source unit token; defaults to `player`. `player` and `pet` set `isFromPlayerOrPlayerPet`. Player-aura queries project the stored token as `sourceUnit` (R88h269 VERIFIED (70707): source resolves from the aura's recorded source, not the recipient, so a pet-cast aura reads `pet`); a `PLAYER` filter includes player- and local-pet-sourced auras via the separate ownership test.
 - **Affects:** `UnitBuff("player", index)`, `UnitAura("player", index)`, `GetPlayerAuraBySpellID(spellId)`
 - **Fires:** `UNIT_AURA`
 - **Example:**
