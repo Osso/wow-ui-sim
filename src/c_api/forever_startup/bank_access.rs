@@ -329,7 +329,9 @@ fn purchase_tab(host: &mut SimState, bank: i32) -> bool {
     let Ok(cost) = i64::try_from(offer.tab_cost) else {
         return false;
     };
-    if host.player.money < cost || !offer.can_afford {
+    // R88h267 VERIFIED: native purchase separately checks eligibility, offer
+    // presence and affordability (money >= cost).
+    if host.player.money < cost {
         return false;
     }
     let Some(tab) = model

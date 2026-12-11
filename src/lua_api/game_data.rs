@@ -262,7 +262,10 @@ pub fn spell_effect_amount(spell_id: u32) -> i32 {
         19750 => 20_000, // Flash of Light (cast-time, helpful)
         82326 => 35_000, // Holy Light (cast-time, helpful)
         85673 => 20_000, // Word of Glory (instant, helpful)
-        _ => 10_000,     // Default fallback
+        // No modeled effect row: apply no combat effect (0 returns None in
+        // apply_spell_to_state). The former 10_000 default invented damage
+        // for every unlisted spell (retail-visible-ui-61 rank 1).
+        _ => 0,
     }
 }
 

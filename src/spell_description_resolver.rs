@@ -1,6 +1,5 @@
 //! Resolve Blizzard spell-description tokens into simulator tooltip text.
 
-use crate::lua_api::game_data;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
 
@@ -228,16 +227,20 @@ fn replace_expression_variables(sim: &SimState, spell_id: u32, expression: &str)
 }
 
 fn replace_angle_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
-    let damage = named_variable_value(sim, spell_id, "damage")
-        .unwrap_or_else(|| spell_amount(sim, spell_id, 1));
-    let shield = named_variable_value(sim, spell_id, "shield")
-        .unwrap_or_else(|| shield_amount(sim, spell_id) as f64);
-    let mut out = text.replace("$<damage>", &format_tooltip_value(damage));
-    out = out.replace(
-        "$<damageValue>",
-        &format_tooltip_value(spell_amount(sim, spell_id, 1)),
-    );
-    out = out.replace("$<shield>", &format_tooltip_value(shield));
+    let damage =
+        named_variable_value(sim, spell_id, "damage").or_else(|| spell_amount(sim, spell_id, 1));
+    let shield =
+        named_variable_value(sim, spell_id, "shield").or_else(|| shield_amount(sim, spell_id));
+    let mut out = text.to_owned();
+    if let Some(damage) = damage {
+        out = out.replace("$<damage>", &format_tooltip_value(damage));
+    }
+    if let Some(value) = spell_amount(sim, spell_id, 1) {
+        out = out.replace("$<damageValue>", &format_tooltip_value(value));
+    }
+    if let Some(shield) = shield {
+        out = out.replace("$<shield>", &format_tooltip_value(shield));
+    }
 
     for (name, _expression) in spell_variables(spell_id) {
         let token = format!("$<{name}>");
@@ -349,7 +352,7 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         't' => spell_tick_time(spell_id, index),
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
-        's' | 'm' => spell_amount(sim, spell_id, index),
+        's' | 'm' => spell_amount(sim, spell_id, index)?,
         #[cfg(feature = "client-retail")]
         'S' => retail_effects::amount(sim, spell_id, index)?,
         #[cfg(feature = "client-retail")]
@@ -393,20 +396,23 @@ fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
     (text[..count].parse().ok(), count)
 }
 
-fn spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> f64 {
+fn spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
     #[cfg(feature = "client-retail")]
     if let Some(value) = retail_effects::amount(sim, spell_id, effect_index) {
-        return value;
+        return Some(value);
     }
     #[cfg(feature = "client-wowforever")]
     if let Some(value) = forever_effects::amount(sim, spell_id, effect_index) {
-        return value;
+        return Some(value);
     }
     existing_spell_amount(sim, spell_id, effect_index)
 }
 
-fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> f64 {
-    match (spell_id, effect_index) {
+fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
+    if let Some(value) = fireball_effect_amount(sim, spell_id, effect_index) {
+        return Some(value);
+    }
+    Some(match (spell_id, effect_index) {
         (184662, 2) => 30.0,
         (633, 2) => 100.0,
         (31935, 1) => player_attack_power(sim) * 1.55,
@@ -424,16 +430,27 @@ fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> f6
         (82326, _) => 35_000.0,
         (25912, _) | (25914, _) | (20473, _) => 10_000.0,
         (132403, 1 | 2) => 160.0,
-        _ => game_data::spell_effect_amount(spell_id) as f64,
+        _ => return None,
+    })
+}
+
+/// R88h267 VERIFIED (70391): Fireball 133 damage is its first effect scaled
+/// by spell power; the crit paragraph reads spell 157644 effect 1 (base 20).
+fn fireball_effect_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> Option<f64> {
+    match (spell_id, effect_index) {
+        (133, 1) => Some(sim.player.stats.intellect * 3.8812499),
+        (157644, 1) => Some(20.0),
+        _ => None,
     }
 }
 
-fn shield_amount(sim: &SimState, spell_id: u32) -> i32 {
+fn shield_amount(sim: &SimState, spell_id: u32) -> Option<f64> {
     match spell_id {
-        184662 => named_variable_value(sim, spell_id, "shield")
-            .unwrap_or(sim.player.health_max as f64 * 0.30)
-            .round() as i32,
-        _ => game_data::spell_effect_amount(spell_id),
+        184662 => Some(
+            named_variable_value(sim, spell_id, "shield")
+                .unwrap_or(sim.player.health_max as f64 * 0.30),
+        ),
+        _ => spell_amount(sim, spell_id, 1),
     }
 }
 
@@ -456,6 +473,9 @@ fn spell_duration(spell_id: u32) -> f64 {
 
 fn existing_spell_duration(spell_id: u32) -> f64 {
     match spell_id {
+        // R88h267 VERIFIED (70391): 642 uses duration row 31 (8s); the named
+        // Forbearance spell 25771 uses duration row 9 (30s).
+        25771 => 30.0,
         642 => 8.0,
         853 => 6.0,
         62124 => 6.0,
