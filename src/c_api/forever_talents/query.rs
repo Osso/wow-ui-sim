@@ -178,10 +178,14 @@ fn build_result(sim: &SimState, q: &Query) -> Option<ResultRecord> {
     })
 }
 
-fn resolve_group_and_grants(
-    sim: &SimState,
+fn resolve_group_and_grants<'a>(
+    sim: &'a SimState,
     q: &Query,
-) -> Option<(i32, &TalentGroup, Option<&std::collections::HashSet<u32>>)> {
+) -> Option<(
+    i32,
+    &'a TalentGroup,
+    Option<&'a std::collections::HashSet<u32>>,
+)> {
     let grid = &sim.talents.forever;
     if q.inspect {
         resolve_inspect_group(sim, grid, q)
@@ -190,11 +194,15 @@ fn resolve_group_and_grants(
     }
 }
 
-fn resolve_inspect_group(
+fn resolve_inspect_group<'a>(
     sim: &SimState,
-    grid: &ForeverTalentState,
+    grid: &'a ForeverTalentState,
     q: &Query,
-) -> Option<(i32, &TalentGroup, Option<&std::collections::HashSet<u32>>)> {
+) -> Option<(
+    i32,
+    &'a TalentGroup,
+    Option<&'a std::collections::HashSet<u32>>,
+)> {
     let inspection = grid.inspection.as_ref()?;
     let target = q.target.as_deref()?;
     let guid = existing_guid_for_unit(sim, target).unwrap_or_else(|| target.to_owned());
@@ -208,11 +216,15 @@ fn resolve_inspect_group(
     Some((inspection.class_id, group, Some(&inspection.aura_grants)))
 }
 
-fn resolve_player_group(
-    sim: &SimState,
-    grid: &ForeverTalentState,
+fn resolve_player_group<'a>(
+    sim: &'a SimState,
+    grid: &'a ForeverTalentState,
     q: &Query,
-) -> Option<(i32, &TalentGroup, Option<&std::collections::HashSet<u32>>)> {
+) -> Option<(
+    i32,
+    &'a TalentGroup,
+    Option<&'a std::collections::HashSet<u32>>,
+)> {
     if !sim.player.present {
         return None;
     }

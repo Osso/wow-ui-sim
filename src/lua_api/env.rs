@@ -420,7 +420,7 @@ impl WowLuaEnv {
     }
 
     // Collects per-addon save exclusions from shutdown errors; no new errors discards outputs.
-    fn fire_shutdown_and_collect_exclusions(
+    pub(super) fn fire_shutdown_and_collect_exclusions(
         &self,
         first_error: usize,
         exclusions: &mut std::collections::HashSet<String>,
