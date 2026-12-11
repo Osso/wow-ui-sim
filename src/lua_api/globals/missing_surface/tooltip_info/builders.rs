@@ -780,7 +780,7 @@ fn push_item_binding_line(
 /// R88h271 VERIFIED (70707) components: GlobalStrings "Use:" plus the
 /// item spell's resolved description. The exact native tooltip emission
 /// is UNKNOWN, so this INFERRED generic line is spelled from those inputs.
-fn item_use_text(state: &LuaState, item_id: u32) -> Option<String> {
+fn item_use_text(state: &mut LuaState, item_id: u32) -> Option<String> {
     let (spell_id, _) = crate::c_api::item_spell::selected_use_spell(item_id)?;
     let description = {
         let sim = borrow_state(state).ok()?;
