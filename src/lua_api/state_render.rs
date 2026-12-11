@@ -1045,7 +1045,7 @@ fn push_anchor_dependents(
     // Push in reverse visit order so the stack pops DFS order; the ordered
     // mirror is a contiguous slice, the hash set iterates its raw table.
     let next_depth = depth + 1;
-    stack.extend(dependents.iter_rev().map(|id| (id, next_depth)));
+    stack.extend(dependents.rev_ids().map(|id| (id, next_depth)));
 }
 
 fn collect_hit_grid_layout_roots(

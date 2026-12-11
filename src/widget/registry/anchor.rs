@@ -319,7 +319,7 @@ impl WidgetRegistry {
     pub(crate) fn anchor_dependents_walk(
         &self,
         target_id: u64,
-    ) -> Option<anchor_dependents::DependentsWalk<'_>> {
+    ) -> Option<super::anchor_dependents::DependentsWalk<'_>> {
         let ordered = self.ordered_anchor_dependents.get(&target_id).map(Vec::as_slice);
         self.anchor_dependents.dependents_in_walk_order(target_id, ordered)
     }

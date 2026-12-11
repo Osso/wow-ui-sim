@@ -8,31 +8,25 @@ const DENSE_ID_LIMIT: u64 = super::WidgetRegistry::INITIAL_CAPACITY as u64;
 
 type Dependents = FxHashSet<u64>;
 
-/// Reverse-index dependents in layout-walk visit order.
+/// Reverse-index dependents in layout-walk visit order. Hash-set iteration
+/// is not double-ended, so the set arm materializes its reversed order.
 pub(super) enum DependentsWalk<'a> {
-    Set(&'a Dependents),
+    Set(Vec<u64>),
     Ordered(&'a [u64]),
 }
 
-impl DependentsWalk<'_> {
-    pub(super) fn len(&self) -> usize {
+impl<'a> DependentsWalk<'a> {
+    pub(super) fn rev_ids(&self) -> DependentsRevIter<'a> {
         match self {
-            Self::Set(set) => set.len(),
-            Self::Ordered(ids) => ids.len(),
-        }
-    }
-
-    pub(super) fn iter_rev(&self) -> DependentsRevIter<'_> {
-        match self {
-            Self::Set(set) => DependentsRevIter::Set(set.iter().rev()),
-            Self::Ordered(ids) => DependentsRevIter::Ordered(ids.iter().rev()),
+            Self::Set(ids) => DependentsRevIter::Owned(ids.iter().rev().copied()),
+            Self::Ordered(ids) => DependentsRevIter::Slice(ids.iter().rev().copied()),
         }
     }
 }
 
 pub(super) enum DependentsRevIter<'a> {
-    Set(std::collections::hash_set::Rev<'a, u64>),
-    Ordered(std::slice::IterRev<'a, u64>),
+    Owned(std::slice::Iter<'a, u64>),
+    Slice(std::iter::Copied<std::slice::Iter<'a, u64>>),
 }
 
 impl Iterator for DependentsRevIter<'_> {
@@ -40,8 +34,8 @@ impl Iterator for DependentsRevIter<'_> {
 
     fn next(&mut self) -> Option<u64> {
         match self {
-            Self::Set(iter) => iter.next().copied(),
-            Self::Ordered(iter) => iter.next().copied(),
+            Self::Owned(iter) => iter.next().copied(),
+            Self::Slice(iter) => iter.next(),
         }
     }
 }
@@ -126,6 +120,10 @@ impl AnchorDependents {
         {
             return Some(DependentsWalk::Ordered(ids));
         }
-        self.get(&target).map(DependentsWalk::Set)
+        self.get(&target).map(|set| {
+            let mut ids: Vec<u64> = set.iter().copied().collect();
+            ids.reverse();
+            DependentsWalk::Set(ids)
+        })
     }
 }
