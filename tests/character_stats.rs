@@ -263,3 +263,36 @@ fn test_stats_drop_to_base_with_no_gear() {
     assert!(str_val < 200.0, "base str without gear={str_val}");
     assert_eq!(crit, 0, "no gear = no crit rating");
 }
+
+const INTEGRAL_PRIMARY_STATS_LUA: &str = r#"
+    for _, index in ipairs({1, 2, 3, 4, 5}) do
+        for _, set in ipairs({{UnitStat('player', index)}, {UnitStat('pet', index)}}) do
+            for _, value in ipairs(set) do
+                assert(value == math.floor(value), 'primary stat must be integral: ' .. tostring(value))
+            end
+        end
+    end
+"#;
+
+#[test]
+fn unit_stat_primary_values_are_integral_with_gear() {
+    let env = env();
+    env.exec(INTEGRAL_PRIMARY_STATS_LUA).unwrap();
+}
+
+#[test]
+fn paper_doll_primary_stat_pane_shows_no_fraction() {
+    let env = env();
+    let shown: String = env
+        .eval(
+            r#"
+            ToggleCharacter('PaperDollFrame')
+            A_Admin.AdvanceTime(.25)
+            return PaperDollFrameStat1Value:GetText() .. '|' ..
+                PaperDollFrameStat3Value:GetText()
+            "#,
+        )
+        .unwrap();
+    assert!(!shown.contains('.'), "fractional primary stat shown: {shown}");
+    assert!(shown.contains(','), "large primary stat not grouped: {shown}");
+}
