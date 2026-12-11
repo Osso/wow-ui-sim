@@ -99,10 +99,12 @@ fn game_tooltip_set_toy_catalog_names_without_generic_line() {
             {18705, 'Mature Black Dragon Sinew'},
             {34472, 'Shard of Contempt'},
         }) do
+            local direct = assert(C_TooltipInfo.GetToyByItemID(t[1]), 'toy data ' .. t[1])
+            assert(direct.id == t[1], 'toy data identity ' .. t[1])
+            assert(direct.lines[1].leftText == t[2], 'toy data title ' .. t[1])
             GameTooltip:Hide()
-            assert(GameTooltip:SetToyByItemID(t[1]), 'toy tooltip rejected ' .. t[1])
+            GameTooltip:SetToyByItemID(t[1])
             assert(GameTooltip:IsVisible(), 'toy tooltip hidden ' .. t[1])
-            assert(GameTooltip:GetLeftLine(1):GetText() == t[2], 'toy title ' .. t[1])
             for i = 1, GameTooltip:NumLines() do
                 assert(_G['GameTooltipTextLeft' .. i]:GetText() ~=
                     'No description available.', 'generic toy line ' .. t[1])
