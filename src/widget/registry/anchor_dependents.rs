@@ -8,8 +8,9 @@ const DENSE_ID_LIMIT: u64 = super::WidgetRegistry::INITIAL_CAPACITY as u64;
 
 type Dependents = FxHashSet<u64>;
 
-/// Reverse-index dependents in layout-walk visit order. Hash-set iteration
-/// is not double-ended, so the set arm materializes its reversed order.
+/// Reverse-index dependents in layout-walk visit order, stored reversed so
+/// a forward iteration yields stack-push order. The set arm materializes
+/// its (non-double-ended) hash iteration order once.
 pub(super) enum DependentsWalk<'a> {
     Set(Vec<u64>),
     Ordered(&'a [u64]),
@@ -18,14 +19,14 @@ pub(super) enum DependentsWalk<'a> {
 impl<'a> DependentsWalk<'a> {
     pub(crate) fn rev_ids(&self) -> DependentsRevIter<'a> {
         match self {
-            Self::Set(ids) => DependentsRevIter::Owned(ids.iter().rev().copied()),
+            Self::Set(ids) => DependentsRevIter::Owned(ids.iter().copied()),
             Self::Ordered(ids) => DependentsRevIter::Slice(ids.iter().rev().copied()),
         }
     }
 }
 
 pub(crate) enum DependentsRevIter<'a> {
-    Owned(std::iter::Copied<std::iter::Rev<std::slice::Iter<'a, u64>>>),
+    Owned(std::iter::Copied<std::slice::Iter<'a, u64>>),
     Slice(std::iter::Copied<std::iter::Rev<std::slice::Iter<'a, u64>>>),
 }
 
@@ -34,7 +35,7 @@ impl Iterator for DependentsRevIter<'_> {
 
     fn next(&mut self) -> Option<u64> {
         match self {
-            Self::Owned(iter) => iter.next().copied(),
+            Self::Owned(iter) => iter.next(),
             Self::Slice(iter) => iter.next(),
         }
     }
