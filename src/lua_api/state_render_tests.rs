@@ -87,6 +87,26 @@ fn bulk_layout_dependency_storage_matches_sparse_recomputation() {
     }
 }
 
+#[test]
+fn shorter_anchor_path_reaches_beyond_previous_depth_limit() {
+    use crate::widget::AnchorPoint::TopLeft;
+    let mut state = SimState::default();
+    let mut cache = crate::layout::LayoutCache::default();
+    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    register_child(&mut state, 2, WidgetType::Frame, 1, true);
+    set_dependency_anchor(&mut state, 2, 1, TopLeft, (1.0, 0.0));
+    for id in 3..=20 {
+        register_child(&mut state, id, WidgetType::Frame, 1, true);
+        set_dependency_anchor(&mut state, id, (id - 1) as usize, TopLeft, (1.0, 0.0));
+        state.widgets.add_anchor_dependent(id - 1, id);
+    }
+    let x = |state: &SimState| state.widgets.get(20).unwrap().layout_rect.unwrap().x;
+    SimState::recompute_anchor_dependents(&mut state.widgets, 2, 1024.0, 768.0, &mut cache, 0);
+    assert_eq!(x(&state), 0.0);
+    SimState::recompute_anchor_dependents(&mut state.widgets, 3, 1024.0, 768.0, &mut cache, 0);
+    assert_eq!(x(&state), 19.0);
+}
+
 fn medium_bucket(state: &mut SimState) -> Vec<u64> {
     state
         .get_strata_buckets()

@@ -6,6 +6,8 @@ use std::time::Instant;
 
 use crate::loader::LoadTiming;
 use crate::loader::error::LoadError;
+use crate::loader::helpers::lua_frame_ref_by_id;
+use crate::loader::xml_frame_codegen::build_frame_lua_code;
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::methods::{frame_ref, table_get, table_set};
@@ -13,9 +15,8 @@ use rilua::Val;
 
 pub(super) struct SetupFrame<'a> {
     pub(super) widget_type: &'a str,
-    pub(super) lua_code: &'a str,
     pub(super) name: &'a str,
-    pub(super) explicit_parent: bool,
+    pub(super) explicit_parent: Option<&'a str>,
     pub(super) initial_hidden: bool,
     pub(super) frame: &'a crate::xml::FrameXml,
     pub(super) inherits: &'a str,
@@ -39,8 +40,8 @@ pub(super) fn setup_frame(
     setup: SetupFrame<'_>,
 ) -> Result<u64, LoadError> {
     let setup_start = Instant::now();
-    let exec_start = Instant::now();
-    let frame_id = match exec_create_frame_code(env, &setup) {
+    let previous_build_time = timing.frame_code_build_time;
+    let frame_id = match exec_create_frame(env, &setup, timing) {
         Ok(frame_id) => frame_id,
         Err(error) => {
             return env.with_state(|state| {
@@ -51,11 +52,12 @@ pub(super) fn setup_frame(
             });
         }
     };
-    timing.frame_exec_lua_time += exec_start.elapsed();
+    let code_build_time = timing.frame_code_build_time - previous_build_time;
+    timing.frame_exec_lua_time += setup_start.elapsed().saturating_sub(code_build_time);
     let props_start = Instant::now();
     apply_xml_setup_properties(env, &setup, frame_id)?;
     timing.frame_apply_props_time += props_start.elapsed();
-    timing.xml_frame_setup_time += setup_start.elapsed();
+    timing.xml_frame_setup_time += setup_start.elapsed().saturating_sub(code_build_time);
     timing.frame_count += 1;
     Ok(frame_id)
 }
@@ -137,9 +139,33 @@ fn parent_array_contains_child(
         .unwrap_or(false))
 }
 
+fn build_slow_creation_chunk(setup: &SetupFrame<'_>, timing: &mut LoadTiming) -> Option<String> {
+    if can_fast_create_frame(setup) {
+        return None;
+    }
+    let started = Instant::now();
+    let parent_ref_expr = lua_frame_ref_by_id(setup.parent_id);
+    let mut source = build_frame_lua_code(
+        setup.widget_type,
+        setup.name,
+        setup.explicit_parent,
+        setup.inherits,
+        setup.frame,
+        setup.parent,
+        &parent_ref_expr,
+    );
+    source.push_str("\nreturn frame");
+    timing.frame_code_build_time += started.elapsed();
+    Some(source)
+}
+
 /// Scope creation flags to the XML-owned instance, not its callbacks.
-fn exec_create_frame_code(env: &LoaderEnv<'_>, setup: &SetupFrame<'_>) -> Result<u64, LoadError> {
-    let fast = can_fast_create_frame(setup);
+fn exec_create_frame(
+    env: &LoaderEnv<'_>,
+    setup: &SetupFrame<'_>,
+    timing: &mut LoadTiming,
+) -> Result<u64, LoadError> {
+    let slow_source = build_slow_creation_chunk(setup, timing);
     let previous = {
         let mut state = env.state().borrow_mut();
         let previous = (
@@ -149,13 +175,12 @@ fn exec_create_frame_code(env: &LoaderEnv<'_>, setup: &SetupFrame<'_>) -> Result
         state.create_frame_initial_hidden = Some(setup.initial_hidden);
         // Direct construction already passes fire_on_load=false explicitly.
         // Generated Lua consumes this marker when registering its root frame.
-        state.suppress_runtime_on_load_depth = if fast { 0 } else { 1 };
+        state.suppress_runtime_on_load_depth = u32::from(slow_source.is_some());
         previous
     };
-    let exec_result = if fast {
-        fast_create_frame(env, setup)
-    } else {
-        execute_frame_creation_lua(env, setup)
+    let exec_result = match slow_source.as_deref() {
+        Some(source) => execute_frame_creation_lua(env, setup.name, source),
+        None => fast_create_frame(env, setup),
     };
     {
         let mut state = env.state().borrow_mut();
@@ -202,7 +227,7 @@ fn append_fast_create_miss_reasons(
 }
 
 fn append_fast_create_parent_misses(setup: &SetupFrame<'_>, miss_reasons: &mut Vec<&'static str>) {
-    if !setup.explicit_parent {
+    if setup.explicit_parent.is_none() {
         miss_reasons.push("no_explicit_parent");
     }
     if setup.name == setup.parent {
@@ -237,25 +262,20 @@ fn fast_create_script_miss_body(
 
 fn execute_frame_creation_lua(
     env: &LoaderEnv<'_>,
-    setup: &SetupFrame<'_>,
+    name: &str,
+    source: &str,
 ) -> Result<u64, LoadError> {
-    let mut source = setup.lua_code.to_string();
-    source.push_str("\nreturn frame");
-    let results = env.exec_with_result(&source).map_err(|error| {
-        LoadError::Lua(format!("Failed to create frame {}: {error}", setup.name))
-    })?;
+    let results = env
+        .exec_with_result(source)
+        .map_err(|error| LoadError::Lua(format!("Failed to create frame {name}: {error}")))?;
     let Some(frame) = results.into_iter().next() else {
         return Err(LoadError::Lua(format!(
-            "CreateFrame returned no frame for XML frame {}",
-            setup.name
+            "CreateFrame returned no frame for XML frame {name}"
         )));
     };
     env.with_state(|state| {
         crate::lua_api::methods::extract_frame_id(state, frame).ok_or_else(|| {
-            crate::Error::Other(format!(
-                "CreateFrame returned no frame identity for {}",
-                setup.name
-            ))
+            crate::Error::Other(format!("CreateFrame returned no frame identity for {name}"))
         })
     })
     .map_err(|error| LoadError::Lua(error.to_string()))

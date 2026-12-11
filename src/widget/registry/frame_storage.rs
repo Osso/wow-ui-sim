@@ -70,6 +70,10 @@ impl FrameStorage {
             .map(|(id, &index)| (id, &self.frames[index]))
     }
 
+    pub(super) fn frames_in_insertion_order(&self) -> &[Frame] {
+        &self.frames
+    }
+
     pub(super) fn values(&self) -> impl Iterator<Item = &Frame> {
         self.iter().map(|(_, frame)| frame)
     }
