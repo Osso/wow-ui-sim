@@ -388,40 +388,12 @@ impl WowLuaEnv {
         #[cfg(feature = "client-wrath")]
         let mut layout_saved = false;
         if self.is_ui_environment_usable() {
-            let mut exclusions = self.addon_save_exclusions();
-            if let Some(manager) = saved_vars {
-                self.retry_saved_inputs(manager)?;
+            #[cfg(feature = "client-wrath")]
+            {
+                layout_saved = self.save_before_reload(saved_vars)?;
             }
-            let first_error = self.state.borrow().lua_error_records.len();
-            let shutdown = self.fire_shutdown_events(false);
-            let mut discard_current_outputs = !self.is_ui_environment_usable();
-            if shutdown.is_err() {
-                let state = self.state.borrow();
-                let records = &state.lua_error_records[first_error..];
-                discard_current_outputs |= records.is_empty();
-                for record in records {
-                    match &record.addon_name {
-                        Some(owner) if owner != "__BuiltIn" => {
-                            exclusions.insert(owner.clone());
-                        }
-                        _ => discard_current_outputs = true,
-                    }
-                }
-            }
-            exclusions.extend(self.addon_save_exclusions());
-            if let Some(manager) = saved_vars {
-                if discard_current_outputs {
-                    manager.discard_lua_environment();
-                } else {
-                    self.save_initialized_addons(manager, &exclusions)?;
-                    #[cfg(feature = "client-wrath")]
-                    if exclusions.is_empty() {
-                        super::placed_frames::save(self, manager)?;
-                        layout_saved = true;
-                    }
-                    manager.retire_lua_environment_excluding(&exclusions);
-                }
-            }
+            #[cfg(not(feature = "client-wrath"))]
+            self.save_before_reload(saved_vars)?;
         } else if let Some(manager) = saved_vars {
             manager.discard_lua_environment();
         }
@@ -435,12 +407,40 @@ impl WowLuaEnv {
             layout_saved,
         );
         if let Err(error) = &rebuilt {
-            self.state.borrow_mut().session_lifecycle =
-                super::env_lifecycle::SessionLifecycle::Incomplete(format!(
-                    "ReloadUI reconstruction failed: {error}"
-                ));
+            self.mark_reload_reconstruction_failed(&error.to_string());
         }
         rebuilt
+    }
+
+    fn mark_reload_reconstruction_failed(&self, error: &str) {
+        self.state.borrow_mut().session_lifecycle =
+            super::env_lifecycle::SessionLifecycle::Incomplete(format!(
+                "ReloadUI reconstruction failed: {error}"
+            ));
+    }
+
+    // Collects per-addon save exclusions from shutdown errors; no new errors discards outputs.
+    fn fire_shutdown_and_collect_exclusions(
+        &self,
+        first_error: usize,
+        exclusions: &mut std::collections::HashSet<String>,
+    ) -> bool {
+        let shutdown = self.fire_shutdown_events(false);
+        let mut discard_current_outputs = !self.is_ui_environment_usable();
+        if shutdown.is_err() {
+            let state = self.state.borrow();
+            let records = &state.lua_error_records[first_error..];
+            discard_current_outputs |= records.is_empty();
+            for record in records {
+                match &record.addon_name {
+                    Some(owner) if owner != "__BuiltIn" => {
+                        exclusions.insert(owner.clone());
+                    }
+                    _ => discard_current_outputs = true,
+                }
+            }
+        }
+        discard_current_outputs
     }
 
     fn reconstruct_session(

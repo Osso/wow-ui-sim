@@ -12,6 +12,16 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         super::unit_context::register(state, namespace)?;
     }
+    register_core_queries(state, namespace)?;
+    register_widget_kinds_first(state)?;
+    register_widget_kinds_second(state)?;
+    register_widget_kinds_third(state)
+}
+
+fn register_core_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetWidgetSetInfo", query_set_info)?;
     table_set_rust_fn_static(state, namespace, "GetAllWidgetsBySetID", query_set_widgets)?;
     table_set_rust_fn_static(
@@ -20,6 +30,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetIconAndTextWidgetVisualizationInfo",
         query_icon_and_text,
     )?;
+    Ok(())
+}
+
+fn register_widget_kinds_first(state: &mut LuaState) -> LuaResult<()> {
     super::bars::register(state)?;
     super::double_status_bar::register(state)?;
     super::double_state_icon::register(state)?;
@@ -32,6 +46,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::texture_and_text_row::register(state)?;
     super::text_column_row::register(state)?;
     super::spacer::register(state)?;
+    Ok(())
+}
+
+fn register_widget_kinds_second(state: &mut LuaState) -> LuaResult<()> {
     super::stacked_resource::register(state)?;
     super::scenario_currencies::register(state)?;
     super::zone_control::register(state)?;
@@ -44,6 +62,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::tug_of_war::register(state)?;
     super::scenario_delves::register(state)?;
     super::discrete::register(state)?;
+    Ok(())
+}
+
+fn register_widget_kinds_third(state: &mut LuaState) -> LuaResult<()> {
     super::text_state::register(state)?;
     super::text_with_subtext::register(state)?;
     super::bullet::register(state)?;

@@ -89,27 +89,45 @@ pub fn relic_metadata(
     let slot_type = relic_slot_type(gem.kind);
     let mut accumulator = bonus::contribution_accumulator();
     if let Some(enchantment) = tables::spell_enchantment(gem.enchant_id) {
-        // WM104: effect slots run in fixed order 0, 1, 2.
-        for effect in &enchantment.effects {
-            match effect.kind {
-                11 => {
-                    if effect.arg != 0 {
-                        bonus::apply_contribution_list(effect.arg as u32, &mut accumulator)?;
-                    }
-                }
-                12 => {
-                    if let Some(list_id) = level_delta_list(display_level)? {
-                        bonus::apply_contribution_list(list_id, &mut accumulator)?;
-                    }
-                }
-                _ => {}
-            }
-        }
+        apply_enchantment_effects(enchantment, display_level, &mut accumulator)?;
     }
     Ok(Some(RelicMetadata {
         slot_type,
         item_levels: bonus::contribution_selected_level(&accumulator),
     }))
+}
+
+fn apply_enchantment_effects(
+    enchantment: &tables::SpellEnchantment,
+    display_level: i32,
+    accumulator: &mut bonus::Accumulator,
+) -> Result<(), String> {
+    // WM104: effect slots run in fixed order 0, 1, 2.
+    for effect in &enchantment.effects {
+        apply_enchantment_effect(effect, display_level, accumulator)?;
+    }
+    Ok(())
+}
+
+fn apply_enchantment_effect(
+    effect: &tables::EnchantEffect,
+    display_level: i32,
+    accumulator: &mut bonus::Accumulator,
+) -> Result<(), String> {
+    match effect.kind {
+        11 => {
+            if effect.arg != 0 {
+                bonus::apply_contribution_list(effect.arg as u32, accumulator)?;
+            }
+        }
+        12 => {
+            if let Some(list_id) = level_delta_list(display_level)? {
+                bonus::apply_contribution_list(list_id, accumulator)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 /// WM104: clamp, evaluate curve 1718, truncate toward zero, floor 1, then match

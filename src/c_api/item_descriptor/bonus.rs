@@ -270,62 +270,17 @@ fn apply_list(list_id: u32, accumulator: &mut Accumulator, depth: u8) -> Result<
 
 fn apply_row(row: &BonusRow, accumulator: &mut Accumulator, depth: u8) -> Result<(), String> {
     match row.kind {
-        1 => {
-            accumulator.level_delta = accumulator
-                .level_delta
-                .wrapping_add((row.values[0] & 0xffff) as u16 as i16)
-        }
+        1 => apply_level_delta(row, accumulator),
         2 => apply_stat(row, accumulator)?,
-        3 => {
-            let quality = (row.values[0] & 0xff).min(8) as u8;
-            accumulator.quality = if accumulator.quality_applied {
-                accumulator.quality.max(quality)
-            } else {
-                quality
-            };
-            accumulator.quality_applied = true;
-        }
-        8 => {
-            let base = accumulator
-                .required_level
-                .unwrap_or(accumulator.base_required_level);
-            accumulator.required_level = Some(base.wrapping_add(row.values[0] as u8));
-        }
-        18 => {
-            let value = row.values[0] as u8;
-            accumulator.required_level = Some(match accumulator.required_level {
-                Some(old) => old.max(value),
-                None => value,
-            });
-        }
+        3 => apply_quality(row, accumulator),
+        8 => apply_required_level_add(row, accumulator),
+        18 => apply_required_level_min(row, accumulator),
         11 | 13 => offer_player_curve(row, accumulator),
         27 => offer_fixed(row, accumulator),
-        42 => accumulator
-            .base_level
-            .offer(row.values[1], row.values[0] & 0xffff),
+        42 => apply_base_level(row, accumulator),
         48 => offer_offset_family(row, accumulator),
-        49 | 51 => {
-            accumulator
-                .family
-                .offer_config(row.values[1], row.values[0] as u32);
-            if row.kind == 51 {
-                accumulator.modes.scaling_input = true;
-            } else {
-                offer_fixed(row, accumulator);
-                accumulator.modes.config_item_level = true;
-                accumulator.modes.requirement_copy = true;
-            }
-            apply_config(accumulator)?;
-        }
-        50 => {
-            if depth > 0 {
-                return Err(unknown(format!(
-                    "bonus list {list_id} nests Type 50 deeper than one level (native fatal status 16)",
-                    list_id = row.list_id
-                )));
-            }
-            apply_list(row.values[0] as u32, accumulator, depth + 1)?;
-        }
+        49 | 51 => apply_family_config_row(row, accumulator)?,
+        50 => apply_nested_list(row, accumulator, depth)?,
         52 => accumulator.squish.offer(row.values[3], row.values),
         53 => accumulator
             .pre_conversion
@@ -333,6 +288,75 @@ fn apply_row(row: &BonusRow, accumulator: &mut Accumulator, depth: u8) -> Result
         _ => {}
     }
     Ok(())
+}
+
+fn apply_level_delta(row: &BonusRow, accumulator: &mut Accumulator) {
+    accumulator.level_delta = accumulator
+        .level_delta
+        .wrapping_add((row.values[0] & 0xffff) as u16 as i16);
+}
+
+fn apply_quality(row: &BonusRow, accumulator: &mut Accumulator) {
+    let quality = (row.values[0] & 0xff).min(8) as u8;
+    accumulator.quality = if accumulator.quality_applied {
+        accumulator.quality.max(quality)
+    } else {
+        quality
+    };
+    accumulator.quality_applied = true;
+}
+
+fn apply_required_level_add(row: &BonusRow, accumulator: &mut Accumulator) {
+    let base = accumulator
+        .required_level
+        .unwrap_or(accumulator.base_required_level);
+    accumulator.required_level = Some(base.wrapping_add(row.values[0] as u8));
+}
+
+fn apply_required_level_min(row: &BonusRow, accumulator: &mut Accumulator) {
+    let value = row.values[0] as u8;
+    accumulator.required_level = Some(match accumulator.required_level {
+        Some(old) => old.max(value),
+        None => value,
+    });
+}
+
+fn apply_base_level(row: &BonusRow, accumulator: &mut Accumulator) {
+    accumulator
+        .base_level
+        .offer(row.values[1], row.values[0] & 0xffff);
+}
+
+fn apply_family_config_row(row: &BonusRow, accumulator: &mut Accumulator) -> Result<(), String> {
+    accumulator
+        .family
+        .offer_config(row.values[1], row.values[0] as u32);
+    apply_family_config_mode(row, accumulator);
+    apply_config(accumulator)
+}
+
+fn apply_family_config_mode(row: &BonusRow, accumulator: &mut Accumulator) {
+    if row.kind == 51 {
+        accumulator.modes.scaling_input = true;
+    } else {
+        offer_fixed(row, accumulator);
+        accumulator.modes.config_item_level = true;
+        accumulator.modes.requirement_copy = true;
+    }
+}
+
+fn apply_nested_list(
+    row: &BonusRow,
+    accumulator: &mut Accumulator,
+    depth: u8,
+) -> Result<(), String> {
+    if depth > 0 {
+        return Err(unknown(format!(
+            "bonus list {list_id} nests Type 50 deeper than one level (native fatal status 16)",
+            list_id = row.list_id
+        )));
+    }
+    apply_list(row.values[0] as u32, accumulator, depth + 1)
 }
 
 impl Family {

@@ -216,6 +216,34 @@ impl WowLuaEnv {
         }
     }
 
+    pub(super) fn save_before_reload(
+        &mut self,
+        saved_vars: &mut Option<SavedVariablesManager>,
+    ) -> Result<bool> {
+        let mut exclusions = self.addon_save_exclusions();
+        if let Some(manager) = saved_vars {
+            self.retry_saved_inputs(manager)?;
+        }
+        let first_error = self.state.borrow().lua_error_records.len();
+        let discard = self.fire_shutdown_and_collect_exclusions(first_error, &mut exclusions);
+        exclusions.extend(self.addon_save_exclusions());
+        let mut layout_saved = false;
+        if let Some(manager) = saved_vars {
+            if discard {
+                manager.discard_lua_environment();
+            } else {
+                self.save_initialized_addons(manager, &exclusions)?;
+                #[cfg(feature = "client-wrath")]
+                if exclusions.is_empty() {
+                    super::placed_frames::save(self, manager)?;
+                    layout_saved = true;
+                }
+                manager.retire_lua_environment_excluding(&exclusions);
+            }
+        }
+        Ok(layout_saved)
+    }
+
     pub(super) fn save_initialized_addons(
         &self,
         manager: &SavedVariablesManager,

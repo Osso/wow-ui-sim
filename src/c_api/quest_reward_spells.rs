@@ -71,26 +71,29 @@ fn read_quest_id(state: &LuaState) -> LuaResult<Option<u32>> {
 fn select_rewards(state: &LuaState, explicit: Option<u32>) -> LuaResult<Option<Vec<u32>>> {
     let sim = borrow_state(state)?;
     let quest = explicit.or(sim.selected_quest_log_id);
-    let rewards = {
-        if let Some(candidates) = quest.and_then(|id| sim.quest_reward_spell_cache.get(&id)) {
-            let mut selected = Vec::new();
-            for &id in candidates {
-                if id != 0 && !selected.contains(&id) {
-                    selected.push(id);
-                    if selected.len() == 3 {
-                        break;
-                    }
-                }
-            }
-            Some(selected)
-        } else {
-            sim.quest_detail_reward_spells
-                .as_ref()
-                .filter(|(id, _)| Some(*id) == explicit)
-                .map(|(_, slots)| slots.iter().copied().filter(|id| *id != 0).collect())
-        }
-    };
+    let rewards = cached_rewards(&sim, quest).or_else(|| detail_rewards(&sim, explicit));
     Ok(rewards)
+}
+
+fn cached_rewards(sim: &crate::lua_api::SimState, quest: Option<u32>) -> Option<Vec<u32>> {
+    let candidates = quest.and_then(|id| sim.quest_reward_spell_cache.get(&id))?;
+    let mut selected = Vec::new();
+    for &id in candidates {
+        if id != 0 && !selected.contains(&id) {
+            selected.push(id);
+            if selected.len() == 3 {
+                break;
+            }
+        }
+    }
+    Some(selected)
+}
+
+fn detail_rewards(sim: &crate::lua_api::SimState, explicit: Option<u32>) -> Option<Vec<u32>> {
+    sim.quest_detail_reward_spells
+        .as_ref()
+        .filter(|(id, _)| Some(*id) == explicit)
+        .map(|(_, slots)| slots.iter().copied().filter(|id| *id != 0).collect())
 }
 
 fn has_reward_spells(state: &mut LuaState) -> LuaResult<u32> {

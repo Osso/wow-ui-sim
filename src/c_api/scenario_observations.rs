@@ -122,6 +122,11 @@ pub(crate) struct Observations {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    register_first_observations(state)?;
+    register_second_observations(state)
+}
+
+fn register_first_observations(state: &mut LuaState) -> LuaResult<()> {
     quest_observation::register(state)?;
     register_activity_observations(state)?;
     advancement_readings::register(state)?;
@@ -136,6 +141,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     minimap_presentation::register(state)?;
     housing_observation::register(state)?;
     collection_observation::register(state)?;
+    Ok(())
+}
+
+fn register_second_observations(state: &mut LuaState) -> LuaResult<()> {
     modeled_reads::register(state)?;
     gamepad_bindings::register(state)?;
     pet_displays::register(state)?;
