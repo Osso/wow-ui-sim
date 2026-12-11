@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 
 /// A Frame is the base widget type in WoW's UI system.
 #[derive(Debug)]
+#[repr(C)]
 pub struct Frame {
     /// Unique widget ID.
     pub id: u64,
@@ -132,6 +133,13 @@ pub struct Frame {
     pub reported_size: (f32, f32),
     /// Lazily retained presentation, also allocated by real text edits.
     pub editbox_presentation: Option<Box<super::EditBoxPresentation>>,
+    /// Cold widget-specific state behind one allocation; Deref forwards access.
+    pub cold: Box<FrameCold>,
+}
+/// Widget-specific state not touched by layout, strata or quad hot passes.
+#[derive(Debug, Default)]
+#[repr(C)]
+pub struct FrameCold {
     /// Whether mouse clicks are enabled (SetMouseClickEnabled; EnableMouse sets both flags).
     pub mouse_enabled: bool,
     /// Whether mouse wheel events are enabled for this frame.
@@ -630,6 +638,20 @@ pub struct Frame {
     pub vertex_offsets: Option<[(f32, f32); 4]>,
 }
 
+impl std::ops::Deref for Frame {
+    type Target = FrameCold;
+
+    fn deref(&self) -> &FrameCold {
+        &self.cold
+    }
+}
+
+impl std::ops::DerefMut for Frame {
+    fn deref_mut(&mut self) -> &mut FrameCold {
+        &mut self.cold
+    }
+}
+
 // The `frame_defaults!` macro lives in `frame_defaults.rs` (included here
 // so it shares the same scope as the struct definition).
 include!("frame_defaults.rs");
@@ -727,11 +749,11 @@ impl Frame {
             widget_type,
             name,
             parent_id,
-            mouse_enabled,
-            mouse_motion_enabled: mouse_enabled,
-            clips_children: false,
             ..Default::default()
         };
+        frame.mouse_enabled = mouse_enabled;
+        frame.mouse_motion_enabled = mouse_enabled;
+        frame.clips_children = false;
         if widget_type == WidgetType::GameTooltip {
             frame.frame_strata = FrameStrata::Tooltip;
             frame.has_fixed_frame_strata = true;

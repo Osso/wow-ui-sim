@@ -17,8 +17,8 @@ pub use anchor::{Anchor, AnchorPoint};
 pub use clamp_geometry::{ClampGeometryAuxWord, ClampInsetAccessInput};
 pub use editbox::EditBoxPresentation;
 pub use frame::{
-    AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, Gradient, LineAnchor,
-    MinimapBlobLayerStyle, MinimapBlobRingStyle, TextJustify, TextOutline,
+    AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
+    LineAnchor, MinimapBlobLayerStyle, MinimapBlobRingStyle, TextJustify, TextOutline,
 };
 pub use frame_enums::{DrawLayer, FrameStrata};
 pub use frame_types::TextSegment;

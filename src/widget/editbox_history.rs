@@ -14,8 +14,9 @@ impl Frame {
         if capacity == 0 {
             return;
         }
-        self.editbox_history[self.editbox_history_cursor] = Some(text);
-        self.editbox_history_cursor = (self.editbox_history_cursor + 1) % capacity;
+        let cursor = self.editbox_history_cursor;
+        self.editbox_history[cursor] = Some(text);
+        self.editbox_history_cursor = (cursor + 1) % capacity;
     }
 
     pub(crate) fn clear_wrath_history(&mut self) {
@@ -35,9 +36,9 @@ impl Frame {
             } else {
                 (candidate + 1) % capacity
             };
-            if let Some(text) = &self.editbox_history[candidate] {
+            if self.editbox_history[candidate].is_some() {
                 self.editbox_history_cursor = candidate;
-                return Some(text.clone());
+                return self.editbox_history[candidate].clone();
             }
         }
         None
