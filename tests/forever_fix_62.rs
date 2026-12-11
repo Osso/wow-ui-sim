@@ -1,0 +1,133 @@
+#![cfg(feature = "client-wowforever")]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn replay_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env
+}
+
+fn replay(script: &str) {
+    replay_env().exec(script).unwrap();
+}
+
+const HOLY_LIGHT: &str = r#"
+    local function hover(spell)
+        A_Admin.SetActionSlot(12, spell)
+        local b = ActionButton12
+        A_Admin.SetMouseOverFrame(b)
+        b:GetScript('OnEnter')(b, true)
+        local lines = {}
+        for i = 1, GameTooltip:NumLines() do
+            lines[#lines + 1] = GameTooltip:GetLeftLine(i):GetText() or ''
+        end
+        b:GetScript('OnLeave')(b)
+        return table.concat(lines, ' || ')
+    end
+    local light = hover(82326)
+    assert(not light:find('35000', 1, true), 'Holy Light invented amount: ' .. light)
+    local fireball = hover(133)
+    assert(fireball:find('60.9', 1, true), 'Fireball control amount missing: ' .. fireball)
+"#;
+
+#[test]
+fn holy_light_tooltip_omits_invented_amount() {
+    replay(HOLY_LIGHT);
+}
+
+const HOLY_SHOCK: &str = r#"
+    local function hover(spell)
+        A_Admin.SetActionSlot(12, spell)
+        local b = ActionButton12
+        A_Admin.SetMouseOverFrame(b)
+        b:GetScript('OnEnter')(b, true)
+        local lines = {}
+        for i = 1, GameTooltip:NumLines() do
+            lines[#lines + 1] = GameTooltip:GetLeftLine(i):GetText() or ''
+        end
+        b:GetScript('OnLeave')(b)
+        return table.concat(lines, ' || ')
+    end
+    local shock = hover(20473)
+    assert(shock:find('dealing 182 Holy damage', 1, true), 'Holy Shock damage: ' .. shock)
+    assert(shock:find('or 156 healing', 1, true), 'Holy Shock healing: ' .. shock)
+    assert(not shock:find('10000', 1, true), 'Holy Shock invented amount: ' .. shock)
+    assert(not shock:find('Holy Power', 1, true), 'Holy Shock Holy Power sentence: ' .. shock)
+    local fireball = hover(133)
+    assert(fireball:find('60.9', 1, true), 'Fireball control amount missing: ' .. fireball)
+"#;
+
+#[test]
+fn holy_shock_tooltip_uses_evidenced_amounts() {
+    replay(HOLY_SHOCK);
+}
+
+const ITEM_NAMES: &str = r#"
+    local function check(id, name, level)
+        assert(C_Item.GetItemNameByID(id) == name, 'name for ' .. id)
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        assert(GameTooltip:SetItemByID(id), 'tooltip for ' .. id)
+        assert(GameTooltip:NumLines() > 0, 'lines for ' .. id)
+        assert(GameTooltip:GetLeftLine(1):GetText() == name, 'first line for ' .. id)
+        assert(GameTooltip:GetLeftLine(2):GetText() == 'Item Level ' .. level,
+            'level line for ' .. id)
+        GameTooltip:Hide()
+    end
+    check(118, 'Minor Healing Potion', 5)
+    check(2444, 'Ornate Buckler', 50)
+"#;
+
+#[test]
+fn catalog_items_render_name_and_level_lines() {
+    replay(ITEM_NAMES);
+}
+
+const HEARTHSTONE_USE: &str = r#"
+    local function lines_for(id)
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetItemByID(id)
+        local lines = {}
+        for i = 1, GameTooltip:NumLines() do
+            lines[#lines + 1] = GameTooltip:GetLeftLine(i):GetText() or ''
+        end
+        GameTooltip:Hide()
+        return lines
+    end
+    local hearth = table.concat(lines_for(6948), ' || ')
+    assert(hearth:find('Use: Returns you to Stormwind City', 1, true),
+        'Hearthstone Use line: ' .. hearth)
+    local sword = table.concat(lines_for(1728), ' || ')
+    assert(not sword:find('Use:', 1, true), 'sword must have no Use line: ' .. sword)
+"#;
+
+#[test]
+fn usable_item_tooltip_carries_use_line() {
+    replay(HEARTHSTONE_USE);
+}
+
+const MACRO_ACTION_INFO: &str = r#"
+    A_Admin.AdvanceTime(.4)
+    local function place(body)
+        local id = CreateMacro('Audit62', 134400, body, false)
+        A_Admin.SetMacroActionSlot(201, id)
+        local kind, actual, sub = GetActionInfo(201)
+        A_Admin.ClearActionSlot(201)
+        DeleteMacro(id)
+        return kind, actual, sub
+    end
+    local kind, id = place('/cast Fireball')
+    assert(kind == 'macro' and id == 133, 'bare /cast macro projects spell: ' .. tostring(id))
+    kind, id = place('#showtooltip Fireball\n/cast Fireball')
+    assert(kind == 'macro' and id == 1, 'showtooltip /cast macro keeps index: ' .. tostring(id))
+"#;
+
+#[test]
+fn macro_action_info_separates_bare_cast_from_showtooltip() {
+    replay(MACRO_ACTION_INFO);
+}
