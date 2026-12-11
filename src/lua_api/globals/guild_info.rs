@@ -137,10 +137,16 @@ fn push_guild_news_info(
 ) -> LuaResult<u32> {
     let info = create_table(state);
     state.push(info);
+    let Val::Table(info) = info else {
+        unreachable!()
+    };
     let who = optional_text(state, &row.who_text);
     let what = optional_text(state, &row.what_text);
     let data = create_table(state);
     state.push(data);
+    let Val::Table(data) = data else {
+        unreachable!()
+    };
     for (slot, value) in row.data.iter().enumerate() {
         table_set_num(state, data, (slot + 1) as f64, Val::Num(f64::from(*value)));
     }
@@ -169,7 +175,7 @@ fn push_guild_news_info(
     Ok(1)
 }
 
-fn optional_text(state: &LuaState, text: &Option<String>) -> Val {
+fn optional_text(state: &mut LuaState, text: &Option<String>) -> Val {
     match text {
         Some(text) => create_string(state, text),
         None => Val::Nil,
