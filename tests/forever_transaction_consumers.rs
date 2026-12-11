@@ -265,8 +265,8 @@ local function hover(spell, amount)
     local found=false
     for i=1,GameTooltip:NumLines() do
         local text=_G['GameTooltipTextLeft'..i]:GetText() or ''
-        assert(not text:find(amount..amount,1,true))
-        if text:find(amount,1,true) then found=true end
+        if amount then assert(not text:find(amount..amount,1,true)) end
+        if amount and text:find(amount,1,true) then found=true end
     end
     if amount then assert(found,'original action tooltip missing heal amount '..amount) end
     GameTooltip:Hide()
