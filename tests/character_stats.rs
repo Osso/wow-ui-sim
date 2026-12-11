@@ -280,9 +280,12 @@ fn unit_stat_primary_values_are_integral_with_gear() {
     env.exec(INTEGRAL_PRIMARY_STATS_LUA).unwrap();
 }
 
+#[path = "tooltip_full_env_helpers.rs"]
+mod paper_doll_env_helpers;
+
 #[test]
 fn paper_doll_primary_stat_pane_shows_no_fraction() {
-    let env = env();
+    let env = paper_doll_env_helpers::load_full_env_without_post_load();
     let shown: String = env
         .eval(
             r#"
