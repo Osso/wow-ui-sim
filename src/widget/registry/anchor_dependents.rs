@@ -17,16 +17,18 @@ pub(super) enum DependentsWalk<'a> {
 }
 
 impl<'a> DependentsWalk<'a> {
-    pub(crate) fn rev_ids(&self) -> DependentsRevIter<'a> {
+    pub(crate) fn rev_ids(self) -> DependentsRevIter<'a> {
         match self {
-            Self::Set(ids) => DependentsRevIter::Owned(ids.iter().copied()),
-            Self::Ordered(ids) => DependentsRevIter::Slice(ids.iter().rev().copied()),
+            Self::Set(ids) => DependentsRevIter::Owned(ids.into_iter()),
+            Self::Ordered(ids) => {
+                DependentsRevIter::Slice(ids.iter().rev().copied())
+            }
         }
     }
 }
 
 pub(crate) enum DependentsRevIter<'a> {
-    Owned(std::iter::Copied<std::slice::Iter<'a, u64>>),
+    Owned(std::vec::IntoIter<u64>),
     Slice(std::iter::Copied<std::iter::Rev<std::slice::Iter<'a, u64>>>),
 }
 
