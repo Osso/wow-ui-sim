@@ -577,11 +577,8 @@ mod tests {
     }
 
     fn sliced_mask(id: u64, rect: Rectangle) -> Frame {
-        Frame {
+        let mut frame = Frame {
             id,
-            texture: Some("Interface/Rounded".to_string()),
-            texture_slice_margins: (4.0, 4.0, 4.0, 4.0),
-            texture_source_dimensions: Some((9, 9)),
             layout_rect: Some(crate::LayoutRect {
                 x: rect.x / UI_SCALE,
                 y: rect.y / UI_SCALE,
@@ -589,7 +586,11 @@ mod tests {
                 height: rect.height / UI_SCALE,
             }),
             ..Default::default()
-        }
+        };
+        frame.texture = Some("Interface/Rounded".to_string());
+        frame.texture_slice_margins = (4.0, 4.0, 4.0, 4.0);
+        frame.texture_source_dimensions = Some((9, 9));
+        frame
     }
 
     #[test]

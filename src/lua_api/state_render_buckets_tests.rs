@@ -2,6 +2,11 @@ use super::{collect_child_for_emit, dfs_emit, same_strata_subtree_segment_end};
 use crate::widget::{DrawLayer, Frame, FrameStrata, WidgetRegistry, WidgetType};
 use rustc_hash::FxHashSet;
 
+fn with_draw_layer(mut frame: Frame, layer: DrawLayer) -> Frame {
+    frame.draw_layer = layer;
+    frame
+}
+
 fn test_frame(id: u64, widget_type: WidgetType, parent_id: Option<u64>) -> Frame {
     Frame {
         id,
@@ -17,10 +22,10 @@ fn test_frame(id: u64, widget_type: WidgetType, parent_id: Option<u64>) -> Frame
 fn editbox_regions_render_before_internal_text_emitter() {
     let mut widgets = WidgetRegistry::default();
     widgets.register(test_frame(1, WidgetType::EditBox, None));
-    widgets.register(Frame {
-        draw_layer: DrawLayer::Background,
-        ..test_frame(2, WidgetType::Texture, Some(1))
-    });
+    widgets.register(with_draw_layer(
+        test_frame(2, WidgetType::Texture, Some(1)),
+        DrawLayer::Background,
+    ));
     widgets.add_child(1, 2);
 
     let visible = FxHashSet::from_iter([1, 2]);
@@ -44,14 +49,14 @@ fn editbox_regions_render_before_internal_text_emitter() {
 fn tooltip_texture_regions_render_before_internal_text_emitter() {
     let mut widgets = WidgetRegistry::default();
     widgets.register(test_frame(1, WidgetType::GameTooltip, None));
-    widgets.register(Frame {
-        draw_layer: DrawLayer::Background,
-        ..test_frame(2, WidgetType::Texture, Some(1))
-    });
-    widgets.register(Frame {
-        draw_layer: DrawLayer::Overlay,
-        ..test_frame(3, WidgetType::FontString, Some(1))
-    });
+    widgets.register(with_draw_layer(
+        test_frame(2, WidgetType::Texture, Some(1)),
+        DrawLayer::Background,
+    ));
+    widgets.register(with_draw_layer(
+        test_frame(3, WidgetType::FontString, Some(1)),
+        DrawLayer::Overlay,
+    ));
     widgets.add_child(1, 2);
     widgets.add_child(1, 3);
 
@@ -321,15 +326,15 @@ fn same_level_text_hoists_past_empty_higher_level_wrapper_child() {
         (6, WidgetType::Frame, Some(1), 100),
         (7, WidgetType::Texture, Some(6), 0),
     ] {
-        widgets.register(Frame {
-            frame_level: level,
-            draw_layer: match id {
-                4 => DrawLayer::Overlay,
-                7 => DrawLayer::Background,
-                _ => DrawLayer::Artwork,
-            },
-            ..test_frame(id, kind, parent)
-        });
+        let layer = match id {
+            4 => DrawLayer::Overlay,
+            7 => DrawLayer::Background,
+            _ => DrawLayer::Artwork,
+        };
+        let mut frame = test_frame(id, kind, parent);
+        frame.frame_level = level;
+        frame.draw_layer = layer;
+        widgets.register(frame);
         if let Some(parent) = parent {
             widgets.add_child(parent, id);
         }
