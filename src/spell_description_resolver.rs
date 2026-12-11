@@ -316,7 +316,7 @@ fn select_aura_chain<'a>(sim: &SimState, token: &'a str) -> Option<(&'a str, usi
     let mut selected: Option<&'a str> = None;
     let mut fallback: Option<&'a str> = None;
     loop {
-        let (aura_id, digits) = parse_number_prefix(rest)?;
+        let (aura_id, digits) = parse_number_prefix(rest);
         let (yes, no, consumed) = parse_two_branch_conditional(&rest[digits..])?;
         let used = digits + consumed;
         total += used;
