@@ -289,8 +289,18 @@ fn paper_doll_primary_stat_pane_shows_no_fraction() {
             A_Admin.SetManualClock(100)
             ToggleCharacter('PaperDollFrame')
             A_Admin.AdvanceTime(.25)
-            return PaperDollFrameStat1Value:GetText() .. '|' ..
-                PaperDollFrameStat3Value:GetText()
+            local out = {}
+            local function visit(frame)
+                if frame.Label and frame.Value then
+                    local label = frame.Label:GetText() or ''
+                    if label:find('Strength', 1, true) or label:find('Stamina', 1, true) then
+                        out[#out + 1] = frame.Value:GetText() or ''
+                    end
+                end
+                for _, child in ipairs({frame:GetChildren()}) do visit(child) end
+            end
+            visit(CharacterStatsPane)
+            return table.concat(out, '|')
             "#,
         )
         .unwrap();
