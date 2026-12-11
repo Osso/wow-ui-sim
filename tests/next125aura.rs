@@ -186,13 +186,13 @@ fn player_stored_polarity_and_existing_dto_normalization() {
             CheckIndex(case, 'player', 1, case.filter, case.player)
             CheckIndex(case, 'player', 2, case.filter, case.player + 1)
             AssertIndexDTO(C_UnitAuras[case.name]('player', 1, case.filter),
-                case.player, helpful, true, 'player')
+                case.player, helpful, true, 'pet')
             AssertIndexDTO(C_UnitAuras[case.name]('player', 2, case.filter),
-                case.player + 1, helpful, false, 'player')
+                case.player + 1, helpful, false, 'party1')
         end
         "#,
     )
-    .expect("existing player DTO normalizes source to player, not stored pet/party1");
+    .expect("player DTO preserves recorded source token (R88h269), not recipient");
 }
 
 #[test]
@@ -507,7 +507,7 @@ fn successes_errors_and_dto_mutation_leave_all_store_block_and_provider_state_in
             aura.name, aura.duration, aura.sourceUnit = 'changed DTO', 999, 'changed-source'
             aura.points[1] = 99
             AssertIndexDTO(C_UnitAuras[case.name]('player', 1, case.filter),
-                playerID, case.filter == 'HELPFUL', playerID == 103, 'player')
+                playerID, case.filter == 'HELPFUL', playerID == 103, playerID == 102 and 'party1' or 'pet')
         end
         local function probe()
             assert(debug.getstacktaint() == 'IndexImmutableProbe')

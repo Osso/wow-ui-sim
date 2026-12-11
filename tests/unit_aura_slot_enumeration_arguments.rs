@@ -75,7 +75,7 @@ fn fixture_env() -> WowLuaEnv {
             assert(dto.icon == 134973 and dto.duration == 30 and dto.expirationTime == 45)
             assert(dto.applications == 3 and dto.charges == 3 and dto.stackCount == 3)
             assert(dto.timeMod == 1 and dto.isHelpful == helpful and dto.isHarmful == not helpful)
-            assert(dto.sourceUnit == (unit == 'player' and 'player' or (fromPlayer and 'pet' or 'party1')))
+            assert(dto.sourceUnit == (fromPlayer and 'pet' or 'party1'))
             assert(dto.isFromPlayerOrPlayerPet == fromPlayer and dto.canApplyAura)
             if fromPlayer then assert(dto.dispelName == 'Magic') else assert(dto.dispelName == nil) end
             assert(not dto.isStealable and not dto.isRaid and not dto.isNameplateOnly)
