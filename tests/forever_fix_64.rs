@@ -174,8 +174,9 @@ const AURA_HOVER: &str = r#"
     no_broken(wisdom, 'Wisdom aura')
     assert(wisdom:find('Restores 12 mana every 5 seconds', 1, true),
         'Wisdom aura text: ' .. wisdom)
+    -- AuraDescription_lang has no duration clause (R88h276).
     local int1 = buff_line2(1459, 'Arcane Intellect', 135987, 60, 2)
-    assert(int1:find('Intellect by 2 for 1 hour', 1, true),
+    assert(int1:find('Increases Intellect by 2', 1, true),
         'Intellect aura control: ' .. int1)
 "#;
 
