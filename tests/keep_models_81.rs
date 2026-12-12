@@ -283,6 +283,10 @@ const CURRENCY_CASES: &str = r#"
 local info3485 = C_CurrencyInfo.GetCurrencyInfo(3485)
 assert(info3485 and info3485.transferPercentage == nil,
     "3485 transfer percentage must publish nil")
+-- The supplied account row projects only under account filter 2
+-- (currency_list.rs projection gate; precedent
+-- tests/currency_displayed_indices.rs). Restore filter 1 afterwards.
+C_CurrencyInfo.SetCurrencyFilter(2)
 local idx3485
 for i = 1, C_CurrencyInfo.GetCurrencyListSize() do
     local row = C_CurrencyInfo.GetCurrencyListInfo(i)
@@ -298,6 +302,7 @@ assert(tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
 assert(not tooltipHas("ACCOUNT_TRANSFERRABLE_CURRENCY"),
     "transfer label must stay off without a positive transfer percentage")
 GameTooltip:Hide()
+C_CurrencyInfo.SetCurrencyFilter(1)
 -- Negative: 3402 (bits 13+25, Flags_1 bit 2) and 1792 (bit 21) through the
 -- selected Camelot pane hover: no account labels, nil transfer percentage.
 local info3402 = C_CurrencyInfo.GetCurrencyInfo(3402)

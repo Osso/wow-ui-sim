@@ -1,4 +1,6 @@
-use super::super::{LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_CURRENCY, TOOLTIP_TYPE_ITEM};
+use super::super::{
+    LINE_TYPE_PLAIN_TEXT, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_CURRENCY, TOOLTIP_TYPE_ITEM,
+};
 use super::builders::{
     RetailSellPriceRequest, empty_tooltip, item_quality_color, push_tooltip_line,
     stamp_data_instance, tooltip_for_bag_item_id, tooltip_for_item_id,
@@ -290,7 +292,8 @@ fn append_forever_account_label(state: &mut LuaState, lines: Val, currency_id: i
         return;
     };
     let color = super::named_color(state, "ACCOUNT_WIDE_FONT_COLOR");
-    push_tooltip_line(state, lines, 2, LINE_TYPE_SPELL_NAME, &text, color, false);
+    // Plain line (type 0), matching the Retail account label producer.
+    push_tooltip_line(state, lines, 2, LINE_TYPE_PLAIN_TEXT, &text, color, false);
 }
 
 pub(super) fn inbox_attachment_item_id(
