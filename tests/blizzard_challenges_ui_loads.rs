@@ -307,3 +307,48 @@ fn challenges_weekly_chest_reads_the_owned_keystone_context(env: &WowLuaEnv) {
     assert_eq!(chest_state_with_a_key, 2, "an owned key selects the incomplete chest");
 }
 }
+
+const CHEST_STATE_PROBE_LUA: &str = r#"
+    local chest = ChallengesFrame.WeeklyInfo.Child.WeeklyChest
+    local function state()
+        return chest:Update(0, nil)
+    end
+    local before = state()
+    A_Admin.SetPlayerPresent(false)
+    local absent = state()
+    A_Admin.SetPlayerPresent(true)
+    local after = state()
+    return before, absent, after
+    "#;
+
+fn chest_states_across_presence(env: &WowLuaEnv) -> (i32, i32, i32) {
+    env.eval(CHEST_STATE_PROBE_LUA)
+        .expect("the weekly chest consumer should run across the transition")
+}
+
+fn assert_no_chest_errors(env: &WowLuaEnv) {
+    let unexpected: Vec<String> = env.state().borrow().lua_errors.clone();
+    assert!(
+        unexpected.is_empty(),
+        "chest emitted Lua errors:\n  {}",
+        unexpected.join("\n  ")
+    );
+}
+
+prefork_full_ui_case! {
+fn challenges_weekly_chest_follows_player_presence_with_retained_key(env: &WowLuaEnv) {
+    load_addon(&env.loader_env(), &challenges_ui_toc()).expect("Blizzard_ChallengesUI should load");
+    {
+        let mut state = env.state().borrow_mut();
+        state.mythic_plus.owned_keystone = Some(OwnedKeystone { level: 10, challenge_map_id: 0 });
+        state.lua_errors.clear();
+        state.lua_error_records.clear();
+        state.lua_error_counts.clear();
+    }
+    let (before, absent, after) = chest_states_across_presence(env);
+    assert_no_chest_errors(env);
+    assert_eq!(before, 2, "present with a retained key selects incomplete");
+    assert_eq!(absent, 1, "absent player has no context, so wall-of-text");
+    assert_eq!(after, 2, "reappearance restores the retained key");
+}
+}

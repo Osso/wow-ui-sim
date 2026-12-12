@@ -59,9 +59,17 @@ Both absence causes are ordinary, reachable states and neither is an error.
   `challenge_map_id` field models the proved "present, no matching field"
   publisher arm, so the `0` arm stays reachable from current inputs without a
   second flag.
-
-No admin setter or saved-variable path writes this state; tests are the only
-writer today.
+- Player presence gates visibility without clearing the key: with no player
+  the context search yields nothing, so all three getters publish nothing
+  even when a key is retained, and the supplied key reappears unchanged when
+  the player returns. The Forever 70707 arm is **VERIFIED** (Round 3 Q3);
+  applying the same gate on Retail is **INFERRED**, because the Retail build
+  was not reconstructed for this getter. Present-with-zero still publishes
+  `0` (that arm is not affected by presence).
+- Writers: tests supply the state directly, and the shipped Retail scenario
+  seeds it (`src/lua_api/state/shipped_scenario.rs`, via
+  `src/bin/wow_sim/startup.rs` Game-screen populate) with level 9, challenge
+  ID 399. A fresh bare environment still starts with `None`.
 
 ## Consumers in the pinned Blizzard sources
 
@@ -125,7 +133,12 @@ pinned declaration across the documented profiles).
 `GetOwnedKeystoneMapID` with no key (nothing), challenge ID 499 (map ID 2649),
 and an unmapped challenge ID (nothing).
 
+`tests/keep_models_82.rs`: retained-key presence transitions for all three
+getters (arity and values checked separately), including present-zero
+preservation across the toggle.
+
 `tests/blizzard_challenges_ui_loads.rs`:
 `challenges_weekly_chest_reads_the_owned_keystone_context` runs the original
 `ChallengeModeWeeklyChestMixin:Update` consumer for the no-key and owned-key
-cases.
+cases; `challenges_weekly_chest_follows_player_presence_with_retained_key`
+runs the same consumer across present → absent → present with a retained key.
