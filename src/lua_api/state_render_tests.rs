@@ -512,13 +512,10 @@ fn early_invalid_resolution_keeps_dirty_mark_until_target_recovers() {
     assert_eq!(child.layout_rect.unwrap().y, 20.0);
 }
 
-#[test]
-fn settled_child_retirement_updates_external_sibling_dependent() {
+fn external_dependent_fixture() -> SimState {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();
-    state
-        .widgets
-        .register(test_frame(1, WidgetType::Frame, None, true));
+    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
     for (id, parent) in [(5, 1), (2, 1), (3, 2), (4, 1)] {
         register_child(&mut state, id, WidgetType::Frame, parent, true);
     }
@@ -528,14 +525,30 @@ fn settled_child_retirement_updates_external_sibling_dependent() {
     set_dependency_anchor(&mut state, 4, 3, TopLeft, (7.0, -3.0));
     state.widgets.add_anchor_dependent(5, 3);
     state.widgets.add_anchor_dependent(3, 4);
+    state
+}
+
+#[test]
+fn settled_child_retirement_updates_external_sibling_dependent() {
+    let mut state = external_dependent_fixture();
+    // test_frame pre-seeds rects; clear seeds and settle 5 -> C -> S.
+    for id in [1, 2, 3, 4, 5] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
     state.ensure_layout_rects();
-    let before = state.widgets.get(4).unwrap().layout_rect.unwrap();
-    assert_eq!((before.x, before.y), (117.0, 73.0));
+    assert_eq!(state.widgets.get(4).unwrap().layout_rect.unwrap().x, 117.0);
     state.widgets.get_mut(3).unwrap().anchors[0].x_offset = 110.0;
     state.widgets.mark_rect_dirty(2);
     state.widgets.mark_rect_dirty(3);
-    let mut cache = crate::layout::LayoutCache::default();
-    SimState::recompute_layout_subtree(&mut state.widgets, 2, 1024.0, 768.0, &mut cache);
+    // Resolve P twice with fresh caches (early geometry reads): the first
+    // stores C's changed rect, the second must not retire C's mark.
+    for _ in 0..2 {
+        let mut cache = crate::layout::LayoutCache::default();
+        SimState::recompute_layout_subtree(&mut state.widgets, 2, 1024.0, 768.0, &mut cache);
+    }
+    let moved = state.widgets.get(3).unwrap().layout_rect.unwrap();
+    assert_eq!((moved.x, moved.y), (210.0, 70.0));
     state.ensure_layout_rects();
     let after = state.widgets.get(4).unwrap().layout_rect.unwrap();
     assert_eq!(after.x, 217.0, "external dependent must follow C");
