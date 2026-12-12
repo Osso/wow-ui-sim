@@ -317,12 +317,17 @@ assert(type(sourceB) == "string" and sourceB ~= "",
 assert(sourceA ~= sourceB, "seeded mounts must keep distinct sources")
 assert(select('#', C_MountJournal.GetMountInfoExtraByID(999999001)) == 0,
     "unknown mount must publish zero values")
--- Runtime provenance: the info-button OnClick source must come from the
--- Mainline family file, which binds lore/source from the extra tuple.
-local info = debug.getinfo(MountJournal.MountDisplay.InfoButton, "S")
-if info and info.source then
-    assert(info.source:find("Blizzard_MountCollection", 1, true),
-        "mount info button must come from the selected Mainline file")
+-- Runtime provenance (best effort): the info-button OnClick function
+-- source should name the selected Mainline family file. debug.getinfo
+-- needs a function here (a frame argument errors in this runtime), so
+-- probe the script function and only assert when a source is present.
+local onClick = MountJournal.MountDisplay.InfoButton:GetScript("OnClick")
+if type(onClick) == "function" then
+    local info = debug.getinfo(onClick, "S")
+    if info and info.source then
+        assert(info.source:find("Blizzard_MountCollection", 1, true),
+            "mount info button must come from the selected Mainline file")
+    end
 end
 "#;
 
