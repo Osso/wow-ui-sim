@@ -342,7 +342,7 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
         // literal `within N yards` in the template is never touched
         // (token-expansion decision only, no rendered-text heuristic).
         #[cfg(feature = "client-wowforever")]
-        if skip_unresolved_forever_token(&mut chars, index, tail, &mut out) {
+        if skip_unresolved_forever_token(spell_id, &mut chars, index, tail, &mut out) {
             continue;
         }
         out.push('$');
@@ -355,6 +355,7 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
 /// radius here is by construction unmodelled; no second lookup.
 #[cfg(feature = "client-wowforever")]
 fn skip_unresolved_forever_token(
+    spell_id: u32,
     chars: &mut std::iter::Peekable<std::str::CharIndices>,
     index: usize,
     tail: &str,
@@ -363,9 +364,11 @@ fn skip_unresolved_forever_token(
     let Some(consumed) = unresolved_token_len(tail) else {
         return false;
     };
-    // Template span check (not rendered text): ` within $aN yards`.
-    // The space before `$` was already pushed, so `out` ends in
-    // `" within "`; the suffix after the token is `" yards"`.
+    // Greater Might: omit the unscaled amount clause in both cast and aura
+    // templates. Keep the independent duration and any literal numbers.
+    if matches!(spell_id, 25782 | 25916) && &tail[..consumed] == "s1" && out.ends_with(" by ") {
+        out.truncate(out.len() - " by ".len());
+    }
     let radius_clause = is_radius_token(tail)
         && out.ends_with(" within ")
         && tail[consumed..].starts_with(" yards");
