@@ -101,7 +101,7 @@ fn currency_cursor_projects_id_and_icon_or_nil() {
     let env = env();
     {
         let mut sim = env.state().borrow_mut();
-        for (id, icon) in [(1792, 1_455_894), (1166, 0)] {
+        for (id, icon) in [(1792, 1_455_894), (1901, 0), (1166, 210593)] {
             sim.currency_info.insert(
                 id,
                 CurrencyInfo {
@@ -119,17 +119,36 @@ fn currency_cursor_projects_id_and_icon_or_nil() {
         local log = record(function() C_CurrencyInfo.PickupCurrency(1792) end)
         assert(log == 'ACTIONBAR_SHOWGRID;CURSOR_CHANGED,false,13,0,0', log)
         -- INFERRED: the metadata integer is the icon; zero projects nil.
+        -- Live 1901 carries quantity 0 in the seeded list; quantity does not gate pickup (R88h314).
         assert(select('#', GetCursorInfo()) == 3)
         local kind, id, icon = GetCursorInfo()
         assert(kind == 'currency' and id == 1792 and icon == 1455894, tostring(icon))
-        C_CurrencyInfo.PickupCurrency(1166)
+        C_CurrencyInfo.PickupCurrency(1901)
         kind, id, icon = GetCursorInfo()
-        assert(kind == 'currency' and id == 1166 and icon == nil, tostring(icon))
+        assert(kind == 'currency' and id == 1901 and icon == nil, tostring(icon))
         assert(select('#', GetCursorInfo()) == 3)
-        -- WM46: a missing currency record projects zero values.
-        C_CurrencyInfo.PickupCurrency(999999)
+        -- R88h314: unmatched IDs never invoke the setter, so the previous
+        -- cursor is preserved and no events fire. The unknown ID and the
+        -- metadata-only ID 1166 (present in currency_info, not live) miss equally.
+        log = record(function() C_CurrencyInfo.PickupCurrency(999999) end)
+        assert(log == '', log)
+        kind, id, icon = GetCursorInfo()
+        assert(kind == 'currency' and id == 1901 and icon == nil, tostring(icon))
+        log = record(function() C_CurrencyInfo.PickupCurrency(1166) end)
+        assert(log == '', log)
+        kind, id, icon = GetCursorInfo()
+        assert(kind == 'currency' and id == 1901 and icon == nil, tostring(icon))
+    "#,
+    )
+    .unwrap();
+    // Missing-metadata control: live 1901 removed from currency_info still
+    // picks up (live list gates pickup), but projects zero values (WM46).
+    env.state().borrow_mut().currency_info.remove(&1901);
+    env.exec(
+        r#"
+        C_CurrencyInfo.PickupCurrency(1901)
         assert(select('#', GetCursorInfo()) == 0)
-        log = record(ClearCursor)
+        local log = record(ClearCursor)
         assert(log == 'ACTIONBAR_HIDEGRID;CURSOR_CHANGED,true,0,13,0', log)
     "#,
     )
