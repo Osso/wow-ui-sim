@@ -59,6 +59,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - `tests/tooltip_loot_currency.rs` — original loot hover, amount normalization and currency identity.
 - `tests/tooltip_currency.rs` — currency name and top-level quantity assertions.
 - `tests/keep_models_81.rs` — selected Camelot TokenFrame hover: flagged (3402) and unflagged (1792) Forever currencies with their catalog transfer percentage asserted.
+- `tests/keep_models_82_currency.rs` — Forever seeded account-wide flags from the pinned catalog: VERIFIED native account query masks (R88h285, word 0 bit 24 or word 1 bit 3) under the INFERRED Flags_0/Flags_1 mapping seed only 3485 account-wide for `IsAccountWideCurrency`, by-ID `GetCurrencyInfo`, and the Camelot list projection, while 3402/1792 stay false. Explicit `A_Admin.SetCurrencyAccountWide` overrides win over the seed on all routes. The original Camelot list icon (`warbands-icon`, shown only when selected/mouseover) and detail pane (`ACCOUNT_LEVEL_CURRENCY` row) follow the seeded and overridden states separately. Seeding preserves undiscovered hidden membership and publishes no transfer percentage; transfer behavior is unchanged.
 - `tests/visible_ui_defects.rs::original_quest_required_currency_first_hover` and `original_quest_required_currency_second_hover` drive the original quest progress buttons for distinct supplied catalog currencies and check visible identity; Retail also checks the merchant and quest reward-item controls.
 
 ## Known gaps (current cycle)

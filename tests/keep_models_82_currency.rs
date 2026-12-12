@@ -1,4 +1,4 @@
-//! keep-models-82: Forever account-wide currency flags seeded from the
+//! keep-models-82-currency: Forever account-wide currency flags seeded from the
 //! pinned CurrencyTypes catalog. Native account query masks are VERIFIED
 //! (R88h285): flag word 0 bit 24 OR flag word 1 bit 3. The CSV column
 //! mapping (Flags_0/Flags_1 to words 0/1) is INFERRED. In the 70707 CSV

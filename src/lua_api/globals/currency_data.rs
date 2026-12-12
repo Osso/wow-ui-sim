@@ -169,8 +169,22 @@ fn overlay_forever_metadata(
     for (id, row) in FOREVER_CURRENCY_TYPES {
         let mut info = currency_type_to_info(*id, row);
         info.discovered = false;
+        info.is_account_wide = forever_currency_is_account_wide(*id);
         currencies.insert(*id, info);
     }
+}
+
+// VERIFIED native account query (R88h285): flag word 0 bit 24 OR flag word 1
+// bit 3. INFERRED mapping: CSV Flags_0/Flags_1 are words 0/1, so 3485
+// (Flags_0 bit 24) seeds account-wide while 3402/1792 do not. Explicit
+// A_Admin.SetCurrencyAccountWide overrides replace this seed later.
+#[cfg(feature = "client-wowforever")]
+fn forever_currency_is_account_wide(id: i32) -> bool {
+    const FLAGS_0_ACCOUNT_WIDE: u32 = 1 << 24;
+    const FLAGS_1_ACCOUNT_WIDE: u32 = 1 << 3;
+    forever_currency_flags(id).is_some_and(|(flags_0, flags_1)| {
+        flags_0 & FLAGS_0_ACCOUNT_WIDE != 0 || flags_1 & FLAGS_1_ACCOUNT_WIDE != 0
+    })
 }
 
 /// VERIFIED R88h222: Forever CurrencyTypes lookup is not the displayed token list.
