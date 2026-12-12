@@ -582,19 +582,27 @@ fn retail_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32>
 }
 
 // VERIFIED R88h277/R88h281 (Forever 70707): one numeric argument;
-// invalid takes the usage-error raise, the only zero-count path. No
-// active proposal reaches the shared filler with zero inputs and
-// publishes four values. Filler field values are UNKNOWN.
+// invalid takes the usage-error raise. The matching-dungeon gate is
+// active_lfg_proposal: a missing proposal or an unmatched dungeon
+// reaches the filler with zero inputs and publishes four values.
+// A gated proposal with an exhausted index is INFERRED to publish the
+// filler as well (arity verified; lookup-failure reach is inferred).
+// Filler field values are UNKNOWN.
 fn forever_proposal_encounter(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1)
         .ok_or_else(|| runtime_error("Usage: GetLFGProposalEncounter(index)"))?;
-    let proposal = borrow_state(state)?.lfg_active_proposal.clone();
-    let row = proposal.and_then(|proposal| {
-        index
-            .checked_sub(1)
-            .and_then(|slot| proposal.encounters.get(slot as usize))
-            .cloned()
-    });
+    if active_lfg_proposal(state)?.is_none() {
+        return super::publish_forever_encounter(state, None);
+    }
+    let row = borrow_state(state)?
+        .lfg_active_proposal
+        .as_ref()
+        .and_then(|proposal| {
+            index
+                .checked_sub(1)
+                .and_then(|slot| proposal.encounters.get(slot as usize))
+        })
+        .cloned();
     super::publish_forever_encounter(state, row)
 }
 

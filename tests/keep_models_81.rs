@@ -20,10 +20,12 @@ fn forever_env() -> WowLuaEnv {
 }
 
 // ============================================================================
-// Slice 1 — R88h277 (Forever direct contract): valid numeric calls publish
-// four values (string-or-nil, opener, boolean, boolean) for missing
-// dungeon, exhausted index, and no active proposal; invalid arguments take
-// the usage-error path. Retail R88h254 shapes are preserved separately.
+// Slice 1 — R88h277/R88h281 (Forever direct contract): valid numeric calls
+// publish four values (string-or-nil, opener, boolean, boolean) for a
+// missing dungeon and a failed proposal gate (VERIFIED); an exhausted
+// index reaching the lookup failure is INFERRED (arity verified). Invalid
+// arguments raise the literal usage strings (pcall false INFERRED).
+// Retail R88h254 shapes are preserved separately.
 // ============================================================================
 
 #[cfg(feature = "client-wowforever")]
@@ -36,17 +38,12 @@ assert(arity(GetLFGDungeonEncounterInfo(1203, 99)) == 4,
 local a, b, c, d = GetLFGDungeonEncounterInfo(1203, 99)
 assert(type(c) == "boolean" and type(d) == "boolean",
     "filler positions 3 and 4 must be booleans")
--- Populated row is supplied from Rust in the test fn below: a killed
--- encounter must reject the all-zero filler.
+-- Populated dungeon row (supplied from Rust below): a killed encounter
+-- must reject the all-zero filler.
 local name, opener, killed, fourth = GetLFGDungeonEncounterInfo(1203, 1)
 assert(name == "Supplied Boss" and killed == true and type(fourth) == "boolean",
     "populated encounter must publish its row, got: " .. tostring(name)
         .. "/" .. tostring(killed) .. "/" .. tostring(fourth))
-assert(arity(GetLFGProposalEncounter(1)) == 4,
-    "no proposal must publish 4 values on Forever")
-local p1, p2, p3, p4 = GetLFGProposalEncounter(1)
-assert(type(p3) == "boolean" and type(p4) == "boolean",
-    "proposal filler positions 3 and 4 must be booleans")
 assert(pcall(GetLFGDungeonEncounterInfo, 1203, 1),
     "known dungeon call must not raise")
 "#;
@@ -64,11 +61,99 @@ fn supply_killed_encounter(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-wowforever")]
+const LFG_PROPOSAL_VALID: &str = r#"
+local function arity(...) return select('#', ...) end
+assert(arity(GetLFGProposalEncounter(1)) == 4,
+    "no proposal must publish 4 values on Forever")
+local p1, p2, p3, p4 = GetLFGProposalEncounter(1)
+assert(type(p3) == "boolean" and type(p4) == "boolean",
+    "proposal filler positions 3 and 4 must be booleans")
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const LFG_PROPOSAL_MATCHED: &str = r#"
+local pname, popener, pkilled, pfourth = GetLFGProposalEncounter(1)
+assert(pname == "Proposal Boss" and pkilled == true and type(pfourth) == "boolean",
+    "gated proposal must publish its row, got: " .. tostring(pname)
+        .. "/" .. tostring(pkilled) .. "/" .. tostring(pfourth))
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const LFG_PROPOSAL_UNMATCHED: &str = r#"
+local function arity(...) return select('#', ...) end
+local uname, uopener, ukilled, ufourth =
+    GetLFGProposalEncounter(1)
+assert(arity(GetLFGProposalEncounter(1)) == 4,
+    "unmatched proposal must publish the empty filler")
+assert(uname == nil and ukilled == false and ufourth == false,
+    "failed proposal gate must not publish the supplied row, got: "
+        .. tostring(uname) .. "/" .. tostring(ukilled))
+"#;
+
+#[cfg(feature = "client-wowforever")]
+fn dungeon_record(id: i32) -> wow_ui_sim::lua_api::state::LfdDungeonInfo {
+    use wow_ui_sim::lua_api::state::LfdDungeonInfo;
+    LfdDungeonInfo {
+        dungeon_id: id,
+        name: format!("Supplied dungeon {id}"),
+        type_id: 1,
+        subtype_id: 1,
+        min_level: 1,
+        max_level: 60,
+        rec_level: 1,
+        min_rec_level: 1,
+        max_rec_level: 60,
+        expansion_level: 0,
+        group_id: 0,
+        texture_filename: String::new(),
+        difficulty: 0,
+        max_players: 5,
+        description: String::new(),
+        is_holiday: false,
+        min_players: 1,
+        map_name: String::new(),
+        min_gear: 0,
+        is_scaling_dungeon: false,
+        is_random: false,
+        is_follower_dungeon: false,
+        training_ground_kind: None,
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_active_proposal(env: &WowLuaEnv, dungeon_id: i32) {
+    use wow_ui_sim::lua_api::state::{LfgProposalEncounter, LfgProposalState};
+    env.state().borrow_mut().lfg_active_proposal = Some(LfgProposalState {
+        category: 1,
+        dungeon_id,
+        encounters: vec![LfgProposalEncounter {
+            name: "Proposal Boss".to_owned(),
+            killed: true,
+        }],
+    });
+}
+
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_lfg_encounter_getters_publish_four_on_valid_calls() {
     let env = forever_env();
     supply_killed_encounter(&env);
     env.exec(LFG_VALID).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_lfg_proposal_gate_publishes_row_or_empty_filler() {
+    let absent = forever_env();
+    absent.exec(LFG_PROPOSAL_VALID).unwrap();
+    let matched = forever_env();
+    matched.state().borrow_mut().lfd_dungeons = vec![dungeon_record(1203)];
+    supply_active_proposal(&matched, 1203);
+    matched.exec(LFG_PROPOSAL_MATCHED).unwrap();
+    let unmatched = forever_env();
+    unmatched.state().borrow_mut().lfd_dungeons = vec![dungeon_record(1203)];
+    supply_active_proposal(&unmatched, 999999002);
+    unmatched.exec(LFG_PROPOSAL_UNMATCHED).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
