@@ -1,14 +1,14 @@
 //! Lane retail-ui84: Retail visible-panel defects found by headless audit.
 //!
-//! 1. Toy Box: `C_ToyBox.GetToyInfo` for a catalog toy that is not in the
-//!    seeded owned list (Hearthstone 6948) must publish the catalog identity
-//!    through the original `ToySpellButton_UpdateButton` consumer path
-//!    (`Blizzard_Collections/Mainline/Blizzard_ToyBox.lua:322`), which
-//!    dereferences `itemID`/`toyName` and falls back to the numeric ID for an
-//!    empty name. A wholly unknown ID keeps the empty miss.
-//!    Native catalog-miss shape: UNKNOWN pending decompilation reply; the
-//!    simulator contract here is INFERRED from the consumer's nil/empty
-//!    handling and the seeded-toy precedent in `state_defaults::default_toys`.
+//! 1. Toy Box: `C_ToyBox.GetToyInfo` answers only for the seeded toy list.
+//!    A seeded but uncollected real toy (211946 Hearthstone Game Table)
+//!    publishes its identity, because the original
+//!    `ToySpellButton_UpdateButton` consumer
+//!    (`Blizzard_Collections/Mainline/Blizzard_ToyBox.lua:322`) reaches
+//!    `GetToyInfo` only with IDs from `GetToyFromIndex` over the filtered
+//!    list. A non-toy item (ordinary Hearthstone 6948) and a wholly unknown
+//!    ID keep the empty miss. The repo has no Toy DB2/catalog data, so
+//!    unowned catalog toys outside the seed are a known gap, not a fallback.
 //! 2. Achievements: the original `AchievementFrame_SelectAchievement(nil)`
 //!    (Back button with empty selection history) and
 //!    `ShowAchievementFrameForAchievement(nil)` (bootstrap guild check) must
@@ -40,14 +40,15 @@ fn retail84_toy_info_publishes_catalog_identity_for_unowned_toy() {
     let env = plain_env();
     env.exec(
         r#"
-        local itemID, name, icon = C_ToyBox.GetToyInfo(6948)
-        assert(itemID == 6948, 'catalog toy keeps its itemID: ' .. tostring(itemID))
-        assert(name == 'Hearthstone', 'catalog toy name: ' .. tostring(name))
-        assert(type(icon) == 'number' and icon > 0, 'catalog toy icon: ' .. tostring(icon))
-        local secondID, secondName = C_ToyBox.GetToyInfo(18705)
-        assert(secondID == 18705, 'second catalog toy keeps its itemID')
-        assert(secondName == 'Mature Black Dragon Sinew',
-            'second catalog toy name: ' .. tostring(secondName))
+        local itemID, name, icon = C_ToyBox.GetToyInfo(211946)
+        assert(itemID == 211946, 'uncollected seeded toy keeps its itemID: ' .. tostring(itemID))
+        assert(name == 'Hearthstone Game Table', 'uncollected seeded toy name: ' .. tostring(name))
+        assert(icon == 5524775, 'uncollected seeded toy icon: ' .. tostring(icon))
+        assert(PlayerHasToy(211946) == false, 'seeded toy 211946 starts uncollected')
+        local nonToyID, nonToyName, nonToyIcon = C_ToyBox.GetToyInfo(6948)
+        assert(nonToyID == 0, 'non-toy item keeps the empty miss id: ' .. tostring(nonToyID))
+        assert(nonToyName == '', 'non-toy item keeps the empty miss name')
+        assert(nonToyIcon == 0, 'non-toy item keeps the empty miss icon')
         "#,
     )
     .unwrap();

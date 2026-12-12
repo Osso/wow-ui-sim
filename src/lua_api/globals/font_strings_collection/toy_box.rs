@@ -76,20 +76,11 @@ fn toy_get_info(state: &mut LuaState) -> LuaResult<u32> {
                     st.world.toy_fanfare.needs_fanfare(item_id),
                 )
             })
-            // Lane retail-ui84 (INFERRED): a catalog toy absent from the seeded
-            // owned list still publishes its catalog identity, so the Toy Box
-            // button consumer (`Blizzard_ToyBox.lua:322`) does not fall back
-            // to the bare numeric ID. Unknown IDs keep the empty miss below.
-            .or_else(|| {
-                crate::items::get_item(item_id).map(|item| {
-                    (
-                        f64::from(item_id),
-                        item.name.to_string(),
-                        f64::from(crate::items::icon_for_item(item_id).unwrap_or(0)),
-                        false,
-                    )
-                })
-            })
+        // Known gap (retail-ui84-toy): the repo has no Toy DB2/catalog
+        // data, so only the seeded toy list (`state_defaults::default_toys`)
+        // can answer here. Publishing identity for any `get_item` hit would
+        // turn non-toy items (e.g. ordinary Hearthstone 6948) into toys.
+        // IDs outside the seeded list keep the empty miss below.
     };
     let Some((tid, name, icon, fanfare)) = info else {
         let empty_name = create_string_static(state, "");
