@@ -7,8 +7,10 @@ and [execution receipt](../baselines/quest-lifecycle.md) own implementation/proo
 
 PTR 70493 also publishes `C_QuestInfoSystem.GetQuestRewardCurrencies`.
 VERIFIED: the selected `Blizzard_ScenarioObjectiveTracker.lua:1051` reads it
-when processing a nonzero reward quest ID, even if the item icon is available.
-INFERRED: PTR shares the supplied currency list and nullable selection policy.
+when no criteria index is supplied and the reward ID is nonzero, even if the item icon is available.
+It passes `questID`, not `rewardQuestID`. VERIFIED in the simulator: nil selects
+the current quest, or returns no values without a selection. Native PTR selection
+is UNKNOWN. The item-icon test does not cover the currency-only path.
 This does not extend the Retail/Forever panel proof or `HasQuestRewardCurrencies` to PTR.
 
 ## What it must do
@@ -37,10 +39,13 @@ metadata absent from the record are not invented. Native context/schema parity i
 ## Implementation inventory
 
 - `src/c_api/quest_reward_currencies.rs`: cross-profile wrapper and shared serializer.
-- `src/c_api/mod.rs`, `globals/register.rs`: Retail/Forever registration.
+- `src/lua_api/globals/register.rs`: Retail, Forever and PTR register the getter.
 - `globals/quest_surface/handlers.rs`: C_QuestLog delegates to that same projection.
 
 ## Tests asserting this spec
+
+`tests/ptr_quest_reward_currencies.rs` covers explicit, selected and absent quest contexts.
+`tests/challenge_mode_run.rs` exercises the original scenario progress bar.
 
 `tests/quest_reward_currency_panel.rs` calls original QuestInfo_ShowRewards with
 explicit existing reward-frame context. Original Mainline/QuestInfo.lua:608,963-975
