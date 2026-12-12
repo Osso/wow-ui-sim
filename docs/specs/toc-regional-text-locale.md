@@ -6,17 +6,17 @@ The TOC parser in `src/toc/` selects addon metadata and ordered file entries. Pa
 
 ### Epoch selection
 
-- [ ] `retail-12-1-7` cumulatively includes `retail-12-1-5` and `regional-text-locale`. `client-ptr` selects interface `120107`; default Retail stays `120105`, Forever `16001`, and older explicit epochs retain their interfaces.
+- [x] `client-ptr` selects interface `120107` while retaining the `retail-12-1-5` API epoch. Default Retail stays `120105`, Forever `16001`. The [profile contract](client-profiles.md) separates TOC capabilities from API epochs.
 
 ### Metadata
 
-- [ ] Only `retail-12-1-7` skips an entire `## Key: value` line when the value contains `[Game]`, `[Family]`, `[TextLocale]` or `[RegionalTextLocale]`, before stripping annotations or inserting metadata.
+- [ ] Only PTR skips an entire `## Key: value` line when the value contains `[Game]`, `[Family]`, `[TextLocale]` or `[RegionalTextLocale]`, before stripping annotations or inserting metadata.
 - [ ] Skipped lines create no metadata or dependency effects and preserve previous accepted values. Supported conditional-only annotations and subsequent ordinary overrides keep their existing order and behavior.
 - [ ] Older epochs and Forever retain their existing metadata parsing; this feature does not repair historical metadata expansion.
 
 ### File selection
 
-- [ ] `regional-text-locale` is shared by `retail-12-1-7` and `client-wowforever`, without enabling a Retail epoch on Forever.
+- [ ] PTR and Forever expand `[RegionalTextLocale]` without enabling a Retail epoch on Forever.
 - [ ] Parser locale/region input is explicit and defaults to `enUS`/`US`. `[RegionalTextLocale]` differs from configured `[TextLocale]`: English `enUS` selects `enUS` in US and `enGB` in EU; Portuguese selects `ptBR` in US and `ptPT` in EU. Locales without a regional variant retain their configured spelling.
 - [ ] The original 70424 `Blizzard_LoadLocale.toc` and unmodified locale Lua files load through the normal ordered loader, publish the selected `UI_LOCALE` and `LOCALE_*`, leave other locale flags absent, and produce no missing-file warnings.
 - [ ] Existing `[Game]`, `[Family]`, `[TextLocale]`, conditional, bootstrap and environment file annotations remain operational. Builds without the capability do not expand `[RegionalTextLocale]`.
@@ -28,9 +28,9 @@ The TOC parser in `src/toc/` selects addon metadata and ordered file entries. Pa
 
 ## Implementation inventory
 
-- `Cargo.toml` — cumulative epoch and shared capability selection.
+- `SimState::set_toc_locale(TocLocale::new("ptBR", "EU"))` selects loader inputs before discovery. ReloadUI discards parsed files but keeps this selection. TOC metadata and TOC/XML file gates use the configured language, not the regional directory. This does not change Lua `GetLocale()` or `C_Intl`.
 - `src/client_profile.rs` — highest active epoch and interface identity.
-- `src/toc/mod.rs` — metadata acceptance and ordered file-variable selection.
+- `src/toc/mod.rs` — profile selection. `crates/sim-toc` — metadata and ordered file selection. See [session cache](toc-session-cache.md).
 
 ## Tests asserting this spec
 

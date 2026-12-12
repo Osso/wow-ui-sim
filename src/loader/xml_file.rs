@@ -455,7 +455,7 @@ fn process_script(
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
     let file_count = if let Some(file) = &s.file {
-        let Some(file) = crate::toc::selected_file_path(file) else {
+        let Some(file) = env.toc_cache().locale.selected_file_path(file) else {
             return Ok(0);
         };
         let script_path = resolve_path_with_fallback(xml_dir, ctx.addon_root, file);
@@ -613,7 +613,7 @@ fn process_include(
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
-    let Some(file) = crate::toc::selected_file_path(&i.file) else {
+    let Some(file) = env.toc_cache().locale.selected_file_path(&i.file) else {
         return Ok(0);
     };
     let include_path = resolve_path_with_fallback(xml_dir, ctx.addon_root, file);
