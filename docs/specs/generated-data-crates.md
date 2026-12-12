@@ -10,7 +10,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - [ ] Preserve atlas, global-string and aura attribute selection through forwarded features.
 - [ ] Preserve root exactly-one-client validation.
 - [x] Retail spell and area-name APIs return names from pinned DB2 exports and preserve missing-ID results.
-- [ ] Preserve the existing spell and description rows for `171851` (Garn Nighthowl), even though the mount is no longer seeded. Restore the missing spell and description rows for `23227` (Swift Palomino), `171850` (Llothien Prowler), and `2656` (Mining Journal) from the pinned Retail 12.1.5.70391 generation.
+- [x] Preserve the existing spell and description rows for `171851` (Garn Nighthowl), even though the mount is no longer seeded. Restore the missing spell and description rows for `23227` (Swift Palomino), `171850` (Llothien Prowler), and `2656` (Mining Journal) from the pinned Retail 12.1.5.70391 generation.
 - [ ] Generators and Docker builds use the moved files.
 - [x] **VERIFIED (DB2 70391 enUS):** Every default heirloom has a matching catalog item ID, name, inventory type and icon. The original Retail and Forever journal hover must display the corresponding item title, and `C_Item.GetItemNameByID` must return the same name. Native scaled stat amounts and upgrade wording remain UNKNOWN.
 
@@ -55,7 +55,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 **VERIFIED (70391 source join and regeneration receipts):** All 13 Trait CSV hashes matched the pinned manifest. The ordered node IDs matched the catalog for all 196 trees (11,878 nodes). Compared with the old Paladin grouping, tree 790 added `110862` and removed `81472`, `81473`, `81475`, `81500`, and `81629`, leaving 233 nodes. The regenerated file hash matches `86db5def72`; this verifies the generated output, not a test pass.
 
-**VERIFIED (local `handoff/dots/generated-data-f9368d72ee/spell-delta.json`):** The recorded 70391 generation adds `23227`, `171850`, and `2656` to both spell catalogs, drops `171851` from both, and changes no other existing rows. The drop is an observed generator result, not an approved catalog removal. The existing `171851` description is `Summons and dismisses your Garn Nighthowl.` The generated `2656` description is `Access info about mining skills, deposits, and specializations. Also manage your mining equipment.` These are simulator catalog strings, not native tooltip observations.
+**VERIFIED (`3c95c9b2b5`):** The generator retains `171851` independently of the current mount list. The 70391 replay added `23227`, `171850`, and `2656` without changing any prior keyed spell, description or first effect. Spell power remained byte-identical. `tests/c_spell_probes.rs::pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions` passed on Retail, PTR and Forever. The two Retail `ui_fix_74` Mount Journal hovers showed the generated descriptions. These checks establish simulator behavior, not native wording.
 
 ## Known gaps (current cycle)
 
