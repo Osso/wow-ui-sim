@@ -156,6 +156,13 @@ impl LayoutCache {
         LayoutRecompute::Resolve
     }
 
+    /// Whether `id`'s stored resolution read no in-progress cycle sentinel.
+    /// Sentinel-tainted rects can be overwritten by a later pass, so only
+    /// cycle-free resolutions may retire the frame's rect-dirty mark.
+    pub(crate) fn resolved_cycle_free(&self, id: u64) -> bool {
+        self.entry(id).is_some_and(|entry| !entry.depends_on_cycle)
+    }
+
     pub(crate) fn clear(&mut self) {
         self.dense.fill(LayoutMemo::default());
         self.sparse.clear();
