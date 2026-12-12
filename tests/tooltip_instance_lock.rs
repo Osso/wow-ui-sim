@@ -64,7 +64,14 @@ const HOVER: &str = r#"
             check(2, lines[2], 'Boss One', BOSS_DEAD, RED_FONT_COLOR)
             check(3, lines[3], 'Boss Two', BOSS_ALIVE, GREEN_FONT_COLOR)
         else
-            assert(#lines == 1 and lines[1].leftText == ALL_BOSSES_ALIVE, 'alive '..#lines..':'..tostring(lines[1].leftText))
+            assert(#lines == 1, 'all alive line count')
+            if __lockForever then
+                assert(lines[1].leftText == 'All Bosses are alive.', 'Forever plain label')
+                local alive = lines[1].leftColorSegments[2]
+                assert(alive.text == 'alive' and alive.color.g == 1 and alive.color.r < 0.13)
+            else
+                assert(lines[1].leftText == ALL_BOSSES_ALIVE, 'Retail inline markup')
+            end
         end
         button:GetScript('OnLeave')(button)
         assert(not GameTooltip:IsShown(), 'leave')
@@ -83,6 +90,8 @@ fn tooltip_instance_lock_selected_consumer_publishes_mixed_and_all_alive_rows() 
         row("Vault Beta", &[("Boss Three", false)]),
         row("No encounter input", &[]),
     ];
+    #[cfg(feature = "client-wowforever")]
+    env.exec("__lockForever = true").unwrap();
     env.exec(HOVER).unwrap();
     env.exec(
         r#"
