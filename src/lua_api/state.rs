@@ -1483,6 +1483,8 @@ macro_rules! build_empty_sim_state {
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,
             party_lfg_slot: None,
+            #[cfg(feature = "client-ptr")]
+            ptr_party_lfg_backfill_allowed: false,
             #[cfg(feature = "client-retail")]
             lfg_backfill_dungeon_rows: Default::default(),
             #[cfg(feature = "client-retail")]
