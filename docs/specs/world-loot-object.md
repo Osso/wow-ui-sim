@@ -8,6 +8,13 @@ The host supplies GUID-keyed records with one unit token, inventory type, qualit
 
 Plunderstorm slot matching maps offensive inventory type 31 to slots 212 and 213 and utility inventory type 32 to slots 216 and 217. Other pairs return false. Retail, PTR and Forever accept `PLAYER_EQUIPED_SPELLS_CHANGED`. Supplying a changed equippable player world-loot record emits it without arguments. `A_Admin.EquipItem` and `UnequipItem` update the existing player equipment model and emit the event when an offensive or utility slot changes; `GetInventoryItemID` and `GetInventoryItemQuality` read that state. Pickup outcomes are not modeled.
 
+## World cursor and loot tooltips
+
+- **INFERRED (simulator contract):** `C_TooltipInfo.GetWorldCursor()` selects the record marked under the cursor, independent of its unit token. Selecting a new record clears the prior selection. `C_TooltipInfo.GetWorldLootObject(unit)` selects by unit token, whether or not that object is under the cursor.
+- **INFERRED (simulator contract):** The selected record supplies a spell or item ID (spell first if both are supplied), GUID, and inventory type. A missing record or a record with neither tooltip ID returns zero Lua values, not a fixed spell or GUID. An identity-less record can still answer `C_WorldLootObject` queries.
+- **VERIFIED (R88h280 Q1, Retail 70688):** Native cursor lookup reads no arguments and branches on whether the cursor service has data. Native loot lookup resolves the supplied unit and rejects unsupported object kinds. **UNKNOWN:** the exact native miss shape (nil, empty data, or zero values), including the separate world-loot info getter; native hit lines, GUID and inventory type; and anchor-specific behavior.
+- **VERIFIED (UF83 receipts):** `tests/ui_fix_83.rs` covers absent, unselected and identity-less records, two supplied spells, and one supplied item. The fixtures do not independently test non-player selection or both IDs at once.
+
 ## Best-guess basis
 
 **Best-guess, native UNKNOWN.** Pinned Retail `Blizzard_Plunderstorm/GameModeConstants.lua:2-9` supplies the slot numbers; `Blizzard_APIDocumentationGenerated/ItemConstantsDocumentation.lua:209-210` supplies the type numbers. `Blizzard_ActionBar/WoWLabs/ActionButtonOverrides.lua:2-7,229-235` passes those slots to the matching query. Blizzard's [Plunderstorm guide](https://worldofwarcraft.blizzard.com/en-us/news/24073142/shiver-me-timbers-make-ready-for-the-incoming-plunderstorm) describes two offensive and two utility spell slots. This does not establish behavior for ordinary equipment slots.

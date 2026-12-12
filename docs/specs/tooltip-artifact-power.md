@@ -24,10 +24,17 @@ row and its spell text. Retail, PTR and Forever pinned
    The result is clamped to `0..=255`.
 5. **Rows.** Spell-name heading when the name record exists, the conditional rank
    row, the blank spacer, then the spell description in green. The generic
-   resolver-miss text is never published: when the rank spell has no catalogued
-   description (powers 1/2, spells 179497/166305 in the pinned catalog), the
-   description row is omitted and the rank row plus blank spacer remain
-   (audit retail-visible-ui-64 rank 4).
+   resolver-miss text is never published. **INFERRED (simulator contract):**
+   Only a modeled rank spell with a nonempty resolved description adds a
+   description row. Missing spell data does not suppress an eligible rank
+   row or its spacer. A simulator state access error is returned as an error,
+   not treated as missing text (`f6b3df5159`).
+
+## Rank text evidence and fixtures
+
+- **VERIFIED (R88h280 Q4, Retail 70688):** The native flag gate emits the rank row and spacer together, before the separate description check.
+- **VERIFIED (Retail 70391 export):** Spell, SpellName and SpellEffect have no rows for 179497 or 166305. The simulator links powers 1 and 2 to those spell IDs. **UNKNOWN:** the native rank spell contents in 70688 and the exact native rows, flags and maximum ranks for powers 1 and 2.
+- **VERIFIED (UF83 receipts):** `tests/ui_fix_83.rs` expects `Rank 0/0` and `Rank 0/1` plus a spacer for simulator powers 1 and 2, with no generic description. Modeled power 41 (spell 186941) retains its name, rank, spacer and description. These results do not prove native rows or a separate Forever artifact catalog.
 
 ## Emulated seams
 
