@@ -285,6 +285,12 @@ fn saved_row(state: &LuaState, one_based: i32) -> Option<crate::lua_api::state::
         .cloned()
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod saved;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use saved::get_saved_instance_info;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
     let Some(row) = saved_row(state, index) else {

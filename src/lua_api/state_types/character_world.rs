@@ -634,6 +634,13 @@ pub struct SavedInstanceRow {
     pub locked: bool,
     pub extended: bool,
     pub instance_id2: i32,
+    pub map_id: i32,
+    pub map_type: u8,
+    pub map_size: u8,
+    /// Difficulty-detail selector 5, not necessarily the player cap.
+    pub difficulty_size: u32,
+    pub difficulty_flags: u32,
+    pub extension_policy: bool,
     pub link: String,
     pub encounters: Vec<SavedInstanceEncounter>,
 }

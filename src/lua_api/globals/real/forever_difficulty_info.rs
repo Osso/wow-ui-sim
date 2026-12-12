@@ -12,7 +12,7 @@ use std::collections::HashMap;
 pub(crate) struct DifficultyInfoObservation {
     #[serde(rename = "difficultyID")]
     difficulty_id: u32,
-    name: String,
+    pub(crate) name: String,
     instance_type: String,
     is_heroic: bool,
     is_challenge_mode: bool,

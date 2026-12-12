@@ -20,6 +20,12 @@ fn env_with_mixed_row() -> WowLuaEnv {
         name: "Vault Tuple".into(),
         instance_id: 0xfedcba98_u32 as i32,
         instance_id2: 0x87654321_u32 as i32,
+        map_id: -2147483647,
+        map_type: 2,
+        map_size: 52,
+        difficulty_size: 0x89abcdef,
+        extension_policy: true,
+        difficulty_flags: 16,
         encounters: vec![encounter("Boss One", true), encounter("Boss Two", false)],
         ..Default::default()
     };
@@ -33,6 +39,8 @@ const TUPLE: &str = r#"
     assert(v[1] == 'Vault Tuple', 'name '..tostring(v[1]))
     assert(v[2] == 4275878552, 'low '..tostring(v[2]))
     assert(v[7] == 2271560481, 'high '..tostring(v[7]))
+    assert(v[8] == true and v[9] == 2309737967 and v[10] == '', 'map and difficulty')
+    assert(v[13] == true and v[14] == -2147483647, 'extension and signed map')
     assert(v[11] == 2 and v[12] == 1, 'counts '..tostring(v[11])..'/'..tostring(v[12]))
     local m = {GetSavedInstanceInfo(2)}
     assert(select('#', GetSavedInstanceInfo(2)) == 14, 'missing arity')
@@ -50,5 +58,23 @@ const TUPLE: &str = r#"
 
 #[test]
 fn saved_instance_tuple_unsigned_ids_counts_missing_and_usage() {
-    env_with_mixed_row().exec(TUPLE).unwrap();
+    let env = env_with_mixed_row();
+    env.exec(TUPLE).unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let row = &mut sim.world.saved_instances[0];
+        row.difficulty_size = 0;
+        row.difficulty_flags = 0;
+        row.map_type = 1;
+    }
+    env.exec(
+        "local v={GetSavedInstanceInfo(1)}; assert(v[8]==false and v[9]==52 and v[13]==false)",
+    )
+    .unwrap();
+    env.state().borrow_mut().world.saved_instances[0].extension_policy = false;
+    env.exec("assert(select(13, GetSavedInstanceInfo(1)) == true)")
+        .unwrap();
+    env.state().borrow_mut().world.saved_instances[0].extended = true;
+    env.exec("assert(select(13, GetSavedInstanceInfo(1)) == false)")
+        .unwrap();
 }

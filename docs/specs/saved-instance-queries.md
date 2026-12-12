@@ -1,15 +1,13 @@
 # Saved instance queries
 
 - `GetNumSavedInstances()` counts host-supplied saved instance rows.
-- `GetSavedInstanceInfo(index)` returns (name, "", resetOffset, difficulty,
-  locked, extended, instanceID2, chatLink, nil...) — 14 values with a fixed empty second field and six trailing nils. A missing row returns 14 nils.
+- VERIFIED (R88h308, Retail 70688 and Forever 70707): `GetSavedInstanceInfo(index)` returns name, unsigned low ID, reset, difficulty, locked, extended, unsigned high ID, map flag, size, difficulty name, total encounters, completed encounters, extension flag and signed map ID. A missing row returns `nil, 0, nil, 0, false, false, 0, false, 0, "", 0, 0, false, 0`. Non-numeric input raises `Usage: GetSavedInstanceInfo(index)`.
 - `GetSavedInstanceChatLink(index)` returns the row's supplied link string,
   or nil for an out-of-range index.
 - `GetSavedInstanceEncounterInfo(savedIndex, bossIndex)` returns
   (bossName, texture, defeated), or nils for an out-of-range row/boss.
 
-The host supplies the saved rows. Native defaults
-for unsupplied rows are nil-based (INFERRED).
+VERIFIED Retail: the map flag tests map type 2. Nonzero difficulty size takes precedence over the map size byte. Difficulty flag bit 4 sets the extension flag; a disabled policy also sets it on unextended rows. The difficulty name comes from the difficulty catalog, or an empty string on a miss. INFERRED: Forever uses the same predicates with its supplied difficulty catalog. The simulator counts supplied encounters and defeated rows; native counting internals are UNKNOWN. Other profiles retain their prior tuple.
 
 ## Raid information hover (Retail and Forever)
 

@@ -62,6 +62,13 @@ fn difficulties() -> &'static [Difficulty] {
     ROWS.get_or_init(|| DIFFICULTY_CSV.lines().skip(1).map(parse_row).collect())
 }
 
+pub(crate) fn saved_difficulty_name(id: i32) -> &'static str {
+    difficulties()
+        .iter()
+        .find(|row| row.id == id)
+        .map_or("", |row| row.name.as_str())
+}
+
 fn difficulty_argument(state: &mut LuaState) -> LuaResult<Option<&'static Difficulty>> {
     let id = f64::from_stack(state, 1)
         .map_err(|_| runtime_error("Usage: expected difficultyID number"))?;
