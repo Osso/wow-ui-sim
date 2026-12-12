@@ -7,7 +7,7 @@
 - [ ] INFERRED: Retail and Forever accept `characterNewlyBoosted` in `A_Admin.SetGlobalObservations`. The no-argument query returns one boolean, false when unsupplied (the previous offline default).
 - [ ] VERIFIED source selection: `Blizzard_SharedXML.toc` selects `GameRulesUtil.lua:70–76` on Retail and Forever. The original splash gate suppresses available splash content on a newly boosted character.
 
-Generated declarations: Retail, Forever and PTR `PlayerScriptDocumentation.lua:1072`, `:1279`, `:1289` respectively. The PTR Admin setter does not yet accept this input.
+Generated declarations: Retail, Forever and PTR `PlayerScriptDocumentation.lua:1072`, `:1279`, `:1289` respectively. VERIFIED (PTR 70493): `Blizzard_SpellBookFrameTutorials.lua:111` calls this global on the player tab. INFERRED: PTR accepts the same boost observation and defaults to false when omitted.
 
 ## How it works
 
@@ -15,7 +15,7 @@ Generated declarations: Retail, Forever and PTR `PlayerScriptDocumentation.lua:1
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/global_observations.rs`: supplied status and native query.
+- `src/lua_api/globals/real/global_observations.rs` (Retail/Forever) and `ptr_party_lfg_backfill.rs` (PTR): supplied status and query.
 
 ## Tests asserting this spec
 

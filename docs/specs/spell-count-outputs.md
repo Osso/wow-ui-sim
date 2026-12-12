@@ -76,6 +76,12 @@ Display formatting/maximum and secret-output behavior remain Retail125-scoped. O
 - [ ] **INFERRED:** `A_Admin.LearnSpell` and `A_Admin.UnlearnSpell` supply simulator writer inputs. They are not names for the unknown native dispatcher cases.
 - [ ] **UNKNOWN:** the dispatcher case meanings, additional spell-list update trigger, and update order at login remain unresolved. No native event name is assigned.
 
+### PTR 12.1.7.70493 ranged-auto-attack query
+
+- **VERIFIED (PTR 70493 source):** `Blizzard_APIDocumentationGenerated/SpellDocumentation.lua:838–850` declares `C_Spell.IsRangedAutoAttackSpell` with a required `SpellIdentifier` and one Boolean result.
+- **VERIFIED (PTR 70493 source):** `Blizzard_SpellSearch/Blizzard_SpellSearch.toc:2–4` selects the load-on-demand consumer `Blizzard_SpellSearchUtil.lua`. At lines 77–85, a spellbook spell marked as a ranged auto attack keeps `NotMissing`; a spell that is neither an auto attack nor a ranged auto attack goes through the action-bar lookup.
+- [ ] **INFERRED (PTR simulator contract):** reuse Retail's shared ranged-ID comparison and its state input for the PTR query. The declaration and consumer do not establish PTR's native identifier resolution, storage, writer triggers, or secret-argument handling.
+
 ## How it works
 
 - [Lua API architecture](../lua-api.md)
@@ -94,6 +100,8 @@ Display formatting/maximum and secret-output behavior remain Retail125-scoped. O
 - `tests/spell_count_outputs.rs`: legacy explicit-input controls remain scoped to older profiles; Retail 12.1.5 fixtures use supplied reagent and bag state.
 
 ## Tests asserting this spec
+
+- PTR regression target: `tests/ptr_spell_search.rs` — original SpellSearch action-bar status for a ranged auto attack and an ordinary spell.
 
 `tests/spell_native_verified.rs` covers the Retail 12.1.5 `CooldownViewer` cast consumer, including mask-2 candidate division and the no-qualifying-property sum-then-divide path, plus the `SpellFlyout` display consumer, `SpellSearch` ranged-ID consumer, `AuraUtil` visibility consumer and direct API results. `r88r_secret_selector_and_display_maximum_readers` covers the secret readers at the API boundary; `cast_count_aura_secret_selector_uses_cooldown_viewer_get_spell_id` covers the secret-capable aura selector path; `cast_count_consumers_preserve_ordinary_and_absent_inputs` checks ordinary CooldownViewer preservation. `tests/spell_count_outputs.rs` keeps older-profile explicit-input controls and Retail formula/format controls. The Retail numeric-string maximum consumer case is in `tests/blizzard_ui/blizzard_actionbar/behavior_spell_flyout.rs`. Historical receipts below remain revision-scoped, not current blanket acceptance.
 

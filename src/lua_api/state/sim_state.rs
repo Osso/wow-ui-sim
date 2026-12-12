@@ -743,10 +743,7 @@ pub struct SimState {
     pub spell_trade_skill_links: HashMap<u32, String>,
     pub spell_id_aliases: HashMap<String, u32>,
     /// UNKNOWN (R88i.14): host-supplied passive masks; empty by default.
-    #[cfg(any(
-        all(feature = "client-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    ))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
@@ -1809,6 +1806,8 @@ pub struct SimState {
     /// PTR-only supplied backfill eligibility (`partyLfgBackfillAllowed`).
     #[cfg(feature = "client-ptr")]
     pub ptr_party_lfg_backfill_allowed: bool,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) ptr_character_newly_boosted: bool,
     #[cfg(feature = "client-retail")]
     pub lfg_backfill_dungeon_rows: HashMap<i32, crate::c_api::c_lfg_info::BackfillDungeonRow>,
     #[cfg(feature = "client-retail")]

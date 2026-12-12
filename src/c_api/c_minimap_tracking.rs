@@ -205,16 +205,13 @@ const ROWS: &[TrackingRow] = &[
     },
 ];
 
-fn has_static_rows() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-}
-
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Minimap")?;
-    if has_static_rows() {
-        register_modern_queries(state, namespace)?;
+    if tracking_filter_mask() != 0 {
+        register_filter_queries(state, namespace)?;
     }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_modern_queries(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "SetMinimapInsetInfo", set_minimap_inset)?;
         table_set_rust_fn_static(
             state,
@@ -236,6 +233,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+fn register_filter_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // MinimapDocumentation.lua:34,142 (PTR 70493, Retail, Forever).
+    table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
+    table_set_rust_fn_static(state, namespace, "IsFilteredOut", is_filtered_out)
+}
+
 fn register_modern_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -246,9 +252,6 @@ fn register_modern_queries(
         "ShouldUseHybridMinimap",
         should_use_hybrid_minimap,
     )?;
-    // Forever MinimapDocumentation.lua:28, 61, 88, 103, 136, 234.
-    table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
-    table_set_rust_fn_static(state, namespace, "IsFilteredOut", is_filtered_out)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -315,7 +318,7 @@ fn set_tracking_mask(state: &mut LuaState) -> LuaResult<u32> {
 fn tracking_filter_mask() -> i32 {
     match ACTIVE {
         ClientProfile::WowForever => FOREVER_FILTER_MASK,
-        ClientProfile::Retail => RETAIL_FILTER_MASK,
+        ClientProfile::Retail | ClientProfile::Ptr => RETAIL_FILTER_MASK,
         // No legacy tracking rows are supplied in this simulator scenario.
         _ => 0,
     }
@@ -423,7 +426,7 @@ fn get_tracking_filter(state: &mut LuaState) -> LuaResult<u32> {
     let row = tracking_row(state)?;
     let table = if let Some(row) = row {
         create_table_with_fields(state, &[("filterID", Val::Num(f64::from(row.filter)))])
-    } else if !has_static_rows() {
+    } else if tracking_filter_mask() == 0 {
         // Preserve the existing legacy empty-catalog return shape.
         create_table_with_fields(
             state,
@@ -501,7 +504,11 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     fn installs_minimap_tracking_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 

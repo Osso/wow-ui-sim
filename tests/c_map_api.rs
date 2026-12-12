@@ -249,7 +249,9 @@ fn test_get_map_children_info() {
 #[test]
 fn test_get_map_world_size() {
     let env = env();
-    let (w, h): (f64, f64) = env.eval("return C_Map.GetMapWorldSize(FIXTURE_DUN_MOROGH)").unwrap();
+    let (w, h): (f64, f64) = env
+        .eval("return C_Map.GetMapWorldSize(FIXTURE_DUN_MOROGH)")
+        .unwrap();
     assert!(w > 0.0);
     assert!(h > 0.0);
 }
@@ -1448,7 +1450,8 @@ fn test_minimap_get_view_radius() {
             .unwrap(),
         // R88f.F.13 (VERIFIED Retail 12.1.5): the count adds 22 static rows to the
         // dynamic spell count. Row 1 follows the INFERRED R88dp table (87cfb2f0be).
-        ClientProfile::Retail => env
+        // PTR 70493 shares the retail static rows (INFERRED).
+        ClientProfile::Retail | ClientProfile::Ptr => env
             .exec(&format!(
                 "local minCount, maxCount = 22, math.huge\n{TRACKING_ROWS_PROBE}"
             ))

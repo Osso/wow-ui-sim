@@ -21,7 +21,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(super) fn register_quest_queries(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         let namespace = ensure_namespace(state, "C_QuestLog")?;
         table_set_rust_fn_static(state, namespace, "GetBountiesForMapID", query_map_bounties)?;
         table_set_rust_fn_static(state, namespace, "HasActiveThreats", query_active_threats)?;

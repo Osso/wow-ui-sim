@@ -55,14 +55,16 @@ fn enabled() -> bool {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !enabled() {
-        return Ok(());
-    }
-    quest_line::register(state)?;
-    invasion::register(state)?;
-    for &(namespace, name, method) in METHODS {
-        let table = ensure_namespace(state, namespace)?;
-        table_set_rust_fn_static(state, table, name, method)?;
+    if enabled() {
+        quest_line::register(state)?;
+        invasion::register(state)?;
+        for &(namespace, name, method) in METHODS {
+            let table = ensure_namespace(state, namespace)?;
+            table_set_rust_fn_static(state, table, name, method)?;
+        }
+    } else if ACTIVE == ClientProfile::Ptr {
+        let table = ensure_namespace(state, "C_QuestLog")?;
+        table_set_rust_fn_static(state, table, "GetActiveThreatMaps", active_threat_maps)?;
     }
     Ok(())
 }
@@ -202,6 +204,20 @@ impl RacePoi {
 
 fn valid_position(x: f64, y: f64) -> bool {
     (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y)
+}
+
+#[cfg(all(test, feature = "client-ptr"))]
+#[test]
+fn ptr_active_threat_maps_follow_supplied_snapshot() {
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.exec("assert(select('#', C_QuestLog.GetActiveThreatMaps()) == 0)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .map_observations
+        .threat_maps = vec![2248, 2214];
+    env.exec("local maps = C_QuestLog.GetActiveThreatMaps(); assert(#maps == 2 and maps[1] == 2248 and maps[2] == 2214)").unwrap();
 }
 
 fn active_threat_maps(state: &mut LuaState) -> LuaResult<u32> {

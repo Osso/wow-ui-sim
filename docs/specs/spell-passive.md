@@ -4,6 +4,8 @@ VERIFIED (Retail TOC and source): This spec covers Retail's spell-passive query 
 
 **VERIFIED (R88i.14):** The native local result is false for identifier zero or a missing record; otherwise it tests mask 64 in the selected record. **UNKNOWN (R88i.14):** The exact DB2 table and field are not identified. **VERIFIED (Retail runtime TOC):** `Blizzard_PlayerSpells` is LoadOnDemand and lists `ClassTalents/Blizzard_ClassTalentUtil.lua`; that helper calls `C_Spell.IsSpellPassive` at line 183. **VERIFIED (`crates/sim-data/data/spells.rs`):** `SpellInfo` exposes `Attributes_9`, but R88i.14 does not map mask 64 to that field, so this API does not use it.
 
+**VERIFIED (PTR 70493 source):** `SpellDocumentation.lua:982` declares the query. `Blizzard_SpellSearchUtil.lua:60` delegates to `ActionButtonUtil.lua:312`, which exempts passive spells from missing-action checks. **INFERRED:** PTR uses the Retail record and supplied mask contract. `tests/ptr_spell_search.rs` changes the mask for spell 35395 and checks both action-bar statuses.
+
 ## What it must do
 
 - [x] VERIFIED (R88i.14): For Retail, return false for a zero identifier or an absent record.
