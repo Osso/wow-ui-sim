@@ -64,28 +64,28 @@ for index 6, 1200000 ms for index 40, 3600000 ms for index 42, and
 `-1` for index 21. Using these positive durations in Forever is
 **INFERRED**, not evidence of native Forever presentation.
 
-- [ ] Extend the Forever selected-cache gate by exactly 131, 5697,
+- [x] Extend the Forever selected-cache gate by exactly 131, 5697,
   25782, 25916, 27681, 27683, and 30754 (39 IDs total). Preserve the
   precedence of the FF64 rows and the existing FF65 output. Do not
   admit 24705 or map duration indices 21 or 367.
-- [ ] Water Breathing (131) and Unending Breath (5697): render `Allows
+- [x] Water Breathing (131) and Unending Breath (5697): render `Allows
   the target to breathe underwater for 10 min.` from the verified
   `$d`-only description and index 6 (INFERRED presentation). Preserve
   the literal aura text `Waterbreathing.` and `Underwater Breathing.`
   respectively.
-- [ ] Prayer of Spirit (27681) and Prayer of Shadow Protection (27683):
+- [x] Prayer of Spirit (27681) and Prayer of Shadow Protection (27683):
   render `Spirit by 40 for 1 hour` and `Shadow resistance by 60 for 20 min`
   in their cast descriptions (INFERRED presentation from verified
   base/index pairs 40/42 and 60/40). Render the respective amounts 40
   and 60 in the buff-aura text.
-- [ ] Greater Blessing of Might (25782/25916): omit only ` by $s1` in
+- [x] Greater Blessing of Might (25782/25916): omit only ` by $s1` in
   cast and buff-aura text. Preserve the rest of the text, including
   `for 1 hour` in the cast description (INFERRED from index 42) and the
   one-Blessing sentence. The verified bases 112/133 both have
   `EffectBonusCoefficient = 1.0`; do not render those bases as final
   amounts or guess the coefficient-scaled amounts. The nonzero
   coefficient blocks amount resolution, not duration resolution.
-- [ ] Cenarion Favor (30754): render `Increases Cenarion Circle reputation
+- [x] Cenarion Favor (30754): render `Increases Cenarion Circle reputation
   gained from killing monsters by 25%.` only in the buff-aura text
   (INFERRED from verified base 25). Keep the cast description empty as
   in the verified cache. Do not render the negative duration sentinel
@@ -116,7 +116,7 @@ for index 6, 1200000 ms for index 40, 3600000 ms for index 42, and
   — cast-amount, tick and duration rendering at player level 20.
 - `tests/forever_fix_66.rs` — FF66 regression assertions for
   `C_Spell.GetSpellDescription`, `GameTooltip:SetSpellByID`, and buff
-  hover by index and aura instance ID. No FF66 test result recorded here.
+  hover by index and aura instance ID. VERIFIED on `9eadc0d455`: all three Forever cases passed.
 
 ## Known gaps
 
