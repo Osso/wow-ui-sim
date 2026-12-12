@@ -10,8 +10,7 @@ Retail and WoW Forever `C_TooltipInfo` item getters must publish tooltips from s
 - [x] `GetGuildBankItem(tab, slot)` publishes the shared item tooltip for a supplied item at that guild-bank tab and slot. This mapping is inferred from the FrameXML consumer.
 - [x] Missing source rows do not produce item data. No item ID or item text may be invented.
   Behavioral proof: `tests/tooltip_quest_item_missing_sources.rs::quest_log_item_uses_supplied_rows_and_returns_no_data_for_misses` supplies two distinct reward items through `A_Admin.SetQuestLogRewardItems`, verifies both public tooltip outputs, then checks an out-of-range index and a quest with no rows. It also checks invalid-input atomicity.
-- [ ] Other client profiles keep their current getter behavior.
-  Classification: (c) preservation only, outside the Retail and Forever runtime scope. No other-profile behavior is claimed.
+- [x] PTR 70493 also uses supplied quest-log rows for `GetQuestLogItem`. VERIFIED: `Mainline/QuestInfo.lua:1290` passes nil for the quest ID. INFERRED: use the selected quest in that case and return no values for missing sources. PTR NPC and guild-bank getters are unchanged.
 
 ## How it works
 
@@ -26,6 +25,8 @@ Retail and WoW Forever `C_TooltipInfo` item getters must publish tooltips from s
 - `src/lua_api/globals/bank_storage_verbs.rs` and `src/lua_api/globals/register.rs` — expose the existing selected-tab state reader to the Retail and Forever guild-bank consumer.
 
 ## Tests asserting this spec
+
+- `tests/ptr_quest_log_hover.rs` — PTR explicit ID, original reward-button hover with selected quest, missing quest, index and selection. Rows come from Rust state, not a new admin setter.
 
 - `tests/tooltip_quest_items.rs` — drives the original QuestInfo reward-item and GuildBank item `OnEnter` consumers with distinct supplied items.
 - `tests/tooltip_quest_item_missing_sources.rs` — drives the public quest-log tooltip API with distinct supplied items, an out-of-range index and an empty quest.

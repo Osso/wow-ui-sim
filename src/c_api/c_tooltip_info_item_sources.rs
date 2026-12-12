@@ -10,10 +10,12 @@ use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
+#[cfg(not(feature = "client-ptr"))]
 const QUEST_ITEM_USAGE: &str =
     "Usage: local data = C_TooltipInfo.GetQuestItem(type, itemIndex [, allowCollectionText])";
 const QUEST_LOG_ITEM_USAGE: &str = "Usage: local data = C_TooltipInfo.GetQuestLogItem(type, itemIndex [, questID [, allowCollectionText]])";
 
+#[cfg(not(feature = "client-ptr"))]
 pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let selector = String::from_stack(state, 1)?.to_ascii_lowercase();
     let index = one_based_index(state, 2, QUEST_ITEM_USAGE)?;
@@ -36,6 +38,7 @@ pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED: the supplied progress row already carries an item name. Resolve
 // its catalog identity using the same lookup as C_Item's name input.
+#[cfg(not(feature = "client-ptr"))]
 fn required_item_id(state: &LuaState, index: usize) -> LuaResult<Option<u32>> {
     let sim = borrow_state(state)?;
     let item_id = crate::c_api::quest_objectives::progress_requirements_for_active_dialog(&sim)
@@ -66,6 +69,7 @@ pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {
     publish_item_tooltip(state, item_id)
 }
 
+#[cfg(not(feature = "client-ptr"))]
 pub(crate) fn get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     let tab = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
@@ -77,6 +81,7 @@ pub(crate) fn get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     publish_item_tooltip(state, item_id)
 }
 
+#[cfg(not(feature = "client-ptr"))]
 pub(crate) fn active_dialog_quest_id(state: &LuaState) -> LuaResult<Option<i32>> {
     let sim = borrow_state(state)?;
     let Some((quest_id, _)) = sim.quest_log_entries.readiness.dialog else {
