@@ -98,6 +98,27 @@ modern_profile!(Ptr, &["mainline", "standard"]);
 modern_profile!(Forever, &["mainline", "camelot"]);
 
 #[test]
+fn retail_locale_headers_use_configured_text_without_regional_expansion() {
+    let parse = |text| {
+        TocFile::<Retail>::parse_with_locale(
+            Path::new("/addons/LocaleProbe"),
+            text,
+            &sim_toc::TocLocale::new("ptBR", "EU"),
+        )
+    };
+    let toc = parse("## AllowLoadTextLocale: ptBR\n[TextLocale].lua\n[RegionalTextLocale].lua");
+    assert!(toc.allows_text_locale());
+    assert_eq!(
+        toc.files,
+        [
+            PathBuf::from("ptBR.lua"),
+            PathBuf::from("[RegionalTextLocale].lua")
+        ]
+    );
+    assert!(!parse("## AllowLoadTextLocale: ptPT").allows_text_locale());
+}
+
+#[test]
 fn modern_alias_and_client_mask_contrasts() {
     let ptr = TocFile::<Ptr>::parse(
         Path::new("/addons/Test"),
