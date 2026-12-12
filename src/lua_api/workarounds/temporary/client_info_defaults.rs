@@ -243,12 +243,6 @@ mod tests {
                 end
                 if GetRealmName() ~= "SimulatedRealm" or GetNormalizedRealmName() ~= "SimulatedRealm" then return "realm" end
                 if GetRealmID() ~= __REALM_ID__ then return "realm_id" end
-                if __REALM_TRANSITION__ then
-                  A_Admin.SetGlobalObservations('{"nativeRealmId":672}')
-                  if GetRealmID() ~= 672 then return "realm_id_supplied" end
-                  A_Admin.SetGlobalObservations('{}')
-                  if GetRealmID() ~= __REALM_ID__ then return "realm_id_restored" end
-                end
                 if GetExpansionLevel() ~= __EXPANSION__ then return "expansion" end
                 if GetUpgradeExpansionLevel() ~= 80 then return "upgrade_expansion" end
                 if IsExpansionTrial() ~= false then return "expansion_trial" end
@@ -316,17 +310,16 @@ mod tests {
         }
     }
 
-    /// Whether the probe may drive the modeled realm through supplied
-    /// observations (Retail/Forever only); the Lua fallback ignores them.
-    fn realm_id_transition() -> &'static str {
-        if cfg!(any(
-            feature = "client-retail",
-            feature = "client-wowforever"
-        )) {
-            "true"
-        } else {
-            "false"
-        }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn realm_id_tracks_supplied_and_cleared_observations() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(r#"
+            A_Admin.SetGlobalObservations('{"nativeRealmId":672}')
+            assert(GetRealmID() == 672)
+            A_Admin.SetGlobalObservations('{}')
+            assert(GetRealmID() == 0)
+        "#).unwrap();
     }
 
     fn client_info_probe() -> String {
@@ -343,7 +336,6 @@ mod tests {
             .replace("__TRIAL_REMAINING__", expected_trial_remaining())
             .replace("__EXPANSION0_MAX__", expected_expansion0_max())
             .replace("__REALM_ID__", expected_realm_id())
-            .replace("__REALM_TRANSITION__", realm_id_transition())
             .replace("__DISPLAY_EXPANSION__", if cfg!(feature = "client-retail") { "11" } else { "10" })
             .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
             // Retail supplies no native graphics API by default; Auto is the final choice.
