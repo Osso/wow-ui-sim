@@ -1124,7 +1124,7 @@ mod tests {
         );
         assert_eq!(
             resolve_text(&sim, 78, "Blasts within $A2 yds for $s2.", 0),
-            "Blasts within yds for."
+            "Blasts within yds for ."
         );
         assert_eq!(
             resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d.", 0),
