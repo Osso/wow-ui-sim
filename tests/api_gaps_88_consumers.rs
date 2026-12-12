@@ -3,10 +3,17 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load(env: &WowLuaEnv, addon: &str) {
-    env.exec(&format!("local ok, why = C_AddOns.LoadAddOn('{addon}'); assert(ok, why)")).unwrap();
+    env.exec(&format!(
+        "local ok, why = C_AddOns.LoadAddOn('{addon}'); assert(ok, why)"
+    ))
+    .unwrap();
 }
 
-fn saved_encounter(name: &str, texture: i32, defeated: bool) -> wow_ui_sim::lua_api::state::SavedInstanceEncounter {
+fn saved_encounter(
+    name: &str,
+    texture: i32,
+    defeated: bool,
+) -> wow_ui_sim::lua_api::state::SavedInstanceEncounter {
     wow_ui_sim::lua_api::state::SavedInstanceEncounter {
         boss_name: name.into(),
         texture,
@@ -38,11 +45,24 @@ fn saved_row(
 
 fn supply_saved_instances(env: &WowLuaEnv) {
     let first = saved_row(
-        "Vault Alpha", 259200, 16, true, false, "savedlink-alpha",
-        vec![saved_encounter("Boss One", 111, true), saved_encounter("Boss Two", 222, false)],
+        "Vault Alpha",
+        259200,
+        16,
+        true,
+        false,
+        "savedlink-alpha",
+        vec![
+            saved_encounter("Boss One", 111, true),
+            saved_encounter("Boss Two", 222, false),
+        ],
     );
     let second = saved_row(
-        "Vault Beta", 86400, 23, false, true, "savedlink-beta",
+        "Vault Beta",
+        86400,
+        23,
+        false,
+        true,
+        "savedlink-beta",
         vec![saved_encounter("Boss Three", 333, true)],
     );
     env.state().borrow_mut().world.saved_instances = vec![first, second];
@@ -176,8 +196,8 @@ const GUILD_PARTY: &str = r#"
     assert(IsInGuildGroup() == true, 'guild member in a party is in a guild group')
     local inParty, present, required, xp = InGuildParty()
     assert(inParty == true and present == 2, 'two guild members present')
-    assert(required == 4, 'five-player party requires four guild members')
-    assert(xp == 1, 'full guild group earns no bonus multiplier')
+    assert(required == 4, 'four-player fixture uses the small-group requirement')
+    assert(xp == 1, 'fixture has no guild XP bonus')
 "#;
 
 #[cfg(feature = "client-retail")]

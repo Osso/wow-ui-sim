@@ -6,9 +6,19 @@
   requested rank must be below the actor and within the rank table.
 - `InGuildParty()` returns (inGuildParty, numGuildPresent, numGuildRequired,
   xpMultiplier): present counts party members on the guild roster; required
-  is 4 for a five-player party, else the group size; multiplier is 1 without
-  supplied bonus state. INFERRED from `InstanceDifficulty.lua` consumer.
+  is 4 for groups of up to five, else the group size; multiplier is 1.
+  INFERRED simulator policy, not a native rule. The Retail tooltip overrides
+  the requirement to 4 for a party instance with capacity 5 at multiplier 1.
 - `IsInGuildGroup()` is true when in a guild with an active party group.
 - `C_GuildInfo.GetGuildNewsInfo(index)` projects host-supplied news rows
   (nil out of range); `GuildNewsSetSticky(index, flag)` sets the row's
   sticky flag (numeric 0/1 per the Communities menu consumer).
+
+## Retail guild banner
+
+`Blizzard_FrameXML/InstanceDifficulty.lua` selects the guild banner from the
+boolean `GUILD_PARTY_STATE_UPDATED` payload. The hover text uses the ninth
+`GetInstanceInfo()` result for the instance size, not the guild member count.
+`tests/difficulty_info.rs` supplies sizes 12 and 17 at capacity 20 and checks
+both tooltip lines and the return to the default banner. Injecting the event
+does not establish when `RequestGuildPartyState()` produces a reply.

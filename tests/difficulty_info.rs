@@ -110,6 +110,34 @@ fn instance_difficulty_banner_uses_supplied_difficulty_flags() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn guild_banner_tooltip_tracks_instance_size_and_closes_between_events() {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::settle_headless_startup(&env);
+    env.exec("A_Admin.SetInstanceInfo('Test raid', 'raid', 16, 20)")
+        .unwrap();
+    for size in [12, 17] {
+        env.state().borrow_mut().world.instance_group_size = size;
+        env.exec(&format!(r#"
+            local banner = MinimapCluster.InstanceDifficulty
+            A_Admin.FireEvent('GUILD_PARTY_STATE_UPDATED', true)
+            assert(banner.Guild:IsShown() and not banner.Default:IsShown())
+            banner.Guild:OnEnter()
+            assert(GameTooltip:IsShown() and GameTooltip:GetOwner() == banner.Guild)
+            assert(GameTooltipTextLeft2:GetText() == '{size}/20 Players')
+            assert(GameTooltipTextLeft4:GetText() == GUILD_GROUP)
+            assert(GameTooltipTextLeft5:GetText():find('out of {size} players', 1, true))
+            banner.Guild:OnLeave()
+            A_Admin.FireEvent('GUILD_PARTY_STATE_UPDATED', false)
+            assert(not GameTooltip:IsShown() and not banner.Guild:IsShown() and banner.Default:IsShown())
+        "#)).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn difficulty_info_reads_the_pinned_difficulty_rows() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.exec(DIFFICULTY_ROWS).expect("GetDifficultyInfo rows");
@@ -124,7 +152,8 @@ fn original_unit_popup_normalizes_supplied_legacy_difficulty() {
         &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_UnitPopup"));
-            env.exec(r#"
+            env.exec(
+                r#"
                 local function supply(legacy)
                     A_Admin.SetDifficultyInfoObservations(string.format([=[[
                       {"difficultyID":5,"name":"Scenario raid","instanceType":"raid",
@@ -138,7 +167,9 @@ fn original_unit_popup_normalizes_supplied_legacy_difficulty() {
                 supply(false)
                 assert(NormalizeLegacyDifficultyID(5) == 5)
                 assert(IsLegacyDifficulty(999999) == nil)
-            "#).unwrap();
+            "#,
+            )
+            .unwrap();
         },
     );
 }
