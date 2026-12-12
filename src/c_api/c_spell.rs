@@ -14,7 +14,7 @@
 //! - `GetSpellLink(spellID)` → spell hyperlink string or nil.
 //! - `GetSpellName(spellID)` → localized name, or no values on a catalog miss.
 //! - `IsAutoAttackSpell(spellID)` → true for spell 6603.
-//! - Retail 12.1.5 `IsRangedAutoAttackSpell` compares the shared ranged-ID input.
+//! - Retail 12.1.5 and PTR 70493 `IsRangedAutoAttackSpell` compares the shared ranged-ID input.
 //! - Retail 12.1.5 `GetVisibilityInfo` publishes host-supplied rows or the verified miss result.
 //! - `IsSpellHelpful(spellID)` → true for self-targeted spells.
 //! - `IsSpellHarmful(spellID)` → true for known non-self-targeted spells.
@@ -168,6 +168,7 @@ fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>)
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         table_set_rust_fn_static(
