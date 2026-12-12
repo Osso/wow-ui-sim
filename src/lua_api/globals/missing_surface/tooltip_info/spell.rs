@@ -450,7 +450,12 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
         return build_collected_toy_tooltip(state, item_id, &name);
     }
     let tooltip = if crate::items::get_item(item_id).is_some() {
-        tooltip_for_item_id(state, item_id)
+        let item = tooltip_for_item_id(state, item_id);
+        // The Retail item request already includes the use description.
+        if ACTIVE == ClientProfile::Retail {
+            return item;
+        }
+        item
     } else {
         tooltip_for_named_toy(state, item_id)
     };
