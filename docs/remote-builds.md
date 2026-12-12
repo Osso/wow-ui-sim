@@ -300,7 +300,8 @@ outputs retain their original input hashes across unrelated builds. A `fresh=tru
 record must match its own certificate, including its complete input set and output
 bytes, even when the slot-wide content diff is empty. A missing certificate fails
 closed. Certificates also record the lock closure digest. The worker rereads
-`Cargo.lock` for each output. Within one certification pass it reuses a digest
+`Cargo.lock` for each requested repository output that reaches lock validation.
+Within one certification pass it reuses a digest
 only for identical lock bytes and the same package ID. It discards the cache
 before the next pass. For a legacy certificate,
 the worker reads `Cargo.lock` from the recorded revision and uses it only when its
