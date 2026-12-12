@@ -9,7 +9,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 ### PTR quest-log rewards
 
-VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string selector, currency index and nullable quest ID. `Mainline/QuestInfo.lua:1293` passes the selector and index. INFERRED: PTR shares the Retail selected-quest lookup and amount rules for `GetQuestLogCurrency`. The reward panel and tooltip source rows are supplied separately. `tests/ptr_quest_currency_hover.rs` and `tests/ptr_quest_reward_currencies.rs` exercise the template and map panel. This does not change NPC quest currency lookup.
+VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string selector, currency index and nullable quest ID. `Mainline/QuestInfo.lua:1293` passes the selector and index. VERIFIED in the simulator: PTR shares the Retail selected-quest lookup and amount rules for `GetQuestLogCurrency`. Native PTR parity is INFERRED. The reward panel and tooltip source rows are supplied separately. `tests/ptr_quest_currency_hover.rs` and `tests/ptr_quest_reward_currencies.rs` exercise the template and map panel. This does not change NPC quest currency lookup.
 
 ### Forever compatibility
 
