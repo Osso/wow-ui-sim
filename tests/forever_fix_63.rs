@@ -74,11 +74,18 @@ const AURA_TOOLTIP: &str = r#"
     assert(not fort:find('$', 1, true), 'Fortitude aura leaks $: ' .. fort)
     assert(not fort:find('s1', 1, true), 'Fortitude aura leaks s1: ' .. fort)
     assert(not fort:find('for 0', 1, true), 'Fortitude aura shows for 0: ' .. fort)
-    assert(fort:find('Stamina by 4 for 1 hour', 1, true),
-        'Fortitude aura amount/duration: ' .. fort)
+    -- R88h276 (fix-64): Forever aura hover uses AuraDescription_lang
+    -- (`Increases Stamina by $w1.`), which carries no duration; the
+    -- cast `for 1 hour` wording is covered by SPELL_TOOLTIPS above.
+    assert(fort:find('Increases Stamina by 4', 1, true),
+        'Fortitude aura amount: ' .. fort)
+    assert(not fort:find('for 1 hour', 1, true),
+        'Fortitude aura must reject appended cast duration: ' .. fort)
     local intellect = buff_line2(1459, 'Arcane Intellect', 135987, 60, 2)
-    assert(intellect:find('Intellect by 2 for 1 hour', 1, true),
-        'Arcane Intellect control: ' .. intellect)
+    assert(intellect:find('Increases Intellect by 2', 1, true),
+        'Arcane Intellect aura control: ' .. intellect)
+    assert(not intellect:find('for 1 hour', 1, true),
+        'Intellect aura must reject appended cast duration: ' .. intellect)
 "#;
 
 #[test]

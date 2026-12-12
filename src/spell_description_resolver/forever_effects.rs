@@ -24,6 +24,7 @@ fn effect(spell_id: u32, index: u32) -> Option<Effect> {
         (25914, 1) => Effect::scaled_by_spell_power(156.0, 0.429),
         _ => {
             return audit60_effect(spell_id, index)
+                .or_else(|| audit61_effect(spell_id, index))
                 .or_else(|| paladin_aura_effect(spell_id, index));
         }
     })
@@ -56,6 +57,153 @@ fn audit60_effect(spell_id: u32, index: u32) -> Option<Effect> {
     })
 }
 
+// Audit-61 ranks and sweep (R88h276 corrected to Forever 70707):
+// hash-matched SpellEffect/SpellMisc rows in dots/forever-fix-63.
+// Bases/per-level/periods are VERIFIED-as-exported; rendered scaling
+// and durations (70783 join) are INFERRED. `$s`/`$w` bind the same
+// effect index per R88h276; the letter is authored per text field.
+fn audit61_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    audit61_buff_effect(spell_id, index)
+        .or_else(|| audit61_wisdom_effect(spell_id, index))
+        .or_else(|| audit61_shout_effect(spell_id, index))
+        .or_else(|| audit61_base_effect(spell_id, index))
+        .or_else(|| audit61_extra_effect(spell_id, index))
+        .or_else(|| audit61_resist_effect(spell_id, index))
+        .or_else(|| audit61_item_effect(spell_id, index))
+}
+fn audit61_buff_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    Some(match (spell_id, index) {
+        (1244, 1) => Effect::base(10.0),  // 679752 idx0, Misc 314791
+        (1245, 1) => Effect::base(26.0),  // 680285 idx0, Misc 315266
+        (2791, 1) => Effect::base(42.0),  // 679835 idx0, Misc 314867
+        (10937, 1) => Effect::base(56.0), // 689460 idx0, Misc 323133
+        (10938, 1) => Effect::base(70.0), // 688768 idx0, Misc 322548
+        (1460, 1) => Effect::base(7.0),   // 679857 idx0, Misc 314887
+        (1461, 1) => Effect::base(15.0),  // 680341 idx0, Misc 315314
+        (10156, 1) => Effect::base(22.0), // 688049 idx0, Misc 321950
+        (21562, 1) => Effect::base(56.0), // 697664 idx0, Misc 329862
+        (23028, 1) => Effect::base(31.0), // 700419 idx0, Misc 332051
+        // Per-level growth is a separate VERIFIED field (R88h276);
+        _ => return None,
+    })
+}
+fn audit61_wisdom_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    Some(match (spell_id, index) {
+        (19742, 1) => Effect {
+            period: Some(5.0),
+            ..Effect::base(12.0)
+        }, // 697650 idx0, aura period 5000 ms, Misc 329851
+        (19850, 1) => Effect {
+            period: Some(5.0),
+            ..Effect::base(18.0)
+        }, // 697591 idx0, Misc 329802
+        (25290, 1) => Effect {
+            period: Some(5.0),
+            ..Effect::base(40.0)
+        }, // 702399 idx0, Misc 333613
+        (25894, 1) => Effect {
+            period: Some(5.0),
+            ..Effect::base(36.0)
+        }, // 703996 idx0, Misc 334876
+        (25918, 1) => Effect {
+            period: Some(5.0),
+            ..Effect::base(40.0)
+        }, // 702420 idx0, Misc 333631
+        _ => return None,
+    })
+}
+
+fn audit61_shout_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    Some(match (spell_id, index) {
+        // rendering it per player level is INFERRED.
+        (5242, 1) => Effect::per_level(21.0, 0.3), // 683198, RPL 0.30000001192
+        (11549, 1) => Effect::per_level(51.0, 0.6), // 688665, Misc 322461
+        (11550, 1) => Effect::per_level(78.0, 0.6), // 689577, Misc 323233
+        (11551, 1) => Effect::per_level(111.0, 0.6), // 689517, Misc 323182
+        (25289, 1) => Effect::per_level(139.0, 0.6), // 702382, Misc 333599
+        _ => return None,
+    })
+}
+
+fn audit61_base_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    Some(match (spell_id, index) {
+        (467, 1) => Effect::base(3.0),     // 678994 idx0, Misc 314143
+        (782, 1) => Effect::base(6.0),     // 679377 idx0, Misc 314469
+        (1126, 1) => Effect::base(34.0),   // 680770 idx0, Misc 315710
+        (5232, 1) => Effect::base(88.0),   // 683754 idx0, Misc 318352
+        (5234, 1) => Effect::base(203.0),  // 684205 idx0, Misc 318743
+        (6756, 1) => Effect::base(142.0),  // 684910 idx0, Misc 319344
+        (8907, 1) => Effect::base(263.0),  // 687941 idx0, Misc 321867
+        (9884, 1) => Effect::base(324.0),  // 688189 idx0, Misc 322069
+        (9885, 1) => Effect::base(385.0),  // 688485 idx0, Misc 322313
+        (21849, 1) => Effect::base(324.0), // 699597 idx0, Misc 331410
+        (21850, 1) => Effect::base(385.0), // 698280 idx0, Misc 330354
+        (976, 1) => Effect::base(30.0),    // 680197 idx0, Misc 315188
+        (10957, 1) => Effect::base(45.0),  // 687826 idx0, Misc 321771
+        (10958, 1) => Effect::base(60.0),  // 688001 idx0, Misc 321912
+        (1038, 1) => Effect::base(-30.0),  // 680458 idx0 base -30, Misc 315424
+        (25895, 1) => Effect::base(-30.0), // 702955 idx0, Misc 334046
+        (20217, 1) => Effect::base(10.0),  // 696790 idx0, Misc 329147
+        _ => return None,
+    })
+}
+
+fn audit61_resist_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    Some(match (spell_id, index) {
+        (25898, 1) => Effect::base(10.0),  // 702574 idx0, Misc 333748
+        (19977, 1) => Effect::base(210.0), // 696370 idx0, Misc 328816
+        (19978, 1) => Effect::base(300.0), // 697371 idx0, Misc 329633
+        (19979, 1) => Effect::base(400.0), // 696709 idx0, Misc 329086
+        (25890, 1) => Effect::base(400.0), // 703951 idx0, Misc 334838
+        (24705, 1) => Effect::base(25.0),  // 701836 idx0, Misc 333166
+        (25890, 2) => Effect::base(115.0), // 703952 idx1
+        (24705, 2) => Effect::base(25.0),  // 701837 idx1
+        _ => return None,
+    })
+}
+
+fn audit61_extra_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    Some(match (spell_id, index) {
+        (5232, 2) => Effect::base(3.0),    // 683755 idx1
+        (5234, 2) => Effect::base(8.0),    // 684206 idx1
+        (5234, 3) => Effect::base(7.0),    // 684207 idx2
+        (6756, 2) => Effect::base(5.0),    // 684911 idx1
+        (8907, 2) => Effect::base(11.0),   // 687942 idx1
+        (8907, 3) => Effect::base(14.0),   // 687943 idx2
+        (9884, 2) => Effect::base(14.0),   // 688190 idx1
+        (9884, 3) => Effect::base(20.0),   // 688191 idx2
+        (9885, 2) => Effect::base(16.0),   // 688486 idx1
+        (9885, 3) => Effect::base(27.0),   // 688487 idx2
+        (21849, 2) => Effect::base(14.0),  // 699598 idx1
+        (21849, 3) => Effect::base(20.0),  // 699599 idx2
+        (21850, 2) => Effect::base(16.0),  // 698281 idx1
+        (21850, 3) => Effect::base(27.0),  // 698282 idx2
+        (19977, 2) => Effect::base(60.0),  // 696371 idx1
+        (19978, 2) => Effect::base(85.0),  // 697372 idx1
+        (19979, 2) => Effect::base(115.0), // 696710 idx1
+        _ => return None,
+    })
+}
+
+fn audit61_item_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    Some(match (spell_id, index) {
+        // Item spells (70707 VERIFIED rows). Food 433/435: period
+        // field is 0 (VERIFIED, R88h279); the 5 s divisor below is
+        // the single modeled INFERRED rule (Drink divisor, Food 434
+        // precedent) — no verified native zero-period policy exists.
+        (433, 1) => Effect {
+            period: Some(5.0),
+            ..Effect::base(17.0)
+        }, // 679026 idx0, Misc 314169
+        (435, 1) => Effect {
+            period: Some(5.0),
+            ..Effect::base(115.0)
+        }, // 679367 idx0, Misc 314459
+        (440, 1) => Effect::base(160.0), // 679188 idx0, Misc 314301
+        (441, 1) => Effect::base(320.0), // 679189 idx0, Misc 314302
+        _ => return None,
+    })
+}
 fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
     if index != 1 {
         return None;
@@ -88,7 +236,7 @@ pub(super) fn is_holy_shock_description(spell_id: u32) -> bool {
 }
 
 pub(super) fn is_modeled_description(spell_id: u32) -> bool {
-    matches!(spell_id, 116 | 434 | 439 | 589)
+    matches!(spell_id, 116 | 433 | 434 | 435 | 439 | 440 | 441 | 589)
 }
 
 /// Drink's VERIFIED-as-exported 70707 Spell template (subset export,
@@ -111,11 +259,27 @@ pub(super) fn modeled_description(sim: &SimState, spell_id: u32) -> String {
             super::format_tooltip_value(amount(2)),
             super::format_tooltip_value(amount(1))
         ),
+        433 => format!(
+            "Restores {} health over 18 sec. Must remain seated while eating.",
+            super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
+        ),
         434 => format!(
             "Restores {} health over 21 sec. Must remain seated while eating.",
             super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
         ),
+        435 => format!(
+            "Restores {} health over 24 sec. Must remain seated while eating.",
+            super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
+        ),
         439 => format!(
+            "Restores {} health.",
+            super::format_tooltip_value(amount(1))
+        ),
+        440 => format!(
+            "Restores {} health.",
+            super::format_tooltip_value(amount(1))
+        ),
+        441 => format!(
             "Restores {} health.",
             super::format_tooltip_value(amount(1))
         ),
@@ -150,16 +314,34 @@ pub(super) fn periodic_total(sim: &SimState, spell_id: u32, index: u32) -> Optio
     effect(spell_id, index)?.periodic_total(sim, duration(spell_id)?)
 }
 
+/// Evidenced aura tick interval in seconds, for the Forever `$t` token.
+/// (Food totals instead use the explicit INFERRED 5 s divisor above;
+/// R88h279: native zero-period behavior is UNKNOWN.)
+/// Wisdom rows store 5000 ms (VERIFIED); presenting it in seconds is
+/// INFERRED (R88h276, /1000). `None` drops the token on Forever.
+pub(super) fn tick_period(spell_id: u32, index: u32) -> Option<f64> {
+    effect(spell_id, index)?.period
+}
+
 pub(super) fn duration(spell_id: u32) -> Option<f64> {
     // Seconds join Camelot DurationIndex (hash-matched SpellMisc) to the
     // Retail 70783 SpellDuration table — INFERRED for Forever, not a
     // Forever table (revised R88h273 provenance). Index 28 = 5000 ms.
     match spell_id {
-        116 => Some(5.0),                    // SpellMisc 314147, DurationIndex 28.
-        133 => Some(4.0),                    // SpellMisc 314166 references SpellDuration 35.
-        430 | 589 => Some(18.0),             // DurationIndex 85 (Misc 314456/314213).
-        434 => Some(21.0),                   // DurationIndex 86 (Misc 320493).
+        116 => Some(5.0),              // SpellMisc 314147, DurationIndex 28.
+        133 => Some(4.0),              // SpellMisc 314166 references SpellDuration 35.
+        430 | 433 | 589 => Some(18.0), // DurationIndex 85 (Misc 314456/314169/314213).
+        434 => Some(21.0),             // DurationIndex 86 (Misc 320493).
+        435 => Some(24.0),             // DurationIndex 106 (Misc 314459).
+        467 | 782 | 976 | 10957 | 10958 => Some(600.0), // DurationIndex 6.
+        5242 | 11549 | 11550 | 11551 | 25289 => Some(180.0), // DurationIndex 25.
+        24705 => Some(7200.0),         // DurationIndex 367 (Misc 333166).
         1243 | 1459 | 10157 => Some(3600.0), // DurationIndex 42.
+        1244 | 1245 | 1460 | 1461 | 2791 | 10156 | 1038 | 1126 | 21562 | 23028 | 19742 | 19850
+        | 19977 | 19978 | 19979 | 20217 | 21849 | 21850 | 25290 | 25890 | 25894 | 25895 | 25898
+        | 25918 | 5232 | 5234 | 6756 | 8907 | 9884 | 9885 | 10937 | 10938 => {
+            Some(3600.0) // DurationIndex 42 (audit-61 sweep; Misc rows in audit61_effect).
+        }
         _ => None,
     }
 }
