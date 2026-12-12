@@ -42,6 +42,12 @@ VERIFIED (WM46): the mode names and the PickupAction rule that the slot's conten
 - [ ] INFERRED (R37): in the normal state, `PlaceAction(slot)` ignores a merchant cursor, leaves the cursor and slot unchanged, and fires no events. A tainted or insecure call is blocked and then clears the cursor. VERIFIED for the block-and-clear exception (R37, PTR).
 - [ ] INFERRED (R37): no available merchant row clears the cursor. The simulator uses the supplied `merchant_items` rows; it has no separate merchant-open state.
 
+### Currency pickup (Retail and Forever)
+
+VERIFIED (R88h314, Retail 70688 and Forever 70707): `C_CurrencyInfo.PickupCurrency` takes a required signed currency ID, not a row index. Only a matching live node invokes pickup. A miss does not invoke the setter.
+
+INFERRED: The simulator uses character currencies and projected account currencies before header collapse. Metadata alone does not qualify. A miss leaves the cursor unchanged. The simulator returns no values and uses the mode 13 projection below on both profiles. Forever retains its existing cursor transitions. Native return count, occupied-cursor behavior and Forever events and projection are UNKNOWN.
+
 ### Stored ID and grid
 
 - The shared stored item ID S is written by the merchant (its item ID) and ActionBar (its item ID) setters. Clearing zeros S only when the old mode is 5, 6, 10, 18, 19 or 20; other modes keep it. VERIFIED (WM46).
@@ -141,7 +147,7 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 - PTR R29 establishes the `PickupAction`/`PlaceAction` event order above; callback re-entry and queued-event delivery timing remain unverified.
 - `CursorInfo` has no mount, companion, flyout, or battle-pet variants, so their R29 cursor tuples do not have modeled producers.
 - Trade, mail and auction drops still release the cursor without the shared clear or its events.
-- `C_EquipmentSet.PickupEquipmentSet` and `C_CurrencyInfo.PickupCurrency` accept any ID: the wrapper guards are UNKNOWN. `PlaceAction` does not place equipment-set or currency cursors on action slots.
+- `C_EquipmentSet.PickupEquipmentSet` accepts any ID: the wrapper guards are UNKNOWN. `PlaceAction` does not place equipment-set or currency cursors on action slots.
 - The simulator's pet book is an unordered set, so pet-book searches are misses: a spell only in the pet book projects slot 0 and `"spell"` instead of its pet slot and `"pet"`, and a category-1 pet action projects 0. Overrides are identity-only, so the override value is nil. Companion classification (the three-value `"companion"` tuple) is not modelled.
 - `PickupPetAction` installs the slot's supplied word even when it is zero; native entry guards are UNKNOWN. The autocast writers that change the word's high flags (WM56) are not modelled.
 - Macro 7 projects the picked-up index. Native matches a macro handle and follows the macro when slots move; the simulator has no handles.

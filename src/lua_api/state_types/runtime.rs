@@ -46,7 +46,6 @@ pub enum CursorInfo {
         spell_id: u32,
     },
     /// Native mode 13 (WM46): a currency ID from `C_CurrencyInfo.PickupCurrency`.
-    /// Retail only.
     Currency { currency_id: i32 },
     /// Owned Battle Pet GUID, projected as native cursor mode 16.
     BattlePet { pet_id: String },

@@ -166,6 +166,15 @@ impl CurrencyListState {
     }
 
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) fn contains_currency(&self, id: i32) -> bool {
+        currency_data::get_currency_by_id(id).is_some()
+            || self
+                .projected_account_rows
+                .iter()
+                .any(|row| !row.is_header && row.currency_id == id)
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) fn displayed_entries(&self) -> Vec<CurrencyListRow> {
         let mut hidden_below_depth = None;
         self.ordered_entries()

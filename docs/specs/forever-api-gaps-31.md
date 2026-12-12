@@ -81,7 +81,6 @@ remain UNKNOWN. Pinned references below are under
 
 ## Out of scope
 
-- `C_LobbyMatchmakerInfo.EnterQueue` (no modeled producer), the Retail
-  cursor projection for `C_CurrencyInfo.PickupCurrency` on Forever, and
+- `C_LobbyMatchmakerInfo.EnterQueue` (no modeled producer) and
   any parallel lane's families (character/world state, layout/render,
   spell-description/items/tooltips).

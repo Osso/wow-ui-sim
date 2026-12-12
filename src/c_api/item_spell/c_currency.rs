@@ -82,7 +82,7 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     ("SetCurrencyBackpackByID", set_currency_backpack_by_id),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("SetCurrencyUnused", set_currency_unused),
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("PickupCurrency", pickup_currency),
     #[cfg(feature = "client-wowforever")]
     ("IsCurrencyContainer", is_currency_container),
@@ -132,11 +132,16 @@ const GOLD_COIN_ICON_FILE_ID: i32 = 133784;
 const SILVER_COIN_ICON_FILE_ID: i32 = 133785;
 const COPPER_COIN_ICON_FILE_ID: i32 = 133786;
 
-/// Cursor mode 13 (WM46, WM54). The wrapper's guards are UNKNOWN, so any
-/// currency ID is accepted; a missing record projects zero values.
-#[cfg(feature = "client-retail")]
+/// R88h314: search live currency IDs before invoking the cursor setter.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn pickup_currency(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
+    if !borrow_state(state)?
+        .currency_list
+        .contains_currency(currency_id)
+    {
+        return Ok(0);
+    }
     let cursor = crate::lua_api::state::CursorInfo::Currency { currency_id };
     crate::lua_api::globals::real::cursor_model::place(state, cursor)?;
     Ok(0)
