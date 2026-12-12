@@ -10,6 +10,7 @@ use crate::common::blizzard_addon_harness::{
 };
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::QuestRewardItem;
 
 fn load_tracker() -> WowLuaEnv {
     let ui = blizzard_ui_dir();
@@ -142,6 +143,57 @@ fn ptr_scenario_empty_outputs_are_preserved() {
         "#,
     )
     .unwrap();
+}
+
+#[test]
+fn original_scenario_progress_bar_shows_reward_icon_only_with_bonus_quest() {
+    let env = load_tracker();
+    env.exec(
+        r#"
+        A_Admin.SetScenarioCriteria({stepID=1, title='Supplied stage',
+            description='Supplied stage details'}, {})
+        A_Admin.SetQuestLogEntry(80101, 'Supplied bonus reward quest', false)
+        bar = CreateFrame('Frame', nil, UIParent, 'ScenarioProgressBarTemplate')
+        assert(bar.OnGet == ScenarioTrackerProgressBarMixin.OnGet)
+        local source = debug.getinfo(bar.OnGet, 'S').source:gsub('\\', '/')
+        assert(source:find('Blizzard_ObjectiveTracker/Blizzard_ScenarioObjectiveTracker.lua', 1, true), source)
+        local function checkIcon(expectedSlot, expectedShown)
+            assert(select(11, C_Scenario.GetStepInfo()) == expectedSlot)
+            bar:OnGet(true, nil)
+            assert(bar.Bar.Icon:IsShown() == expectedShown)
+            assert(bar.Bar.IconBG:IsShown() == expectedShown)
+        end
+        checkIcon(0, false)
+        "#,
+    )
+    .unwrap();
+    set_scenario_bonus_reward(&env, Some(80101));
+    seed_scenario_bonus_reward_item(&env);
+    env.exec("checkIcon(80101, true)").unwrap();
+    set_scenario_bonus_reward(&env, None);
+    env.exec("checkIcon(0, false)").unwrap();
+}
+
+fn set_scenario_bonus_reward(env: &WowLuaEnv, reward_quest_id: Option<i32>) {
+    env.state().borrow_mut().scenario.steps[0].bonus_reward_quest_id = reward_quest_id;
+}
+
+fn seed_scenario_bonus_reward_item(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    let entry = state
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == 80101)
+        .expect("seeded bonus reward quest");
+    entry.reward_items = vec![QuestRewardItem {
+        name: "Supplied bonus reward".into(),
+        texture: "Interface\\Icons\\INV_Misc_01".into(),
+        count: 1,
+        quality: 1,
+        is_usable: true,
+        item_id: None,
+    }];
 }
 
 #[test]
