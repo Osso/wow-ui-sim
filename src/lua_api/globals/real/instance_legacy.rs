@@ -11,11 +11,15 @@ use rilua::{Lua, LuaApiMut, LuaResult, Val};
 const DEFAULT_DUNGEON_DIFFICULTY_ID: i32 = 1;
 
 pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        lua,
-        "GetBaseDifficultyID",
-        crate::c_api::c_encounter_journal_difficulty::get_base_difficulty_id,
-    )?;
+    // PTR keeps its temporary Lua GetBaseDifficultyID fallback; only
+    // GetDungeonDifficultyID is restored for PTR (InstanceDocumentation.lua:85).
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        LuaApiMut::register_function(
+            lua,
+            "GetBaseDifficultyID",
+            crate::c_api::c_encounter_journal_difficulty::get_base_difficulty_id,
+        )?;
+    }
     LuaApiMut::register_function(lua, "GetDungeonDifficultyID", get_dungeon_difficulty_id)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_selection(lua)?;
