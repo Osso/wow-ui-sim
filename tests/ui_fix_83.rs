@@ -268,13 +268,29 @@ const AURA_CHECK: &str = r#"
         assert(by_instance.lines[1].leftText == name, name .. ' instance name line')
         assert(second_text(by_instance) == text, name .. ' instance text')
     end
+    CONTROL_CHECK
+    PROFILE_CHECKS
+"#;
+
+// Retail 70391 rows (R88h280/R88h283, transfer INFERRED): 1459 via the
+// comparison catalog; 1126/381748 added by this lane.
+const AURA_RETAIL_CONTROL: &str = r#"
     check(1459, 'Arcane Intellect', 'Intellect increased by 3%.')
-    RETAIL_CHECKS
 "#;
 
 const AURA_RETAIL_CHECKS: &str = r#"
     check(1126, 'Mark of the Wild', 'Versatility increased by 3%.')
     check(381748, 'Blessing of the Bronze', 'Cooldown of Hover reduced by 15%.')
+"#;
+
+// Forever control: the runtime cache stores only Description_lang, so the
+// aura route renders the cast template (FF64 semantics, preserved here).
+// 70707 Spell 1459 AuraDescription_lang is 'Increases Intellect by $s1.'
+// (base 2) but is not wired into the Forever aura route — an FF64-scope
+// gap, not asserted as fixed by this lane. 1126 is selected in the Forever
+// cache; 381748 is not, so neither is asserted on Forever.
+const AURA_FOREVER_CONTROL: &str = r#"
+    check(1459, 'Arcane Intellect', "Increases the target's Intellect by 2 for 1 hour.")
 "#;
 
 #[test]
@@ -289,13 +305,15 @@ fn ui_fix_83_stocked_buff_hovers_publish_catalogued_texts() {
         "#,
     )
     .unwrap();
-    let retail = if cfg!(feature = "client-retail") {
-        AURA_RETAIL_CHECKS
+    let (control, checks) = if cfg!(feature = "client-retail") {
+        (AURA_RETAIL_CONTROL, AURA_RETAIL_CHECKS)
     } else {
-        ""
+        (AURA_FOREVER_CONTROL, "")
     };
-    env.exec(&AURA_CHECK.replace("RETAIL_CHECKS", retail))
-        .unwrap();
+    let lua = AURA_CHECK
+        .replace("CONTROL_CHECK", control)
+        .replace("PROFILE_CHECKS", checks);
+    env.exec(&lua).unwrap();
 }
 
 const ARTIFACT_ROWS: &str = r#"
