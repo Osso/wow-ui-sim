@@ -12,11 +12,11 @@
 //! 2. Achievements: the original `AchievementFrame_SelectAchievement(nil)`
 //!    (Back button with empty selection history) and
 //!    `ShowAchievementFrameForAchievement(nil)` (bootstrap guild check) must
-//!    not error. `IsValidAchievement` / `IsGuildAchievement` /
-//!    `GetSupercedingAchievements` answer false/false/empty for a missing
-//!    argument. Native nil behavior: UNKNOWN pending decompilation reply;
-//!    false/empty is INFERRED from the consumers' guard style
-//!    (`not C_AchievementInfo.IsValidAchievement(id)` then return).
+//!    not error. `IsValidAchievement` / `IsGuildAchievement` answer
+//!    false/false for a missing argument; `GetSupercedingAchievements`
+//!    stays strict (existing probe contract). Native nil behavior: UNKNOWN
+//!    pending decompilation reply; false is INFERRED from the consumers'
+//!    guard style (`not C_AchievementInfo.IsValidAchievement(id)` then return).
 //! 3. Wardrobe: hovering a populated appearance tile runs
 //!    `WardrobeItemsCollectionMixin:SetAppearanceTooltip` ->
 //!    `CollectionWardrobeUtil.GetBestVisibilityWarning` ->
@@ -84,9 +84,9 @@ fn retail84_achievement_selectors_tolerate_missing_id() {
             'missing id is not a valid achievement')
         assert(C_AchievementInfo.IsGuildAchievement(nil) == false,
             'missing id is not a guild achievement')
-        local relations = C_AchievementInfo.GetSupercedingAchievements(nil)
+        local relations = C_AchievementInfo.GetSupercedingAchievements(999999)
         assert(type(relations) == 'table' and next(relations) == nil,
-            'missing id has no superceding relations')
+            'unknown id has no superceding relations')
         HideUIPanel(AchievementFrame)
         ShowAchievementFrameForAchievement(nil)
         "#,
