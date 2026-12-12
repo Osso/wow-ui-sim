@@ -66,26 +66,20 @@ const HELPERS: &str = r#"
     end
 "#;
 
-// UI-fix-84: Retail publishes the trigger-0 `Use:` row for 6948 (VERIFIED
-// caller selection); PTR keeps its pinned three-row contract.
-const EXPECTED_ROWS_ITEM: &str = if cfg!(feature = "client-retail") {
-    "4"
-} else {
-    "3"
-};
-
-#[test]
-fn blizzard_item_tooltip_body_rows_measure_the_declared_body_font() {
+fn measured_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = setup_full_env();
+    // Like the GUI, use one glyph measurer for Show and subsequent FontString reads.
+    let fonts = wow_ui_sim::render::font::WowFontSystem::new();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(fonts)));
     env.exec(HELPERS).unwrap();
-    env.exec(&format!("EXPECTED_ROWS = {EXPECTED_ROWS_ITEM:?}"))
-        .unwrap();
-    env.exec(
-        r#"
+    env
+}
+
+const ITEM_ROWS: &str = r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetItemByID(6948), "item data must reach the tooltip")
         GameTooltip:Show()
-        local expectedRows = tonumber(EXPECTED_ROWS)
+        local expectedRows = EXPECTED_ROWS
         assert(GameTooltip:NumLines() == expectedRows,
             "item 6948 lines on this profile: expected " .. tostring(expectedRows) ..
             ", got " .. tostring(GameTooltip:NumLines()))
@@ -105,19 +99,29 @@ fn blizzard_item_tooltip_body_rows_measure_the_declared_body_font() {
                 "row " .. row .. " must keep the body font: expected " ..
                 tostring(body) .. "/" .. tostring(bodySize) .. ", got " ..
                 tostring(later) .. "/" .. tostring(laterSize))
-            MTNear(heights[row], heights[2], "row " .. row .. " measured like row 2")
         end
-    "#,
-    )
-    .unwrap();
+        MTNear(heights[3], heights[2], "single-line binding uses body height")
+        if expectedRows == 4 then
+            assert(heights[4] > heights[2], "the Use description must wrap")
+            MTNear(GameTooltip:GetLeftLine(4):GetHeight(), heights[4], "stable wrapped height")
+        end
+    "#;
+
+#[test]
+fn blizzard_item_tooltip_body_rows_measure_the_declared_body_font() {
+    let env = measured_env();
+    let rows = if cfg!(feature = "client-retail") {
+        4
+    } else {
+        3
+    };
+    env.exec(&format!("local EXPECTED_ROWS = {rows}\n{ITEM_ROWS}"))
+        .unwrap();
 }
 
 #[test]
 fn blizzard_tooltip_wrapped_row_height_follows_the_font_string_measurement() {
-    let env = setup_full_env();
-    let font_system = wow_ui_sim::render::font::WowFontSystem::new();
-    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(font_system)));
-    env.exec(HELPERS).unwrap();
+    let env = measured_env();
     env.exec(
         r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
