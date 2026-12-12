@@ -232,7 +232,7 @@ fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
     Some(Effect::base(base))
 }
 
-/// FF65: the default index-0 effect read from the selected Forever cache
+/// Default index-0 effect read from the selected Forever cache
 /// (`1.60.1.70685`, SHA-256 `baafb936…`). Base, per-level growth and period
 /// are VERIFIED as exported; rendering them is INFERRED (preview.tsv).
 /// Rows carrying a nonzero bonus coefficient (`Coefficient`,
@@ -241,7 +241,7 @@ fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
 /// misrender. The radius path is untouched: `EffectRadiusIndex_0` is
 /// not decoded.
 fn cache_effect(spell_id: u32, index: u32) -> Option<Effect> {
-    if index != 1 || !is_ff65_family(spell_id) {
+    if index != 1 || !CACHE_SPELLS.contains(&spell_id) {
         return None;
     }
     let row = crate::forever_spell_runtime::effect_row(spell_id)?;
@@ -259,17 +259,12 @@ fn cache_effect(spell_id: u32, index: u32) -> Option<Effect> {
     })
 }
 
-/// FF65 scope (audit-62 carryover + static cache match): the 32 spells whose
-/// `(Description_lang, AuraDescription_lang)` pair matches an audit-62 spell in
-/// the selected `1.60.1.70685` cache. Only these read cache effect rows;
-/// every other selected spell keeps its FF64 (or drop-token) behavior.
-fn is_ff65_family(spell_id: u32) -> bool {
-    // Thorns, Battle Shout, Divine Spirit, Blessings and Prayer ranks
-    // (see the audit-62 spec); kept as data so the gate stays short.
-    FF65_FAMILY.contains(&spell_id)
-}
-
-const FF65_FAMILY: &[u32] = &[
+// Selected 70685 rows checked against 70707. Duration lookup is independent
+// of amount scaling: Greater Might has a known duration but an unmodeled bonus.
+const CACHE_SPELLS: &[u32] = &[
+    // Water Breathing, Unending Breath, Greater Might, Prayers, Cenarion Favor.
+    131, 5697, 25782, 25916, 27681, 27683, 30754,
+    // Thorns, Battle Shout, Divine Spirit, Blessings and Prayer of Fortitude.
     467, 782, 1075, 8914, 9756, 9910, 5242, 6673, 6192, 11549, 11550, 11551, 25289, 14752, 14818,
     14819, 27841, 19740, 19834, 19835, 19836, 19837, 19838, 25291, 19742, 19850, 19852, 19853,
     19854, 25290, 21562, 21564,
@@ -390,19 +385,17 @@ pub(super) fn duration(spell_id: u32) -> Option<f64> {
     }
 }
 
-/// FF65: seconds for the selected cache's `DurationIndex`, joined to the
-/// Retail 70783 `SpellDuration` table (INFERRED for Forever). Only the
-/// indices the selected spells carry are mapped; anything else stays
-/// unresolved so `$d` drops instead of printing `0`.
+/// Seconds joined to Retail 70783 `SpellDuration` (INFERRED for Forever).
+/// Index 21 has negative duration; Cenarion Favor has no `$d` token.
 fn cache_duration(spell_id: u32) -> Option<f64> {
-    if !is_ff65_family(spell_id) {
+    if !CACHE_SPELLS.contains(&spell_id) {
         return None;
     }
     match crate::forever_spell_runtime::effect_row(spell_id)?.duration_index {
         6 => Some(600.0),
         25 => Some(180.0),
+        40 => Some(1200.0),
         42 => Some(3600.0),
-        21 | 40 | 367 => None,
         _ => None,
     }
 }

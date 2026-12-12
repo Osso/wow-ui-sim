@@ -1,4 +1,6 @@
-# Forever spell and item tooltips (audit 62)
+# Forever spell and item tooltips (audits 62–63)
+
+## Audit 62 (FF65)
 
 Forever spell descriptions and buff-aura hover text must show resolved
 values for the remaining ranks of Thorns, Battle Shout, Divine Spirit,
@@ -44,12 +46,50 @@ cache instead of duplicating them as a per-ID table.
   `C_TooltipInfo.GetUnitBuffByAuraInstanceID` agrees with
   `C_TooltipInfo.GetUnitBuff` for these spells (FF61 precedent).
 - [x] Preserve FF64 behavior: every pre-existing hardcoded effect/duration
-  row wins over the cache fallback, and only the 32 IDs above read cache
-  effect rows. Selected spells with a nonzero spell/AP bonus coefficient
-  (24705, 25782, 25916) stay unresolved; nonstandard duration indices
-  (21, 40, 367) stay unresolved.
+  row wins over the cache fallback.
 - [x] Correct the FF64 test label: spell 11551 is Battle Shout Rank 6,
   not Rank 3 (VERIFIED in the selected cache `NameSubtext_lang`).
+
+## Audit 63 (FF66)
+
+**VERIFIED:** Audit 63 reproduced `for .`, `by for .`, and missing
+buff amounts through selected Blizzard consumers on simulator commit
+`b2e796e45a198ab58762cfd7c59991451de5a5a7` at player level 20
+(`handoff/dots/forever-visible-ui-63/REPORT.md`). **VERIFIED:**
+`handoff/dots/forever-visible-ui-63/selected-joined.json` records the
+spell text, index-zero effect data, and duration indices from the
+selected Forever cache `1.60.1.70685`. **VERIFIED:** the Retail
+`handoff/dots/forever-fix-63/SpellDuration-70783.csv` gives 600000 ms
+for index 6, 1200000 ms for index 40, 3600000 ms for index 42, and
+`-1` for index 21. Using these positive durations in Forever is
+**INFERRED**, not evidence of native Forever presentation.
+
+- [ ] Extend the Forever selected-cache gate by exactly 131, 5697,
+  25782, 25916, 27681, 27683, and 30754 (39 IDs total). Preserve the
+  precedence of the FF64 rows and the existing FF65 output. Do not
+  admit 24705 or map duration indices 21 or 367.
+- [ ] Water Breathing (131) and Unending Breath (5697): render `Allows
+  the target to breathe underwater for 10 min.` from the verified
+  `$d`-only description and index 6 (INFERRED presentation). Preserve
+  the literal aura text `Waterbreathing.` and `Underwater Breathing.`
+  respectively.
+- [ ] Prayer of Spirit (27681) and Prayer of Shadow Protection (27683):
+  render `Spirit by 40 for 1 hour` and `Shadow resistance by 60 for 20 min`
+  in their cast descriptions (INFERRED presentation from verified
+  base/index pairs 40/42 and 60/40). Render the respective amounts 40
+  and 60 in the buff-aura text.
+- [ ] Greater Blessing of Might (25782/25916): omit only ` by $s1` in
+  cast and buff-aura text. Preserve the rest of the text, including
+  `for 1 hour` in the cast description (INFERRED from index 42) and the
+  one-Blessing sentence. The verified bases 112/133 both have
+  `EffectBonusCoefficient = 1.0`; do not render those bases as final
+  amounts or guess the coefficient-scaled amounts. The nonzero
+  coefficient blocks amount resolution, not duration resolution.
+- [ ] Cenarion Favor (30754): render `Increases Cenarion Circle reputation
+  gained from killing monsters by 25%.` only in the buff-aura text
+  (INFERRED from verified base 25). Keep the cast description empty as
+  in the verified cache. Do not render the negative duration sentinel
+  for index 21 or infer a native duration from it.
 
 ## How it works
 
@@ -62,8 +102,8 @@ cache instead of duplicating them as a per-ID table.
   and the default-misc `DurationIndex` for each selected spell. Only Forever
   decodes these inputs. Missing numeric fields are errors, not zeroes.
 - `src/spell_description_resolver/forever_effects.rs` — `cache_effect`
-  and `cache_duration` fallbacks scoped to the 32 audit-62 IDs, after
-  the FF64 rows.
+  and `cache_duration` fallbacks after the FF64 rows. The FF66 contract
+  extends the 32-ID FF65 gate by the seven audit-63 IDs above.
 - `src/spell_description_resolver.rs` — `forever_audit62_values_render_at_level_20`
   unit test (distinct level 20).
 
@@ -74,12 +114,17 @@ cache instead of duplicating them as a per-ID table.
   the reproduced 12 (9756/9910, 14819/27841, 19835–19838/25291).
 - `spell_description_resolver::tests::forever_audit62_values_render_at_level_20`
   — cast-amount, tick and duration rendering at player level 20.
+- `tests/forever_fix_66.rs` — FF66 regression assertions for
+  `C_Spell.GetSpellDescription`, `GameTooltip:SetSpellByID`, and buff
+  hover by index and aura instance ID. No FF66 test result recorded here.
 
 ## Known gaps
 
 - [ ] **UNKNOWN:** Forever-native rendered amounts and rounding, the
   Forever duration table and wording, radius yardage for index 9, and
-  whether an empty clause is ever native (R88h284 Q6).
+  whether an empty clause is ever native (R88h284 Q6). For FF66,
+  native presentation remains **UNKNOWN**, including the Greater Might
+  coefficient-scaled amounts and how the client treats indices 40 and 21.
 
 ## Out of scope
 
