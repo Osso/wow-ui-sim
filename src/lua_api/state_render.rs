@@ -415,14 +415,13 @@ impl SimState {
         else {
             return;
         };
+        let previous_rect = widgets.get(id).and_then(|frame| frame.layout_rect);
         if let Some(children) = widgets.store_resolved_layout(id, layout)
             && extend_children
         {
             stack.extend(children.iter().rev().copied());
         }
-        if extend_children {
-            Self::retire_settled_rect_dirty(widgets, id, cache);
-        }
+        Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_rect, cache);
     }
 
     fn claim_node_layout(
@@ -451,21 +450,24 @@ impl SimState {
         }
     }
 
-    /// Retire the mark only for a settled resolution of a frame with no
-    /// reverse anchor dependents. Frames with dependents keep the mark:
-    /// their dependents may sit outside the resolving subtree, and
-    /// repeated early resolves must not strand them.
-    fn retire_settled_rect_dirty(
+    /// After a settled store, cascade-mark reverse dependents when the
+    /// rect changed, then retire this frame's own mark. Unsettled stores
+    /// keep the mark and cascade nothing. Sound under repeated early
+    /// resolves: each actual change re-marks dependents at store time.
+    fn settle_rect_dirty_after_store(
         widgets: &mut crate::widget::WidgetRegistry,
         id: u64,
+        rect: crate::LayoutRect,
+        previous_rect: Option<crate::LayoutRect>,
         cache: &crate::layout::LayoutCache,
     ) {
-        let has_dependents = widgets
-            .get_anchor_dependents(id)
-            .is_some_and(|deps| !deps.is_empty());
-        if !has_dependents && cache.resolution_settled(id) {
-            widgets.clear_rect_dirty(id);
+        if !cache.resolution_settled(id) {
+            return;
         }
+        if previous_rect != Some(rect) {
+            widgets.mark_anchor_dependents_rect_dirty(id);
+        }
+        widgets.clear_rect_dirty(id);
     }
     /// Recompute frames anchored to `target_id` using the reverse index.
     /// Recurses into dependents-of-dependents so that transitive anchor chains
