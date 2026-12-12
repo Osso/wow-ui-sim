@@ -223,6 +223,8 @@ pub mod preferred_interact;
 #[cfg(feature = "client-retail")]
 pub(crate) mod profession_spell_selection;
 pub(crate) mod protected_globals;
+#[cfg(feature = "client-ptr")]
+pub(crate) mod ptr_party_lfg_backfill;
 pub mod publication_12_0_0;
 pub(crate) mod publication_unit_12_0_0;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

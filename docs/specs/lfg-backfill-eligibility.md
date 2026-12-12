@@ -20,7 +20,7 @@ The pinned generated documentation does not declare these legacy names; their ca
 ## Implementation inventory
 
 - `src/lua_api/globals/real/global_observations.rs`: backfill eligibility observation (Retail).
-- `src/c_api/ptr_party_lfg_backfill.rs`: PTR-only supplied observation and query.
+- `src/lua_api/globals/real/ptr_party_lfg_backfill.rs`: PTR-only supplied observation and query.
 - `src/c_api/c_lfg_info.rs`: party dungeon projection and backfill request.
 
 ## Tests asserting this spec

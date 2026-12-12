@@ -40,8 +40,6 @@ fn register_ptr_game_rules(
 ) -> LuaResult<()> {
     #[cfg(feature = "client-ptr")]
     super::ptr_store_override::register(state)?;
-    #[cfg(feature = "client-ptr")]
-    super::ptr_party_lfg_backfill::register_ptr_query(state)?;
     let store = super::helpers::ensure_namespace(state, "C_StorePublic")?;
     table_set_rust_fn(
         state,

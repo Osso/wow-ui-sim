@@ -88,6 +88,8 @@ fn register_bootstrap_runtime_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
+    #[cfg(feature = "client-ptr")]
+    super::real::ptr_party_lfg_backfill::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

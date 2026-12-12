@@ -567,7 +567,7 @@ fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_lfg_info::register_admin(builder)?;
     #[cfg(feature = "client-ptr")]
-    let builder = crate::c_api::ptr_party_lfg_backfill::register_admin(builder)?;
+    let builder = super::real::ptr_party_lfg_backfill::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_black_market::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

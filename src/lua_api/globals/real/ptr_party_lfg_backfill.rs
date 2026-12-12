@@ -13,20 +13,14 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 #[derive(Debug, Default, serde::Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 struct PtrBackfillObservation {
     #[serde(rename = "partyLfgBackfillAllowed")]
     party_lfg_backfill_allowed: bool,
 }
 
-/// Register the PTR global query on `state`.
-pub(crate) fn register_ptr_query(state: &mut LuaState) -> LuaResult<()> {
-    crate::lua_bridge::table_set_rust_fn_static(
-        state,
-        state.global,
-        "CanPartyLFGBackfill",
-        can_party_lfg_backfill,
-    )
+pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    rilua::LuaApiMut::register_function(lua, "CanPartyLFGBackfill", can_party_lfg_backfill)
 }
 
 /// Register the narrow admin setter on the `A_Admin` builder call chain.
