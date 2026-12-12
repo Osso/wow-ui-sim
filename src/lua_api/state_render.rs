@@ -433,11 +433,11 @@ impl SimState {
         {
             stack.extend(children.iter().rev().copied());
         }
-        // A fresh resolution settles the frame: retire its rect-dirty mark
-        // (mirrors pending_layout_ids removal in store_resolved_layout) so
-        // the next bulk pass does not re-resolve unchanged geometry.
-        // Cycle-sentinel resolutions keep the mark for a later pass.
-        if extend_children && cache.resolved_cycle_free(id) {
+        // A settled resolution retires the frame's rect-dirty mark (mirrors
+        // pending_layout_ids removal in store_resolved_layout) so the next
+        // bulk pass does not re-resolve unchanged geometry. Cycle-tainted,
+        // invalid, or anchor-invalidated resolutions keep the mark.
+        if extend_children && cache.resolution_settled(id) {
             widgets.clear_rect_dirty(id);
         }
     }

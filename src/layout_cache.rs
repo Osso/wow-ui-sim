@@ -156,11 +156,17 @@ impl LayoutCache {
         LayoutRecompute::Resolve
     }
 
-    /// Whether `id`'s stored resolution read no in-progress cycle sentinel.
-    /// Sentinel-tainted rects can be overwritten by a later pass, so only
-    /// cycle-free resolutions may retire the frame's rect-dirty mark.
-    pub(crate) fn resolved_cycle_free(&self, id: u64) -> bool {
-        self.entry(id).is_some_and(|entry| !entry.depends_on_cycle)
+    /// Whether `id`'s stored resolution is settled: cycle-free, rect-valid,
+    /// and not anchor-invalidated (the same bar as memo reuse). Unsettled
+    /// resolutions keep the frame's rect-dirty mark so a later pass can
+    /// re-resolve once missing or invalidated anchor targets recover.
+    pub(crate) fn resolution_settled(&self, id: u64) -> bool {
+        self.entry(id).is_some_and(|entry| {
+            !entry.depends_on_cycle
+                && entry
+                    .layout
+                    .is_some_and(|layout| layout.rect_valid && !layout.anchor_invalidated)
+        })
     }
 
     pub(crate) fn clear(&mut self) {
