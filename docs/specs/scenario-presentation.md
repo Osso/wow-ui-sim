@@ -1,6 +1,6 @@
 # Scenario presentation
 
-The simulator exposes supplied bonus steps, reward quest IDs, replacement pairs, proving-ground waves, and completion classification through five `C_Scenario` readers. The Forever 1.60.1.70707 extension reuses the Retail readers except for the no-reward result. PTR is out of scope.
+This spec covers the active step's reward quest ID and five `C_Scenario` bonus and presentation readers. The Forever 1.60.1.70707 extension reuses the five Retail readers except for the no-reward result. PTR is out of scope for that extension.
 
 **VERIFIED (native registration):** `pr46-49-decomp-answers.md:341–353` records all five names in the startup registrations for Forever 1.60.1.70707 and Retail 12.1.5.70688. This evidence does not establish their native return values or defaults.
 
@@ -9,6 +9,11 @@ The simulator exposes supplied bonus steps, reward quest IDs, replacement pairs,
 - [x] Retail `C_Scenario.GetProvingGroundsInfo` supplies medal, current wave, maximum wave and duration to the proving-ground tracker. No active wave supplies zero duration. `StartWorldElapsedTimer` accepts a proving-ground timer when a wave exists (WorldElapsedTimerConstantsDocumentation.lua:15; ScenarioObjectiveTracker.lua:699–719).
 - [x] Retail `C_Scenario.GetSupersededObjectives` supplies an ordered list of replacement/superseded step pairs to the original bonus tracker (Blizzard_BonusObjectiveTracker.lua:25–41).
 - [x] Retail `C_Scenario.TreatScenarioAsDungeon` directs the completion alert to the dungeon or scenario subsystem (AlertFrames.lua:558–578).
+
+### Active step reward quest ID
+
+- [ ] **INFERRED (simulator contract, not native verification):** On Retail, Forever, and PTR, result 11 of `C_Scenario.GetStepInfo()` for the active step is the supplied numeric reward quest ID, or `0` if no reward quest ID was supplied. The inactive tuple is unchanged.
+- **VERIFIED (selected original Lua):** `Blizzard_ObjectiveTracker.toc` selects `Blizzard_ScenarioObjectiveTracker.lua` at line 31 on Retail and Forever and line 33 on PTR. The original `OnGet` reads result 11 at `Blizzard_ScenarioObjectiveTracker.lua:1027` on Retail and Forever and `:1040` on PTR. When the value is not `0`, it uses the ID to look up the first item reward's icon.
 
 ### Forever 1.60.1.70707 reader contract
 
@@ -33,7 +38,7 @@ The simulator exposes supplied bonus steps, reward quest IDs, replacement pairs,
 
 ## Tests asserting this spec
 
-- `tests/challenge_mode_run.rs`, `tests/player_actions_consumers.rs`: original trackers and Retail alerts.
+- `tests/challenge_mode_run.rs`, `tests/player_actions_consumers.rs`: original trackers and Retail alerts. Add active-step result 11 and original reward-icon coverage in `tests/challenge_mode_run.rs`.
 - `tests/forever_scenario_bonus.rs`: reuse the original Forever bonus block across a pending reward, no reward and the pending reward again. Only the pending reward shows `RETRIEVING_DATA`. Leaving hides the tooltip and clears the block flag. This checks the waiting state, not delivery.
 
 - `tests/blizzard_shared_map_data_providers_loads.rs`, `tests/globals_legacy_quest_blobs.rs`: original map icon and area providers.
