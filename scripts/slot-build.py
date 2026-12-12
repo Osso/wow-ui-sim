@@ -131,11 +131,15 @@ def recent_receipt_paths(path, cutoff_ns):
         finished = receipt.get("finished_ns", 0)
         return [finished, receipt_paths(receipt) if finished >= cutoff_ns else None]
 
-    finished, paths = stat_cached("receipt", path, read_summary)
-    if finished < cutoff_ns:
+    summary = stat_cached("receipt", path, read_summary)
+    if summary[0] < cutoff_ns:
+        # Carry only the finish time after this receipt ages out.
+        summary[1] = None
         return ()
-    # A clock rollback can bring an expired receipt back into the window.
-    return paths if paths is not None else receipt_paths(json.loads(path.read_text()))
+    if summary[1] is None:
+        # A clock rollback can bring an expired receipt back into the window.
+        return read_summary()[1] or ()
+    return summary[1]
 
 
 def live_artifact_paths(slot, now):
