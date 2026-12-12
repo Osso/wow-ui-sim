@@ -10,6 +10,7 @@ show the common sim-data crate resolving featurelessly (no forwarded
 feature) in every build, while sim-data-profile receives exactly the
 forwarded atlas/strings/aura features for the selected profile.
 """
+
 import itertools
 import json
 import os
@@ -30,20 +31,35 @@ EPOCH_ERRORS = (
     "retail API epoch features require profile-retail or client-ptr",
 )
 EPOCHS = {
-    "retail-12-0-0", "retail-12-0-5", "retail-12-0-7",
-    "retail-12-1-0", "retail-12-1-5",
+    "retail-12-0-0",
+    "retail-12-0-5",
+    "retail-12-0-7",
+    "retail-12-1-0",
+    "retail-12-1-5",
 }
 
 # profile -> (root bundle, ACTIVE variant, profile marker, sim-data-profile features)
 PROFILES = {
-    "retail": ("client-retail", "Retail", "profile-retail",
-               {"aura-containers", "profile-retail", "retail-12-1-5"}),
-    "ptr": ("client-ptr", "Ptr", "client-ptr",
-            {"aura-containers", "client-ptr", "retail-12-1-5"}),
+    "retail": (
+        "client-retail",
+        "Retail",
+        "profile-retail",
+        {"aura-containers", "profile-retail", "retail-12-1-5"},
+    ),
+    "ptr": (
+        "client-ptr",
+        "Ptr",
+        "client-ptr",
+        {"aura-containers", "client-ptr", "retail-12-1-5"},
+    ),
     "wrath": ("client-wrath", "Wrath", "client-wrath", {"client-wrath"}),
     "mists": ("client-mists", "Mists", "client-mists", {"client-mists"}),
-    "wowforever": ("client-wowforever", "WowForever", "client-wowforever",
-                   {"aura-containers", "client-wowforever"}),
+    "wowforever": (
+        "client-wowforever",
+        "WowForever",
+        "client-wowforever",
+        {"aura-containers", "client-wowforever"},
+    ),
 }
 
 STUB = (
@@ -68,10 +84,23 @@ def resolve(bundle):
     """Return ({package: features}, root features) from real Cargo metadata."""
     if bundle not in _metadata_cache:
         result = subprocess.run(
-            ["cargo", "metadata", "--format-version", "1", "--locked", "--offline",
-             "--filter-platform", "x86_64-unknown-linux-gnu",
-             "--no-default-features", "--features", f"sound,gui,casc,{bundle}"],
-            cwd=ROOT, capture_output=True, text=True, check=True,
+            [
+                "cargo",
+                "metadata",
+                "--format-version",
+                "1",
+                "--locked",
+                "--offline",
+                "--filter-platform",
+                "x86_64-unknown-linux-gnu",
+                "--no-default-features",
+                "--features",
+                f"sound,gui,casc,{bundle}",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
         )
         meta = json.loads(result.stdout)
         packages = {p["id"]: p for p in meta["packages"]}
@@ -90,14 +119,23 @@ def probe(features, assertion=None):
     """Compile the real client_profile.rs (metadata only) under --cfg features."""
     source = STUB + (assertion or "")
     with tempfile.TemporaryDirectory() as tmp:
-        argv = ["rustc", "--crate-name", "profile_selection_probe",
-                "--edition", "2024", "--crate-type", "lib",
-                f"--emit=metadata={Path(tmp) / 'probe.rmeta'}", "-"]
+        argv = [
+            "rustc",
+            "--crate-name",
+            "profile_selection_probe",
+            "--edition",
+            "2024",
+            "--crate-type",
+            "lib",
+            f"--emit=metadata={Path(tmp) / 'probe.rmeta'}",
+            "-",
+        ]
         for feature in sorted(features):
             argv += ["--cfg", f'feature="{feature}"']
         env = dict(os.environ, CARGO_MANIFEST_DIR=str(ROOT))
-        result = subprocess.run(argv, cwd=ROOT, input=source, env=env,
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            argv, cwd=ROOT, input=source, env=env, capture_output=True, text=True
+        )
         return result.returncode, result.stderr
 
 
