@@ -410,15 +410,12 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
-        let Some((layout, extend_children)) =
-            Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
+        let Some(layout) = Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
         else {
             return;
         };
         let previous_rect = widgets.get(id).and_then(|frame| frame.layout_rect);
-        if let Some(children) = widgets.store_resolved_layout(id, layout)
-            && extend_children
-        {
+        if let Some(children) = widgets.store_resolved_layout(id, layout) {
             stack.extend(children.iter().rev().copied());
         }
         Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_rect, cache);
@@ -430,22 +427,19 @@ impl SimState {
         screen_width: f32,
         screen_height: f32,
         cache: &mut crate::layout::LayoutCache,
-    ) -> Option<(crate::layout::CachedFrameLayout, bool)> {
+    ) -> Option<crate::layout::CachedFrameLayout> {
         use crate::layout::LayoutRecompute;
         match cache.claim_recompute(id) {
             // Already stored this pass: children were queued when it stored.
             LayoutRecompute::AlreadyStored => None,
-            // Reused layout: store again for size-change edges, skip children.
-            LayoutRecompute::Reuse(layout) => Some((layout, false)),
-            LayoutRecompute::Resolve => Some((
-                crate::layout::compute_frame_rect_with_sentinel(
-                    widgets,
-                    id,
-                    screen_width,
-                    screen_height,
-                    cache,
-                ),
-                true,
+            // A dependency lookup computed this rectangle but never visited its children.
+            LayoutRecompute::Reuse(layout) => Some(layout),
+            LayoutRecompute::Resolve => Some(crate::layout::compute_frame_rect_with_sentinel(
+                widgets,
+                id,
+                screen_width,
+                screen_height,
+                cache,
             )),
         }
     }

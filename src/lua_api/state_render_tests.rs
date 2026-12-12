@@ -73,11 +73,19 @@ fn bulk_layout_dependency_storage_matches_sparse_recomputation() {
     for cycle in [false, true] {
         let mut expected = dependency_layout_fixture(cycle);
         let mut actual = dependency_layout_fixture(cycle);
+        use crate::widget::AnchorPoint::TopLeft;
+        // Resolving 3 first memoizes 2 without walking its other dependent, child 4.
+        for state in [&mut expected, &mut actual] {
+            register_child(state, 4, WidgetType::Button, 2, true);
+            set_dependency_anchor(state, 4, 2, TopLeft, (5.0, -6.0));
+            state.widgets.get_mut(4).unwrap().layout_rect = None;
+        }
         let mut reference = crate::layout::LayoutCache::default();
         let mut bulk = crate::layout::LayoutCache::for_bulk(&actual.widgets, 3);
         resolve_dependency_layout(&mut expected, &mut reference);
         resolve_dependency_layout(&mut actual, &mut bulk);
-        for id in [1, 2, 3] {
+        assert!(expected.widgets.get(4).unwrap().layout_rect.is_some());
+        for id in [1, 2, 3, 4] {
             let expected = expected.widgets.get(id).unwrap();
             let actual = actual.widgets.get(id).unwrap();
             assert_eq!(actual.layout_rect, expected.layout_rect);
