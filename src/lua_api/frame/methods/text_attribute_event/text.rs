@@ -4,12 +4,14 @@ mod formatting;
 mod metrics;
 mod simple_html;
 mod style;
+mod update;
 #[cfg(feature = "retail-12-1-0")]
 pub(super) use style::set_desaturate_embedded_textures;
 #[cfg(feature = "retail-12-0-0")]
 pub(super) use style::{get_scale_animation_mode, set_scale_animation_mode};
 #[cfg(feature = "retail-12-0-5")]
 pub(super) use style::{get_smooth_scaling, set_smooth_scaling};
+use update::update_text_frame;
 
 pub(super) use formatting::{
     apply_default_text, get_font, get_font_height, get_font_object, get_unbounded_string_width,
@@ -238,68 +240,6 @@ fn stripped_text_for_frame(
         .map(|frame| frame.widget_type)
         .unwrap_or(WidgetType::FontString);
     Ok(prepare_stripped_text(widget_type, text))
-}
-
-fn drawn_text(text: &Option<String>) -> &str {
-    text.as_deref().unwrap_or_default()
-}
-
-fn update_text_frame(
-    state: &mut LuaState,
-    id: u64,
-    text: &Option<String>,
-    stripped_text: &Option<String>,
-) -> LuaResult<(bool, bool, bool)> {
-    let mut sim = borrow_state_mut(state)?;
-    let frame = sim.widgets.get(id);
-    let current_text = frame.and_then(|frame| frame_text_value(&sim, frame, false));
-    let current_stripped_text = frame.and_then(|frame| frame_text_value(&sim, frame, true));
-    let is_tooltip = frame
-        .map(|frame| frame.widget_type == WidgetType::GameTooltip)
-        .unwrap_or(false);
-    let is_editbox = frame.is_some_and(|frame| frame.widget_type == WidgetType::EditBox);
-    let editbox_text_changed = is_editbox
-        && current_text.as_deref().unwrap_or_default() != text.as_deref().unwrap_or_default();
-    let editbox_text_storage_changed = is_editbox && current_text != *text;
-    let is_button = matches!(
-        frame.map(|frame| frame.widget_type),
-        Some(WidgetType::Button | WidgetType::CheckButton)
-    );
-    let inline_color = leading_wow_text_color(text);
-    let has_button_text_child = frame.and_then(button_text_child_id).is_some();
-    let changed = is_tooltip || current_text != *text || current_stripped_text != *stripped_text;
-    // nil and "" draw nothing alike; only a change to what is drawn needs a redraw.
-    let drawn_changed = is_tooltip
-        || drawn_text(&current_text) != drawn_text(text)
-        || drawn_text(&current_stripped_text) != drawn_text(stripped_text)
-        || inline_color.is_some_and(|color| frame.is_some_and(|f| f.text_color != color));
-    if drawn_changed {
-        sim.widgets.mark_visual_dirty(id);
-    }
-    if changed && let Some(frame) = sim.widgets.get_mut(id) {
-        frame.text = text.clone();
-        frame.text_stripped = stripped_text.clone();
-        frame.text_segments.clear();
-        if editbox_text_changed {
-            // INFERRED (R88et-b): consumer counter evidence cannot tell deferred delivery from suppression;
-            // the simulator defers OnTextChanged so MoneyInputFrame reads its caller-updated counter.
-            frame.mark_editbox_text_changed(Some(false));
-        }
-        if editbox_text_storage_changed {
-            let len = text.as_deref().unwrap_or("").chars().count() as i32;
-            frame.editbox_cursor_pos = frame.editbox_cursor_pos.clamp(0, len);
-            if let Some((start, end)) = &mut frame.editbox_highlight_range {
-                *start = (*start).clamp(0, len);
-                *end = (*end).clamp(0, len);
-            }
-        }
-        if let Some(color) = inline_color {
-            frame.text_color = color;
-        }
-    }
-    let should_update_button_child =
-        is_button && (changed || (!has_button_text_child && text.is_some()));
-    Ok((is_tooltip, should_update_button_child, editbox_text_changed))
 }
 
 fn sync_button_text_child(

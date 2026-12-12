@@ -64,6 +64,25 @@ fn editbox_set_text_preserves_in_bounds_caret_and_clips_selection() {
 }
 
 #[test]
+fn editbox_set_text_clips_partial_highlight_and_cursor_to_new_utf8_text_for_insert() {
+    env()
+        .exec(
+            r#"
+            local eb = CreateFrame("EditBox", nil, UIParent)
+            eb:SetText("é猫abc")
+            eb:SetCursorPosition(100)
+            eb:HighlightText(2, 8)
+            eb:SetText("éZ")
+            assert(eb:GetCursorPosition() == 3 and eb:GetUTF8CursorPosition() == 2)
+            eb:Insert("X")
+            assert(eb:GetText() == "éX")
+            assert(eb:GetCursorPosition() == 3 and eb:GetUTF8CursorPosition() == 2)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn editbox_set_formatted_text_dispatches_hooks_and_routes_errors_without_reentry_loop() {
     let env = env();
     let root = tempfile::tempdir().unwrap();
@@ -500,11 +519,13 @@ fn fresh_hidden_editboxes_deliver_one_programmatic_change_on_update() {
     let env = env();
     env.exec(FRESH_HIDDEN_EDITBOXES).unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec("assert(#InitialEdits == 0); InitialBoxA:Show(); InitialBoxB:Show()").unwrap();
+    env.exec("assert(#InitialEdits == 0); InitialBoxA:Show(); InitialBoxB:Show()")
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec("assert(table.concat(InitialEdits, ',') == 'A:false:,B:false:'); InitialBoxA:Hide(); InitialBoxA:Show()").unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec("assert(#InitialEdits == 2); InitialBoxA:SetText(''); InitialBoxB:SetText('')").unwrap();
+    env.exec("assert(#InitialEdits == 2); InitialBoxA:SetText(''); InitialBoxB:SetText('')")
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec("assert(#InitialEdits == 2)").unwrap();
 }
