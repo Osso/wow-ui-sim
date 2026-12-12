@@ -48,7 +48,7 @@ Boxes describe the contract, not native acceptance. The historical compiled proo
 
 `tests/party_loot_method.rs` covers fresh defaults/arity, six explicit shared tokens, positive/nullable indices with unchanged legacy outputs, five non-master roundtrips, idempotent repetition, concrete party/player roster resolution, unresolved/missing/inactive master atomicity, environment isolation, combat×lockdown, strict enum validation, optional master validation, and real VM number/string secrets with tainted callers. Events are drained and dispatched to a real Lua listener that observes committed state.
 
-`tests/party_convert_to_raid.rs` loads the selected Blizzard UnitPopup consumers on Retail (`Standard/UnitPopupButtons.lua`) and Forever (`Mainline/UnitPopupButtons.lua`). Its one-peer fixtures exercise conversion to raid and back to party through the original handlers and assert group-reader results. These tests exercise the group kind that loot selection reads; they do not assert loot-master selection after conversion.
+`tests/party_convert_to_raid.rs` loads the selected Blizzard UnitPopup consumers on Retail (`Standard/UnitPopupButtons.lua`) and Forever (`Mainline/UnitPopupButtons.lua`). Its one-peer fixtures exercise conversion to raid and back to party through the original handlers and assert group-reader results. `original_unit_popup_master_looter_reports_party_and_raid_indices` checks both loot getters after each new selection: party peer, converted raid player, then party peer again.
 
 `tests/party_info_loot.rs` retains the five seeded available choices/Personal unavailable, with a feature-dependent getter default. Existing `tests/loot_method.rs` remains unchanged as legacy controls.
 
