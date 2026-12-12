@@ -313,6 +313,12 @@ let bottom = screen_height - rect.y - rect.height;
 5. **Renderer** uses LayoutRect to draw frame quads and child regions
 6. **Lua queries** (GetRect, GetWidth, etc.) convert back to WoW coordinates if needed
 
+### Rectangle-dirty marks
+
+**VERIFIED (simulator source):** After storing a cycle-free, valid rectangle with no anchor invalidation, the simulator marks direct anchor dependents dirty if the rectangle changed. It then clears the stored frame’s own mark. An unsettled store does neither. The pending-subtree and synchronous geometry-query callers still perform their own cleanup.
+
+**VERIFIED (test source, `4e096cd801`):** `settled_child_retirement_updates_external_sibling_dependent` resolves a subtree twice before bulk layout. It checks that an external dependent moves to `(217, 73)` and that a repeat pass leaves no pending layout work.
+
 ### OnSizeChanged
 
 Every rect write in `recompute_layout_subtree` calls `WidgetRegistry::note_layout_size`, which compares the `GetSize`-equivalent frame-unit size (`resolved_size`) with `Frame.reported_size` (starts at 0x0) and queues changed script-capable frames. `on_update::fire` runs one layout pass per tick (`ensure_layout_rects`), drains the queue in id order, and dispatches `OnSizeChanged(self, width, height)` through the forbidden-aspect filter, so UntrustedLayoutScriptExecution suppresses addon handlers on restricted frames and frames anchored to them. Dispatch is deferred (INFERRED): resizes resolved mid-script by geometry queries, and resizes made by an OnSizeChanged handler, report on the next tick. Scale-only changes do not change frame-unit size. Tests: `tests/layout_size_changed.rs`, `tests/patch_12_1_0_aura_size_changed.rs`.

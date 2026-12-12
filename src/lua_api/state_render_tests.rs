@@ -515,7 +515,9 @@ fn early_invalid_resolution_keeps_dirty_mark_until_target_recovers() {
 fn external_dependent_fixture() -> SimState {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();
-    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    state
+        .widgets
+        .register(test_frame(1, WidgetType::Frame, None, true));
     for (id, parent) in [(5, 1), (2, 1), (3, 2), (4, 1)] {
         register_child(&mut state, id, WidgetType::Frame, parent, true);
     }
