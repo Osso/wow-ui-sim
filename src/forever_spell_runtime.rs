@@ -27,6 +27,21 @@ struct Catalog {
     descriptions: BTreeMap<u32, &'static str>,
     aura_descriptions: BTreeMap<u32, &'static str>,
     power: BTreeMap<u32, Vec<SpellPowerCost>>,
+    effects: BTreeMap<u32, Vec<EffectRow>>,
+    duration_indices: BTreeMap<u32, i64>,
+}
+
+/// One default `SpellEffect` row (index 0, difficulty 0) kept for the
+/// Forever description resolver. Only the fields the FF64/FF65 resolved
+/// clauses need are decoded; the row stays as selected in the cache.
+#[derive(Clone, Copy)]
+pub struct EffectRow {
+    pub base: f64,
+    pub period_ms: i64,
+    pub points_per_level: f64,
+    pub coefficient: f64,
+    pub bonus_coefficient: f64,
+    pub radius_index_0: i64,
 }
 
 fn data_path() -> Result<PathBuf, String> {
@@ -175,23 +190,43 @@ fn parse(data: FileData) -> Result<Catalog, String> {
         descriptions: BTreeMap::new(),
         aura_descriptions: BTreeMap::new(),
         power: BTreeMap::new(),
+        effects: BTreeMap::new(),
+        duration_indices: BTreeMap::new(),
     };
     for id in selected {
-        let name = one(&tables.names, id, "name")?;
-        let texts = one(&tables.texts, id, "text")?;
-        let spell = parse_spell(&tables, id, name, texts)?;
-        catalog.spells.insert(id, spell);
-        catalog
-            .descriptions
-            .insert(id, text(texts, "Description_lang")?);
-        catalog
-            .aura_descriptions
-            .insert(id, text(texts, "AuraDescription_lang")?);
-        catalog
-            .power
-            .insert(id, parse_power_costs(&tables.costs, id)?);
+        insert_spell(&mut catalog, &tables, id)?;
     }
     Ok(catalog)
+}
+
+fn insert_spell(catalog: &mut Catalog, tables: &SpellTables<'_>, id: u32) -> Result<(), String> {
+    let name = one(&tables.names, id, "name")?;
+    let texts = one(&tables.texts, id, "text")?;
+    catalog
+        .spells
+        .insert(id, parse_spell(tables, id, name, texts)?);
+    catalog
+        .descriptions
+        .insert(id, text(texts, "Description_lang")?);
+    catalog
+        .aura_descriptions
+        .insert(id, text(texts, "AuraDescription_lang")?);
+    catalog
+        .power
+        .insert(id, parse_power_costs(&tables.costs, id)?);
+    insert_effects(catalog, tables, id)
+}
+
+fn insert_effects(catalog: &mut Catalog, tables: &SpellTables<'_>, id: u32) -> Result<(), String> {
+    catalog.effects.insert(id, parse_effect_rows(tables, id)?);
+    let misc = tables.misc[&id]
+        .iter()
+        .find(|r| number(r, "DifficultyID") == Ok(0))
+        .ok_or_else(|| format!("Forever spell {id} lacks default misc"))?;
+    catalog
+        .duration_indices
+        .insert(id, number(misc, "DurationIndex")?);
+    Ok(())
 }
 
 fn parse_spell(
@@ -216,6 +251,30 @@ fn parse_spell(
         attributes_9: Some(number(misc, "Attributes_9")? as u32),
         implicit_target: u8::try_from(integer(effect, "ImplicitTarget_0")?)
             .map_err(|_| format!("Forever spell {id} has invalid target"))?,
+    })
+}
+
+fn parse_effect_rows(tables: &SpellTables<'_>, id: u32) -> Result<Vec<EffectRow>, String> {
+    let mut indexed: Vec<(i64, &SpellRow)> = tables.effects[&id]
+        .iter()
+        .filter(|r| number(r, "DifficultyID") == Ok(0))
+        .map(|row| number(row, "EffectIndex").map(|index| (index, *row)))
+        .collect::<Result<_, _>>()?;
+    indexed.sort_by_key(|(index, _)| *index);
+    indexed
+        .iter()
+        .map(|(_, row)| parse_effect_row(row, id))
+        .collect()
+}
+
+fn parse_effect_row(row: &SpellRow, id: u32) -> Result<EffectRow, String> {
+    Ok(EffectRow {
+        base: float(row, "EffectBasePointsF")? as f64,
+        period_ms: number(row, "EffectAuraPeriod")?,
+        points_per_level: float(row, "EffectRealPointsPerLevel")? as f64,
+        coefficient: float(row, "Coefficient")? as f64,
+        bonus_coefficient: float(row, "EffectBonusCoefficient")? as f64,
+        radius_index_0: number(row, "EffectRadiusIndex_0")?,
     })
 }
 
@@ -289,6 +348,28 @@ pub fn spell_id_by_name(name: &str, subtext: Option<&str>) -> Option<u32> {
                 && subtext.is_none_or(|text| spell.subtext.eq_ignore_ascii_case(text)))
             .then_some(*id)
         })
+}
+
+/// Default effects (difficulty 0, ordered by `EffectIndex`), index 0 first.
+/// Empty for spells without a default effect row in the selected cache.
+#[cfg(feature = "client-wowforever")]
+pub fn effect_rows(id: u32) -> &'static [EffectRow] {
+    catalog()
+        .unwrap_or_else(|e| panic!("{e}"))
+        .effects
+        .get(&id)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+}
+
+/// The default-misc `DurationIndex` for a selected Forever spell.
+#[cfg(feature = "client-wowforever")]
+pub fn duration_index(id: u32) -> Option<i64> {
+    catalog()
+        .unwrap_or_else(|e| panic!("{e}"))
+        .duration_indices
+        .get(&id)
+        .copied()
 }
 
 #[cfg(test)]
