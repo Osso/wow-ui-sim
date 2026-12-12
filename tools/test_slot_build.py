@@ -162,6 +162,44 @@ class SlotBuildTests(unittest.TestCase):
                 result = self.module.with_lane_jobs(argv)
                 self.assertEqual(result[2:4], ["-j", self.module.LANE_CARGO_JOBS])
 
+    def test_retail_optional_library_jobs_respect_cargo_boundary(self):
+        cases = [
+            (["test", "-j3", "--lib", "--tests", "--features", "tools,optional-tests"], "1"),
+            (["test", "--lib", "--features=tools,optional-tests", "--test", "integration"], "1"),
+            (["test", "--lib", "--jobs=2", "-F", "tools optional-tests"], "1"),
+            (["test", "--lib", "--features", "tools", "--features", "optional-tests"], "1"),
+            (["test", "--all-features", "--lib"], "1"),
+            (["test", "--no-default-features", "--lib", "--features", "optional-tests"], "3"),
+            (["test", "--test", "integration", "-F", "optional-tests"], "3"),
+            (["test", "--lib", "--features", "optional-tests-extra"], "3"),
+            (["check", "--lib", "-F", "optional-tests"], "3"),
+            (["build", "--lib", "-F", "optional-tests"], "3"),
+            (["test", "--lib"], "3"),
+        ]
+        tail = ["--", "--lib", "--features", "optional-tests", "--no-default-features", "-j8"]
+        for args, jobs in cases:
+            with self.subTest(args=args):
+                result = self.module.with_lane_jobs(["cargo", *args, *tail])
+                self.assertEqual(result[2:4], ["-j", jobs])
+                self.assertEqual(result[-len(tail):], tail)
+
+    def test_retail_request_records_single_job_without_explicit_job_count(self):
+        target = self.slot / "slot-3"
+        target.mkdir()
+        (target / ".owner").write_text("lane")
+        args = ["--lib", "--test", "integration", "--features", "tools,optional-tests",
+                "--message-format=json", "--", "--exact", "probe", "--jobs=8"]
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+             patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+             patch.object(self.module, "check_host_memory"), \
+             patch.object(self.module, "check_capacity"), \
+             patch.object(self.module.subprocess, "run"):
+            self.module.main(["--slot", "3", "--worktree", str(self.slot), "--unit", "probe",
+                              "--owner", "lane", "--capacity-id", "lane", "--",
+                              "/usr/bin/cargo", "test", *args])
+        request = json.loads((target / "receipts/probe.request.json").read_text())
+        self.assertEqual(request["cargo"], ["/usr/bin/cargo", "test", "-j", "1", *args])
+
     def test_slot_cap_default_bounds_slot_size(self):
         with patch.object(self.module, "prune_slot") as prune:
             self.module.main(["--slot", "3", "--prune-dry-run"])
