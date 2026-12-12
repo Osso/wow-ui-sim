@@ -25,6 +25,7 @@ use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_
 use crate::c_api::action_macros::macro_tooltip_directive;
 use crate::c_api::action_macros::macro_tooltip_spell;
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
+use crate::c_api::tooltip_getter_args::{truncating_signed, truncating_unsigned};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 use crate::c_api::tooltip_info_retail_epoch_and_forever::c_tooltip_info_outfit::push_action_outfit;
 use crate::lua_api::globals::currency_data;
@@ -54,7 +55,7 @@ pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = u32::from_stack(state, 1)?;
+    let slot = truncating_unsigned(state, 1)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     if push_action_outfit(state, slot)? {
         return Ok(1);
@@ -130,8 +131,8 @@ fn equipment_set_action_tooltip_enabled() -> bool {
 }
 
 pub(super) fn c_tooltip_get_bag_item(state: &mut LuaState) -> LuaResult<u32> {
-    let bag = i32::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
+    let bag = truncating_signed(state, 1)?;
+    let slot = truncating_signed(state, 2)?;
     let tooltip = tooltip_for_bag_item(state, bag, slot);
     state.push(tooltip);
     Ok(1)
@@ -231,7 +232,7 @@ pub(super) fn c_tooltip_get_item(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "retail-12-0-5"))]
 pub(super) fn c_tooltip_get_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
+    let item_id = truncating_unsigned(state, 1)?;
     let tooltip = tooltip_for_item_id(state, item_id);
     state.push(tooltip);
     Ok(1)
@@ -387,7 +388,7 @@ pub(super) fn c_tooltip_get_merchant_item(state: &mut LuaState) -> LuaResult<u32
 }
 
 pub(super) fn c_tooltip_get_talent(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = u32::from_stack(state, 1)?;
+    let talent_id = truncating_unsigned(state, 1)?;
     let tooltip = spell_id_for_talent_id(state, talent_id)
         .map(|spell_id| tooltip_for_spell_id(state, spell_id))
         .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_SPELL));
@@ -565,7 +566,7 @@ pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32>
 
 pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
+    let slot = truncating_signed(state, 2)?;
     // Use the same unit/slot lookup as GetInventoryItemID. A missing item
     // leaves the original consumer responsible for the empty-slot tooltip.
     let Some(item_id) =
@@ -596,7 +597,7 @@ pub(super) fn c_tooltip_get_tooltip_data_for_item(state: &mut LuaState) -> LuaRe
 }
 
 pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = truncating_signed(state, 1)?;
     match spellbook_data::player_slot(state, slot) {
         Some((_, entry, _)) => {
             let tooltip = tooltip_for_spell_id(state, entry.spell_id);
@@ -612,7 +613,7 @@ pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u
 
 #[cfg(not(feature = "retail-12-0-5"))]
 pub(super) fn c_tooltip_get_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
+    let spell_id = truncating_unsigned(state, 1)?;
     let dont_override = stack_val(state, 4).is_truthy();
     let is_link = stack_val(state, 6).is_truthy();
     let tooltip = super::spell::tooltip_for_spell_options(state, spell_id, dont_override, is_link);
@@ -623,7 +624,7 @@ pub(super) fn c_tooltip_get_spell_by_id(state: &mut LuaState) -> LuaResult<u32> 
 #[cfg(not(feature = "retail-12-0-5"))]
 pub(super) fn c_tooltip_get_unit_buff(state: &mut LuaState) -> LuaResult<u32> {
     let _unit = String::from_stack(state, 1)?;
-    let index = i32::from_stack(state, 2)?;
+    let index = truncating_signed(state, 2)?;
     let aura = lookup_player_aura(state, index);
     let tooltip = tooltip_for_unit_aura(state, aura);
     state.push(tooltip);
@@ -668,7 +669,7 @@ pub(super) fn c_tooltip_get_unit_aura(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::unit_aura_access::require_unit_aura_access(state, "C_TooltipInfo.GetUnitAura")?;
     use crate::lua_api::globals::auras::{collect_visible_unit_auras, filter_from_str};
     let unit = String::from_stack(state, 1)?;
-    let index = i32::from_stack(state, 2)?;
+    let index = truncating_signed(state, 2)?;
     let filter = String::from_stack(state, 3).unwrap_or_default();
     let aura = index.checked_sub(1).and_then(|offset| {
         let offset = usize::try_from(offset).ok()?;
@@ -888,7 +889,7 @@ pub(super) fn c_tooltip_get_quest_log_item(state: &mut LuaState) -> LuaResult<u3
 }
 
 pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
+    let slot = truncating_signed(state, 1)?;
     let form = {
         let sim = borrow_state(state)?;
         let zero_based = usize::try_from(slot.saturating_sub(1)).unwrap_or(usize::MAX);

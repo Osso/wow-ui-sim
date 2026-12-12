@@ -387,13 +387,12 @@ pub(crate) fn tooltip_for_aura_instance(
     state: &mut LuaState,
     unit: &str,
     instance_id: i32,
-    helpful: Option<bool>,
+    filter: Option<crate::lua_api::globals::auras::AuraFilter>,
 ) -> rilua::Val {
     use crate::lua_api::globals::auras::{AuraFilter, collect_visible_unit_auras};
 
-    let aura = match helpful {
-        Some(true) => collect_visible_unit_auras(state, unit, AuraFilter::Helpful),
-        Some(false) => collect_visible_unit_auras(state, unit, AuraFilter::Harmful),
+    let aura = match filter {
+        Some(selected) => collect_visible_unit_auras(state, unit, selected),
         None => {
             let mut auras = collect_visible_unit_auras(state, unit, AuraFilter::Helpful);
             auras.extend(collect_visible_unit_auras(state, unit, AuraFilter::Harmful));
