@@ -317,7 +317,7 @@ let bottom = screen_height - rect.y - rect.height;
 
 A dependency lookup computes a rectangle without walking the frame's children. When the subtree walk first stores that rectangle, it must visit the children, even if it reused the calculation. Only a frame already stored in this pass can skip that walk.
 
-**VERIFIED (simulator source):** After storing a cycle-free, valid rectangle with no anchor invalidation, the simulator marks direct anchor dependents dirty if the rectangle changed. It then clears the stored frame’s own mark. An unsettled store does neither. The pending-subtree and synchronous geometry-query callers still perform their own cleanup.
+**VERIFIED (simulator source):** After storing a cycle-free, valid rectangle with no anchor invalidation, the simulator marks direct anchor dependents with stored rectangles dirty if the target rectangle changed. Dependents awaiting their first rectangle already have layout work and need no second visual invalidation. It then clears the stored frame’s own mark. An unsettled store does neither. The pending-subtree and synchronous geometry-query callers still perform their own cleanup.
 
 **VERIFIED (test source, `4e096cd801`):** `settled_child_retirement_updates_external_sibling_dependent` resolves a subtree twice before bulk layout. It checks that an external dependent moves to `(217, 73)` and that a repeat pass leaves no pending layout work.
 

@@ -569,8 +569,7 @@ fn settled_child_retirement_updates_external_sibling_dependent() {
     assert_eq!(state.widgets.get(4).unwrap().layout_rect.unwrap().x, 217.0);
 }
 
-#[test]
-fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirty() {
+fn pending_anchor_chain() -> SimState {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();
     // One initial subtree, still pending layout: 2 anchors to 1 and the
@@ -586,6 +585,12 @@ fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirt
     set_dependency_anchor(&mut state, 2, 1, TopLeft, (0.0, 0.0));
     set_dependency_anchor(&mut state, 3, 2, TopLeft, (10.0, -20.0));
     state.widgets.add_anchor_dependent(2, 3);
+    state
+}
+
+#[test]
+fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirty() {
+    let mut state = pending_anchor_chain();
     // Drain the initial render dirty before the bulk pass; settling the
     // already-pending dependent during that pass is not an external move.
     let _ = state.widgets.take_render_dirty_with_ids();
