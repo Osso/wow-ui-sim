@@ -15,10 +15,19 @@ fn enabled() -> bool {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !enabled() {
+    if !enabled() && ACTIVE != ClientProfile::Ptr {
         return Ok(());
     }
     let ns = crate::c_api::ensure_namespace(state, "C_QuestLog")?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetQuestLogMajorFactionReputationRewards",
+        major_rewards,
+    )?;
+    if !enabled() {
+        return Ok(());
+    }
     let methods: &[(&str, RustFn)] = &[
         ("SetAbandonQuest", mark_abandon),
         ("GetAbandonQuest", marked_quest),
@@ -26,7 +35,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("AbandonQuest", abandon),
         ("GetHeaderIndexForQuest", header_index),
         ("DoesQuestAwardReputationWithFaction", awards_reputation),
-        ("GetQuestLogMajorFactionReputationRewards", major_rewards),
     ];
     for (name, method) in methods {
         table_set_rust_fn_static(state, ns, name, *method)?;

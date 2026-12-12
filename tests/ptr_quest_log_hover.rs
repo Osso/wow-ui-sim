@@ -151,7 +151,8 @@ fn ptr_original_reward_panel_populates_supplied_items_and_onenter_shows_titles()
         QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, parent, nil, nil, true)
         assert(MapQuestInfoRewardsFrame:IsShown(), 'original panel must show supplied rewards')
         for _, want in ipairs({{1, 6948, 'Hearthstone'}, {2, 2840, 'Copper Bar'}}) do
-            local index, itemID, title = want[1], want[2], want[3]
+            local index, title = want[1], want[3]
+            assert(select(6, GetQuestLogRewardInfo(index)) == want[2])
             local button = MapQuestInfoRewardsFrame.RewardButtons[index]
             assert(button, 'original panel must create reward button '..index)
             assert(button:IsShown() and button.type == 'reward' and button.objectType == 'item', 'original panel must populate a reward item row')
@@ -187,7 +188,6 @@ fn check_panel_hovers(env: &WowLuaEnv) {
             OnLeave(button)
             assert(not GameTooltip:IsShown(), 'tooltip must hide on OnLeave')
         end
-
         "#,
     )
     .unwrap();

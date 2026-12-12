@@ -13,7 +13,7 @@ mod legacy_globals;
 pub(crate) use legacy_globals::legacy_quest_green_range;
 mod register;
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]

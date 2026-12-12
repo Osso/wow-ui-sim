@@ -705,7 +705,7 @@ fn log_reward_item(
 
 fn has_reward_item_ids() -> bool {
     cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ))
 }
