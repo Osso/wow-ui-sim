@@ -157,7 +157,10 @@ fn master_loot_candidate(
 fn get_master_loot_candidate(state: &mut LuaState) -> LuaResult<u32> {
     let slot: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let index: i32 = crate::lua_bridge::FromStack::from_stack(state, 2)?;
-    let row = master_loot_candidate(&borrow_state(state)?, slot, index);
+    let row = {
+        let sim = borrow_state(state)?;
+        master_loot_candidate(&sim, slot, index)
+    };
     match row {
         Some((name, file, label)) => {
             state.push(create_string(state, &name));
@@ -178,7 +181,11 @@ fn get_master_loot_candidate(state: &mut LuaState) -> LuaResult<u32> {
 fn give_master_loot(state: &mut LuaState) -> LuaResult<u32> {
     let slot: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let index: i32 = crate::lua_bridge::FromStack::from_stack(state, 2)?;
-    if master_loot_candidate(&borrow_state(state)?, slot, index).is_none() {
+    let valid = {
+        let sim = borrow_state(state)?;
+        master_loot_candidate(&sim, slot, index).is_some()
+    };
+    if !valid {
         return Ok(0);
     }
     crate::c_api::c_loot::claim_slot(state, (slot - 1) as usize)?;

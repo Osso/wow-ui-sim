@@ -16,6 +16,7 @@
 
 use crate::c_api::c_secrets::push_stat_number;
 use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
