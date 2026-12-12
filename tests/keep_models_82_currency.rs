@@ -190,6 +190,8 @@ assert(row3485.Content.AccountWideIcon:IsShown() == false,
 assert(not detailHas(3485),
     "detail pane must drop the account row after the false override")
 A_Admin.SetCurrencyAccountWide(3402, true)
+ToggleCharacter('TokenFrame')
+A_Admin.AdvanceTime(.4)
 local row3402 = findRow(3402)
 selectRow(row3402)
 assert(row3402.Content.AccountWideIcon.Icon:GetAtlas() == "warbands-icon",
