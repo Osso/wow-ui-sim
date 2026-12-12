@@ -88,6 +88,12 @@ mod forever {
         let env = WowLuaEnv::new().unwrap();
         supplied_movie(&env, 11, 0.0, 100.0);
         supplied_movie(&env, 22, 100.0, 100.0);
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.performance_inputs.movie_file_ids.insert(22, 812);
+            sim.performance_inputs.local_movie_files.insert(812);
+            sim.playable_movies.insert(22);
+        }
         env.exec(
             "assert(not IsMovieLocal(11) and not IsMovieLocal(99)); \
             assert(IsMovieLocal(22)); assert(not IsMoviePlayable(11)); \

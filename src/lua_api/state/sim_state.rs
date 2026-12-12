@@ -238,7 +238,7 @@ pub struct SimState {
     /// Host-supplied rows for the original Glue cinematic menu.
     #[cfg(feature = "client-retail")]
     pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
-    /// Host-supplied movie IDs for which playback can start before download completes.
+    /// Host-supplied playback readiness by movie ID, independent of file presence.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub playable_movies: HashSet<i32>,
     /// Host-supplied lore, independent of campaign progress and metadata.

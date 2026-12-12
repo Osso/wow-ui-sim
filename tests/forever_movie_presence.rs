@@ -1,10 +1,35 @@
-#![cfg(feature = "client-wowforever")]
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// R88h274: a complete, nonempty download row with no movie record is not
-/// local. `IsMovieLocal` must return exactly one `false` for such a row;
-/// a partial row is the control and also returns `false`.
+#[test]
+fn local_presence_follows_shared_file_not_download_bytes() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.performance_inputs
+            .movie_file_ids
+            .extend([(11, 700), (12, 700), (13, 701)]);
+        sim.performance_inputs.local_movie_files.insert(700);
+        sim.playable_movies.extend([12, 13]);
+    }
+    env.exec(
+        r#"
+        A_Admin.SetMovieDownloadProgress(13, false, 50, 50)
+        assert(IsMovieLocal(11) and IsMovieLocal(12) and not IsMovieLocal(13))
+        assert(not IsMoviePlayable(11) and IsMoviePlayable(12) and IsMoviePlayable(13))
+    "#,
+    )
+    .unwrap();
+    env.state()
+        .borrow_mut()
+        .performance_inputs
+        .local_movie_files
+        .remove(&700);
+    env.exec("assert(not IsMovieLocal(11) and not IsMovieLocal(12) and IsMoviePlayable(12))")
+        .unwrap();
+}
+
 #[test]
 fn complete_download_without_movie_record_is_not_local() {
     let env = WowLuaEnv::new().unwrap();

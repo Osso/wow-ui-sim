@@ -89,6 +89,12 @@ const MOVIE_BUTTONS: &str = r#"
 #[test]
 fn retail_cinematics_distinguishes_local_and_partial_movies() {
     let env = cinematic_menu();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.performance_inputs.movie_file_ids.insert(115, 7115);
+        sim.performance_inputs.local_movie_files.insert(7115);
+        sim.playable_movies.insert(115);
+    }
     env.exec(&format!(
         "{MOVIE_BUTTONS}{}",
         r#"

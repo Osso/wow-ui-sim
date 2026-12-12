@@ -26,15 +26,10 @@ remain UNKNOWN. Pinned references below are under
   on decline, clears the queue and start time and emits the abandoned
   event (`:70`). **INFERRED** for Forever (same producer); native server
   settlement is not modeled.
-- [ ] `IsMovieLocal(movieId)` reports whether a complete host-supplied
-  download row exists (`MovieDocumentation.lua:37`); `IsMoviePlayable`
-  reports local or host-listed playable movies (`:52`);
+- [x] `IsMovieLocal(movieId)` and `IsMoviePlayable` use separate file and movie observations ([R88h309](performance-download-observations.md)).
   `PreloadMovie(movieId)` marks a known incomplete row in progress
   (`:82`); `CancelPreloadingMovie(movieId)` clears the in-progress flag
-  (`:10`). Inputs come from `A_Admin.SetMovieDownloadProgress` and the
-  `playable_movies` host set. **INFERRED**: the Retail-only registration
-  gate is lifted to Forever; the `Mainline/CinematicsMenu.lua` consumer is
-  `[AllowLoadGameType mainline]` (TOC), so tests are direct.
+  (`:10`). Transfer state comes from `A_Admin.SetMovieDownloadProgress`. Forever tests are direct because the Glue TOC excludes Camelot from the cinematic menu.
 - [x] On Retail and Forever, `C_Minimap.SetMinimapInsetInfo(minAngle, maxAngle, scalar)` stores
   the angular inset overlay (`MinimapDocumentation.lua:222`) and
   `ClearMinimapInsetInfo()` clears it (`:24`), reading/writing

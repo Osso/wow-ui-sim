@@ -20,6 +20,11 @@ pub struct PerformanceInputs {
     pub background_loading_status: u32,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub movie_downloads: std::collections::HashMap<i32, MovieDownloadProgress>,
+    /// Movie records map movie IDs to file IDs, independent of transfer progress.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub movie_file_ids: std::collections::HashMap<i32, u32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub local_movie_files: std::collections::HashSet<u32>,
     #[cfg(any(
         all(feature = "client-retail", feature = "retail-12-1-5"),
         feature = "client-wowforever"

@@ -173,19 +173,17 @@ fn is_movie_local(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn movie_is_local(sim: &crate::lua_api::SimState, id: i32) -> bool {
-    sim.performance_inputs
-        .movie_downloads
+    let inputs = &sim.performance_inputs;
+    inputs
+        .movie_file_ids
         .get(&id)
-        .is_some_and(movie_download_complete)
+        .is_some_and(|file| inputs.local_movie_files.contains(file))
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_movie_playable(state: &mut LuaState) -> LuaResult<u32> {
     let id = movie_id(state)?;
-    let playable = {
-        let sim = borrow_state(state)?;
-        movie_is_local(&sim, id) || sim.playable_movies.contains(&id)
-    };
+    let playable = borrow_state(state)?.playable_movies.contains(&id);
     state.push(Val::Bool(playable));
     Ok(1)
 }
@@ -214,12 +212,6 @@ fn pause_movie(state: &mut LuaState) -> LuaResult<u32> {
         row.in_progress = false;
     }
     Ok(0)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn movie_download_complete(row: &MovieDownloadProgress) -> bool {
-    // INFERRED: only a complete, nonempty host observation represents a local movie.
-    row.total > 0.0 && row.downloaded == row.total
 }
 
 fn set_movie_download(state: &mut LuaState) -> LuaResult<u32> {
