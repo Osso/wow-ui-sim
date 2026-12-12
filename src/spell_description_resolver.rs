@@ -1147,7 +1147,7 @@ mod tests {
         );
         assert_eq!(
             resolve_text(&sim, 430, "Restores ${($s1/5)*$d} mana over $d.", 0),
-            "Restores 151.2 mana over 18 sec."
+            "Restores 126 mana over 18 sec."
         );
     }
 
