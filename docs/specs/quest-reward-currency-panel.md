@@ -5,6 +5,12 @@ currency_rewards through the same serializer as C_QuestLog. Source:
 `src/c_api/quest_reward_currencies.rs`. [Architecture](../wiki/systems/lua-api.md#original-reward-currency-rows)
 and [execution receipt](../baselines/quest-lifecycle.md) own implementation/proof.
 
+PTR 70493 also publishes `C_QuestInfoSystem.GetQuestRewardCurrencies`.
+VERIFIED: the selected `Blizzard_ScenarioObjectiveTracker.lua:1051` reads it
+when processing a nonzero reward quest ID, even if the item icon is available.
+INFERRED: PTR shares the supplied currency list and nullable selection policy.
+This does not extend the Retail/Forever panel proof or `HasQuestRewardCurrencies` to PTR.
+
 ## What it must do
 
 - [x] A supplied1166/5 record reaches actual original reward currency rows; name/count

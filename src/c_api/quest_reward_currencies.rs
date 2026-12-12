@@ -7,7 +7,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !super::quest_objectives::ENABLED {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !super::quest_objectives::ENABLED && ACTIVE != ClientProfile::Ptr {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_QuestInfoSystem")?;
@@ -17,7 +18,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetQuestRewardCurrencies",
         get_quest_reward_currencies,
     )?;
-    use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         // Retail/Forever QuestInfoSystemDocumentation.lua:121-133.
         table_set_rust_fn_static(
