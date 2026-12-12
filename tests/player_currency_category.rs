@@ -215,7 +215,7 @@ fn player_currency_category_excludes_missing_and_non_csv_currencies() {
     let (missing_present, non_csv_present): (bool, bool) = env
         .eval(&format!(
             r#"
-            local removed = {}
+            local removed = {removed}
             local with_account_wide = C_CurrencyInfo.GetPlayerCurrencyCategoryInfo({CONTROLLED_CATEGORY_ID}, true)
             local without = C_CurrencyInfo.GetPlayerCurrencyCategoryInfo({CONTROLLED_CATEGORY_ID}, false)
             return pc_contains(with_account_wide.currencyTypes, removed)
