@@ -1435,21 +1435,10 @@ retail_game_tooltip_data_fixture! {
 fn test_world_loot_object_tooltip_shows_world_loot_data() {
     let env = setup_full_env();
 
-    env.supply_world_loot_object(
-        "GameObject-tooltip-hover",
-        wow_ui_sim::c_api::world_loot_object::WorldLootObject {
-            unit_token: "player".into(),
-            inventory_type: 13,
-            at_max_quality: false,
-            is_upgrade: false,
-            distance_squared: 4.0,
-            in_range: true,
-            spell_id: Some(19750),
-            item_id: None,
-            under_cursor: true,
-        },
-    )
-    .unwrap();
+    let mut loot = wow_ui_sim::c_api::world_loot_object::WorldLootObject::new("player", 13);
+    loot.spell_id = Some(19750);
+    env.supply_world_loot_object("GameObject-tooltip-hover", loot)
+        .unwrap();
 
     env.exec(
         r#"
