@@ -6,8 +6,7 @@
 //! consumer at `Blizzard_SpellSearchUtil.lua:82` calls it for every
 //! non-passive, non-off-spec `Spell` item and exempts only the shared
 //! ranged ID from the action-bar status lookup.
-//! INFERRED: PTR reuses Retail's shared-ID input. Downstream
-//! `IsSpellPassive` publication is a separate lane (same consumer path).
+//! INFERRED: PTR reuses Retail's shared ID and passive mask.
 #![cfg(feature = "client-ptr")]
 
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
@@ -80,4 +79,22 @@ fn ptr_spell_search_exempts_only_supplied_ranged_id_and_inverts() {
         .expect("identifier zero matches the initial shared value");
     env.exec("assert(C_Spell.IsRangedAutoAttackSpell(31337) == false)")
         .expect("non-shared ID is not ranged at the initial value");
+}
+
+#[test]
+fn ptr_action_bar_status_exempts_passive_spells() {
+    let env = setup();
+    for (mask, expected) in [(64, "NotMissing"), (32, "MissingFromAllBars")] {
+        env.state()
+            .borrow_mut()
+            .spell_passive_attribute_masks
+            .insert(35395, mask);
+        env.exec(&format!(
+            r#"
+            local status = SpellSearchUtil.GetActionbarStatusForSpell(35395)
+            assert(status == ActionButtonUtil.ActionBarActionStatus.{expected}, tostring(status))
+        "#
+        ))
+        .unwrap();
+    }
 }

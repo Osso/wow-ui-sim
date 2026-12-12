@@ -60,20 +60,11 @@ const SPELL_INFO_HASH_FIELDS: usize = 7;
 const SPELL_COOLDOWN_HASH_FIELDS: usize = 5;
 #[cfg(feature = "retail-12-1-5")]
 const RANGED_AUTO_ATTACK_ATTRIBUTE_MASK: u32 = 16_777_216;
-#[cfg(any(
-    all(feature = "client-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const SPELL_PASSIVE_ATTRIBUTE_MASK: u32 = 64;
-#[cfg(any(
-    all(feature = "client-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const SPELL_PASSIVE_API: &str = "C_Spell.IsSpellPassive";
-#[cfg(any(
-    all(feature = "client-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const SPELL_PASSIVE_USAGE: &str =
     "Usage: local isPassive = C_Spell.IsSpellPassive(spellIdentifier)";
 const VISIBILITY_API: &str = "C_Spell.GetVisibilityInfo";
@@ -283,10 +274,7 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsActiveSpell", presentation::is_active_spell),
     ("DoesSpellExist", does_spell_exist),
     ("IsSpellDataCached", is_spell_data_cached),
-    #[cfg(any(
-        all(feature = "client-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    ))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("IsSpellPassive", is_spell_passive),
     ("IsSelfBuff", is_self_buff),
     ("IsAutoAttackSpell", is_auto_attack_spell),
@@ -1243,10 +1231,7 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED (Forever SpellDocumentation.lua:965–977): accepts a SpellIdentifier and returns bool.
 /// INFERRED (Forever): reuse Retail's host mask model; R88i.14 tests mask 64 on existing records.
 /// UNKNOWN (R88i.14): native table and field identity; the host mask map is empty by default.
-#[cfg(any(
-    all(feature = "client-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_retail_spell_identifier(
         state,
@@ -1265,10 +1250,7 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(
-    all(feature = "client-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn spell_record_exists(spell_id: u32) -> bool {
     // Forever's selected records come from the profile-aware runtime catalog.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {

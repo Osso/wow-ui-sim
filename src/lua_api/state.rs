@@ -648,10 +648,7 @@ macro_rules! build_empty_sim_state {
             is_active_battlefield: false,
             spell_trade_skill_links: HashMap::new(),
             spell_id_aliases: HashMap::new(),
-            #[cfg(any(
-                all(feature = "client-retail", feature = "retail-12-1-5"),
-                feature = "client-wowforever"
-            ))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_ui_flags: HashMap::new(),
