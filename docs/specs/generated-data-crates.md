@@ -6,9 +6,9 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 - [x] Preserve generated catalog bytes and observable lookup behavior when moving files between crates. The original extraction matched all 23 file hashes and passed its bounded behavior tests.
 - [x] Preserve the pinned Retail 12.1.5.70391 Paladin tree (790): 233 nodes, including `110862` and excluding `81472`, `81473`, `81475`, `81500`, and `81629`.
-- [ ] Compile common catalogs independently of client selection.
-- [ ] Preserve atlas, global-string and aura attribute selection through forwarded features.
-- [ ] Preserve root exactly-one-client validation.
+- [x] Compile common catalogs independently of client selection.
+- [x] Preserve atlas, global-string and aura attribute selection through forwarded features.
+- [x] Preserve root exactly-one-client validation.
 - [x] Retail spell and area-name APIs return names from pinned DB2 exports and preserve missing-ID results.
 - [x] Preserve the existing spell and description rows for `171851` (Garn Nighthowl), even though the mount is no longer seeded. Restore the missing spell and description rows for `23227` (Swift Palomino), `171850` (Llothien Prowler), and `2656` (Mining Journal) from the pinned Retail 12.1.5.70391 generation.
 - [ ] Generators and Docker builds use the moved files.
@@ -43,6 +43,20 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `crates/sim-data-profile/data/global_strings_retail.rs`: four selected-string unit tests passed.
 - Six Python generator tests passed. See the [extraction proof summary](../wiki/design/generated-data-crates.md#proof-status) for the original build, hash, feature, and Docker COPY checks.
 
+### Client selection regressions
+
+**VERIFIED (`5638c22963`):** The three Python tests passed for the five profiles below. The feature checks complement the common executable reuse measured at `f9368d72ee`.
+
+| Boundary | Test | Assertions |
+|---|---|---|
+| Linux Cargo resolution | [`tools/test_client_selection.py`](../../tools/test_client_selection.py) | Locked, offline root metadata for `x86_64-unknown-linux-gnu`, with default features off and `sound,gui,casc` plus one of Retail, PTR, Forever, Mists, or Wrath. Asserts an empty feature set on `sim-data` and the exact forwarded feature set on `sim-data-profile` for each client. This checks resolution, not standalone compilation of `sim-data`. |
+| Isolated root selector compile | `tools/test_client_selection.py` | Compiles the actual `src/client_profile.rs` from a harness with `rustc --emit=metadata`. Asserts the expected `ACTIVE` and empty stderr for each of the five Cargo-resolved root feature sets. Asserts the exactly-one-profile diagnostic for an empty feature set and all ten pairwise unions of those sets. The invalid cases are direct `rustc` probes, not Cargo resolutions or simulator builds. |
+| Catalog behavior | [`crates/sim-data-profile/tests/catalog_selection.rs`](../../crates/sim-data-profile/tests/catalog_selection.rs) | Asserts shared atlas element and geometry lookups and a Forever-only entry that is absent on the other four clients. Asserts distinct `WORLD_MAP` and `WOWHACK_STAT_LINE_MANA` result pairs for all five clients. With `aura-containers`, asserts raw aura flags for both bits, each bit alone, and neither bit. |
+
+**VERIFIED (`1cfe2e162a`):** `catalog_selection` passed three exact tests each on Retail, PTR and Forever and two on Mists, which has no aura table. Wrath compiled without warnings; its lookups were not executed.
+
+**VERIFIED (`c0a664d408`):** `tools/tests/test_gen_mythic_plus_season_maps.py` reproduced all 119 pinned rows byte-for-byte at the common crate path in an isolated directory. The seven `tools/tests/test_gen_cvar_info.py` tests passed, including the selected crate output path and check-mode behavior.
+
 ### Later tests and evidence
 
 - `tests/heirloom_probes.rs::owned_heirloom_journal_hover_uses_collected_item_identity`: original journal hover for five previously missing IDs and one control.
@@ -59,7 +73,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 ## Known gaps (current cycle)
 
-Common catalog independence, profile forwarding, exactly-one-client validation, and generator/Docker path wiring remain unchecked: the audit evidence does not replace dedicated committed regressions for those requirements.
+The two Python generator fixtures do not verify every generator or the final Docker image. The Linux metadata tests do not establish client startup or native parity.
 
 ## Out of scope
 
