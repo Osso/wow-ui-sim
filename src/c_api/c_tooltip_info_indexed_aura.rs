@@ -65,6 +65,12 @@ fn parse_index(value: Val, api_name: &str) -> LuaResult<i32> {
         if number.is_finite() && f64::from(number as i32) == number {
             return Ok(number as i32);
         }
+        // INFERRED (tooltip-317): fractional indices truncate toward zero
+        // like the legacy tooltip selectors; non-finite and out-of-range
+        // values keep the strict integral error below.
+        if number.is_finite() && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
+            return Ok(number.trunc() as i32);
+        }
     }
     Err(rilua::runtime_error(format!(
         "{api_name}: argument 2 requires a finite integral i32 number"
