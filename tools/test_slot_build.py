@@ -2428,6 +2428,41 @@ source = "git+https://example.org/repo?rev=abc#abc"
         changed_other = lock.replace(b'example.org/index', b'other.org/index')
         self.assertEqual(digest, self.module.lock_closure_digest(changed_other, "path+file:///tmp/probe#probe@0.1.0"))
 
+    def test_certification_rereads_lock_and_separates_packages(self):
+        current = self.setup_transition("middle")
+        record = current["reported_artifacts"][0]
+        lock = self.tree / "Cargo.lock"
+        original = lock.read_bytes()
+        changed = self.lock_text("2.0.0", "middle").encode()
+        middle = "path+file:///middle#1.0.0"
+        cases = [(original, self.package_id), (original, self.package_id),
+                 (original, middle), (changed, self.package_id),
+                 (b"invalid [", self.package_id), (original, self.package_id)]
+        paths = [self.output.with_name(f"libprobe-{i:016x}.rlib") for i in range(len(cases))]
+        for path in paths:
+            path.write_bytes(self.output.read_bytes())
+            path.with_suffix(".d").write_text(f"{path}: {self.tree}/src/main.rs\n")
+
+        def records():
+            for path, (data, package) in zip(paths, cases):
+                lock.write_bytes(data)
+                yield dict(record, package_id=package, filenames=[str(path)], fresh=False)
+
+        current["reported_artifacts"] = records()
+        certificates, errors = self.module.certify_artifacts(
+            current, None, current["source_hashes"], self.module.hash_artifacts(self.slot, paths),
+            self.module.read_dep_info_snapshot(self.slot, self.tree))
+        self.assertEqual(errors, [f"compiler inputs changed during build for {paths[i]}"
+                                  for i in (3, 4)])
+        for index in (3, 4):
+            self.assertNotIn(str(paths[index].relative_to(self.slot)), certificates)
+        for index in (0, 1, 2, 5):
+            cert = certificates[str(paths[index].relative_to(self.slot))]
+            self.assertEqual(cert["lock_closure"], self.module.lock_closure_digest(*cases[index]))
+        self.assertEqual(len({cert["lock_closure"] for cert in certificates.values()}), 2)
+        self.assertEqual(certificates[str(paths[0].relative_to(self.slot))],
+                         certificates[str(paths[5].relative_to(self.slot))])
+
     def test_checksum_and_dependency_edges_change_digest(self):
         lock = b'''version = 3
 [[package]]
@@ -2681,6 +2716,15 @@ version = "1.0.0"
         error, receipt = self.execute(True)
         self.assertIsNotNone(error)
         self.assertEqual(receipt["result"], "stale-artifacts")
+
+    def test_legacy_and_current_lock_bytes_in_one_pass_reject_changed_closure(self):
+        self.setup_transition("middle")
+        self.make_legacy()
+        self.change_lock("middle")
+        error, receipt = self.execute(True)
+        self.assertIn("lock closure changed", error)
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        self.assertFalse(self.output.exists())
 
     def test_legacy_certificate_migrates_from_matching_revision(self):
         self.setup_transition()
