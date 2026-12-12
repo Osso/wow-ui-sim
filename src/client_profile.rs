@@ -185,8 +185,8 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// Retail and Forever publish the ordinary trigger-0 item `Use:` line
-    /// (UI-fix-84; Retail emission VERIFIED, line shape INFERRED).
+    /// The simulator infers the `Use:` line from the selected trigger-0 spell.
+    /// Retail spell selection is VERIFIED; native line emission is UNKNOWN.
     pub(crate) const fn publishes_item_use_line(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)
     }

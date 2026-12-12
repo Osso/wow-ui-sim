@@ -58,9 +58,9 @@ cache instead of duplicating them as a per-ID table.
 ## Implementation inventory
 
 - `src/forever_spell_runtime.rs` — default index-0 `SpellEffect` fields
-  (base, `EffectRealPointsPerLevel`, `EffectAuraPeriod`, coefficients,
-  `EffectRadiusIndex_0`) and the default-misc `DurationIndex` for each
-  selected spell.
+  (base, `EffectRealPointsPerLevel`, `EffectAuraPeriod`, and coefficients)
+  and the default-misc `DurationIndex` for each selected spell. Only Forever
+  decodes these inputs. Missing numeric fields are errors, not zeroes.
 - `src/spell_description_resolver/forever_effects.rs` — `cache_effect`
   and `cache_duration` fallbacks scoped to the 32 audit-62 IDs, after
   the FF64 rows.

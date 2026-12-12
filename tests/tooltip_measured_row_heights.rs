@@ -1,7 +1,7 @@
 //! Retail/PTR tooltip row heights are the row FontString's own measured height.
 //!
-//! UI-fix-84: Retail 6948 now publishes its trigger-0 `Use:` row as a fourth
-//! body row; PTR keeps the three-row contract. Heights still follow each
+//! Retail 6948 has four rows including its `Use:` line and header.
+//! PTR keeps three rows including the header. Heights still follow each
 //! row's own FontString measurement on both profiles.
 //!
 //! Native contract: WM63 L23 section 3 (lines 42-44). Height adds attachment

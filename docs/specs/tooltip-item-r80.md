@@ -4,7 +4,7 @@ Item tooltip composition uses the shared item builder and host-supplied final st
 
 ## What it must do
 
-- [x] **INFERRED simulator policy (R88h272 Q3):** On the item-catalog route of `C_TooltipInfo.GetToyByItemID` and `GameTooltip:SetToyByItemID`, keep the item ID and catalog presentation. Add the selected use-spell description only if it resolves to nonempty text; do not print `No description available.` in its place. The separate collected-toy route is unchanged.
+- [x] **INFERRED simulator policy (R88h272 Q3):** On the item-catalog route of `C_TooltipInfo.GetToyByItemID` and `GameTooltip:SetToyByItemID`, keep the item ID and catalog presentation. Add the selected use-spell description only if it resolves to nonempty text; do not print `No description available.` in its place. On Retail, the [ordinary item use line](tooltip-item-use-line.md) already includes the description. Do not append it twice. The separate collected-toy route keeps its own composition.
 - **VERIFIED (Retail Lua, R88h272 Q3):** `ToySpellButton_OnEnter` calls `SetToyByItemID` with no collection-state check and calls `UpdateTooltip` only on a truthy result. Native results for uncollected toys and non-toy item IDs are **UNVERIFIED**.
 
 - [x] Omit ordinary stat rows when no final amounts are supplied. Never estimate amounts from item level, slot, class, or editor percentage.
