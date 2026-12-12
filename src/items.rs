@@ -45,6 +45,21 @@ static PLAIN_LETTER: ItemInfo = ItemInfo {
 
 #[cfg(feature = "client-wowforever")]
 static FOREVER_ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {
+    // Audit 63: 70707 Item rows joined by ID to the retained ItemSparse subset.
+    724u32 => ItemInfo {
+        name: "Goretusk Liver Pie", quality: 1, item_level: 15, required_level: 5,
+        inventory_type: 0, sell_price: 25, stackable: 20, bonding: 0, expansion_id: 0,
+        artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576),
+        flags_3: Some(0), item_class: Some(0), item_subclass: Some(5), icon_file_data_id: 133952,
+        stat_percent_editor: [0; 10], stat_modifier_bonus_stat: [-1; 10], socket_types: [0; 3],
+    },
+    737u32 => ItemInfo {
+        name: "Holy Spring Water", quality: 1, item_level: 1, required_level: 0,
+        inventory_type: 0, sell_price: 0, stackable: 1, bonding: 1, expansion_id: 0,
+        artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576),
+        flags_3: Some(0), item_class: Some(12), item_subclass: Some(0), icon_file_data_id: 134712,
+        stat_percent_editor: [0; 10], stat_modifier_bonus_stat: [-1; 10], socket_types: [0; 3],
+    },
     // R88h271 VERIFIED (70707 ItemSparse): name, level and bonding; remaining
     // fields UNKNOWN in 70707, held at neutral values pending a full row.
     118u32 => ItemInfo { name: "Minor Healing Potion", quality: 1, item_level: 5, required_level: 1, inventory_type: 0, sell_price: 5, stackable: 200, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(8192), flags_3: Some(16384), item_class: Some(0), item_subclass: Some(1), icon_file_data_id: 134829, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
