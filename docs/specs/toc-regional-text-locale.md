@@ -10,16 +10,16 @@ The TOC parser in `crates/sim-toc/` selects addon metadata and ordered file entr
 
 ### Metadata
 
-- [ ] Only PTR skips an entire `## Key: value` line when it contains `[Game]`, `[Family]`, `[TextLocale]`, or `[RegionalTextLocale]`, before stripping annotations or inserting metadata. Game-type headers are exempt from this variable rule.
-- [ ] Skipped lines create no metadata or dependency effects and preserve previous accepted values. Supported conditional-only annotations and subsequent ordinary overrides keep their existing order and behavior.
+- [x] Only PTR skips an entire `## Key: value` line when it contains `[Game]`, `[Family]`, `[TextLocale]`, or `[RegionalTextLocale]`, before stripping annotations or inserting metadata. Game-type headers are exempt from this variable rule.
+- [x] Skipped lines create no metadata or dependency effects and preserve previous accepted values. Supported conditional-only annotations and subsequent ordinary overrides keep their existing order and behavior.
 - [ ] Older epochs and Forever retain their existing metadata parsing; this feature does not repair historical metadata expansion.
 
 ### File selection
 
-- [ ] PTR and Forever expand `[RegionalTextLocale]` without enabling a Retail epoch on Forever.
-- [ ] The simulator accepts an explicit text locale and region before addon discovery. The default is `enUS`/`US`. `[TextLocale]` uses the configured text locale. `[RegionalTextLocale]` maps `enUS`/`EU` to `enGB` and `ptBR`/`EU` to `ptPT`; otherwise it uses the configured text locale.
-- [ ] The addon-level `AllowLoadTextLocale` header and the TOC and [XML file gates](xml-file-locale-annotations.md) compare against the configured text locale, not the regional result. The [session cache contract](toc-session-cache.md) covers secure dependency reads and reload retention.
-- [ ] The original 70424 `Blizzard_LoadLocale.toc` and unmodified locale Lua files load through the normal ordered loader, publish the selected `UI_LOCALE` and `LOCALE_*`, leave other locale flags absent, and produce no missing-file warnings.
+- [x] PTR and Forever expand `[RegionalTextLocale]` without enabling a Retail epoch on Forever.
+- [x] The simulator accepts an explicit text locale and region before addon discovery. The default is `enUS`/`US`. `[TextLocale]` uses the configured text locale. `[RegionalTextLocale]` maps `enUS`/`EU` to `enGB` and `ptBR`/`EU` to `ptPT`; otherwise it uses the configured text locale.
+- [x] The addon-level `AllowLoadTextLocale` header and the TOC and [XML file gates](xml-file-locale-annotations.md) compare against the configured text locale, not the regional result. The [session cache contract](toc-session-cache.md) covers secure dependency reads and reload retention.
+- [x] The original 70424 `Blizzard_LoadLocale.toc` and unmodified locale Lua files load through the normal ordered loader, publish the selected `UI_LOCALE` and `LOCALE_*`, leave other locale flags absent, and produce no missing-file warnings.
 - [ ] Existing `[Game]`, `[Family]`, `[TextLocale]`, conditional, bootstrap and environment file annotations remain operational. Builds without the capability do not expand `[RegionalTextLocale]`.
 
 ## How it works
@@ -40,9 +40,9 @@ The TOC parser in `crates/sim-toc/` selects addon metadata and ordered file entr
 - `tests/fixtures/p1217-loadlocale/PROVENANCE.json` — exact Gethe revision, source-relative paths, lengths and SHA-256 hashes; fixture files are copied unchanged.
 - `src/client_profile.rs` tests — historical/current interface selection.
 
-## Known gaps (current cycle)
+## Verification scope
 
-- [ ] Runtime proof for the new locale inputs and loader paths is pending. The LoadLocale matrix uses fresh sessions. A separate reload case replaces the TOC on disk and checks Portuguese selection after reconstruction. The secure dependency pass needs separate proof.
+VERIFIED (2026-12-12): The standalone target passed 10 PTR, 9 Forever and 3 Retail cases in the `79891d77a604` integration cycle. PTR and Forever re-read an edited TOC after `ReloadUI` and select `ptPT` for `ptBR`/EU. These are loader fixtures, not evidence that Forever's stock TOC uses the placeholder. VERIFIED (`9b8efa70c5`): the Retail secure dependency test reads the original `deDE` selection after the on-disk TOC changes to `enUS.lua`.
 
 ## Out of scope
 

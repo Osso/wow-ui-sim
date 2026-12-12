@@ -6,7 +6,8 @@ The simulator reads and parses each addon TOC file once per UI session and share
 
 - [x] One UI session reads each TOC path at most once. A session starts at launch or at ReloadUI and ends at the next ReloadUI, which discards the addon runtime and its cache, so a reload reads every TOC again as before.
 - [x] Every session reader uses the cache: third-party discovery, dependency sorting, enable-state dependency propagation, addon-list registration, startup eligibility, the Blizzard dependency closure for third-party addons, startup loading and dependency screen checks; Blizzard discovery, `LoadWith` registration and startup loading; `C_AddOns` runtime TOC lookup, the wrong-interface check and `LoadAddOn`; `WowLuaEnv::scan_and_register_addons`.
-- [ ] Secure dependency reads use the same parsed TOC and [locale input](toc-regional-text-locale.md) as ordinary loading. Required and optional read-error handling and screen/game-type checks do not change.
+- [x] Retail secure dependency reads use the same parsed TOC and [locale input](toc-regional-text-locale.md) as ordinary loading.
+- [ ] Required and optional read-error handling and screen/game-type checks do not change.
 - [x] ReloadUI starts an empty parsed TOC cache with the same text locale and region as the old cache.
 - [x] A read error is not stored: each reader still receives the current error, as when every reader read the file itself.
 - [x] Results do not change: addon lists, metadata, enable state, dependency order and load order are the same as with one parse per reader. The addon list and the parsed TOC share one metadata map; a write to a shared map copies it first.
