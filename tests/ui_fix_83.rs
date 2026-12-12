@@ -353,9 +353,8 @@ const ARTIFACT_MODELLED: &str = r#"
         'modelled description line')
 "#;
 
-fn seed_modelled_artifact(env: &WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    state.viewed_artifact.info = Some(wow_ui_sim::lua_api::state::ArtifactInfo {
+fn modelled_artifact_info() -> wow_ui_sim::lua_api::state::ArtifactInfo {
+    wow_ui_sim::lua_api::state::ArtifactInfo {
         item_id: 128_000,
         alt_item_id: 0,
         name: "Fist of Ra-den".to_string(),
@@ -372,7 +371,12 @@ fn seed_modelled_artifact(env: &WowLuaEnv) {
         maxed: false,
         disabled: false,
         category: 0,
-    });
+    }
+}
+
+fn seed_modelled_artifact(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    state.viewed_artifact.info = Some(modelled_artifact_info());
     state.viewed_artifact.powers.insert(
         41,
         wow_ui_sim::lua_api::state::ArtifactPowerInfo {
