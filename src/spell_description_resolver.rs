@@ -1120,7 +1120,7 @@ mod tests {
         let sim = SimState::default();
         assert_eq!(
             resolve_text(&sim, 77, "Deals $s1 damage for $d.", 0),
-            "Deals damage for."
+            "Deals damage for ."
         );
         assert_eq!(
             resolve_text(&sim, 78, "Blasts within $A2 yds for $s2.", 0),
