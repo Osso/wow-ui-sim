@@ -264,7 +264,6 @@ fn supply_legacy_rank_row(env: &WowLuaEnv) {
     );
     sim.currency_list
         .complete_account_request(vec![legacy_rank_entry()]);
-    sim.currency_list.set_filter(2);
 }
 
 #[cfg(feature = "client-wowforever")]
