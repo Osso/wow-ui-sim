@@ -84,7 +84,7 @@ fn toy_get_info(state: &mut LuaState) -> LuaResult<u32> {
                 crate::items::get_item(item_id).map(|item| {
                     (
                         f64::from(item_id),
-                        item.name.clone(),
+                        item.name.to_string(),
                         f64::from(crate::items::icon_for_item(item_id).unwrap_or(0)),
                         false,
                     )
