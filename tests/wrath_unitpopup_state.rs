@@ -97,6 +97,7 @@ fn seed_party(env: &WowLuaEnv) {
         name: "RafFriend".into(),
         name_cached: true,
         connected: true,
+        race_index: None,
         class_index: 2,
         level: 60,
         health: 100,

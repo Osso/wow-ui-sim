@@ -87,6 +87,8 @@ pub struct PartyMember {
     /// INFERRED initialization: existing named fixtures start cached (true).
     pub name_cached: bool,
     pub connected: bool,
+    /// 0-based index into `RACE_DATA`; absent members use the player's race.
+    pub race_index: Option<usize>,
     /// 1-based class index into CLASS_DATA.
     pub class_index: i32,
     pub level: i32,
@@ -557,13 +559,16 @@ pub(crate) fn non_mana_class_power(class_index: i32) -> Option<(i32, &'static st
     }
 }
 
-/// Default party member definitions: (name, class_index, health_max, power, power_max, power_type, power_type_name).
-type PartyFixture<'a> = (&'a str, i32, i32, i32, i32, i32, &'a str);
+/// Default party member definitions: (name, race_index, class_index, health_max, power, power_max, power_type, power_type_name).
+/// Race indices are 0-based into `RACE_DATA` (0=Human, 1=Orc, 2=Dwarf, 7=Troll).
+/// INFERRED (R88h272 pending): seeded members carry distinct races so the
+/// party tooltip race line is observable per member.
+type PartyFixture<'a> = (&'a str, usize, i32, i32, i32, i32, i32, &'a str);
 const DEFAULT_PARTY_MEMBERS: &[PartyFixture<'_>] = &[
-    ("Thrynn", 2, 120_000, 80_000, 80_000, 0, "MANA"), // Paladin
-    ("Kazzara", 1, 180_000, 0, 100, 1, "RAGE"),        // Warrior
-    ("Sylvanas", 3, 100_000, 100, 100, 2, "FOCUS"),    // Hunter
-    ("Jaina", 8, 90_000, 64_000, 80_000, 0, "MANA"),   // Mage
+    ("Thrynn", 0, 2, 120_000, 80_000, 80_000, 0, "MANA"), // Human Paladin
+    ("Kazzara", 1, 1, 180_000, 0, 100, 1, "RAGE"),        // Orc Warrior
+    ("Sylvanas", 7, 3, 100_000, 100, 100, 2, "FOCUS"),    // Troll Hunter
+    ("Jaina", 2, 8, 90_000, 64_000, 80_000, 0, "MANA"),   // Dwarf Mage
 ];
 
 /// A simple buff AuraInfo for seeding party member aura lists.
@@ -640,7 +645,7 @@ pub fn default_party() -> Vec<PartyMember> {
 
 fn make_default_party_member(
     index: usize,
-    (name, class_index, health_max, power, power_max, power_type, power_type_name): PartyFixture<
+    (name, race_index, class_index, health_max, power, power_max, power_type, power_type_name): PartyFixture<
         '_,
     >,
 ) -> PartyMember {
@@ -654,6 +659,7 @@ fn make_default_party_member(
         name: name.to_string(),
         name_cached: true,
         connected: true,
+        race_index: Some(race_index),
         class_index,
         level: 80,
         health: health_max,

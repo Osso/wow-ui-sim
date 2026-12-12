@@ -202,6 +202,7 @@ fn classification_party(helpful: AuraInfo, harmful: AuraInfo) -> PartyMember {
         name: "Aura fixture party member".into(),
         name_cached: true,
         connected: true,
+        race_index: None,
         class_index: 2,
         level: 80,
         health: 100,

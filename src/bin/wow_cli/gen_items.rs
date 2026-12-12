@@ -858,6 +858,9 @@ const EXISTING_ITEM_FIXTURE_IDS: &[u32] = &[
     128910, 132300, 132343, 130162,
     // Seasoned Adventurer's Cache, the existing Delves entrance reward fixture.
     228361,
+    // Ordinary items probed through the toy tooltip route (audit
+    // retail-visible-ui-63 rank 3); rows come from the pinned 70391 CSVs.
+    116771, 122708, 34472, 18705,
 ];
 
 /// Items addons name at file load that the teleport rule cannot see: their

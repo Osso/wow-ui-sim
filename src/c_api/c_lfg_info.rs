@@ -346,16 +346,28 @@ fn register_queue_state_methods(state: &mut LuaState, table: GcRef<Table>) -> Lu
     table_set_rust_fn_static(state, table, "HideNameFromUI", hide_name_from_ui)
 }
 
-/// INFERRED from the Retail model (R88da) and Forever docs: return supplied IDs by category.
+/// INFERRED (R88da, R88h272 pending for audit retail-visible-ui-63 rank 5):
+/// supplied queue entries win; unconfigured LFD/RF categories publish the
+/// seeded `lfd_dungeons` catalog (positive IDs, split by group size) so the
+/// stock Dungeon/Raid Finder frames are non-empty. Other categories stay
+/// supplied-only.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
-    let entries = borrow_state(state)?
-        .lfg_queue_entries
-        .iter()
-        .filter(|entry| entry.category_id == category)
-        .map(|entry| entry.entry_id)
-        .collect::<Vec<_>>();
+    let entries: Vec<i32> = {
+        let sim = borrow_state(state)?;
+        let supplied: Vec<i32> = sim
+            .lfg_queue_entries
+            .iter()
+            .filter(|entry| entry.category_id == category)
+            .map(|entry| entry.entry_id)
+            .collect();
+        if supplied.is_empty() {
+            stock_lfg_entries(&sim, category)
+        } else {
+            supplied
+        }
+    };
     let result = create_table(state);
     for (index, entry_id) in entries.iter().enumerate() {
         set_table_array(
@@ -367,6 +379,22 @@ fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(result);
     Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn stock_lfg_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> {
+    const LFD: i32 = 1;
+    const RF: i32 = 3;
+    sim.lfd_dungeons
+        .iter()
+        .filter(|dungeon| dungeon.dungeon_id > 0)
+        .filter(|dungeon| match category {
+            LFD => dungeon.max_players <= 5,
+            RF => dungeon.max_players > 5,
+            _ => false,
+        })
+        .map(|dungeon| dungeon.dungeon_id)
+        .collect()
 }
 
 /// INFERRED from Retail Blizzard_GroupFinder (R88da): return supplied lock rows.

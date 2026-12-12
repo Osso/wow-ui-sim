@@ -56,6 +56,7 @@ fn synthesize_party_member(name: String) -> PartyMember {
         name,
         name_cached: true,
         connected: true,
+        race_index: None,
         class_index: 1,
         level: 80,
         health: DEFAULT_INVITE_HEALTH,

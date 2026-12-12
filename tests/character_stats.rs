@@ -263,3 +263,45 @@ fn test_stats_drop_to_base_with_no_gear() {
     assert!(str_val < 200.0, "base str without gear={str_val}");
     assert_eq!(crit, 0, "no gear = no crit rating");
 }
+
+const INTEGRAL_PRIMARY_STATS_LUA: &str = r#"
+    for _, index in ipairs({1, 2, 3, 4, 5}) do
+        for _, set in ipairs({{UnitStat('player', index)}, {UnitStat('pet', index)}}) do
+            for _, value in ipairs(set) do
+                assert(value == math.floor(value), 'primary stat must be integral: ' .. tostring(value))
+            end
+        end
+    end
+"#;
+
+#[test]
+fn unit_stat_primary_values_are_integral_with_gear() {
+    let env = env();
+    env.exec(INTEGRAL_PRIMARY_STATS_LUA).unwrap();
+}
+
+#[path = "tooltip_full_env_helpers.rs"]
+mod paper_doll_env_helpers;
+
+#[test]
+fn paper_doll_primary_stat_pane_shows_no_fraction() {
+    let env = paper_doll_env_helpers::load_full_env_without_post_load();
+    let shown: String = env
+        .eval(
+            r#"
+            A_Admin.SetManualClock(100)
+            ToggleCharacter('PaperDollFrame')
+            A_Admin.AdvanceTime(.25)
+            local statFrame = CharacterStatsPane.statsFramePool:Acquire()
+            PaperDollFrame_SetStat(statFrame, 'player', LE_UNIT_STAT_STRENGTH)
+            local strength = statFrame.Value:GetText() or ''
+            PaperDollFrame_SetStat(statFrame, 'player', LE_UNIT_STAT_STAMINA)
+            local stamina = statFrame.Value:GetText() or ''
+            CharacterStatsPane.statsFramePool:Release(statFrame)
+            return strength .. '|' .. stamina
+            "#,
+        )
+        .unwrap();
+    assert!(!shown.contains('.'), "fractional primary stat shown: {shown}");
+    assert!(shown.contains(','), "large primary stat not grouped: {shown}");
+}

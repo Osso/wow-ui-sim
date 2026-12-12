@@ -335,3 +335,66 @@ fn tooltip_hyperlink_r82b_artifact_display_math_uses_explicit_context() {
     display.use_normal_maximum = true;
     assert_eq!(artifact_ranks(0, 1, 3, &display).displayed_maximum, 3);
 }
+
+tooltip_selection_getters_fixture! {
+    #[test]
+    fn tooltip_hyperlink_achievement_unknown_guid_omits_retrieving_data() {
+        let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+        // Retail seeds ids 8/6 (Level 30/10); Forever seeds only its Camelot
+        // CHALLENGES catalog (776 Explore Elwynn Forest, 684 Conqueror of the
+        // Lair), so unknown Retail ids miss there. Keep the Retail links and
+        // use real Forever catalog ids on WowForever.
+        let lua = if wow_ui_sim::client_profile::ACTIVE
+            == wow_ui_sim::client_profile::ClientProfile::WowForever
+        {
+            ACHIEVEMENT_UNKNOWN_GUID_FOREVER_LUA
+        } else {
+            ACHIEVEMENT_UNKNOWN_GUID_LUA
+        };
+        env.exec(lua).unwrap();
+    }
+}
+
+const ACHIEVEMENT_UNKNOWN_GUID_LUA: &str = r#"
+    for _, link in ipairs({
+        'achievement:8:7654321:0:0:0:0:0:0:0',
+        'achievement:8:0:0:0:0:0:0:0:0',
+        'achievement:6:7654321:1:3:7:2026:0:0:0',
+    }) do
+        local data = C_TooltipInfo.GetHyperlink(link)
+        assert(data and data.lines and #data.lines >= 1, link)
+        for _, line in ipairs(data.lines) do
+            assert(line.leftText ~= RETRIEVING_DATA, link)
+        end
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetHyperlink(link)
+        assert(GameTooltip:IsVisible(), link)
+        for i = 1, GameTooltip:NumLines() do
+            assert(_G['GameTooltipTextLeft' .. i]:GetText() ~= RETRIEVING_DATA, link)
+        end
+    end
+"#;
+
+const ACHIEVEMENT_UNKNOWN_GUID_FOREVER_LUA: &str = r#"
+    for _, case in ipairs({
+        {'achievement:776:7654321:0:0:0:0:0:0:0', 776, 'Explore Elwynn Forest'},
+        {'achievement:776:0:0:0:0:0:0:0:0', 776, 'Explore Elwynn Forest'},
+        {'achievement:684:7654321:1:3:7:2026:0:0:0', 684, 'Conqueror of the Lair'},
+    }) do
+        local link, id, title = case[1], case[2], case[3]
+        local data = C_TooltipInfo.GetHyperlink(link)
+        assert(data and data.lines and #data.lines >= 1, link .. ': tooltip payload missing')
+        assert(data.id == id, link .. ': tooltip id must be ' .. id .. ', got ' .. tostring(data.id))
+        assert(data.lines[1].leftText == title, link .. ': payload title must be ' .. title .. ', got ' .. tostring(data.lines[1].leftText))
+        for _, line in ipairs(data.lines) do
+            assert(line.leftText ~= RETRIEVING_DATA, link .. ': payload must omit RETRIEVING_DATA')
+        end
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetHyperlink(link)
+        assert(GameTooltip:IsVisible(), link .. ': widget must be visible')
+        assert(_G['GameTooltipTextLeft1']:GetText() == title, link .. ': widget title must be ' .. title .. ', got ' .. tostring(_G['GameTooltipTextLeft1']:GetText()))
+        for i = 1, GameTooltip:NumLines() do
+            assert(_G['GameTooltipTextLeft' .. i]:GetText() ~= RETRIEVING_DATA, link .. ': widget line ' .. i .. ' must omit RETRIEVING_DATA')
+        end
+    end
+"#;

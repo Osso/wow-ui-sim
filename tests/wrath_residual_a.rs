@@ -351,6 +351,7 @@ fn seed_group(env: &WowLuaEnv, count: usize, local_leader: bool) {
             name: format!("Member{index}"),
             name_cached: true,
             connected: true,
+            race_index: None,
             class_index: 2,
             level: 80,
             health: 100,
