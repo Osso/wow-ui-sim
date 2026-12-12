@@ -20,6 +20,7 @@ impl Effect {
         }
     }
 
+    #[cfg(feature = "client-wowforever")]
     pub(super) const fn per_level(base: f64, points_per_level: f64) -> Self {
         Self {
             points_per_level,

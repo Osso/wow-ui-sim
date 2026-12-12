@@ -264,6 +264,7 @@ pub fn description(id: u32) -> Option<&'static str> {
         .get(&id)
         .copied()
 }
+#[cfg(feature = "client-wowforever")]
 pub fn aura_description(id: u32) -> Option<&'static str> {
     catalog()
         .unwrap_or_else(|e| panic!("{e}"))
