@@ -3,9 +3,11 @@
 const CASES: &str = r#"
 local cases = {
     {id=724, name='Goretusk Liver Pie', level=15, required=5, stack=20, price=25,
-     icon=133952, bonding=0, spell=1248384, effect='Nutritious Food'},
+     icon=133952, bonding=0, spell=1248384, effect='Nutritious Food',
+     desc='Restores 232 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.'},
     {id=737, name='Holy Spring Water', level=1, required=0, stack=1, price=0,
-     icon=134712, bonding=1, spell=3591, effect='Blessing of the Holy Spring'},
+     icon=134712, bonding=1, spell=3591, effect='Blessing of the Holy Spring',
+     desc='Blessing from the Holy Spring of Stranglethorn Vale.'},
 }
 "#;
 
@@ -48,6 +50,23 @@ fn forever_items_66_tooltips_match_join() {
         assert(GameTooltip:IsVisible() and GameTooltip:NumLines() >= 2, c.name .. ': visible')
         assert(GameTooltip:GetLeftLine(1):GetText() == c.name, c.name .. ': title')
         assert(GameTooltip:GetLeftLine(2):GetText() == level, c.name .. ': visible level')
+        GameTooltip:Hide()
+    "#,
+    );
+}
+
+#[test]
+fn forever_items_66_use_lines_match_spell_description_exactly_once() {
+    check_items(
+        r#"
+        assert(C_Spell.GetSpellDescription(c.spell) == c.desc, c.name .. ': spell description')
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetItemByID(c.id)
+        local count = 0
+        for i = 1, GameTooltip:NumLines() do
+            if GameTooltip:GetLeftLine(i):GetText() == 'Use: ' .. c.desc then count = count + 1 end
+        end
+        assert(count == 1, c.name .. ': Use line count ' .. count)
         GameTooltip:Hide()
     "#,
     );
