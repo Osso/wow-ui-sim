@@ -834,6 +834,7 @@ pub(super) fn c_tooltip_get_quest_currency(state: &mut LuaState) -> LuaResult<u3
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         return crate::c_api::c_tooltip_info_currency::get_quest_currency(state);
