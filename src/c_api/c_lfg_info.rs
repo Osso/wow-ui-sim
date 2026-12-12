@@ -448,8 +448,6 @@ pub(crate) fn register_admin(
         .set_function("SetFinderAccess", set_finder_access)?;
     #[cfg(feature = "client-retail")]
     let builder = builder.set_function("SetLfgPartySlot", supply_party_slot)?;
-    #[cfg(feature = "client-ptr")]
-    let builder = super::ptr_party_lfg_backfill::register_admin(builder)?;
     let builder = builder.set_function(
         "SetScenarioFinderAvailability",
         super::scenario_finder_availability::supply,
