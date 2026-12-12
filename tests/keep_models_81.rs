@@ -188,10 +188,10 @@ fn forever_lfg_encounter_getters_reject_invalid_arguments() {
 // selected by Blizzard_TokenUI.toc:6-7). VERIFIED (70688, R84 via R88h253):
 // account-wide gate is Flags_0 bit 24 OR Flags_1 bit 3; the transfer label
 // needs a positive transfer percentage. Forever rows from its own
-// CurrencyTypes.csv: 1792 Honor sets neither account bit and 0 percent
-// (negative control); 3402 Merchant's Favor sets both bits (positive
-// control). Each case asserts the actual GetCurrencyInfo transfer
-// percentage instead of guessing it.
+// CurrencyTypes.csv: 1792 Honor sets neither account bit (negative
+// control); 3402 Merchant's Favor sets both bits (positive control).
+// Each case asserts the actual GetCurrencyInfo transfer percentage (nil
+// for these rows) instead of guessing it.
 // Consumer: original TokenEntryMixin hover (SetCurrencyToken).
 // ============================================================================
 
@@ -236,27 +236,29 @@ fn forever_currency_tooltip_labels_follow_account_flags() {
 
 #[cfg(feature = "client-wowforever")]
 const CURRENCY_CASES: &str = r#"
--- Positive: 3402 sets Flags_0 bit 24 and Flags_1 bit 3, 0 percent.
+-- Positive: 3402 sets Flags_0 bit 24 and Flags_1 bit 3. Its modeled
+-- transfer percentage is None, which publishes nil (not numeric 0); a
+-- CSV zero alone does not prove a Lua numeric zero, so nil is preserved.
 local info3402 = C_CurrencyInfo.GetCurrencyInfo(3402)
-assert(info3402 and info3402.transferPercentage == 0,
-    "3402 transfer percentage must be the catalog zero")
+assert(info3402 and info3402.transferPercentage == nil,
+    "3402 transfer percentage must publish nil")
 hoverRow(3402, "Merchant's Favor")
 assert(tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
     "account-wide label must publish for a flagged Forever currency")
 assert(not tooltipHas("ACCOUNT_TRANSFERRABLE_CURRENCY"),
-    "transfer label must stay off at zero transfer percentage")
+    "transfer label must stay off without a positive transfer percentage")
 GameTooltip:Hide()
 HideUIPanel(CharacterFrame)
 A_Admin.AdvanceTime(.4)
--- Negative: 1792 sets neither account bit and 0 percent.
+-- Negative: 1792 sets neither account bit; transfer percentage nil.
 local info1792 = C_CurrencyInfo.GetCurrencyInfo(1792)
-assert(info1792 and info1792.transferPercentage == 0,
-    "1792 transfer percentage must be the catalog zero")
+assert(info1792 and info1792.transferPercentage == nil,
+    "1792 transfer percentage must publish nil")
 hoverRow(1792, "Honor Points")
 assert(not tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
     "account-wide label must stay off for an unflagged currency")
 assert(not tooltipHas("ACCOUNT_TRANSFERRABLE_CURRENCY"),
-    "transfer label must stay off at zero transfer percentage")
+    "transfer label must stay off without a positive transfer percentage")
 GameTooltip:Hide()
 HideUIPanel(CharacterFrame)
 "#;
@@ -266,7 +268,11 @@ HideUIPanel(CharacterFrame)
 // consumer): result 2 binds to Lore text, result 3 to Source text. No Mount
 // catalog is committed, so seeded mounts publish empty lore. Supplied lore
 // (host record) must reach the pane; unsupplied mounts stay empty. Consumer:
-// original MountJournal detail pane (Classic on Forever).
+// original MountJournal detail pane. Provenance: src/toc/mod.rs family_subdir
+// maps Forever to Mainline; Blizzard_Collections.toc selects
+// [Family]\Blizzard_MountCollection.lua (line 25), i.e. the Forever cache
+// Mainline/Blizzard_MountCollection.lua, whose info bind (lines 686,
+// 709-710) reads result 2 as lore and result 3 as source.
 // ============================================================================
 
 #[cfg(feature = "client-wowforever")]
@@ -311,6 +317,13 @@ assert(type(sourceB) == "string" and sourceB ~= "",
 assert(sourceA ~= sourceB, "seeded mounts must keep distinct sources")
 assert(select('#', C_MountJournal.GetMountInfoExtraByID(999999001)) == 0,
     "unknown mount must publish zero values")
+-- Runtime provenance: the info-button OnClick source must come from the
+-- Mainline family file, which binds lore/source from the extra tuple.
+local info = debug.getinfo(MountJournal.MountDisplay.InfoButton, "S")
+if info and info.source then
+    assert(info.source:find("Blizzard_MountCollection", 1, true),
+        "mount info button must come from the selected Mainline file")
+end
 "#;
 
 #[cfg(feature = "client-wowforever")]

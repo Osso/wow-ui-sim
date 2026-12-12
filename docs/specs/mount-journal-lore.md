@@ -2,9 +2,10 @@
 
 The original Mount Journal detail pane binds the second result of
 `GetMountInfoExtraByID` to its Lore text and the third result to Source
-text (Retail 70783 Mainline consumer; Forever Classic consumer at
-`Blizzard_Collections/Classic/Blizzard_MountCollection.lua:368,392-393`,
-selected by `Blizzard_Collections.toc` `[Family]\Blizzard_MountCollection.lua`).
+text (Retail 70783 Mainline consumer; Forever cache
+`Mainline/Blizzard_MountCollection.lua:686,709-710`, selected because
+`src/toc/mod.rs` `family_subdir` maps WowForever to `Mainline` and
+`Blizzard_Collections.toc:25` selects `[Family]\Blizzard_MountCollection.lua`).
 
 ## What it must do
 
