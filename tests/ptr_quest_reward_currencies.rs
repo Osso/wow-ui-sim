@@ -32,6 +32,10 @@ fn ptr_map_reward_currency_button_reads_selected_tooltip_source() {
         .borrow_mut()
         .quest_currency_tooltip_results
         .insert((80101, "reward".into(), 0), (1166, 7));
+    check_map_currency_hover(&env);
+}
+
+fn check_map_currency_hover(env: &WowLuaEnv) {
     env.exec(
         r#"
         local parent = QuestMapFrame.DetailsFrame.RewardsFrameContainer.RewardsFrame
