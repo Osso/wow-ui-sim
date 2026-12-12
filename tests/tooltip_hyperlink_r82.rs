@@ -41,8 +41,9 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(r#"
             -- R82 Q1: item is searched before currency, independent of location.
-            local data = C_TooltipInfo.GetHyperlink('currency:1792:20 text item:25:0:0:0:0:0:0:0:50:1:0:2:0:0:0:0:0::0')
-            assert(data and data.type == Enum.TooltipDataType.Item, 'item route must win')
+            local data = C_TooltipInfo.GetHyperlink('currency:1792:20 text item:6948:0:0:0:0:0:0:0:50:1:0:2:0:0:0:0:0::0')
+            assert(data and data.type == Enum.TooltipDataType.Item and data.id == 6948,
+                'the Hearthstone item must win over the earlier currency marker')
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
             GameTooltip:SetHyperlink('prefix spell:19750')
             local shown = GameTooltip:GetPrimaryTooltipData()
