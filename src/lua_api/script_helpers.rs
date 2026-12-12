@@ -20,6 +20,7 @@ mod tests;
 
 #[cfg(any(
     feature = "client-mists",
+    feature = "client-ptr",
     feature = "client-retail",
     feature = "client-wowforever"
 ))]

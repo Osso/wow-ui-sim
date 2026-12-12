@@ -179,6 +179,7 @@ fn resolve_event_subtable(
 
 #[cfg(any(
     feature = "client-mists",
+    feature = "client-ptr",
     feature = "client-retail",
     feature = "client-wowforever"
 ))]
@@ -204,6 +205,7 @@ pub(crate) fn dispatch_script_state(
 
 #[cfg(any(
     feature = "client-mists",
+    feature = "client-ptr",
     feature = "client-retail",
     feature = "client-wowforever"
 ))]
