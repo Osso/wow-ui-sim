@@ -315,13 +315,6 @@ pub(super) fn periodic_total(sim: &SimState, spell_id: u32, index: u32) -> Optio
     effect(spell_id, index)?.periodic_total(sim, duration(spell_id)?)
 }
 
-/// Forever radius yards for an effect index. No Forever radius table
-/// is in evidence (R88h276: Retail index 9 = 20 is Retail-only), so
-/// every Forever radius is unmodelled and its clause omits whole.
-pub(super) fn radius_yards(_spell_id: u32, _index: u32) -> Option<f64> {
-    None
-}
-
 /// Evidenced aura tick interval in seconds, for the Forever `$t` token.
 /// (Food totals instead use the explicit INFERRED 5 s divisor above;
 /// R88h279: native zero-period behavior is UNKNOWN.)

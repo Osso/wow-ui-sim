@@ -351,6 +351,8 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
 }
 
 /// Consume an unresolvable Forever token's characters; true when dropped.
+/// Reached only after `effect_value` failed for this token, so a `$aN`
+/// radius here is by construction unmodelled; no second lookup.
 #[cfg(feature = "client-wowforever")]
 fn skip_unresolved_forever_token(
     chars: &mut std::iter::Peekable<std::str::CharIndices>,
@@ -361,45 +363,31 @@ fn skip_unresolved_forever_token(
     let Some(consumed) = unresolved_token_len(tail) else {
         return false;
     };
-    if is_unresolved_radius_token(tail) {
-        drop_radius_clause_prefix(out);
+    // Template span check (not rendered text): ` within $aN yards`.
+    // The space before `$` was already pushed, so `out` ends in
+    // `" within "`; the suffix after the token is `" yards"`.
+    let radius_clause = is_radius_token(tail)
+        && out.ends_with(" within ")
+        && tail[consumed..].starts_with(" yards");
+    if radius_clause {
+        out.truncate(out.len() - " within ".len());
     }
     while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
         chars.next();
     }
-    if is_unresolved_radius_token(tail) {
-        skip_template_yards_suffix(chars);
+    if radius_clause {
+        for _ in 0.." yards".len() {
+            chars.next();
+        }
     }
     true
 }
 
-/// True for a Forever `$aN` radius token with no evidenced yardage.
+/// True for a `[spell]a[index]` radius token tail.
 #[cfg(feature = "client-wowforever")]
-fn is_unresolved_radius_token(tail: &str) -> bool {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-        return false;
-    }
+fn is_radius_token(tail: &str) -> bool {
     let (_, digits) = parse_number_prefix(tail);
-    tail[digits..].starts_with('a') && forever_effects::radius_yards(0, 1).is_none()
-}
-
-/// Remove the just-emitted template ` within` before a dropped `$aN`.
-#[cfg(feature = "client-wowforever")]
-fn drop_radius_clause_prefix(out: &mut String) {
-    if let Some(stripped) = out.strip_suffix(" within") {
-        out.truncate(stripped.len());
-    }
-}
-
-/// Consume the template ` yards` suffix after a dropped `$aN` token.
-#[cfg(feature = "client-wowforever")]
-fn skip_template_yards_suffix(chars: &mut std::iter::Peekable<std::str::CharIndices>) {
-    let suffix: Vec<char> = chars.clone().take(6).map(|(_, ch)| ch).collect();
-    if suffix == [' ', 'y', 'a', 'r', 'd', 's'] {
-        for _ in 0..6 {
-            chars.next();
-        }
-    }
+    tail[digits..].starts_with('a')
 }
 
 /// Length of an unresolvable `[spell]kind[index]` token, if well-formed.
