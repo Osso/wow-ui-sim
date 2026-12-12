@@ -14,10 +14,12 @@ profile only (Forever keeps its own `wowforever-missing.txt` rows).
 | `GiveMasterLoot(slot, index)` | Shared `c_loot::claim_slot` path (bag receipt + `LOOT_SLOT_CLEARED`). | `MasterLooterFrame_GiveMasterLoot` (same addon/toc as above). |
 | `SetChatColorNameByClass(group, on)` | Fires `UPDATE_CHAT_COLOR_NAME_BY_CLASS(group, bool)`; ChatFrameBase handler writes `ChatTypeInfo[group].colorNameByClass` (WHISPER mirrors REPLY). | `ToggleChatColorNamesByClassGroup` (Blizzard_ChatFrame, `Mainline\\ChatConfigFrame.lua [AllowLoadGameType mainline]`); handler in Blizzard_ChatFrameBase `Mainline\\ChatFrameOverrides.lua` (`[Family]`->Mainline). |
 
-Secure-publication rows for `GetMasterLootCandidate`, `GiveMasterLoot`,
-`SetChatColorNameByClass` removed from
-`src/c_api/secure_publication_data.rs` (global registration replaces the
-publication gap). Patch 5.1.0 sweep rows for `UnitBattlePetSpeciesID`
+The secure-publication rows for `GetMasterLootCandidate`, `GiveMasterLoot`,
+`SetChatColorNameByClass` in `src/c_api/secure_publication_data.rs` stay in
+place: that generated table mirrors the source CSV (`VERIFIED_MEMBERS.len()
++ INFERRED_ROW_COUNT == SOURCE_ROW_COUNT` is asserted at startup), and the
+new Retail registrations are ordinary functions under the same names.
+Patch 5.1.0 sweep rows for `UnitBattlePetSpeciesID`
 removed from `tests/data/patch_5_1_0_sweep_known_gaps.json` (Retail sweep).
 
 ## Evidence labels
