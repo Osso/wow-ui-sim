@@ -1,6 +1,19 @@
 //! Profile-aware spell description lookup.
 pub fn get_spell_description(id: u32) -> Option<&'static str> {
     #[cfg(feature = "client-wowforever")]
+    match id {
+        // Forever 70707 item spells. Only the unconditional part of 1248384
+        // is supported: the final 1243969 reference needs player condition 142418.
+        3591 => return Some("Blessing from the Holy Spring of Stranglethorn Vale."),
+        1248384 => {
+            return Some(concat!(
+                "$@spelldesc434 If you spend at least 10 sec eating, you will become well fed ",
+                "and gain $s2 Strength for $1248422d."
+            ));
+        }
+        _ => {}
+    }
+    #[cfg(feature = "client-wowforever")]
     if let Some(description) = crate::forever_starter_spells::description(id) {
         return Some(description);
     }
