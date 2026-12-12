@@ -196,11 +196,17 @@ fn resolve_anchor_target(
         relative_rect.width,
         relative_rect.height,
     );
+    let (x_offset, y_offset) = if frame.round_layout_to_nearest_pixel {
+        (
+            registry.round_layout_displacement(frame, anchor.x_offset),
+            registry.round_layout_displacement(frame, anchor.y_offset),
+        )
+    } else {
+        (anchor.x_offset, anchor.y_offset)
+    };
     (
-        anchor_x
-            + registry.round_layout_displacement(frame, anchor.x_offset) * frame.effective_scale,
-        anchor_y
-            - registry.round_layout_displacement(frame, anchor.y_offset) * frame.effective_scale,
+        anchor_x + x_offset * frame.effective_scale,
+        anchor_y - y_offset * frame.effective_scale,
     )
 }
 
