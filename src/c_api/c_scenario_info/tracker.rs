@@ -138,11 +138,12 @@ fn push_scenario_step(state: &mut LuaState, step: &ScenarioStep) {
     state.push(Val::Num(f64::from(step.num_criteria)));
     state.push(Val::Bool(step.completed));
     state.push(Val::Bool(step.is_bonus_step));
-    state.push(Val::Num(f64::from(step.bonus_reward_quest_id.unwrap_or(0))));
+    state.push(Val::Bool(false)); // isForCurrentStepOnly, as in GetScenarioStepInfo
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     state.push(Val::Nil);
     state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
+    // ScenarioTrackerProgressBarMixin:OnGet reads rewardQuestID at result 11.
+    state.push(Val::Num(f64::from(step.bonus_reward_quest_id.unwrap_or(0))));
     state.push(Val::Nil);
 }
