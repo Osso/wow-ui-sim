@@ -410,17 +410,10 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
-        use crate::layout::LayoutRecompute;
-        let (layout, extend_children) = match cache.claim_recompute(id) {
-            LayoutRecompute::AlreadyStored => return,
-            // Reused layout: store again for size-change edges, skip children.
-            LayoutRecompute::Reuse(layout) => (layout, false),
-            LayoutRecompute::Resolve => (
-                crate::layout::compute_frame_rect_with_sentinel(
-                    widgets, id, screen_width, screen_height, cache,
-                ),
-                true,
-            ),
+        let Some((layout, extend_children)) =
+            Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
+        else {
+            return;
         };
         if let Some(children) = widgets.store_resolved_layout(id, layout)
             && extend_children
@@ -430,6 +423,32 @@ impl SimState {
         // Settled resolutions retire the rect-dirty mark; unsettled keep it.
         if extend_children {
             Self::retire_settled_rect_dirty(widgets, id, cache);
+        }
+    }
+
+    fn claim_node_layout(
+        widgets: &mut crate::widget::WidgetRegistry,
+        id: u64,
+        screen_width: f32,
+        screen_height: f32,
+        cache: &mut crate::layout::LayoutCache,
+    ) -> Option<(crate::layout::CachedFrameLayout, bool)> {
+        use crate::layout::LayoutRecompute;
+        match cache.claim_recompute(id) {
+            // Already stored this pass: children were queued when it stored.
+            LayoutRecompute::AlreadyStored => None,
+            // Reused layout: store again for size-change edges, skip children.
+            LayoutRecompute::Reuse(layout) => Some((layout, false)),
+            LayoutRecompute::Resolve => Some((
+                crate::layout::compute_frame_rect_with_sentinel(
+                    widgets,
+                    id,
+                    screen_width,
+                    screen_height,
+                    cache,
+                ),
+                true,
+            )),
         }
     }
 
