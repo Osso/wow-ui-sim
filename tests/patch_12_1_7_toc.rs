@@ -461,6 +461,9 @@ fn p1217_retail_does_not_expand_regional_text_locale() {
     let root = tempfile::tempdir().unwrap();
     let addon = write_original_loadlocale(root.path());
     let env = WowLuaEnv::new().unwrap();
+    // shared_bootstrap.lua initializes UI_LOCALE before any addon runs.
+    env.exec("assert(UI_LOCALE == 'enUS'); UI_LOCALE = 'before-load'")
+        .unwrap();
     env.state()
         .borrow_mut()
         .set_toc_locale(wow_ui_sim::toc::TocLocale::new("enUS", "EU"));
@@ -474,7 +477,7 @@ fn p1217_retail_does_not_expand_regional_text_locale() {
     );
     assert_eq!(
         env.eval::<(bool, bool, bool, bool, bool, bool)>(
-            "return UI_LOCALE == nil, LOCALE_enUS == nil, LOCALE_enGB == nil, LOCALE_ptBR == nil, LOCALE_ptPT == nil, LOCALE_deDE == nil"
+            "return UI_LOCALE == 'before-load', LOCALE_enUS == nil, LOCALE_enGB == nil, LOCALE_ptBR == nil, LOCALE_ptPT == nil, LOCALE_deDE == nil"
         )
         .unwrap(),
         (true, true, true, true, true, true)
