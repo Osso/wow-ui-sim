@@ -53,6 +53,29 @@ fn supply_legacy_rank_entry(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_pickup_tracks_projected_account_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_legacy_rank_entry(&env);
+    env.exec(
+        r#"
+        local pickup = C_CurrencyInfo.PickupCurrency
+        pickup(515)
+        pickup(3485)
+        assert(select(2, GetCursorInfo()) == 515, 'catalog alone is insufficient')
+        C_CurrencyInfo.SetCurrencyFilter(2)
+        pickup(3485)
+        assert(select(2, GetCursorInfo()) == 3485, 'projected account currency')
+        C_CurrencyInfo.SetCurrencyFilter(1)
+        pickup(515)
+        pickup(3485)
+        assert(select(2, GetCursorInfo()) == 515, 'account projection removed')
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
 const SEEDED_QUERIES: &str = r#"
 assert(C_CurrencyInfo.IsAccountWideCurrency(3485) == true,
     "seeded 3485 must be account-wide (Flags_0 bit 24)")
