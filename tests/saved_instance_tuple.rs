@@ -104,10 +104,10 @@ const EXTEND_CALLS: &str = r#"
     end
     assert(select(6, GetSavedInstanceInfo(1)) == false, 'oor must not mutate')
     for _, a in ipairs({{'x', true}, {true, true}, {1, 'x'}, {1, 1}, {1, nil}, {nil, true}}) do
-        pcall(SetSavedInstanceExtend, a[1], a[2])
+        assert(not pcall(SetSavedInstanceExtend, a[1], a[2]))
     end
-    pcall(SetSavedInstanceExtend)
-    pcall(SetSavedInstanceExtend, 1)
+    assert(not pcall(SetSavedInstanceExtend))
+    assert(not pcall(SetSavedInstanceExtend, 1))
     assert(select(6, GetSavedInstanceInfo(1)) == false, 'bad args must not mutate')
 "#;
 

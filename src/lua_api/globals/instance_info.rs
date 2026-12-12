@@ -21,7 +21,7 @@
 //! - `GetNumSavedInstances()` / `GetSavedInstanceInfo(index)` /
 //!   `GetSavedInstanceChatLink(index)` / `GetSavedInstanceEncounterInfo(row, boss)`
 //!   project host-supplied `WorldState.saved_instances` rows (empty by default).
-//! - `GetSavedWorldBossInfo(index)` → no values for empty slots.
+//! - Retail and Forever project a separate list of saved world bosses.
 //! - `IsInLFGDungeon()` → true only when the seeded world state is inside an
 //!   instance with an LFG dungeon id.
 
@@ -270,6 +270,7 @@ fn get_num_saved_instances(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_num_saved_world_bosses(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
@@ -288,7 +289,10 @@ fn saved_row(state: &LuaState, one_based: i32) -> Option<crate::lua_api::state::
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod saved;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-use saved::get_saved_instance_info;
+use saved::{
+    get_num_saved_world_bosses, get_saved_instance_info, get_saved_world_boss_info,
+    set_saved_instance_extend,
+};
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -341,11 +345,13 @@ fn get_saved_instance_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_saved_world_boss_info(state: &mut LuaState) -> LuaResult<u32> {
     push_nil_values(state, 3);
     Ok(3)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_saved_instance_extend(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
