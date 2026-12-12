@@ -83,12 +83,14 @@ ARG WOW_UI_SIM_PROFILE
 
 # Never publish a cache whose tree differs from the selected profile manifest.
 COPY data/blizzard-ui-files/wowforever.txt /tmp/manifests/
+COPY data/blizzard-ui-builds/wowforever.json /tmp/wowforever.json
+# jq is build-only here: it decodes the Forever pin JSON after the Retail exit.
 RUN mkdir -p /wow-ui-source/Interface/AddOns \
     && if [ "$WOW_UI_SIM_PROFILE" = retail ]; then exit 0; fi \
-    && case "$WOW_UI_SIM_PROFILE" in \
-        wowforever) revision=ca8368f2f2380cbe696854f7f2646387c278a61b; version=1.60.1.70532 ;; \
-        *) echo "Unsupported profile: $WOW_UI_SIM_PROFILE" >&2; exit 1 ;; \
-    esac \
+    && if [ "$WOW_UI_SIM_PROFILE" != wowforever ]; then echo "Unsupported profile: $WOW_UI_SIM_PROFILE" >&2; exit 1; fi \
+    && apk add --no-cache jq \
+    && version="$(jq -er '.version' /tmp/wowforever.json)" \
+    && revision="$(jq -er '.gethe_revision' /tmp/wowforever.json)" \
     && git init /wow-ui-source \
     && cd /wow-ui-source \
     && git remote add origin https://github.com/Gethe/wow-ui-source.git \
@@ -97,6 +99,7 @@ RUN mkdir -p /wow-ui-source/Interface/AddOns \
     && git sparse-checkout set Interface/AddOns \
     && git checkout --detach FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = "$revision" \
+    && test "$(git show HEAD:version.txt | tr -d '\r')" = "$version" \
     && git ls-tree -r --name-only HEAD Interface/AddOns/ | cut -d/ -f3- | LC_ALL=C sort > /tmp/actual.txt \
     && LC_ALL=C sort "/tmp/manifests/$WOW_UI_SIM_PROFILE.txt" > /tmp/expected.txt \
     && diff -u /tmp/expected.txt /tmp/actual.txt \
