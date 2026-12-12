@@ -443,11 +443,10 @@ const TARGET_DEBUFF_113746: &str = r#"
         assert(d and d.lines and d.lines[1].leftText == name, name .. ' name line')
         assert(d.lines[2] and d.lines[2].leftText == text, name .. ' aura line')
     end
-    local text108 = 'Physical damage taken increased by 5%.'
-    local cast = C_Spell.GetSpellDescription(113746) or ''
-    assert(cast ~= text108, '113746 cast text must differ from its aura text')
+    local aura_text = 'Physical damage taken increased by 5%.'
+    assert(C_Spell.GetSpellDescription(113746) == '', 'aura text must not replace the empty cast description')
     for _, by_instance in ipairs({false, true}) do
-        check('Weakened Armor', text108, by_instance, 113746)
+        check('Weakened Armor', aura_text, by_instance, 113746)
         check('Arcane Intellect', 'Intellect increased by 3%.', by_instance, 1459)
     end
 "#;
