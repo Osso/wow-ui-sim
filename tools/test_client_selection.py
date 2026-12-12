@@ -81,6 +81,7 @@ def probe(features, expected=None):
             [*args, "-"],
             cwd=ROOT,
             input=source,
+            check=False,  # Invalid combinations must fail with the profile diagnostic.
             text=True,
             capture_output=True,
             env=dict(os.environ, CARGO_MANIFEST_DIR=str(ROOT)),
