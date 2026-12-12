@@ -33,8 +33,13 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-wowforever")]
     register_navigation_focus(state, mt)?;
+    #[cfg(feature = "client-ptr")]
+    scripted_input::register(state, mt)?;
     Ok(())
 }
+
+#[cfg(feature = "client-ptr")]
+mod scripted_input;
 
 // Forever SmartNavigation.lua:740–749. INFERRED: these methods replay the
 // frame scripts without moving the real pointer or transferring keyboard focus.
