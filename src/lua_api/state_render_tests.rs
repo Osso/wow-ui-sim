@@ -553,4 +553,8 @@ fn settled_child_retirement_updates_external_sibling_dependent() {
     let after = state.widgets.get(4).unwrap().layout_rect.unwrap();
     assert_eq!(after.x, 217.0, "external dependent must follow C");
     assert_eq!(after.y, 73.0);
+    // Repeat pass reaches fixpoint: no residual dirty work remains.
+    state.ensure_layout_rects();
+    assert_eq!(state.widgets.layout_work_count(), 0);
+    assert_eq!(state.widgets.get(4).unwrap().layout_rect.unwrap().x, 217.0);
 }
