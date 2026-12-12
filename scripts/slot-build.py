@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager, ExitStack, redirect_stdout
 import fcntl
+from functools import cache
 import hashlib
 import json
 import os
@@ -886,7 +887,7 @@ def lock_closure_digest(lock_bytes, package_id):
     return hashlib.sha256(json.dumps(sorted(content), separators=(",", ":")).encode()).hexdigest()
 
 
-def certify_record(current, record, previous, source_before, artifacts, snapshot):
+def certify_record(current, record, previous, source_before, artifacts, snapshot, digest):
     path = artifact_path(record)
     compiler_inputs = target_dep_inputs(record, snapshot)
     required = repo_relative_inputs(current, compiler_inputs)
@@ -922,7 +923,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
         package_id = record.get("package_id", "")
         lock_path = Path(current["worktree"]) / "Cargo.lock"
         try:
-            certificate["lock_closure"] = lock_closure_digest(lock_path.read_bytes(), package_id)
+            certificate["lock_closure"] = digest(lock_path.read_bytes(), package_id)
         except (OSError, ValueError, KeyError) as error:
             raise LockClosureRejected(f"unverifiable lock closure for {output}: {error}") from error
         old = previous.get(name)
@@ -935,7 +936,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
                         lock = git(Path(current["worktree"]), "show", f"{revision}:Cargo.lock") if revision else b""
                         if hashlib.sha256(lock).hexdigest() != old.get("inputs", {}).get("Cargo.lock"):
                             raise ValueError("legacy lock digest mismatch")
-                        comparable["lock_closure"] = lock_closure_digest(lock, package_id)
+                        comparable["lock_closure"] = digest(lock, package_id)
                     except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
                         raise LockClosureRejected(f"unverifiable legacy lock for {output}") from None
                 if comparable["lock_closure"] != certificate["lock_closure"]:
@@ -948,6 +949,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
 
 
 def certify_artifacts(current, previous, source_before, artifacts, snapshot):
+    digest = cache(lock_closure_digest)
     certificates = dict((previous or {}).get("artifact_certificates", {}))
     current["previous_revision"] = (previous or {}).get("identity", {}).get("head")
     current["closure_verified"] = []
@@ -960,7 +962,7 @@ def certify_artifacts(current, previous, source_before, artifacts, snapshot):
             continue
         try:
             certified = certify_record(
-                current, record, certificates, source_before, artifacts, snapshot)
+                current, record, certificates, source_before, artifacts, snapshot, digest)
             certificates.update(certified)
             if record.get("fresh") is not False and all(
                     "lock_closure" in cert for cert in certified.values()):
