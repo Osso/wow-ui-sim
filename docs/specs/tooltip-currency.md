@@ -59,7 +59,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - `tests/tooltip_loot_currency.rs` — original loot hover, amount normalization and currency identity.
 - `tests/tooltip_currency.rs` — currency name and top-level quantity assertions.
 - `tests/keep_models_81.rs` — selected Camelot TokenFrame hover: flagged (3402) and unflagged (1792) Forever currencies with their catalog transfer percentage asserted.
-- `tests/keep_models_82_currency.rs` — Forever seeded account-wide flags from the pinned catalog: VERIFIED native account query masks (R88h285, word 0 bit 24 or word 1 bit 3) under the INFERRED Flags_0/Flags_1 mapping seed only 3485 account-wide for `IsAccountWideCurrency`, by-ID `GetCurrencyInfo`, and the Camelot list projection, while 3402/1792 stay false. Explicit `A_Admin.SetCurrencyAccountWide` overrides win over the seed on all routes. The original Camelot list icon (`warbands-icon`, shown only when selected/mouseover) and detail pane (`ACCOUNT_LEVEL_CURRENCY` row) follow the seeded and overridden states separately. Seeding preserves undiscovered hidden membership and publishes no transfer percentage; transfer behavior is unchanged.
+- `tests/keep_models_82_currency.rs` — VERIFIED (R88h285): Forever 70707 `C_CurrencyInfo.IsAccountWideCurrency` tests word 0 bit 24 or word 1 bit 3. The CSV column mapping and native by-ID field linkage are INFERRED. Only 3485 matches in the pinned catalog, via word 0; 3402 and 1792 do not. The simulator keeps 3485 undiscovered. With a supplied list entry, the account queries, Camelot list icon and detail row follow the seed and explicit overrides. The separate tooltip label reads catalog data. Tests check absent transfer percentages for 3485 and 3402, not native transfer eligibility.
 - `tests/visible_ui_defects.rs::original_quest_required_currency_first_hover` and `original_quest_required_currency_second_hover` drive the original quest progress buttons for distinct supplied catalog currencies and check visible identity; Retail also checks the merchant and quest reward-item controls.
 
 ## Known gaps (current cycle)
@@ -79,7 +79,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 ## Out of scope
 
-- Other non-Retail currency producer changes and currency getters.
+- Other non-Retail currency producer and getter changes outside the Forever account queries and projections above.
 - Guessed quest-list sources, missing-result behavior, error-row predicates, recharge state, balance formulas or formatter modes.
 
 **VERIFIED base data (Retail 70688 and 70783):** Honor 1792 has Flags_0=2, Flags_1=0; Valorstones 3008 has Flags_0=3154402, Flags_1=32. Both have transfer percentage 80; neither has the account mask bits. **INFERRED:** the simulator uses these retained base values for token tooltip presentation unless host observations replace them. Native 70783 live tooltip labels and result Boolean linkage are UNKNOWN; Forever base rows are UNKNOWN.
