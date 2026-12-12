@@ -4,9 +4,14 @@ Forever spell descriptions, item use lines and buff tooltips must show
 resolved values for higher buff ranks, Wisdom ticks, Battle
 Shout/Thorns/Mark of the Wild, and the next grey consumables — never
 `by for .`, `Lasts .`, `within yards`, or a fake `every 1 seconds`.
-R88h276 (corrected to Forever 70707 exports) supplies the token
-semantics; durations join Camelot DurationIndex to the Retail 70783
-table and stay INFERRED for Forever.
+**VERIFIED:** the FF64 coordinator comparison matches all 66 new
+modeled effect entries to the hash-matched Forever 70707 SpellEffect
+export. The Item and SpellMisc exports also match the recorded 70707
+hashes. Spell and ItemSparse rows are **VERIFIED as exported** only;
+those exports are subsets. Duration values and wording are **INFERRED**
+for Forever from its SpellMisc indices and the Retail 70783 duration
+export. R88h276 documents the stored spell and aura tokens and separates
+those observations from native rendering inferences.
 
 ## What it must do
 
@@ -17,41 +22,48 @@ table and stay INFERRED for Forever.
   via 70783), following the 1243/1459 Rank-1 precedent. The same-shape
   sweep (1245/2791/10937/10938, 1461/10156) wires its evidenced rows.
 - [x] Show the evidenced Wisdom tick: bases 12/18/40/36/40 for
-  19742/19850/25290/25894/25918 with `EffectAuraPeriod` 5000 ms
-  presenting as `every 5 seconds` (**INFERRED** millisecond→second
-  presentation, R88h276). The constant `1` never renders on Forever.
+  19742/19850/25290/25894/25918. **VERIFIED:** all five rows store
+  `EffectAuraPeriod=5000` (coordinator comparison; R88h276 documents
+  19742 and 25894). The simulator presents this as `every 5 seconds`
+  (**INFERRED** unit conversion). An unresolved Forever `$t` does not
+  use the non-Forever constant `1`.
 - [x] Show Battle Shout (5242), Thorns (467) and Mark of the Wild
   amounts/durations from evidenced rows: 5242 base 21 with the
-  separate VERIFIED per-level 0.3 field kept (rendering per player
-  level **INFERRED**), DurationIndex 25 → 3 min; 467 base 3,
-  DurationIndex 6 → 10 min; 9885 armor 385 / attributes 16 /
+  separate **VERIFIED** per-level 0.3 field kept (42 at player level 70
+  in the simulator; native scaling **INFERRED**), DurationIndex 25 →
+  3 min; 467 base 3, DurationIndex 6 → 10 min; 9885 armor 385 / attributes 16 /
   resistances 27 (idx 0–2), DurationIndex 42 → 1 hour (all durations
   **INFERRED** via 70783). No Forever radius table is in evidence
-  (Retail index 9 = 20 yards is Retail-only), so an unmodelled
-  `within $a1 yards` clause omits whole instead of printing
-  `within yards`. The probe-1 sweep (1126/5232/5234/6756/8907/9884/
-  9885/21849/21850, 11549–11551/25289, 782, 976/10957/10958,
-  1038/25895, 20217/25898, 19977–19979/25890, 24705) wires its
-  evidenced rows or omits whole; `-30` threat bases render their
-  magnitude through the shared amount rule. Radius omission is a
-  token-expansion decision on the unresolved `$aN` only — literal
-  `within N yards` template text is preserved verbatim.
+  (**VERIFIED** in Retail 70391 only: index 9 is 20 yards). The
+  simulator omits the entire unmodeled `within $a1 yards` clause
+  instead of printing `within yards`; this is not native evidence.
+  Literal `within N yards` text stays unchanged. The modeled sweep
+  covers 1126/5232/5234/6756/8907/9884/9885/21849/21850,
+  11549–11551/25289, 782, 976/10957/10958, 1038/25895, 20217/25898,
+  19977–19979/25890, and 24705. The shared amount rule shows the
+  magnitude of `-30` threat bases.
 - [x] Show buff-aura hover text from the selected-cache
-  `AuraDescription_lang` on Forever (R88h276 corrected): 467 `$w1`
-  in both texts, 1244 `$s1` cast / `$w1` aura, 1460 and Wisdom `$s1`
-  in both, 5242 `$s1`/`$a1` cast / `$w1` aura. `$s` and `$w` bind the
-  same effect index; the letter is authored per text field.
-- [x] Show names, levels and Use lines for Tough Jerky (117, level
-  5), Dwarven Mild (422, level 25), Lesser Healing Potion (858,
-  level 13) and Healing Potion (929, level 22) — **VERIFIED** in the
-  hash-matched Item / subset ItemSparse exports; spells 433/435/
-  440/441 carry VERIFIED bases 17/115/160/320. Food totals use the
-  single modeled formula `floor(duration/5s) × base` (Drink divisor
-  + Food 434 precedent): 51 over INFERRED 18 sec, 460 over INFERRED
-  24 sec. `EffectAuraPeriod` is 0 for 433/435 and R88h279 found no
-  verified native zero-period policy, so the 5 s divisor is an
-  explicit INFERRED model rule; native tick period remains UNKNOWN
-  and no tick count is hardcoded.
+  `AuraDescription_lang` on Forever. **VERIFIED as exported** in
+  R88h276: 467 uses `$w1` in both texts; 1244 uses `$s1` in cast text
+  and `$w1` in aura text; 1460, 19742, and 25894 use `$s1` in both;
+  5242 uses `$s1`/`$a1` in cast text and `$w1` in aura text.
+  The simulator binds `$s` and `$w` to the same effect index; this is
+  **INFERRED** for native expansion. Do not append cast duration to
+  aura text that has no duration clause.
+- [x] Show the names and item levels **VERIFIED as exported** in the
+  ItemSparse subset: Tough Jerky (117, item level 5), Dwarven Mild
+  (422, 25), Lesser Healing Potion (858, 13), and Healing Potion
+  (929, 22). The simulator emits Use lines through the committed item
+  mappings to 433/435/440/441, whose bases 17/115/160/320 are
+  **VERIFIED** in the 70707 SpellEffect export. The simulator shows
+  160 and 320 health for the potions.
+- [x] Use `floor(duration/5s) × base` for modeled food totals, as for
+  [Food 434](forever-visible-ui-60.md): 51 over 18 sec and 460 over
+  24 sec, with **INFERRED** durations. **VERIFIED as exported:**
+  433/435 have `EffectAuraPeriod=0`, `$o1` in the cast templates,
+  and `$/5;s1` in the aura templates. R88h279 found no readable native
+  `$o1` arithmetic for zero period. The five-second divisor is a
+  simulator rule, not proof of a native tick period or rounding rule.
 
 ## How it works
 
@@ -70,20 +82,22 @@ table and stay INFERRED for Forever.
 
 ## Tests asserting this spec
 
-- `tests/forever_fix_64.rs` checks ranks 1–5 through
-  `GameTooltip:SetSpellByID`/`SetItemByID`,
-  `C_Spell.GetSpellDescription` and `C_TooltipInfo.GetUnitBuff`
-  with Rank-1 controls (1243/1459/1126, items 159/118).
+- **VERIFIED** in the FF64 final receipts for `abb5639c27`: all five
+  tests in `tests/forever_fix_64.rs` passed. They exercise selected
+  spell descriptions, spell and item tooltips, and buff hovers. They
+  do not check every row in the sweep: for example, Wisdom 25290 has
+  export comparison evidence but no direct tooltip assertion here.
 - `spell_description_resolver::tests::forever_audit61_values_render`
-  checks amount/tick/radius-clause resolution directly.
+  checks amount, tick text, and radius-clause omission.
+  `forever_literal_yardage_preserved_radius_token_omits` checks literal
+  yardage and unresolved radius separately. Both passed in the same
+  Forever receipt.
 
 ## Known gaps
 
-- [ ] **INFERRED:** every duration second (70783 join), the
-  5000 ms → 5 s tick presentation, per-level rendering, radius-clause
-  omission for unmodelled `$aN`, and the five-second food divisor.
-  **UNKNOWN:** Forever radius yardage, native food tick period,
-  exact native item Use-line emission.
+- [ ] **UNKNOWN:** Forever-native duration table values and exact
+  display formatting, radius yardage, native food tick period and
+  rounding, and exact native item Use-line emission.
 
 ## Out of scope
 
