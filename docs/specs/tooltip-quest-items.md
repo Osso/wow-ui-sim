@@ -20,13 +20,13 @@ Retail and WoW Forever `C_TooltipInfo` item getters must publish tooltips from s
 ## Implementation inventory
 
 - `src/c_api/c_tooltip_info_item_sources.rs` — reads supplied quest and guild-bank item rows and publishes item tooltips.
-- `src/lua_api/globals/missing_surface/tooltip_info/probes.rs` — routes Retail and Forever registrations to the state-backed getters.
+- `src/lua_api/globals/missing_surface/tooltip_info/probes.rs` — routes Retail and Forever registrations to the state-backed getters and PTR to the quest-log item getter only.
 - `src/lua_api/globals/admin_quests.rs` — provides the Retail/Forever test input for existing quest-log reward rows.
 - `src/lua_api/globals/bank_storage_verbs.rs` and `src/lua_api/globals/register.rs` — expose the existing selected-tab state reader to the Retail and Forever guild-bank consumer.
 
 ## Tests asserting this spec
 
-- `tests/ptr_quest_log_hover.rs` — PTR explicit ID, original reward-button hover with selected quest, missing quest, index and selection. Rows come from Rust state, not a new admin setter.
+- `tests/ptr_quest_log_hover.rs` — PTR explicit ID, original reward-button hover with selected quest, missing quest, index and selection. Rows come from Rust state, not a new admin setter. The test creates a template button and calls its original handler. It does not verify that the quest-log panel creates the button.
 
 - `tests/tooltip_quest_items.rs` — drives the original QuestInfo reward-item and GuildBank item `OnEnter` consumers with distinct supplied items.
 - `tests/tooltip_quest_item_missing_sources.rs` — drives the public quest-log tooltip API with distinct supplied items, an out-of-range index and an empty quest.
