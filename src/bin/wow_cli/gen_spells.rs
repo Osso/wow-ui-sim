@@ -529,9 +529,10 @@ fn collect_table_spell_ids(
     Ok(added)
 }
 
+// Garn Nighthowl (171851) remains a catalog spell after the demo mount changed.
 const BASELINE_SPELL_IDS: &[u32] = &[
-    100, 116, 2018, 2575, 2576, 2657, 372610, 395296, 1230084, 1232418, 1232421, 1234430, 1242031,
-    1247534, 1272143, 1279510,
+    100, 116, 2018, 2575, 2576, 2657, 171851, 372610, 395296, 1230084, 1232418, 1232421, 1234430,
+    1242031, 1247534, 1272143, 1279510,
 ];
 
 /// Retail addons sometimes build lookup tables keyed by localized spell names
@@ -839,11 +840,12 @@ mod tests {
     fn required_spells_include_the_seeded_mount_catalog() {
         let dir = tempfile::tempdir().unwrap();
         let required = collect_required_spell_ids(dir.path()).unwrap();
-        // Includes Brown Horse, a duplicate summon spell, and the uncollected Brutosaur.
         let mount_spells = BTreeSet::from([
-            458, 23338, 40192, 61425, 72286, 93326, 122708, 171851, 264058,
+            458, 23227, 23338, 40192, 61425, 72286, 93326, 122708, 171850, 264058,
         ]);
         assert!(mount_spells.is_subset(&required));
+        assert!(required.contains(&171851), "Garn Nighthowl");
+        assert!(required.contains(&2656), "Mining Journal");
     }
 
     #[test]
