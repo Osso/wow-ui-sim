@@ -314,7 +314,7 @@ fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Val 
 }
 
 #[cfg(not(feature = "client-retail"))]
-fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Val {
+fn owned_equipped_tooltip(state: &mut LuaState, _slot: i32, item_id: u32) -> Val {
     tooltip_for_item_id(state, item_id)
 }
 
