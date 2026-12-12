@@ -454,7 +454,9 @@ def unchanged_retry_outputs(slot, attempt):
     records = attempt.get("reported_artifacts", [])
     outputs = {Path(path) for record in records for path in record.get("filenames", [])}
     rejected = attempt.get("rejected_artifacts", [])
-    if len(rejected) != 1 or Path(rejected[0]) not in outputs:
+    if (len(rejected) != 1 or Path(rejected[0]) not in outputs
+            or os.path.relpath(rejected[0], slot) not in removed
+            or not attempt.get("artifacts") or not all(r.get("fresh") is True for r in records)):
         return False
     outputs.remove(Path(rejected[0]))
     hashes = hash_artifacts(slot, outputs)
@@ -465,7 +467,8 @@ def unchanged_retry_outputs(slot, attempt):
 def can_retry_dylib(request, previous, attempt, roots):
     if not previous or not attempt or not attempt.get("dylib_retry_baseline_ns"):
         return False
-    if (previous.get("result") != "success" or previous.get("finished_ns") != attempt["dylib_retry_baseline_ns"]
+    if (previous.get("result") != "success"
+            or previous.get("finished_ns") != attempt["dylib_retry_baseline_ns"]
             or attempt.get("result") != "stale-artifacts" or attempt.get("returncode") != 0
             or attempt.get("cargo") != request["cargo"] or not roots
             or not previous.get("source_hashes", {}).get("Cargo.lock")):
@@ -964,6 +967,8 @@ def certify_artifacts(current, previous, source_before, artifacts, snapshot):
                 current["closure_verified"].append(artifact_path(record))
         except (OSError, ValueError, KeyError, tomllib.TOMLDecodeError) as error:
             errors.append(str(error))
+            if isinstance(error, UncertifiedFreshArtifact):
+                current["uncertified_output"] = artifact_path(record)
             if isinstance(error, (LockClosureRejected, UncertifiedFreshArtifact)):
                 current["rejected_artifacts"].append(artifact_path(record))
     return certificates, errors
@@ -1202,7 +1207,8 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
     if (previous and dylib_eviction and set(evicted) == dylib_eviction and not eviction_errors
             and not stale_paths and not missing_evidence and len(rejected) == 1
             and not current["changed_paths"] and not current["content_changed_paths"]
-            and dep_info_errors == [f"uncertified fresh artifact {current['rejected_artifacts'][0]}; rebuild required"]
+            and len(dep_info_errors) == 1
+            and current.get("uncertified_output") == current["rejected_artifacts"][0]
             and all(r.get("fresh") is True for r in current["reported_artifacts"])):
         current["dylib_retry_baseline_ns"] = previous.get("finished_ns")
     write_json(receipt, summarize_receipt(current))

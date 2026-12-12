@@ -2533,6 +2533,7 @@ version = "1.0.0"
         receipt["reported_artifacts"].append(dependency)
         receipt["changed_paths"] = []
         receipt["content_changed_paths"] = []
+        receipt["uncertified_output"] = str(uplift)
         receipt["dep_info_errors"] = [f"uncertified fresh artifact {uplift}; rebuild required"]
         with self.assertRaisesRegex(ValueError, "uncertified fresh artifact"):
             self.module.finish_build(self.slot, self.slot / "receipt.json", receipt,
@@ -2549,8 +2550,37 @@ version = "1.0.0"
         self.assertEqual("src/main.rs" in receipt["changed_paths"], refresh)
 
     def test_exact_retry_after_complete_dylib_eviction_keeps_source_mtime(self):
-        self.retry_fixture()
-        self.check_retry(False)
+        receipt = self.setup_transition()
+        uplift = self.slot / "debug/libprobe.so"
+        self.dylib_unit_from_build(uplift, b"uncertified")
+        src = self.tree / "src/main.rs"
+        before = src.stat().st_mtime_ns
+        record = {"reason": "compiler-artifact", "package_id": self.package_id,
+                  "manifest_path": str(self.tree / "Cargo.toml"),
+                  "target": {"name": "probe", "kind": ["dylib"]},
+                  "filenames": [str(uplift)], "executable": None, "fresh": True}
+        dependency = dict(receipt["reported_artifacts"][0], fresh=True)
+        request = self.slot / "request.json"
+        with patch.object(self.module, "read_package_roots", return_value=receipt["package_roots"]), \
+             patch.object(self.module, "run_build_command", return_value=(0, [dependency, record])):
+            with self.assertRaisesRegex(ValueError, "uncertified fresh artifact"):
+                self.module.execute_build(request)
+            self.assertFalse(uplift.exists())
+            def rebuild(*args):
+                self.dylib_unit_from_build(uplift, b"rebuilt")
+                return 0, [dependency, dict(record, fresh=False)]
+            with patch.object(self.module, "run_build_command", side_effect=rebuild):
+                self.assertEqual(self.module.execute_build(request), 0)
+        self.assertEqual(src.stat().st_mtime_ns, before)
+        state = full_identity(self.slot)
+        self.assertEqual(state["changed_paths"], [])
+        self.assertEqual(state["artifact_certificates"]["debug/libprobe.so"]["sha256"],
+                         hashlib.sha256(b"rebuilt").hexdigest())
+
+    def dylib_unit_from_build(self, uplift, data):
+        uplift.write_bytes(data)
+        uplift.with_suffix(".d").write_text(f"{uplift}: {self.tree}/src/main.rs\n")
+        self.dylib_unit(uplift, "a7ab53a6e466f08d")
 
     def test_mixed_build_retry_refreshes(self):
         self.retry_fixture(mixed=True)
