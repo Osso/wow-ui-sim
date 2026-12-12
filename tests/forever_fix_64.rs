@@ -135,6 +135,11 @@ const SHOUTS_THORNS_MARK: &str = r#"
     assert(mark1:find('armor by 34 for 1 hour', 1, true), 'Mark R1 control: ' .. mark1)
     local tip = spell_lines(5242)
     assert(tip:find('by 21', 1, true), 'Battle Shout tooltip lines: ' .. tip)
+    -- Distinct-input control: the VERIFIED 0.3/level row renders at
+    -- the stated level (R88h276 separate field; rendering INFERRED).
+    local strong = C_Spell.GetSpellDescription(11551)
+    no_broken(strong, 'Battle Shout R3')
+    assert(strong:find('by 111', 1, true), 'Battle Shout R3 base: ' .. strong)
 "#;
 
 #[test]
@@ -186,8 +191,12 @@ const CONSUMABLES: &str = r#"
             'level line for ' .. id .. ': ' .. tip)
         assert(tip:find(use_line, 1, true), 'Use line for ' .. id .. ': ' .. tip)
     end
+    -- VERIFIED bases 17/115 (70707); totals use the single modeled
+    -- formula floor(duration/5s) x base (Drink divisor + Food 434
+    -- precedent); EffectAuraPeriod is 0, so native ticks are UNKNOWN
+    -- (R88h279). 17x3 = 51 over INFERRED 18 sec; 115x4 = 460 over 24 sec.
     check(117, 'Tough Jerky', 5,
-        'Use: Restores 68 health over 18 sec.')
+        'Use: Restores 51 health over 18 sec.')
     check(422, 'Dwarven Mild', 25,
         'Use: Restores 460 health over 24 sec.')
     check(858, 'Lesser Healing Potion', 13,

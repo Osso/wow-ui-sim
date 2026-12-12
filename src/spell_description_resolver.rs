@@ -60,6 +60,16 @@ pub fn resolve_aura_description(sim: &SimState, spell_id: u32) -> String {
         let text = select_aura_amount_conditionals(sim, spell_id, raw);
         return resolve_text(sim, spell_id, &text, 0);
     }
+    // Forever (R88h276 corrected): active-aura hover uses the selected
+    // cache `AuraDescription_lang` when present; `$s`/`$w` letters are
+    // authored per field. Cast-only spells keep the cast description.
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some(raw) = crate::forever_spell_runtime::aura_description(spell_id)
+        && !raw.trim().is_empty()
+    {
+        return resolve_text(sim, spell_id, raw, 0);
+    }
     resolve_spell_description(sim, spell_id)
 }
 
@@ -116,7 +126,38 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
     let expanded = replace_dollar_tokens(sim, spell_id, &expanded);
     let expanded = replace_spell_conditionals(sim, &expanded);
     let expanded = replace_class_conditionals(sim, &expanded);
+    #[cfg(feature = "client-wowforever")]
+    let expanded = omit_unmodelled_radius_clause(&expanded, spell_id);
     cleanup_control_tokens(&expanded)
+}
+
+// Forever radius indices have no Forever radius table in evidence
+// (R88h276: index 9 = 20 yards is Retail-only), so a cast clause whose
+// `$a` token dropped must omit the whole `within ... yards` phrase
+// instead of rendering `within yards` (audit-61 rank 3). Retails path
+// is untouched; unmodelled clause elsewhere keeps omission behavior.
+#[cfg(feature = "client-wowforever")]
+fn omit_unmodelled_radius_clause(text: &str, spell_id: u32) -> String {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
+        || forever_effects::radius_yards(spell_id, 1).is_some()
+    {
+        return text.to_owned();
+    }
+    let Some(start) = text.rfind(" within ") else {
+        return text.to_owned();
+    };
+    let tail = &text[start..];
+    let Some(rel) = tail.find(" yards") else {
+        return text.to_owned();
+    };
+    let clause = &tail[..rel + " yards".len()];
+    if clause.contains('$') || clause.split_whitespace().count() <= 3 {
+        let mut out = text[..start].to_owned();
+        out.push_str(&tail[rel + " yards".len()..]);
+        out
+    } else {
+        text.to_owned()
+    }
 }
 
 fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
@@ -474,14 +515,19 @@ fn display_value_token(
     Some((display, consumed))
 }
 
-// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs.
+// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs;
+// whole minutes use `N min` (contract duration wording).
 #[cfg(feature = "client-wowforever")]
 fn format_forever_spell_duration(seconds: f64) -> String {
+    const SECONDS_PER_MINUTE: f64 = 60.0;
     const SECONDS_PER_HOUR: f64 = 3600.0;
     if seconds >= SECONDS_PER_HOUR && seconds % SECONDS_PER_HOUR == 0.0 {
         let hours = seconds / SECONDS_PER_HOUR;
         let unit = if hours == 1.0 { "hour" } else { "hrs" };
         return format!("{} {unit}", format_tooltip_value(hours));
+    }
+    if seconds >= SECONDS_PER_MINUTE && seconds % SECONDS_PER_MINUTE == 0.0 {
+        return format!("{} min", format_tooltip_value(seconds / SECONDS_PER_MINUTE));
     }
     format!("{} sec", format_tooltip_value(seconds))
 }
@@ -524,7 +570,11 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         #[cfg(feature = "client-retail")]
         'w' => retail_effects::amount(sim, spell_id, index)?,
         'x' => spell_count(spell_id, index),
-        't' => spell_tick_time(spell_id, index),
+        't' => spell_tick_time_value(spell_id, index)?,
+        // Forever (R88h276): `$w` binds the same effect index as `$s`;
+        // 467 uses `$w` in both texts, 1244 mixes `$s`/`$w` per field.
+        #[cfg(feature = "client-wowforever")]
+        'w' => forever_effects::amount(sim, spell_id, index)?,
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
         's' | 'm' => spell_amount(sim, spell_id, index)?,
@@ -729,6 +779,16 @@ fn spell_count(spell_id: u32, effect_index: u32) -> f64 {
 
 fn spell_amount_for_count(_spell_id: u32) -> f64 {
     1.0
+}
+
+fn spell_tick_time_value(spell_id: u32, effect_index: u32) -> Option<f64> {
+    // Forever: the evidenced period (Wisdom 5000 ms) or token drop;
+    // the constant 1 must never render (audit-61 rank 2).
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return forever_effects::tick_period(spell_id, effect_index);
+    }
+    Some(spell_tick_time(spell_id, effect_index))
 }
 
 fn spell_tick_time(_spell_id: u32, _effect_index: u32) -> f64 {
@@ -1140,6 +1200,29 @@ mod tests {
         assert_eq!(
             resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d.", 0),
             "Restores mana over ."
+        );
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_audit61_values_render() {
+        let sim = SimState::default();
+        assert_eq!(
+            resolve_text(
+                &sim,
+                19742,
+                "restoring $s1 mana every $t1 seconds for $d.",
+                0
+            ),
+            "restoring 12 mana every 5 seconds for 1 hour."
+        );
+        assert_eq!(
+            resolve_text(&sim, 467, "causing $w1 damage. Lasts $d.", 0),
+            "causing 3 damage. Lasts 10 min."
+        );
+        assert_eq!(
+            resolve_text(&sim, 5242, "members within $a1 yards by $s1. Lasts $d.", 0),
+            "members by 21. Lasts 3 min."
         );
     }
 

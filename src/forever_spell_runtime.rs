@@ -25,6 +25,7 @@ struct Table {
 struct Catalog {
     spells: BTreeMap<u32, SpellInfo>,
     descriptions: BTreeMap<u32, &'static str>,
+    aura_descriptions: BTreeMap<u32, &'static str>,
     power: BTreeMap<u32, Vec<SpellPowerCost>>,
 }
 
@@ -172,6 +173,7 @@ fn parse(data: FileData) -> Result<Catalog, String> {
     let mut catalog = Catalog {
         spells: BTreeMap::new(),
         descriptions: BTreeMap::new(),
+        aura_descriptions: BTreeMap::new(),
         power: BTreeMap::new(),
     };
     for id in selected {
@@ -182,6 +184,9 @@ fn parse(data: FileData) -> Result<Catalog, String> {
         catalog
             .descriptions
             .insert(id, text(texts, "Description_lang")?);
+        catalog
+            .aura_descriptions
+            .insert(id, text(texts, "AuraDescription_lang")?);
         catalog
             .power
             .insert(id, parse_power_costs(&tables.costs, id)?);
@@ -256,6 +261,13 @@ pub fn description(id: u32) -> Option<&'static str> {
     catalog()
         .unwrap_or_else(|e| panic!("{e}"))
         .descriptions
+        .get(&id)
+        .copied()
+}
+pub fn aura_description(id: u32) -> Option<&'static str> {
+    catalog()
+        .unwrap_or_else(|e| panic!("{e}"))
+        .aura_descriptions
         .get(&id)
         .copied()
 }
