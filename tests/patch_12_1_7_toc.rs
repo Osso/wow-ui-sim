@@ -5,7 +5,7 @@ extern crate wow_ui_sim_dylib;
 
 use std::path::{Path, PathBuf};
 use wow_ui_sim::client_profile::{ACTIVE, ACTIVE_INTERFACE_VERSION, ClientProfile};
-use wow_ui_sim::loader::{LoadResult, find_toc_file, load_addon};
+use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn write_addon(root: &Path, contents: &str) -> PathBuf {
@@ -161,6 +161,11 @@ fn p1217_metadata_variables_are_ignored_only_in_new_epoch() {
     assert_conditional_metadata(&env);
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn write_localized_file(addon: &Path, relative: &str, contents: &str) {
     let path = addon.join(relative);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -169,6 +174,11 @@ fn write_localized_file(addon: &Path, relative: &str, contents: &str) {
 
 /// Byte-exact LoadLocale addon with all five regional files; one TOC path
 /// is shared by every session so a stale session cache cannot pass.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn write_original_loadlocale(root: &Path) -> PathBuf {
     let addon = write_addon(
         root,
@@ -188,8 +198,12 @@ fn write_original_loadlocale(root: &Path) -> PathBuf {
     addon
 }
 
-/// Load the original addon in a fresh session configured before loading.
-fn load_in_session(addon: &Path, text_locale: &str, region: &str) -> (WowLuaEnv, LoadResult) {
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+fn load_in_session(
+    addon: &Path,
+    text_locale: &str,
+    region: &str,
+) -> (WowLuaEnv, wow_ui_sim::loader::LoadResult) {
     let env = WowLuaEnv::new().unwrap();
     env.state()
         .borrow_mut()
@@ -198,9 +212,12 @@ fn load_in_session(addon: &Path, text_locale: &str, region: &str) -> (WowLuaEnv,
     (env, result)
 }
 
-/// Exactly one original Lua file loaded, the selected locale published,
-/// and every other locale flag nil in the session globals.
-fn assert_original_loadlocale(env: &WowLuaEnv, result: &LoadResult, expected: &str) {
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+fn assert_original_loadlocale(
+    env: &WowLuaEnv,
+    result: &wow_ui_sim::loader::LoadResult,
+    expected: &str,
+) {
     assert!(result.warnings.is_empty(), "{:?}", result.warnings);
     assert_eq!(result.lua_files, 1);
     let others: Vec<&str> = ["enUS", "enGB", "ptBR", "ptPT", "deDE"]
@@ -379,7 +396,7 @@ fn write_annotated_regional_addon(root: &Path) -> PathBuf {
     write_localized_file(
         &addon,
         "regional/enGB.lua",
-        "ANNOTATED_PROBE = ANNOTATED_PROBE .. ',regional-enGB'",
+        "ANNOTATED_PROBE = (ANNOTATED_PROBE and ANNOTATED_PROBE .. ',' or '') .. 'regional-enGB'",
     );
     write_localized_file(
         &addon,
