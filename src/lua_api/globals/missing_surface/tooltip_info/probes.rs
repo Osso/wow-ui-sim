@@ -277,34 +277,36 @@ fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
 
 pub(super) fn c_tooltip_get_owned_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
-    let tooltip = owned_item_tooltip(state, item_id);
+    let tooltip = owned_item_tooltip(state, item_id)?;
     state.push(tooltip);
     Ok(1)
 }
 
-fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> Val {
-    let located = borrow_state(state).ok().and_then(|sim| {
-        let bag = sim
-            .bag_items
-            .iter()
-            .find(|(_, item)| item.item_id == item_id)
-            .map(|(&(bag, slot), _)| (bag, slot));
-        let equipped = sim
-            .player
-            .equipped_items
-            .iter()
-            .find(|(_, item)| item.item_id == item_id)
-            .map(|(&slot, _)| slot);
-        Some((bag, equipped))
-    });
-    match located {
-        Some((Some((bag, slot)), _)) => tooltip_for_bag_item(state, bag, slot),
-        Some((None, Some(slot))) => {
-            let tooltip = owned_equipped_tooltip(state, slot, item_id);
-            tooltip.unwrap_or_else(|| tooltip_for_item_id(state, item_id))
-        }
-        _ => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
-    }
+fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
+    // R88h280: the native builder/searches produce a bare item request even
+    // when storage yields no object, so a known catalog item still publishes
+    // its bare tooltip. An unknown catalog ID stays an empty miss.
+    let sim = borrow_state(state)?;
+    let bag = sim
+        .bag_items
+        .iter()
+        .find(|(_, item)| item.item_id == item_id)
+        .map(|(&(bag, slot), _)| (bag, slot));
+    let equipped = sim
+        .player
+        .equipped_items
+        .iter()
+        .find(|(_, item)| item.item_id == item_id)
+        .map(|(&slot, _)| slot);
+    let known = crate::items::get_item(item_id).is_some();
+    drop(sim);
+    Ok(match (bag, equipped, known) {
+        (Some((bag, slot)), _, _) => tooltip_for_bag_item(state, bag, slot),
+        (None, Some(slot), _) => owned_equipped_tooltip(state, slot, item_id)
+            .unwrap_or_else(|| tooltip_for_item_id(state, item_id)),
+        (None, None, true) => tooltip_for_item_id(state, item_id),
+        (None, None, false) => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
+    })
 }
 
 #[cfg(feature = "client-retail")]
@@ -727,7 +729,7 @@ pub(super) fn c_tooltip_get_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn c_tooltip_get_world_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    match tooltip_for_world_cursor(state) {
+    match tooltip_for_world_cursor(state)? {
         Some(tooltip) => state.push(tooltip),
         None => return crate::c_api::tooltip_data::unknown_getter_failure(),
     }
@@ -736,7 +738,7 @@ pub(super) fn c_tooltip_get_world_cursor(state: &mut LuaState) -> LuaResult<u32>
 
 pub(super) fn c_tooltip_get_world_loot_object(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    match tooltip_for_world_loot(state, &unit) {
+    match tooltip_for_world_loot(state, &unit)? {
         Some(tooltip) => state.push(tooltip),
         None => return crate::c_api::tooltip_data::unknown_getter_failure(),
     }

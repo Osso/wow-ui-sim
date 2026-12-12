@@ -48,5 +48,6 @@ fn loot_object(unit: &str) -> WorldLootObject {
         in_range: true,
         spell_id: None,
         item_id: None,
+        under_cursor: false,
     }
 }

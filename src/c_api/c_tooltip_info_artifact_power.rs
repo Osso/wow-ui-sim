@@ -95,10 +95,11 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
         append_line(state, tooltip, LINE_TYPE_PLAIN, &text, colour);
         append_line(state, tooltip, LINE_TYPE_BLANK, BLANK_TEXT, None);
     }
-    // The generic resolver miss must not publish as spell text; omit the
-    // description line when the rank spell has no catalogued description
-    // (audit retail-visible-ui-64 rank 4). The rank row and its blank
-    // spacer above follow the WM108 spec and stay.
+    // R88h280: the rank row does not depend on modelled spell rows, but the
+    // description portion is gated on them. Publish the description only
+    // when the rank spell has catalogued name/description rows; the generic
+    // resolver miss never publishes (audit retail-visible-ui-64 rank 4).
+    // The rank row and its blank spacer above follow the WM108 spec and stay.
     let description = spell_description_or_empty(state, spell_id);
     if !description.is_empty() {
         let green = named_color(state, "GREEN_FONT_COLOR");
@@ -115,6 +116,9 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn spell_description_or_empty(state: &LuaState, spell_id: u32) -> String {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return String::new();
+    }
     crate::lua_api::methods::borrow_state(state).map_or_else(
         |_| String::new(),
         |sim| crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id),

@@ -8,8 +8,8 @@ use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set}
 use crate::lua_api::state::{
     PartyMember, PlayerState, RACE_DATA, SEEDED_LOCAL_CHARACTER_GUID, SimState, TargetInfo,
 };
-use rilua::Val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaError, Val};
 
 fn class_color(class_index: i32) -> (f64, f64, f64) {
     match class_index {
@@ -163,33 +163,24 @@ pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Val {
     tooltip
 }
 
-/// Resolve the record behind a world-loot tooltip request. A `None` unit
-/// scans every record for the cursor GUID; a unit token selects its record.
-fn world_loot_record(
+fn has_tooltip_identity(object: &crate::c_api::world_loot_object::WorldLootObject) -> bool {
+    object.spell_id.is_some() || object.item_id.is_some()
+}
+
+/// The record under the cursor: a `player`-token record flagged
+/// `under_cursor` that carries a tooltip identity. Any other shape is a miss.
+fn cursor_world_loot_record(
     state: &LuaState,
-    unit: Option<&str>,
-) -> Option<(String, crate::c_api::world_loot_object::WorldLootObject)> {
-    let sim = borrow_state(state).ok()?;
-    let store = &sim.world_loot_objects;
-    match unit {
-        Some(token) => store
-            .objects
-            .iter()
-            .find(|(_, object)| object.unit_token == token)
-            .map(|(guid, object)| (guid.clone(), object.clone())),
-        None => store
-            .objects
-            .iter()
-            .find(|(_, object)| object.unit_token == "player")
-            .map(|(guid, object)| (guid.clone(), object.clone()))
-            .or_else(|| {
-                store
-                    .objects
-                    .iter()
-                    .next()
-                    .map(|(guid, object)| (guid.clone(), object.clone()))
-            }),
-    }
+) -> Result<Option<(String, crate::c_api::world_loot_object::WorldLootObject)>, LuaError> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .world_loot_objects
+        .objects
+        .iter()
+        .find(|(_, object)| {
+            object.under_cursor && object.unit_token == "player" && has_tooltip_identity(object)
+        })
+        .map(|(guid, object)| (guid.clone(), object.clone())))
 }
 
 fn tooltip_for_world_record(
@@ -213,12 +204,27 @@ fn tooltip_for_world_record(
     tooltip
 }
 
-pub(super) fn tooltip_for_world_cursor(state: &mut LuaState) -> Option<Val> {
-    let (guid, object) = world_loot_record(state, None)?;
-    Some(tooltip_for_world_record(state, &guid, &object))
+pub(super) fn tooltip_for_world_cursor(state: &mut LuaState) -> Result<Option<Val>, LuaError> {
+    match cursor_world_loot_record(state)? {
+        Some((guid, object)) => Ok(Some(tooltip_for_world_record(state, &guid, &object))),
+        None => Ok(None),
+    }
 }
 
-pub(super) fn tooltip_for_world_loot(state: &mut LuaState, unit: &str) -> Option<Val> {
-    let (guid, object) = world_loot_record(state, Some(unit))?;
-    Some(tooltip_for_world_record(state, &guid, &object))
+pub(super) fn tooltip_for_world_loot(
+    state: &mut LuaState,
+    unit: &str,
+) -> Result<Option<Val>, LuaError> {
+    let record = {
+        let sim = borrow_state(state)?;
+        sim.world_loot_objects
+            .objects
+            .iter()
+            .find(|(_, object)| object.unit_token == unit && has_tooltip_identity(object))
+            .map(|(guid, object)| (guid.clone(), object.clone()))
+    };
+    match record {
+        Some((guid, object)) => Ok(Some(tooltip_for_world_record(state, &guid, &object))),
+        None => Ok(None),
+    }
 }
