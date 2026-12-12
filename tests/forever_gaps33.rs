@@ -42,7 +42,10 @@ const REQUEST_NEW_CONFIG: &str = r##"
 
 #[test]
 fn forever_macro_execute_line_callback_routes_lines() {
-    crate::common::forever_game_env()
+    // Bare env: after full startup the original MacroExecutionManager has
+    // already captured and nilled the setter (see consumer test below).
+    wow_ui_sim::lua_api::WowLuaEnv::new()
+        .unwrap()
         .exec(MACRO_CALLBACK)
         .unwrap();
 }

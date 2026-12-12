@@ -27,6 +27,11 @@ only for `client-wowforever`.
   errors with a usage message and keeps the previous callback. Consumer:
   `Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua:16–26` (Game
   startup, `Blizzard_ChatFrameBase.toc` `Shared\MacroExecutionManager.lua`).
+  The original consumer captures the setter at load and nils the field
+  (`:16–17`), so after full startup it is nil in native WoW too; the audit
+  allowlist therefore keeps this name as
+  `not-yet: consumed once by MacroExecutionManager at startup` even though
+  the registration and dispatch are implemented.
 - [ ] **VERIFIED** `ClosestGameObjectPosition(gameObjectID)` returns
   `xPos, yPos, distance` or nothing (`UnitDocumentation.lua:34–51`).
   **INFERRED**: coordinates and closest-by-distance selection reuse the
