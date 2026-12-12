@@ -57,6 +57,10 @@ if GameTime_GetTime == nil then
 end
 "#;
 
+/// Legacy fallback for profiles without the Rust `GetQuestResetTime`
+/// (`globals/real/game_clock.rs`, Retail/Forever). Native source identity
+/// with the daily reset is INFERRED; see docs/specs/quest-reset-time.md.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const GAME_TIME_BOOTSTRAP_LUA: &str = r#"
 if GetQuestResetTime == nil then
     function GetQuestResetTime()
@@ -99,6 +103,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_secure_environment_base(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(PRECISE_TIME_DEFAULT_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(GAME_TIME_BOOTSTRAP_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(GAME_TIME_GET_TIME_FALLBACK_LUA)?;

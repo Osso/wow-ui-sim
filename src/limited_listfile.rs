@@ -25,6 +25,15 @@ pub fn lookup_entry(path: &str) -> Option<ListfileEntry> {
     BY_PATH.get(normalized.as_str()).copied()
 }
 
+/// Reverse lookup: bundled path for a fileDataID.
+/// INFERRED for `C_Texture.GetFilenameFromFileDataID`: the bundled subset is
+/// the simulator's path source; native coverage beyond it is UNKNOWN.
+pub fn lookup_filename(fdid: u32) -> Option<&'static str> {
+    static BY_FDID: LazyLock<HashMap<u32, &'static str>> =
+        LazyLock::new(|| entries().map(|entry| (entry.fdid, entry.path)).collect());
+    BY_FDID.get(&fdid).copied()
+}
+
 pub fn lookup_texture_path(path: &str) -> Option<u32> {
     let normalized = normalize_path(path);
     let without_extension = normalized

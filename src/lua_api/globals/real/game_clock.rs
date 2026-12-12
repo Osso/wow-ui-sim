@@ -6,6 +6,15 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+/// Legacy quest reset query: seconds until the daily reset.
+/// INFERRED: native source identity with `C_DateAndTime.GetSecondsUntilDailyReset`
+/// is unproved (no decomp answer); the modeled daily reset is the shared source.
+pub(crate) fn get_quest_reset_time(state: &mut LuaState) -> LuaResult<u32> {
+    let seconds = crate::c_api::c_date_and_time::seconds_until_daily_reset_from_state(state)?;
+    state.push(Val::Num(seconds as f64));
+    Ok(1)
+}
+
 fn get_game_time(state: &mut LuaState) -> LuaResult<u32> {
     let time = borrow_state(state)?.game_clock.time;
     let (hour, minute) = time
@@ -20,6 +29,14 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     let state = lua.state_mut();
     table_set_rust_fn_static(state, state.global, "GetGameTime", get_game_time)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "GetQuestResetTime",
+            get_quest_reset_time,
+        )?;
+    }
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
