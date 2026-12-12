@@ -18,7 +18,9 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
         crate::lua_api::frame::methods::secret_origin::unwrap_input(state, stack_val(state, 2))?;
     let atlas_name = match atlas_value {
         Val::Str(_) => val_to_string(state, atlas_value),
-        Val::Nil => None,
+        // Explicit nil clears through the empty path below (secret state
+        // included). Numeric misses keep the prior atlas (None branch).
+        Val::Nil => Some(String::new()),
         Val::Num(element_id) if element_id > 0.0 => {
             crate::atlas::get_atlas_name_by_element_id(element_id as u32).map(str::to_string)
         }
@@ -26,9 +28,6 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
         _ => return set_atlas_usage_error(),
     };
     let Some(atlas_name) = atlas_name else {
-        // Nil clears like empty input: cached consumers read GetAtlas() ~= nil
-        // to decide visibility (e.g. Camelot RefreshAccountCurrencyIcon).
-        clear_atlas_texture(&mut borrow_state_mut(state)?.widgets, id);
         return push_atlas_application_result(state, false);
     };
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {

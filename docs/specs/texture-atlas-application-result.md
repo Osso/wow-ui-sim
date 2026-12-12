@@ -6,8 +6,8 @@
 
 - [x] A successfully resolved and applied atlas returns exactly one boolean `true`.
 - [x] Like SetTexture, SetAtlas authenticates genuine secret-wrapper inputs before type validation, permits an untainted caller to decode them, and preserves secret-origin read restrictions until a public replacement. Retail 70448 original UnitFrameUtil arena-spec display exercises this path.
-- [x] An accepted input that does not apply an atlas returns exactly one boolean `false`; existing argument errors and mutation behavior remain unchanged.
-- [x] A nil atlas input clears the applied atlas (like empty input), so `GetAtlas()` publishes nil; cached visibility consumers that branch on `GetAtlas() ~= nil` (e.g. Camelot `RefreshAccountCurrencyIcon`) then hide the texture. Return policy unchanged: still exactly one boolean `false`.
+- [x] An accepted input that does not apply an atlas returns exactly one boolean `false`; existing argument errors remain unchanged. Mutation: only explicit nil and empty/whitespace string inputs clear the applied atlas; numeric misses (0 or an unknown element ID) preserve it.
+- [x] An explicit nil atlas input clears the applied atlas through the empty-input path (secret state included), so `GetAtlas()` publishes nil; cached visibility consumers that branch on `GetAtlas() ~= nil` (e.g. Camelot `RefreshAccountCurrencyIcon`) then hide the texture. Native SetAtlas semantics for nil, numeric, empty, and texture mutation are UNKNOWN (decompilation query answered UNKNOWN for Retail and Forever); the simulator policy is a consumer-based inference from Camelot `RefreshAccountCurrencyIcon` (`Blizzard_TokenUI/Camelot/Blizzard_TokenUI.lua:82,85`: `SetAtlas(nil)`, then shown iff `GetAtlas() ~= nil`), with no native return-value claim.
 - [x] Real cached CaptureBar TextureKit consumers keep available neutral glow/spark textures visible, then consume updates, hidden/restored records, removal and unregister without vendor changes.
 
 ## How it works
