@@ -41,6 +41,50 @@ fn p1217_selected_interface_admits_current_addon() {
     assert!(toc.supports_interface_version(ACTIVE_INTERFACE_VERSION));
 }
 
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+#[test]
+fn secure_dependency_reuses_the_session_text_locale_and_first_parse() {
+    let env = WowLuaEnv::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let dep = write_addon(root.path(), "[TextLocale].lua\n");
+    let toc = find_toc_file(&dep).unwrap();
+    std::fs::write(dep.join("deDE.lua"), "dependencyLocale = 'deDE'").unwrap();
+    std::fs::write(dep.join("enUS.lua"), "dependencyLocale = 'enUS'").unwrap();
+    env.state()
+        .borrow_mut()
+        .set_toc_locale(wow_ui_sim::toc::TocLocale::new("deDE", "EU"));
+    let first = load_addon(&env.loader_env(), &toc).unwrap();
+    assert!(first.warnings.is_empty(), "{:?}", first.warnings);
+    env.exec(
+        "assert(dependencyLocale == 'deDE' and rawget(__secureenv, 'dependencyLocale') == nil)",
+    )
+    .unwrap();
+    std::fs::write(&toc, "enUS.lua\n").unwrap();
+    let path = write_secure_locale_probe(root.path());
+    let second = load_addon(&env.loader_env(), &path).unwrap();
+    assert!(second.warnings.is_empty(), "{:?}", second.warnings);
+    env.exec("assert(rawget(__secureenv, 'observedLocale') == 'deDE')")
+        .unwrap();
+}
+
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+fn write_secure_locale_probe(root: &Path) -> PathBuf {
+    let consumer = root.join("SecureLocaleProbe");
+    std::fs::create_dir(&consumer).unwrap();
+    let path = consumer.join("SecureLocaleProbe.toc");
+    std::fs::write(
+        &path,
+        "## UseSecureEnvironment: 1\n## Dependencies: Blizzard_LoadLocale\nRead.lua\n",
+    )
+    .unwrap();
+    std::fs::write(
+        consumer.join("Read.lua"),
+        "observedLocale = rawget(_G, 'dependencyLocale')",
+    )
+    .unwrap();
+    path
+}
+
 const METADATA_TOC: &str = r#"## Title: Original title
 ## X-Probe: previous
 ## Dependencies: Stable
