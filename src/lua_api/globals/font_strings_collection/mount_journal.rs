@@ -1,9 +1,7 @@
 //! C_MountJournal namespace.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -157,22 +155,28 @@ fn mount_get_info_extra_by_id(state: &mut LuaState) -> LuaResult<u32> {
             .mounts
             .iter()
             .find(|m| m.mount_id == mount_id)
-            .map(|m| (m.mount_type as f64, m.source_text.clone()))
+            .map(|m| {
+                (
+                    m.mount_type as f64,
+                    m.source_text.clone(),
+                    m.lore_text.clone(),
+                )
+            })
     };
     push_mount_extra(state, info)
 }
 
 pub(crate) fn push_mount_extra(
     state: &mut LuaState,
-    info: Option<(f64, String)>,
+    info: Option<(f64, String, String)>,
 ) -> LuaResult<u32> {
-    let Some((mount_type, source_text)) = info else {
+    let Some((mount_type, source_text, lore_text)) = info else {
         return Ok(0);
     };
-    let empty = create_string_static(state, "");
+    let lore = create_string(state, &lore_text);
     let source = create_string(state, &source_text);
     state.push(Val::Num(0.0));
-    state.push(empty);
+    state.push(lore);
     state.push(source);
     state.push(Val::Bool(false));
     state.push(Val::Num(mount_type));

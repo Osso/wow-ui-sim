@@ -225,6 +225,7 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),
+            lore_text: String::new(),
             link_selection: None,
         })
         .collect()

@@ -12,6 +12,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - [x] **VERIFIED R88h222:** By-ID hover uses the pinned Forever CurrencyTypes catalog rather than the displayed list. Positive results have type 5 and the selected ID; absent catalog IDs do not resolve. The optional amount has a separate presence flag. **INFERRED:** preserve absence for the Forever by-ID display; do not synthesize a zero amount-dependent line. The shared currency builder uses separate name and description fields, retaining an empty description. The native rendered lines and top-level quantity field are UNKNOWN.
 
 - [x] **INFERRED from Retail:** Forever `GetQuestLogCurrency` accepts the documented `(type, currencyIndex [, questID])` arguments and publishes currency lines through the `GameTooltip:SetQuestLogCurrency` consumer.
+- [x] **INFERRED for Forever 70707 (VERIFIED gates, Retail 70688 R84):** the tooltip builder publishes the `ACCOUNT_LEVEL_CURRENCY` label when the Forever CurrencyTypes row sets Flags_0 bit 24 or Flags_1 bit 3. In the Forever CSV (tail `MCRCurrencyID, Flags_0, Flags_1`), 3485 Renown - Legacy Rank is the only bit-24 row (`Flags_0=85721088`, bits 18/19/20/24/26); 3402 Merchant's Favor (`Flags_0=33562624` bits 13+25, `Flags_1=4` bit 2) and 1792 Honor Points (`Flags_0=2097152` bit 21) set neither account bit. 3485 is absent from the shipped scenario token list (CSV sha256 `7ab6a296…832199` matches the committed `currency-catalog-provenance.json`; its category 142 is Hidden), so it stays explicitly supplied, not live/default: its label is verified only through a supplied visible row driven by a direct `SetCurrencyToken` call at filter 2, not through the selected shipped pane; 3402/1792 negatives run through the selected Camelot pane hover. English tags are verified by R88h222-currency-labels, not display; result booleans stay separate from storage per currency-base-rows-and-result-fields-70688-70707. Modeled transfer percentages publish nil for these Forever rows (a CSV zero alone does not prove a Lua numeric zero), so no positive transfer percentage fires and the transfer/reputation labels stay off; no Forever transfer label is modeled.
 
 ### NPC quest dialog
 
@@ -48,6 +49,8 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - `src/c_api/c_tooltip_info_loot.rs` — Retail `GetLootCurrency` dispatch.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs` — `GetCurrencyByID`, `GetQuestCurrency`, `GetQuestLogCurrency` and `GetHyperlink` dispatch.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs` — shared line and identity construction.
+- `src/lua_api/globals/missing_surface/tooltip_info/sources.rs` — Forever currency title payload plus the account-label row from Forever flag inputs.
+- `src/lua_api/globals/currency_data.rs` — `forever_currency_flags` reads Flags_0/Flags_1 from the pinned Forever CurrencyTypes.csv.
 - `src/lua_api/state.rs` and `src/lua_api/state/sim_state.rs` — initialize and store explicit currency and quest selector inputs.
 
 ## Tests asserting this spec
@@ -55,6 +58,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - `tests/tooltip_currency_r84.rs` — original by-ID, hyperlink, NPC quest reward and quest-log consumers, range-text, account-label, weekly and total/season consumers.
 - `tests/tooltip_loot_currency.rs` — original loot hover, amount normalization and currency identity.
 - `tests/tooltip_currency.rs` — currency name and top-level quantity assertions.
+- `tests/keep_models_81.rs` — selected Camelot TokenFrame hover: flagged (3402) and unflagged (1792) Forever currencies with their catalog transfer percentage asserted.
 - `tests/visible_ui_defects.rs::original_quest_required_currency_first_hover` and `original_quest_required_currency_second_hover` drive the original quest progress buttons for distinct supplied catalog currencies and check visible identity; Retail also checks the merchant and quest reward-item controls.
 
 ## Known gaps (current cycle)

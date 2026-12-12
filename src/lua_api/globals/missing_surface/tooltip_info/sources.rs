@@ -268,10 +268,33 @@ pub(super) fn tooltip_for_currency_title(
         false,
     );
     // WM97 DQ6: quantity is composition data, not a separate wrapper amount line.
+    #[cfg(feature = "client-wowforever")]
+    append_forever_account_label(state, lines, currency_id);
     table_set(state, tooltip, "id", Val::Num(currency_id as f64));
     table_set(state, tooltip, "quantity", Val::Num(quantity as f64));
     state.top = saved_top;
     tooltip
+}
+
+#[cfg(feature = "client-wowforever")]
+fn append_forever_account_label(state: &mut LuaState, lines: Val, currency_id: i32) {
+    // VERIFIED gates (70688 R84 via R88h253), INFERRED for Forever 70707:
+    // account-wide is Flags_0 bit 24 OR Flags_1 bit 3 in Forever rows.
+    let Some((flags_0, flags_1)) = currency_data::forever_currency_flags(currency_id) else {
+        return;
+    };
+    if flags_0 & (1 << 24) == 0 && flags_1 & (1 << 3) == 0 {
+        return;
+    }
+    let Some(text) = super::global_text(state, "ACCOUNT_LEVEL_CURRENCY") else {
+        return;
+    };
+    let color = super::named_color(state, "ACCOUNT_WIDE_FONT_COLOR");
+    // Plain line (type 0), matching the Retail account label producer.
+    // Scoped locally: this helper exists only on Forever, so no other
+    // profile carries an unused import or constant.
+    const LINE_TYPE_PLAIN_TEXT: f64 = 0.0;
+    push_tooltip_line(state, lines, 2, LINE_TYPE_PLAIN_TEXT, &text, color, false);
 }
 
 pub(super) fn inbox_attachment_item_id(

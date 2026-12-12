@@ -184,19 +184,23 @@ pub(crate) fn forever_has_currency_type(id: i32) -> bool {
 pub(crate) fn forever_scales_currency_rewards(id: i32) -> bool {
     // CurrencyConstantsDocumentation.lua:63; the CSV ends in Flags_0,Flags_1.
     const CURRENCY_100_SCALER: u32 = 8;
+    forever_currency_flags(id).is_some_and(|(flags_0, _)| flags_0 & CURRENCY_100_SCALER != 0)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn forever_currency_flags(id: i32) -> Option<(u32, u32)> {
     const CATALOG: &str =
         include_str!("../../../data/db2/wowforever-1.60.1.70707/CurrencyTypes.csv");
-    CATALOG
-        .lines()
-        .skip(1)
-        .find_map(|row| {
-            let (currency_id, _) = row.split_once(',')?;
-            if currency_id.parse::<i32>().ok()? != id {
-                return None;
-            }
-            row.rsplit(',').nth(1)?.parse::<u32>().ok()
-        })
-        .is_some_and(|flags| flags & CURRENCY_100_SCALER != 0)
+    CATALOG.lines().skip(1).find_map(|row| {
+        let (currency_id, _) = row.split_once(',')?;
+        if currency_id.parse::<i32>().ok()? != id {
+            return None;
+        }
+        let mut fields = row.rsplit(',');
+        let flags_1 = fields.next()?.parse::<u32>().ok()?;
+        let flags_0 = fields.next()?.parse::<u32>().ok()?;
+        Some((flags_0, flags_1))
+    })
 }
 
 // See data/db2/wowforever-1.60.1.70707/currency-catalog-provenance.json.

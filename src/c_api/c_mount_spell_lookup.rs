@@ -230,7 +230,12 @@ pub(crate) fn displayed_mount_extra(state: &mut LuaState) -> LuaResult<u32> {
         displayed_mount, push_mount_extra,
     };
     let index = i32::from_stack(state, 1)?;
-    let info = displayed_mount(&*borrow_state(state)?, index)
-        .map(|mount| (f64::from(mount.mount_type), mount.source_text.clone()));
+    let info = displayed_mount(&*borrow_state(state)?, index).map(|mount| {
+        (
+            f64::from(mount.mount_type),
+            mount.source_text.clone(),
+            mount.lore_text.clone(),
+        )
+    });
     push_mount_extra(state, info)
 }
