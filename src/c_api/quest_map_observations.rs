@@ -21,7 +21,7 @@ pub(crate) struct QuestMapSnapshot {
     offers: Vec<quest_line::QuestLineOffer>,
     lines: HashMap<i32, quest_line::QuestLine>,
     races: HashMap<i32, Vec<RacePoi>>,
-    threat_maps: Vec<i32>,
+    pub(crate) threat_maps: Vec<i32>,
     pub(super) threat_quests: Vec<i32>,
     bounty_displays: HashMap<i32, BountyDisplay>,
     invasions: HashMap<i32, i32>,
@@ -55,14 +55,16 @@ fn enabled() -> bool {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !enabled() {
-        return Ok(());
-    }
-    quest_line::register(state)?;
-    invasion::register(state)?;
-    for &(namespace, name, method) in METHODS {
-        let table = ensure_namespace(state, namespace)?;
-        table_set_rust_fn_static(state, table, name, method)?;
+    if enabled() {
+        quest_line::register(state)?;
+        invasion::register(state)?;
+        for &(namespace, name, method) in METHODS {
+            let table = ensure_namespace(state, namespace)?;
+            table_set_rust_fn_static(state, table, name, method)?;
+        }
+    } else if ACTIVE == ClientProfile::Ptr {
+        let table = ensure_namespace(state, "C_QuestLog")?;
+        table_set_rust_fn_static(state, table, "GetActiveThreatMaps", active_threat_maps)?;
     }
     Ok(())
 }

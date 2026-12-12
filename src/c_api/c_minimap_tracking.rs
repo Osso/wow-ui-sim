@@ -213,6 +213,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Minimap")?;
     if has_static_rows() {
         register_modern_queries(state, namespace)?;
+    } else if ACTIVE == ClientProfile::Ptr {
+        register_filter_queries(state, namespace)?;
     }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "SetMinimapInsetInfo", set_minimap_inset)?;
@@ -236,6 +238,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+fn register_filter_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // MinimapDocumentation.lua:34,142 (PTR 70493, Retail, Forever).
+    table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
+    table_set_rust_fn_static(state, namespace, "IsFilteredOut", is_filtered_out)
+}
+
 fn register_modern_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -246,9 +257,7 @@ fn register_modern_queries(
         "ShouldUseHybridMinimap",
         should_use_hybrid_minimap,
     )?;
-    // Forever MinimapDocumentation.lua:28, 61, 88, 103, 136, 234.
-    table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
-    table_set_rust_fn_static(state, namespace, "IsFilteredOut", is_filtered_out)?;
+    register_filter_queries(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -315,7 +324,7 @@ fn set_tracking_mask(state: &mut LuaState) -> LuaResult<u32> {
 fn tracking_filter_mask() -> i32 {
     match ACTIVE {
         ClientProfile::WowForever => FOREVER_FILTER_MASK,
-        ClientProfile::Retail => RETAIL_FILTER_MASK,
+        ClientProfile::Retail | ClientProfile::Ptr => RETAIL_FILTER_MASK,
         // No legacy tracking rows are supplied in this simulator scenario.
         _ => 0,
     }
@@ -501,7 +510,11 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     fn installs_minimap_tracking_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
