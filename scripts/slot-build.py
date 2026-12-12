@@ -447,6 +447,44 @@ def read_content_changes(worktree, identity, dirty, previous):
             if name not in recorded or hashes[name] != recorded[name]}
 
 
+def unchanged_retry_outputs(slot, attempt):
+    removed = attempt.get("evicted_artifacts", [])
+    if len(set(removed)) != 3 or any(os.path.lexists(slot / name) for name in removed):
+        return False
+    records = attempt.get("reported_artifacts", [])
+    outputs = {Path(path) for record in records for path in record.get("filenames", [])}
+    rejected = attempt.get("rejected_artifacts", [])
+    if (len(rejected) != 1 or Path(rejected[0]) not in outputs
+            or os.path.relpath(rejected[0], slot) not in removed
+            or not attempt.get("artifacts") or not all(r.get("fresh") is True for r in records)):
+        return False
+    outputs.remove(Path(rejected[0]))
+    hashes = hash_artifacts(slot, outputs)
+    return len(hashes) == len(outputs) and all(
+        attempt["artifacts"].get(name) == digest for name, digest in hashes.items())
+
+
+def can_retry_dylib(request, previous, attempt, roots):
+    if not previous or not attempt or not attempt.get("dylib_retry_baseline_ns"):
+        return False
+    if (previous.get("result") != "success"
+            or previous.get("finished_ns") != attempt["dylib_retry_baseline_ns"]
+            or attempt.get("result") != "stale-artifacts" or attempt.get("returncode") != 0
+            or attempt.get("cargo") != request["cargo"] or not roots
+            or not previous.get("source_hashes", {}).get("Cargo.lock")):
+        return False
+    for state in (previous, attempt):
+        if (state.get("dirty_paths") != [] or state.get("worktree") != request["worktree"]
+                or state.get("slot") != request["slot"] or state.get("package_roots") != roots
+                or state.get("identity") != previous.get("identity")
+                or state.get("source_hashes") != previous["source_hashes"]):
+            return False
+    slot, tree = Path(request["slot"]), Path(request["worktree"])
+    if source_identity(tree) != (previous["identity"], []) or not unchanged_retry_outputs(slot, attempt):
+        return False
+    return snapshot_source_hashes(attempt, read_dep_info_snapshot(slot, tree)) == previous["source_hashes"]
+
+
 def prepare_source(worktree, previous, attempted=None):
     identity, dirty = source_identity(worktree)
     content_changed = read_content_changes(worktree, identity, dirty, previous)
@@ -929,6 +967,8 @@ def certify_artifacts(current, previous, source_before, artifacts, snapshot):
                 current["closure_verified"].append(artifact_path(record))
         except (OSError, ValueError, KeyError, tomllib.TOMLDecodeError) as error:
             errors.append(str(error))
+            if isinstance(error, UncertifiedFreshArtifact):
+                current["uncertified_output"] = artifact_path(record)
             if isinstance(error, (LockClosureRejected, UncertifiedFreshArtifact)):
                 current["rejected_artifacts"].append(artifact_path(record))
     return certificates, errors
@@ -1105,6 +1145,7 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
                 for path in current.get("rejected_artifacts", [])}
     evicted = []
     eviction_errors = []
+    dylib_eviction = set()
     for record in current["reported_artifacts"]:
         if os.path.relpath(artifact_path(record), slot) not in rejected:
             continue
@@ -1129,6 +1170,7 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
         if dylib:
             outputs.add(dylib[0])
             fingerprints.add(dylib[1])
+            dylib_eviction = {str(path.relative_to(slot)) for path in (Path(artifact_path(record)), *dylib)}
         identified = bool(fingerprints)
         for output in outputs:
             if output.parent.parent.name == "build":
@@ -1162,6 +1204,13 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
     current = dict(current, artifacts=artifacts, returncode=returncode, result=result,
                    evicted_artifacts=evicted, unread_package_paths=unread_package_paths(current),
                    finished_ns=time.time_ns())
+    if (previous and dylib_eviction and set(evicted) == dylib_eviction and not eviction_errors
+            and not stale_paths and not missing_evidence and len(rejected) == 1
+            and not current["changed_paths"] and not current["content_changed_paths"]
+            and len(dep_info_errors) == 1
+            and current.get("uncertified_output") == current["rejected_artifacts"][0]
+            and all(r.get("fresh") is True for r in current["reported_artifacts"])):
+        current["dylib_retry_baseline_ns"] = previous.get("finished_ns")
     write_json(receipt, summarize_receipt(current))
     write_json(slot / ".source-identity.json", current)
     if result == "success":
@@ -1319,9 +1368,12 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
     worktree = Path(request["worktree"])
     stat_cache = slot / ".stat-cache.json"
     load_stat_cache(stat_cache)
+    roots = read_package_roots(worktree)
+    if can_retry_dylib(request, previous, attempted, roots):
+        attempted = previous
     current = prepare_source(worktree, previous, attempted)
     current.update(unit=request["unit"], cargo=request["cargo"], worktree=str(worktree),
-                   slot=str(slot), package_roots=read_package_roots(worktree))
+                   slot=str(slot), package_roots=roots)
     # Attempts can replace Cargo fingerprints, but cannot certify source content.
     # Only finish_build advances the separate verified baseline after acceptance.
     write_json(state, dict(current, artifacts={}, result="building"))
