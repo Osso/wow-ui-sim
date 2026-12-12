@@ -106,7 +106,7 @@ fn seed_fixtures(currencies: &mut HashMap<i32, CurrencyInfo>) {
         set_flags(currencies, 221, false, true);
         currencies.remove(&301);
         set_flags(currencies, 341, false, false);
-        set_flags(currencies, 1166, true, true);
+        set_flags(currencies, 1166, false, true);
         set_flags(currencies, 515, true, false);
         set_flags(currencies, 1792, true, false);
     }
