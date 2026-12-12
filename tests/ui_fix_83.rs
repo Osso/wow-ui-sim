@@ -3,19 +3,23 @@
 //!
 //! - `C_TooltipInfo.GetWorldCursor` / `GetWorldLootObject` must miss (no
 //!   values) while no world loot object is supplied, and must resolve the
-//!   supplied record once one exists. Retail consumer:
+//!   supplied record (its GUID/inventory type, its spell lines) once one
+//!   exists. Retail consumer:
 //!   `Blizzard_GameTooltip/Mainline/GameTooltip.lua:978` (`SetWorldCursor`).
 //! - `GetOwnedItemByID` must resolve equipped items as owned, not only bags.
-//! - Unit-aura hovers for the stocked Mark of the Wild / Blessing of the
-//!   Bronze buffs must not publish the generic resolver miss.
-//! - `GetArtifactPowerByID` for powers whose rank spell has no catalogued
-//!   name or description must not publish the generic description line.
+//! - Unit-aura hovers for Mark of the Wild (1126) and Blessing of the
+//!   Bronze (381748) must publish their catalogued aura texts on both the
+//!   index and instance-ID routes, not the generic resolver miss.
+//! - `GetArtifactPowerByID` for powers 1/2 (rank spells 179497/166305 with
+//!   no catalogued name/description rows) must preserve the spec rank row
+//!   and blank spacer but omit the generic description line.
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
-use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::c_api::world_loot_object::WorldLootObject;
+use wow_ui_sim::lua_api::{WowLuaEnv, state::AuraInfo};
 
 const WORLD_EMPTY: &str = r#"
     assert(select('#', C_TooltipInfo.GetWorldCursor()) == 0,
@@ -39,19 +43,36 @@ const WORLD_SUPPLIED: &str = r#"
         'cursor GUID must be the supplied record GUID')
     assert(cursor.worldLootObjectInventoryType == 13,
         'cursor inventory type must come from the supplied record')
+    assert(cursor.id == SPELL_ID, 'cursor id must be the supplied spell id')
+    assert(cursor.lines and cursor.lines[1].leftText == SPELL_NAME,
+        'cursor name line must be the supplied spell name')
     local loot = C_TooltipInfo.GetWorldLootObject('player')
-    assert(loot and loot.type == Enum.TooltipDataType.Spell,
-        'GetWorldLootObject must resolve the supplied record')
-    assert(loot.worldLootObjectGUID == 'GameObject-ui-fix-83',
-        'loot GUID must be the supplied record GUID')
+    assert(loot and loot.id == SPELL_ID and loot.lines[1].leftText == SPELL_NAME,
+        'loot tooltip must resolve the supplied spell')
     GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
     GameTooltip:SetWorldLootObject('player')
     assert(GameTooltip:IsVisible(), 'world-loot tooltip must show for a supplied object')
     local data = GameTooltip:GetPrimaryTooltipData()
-    assert(data and data.type == Enum.TooltipDataType.Spell
-        and data.worldLootObjectGUID == 'GameObject-ui-fix-83',
+    assert(data and data.worldLootObjectGUID == 'GameObject-ui-fix-83',
         'world-loot data must publish the supplied GUID')
 "#;
+
+fn supply_loot(env: &WowLuaEnv, guid: &str, spell_id: u32) {
+    env.supply_world_loot_object(
+        guid,
+        WorldLootObject {
+            unit_token: "player".into(),
+            inventory_type: 13,
+            at_max_quality: false,
+            is_upgrade: false,
+            distance_squared: 4.0,
+            in_range: true,
+            spell_id: Some(spell_id),
+            item_id: None,
+        },
+    )
+    .unwrap();
+}
 
 #[test]
 fn ui_fix_83_world_cursor_misses_without_supplied_object() {
@@ -60,108 +81,177 @@ fn ui_fix_83_world_cursor_misses_without_supplied_object() {
 }
 
 #[test]
-fn ui_fix_83_world_loot_resolves_supplied_object() {
+fn ui_fix_83_world_loot_resolves_supplied_spell_a() {
     let env = tooltip_full_env_helpers::setup_full_env();
-    env.supply_world_loot_object(
-        "GameObject-ui-fix-83",
-        wow_ui_sim::c_api::world_loot_object::WorldLootObject {
-            unit_token: "player".into(),
-            inventory_type: 13,
-            at_max_quality: false,
-            is_upgrade: false,
-            distance_squared: 4.0,
-            in_range: true,
-        },
-    )
-    .unwrap();
-    env.exec(WORLD_SUPPLIED).unwrap();
+    supply_loot(&env, "GameObject-ui-fix-83", 19750);
+    let lua = WORLD_SUPPLIED
+        .replace("SPELL_ID", "19750")
+        .replace("SPELL_NAME", "'Flash of Light'");
+    env.exec(&lua).unwrap();
+}
+
+#[test]
+fn ui_fix_83_world_loot_resolves_supplied_spell_b() {
+    let env = tooltip_full_env_helpers::setup_full_env();
+    supply_loot(&env, "GameObject-ui-fix-83", 82326);
+    let lua = WORLD_SUPPLIED
+        .replace("SPELL_ID", "82326")
+        .replace("SPELL_NAME", "'Holy Light'");
+    env.exec(&lua).unwrap();
 }
 
 const OWNED_EQUIPPED: &str = r#"
     GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-    GameTooltip:SetOwnedItemByID(221125)
+    GameTooltip:SetOwnedItemByID(ITEM_ID)
     assert(GameTooltip:IsVisible(), 'equipped owned item must show its tooltip')
-    local data = GameTooltip:GetPrimaryTooltipData()
-    assert(data and #data.lines >= 2, 'equipped owned tooltip must publish lines')
-    assert(data.lines[1].leftText ~= nil and data.lines[1].leftText ~= '',
-        'equipped owned name line')
-    local by_id = C_TooltipInfo.GetOwnedItemByID(221125)
-    assert(by_id and #by_id.lines >= 2, 'getter must resolve the equipped item')
+    local owned = GameTooltip:GetPrimaryTooltipData()
+    assert(owned and #owned.lines >= 2, 'equipped owned tooltip must publish lines')
+    assert(owned.lines[1].leftText == ITEM_NAME, 'equipped owned name line')
+    local by_id = C_TooltipInfo.GetOwnedItemByID(ITEM_ID)
+    assert(by_id and by_id.lines[1].leftText == ITEM_NAME,
+        'getter must resolve the equipped item name')
+    GameTooltip:SetInventoryItem('player', SLOT)
+    local worn = GameTooltip:GetPrimaryTooltipData()
+    assert(worn and worn.lines[1].leftText == ITEM_NAME,
+        'inventory route must show the same equipped name')
     local missing = C_TooltipInfo.GetOwnedItemByID(25)
     assert(missing and #missing.lines == 0, 'unowned item must stay empty')
 "#;
 
 #[test]
-fn ui_fix_83_owned_item_by_id_resolves_equipped_item() {
+fn ui_fix_83_owned_item_by_id_resolves_equipped_helm() {
     let env = tooltip_full_env_helpers::setup_full_env();
     env.exec(
         r#"
         A_Admin.ClearBags()
         A_Admin.EquipItem(1, 221125)
-        assert(C_Item.GetItemCount(221125) >= 1, 'equipped item must be counted as owned')
+        assert(C_Item.GetItemCount(221125) >= 1, 'equipped item must count as owned')
         "#,
     )
     .unwrap();
-    env.exec(OWNED_EQUIPPED).unwrap();
+    let lua = OWNED_EQUIPPED
+        .replace("ITEM_ID", "221125")
+        .replace("SLOT", "1")
+        .replace("ITEM_NAME", "'Helm of the Righteous Crusade'");
+    env.exec(&lua).unwrap();
 }
 
-const AURA_HOVER: &str = r#"
+#[test]
+fn ui_fix_83_owned_item_by_id_resolves_equipped_weapon() {
+    let env = tooltip_full_env_helpers::setup_full_env();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.EquipItem(16, 1728)
+        assert(C_Item.GetItemCount(1728) >= 1, 'equipped item must count as owned')
+        "#,
+    )
+    .unwrap();
+    let lua = OWNED_EQUIPPED
+        .replace("ITEM_ID", "1728")
+        .replace("SLOT", "16")
+        .replace("ITEM_NAME", "'Sulfuron Hammer'");
+    env.exec(&lua).unwrap();
+}
+
+fn stocked_aura(name: &str, spell_id: i32) -> AuraInfo {
+    AuraInfo {
+        name: name.to_string(),
+        spell_id,
+        icon: wow_ui_sim::lua_api::state::AuraIcon::FileId(135932),
+        duration: 3600.0,
+        expiration_time: 3600.0,
+        applications: 0,
+        source_unit: "player".to_string(),
+        is_helpful: true,
+        is_raid: true,
+        is_nameplate_only: false,
+        is_stealable: false,
+        can_apply_aura: true,
+        is_from_player_or_player_pet: true,
+        dispel_type: None,
+        aura_instance_id: spell_id,
+    }
+}
+
+const AURA_INDEX_HOVER: &str = r#"
     GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
     GameTooltip:SetUnitAura('player', INDEX, 'HELPFUL')
     assert(GameTooltip:IsVisible(), 'aura tooltip must show')
     local data = GameTooltip:GetPrimaryTooltipData()
-    assert(data and #data.lines >= 1, 'aura lines must publish')
-    local line = data.lines[2]
-    return line and line.leftText or ''
+    assert(data and #data.lines >= 2, 'aura lines must publish')
+    assert(data.lines[1].leftText == AURA_NAME, 'aura name line')
+    return data.lines[2].leftText
 "#;
 
-#[test]
-fn ui_fix_83_stocked_buff_hovers_omit_generic_description() {
-    let env = tooltip_full_env_helpers::setup_full_env();
-    let mut buffs = wow_ui_sim::lua_api::game_data::default_player_buffs();
-    buffs.retain(|aura| aura.spell_id == 1126 || aura.spell_id == 381748);
-    assert_eq!(buffs.len(), 2, "both stocked buffs must seed");
-    for aura in &mut buffs {
-        aura.aura_instance_id = aura.spell_id;
-    }
-    env.state().borrow_mut().player.buffs = buffs;
-    for index in [1_i32, 2] {
-        let text: String = env
-            .eval(&AURA_HOVER.replace("INDEX", &index.to_string()))
-            .unwrap();
-        assert_ne!(text, "No description available.", "index {index}");
-    }
+const AURA_INSTANCE_HOVER: &str = r#"
+    GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+    GameTooltip:SetUnitAuraByAuraInstanceID('player', INSTANCE)
+    assert(GameTooltip:IsVisible(), 'aura tooltip must show')
+    local data = GameTooltip:GetPrimaryTooltipData()
+    assert(data and #data.lines >= 2, 'aura lines must publish')
+    assert(data.lines[1].leftText == AURA_NAME, 'aura name line')
+    return data.lines[2].leftText
+"#;
+
+fn check_aura(env: &WowLuaEnv, index: i32, instance: i32, name: &str, text: &str) {
+    let by_index = AURA_INDEX_HOVER
+        .replace("INDEX", &index.to_string())
+        .replace("AURA_NAME", &format!("'{name}'"));
+    let via_index: String = env.eval(&by_index).unwrap();
+    assert_eq!(via_index, text, "{name} index route");
+    let by_instance = AURA_INSTANCE_HOVER
+        .replace("INSTANCE", &instance.to_string())
+        .replace("AURA_NAME", &format!("'{name}'"));
+    let via_instance: String = env.eval(&by_instance).unwrap();
+    assert_eq!(via_instance, text, "{name} instance route");
 }
 
-const ARTIFACT_NO_GENERIC: &str = r#"
-    local function dump(data)
-        local parts = {}
-        for index, line in ipairs(data.lines) do
-            parts[index] = ('%d|%s'):format(index, tostring(line.leftText))
-        end
-        return table.concat(parts, ' ')
-    end
-    local function check(power_id)
-        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-        GameTooltip:SetArtifactPowerByID(power_id)
-        local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.lines, 'artifact data missing for power ' .. power_id)
-        for _, line in ipairs(data.lines) do
-            assert(line.leftText ~= 'No description available.',
-                'generic line for power ' .. power_id .. ': ' .. dump(data))
-        end
-        return data
-    end
-    local one = check(1)
-    local two = check(2)
-    assert(#one.lines >= 1, 'power 1 must still publish its rank row: ' .. dump(one))
-    assert(#two.lines >= 1, 'power 2 must still publish its rank row: ' .. dump(two))
+#[test]
+fn ui_fix_83_stocked_buff_hovers_publish_catalogued_texts() {
+    let env = tooltip_full_env_helpers::setup_full_env();
+    env.state().borrow_mut().player.buffs = vec![
+        stocked_aura("Mark of the Wild", 1126),
+        stocked_aura("Blessing of the Bronze", 381748),
+    ];
+    check_aura(
+        &env,
+        1,
+        1126,
+        "Mark of the Wild",
+        "Primary attributes increased by 5%.",
+    );
+    check_aura(
+        &env,
+        2,
+        381748,
+        "Blessing of the Bronze",
+        "Movement speed increased by 15%.",
+    );
+}
+
+const ARTIFACT_ROWS: &str = r#"
+    GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+    GameTooltip:SetArtifactPowerByID(POWER_ID)
+    local data = GameTooltip:GetPrimaryTooltipData()
+    assert(data and data.lines, 'artifact data missing')
+    assert(#data.lines == 2, 'unmodelled spell rows must publish rank plus spacer only')
+    assert(data.lines[1].leftText == RANK_TEXT, 'rank row must be preserved')
+    assert(data.lines[2].type == 1 and data.lines[2].leftText == ' ',
+        'blank spacer must be preserved')
     assert(select('#', C_TooltipInfo.GetArtifactPowerByID(999999)) == 0,
         'unknown power must stay a miss')
 "#;
 
 #[test]
-fn ui_fix_83_artifact_power_omits_generic_description_without_spell_rows() {
+fn ui_fix_83_artifact_power_preserves_rank_rows_without_generic_text() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
-    env.exec(ARTIFACT_NO_GENERIC).unwrap();
+    let one = ARTIFACT_ROWS
+        .replace("POWER_ID", "1")
+        .replace("RANK_TEXT", "TOOLTIP_TALENT_RANK:format(0, 0)");
+    env.exec(&one).unwrap();
+    let two = ARTIFACT_ROWS
+        .replace("POWER_ID", "2")
+        .replace("RANK_TEXT", "TOOLTIP_TALENT_RANK:format(0, 1)");
+    env.exec(&two).unwrap();
 }
