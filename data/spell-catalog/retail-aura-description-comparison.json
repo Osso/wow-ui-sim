@@ -13,6 +13,7 @@
     },
     "radius_content_key": "c396d239b3cb152b64efe3b9f99b91e5",
     "radius_csv_sha256": "7c63c4fb590287e04774605b64966d49175a90873b749d75552cb534fd455173",
+    "113746": "VERIFIED R88h287: identical aura template and effect 126739 (index 0, base 5, both radius indices 0) across 70391/70448/70961. Transfer to 70783 INFERRED.",
     "1126_381748": "VERIFIED R88h283: aura templates and radius index 12 identical across 70391/70448/70961; effect row 404 (1126, base 3; trigger row 1286690 is not the aura) and row 1012782 (381748, base -15). Transfer to 70783 INFERRED."
   },
   "spells": {
@@ -68,6 +69,16 @@
           "row_id": 404,
           "base": 3.0,
           "radius_index": 12
+        }
+      }
+    },
+    "113746": {
+      "aura_description": "Physical damage taken increased by $w1%.",
+      "effects": {
+        "1": {
+          "row_id": 126739,
+          "base": 5.0,
+          "radius_index": 0
         }
       }
     },

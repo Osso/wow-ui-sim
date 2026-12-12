@@ -18,6 +18,10 @@
 //!   spacer (`Rank 0/0`, `Rank 0/1`) with no generic description line
 //!   (their rank spells 179497/166305 have no catalogued rows); modelled
 //!   power 41 keeps name + rank + spacer + description.
+//! - Retail target debuff 113746: fixture name 'Weakened Armor' and aura
+//!   line 2 'Physical damage taken increased by 5%.' (70391 catalog row,
+//!   transfer INFERRED) on both `SetUnitDebuff` routes; the cast spell
+//!   name/description must not substitute for the fixture aura.
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 #[path = "tooltip_full_env_helpers.rs"]
@@ -417,4 +421,52 @@ fn ui_fix_83_artifact_power_modelled_rows_keep_description() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
     seed_modelled_artifact(&env);
     env.exec(ARTIFACT_MODELLED).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const TARGET_DEBUFF_113746: &str = r#"
+    local function find(id)
+        for i = 1, 40 do
+            local a = C_UnitAuras.GetAuraDataByIndex('target', i, 'HARMFUL')
+            if a and a.spellId == id then return i, a.auraInstanceID, a.name end
+        end
+        error('target must stock ' .. id)
+    end
+    local function check(name, text, by_instance, id)
+        local i, inst, fixture = find(id)
+        assert(fixture == name, name .. ' fixture name must be preserved')
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        if by_instance then GameTooltip:SetUnitDebuffByAuraInstanceID('target', inst, 'HARMFUL')
+        else GameTooltip:SetUnitDebuff('target', i, 'HARMFUL') end
+        assert(GameTooltip:IsVisible(), name .. ' tooltip must show')
+        local d = GameTooltip:GetPrimaryTooltipData()
+        assert(d and d.lines and d.lines[1].leftText == name, name .. ' name line')
+        assert(d.lines[2] and d.lines[2].leftText == text, name .. ' aura line')
+    end
+    local aura_text = 'Physical damage taken increased by 5%.'
+    assert(C_Spell.GetSpellDescription(113746) == '', 'aura text must not replace the empty cast description')
+    for _, by_instance in ipairs({false, true}) do
+        check('Weakened Armor', aura_text, by_instance, 113746)
+        check('Arcane Intellect', 'Intellect increased by 3%.', by_instance, 1459)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+fn seed_target_debuff_control(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    let mut control = state.target_auras[0].clone();
+    control.name = "Arcane Intellect".into();
+    control.spell_id = 1459;
+    control.aura_instance_id = 99;
+    state.target_auras.push(control);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn ui_fix_83_target_debuff_113746_publishes_fixture_aura_text() {
+    let env = tooltip_full_env_helpers::setup_full_env();
+    env.exec("A_Admin.SetTarget('Defias Pillager', 12, 1, true)")
+        .unwrap();
+    seed_target_debuff_control(&env);
+    env.exec(TARGET_DEBUFF_113746).unwrap();
 }
