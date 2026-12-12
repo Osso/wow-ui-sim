@@ -528,7 +528,18 @@ fn write_test_paladin_tree_790(out: &mut File) -> std::io::Result<()> {
         out,
         "        let tree = TRAIT_TREE_DB.get(&790).expect(\"tree 790\");"
     )?;
-    writeln!(out, "        assert_eq!(tree.node_ids.len(), 237);")?;
+    // Independent pin: 12.1.5.70391 TraitNode.csv, TraitTreeID 790.
+    writeln!(out, "        assert_eq!(tree.node_ids.len(), 233);")?;
+    writeln!(out, "        assert!(tree.node_ids.contains(&110862));")?;
+    writeln!(
+        out,
+        "        for removed in [81472, 81473, 81475, 81500, 81629] {{"
+    )?;
+    writeln!(
+        out,
+        "            assert!(!tree.node_ids.contains(&removed));"
+    )?;
+    writeln!(out, "        }}")?;
     writeln!(out, "    }}")?;
     writeln!(out)?;
     Ok(())
