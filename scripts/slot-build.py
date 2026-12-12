@@ -344,6 +344,9 @@ def with_lane_jobs(cargo):
             kept.append(arg)
     if not enables_optional_tests(kept):
         requested = []
+    elif kept[1:2] == ["test"] and "--lib" in kept and "--no-default-features" not in kept:
+        # Retail optional library tests reached the 9 GiB limit even with --test integration.
+        requested = ["1"]
     jobs = min([int(LANE_CARGO_JOBS), *(int(n) for n in requested if n.isdigit())])
     return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 
