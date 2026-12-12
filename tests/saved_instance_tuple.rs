@@ -9,6 +9,10 @@ use wow_ui_sim::lua_api::{
     state::{SavedInstanceEncounter, SavedInstanceRow},
 };
 
+const LOW_ID: u32 = 0xfedcba98;
+const HIGH_ID: u32 = 0x87654321;
+const DETAIL_SIZE: u32 = 0x89abcdef;
+
 fn env_with_mixed_row() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let encounter = |name: &str, defeated: bool| SavedInstanceEncounter {
@@ -18,12 +22,12 @@ fn env_with_mixed_row() -> WowLuaEnv {
     };
     let row = SavedInstanceRow {
         name: "Vault Tuple".into(),
-        instance_id: 0xfedcba98_u32 as i32,
-        instance_id2: 0x87654321_u32 as i32,
+        instance_id: LOW_ID as i32,
+        instance_id2: HIGH_ID as i32,
         map_id: -2147483647,
         map_type: 2,
         map_size: 52,
-        difficulty_size: 0x89abcdef,
+        difficulty_size: DETAIL_SIZE,
         extension_policy: true,
         difficulty_flags: 16,
         encounters: vec![encounter("Boss One", true), encounter("Boss Two", false)],

@@ -7,7 +7,7 @@
 - `GetSavedInstanceEncounterInfo(savedIndex, bossIndex)` returns
   (bossName, texture, defeated), or nils for an out-of-range row/boss.
 
-VERIFIED Retail: the map flag tests map type 2. Nonzero difficulty size takes precedence over the map size byte. Difficulty flag bit 4 sets the extension flag; a disabled policy also sets it on unextended rows. The difficulty name comes from the difficulty catalog, or an empty string on a miss. INFERRED: Forever uses the same predicates with its supplied difficulty catalog. The simulator counts supplied encounters and defeated rows; native counting internals are UNKNOWN. Other profiles retain their prior tuple.
+VERIFIED Retail: the map flag tests map type 2. Nonzero difficulty size takes precedence over the map size byte. Difficulty flag bit 4 sets the extension flag; a disabled policy also sets it on unextended rows. The difficulty name comes from the difficulty catalog, or an empty string on a miss. VERIFIED Forever fixtures: size was `0x89abcdef` with a nonzero detail value and `0x34` with a missing or zero detail. Its meaning as a player cap is UNKNOWN. Forever's native extension predicate is UNKNOWN; the simulator uses the Retail predicate and Forever’s supplied difficulty catalog by inference. VERIFIED Retail: a helper receives map ID, difficulty and encounter bits and produces both counts. INFERRED: the simulator counts supplied encounters and defeated rows; native counting internals are UNKNOWN. Other profiles retain their prior tuple.
 
 ## Raid information hover (Retail and Forever)
 
