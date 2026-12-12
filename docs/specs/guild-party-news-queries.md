@@ -5,7 +5,8 @@
   rank 1-2, the target GUID must be on the roster below the actor, and the
   requested rank must be below the actor and within the rank table.
 - `InGuildParty()` returns (inGuildParty, numGuildPresent, numGuildRequired,
-  xpMultiplier): present counts party members on the guild roster; required
+  xpMultiplier): present is zero without a guild. Otherwise it counts peers
+  whose names match the guild roster, excluding the player. Required
   is 4 for groups of up to five, else the group size; multiplier is 1.
   INFERRED simulator policy, not a native rule. The Retail tooltip overrides
   the requirement to 4 for a party instance with capacity 5 at multiplier 1.
@@ -16,9 +17,11 @@
 
 ## Retail guild banner
 
-`Blizzard_FrameXML/InstanceDifficulty.lua` selects the guild banner from the
-boolean `GUILD_PARTY_STATE_UPDATED` payload. The hover text uses the ninth
+`Blizzard_FrameXML/InstanceDifficulty.lua` updates guild-group state from the
+boolean `GUILD_PARTY_STATE_UPDATED` payload. Losing guild membership clears
+this state. Banner visibility also depends on instance type and game rules. The hover text uses the ninth
 `GetInstanceInfo()` result for the instance size, not the guild member count.
 `tests/difficulty_info.rs` supplies sizes 12 and 17 at capacity 20 and checks
-both tooltip lines and the return to the default banner. Injecting the event
+the player-count line, the size in the eligibility line and the return to the
+default banner. Injecting the event
 does not establish when `RequestGuildPartyState()` produces a reply.
