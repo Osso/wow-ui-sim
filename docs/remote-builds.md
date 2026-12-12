@@ -210,9 +210,11 @@ paths (`changed_paths`, the mtime refresh set), content changes
 also record `dylib_sha256`, a map from slot-relative dylib path to the bytes this
 build produced. Cargo writes one unhashed dylib name per profile, so a later build
 with another feature set replaces the library a finished test binary loads. A
-runner must compare `dylib_sha256` with the files under `debug/deps` before it
-starts a unit and refuse on a mismatch; otherwise the binary fails at runtime with
-an undefined-symbol error. Each unit also writes
+runner must check each slot-relative path in `dylib_sha256` before it starts a
+unit and refuse on a hash mismatch. Put the verified library directory first in
+`LD_LIBRARY_PATH`, followed by the output of `rustc --print target-libdir`.
+If Cargo reports `debug/libwow_ui_sim_dylib.so`, a same-named file in
+`debug/deps` can belong to another build or Rust toolchain. Each unit also writes
 `slot-N/receipts/UNIT.cargo.jsonl` (the complete Cargo stdout) and
 `slot-N/receipts/UNIT.cargo.stderr` (the complete Cargo stderr). The receipt
 records both absolute paths as `cargo_stdout_file` and `cargo_stderr_file`. These
