@@ -1,10 +1,8 @@
 #![cfg(feature = "client-wowforever")]
 //! Forever original QueueStatusFrame lobby queue consumer (F31-1).
 //!
-//! Preservation label: no failure observed at 79891d77a604; this pins the
-//! runtime-selected Forever consumer (Mainline QueueStatusFrame.lua via the
-//! Camelot TOC) against host-supplied lobby snapshots. It does not claim
-//! secret toggles or server settlement, which remain UNKNOWN.
+//! Exercise the selected Mainline consumer with host-supplied snapshots.
+//! This does not test secret toggles or server settlement.
 
 use crate::common::forever_game_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -78,12 +76,8 @@ assert(#plunder_entries() == 0, 'no Plunderstorm entry once membership clears')
 #[test]
 fn original_queue_menu_abandon_follows_the_game_rule_toggle() {
     let env = forever_game_env();
-    assert_menu_abandon(&env);
-}
-
-fn assert_menu_abandon(env: &WowLuaEnv) {
-    assert_enabled_abandon(env);
-    assert_disabled_abandon(env);
+    assert_enabled_abandon(&env);
+    assert_disabled_abandon(&env);
 }
 
 fn assert_enabled_abandon(env: &WowLuaEnv) {
@@ -100,6 +94,7 @@ assert(button:Pick(MenuInputContext.MouseButton, 'LeftButton'))
 assert(abandoned, 'enabled abandon emits the abandoned event')
 assert(not C_LobbyMatchmakerInfo.IsInQueue(), 'enabled abandon clears membership')
 assert(C_LobbyMatchmakerInfo.GetCurrQueueState() == states.None)
+assert(C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry() == playlist.SoloGameMode)
 assert(C_LobbyMatchmakerInfo.GetQueueStartTime() == 30, 'start time retained')
 QueueStatusFrame:Update()
 assert(#plunder_entries() == 0, 'no entry after enabled abandon')
@@ -121,6 +116,7 @@ assert(button:Pick(MenuInputContext.MouseButton, 'LeftButton'))
 assert(not abandoned, 'disabled abandon emits no abandoned event')
 assert(C_LobbyMatchmakerInfo.IsInQueue(), 'disabled abandon retains membership')
 assert(C_LobbyMatchmakerInfo.GetCurrQueueState() == states.Suspended)
+assert(C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry() == playlist.DuoGameMode)
 assert(C_LobbyMatchmakerInfo.GetQueueStartTime() == 120, 'start time retained')
 QueueStatusFrame:Update()
 assert(#plunder_entries() == 1, 'entry remains after disabled abandon')
