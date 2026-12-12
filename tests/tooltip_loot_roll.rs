@@ -25,6 +25,28 @@ fn tooltip_loot_roll_short_admin_call_shows_original_frame() {
     // ui-fix-81 (retail-visible-ui-62 rank 3): the two-argument admin call
     // must populate the roll from the generated item catalog so the
     // original GroupLootFrame stays visible.
+    // Selected consumer: Retail's pinned Mainline/GroupLootFrame.lua reads
+    // self.NeedButton/self.GreedButton (lines 187/201), while PTR and Forever
+    // read self.LootButtonContainer.NeedButton/GreedButton (lines 340/352).
+    // Use the explicit profile path; no fallback probe.
+    let need_button = if matches!(
+        wow_ui_sim::client_profile::ACTIVE,
+        wow_ui_sim::client_profile::ClientProfile::Ptr
+            | wow_ui_sim::client_profile::ClientProfile::WowForever
+    ) {
+        "GroupLootFrame1.LootButtonContainer.NeedButton"
+    } else {
+        "GroupLootFrame1.NeedButton"
+    };
+    let greed_button = if matches!(
+        wow_ui_sim::client_profile::ACTIVE,
+        wow_ui_sim::client_profile::ClientProfile::Ptr
+            | wow_ui_sim::client_profile::ClientProfile::WowForever
+    ) {
+        "GroupLootFrame1.LootButtonContainer.GreedButton"
+    } else {
+        "GroupLootFrame1.GreedButton"
+    };
     for (roll, item_id, roll_time) in [(1728, 1728, 100000), (6948, 6948, 60000)] {
         let item = wow_ui_sim::items::get_item(item_id).expect("generated catalog item");
         env.exec(&format!(
@@ -37,8 +59,8 @@ fn tooltip_loot_roll_short_admin_call_shows_original_frame() {
             assert(quality == {quality}, 'roll quality must come from catalog: '..tostring(quality))
             assert(GetLootRollItemLink({roll}) ~= nil and GetLootRollItemLink({roll}) ~= '', 'roll link must be populated')
             assert(GetLootRollTimeLeft({roll}) > 0, 'roll time left must be positive')
-            assert(GroupLootFrame1.NeedButton:IsVisible() or GroupLootFrame1.NeedButton:IsShown(), 'need button must be usable')
-            assert(GroupLootFrame1.GreedButton:IsVisible() or GroupLootFrame1.GreedButton:IsShown(), 'greed button must be usable')
+            assert({need_button}:IsVisible() or {need_button}:IsShown(), 'need button must be usable')
+            assert({greed_button}:IsVisible() or {greed_button}:IsShown(), 'greed button must be usable')
             "#,
             name = item.name,
             quality = item.quality,
