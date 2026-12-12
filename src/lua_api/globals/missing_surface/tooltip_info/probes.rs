@@ -857,9 +857,10 @@ pub(super) fn c_tooltip_get_quest_log_currency(state: &mut LuaState) -> LuaResul
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
-        // Forever docs declare the same arguments; payload semantics follow Retail by inference.
+        // PTR and Forever declare the same arguments; payload semantics follow Retail by inference.
         return crate::c_api::c_tooltip_info_currency::get_quest_log_currency(state);
     }
     let _currency_type = Option::<i32>::from_stack(state, 1)?;
