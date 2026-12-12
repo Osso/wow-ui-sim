@@ -3,7 +3,7 @@
 
 use wow_ui_sim::lua_api::{
     WowLuaEnv,
-    state::{SavedInstanceEncounter, SavedInstanceRow},
+    state::{SavedInstanceEncounter, SavedInstanceRow, SavedWorldBoss},
 };
 
 fn row(name: &str, instance_id: i32, bosses: &[(&str, bool)]) -> SavedInstanceRow {
@@ -99,6 +99,54 @@ const HOVER: &str = r#"
     end
 "#;
 
+const WORLD_HOVER: &str = r#"
+    assert(panel and panel:IsVisible(), 'raid info panel')
+    assert(GetNumSavedWorldBosses() == 2, 'boss count')
+    local function boss(index)
+        local button = panel.ScrollBox:FindFrameByPredicate(function(_, element)
+            return not element.isInstance and element.index == index
+        end)
+        assert(button and button:IsVisible() and button.instanceID == nil, 'boss row '..index)
+        local name, bossID, reset = GetSavedWorldBossInfo(index)
+        assert(name == (index == 1 and 'World Boss Alpha' or 'World Boss Beta'), 'boss name')
+        assert(bossID == (index == 1 and 811 or 812), 'boss id '..tostring(bossID))
+        assert(reset == (index == 1 and 172800 or 86400), 'boss reset '..tostring(reset))
+        assert(button.name:GetText() == name, 'button name')
+        assert(button.difficulty:GetText() == RAID_INFO_WORLD_BOSS, 'boss label')
+        assert(button.reset:GetText() == SecondsToTime(reset, true, nil, 3), 'button reset')
+        button:GetScript('OnEnter')(button)
+        assert(GameTooltip:IsShown() and GameTooltip:GetOwner() == button, 'owner/show')
+        assert(GameTooltip:GetLeftLine(1):GetText() == name, 'tooltip name')
+        button:GetScript('OnLeave')(button)
+        assert(not GameTooltip:IsShown(), 'leave')
+    end
+    boss(1)
+    boss(2)
+"#;
+
+const WORLD_GETTERS: &str = r#"
+    local function check(index, name, id, reset)
+        local n, i, r = GetSavedWorldBossInfo(index)
+        assert(n == name and i == id and r == reset, 'getter '..tostring(index))
+        assert(select('#', GetSavedWorldBossInfo(index)) == 3, 'getter count')
+    end
+    assert(GetNumSavedWorldBosses() == 2, 'boss count')
+    check(1, 'World Boss Alpha', 811, 172800)
+    check(2, 'World Boss Beta', 812, 86400)
+    check(1.99, 'World Boss Alpha', 811, 172800)
+    check(2.5, 'World Boss Beta', 812, 86400)
+    for _, index in ipairs({0, -1, -100, 3, 2147483648}) do
+        local n, i, r = GetSavedWorldBossInfo(index)
+        assert(n == nil and i == 0 and r == nil, 'missing '..tostring(index))
+        assert(select('#', GetSavedWorldBossInfo(index)) == 3, 'missing count')
+    end
+    assert(not pcall(GetSavedWorldBossInfo, '1'))
+    assert(not pcall(GetSavedWorldBossInfo, nil))
+    assert(not pcall(GetSavedWorldBossInfo, true))
+    assert(not pcall(GetSavedWorldBossInfo, {}))
+    assert(not pcall(GetSavedWorldBossInfo))
+"#;
+
 #[cfg(feature = "client-wowforever")]
 fn seed_forever_difficulty(env: &WowLuaEnv) {
     env.exec(
@@ -113,6 +161,21 @@ fn seed_forever_difficulty(env: &WowLuaEnv) {
     "#,
     )
     .unwrap();
+}
+
+fn seed_world_bosses(env: &WowLuaEnv) {
+    env.state().borrow_mut().world.saved_world_bosses = vec![
+        SavedWorldBoss {
+            name: "World Boss Alpha".into(),
+            boss_id: 811,
+            reset_offset: 172800,
+        },
+        SavedWorldBoss {
+            name: "World Boss Beta".into(),
+            boss_id: 812,
+            reset_offset: 86400,
+        },
+    ];
 }
 
 fn raid_env(social: bool) -> WowLuaEnv {
@@ -135,6 +198,7 @@ fn raid_env(social: bool) -> WowLuaEnv {
         row("Vault Beta", 702, &[("Boss Three", false)]),
         row("No encounter input", 703, &[]),
     ];
+    seed_world_bosses(&env);
     #[cfg(feature = "client-retail")]
     env.exec("__expectedDiffLabel = 'Mythic'").unwrap();
     #[cfg(feature = "client-wowforever")]
@@ -142,6 +206,20 @@ fn raid_env(social: bool) -> WowLuaEnv {
     #[cfg(feature = "client-wowforever")]
     seed_forever_difficulty(&env);
     env
+}
+
+#[test]
+fn social_raid_info_shows_saved_world_bosses() {
+    let env = raid_env(true);
+    env.exec(&format!("{SOCIAL}{WORLD_HOVER}{WORLD_GETTERS}"))
+        .unwrap();
+}
+
+#[test]
+fn classic_raid_info_shows_saved_world_bosses() {
+    let env = raid_env(false);
+    env.exec(&format!("{CLASSIC}{WORLD_HOVER}{WORLD_GETTERS}"))
+        .unwrap();
 }
 
 #[test]
