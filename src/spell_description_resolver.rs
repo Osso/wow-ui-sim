@@ -516,7 +516,7 @@ fn display_value_token(
     *last = value;
     let display = format_tooltip_value(value);
     #[cfg(feature = "client-wowforever")]
-    let display = if token.starts_with('d') && forever_effects::duration(spell_id).is_some() {
+    let display = if forever_effects::is_duration_token(spell_id, token) {
         format_forever_spell_duration(value)
     } else {
         display
