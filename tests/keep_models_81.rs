@@ -128,11 +128,11 @@ fn currency_tooltip_publishes_account_wide_label_from_flags() {
     let lines_a = currency_label_lines(&env, 1166);
     let lines_b = currency_label_lines(&env, 2003);
     let has_level = |lines: &[String]| {
-        lines
-            .iter()
-            .any(|line| line.find("ACCOUNT_LEVEL_CURRENCY") ~= None
-                || line.find("Account-wide") ~= None
-                || line.find("Account Wide") ~= None)
+        lines.iter().any(|line| {
+            line.contains("ACCOUNT_LEVEL_CURRENCY")
+                || line.contains("Account-wide")
+                || line.contains("Account Wide")
+        })
     };
     assert!(has_level(&lines_a), "1166 account-wide label missing: {:?}", lines_a);
     assert!(has_level(&lines_b), "2003 account-wide label missing: {:?}", lines_b);
@@ -146,9 +146,9 @@ fn currency_tooltip_publishes_transfer_label_for_positive_percentage() {
     env.exec("A_Admin.SetCurrencyAccountWide(2003, false)").unwrap();
     let lines = currency_label_lines(&env, 2003);
     let has_label = lines.iter().any(|line| {
-        line.find("ACCOUNT_TRANSFERRABLE_CURRENCY") ~= None
-            || line.find("Transferable") ~= None
-            || line.find("transferable") ~= None
+        line.contains("ACCOUNT_TRANSFERRABLE_CURRENCY")
+            || line.contains("Transferable")
+            || line.contains("transferable")
     });
     assert!(
         has_label,
