@@ -1,4 +1,4 @@
-use super::super::{LINE_TYPE_UNIT_NAME, TOOLTIP_TYPE_UNIT, WORLD_LOOT_TOOLTIP_SPELL_ID};
+use super::super::{LINE_TYPE_UNIT_NAME, TOOLTIP_TYPE_UNIT};
 use super::builders::{empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance};
 use super::spell::tooltip_for_spell_id;
 use crate::lua_api::game_data::CLASS_LABELS;
@@ -163,10 +163,6 @@ pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Val {
     tooltip
 }
 
-fn has_tooltip_identity(object: &crate::c_api::world_loot_object::WorldLootObject) -> bool {
-    object.spell_id.is_some() || object.item_id.is_some()
-}
-
 /// The record under the cursor: the record explicitly flagged
 /// `under_cursor` that carries a tooltip identity. Any other shape is a miss.
 /// No evidence ties cursor selection to a unit token (R88h280 Q1).
@@ -178,7 +174,7 @@ fn cursor_world_loot_record(
         .world_loot_objects
         .objects
         .iter()
-        .find(|(_, object)| object.under_cursor && has_tooltip_identity(object))
+        .find(|(_, object)| object.under_cursor)
         .map(|(guid, object)| (guid.clone(), object.clone())))
 }
 
@@ -186,11 +182,11 @@ fn tooltip_for_world_record(
     state: &mut LuaState,
     guid: &str,
     object: &crate::c_api::world_loot_object::WorldLootObject,
-) -> Val {
+) -> Option<Val> {
     let tooltip = match (object.spell_id, object.item_id) {
         (Some(spell_id), _) => tooltip_for_spell_id(state, spell_id),
         (None, Some(item_id)) => super::builders::tooltip_for_item_id(state, item_id),
-        (None, None) => tooltip_for_spell_id(state, WORLD_LOOT_TOOLTIP_SPELL_ID),
+        (None, None) => return None,
     };
     table_set(
         state,
@@ -200,12 +196,12 @@ fn tooltip_for_world_record(
     );
     let guid_text = create_string(state, guid);
     table_set(state, tooltip, "worldLootObjectGUID", guid_text);
-    tooltip
+    Some(tooltip)
 }
 
 pub(super) fn tooltip_for_world_cursor(state: &mut LuaState) -> Result<Option<Val>, LuaError> {
     match cursor_world_loot_record(state)? {
-        Some((guid, object)) => Ok(Some(tooltip_for_world_record(state, &guid, &object))),
+        Some((guid, object)) => Ok(tooltip_for_world_record(state, &guid, &object)),
         None => Ok(None),
     }
 }
@@ -219,11 +215,11 @@ pub(super) fn tooltip_for_world_loot(
         sim.world_loot_objects
             .objects
             .iter()
-            .find(|(_, object)| object.unit_token == unit && has_tooltip_identity(object))
+            .find(|(_, object)| object.unit_token == unit)
             .map(|(guid, object)| (guid.clone(), object.clone()))
     };
     match record {
-        Some((guid, object)) => Ok(Some(tooltip_for_world_record(state, &guid, &object))),
+        Some((guid, object)) => Ok(tooltip_for_world_record(state, &guid, &object)),
         None => Ok(None),
     }
 }

@@ -217,8 +217,8 @@ fn ui_fix_83_owned_item_by_id_resolves_equipped_weapon() {
 
 const OWNED_BARE: &str = r#"
     local bare = C_TooltipInfo.GetOwnedItemByID(6948)
-    assert(bare and bare.type == Enum.TooltipDataType.Item
-        and bare.lines and bare.lines[1].leftText == 'Hearthstone',
+    assert(bare and bare.type == Enum.TooltipDataType.Item and bare.lines
+        and bare.lines[1] and bare.lines[1].leftText == 'Hearthstone',
         'known catalog item must publish its bare tooltip when unowned')
     local unknown = C_TooltipInfo.GetOwnedItemByID(25)
     assert(unknown and unknown.type == Enum.TooltipDataType.Item
@@ -335,21 +335,68 @@ fn ui_fix_83_artifact_power_preserves_rank_rows_without_generic_text() {
 const ARTIFACT_MODELLED: &str = r#"
     GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
     GameTooltip:SetArtifactPowerByID(41)
+    local info = GameTooltip:GetPrimaryTooltipInfo()
     local data = GameTooltip:GetPrimaryTooltipData()
+    assert(info and info.getterName == 'GetArtifactPowerByID', 'accessor missing')
     assert(data and data.lines, 'modelled artifact data missing')
-    assert(data.lines[1].leftText == "Highlord's Judgment", 'modelled name line')
-    assert(data.lines[2].leftText == TOOLTIP_TALENT_RANK:format(0, 3),
+    assert(#data.lines == 4, 'modelled composition must keep all rows')
+    assert(data.lines[1].type == 13 and data.lines[1].leftText == "Highlord's Judgment",
+        'modelled name line')
+    assert(data.lines[2].type == 0
+        and data.lines[2].leftText == TOOLTIP_TALENT_RANK:format(2, 4),
         'modelled rank row')
     assert(data.lines[3].type == 1 and data.lines[3].leftText == ' ',
         'modelled blank spacer')
-    assert(data.lines[4] and data.lines[4].type == 34
+    assert(data.lines[4].type == 34
         and #data.lines[4].leftText > 0
         and data.lines[4].leftText ~= 'No description available.',
         'modelled description line')
 "#;
 
+fn seed_modelled_artifact(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    state.viewed_artifact.info = Some(wow_ui_sim::lua_api::state::ArtifactInfo {
+        item_id: 128_000,
+        alt_item_id: 0,
+        name: "Fist of Ra-den".to_string(),
+        icon: String::new(),
+        total_xp: 0,
+        points_spent: 0,
+        quality: 6,
+        artifact_appearance_id: 0,
+        appearance_mod_id: 0,
+        item_appearance_id: 0,
+        alt_item_appearance_id: 0,
+        alt_on_top: false,
+        tier: 1,
+        maxed: false,
+        disabled: false,
+        category: 0,
+    });
+    state.viewed_artifact.powers.insert(
+        41,
+        wow_ui_sim::lua_api::state::ArtifactPowerInfo {
+            spell_id: 0,
+            cost: 0,
+            current_rank: 2,
+            max_rank: 3,
+            bonus_ranks: 0,
+            num_max_rank_bonus_from_tier: 0,
+            prereqs_met: true,
+            is_start: false,
+            is_gold_medal: false,
+            is_final: false,
+            tier: 0,
+            position: (0.0, 0.0),
+            offset: None,
+            linear_index: None,
+        },
+    );
+}
+
 #[test]
 fn ui_fix_83_artifact_power_modelled_rows_keep_description() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    seed_modelled_artifact(&env);
     env.exec(ARTIFACT_MODELLED).unwrap();
 }

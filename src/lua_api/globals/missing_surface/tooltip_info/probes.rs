@@ -302,24 +302,20 @@ fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
     drop(sim);
     Ok(match (bag, equipped, known) {
         (Some((bag, slot)), _, _) => tooltip_for_bag_item(state, bag, slot),
-        (None, Some(slot), _) => owned_equipped_tooltip(state, slot, item_id)
-            .unwrap_or_else(|| tooltip_for_item_id(state, item_id)),
+        (None, Some(slot), _) => owned_equipped_tooltip(state, slot, item_id),
         (None, None, true) => tooltip_for_item_id(state, item_id),
         (None, None, false) => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
     })
 }
 
 #[cfg(feature = "client-retail")]
-fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Option<Val> {
-    Some(super::sources::tooltip_for_equipped_item(
-        state, slot, item_id,
-    ))
+fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Val {
+    super::sources::tooltip_for_equipped_item(state, slot, item_id)
 }
 
 #[cfg(not(feature = "client-retail"))]
-fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Option<Val> {
-    let _ = (state, slot, item_id);
-    None
+fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Val {
+    tooltip_for_item_id(state, item_id)
 }
 
 pub(super) fn c_tooltip_get_recipe_reagent_item(state: &mut LuaState) -> LuaResult<u32> {

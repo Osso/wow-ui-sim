@@ -58,7 +58,7 @@ pub(super) fn seed_c_tooltip_info_test_state(env: &WowLuaEnv) {
             is_upgrade: false,
             distance_squared: 4.0,
             in_range: true,
-            spell_id: Some(crate::lua_api::globals::missing_surface::WORLD_LOOT_TOOLTIP_SPELL_ID),
+            spell_id: Some(19750),
             item_id: None,
             under_cursor: true,
         },
