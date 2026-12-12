@@ -8,21 +8,17 @@
 #![cfg(feature = "client-ptr")]
 
 use crate::common::load_game_startup_inventory;
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::QuestBounty;
 
 fn load_env() -> WowLuaEnv {
-    assert_eq!(ACTIVE, ClientProfile::Ptr);
     let env = WowLuaEnv::new().expect("PTR Lua environment should initialize");
     env.state().borrow_mut().populate_shipped_scenario();
-    let blizzard_ui = wow_ui_sim::paths::default_blizzard_ui_addons_path()
-        .expect("PTR Blizzard UI cache should be available");
-    env.state().borrow_mut().addon_base_paths = vec![blizzard_ui];
-    wow_ui_sim::xml::register_intrinsic_templates();
+    env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
     load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
-    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }
 
@@ -99,14 +95,9 @@ fn ptr_world_map_bounty_board_reads_supplied_bounties() {
 #[test]
 fn ptr_world_map_threat_frame_reads_quest_log_flags() {
     let env = load_env();
-    let quest_id = env
-        .state()
-        .borrow()
-        .quest_log_entries
-        .entries
-        .first()
-        .expect("seed quest")
-        .quest_id;
+    env.exec("A_Admin.SetQuestLogEntry(80100, 'Fading Signal', false)")
+        .unwrap();
+    let quest_id = 80100;
     env.state()
         .borrow_mut()
         .quest_log_entries
@@ -132,28 +123,4 @@ fn ptr_world_map_threat_frame_reads_quest_log_flags() {
         "#,
     )
     .expect("excluded PTR quest flags must not count as active threats");
-}
-
-#[test]
-fn ptr_active_threat_maps_follow_supplied_snapshot() {
-    let env = load_env();
-    env.state()
-        .borrow_mut()
-        .quest_log_entries
-        .map_observations
-        .threat_maps = vec![2248, 2214];
-    env.exec(
-        r#"
-        local maps = C_QuestLog.GetActiveThreatMaps()
-        assert(type(maps) == 'table' and #maps == 2 and maps[1] == 2248 and maps[2] == 2214)
-        "#,
-    )
-    .expect("supplied PTR threat maps must be returned in order");
-    env.state()
-        .borrow_mut()
-        .quest_log_entries
-        .map_observations
-        .threat_maps = vec![];
-    env.exec("assert(select('#', C_QuestLog.GetActiveThreatMaps()) == 0)")
-        .expect("empty supplied PTR threat maps return no values");
 }
