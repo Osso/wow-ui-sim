@@ -296,20 +296,6 @@ mod tests {
         }
     }
 
-    /// Retail and Forever answer GetRealmID from the modeled native realm
-    /// (global_observations.native_realm_id, default 0); other profiles keep
-    /// the temporary Lua fallback above, which returns 1.
-    fn expected_realm_id() -> &'static str {
-        if cfg!(any(
-            feature = "client-retail",
-            feature = "client-wowforever"
-        )) {
-            "0"
-        } else {
-            "1"
-        }
-    }
-
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     #[test]
     fn realm_id_tracks_supplied_and_cleared_observations() {
@@ -325,6 +311,7 @@ mod tests {
     fn client_info_probe() -> String {
         let (version, build) = crate::client_profile::client_identity().unwrap();
         let expansion = crate::client_profile::ACTIVE.expansion_level().to_string();
+        let modeled_realm = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
         CLIENT_INFO_PROBE
             .replace("__VERSION__", &version)
             .replace("__BUILD__", &build)
@@ -335,7 +322,7 @@ mod tests {
             .replace("__EXPANSION__", &expansion)
             .replace("__TRIAL_REMAINING__", expected_trial_remaining())
             .replace("__EXPANSION0_MAX__", expected_expansion0_max())
-            .replace("__REALM_ID__", expected_realm_id())
+            .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
             .replace("__DISPLAY_EXPANSION__", if cfg!(feature = "client-retail") { "11" } else { "10" })
             .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
             // Retail supplies no native graphics API by default; Auto is the final choice.
