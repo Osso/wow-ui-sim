@@ -547,7 +547,7 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 2)");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_proving_grounds_tracker_displays_supplied_waves() {
     use wow_ui_sim::lua_api::state::ProvingGroundsWave;
@@ -568,7 +568,7 @@ fn original_proving_grounds_tracker_displays_supplied_waves() {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const PROVING_GROUNDS_CASE: &str = r#"
     function CheckProvingGrounds(wave, maxWave, duration)
     A_Admin.StartWorldElapsedTimer(1, 'Wave timer', Enum.WorldElapsedTimerTypes.ProvingGround, 3)
@@ -579,7 +579,7 @@ const PROVING_GROUNDS_CASE: &str = r#"
     end
 "#;
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_bonus_tracker_records_only_superseded_steps() {
     let env = load_tracker();
