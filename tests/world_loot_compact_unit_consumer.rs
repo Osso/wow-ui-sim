@@ -46,5 +46,8 @@ fn loot_object(unit: &str) -> WorldLootObject {
         is_upgrade: false,
         distance_squared: 9.0,
         in_range: true,
+        spell_id: None,
+        item_id: None,
+        under_cursor: false,
     }
 }

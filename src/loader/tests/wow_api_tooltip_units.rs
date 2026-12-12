@@ -107,9 +107,28 @@ fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
     );
 }
 
+fn supply_world_loot_for_tooltip(env: &WowLuaEnv, spell_id: u32, under_cursor: bool) {
+    env.supply_world_loot_object(
+        "WorldLootObject-0000-0000C0DE",
+        crate::c_api::world_loot_object::WorldLootObject {
+            unit_token: "player".into(),
+            inventory_type: 13,
+            at_max_quality: false,
+            is_upgrade: false,
+            distance_squared: 4.0,
+            in_range: true,
+            spell_id: Some(spell_id),
+            item_id: None,
+            under_cursor,
+        },
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_c_tooltip_info_get_world_cursor_returns_spell_tooltip_with_world_loot_fields() {
     let env = WowLuaEnv::new().unwrap();
+    supply_world_loot_for_tooltip(&env, 19750, true);
     let has_real_tooltip: bool = env
         .eval(
             r#"
@@ -139,6 +158,7 @@ fn test_c_tooltip_info_get_world_cursor_returns_spell_tooltip_with_world_loot_fi
 #[test]
 fn test_c_tooltip_info_get_world_loot_object_returns_spell_tooltip_with_world_loot_fields() {
     let env = WowLuaEnv::new().unwrap();
+    supply_world_loot_for_tooltip(&env, 19750, false);
     let has_real_tooltip: bool = env
         .eval(
             r#"

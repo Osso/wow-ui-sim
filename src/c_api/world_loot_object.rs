@@ -14,6 +14,31 @@ pub struct WorldLootObject {
     pub is_upgrade: bool,
     pub distance_squared: f64,
     pub in_range: bool,
+    /// Spell whose tooltip the world-cursor getters publish for this record.
+    /// `None` until a host supplies a tooltip identity.
+    pub spell_id: Option<u32>,
+    /// Item whose tooltip the world-cursor getters publish for this record.
+    /// `None` until a host supplies a tooltip identity.
+    pub item_id: Option<u32>,
+    /// Whether this record is the one under the world cursor. Selection is
+    /// explicit host state; it also requires a tooltip identity to publish.
+    pub under_cursor: bool,
+}
+
+impl WorldLootObject {
+    pub fn new(unit_token: &str, inventory_type: i32) -> Self {
+        Self {
+            unit_token: unit_token.to_string(),
+            inventory_type,
+            at_max_quality: false,
+            is_upgrade: false,
+            distance_squared: 0.0,
+            in_range: false,
+            spell_id: None,
+            item_id: None,
+            under_cursor: false,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -43,6 +68,11 @@ impl WowLuaEnv {
             sim.world_loot_objects
                 .objects
                 .retain(|key, value| key == guid || value.unit_token != object.unit_token);
+            if object.under_cursor {
+                for existing in sim.world_loot_objects.objects.values_mut() {
+                    existing.under_cursor = false;
+                }
+            }
             sim.world_loot_objects
                 .objects
                 .insert(guid.to_owned(), object);

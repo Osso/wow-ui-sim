@@ -44,9 +44,26 @@ pub(super) fn lady_liadrin_target() -> crate::lua_api::game_data::TargetInfo {
 }
 
 pub(super) fn seed_c_tooltip_info_test_state(env: &WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    state.player.buffs = vec![flash_of_light_aura()];
-    state.current_target = Some(lady_liadrin_target());
+    {
+        let mut state = env.state().borrow_mut();
+        state.player.buffs = vec![flash_of_light_aura()];
+        state.current_target = Some(lady_liadrin_target());
+    }
+    env.supply_world_loot_object(
+        "WorldLootObject-0000-0000C0DE",
+        crate::c_api::world_loot_object::WorldLootObject {
+            unit_token: "player".into(),
+            inventory_type: 13,
+            at_max_quality: false,
+            is_upgrade: false,
+            distance_squared: 4.0,
+            in_range: true,
+            spell_id: Some(19750),
+            item_id: None,
+            under_cursor: true,
+        },
+    )
+    .unwrap();
 }
 
 pub(super) fn assert_item_tooltip_has_name_level_and_slot(

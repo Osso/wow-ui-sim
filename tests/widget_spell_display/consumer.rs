@@ -499,6 +499,9 @@ fn spell_display_seeded_world_loot_and_api_queries() {
         is_upgrade: false,
         distance_squared: 9.0,
         in_range: true,
+        spell_id: None,
+        item_id: None,
+        under_cursor: false,
     };
     env.supply_world_loot_object("GameObject-1", object.clone())
         .unwrap();
@@ -612,6 +615,7 @@ fn spell_display_equippable_world_loot_event() {
     env.supply_world_loot_object("GameObject-1", WorldLootObject {
         unit_token: "player".into(), inventory_type: 31, at_max_quality: false,
         is_upgrade: true, distance_squared: 4.0, in_range: true,
+        spell_id: None, item_id: None, under_cursor: false,
     }).unwrap();
     supply(&env, supplied_record(), true);
     assert_lua(&env, "equippable cached spell widget", r#"

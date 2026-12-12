@@ -12,7 +12,8 @@
       }
     },
     "radius_content_key": "c396d239b3cb152b64efe3b9f99b91e5",
-    "radius_csv_sha256": "7c63c4fb590287e04774605b64966d49175a90873b749d75552cb534fd455173"
+    "radius_csv_sha256": "7c63c4fb590287e04774605b64966d49175a90873b749d75552cb534fd455173",
+    "1126_381748": "VERIFIED R88h283: aura templates and radius index 12 identical across 70391/70448/70961; effect row 404 (1126, base 3; trigger row 1286690 is not the aura) and row 1012782 (381748, base -15). Transfer to 70783 INFERRED."
   },
   "spells": {
     "465": {
@@ -57,6 +58,26 @@
           "row_id": 21964,
           "base": 20.0,
           "radius_index": 23
+        }
+      }
+    },
+    "1126": {
+      "aura_description": "Versatility increased by $w1%.",
+      "effects": {
+        "1": {
+          "row_id": 404,
+          "base": 3.0,
+          "radius_index": 12
+        }
+      }
+    },
+    "381748": {
+      "aura_description": "Cooldown of Hover reduced by $s1%.",
+      "effects": {
+        "1": {
+          "row_id": 1012782,
+          "base": -15.0,
+          "radius_index": 12
         }
       }
     }

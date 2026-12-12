@@ -37,7 +37,7 @@
 use crate::c_api::tooltip_getter_args::signed;
 use crate::c_api::tooltip_power_catalog_data::{ARTIFACT_POWER_RANKS, ARTIFACT_POWERS};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    append_line, compose_tooltip, format_global_pair, named_color, spell_description_text,
+    append_line, compose_tooltip, format_global_pair, named_color,
 };
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -95,7 +95,12 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
         append_line(state, tooltip, LINE_TYPE_PLAIN, &text, colour);
         append_line(state, tooltip, LINE_TYPE_BLANK, BLANK_TEXT, None);
     }
-    let description = spell_description_text(state, spell_id);
+    // R88h280: the rank row does not depend on modelled spell rows, but the
+    // description portion is gated on them. Publish the description only
+    // when the rank spell has catalogued name/description rows; the generic
+    // resolver miss never publishes (audit retail-visible-ui-64 rank 4).
+    // The rank row and its blank spacer above follow the WM108 spec and stay.
+    let description = spell_description_or_empty(state, spell_id);
     if !description.is_empty() {
         let green = named_color(state, "GREEN_FONT_COLOR");
         append_line(
@@ -108,6 +113,16 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(tooltip);
     Ok(1)
+}
+
+fn spell_description_or_empty(state: &LuaState, spell_id: u32) -> String {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return String::new();
+    }
+    crate::lua_api::methods::borrow_state(state).map_or_else(
+        |_| String::new(),
+        |sim| crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id),
+    )
 }
 
 struct PowerRecord {
