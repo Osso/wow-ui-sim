@@ -5,7 +5,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 ## What it must do
 
 - [x] Preserve generated catalog bytes and observable lookup behavior when moving files between crates. The original extraction matched all 23 file hashes and passed its bounded behavior tests.
-- [ ] Preserve the pinned Retail 12.1.5.70391 Paladin tree (790): 233 nodes, including `110862` and excluding `81472`, `81473`, `81475`, `81500`, and `81629`.
+- [x] Preserve the pinned Retail 12.1.5.70391 Paladin tree (790): 233 nodes, including `110862` and excluding `81472`, `81473`, `81475`, `81500`, and `81629`.
 - [ ] Compile common catalogs independently of client selection.
 - [ ] Preserve atlas, global-string and aura attribute selection through forwarded features.
 - [ ] Preserve root exactly-one-client validation.
@@ -47,7 +47,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `tests/spell_api.rs::test_retail_spell_name_overrides_match_db2_rows` and `test_spell_get_spell_name_unknown`: Retail SpellName values and missing-ID behavior.
 - `src/lua_api/workarounds/temporary/map_runtime_state.rs::tests::retail_area_names_match_db2_rows`: AreaTable values and unknown/nil behavior.
 - `mythic_plus_season_maps.rs` is checked through the original ChallengesFrame integration test.
-- `crates/sim-data/data/traits.rs::tests::test_paladin_tree_790`: `86db5def72` regenerates the assertions from the pinned inputs; no test execution is recorded for this revision.
+- `crates/sim-data/data/traits.rs::tests::test_paladin_tree_790`: VERIFIED on `a6e60ae754`: the regenerated test passed alone and the other 41 common catalog tests passed separately.
 
 **VERIFIED (`f9368d72ee` build and test receipts):** The common catalog run passed 41 of 42 cases. The Paladin test expected the old count of 237 and found 233. Retail built the common tests without client features; PTR, Forever, Mists, and Wrath reused the same common test executable. Selected catalog tests passed for Retail (13/13), PTR (8/8), Forever (8/8), and Mists (7/7); Wrath was compile-only. The selected dependency files record atlas, global-string, and aura inputs. A compile-only harness for the root profile selector accepted five single-profile cases and rejected zero profiles and all ten pairs among those five.
 
@@ -55,7 +55,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 ## Known gaps (current cycle)
 
-The regenerated Paladin regression still needs a recorded run. Common catalog independence, profile forwarding, exactly-one-client validation, and generator/Docker path wiring remain unchecked: the audit evidence does not replace dedicated committed regressions for those requirements.
+Common catalog independence, profile forwarding, exactly-one-client validation, and generator/Docker path wiring remain unchecked: the audit evidence does not replace dedicated committed regressions for those requirements.
 
 ## Out of scope
 
