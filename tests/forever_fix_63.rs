@@ -79,9 +79,13 @@ const AURA_TOOLTIP: &str = r#"
     -- cast `for 1 hour` wording is covered by SPELL_TOOLTIPS above.
     assert(fort:find('Increases Stamina by 4', 1, true),
         'Fortitude aura amount: ' .. fort)
+    assert(not fort:find('for 1 hour', 1, true),
+        'Fortitude aura must reject appended cast duration: ' .. fort)
     local intellect = buff_line2(1459, 'Arcane Intellect', 135987, 60, 2)
     assert(intellect:find('Increases Intellect by 2', 1, true),
         'Arcane Intellect aura control: ' .. intellect)
+    assert(not intellect:find('for 1 hour', 1, true),
+        'Intellect aura must reject appended cast duration: ' .. intellect)
 "#;
 
 #[test]
