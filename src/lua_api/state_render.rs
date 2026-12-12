@@ -415,14 +415,13 @@ impl SimState {
         else {
             return;
         };
-        let previous_rect = widgets.get(id).and_then(|frame| frame.layout_rect);
         if let Some(children) = widgets.store_resolved_layout(id, layout)
             && extend_children
         {
             stack.extend(children.iter().rev().copied());
         }
         if extend_children {
-            Self::retire_settled_rect_dirty(widgets, id, previous_rect, cache);
+            Self::retire_settled_rect_dirty(widgets, id, cache);
         }
     }
 
@@ -452,16 +451,19 @@ impl SimState {
         }
     }
 
-    /// Retire the mark only for a settled, rect-unchanged resolution.
-    /// Changed or unsettled resolutions keep it so the dirty pass still
-    /// walks anchor dependents outside the resolving subtree.
+    /// Retire the mark only for a settled resolution of a frame with no
+    /// reverse anchor dependents. Frames with dependents keep the mark:
+    /// their dependents may sit outside the resolving subtree, and
+    /// repeated early resolves must not strand them.
     fn retire_settled_rect_dirty(
         widgets: &mut crate::widget::WidgetRegistry,
         id: u64,
-        previous_rect: Option<crate::LayoutRect>,
         cache: &crate::layout::LayoutCache,
     ) {
-        if cache.resolution_settled(id, previous_rect) {
+        let has_dependents = widgets
+            .get_anchor_dependents(id)
+            .is_some_and(|deps| !deps.is_empty());
+        if !has_dependents && cache.resolution_settled(id) {
             widgets.clear_rect_dirty(id);
         }
     }
