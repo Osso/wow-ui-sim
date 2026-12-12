@@ -156,16 +156,21 @@ impl LayoutCache {
         LayoutRecompute::Resolve
     }
 
-    /// Whether `id`'s stored resolution is settled: cycle-free, rect-valid,
-    /// and not anchor-invalidated (the same bar as memo reuse). Unsettled
-    /// resolutions keep the frame's rect-dirty mark so a later pass can
-    /// re-resolve once missing or invalidated anchor targets recover.
-    pub(crate) fn resolution_settled(&self, id: u64) -> bool {
-        self.entry(id).is_some_and(|entry| {
-            !entry.depends_on_cycle
-                && entry
-                    .layout
-                    .is_some_and(|layout| layout.rect_valid && !layout.anchor_invalidated)
+    /// Whether `id`'s stored resolution is settled for mark retirement:
+    /// cycle-free, rect-valid, not anchor-invalidated (the memo-reuse bar),
+    /// and the new rect equals the frame's previously stored rect. A changed
+    /// rect keeps the mark so the dirty pass still walks anchor dependents
+    /// outside the resolving subtree; an unchanged settled rect cannot
+    /// stale any dependent. Unsettled resolutions likewise keep the mark.
+    pub(crate) fn resolution_settled(&self, id: u64, previous: Option<LayoutRect>) -> bool {
+        let Some(entry) = self.entry(id) else {
+            return false;
+        };
+        if entry.depends_on_cycle {
+            return false;
+        }
+        entry.layout.is_some_and(|layout| {
+            layout.rect_valid && !layout.anchor_invalidated && Some(layout.rect) == previous
         })
     }
 
