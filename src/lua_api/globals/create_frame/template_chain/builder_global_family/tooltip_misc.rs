@@ -7,7 +7,6 @@ use super::super::{
     load_template,
 };
 use super::call_global_method_builder;
-use crate::lua_api::globals::create_frame::helpers::resolve_global_path;
 use crate::lua_api::hot_literals::FRAME_METHOD_SET_TEXT;
 use crate::lua_api::methods::create_string;
 use rilua::vm::state::LuaState;
@@ -313,18 +312,11 @@ fn build_toggle_global_visibility_handler(
     let builder = load_template(
         state,
         r#"
-            local target_ref = ...
+            local path = ...
             return function(self, ...)
-                local target = target_ref
-                if type(target) == "string" then
-                    local env = getfenv(0) or _G
-                    for segment in string.gmatch(target, "[^%.]+") do
-                        env = env and env[segment]
-                    end
-                    target = env
-                end
-                if not target then
-                    return
+                local target = getfenv(1)
+                for segment in string.gmatch(path, "[^%.]+") do
+                    target = target[segment]
                 end
                 if target:IsShown() then
                     return target:Hide()
@@ -334,7 +326,7 @@ fn build_toggle_global_visibility_handler(
         "#,
         "template-toggle-global-visibility-handler",
     )?;
-    let target = resolve_global_path(state, target_path);
+    let target = create_string(state, target_path);
     crate::lua_api::methods::call_function_state(state, Val::Function(builder.gc_ref()), &[target])
 }
 

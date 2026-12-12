@@ -77,6 +77,37 @@ fn test_create_frame_from_xml_inline_toggle_global_visibility_runs() {
 }
 
 #[test]
+fn inline_toggle_resolves_current_target_after_binding() {
+    clear_templates();
+    let env = WowLuaEnv::new().unwrap();
+    create_first_frame(
+        &env,
+        r#"<Ui>
+        <Button name="LateToggle" parent="UIParent">
+            <Scripts><OnClick>if ( Panels.Info:IsShown() ) then Panels.Info:Hide(); else Panels.Info:Show(); end</OnClick></Scripts>
+        </Button>
+    </Ui>"#,
+        "Button",
+    );
+    env.exec(
+        r#"
+        local click = LateToggle:GetScript('OnClick')
+        local first = CreateFrame('Frame')
+        first:Show()
+        Panels = {Info = first}
+        click(LateToggle)
+        assert(not first:IsShown())
+        local nextPanel = CreateFrame('Frame')
+        nextPanel:Hide()
+        Panels.Info = nextPanel
+        click(LateToggle)
+        assert(nextPanel:IsShown() and not first:IsShown())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn test_create_frame_from_xml_inline_conditional_global_noarg_then_else_runs() {
     clear_templates();
     let env = WowLuaEnv::new().unwrap();
