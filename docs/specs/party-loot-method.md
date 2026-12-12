@@ -1,20 +1,21 @@
 # Party loot method
 
-Bounded Retail 12.0.5 `C_PartyInfo.GetLootMethod` / `SetLootMethod` contract over existing `SimState.loot_method`, preserving legacy `GetLootMethod()` and `GetMasterLooterThreshold()`. Epoch-gated producer has saved bounded parent GREEN; independent verifier288 bounded acceptance is recorded below. See [Lua API state architecture](../lua-api.md).
+Bounded `C_PartyInfo.GetLootMethod` / `SetLootMethod` contract over existing `SimState.loot_method`, preserving legacy `GetLootMethod()` and `GetMasterLooterThreshold()`. The modeled C getter and setter are enabled by `retail-12-0-5` (including later Retail epochs and PTR) or `client-wowforever`. The Retail 12.0.5 parent and verifier288 results below are historical proof. See [Lua API state architecture](../lua-api.md).
 
 ## What it must do
 
 ### Shared getter and defaults
 
-- [ ] Under `retail-12-0-5`, return exactly three C results: required numeric `Enum.LootMethod`, nullable party master index, nullable raid master index. Read existing shared state, not a separate static Group seed. Positive existing indices remain numbers; zero/negative indices become nil in C only (**inferred normalization policy**).
+- [ ] With the modeled getter enabled, return exactly three C results: required numeric `Enum.LootMethod`, nullable party master index, nullable raid master index. Read existing shared state, not a separate static Group seed. Positive existing indices remain numbers; zero/negative indices become nil in C only (**inferred normalization policy**).
 - [ ] Preserve fresh legacy `personalloot`, indices 0/0 and threshold 2; C reports Personal=5, nil/nil. Preserve legacy three-result string/raw-index representation, including explicit input values; neither getter mutates state or queues events.
-- [ ] Translate verified existing tokens: Freeforall=0→`freeforall`, Roundrobin=1→`roundrobin`, Masterlooter=2→`master`, Group=3→`group`, Needbeforegreed=4→`needbeforegreed`, Personal=5→`personalloot`. Earlier feature epochs retain their existing static C Group expectation.
+- [ ] Translate verified existing tokens: Freeforall=0→`freeforall`, Roundrobin=1→`roundrobin`, Masterlooter=2→`master`, Group=3→`group`, Needbeforegreed=4→`needbeforegreed`, Personal=5→`personalloot`. Builds with neither enabling feature retain the static C Group getter.
 
 ### Bounded setter policy
 
 - [ ] Accept ordinary integral numeric enum values 0–5, plus an optional ordinary string or nil `lootMaster`; return exactly one boolean on accepted/unresolved requests. **Strict simulator validation policy, not native characterization:** reject missing/nil enum, unknown/fractional/nonfinite numbers, numeric strings, booleans, tables and functions with an explicit nonempty runtime error; validate optional master type even for non-master methods. Reject before mutation/event, without coercion.
 - [ ] **Inferred non-master policy:** all five non-master values succeed (`true`), store the mapped legacy token, clear both indices and preserve threshold. An ordinary string supplied for a non-master method is validated but does not require identity resolution. Personal roundtrips even though unchanged availability currently excludes Personal.
 - [ ] **Inferred master resolution policy:** resolve an ordinary name against active existing modeled identity, never invent names or indices. Concrete party member `LootPartnerTwo` at `party_members[1]` resolves to party index 2 / raid index 0; existing player `LootPlayer` at modeled raid roster position 1 resolves to party index 0 / raid index 1. Fixtures use ordinary literals matching explicit model inputs, not declassified `UnitName` results. Threshold remains unchanged even for UnitPopup's third argument `2`; no new third-argument threshold contract.
+- [ ] **Inferred group-kind policy:** On `client-retail` and `client-wowforever`, use the shared raid predicate to honor explicit raid or party kind when selecting a master. In an active group with one peer, conversion to raid makes only the local player eligible (party index 0 / raid index 1); conversion back to party makes the peer eligible (party index 1 / raid index 0). An explicit party kind also takes priority over roster size. With no explicit kind, classify an active group with six or more peers as a raid. PTR retains the same size heuristic and does not use explicit kind. This does not add eligibility for any other raid member.
 - [ ] **Inferred unresolved policy:** missing/nil/empty, unknown name, unsupported realm-qualified name or inactive group returns exactly one `false`, preserving token, indices, threshold and event queue. This is a simulator missing-identity policy, not native denial/permission parity.
 - [ ] **Inferred event/repetition policy:** an accepted change of token or resolved indices queues one payload-free `PARTY_LOOT_METHOD_CHANGED`, dispatched after shared state is committed so Lua listeners observe both coherent getters and threshold. An unchanged accepted selection returns `true` without a duplicate change event; repeating the same resolved master is unchanged. Public state/events are isolated per environment.
 
@@ -23,7 +24,7 @@ Bounded Retail 12.0.5 `C_PartyInfo.GetLootMethod` / `SetLootMethod` contract ove
 - [ ] Reuse shared [chat messaging lockdown guard](chat-messaging-lockdown.md) before effects. Explicit lockdown true rejects setter with a nonempty runtime error; false allows ordinary requests regardless of combat. Both getters remain readable in all four combat/lockdown combinations. Do not change either restriction input.
 - [ ] **Conservative inferred security policy:** reject actual VM secret enum or secret master string before effects in both untainted and tainted callers, including secret optional string on a non-master request. Preserve secret values, shared state, event queue and caller taint. Do not unwrap or declassify. This is stricter than cached `AllowedWhenUntainted`; no annotation parity claim.
 
-Boxes describe the contract, not native acceptance. Saved bounded compiled proof is recorded below; independent bounded acceptance is recorded below.
+Boxes describe the contract, not native acceptance. The historical compiled proof below does not verify the conversion-aware loot selection policy.
 
 ## How it works
 
@@ -36,18 +37,20 @@ Boxes describe the contract, not native acceptance. Saved bounded compiled proof
 - `src/lua_api/state/sim_state.rs` — existing `loot_method`, player/group identity and chat-lockdown input owner.
 - `src/lua_api/globals/real/loot_method.rs:20–60` — unchanged legacy state-backed getters and refresh event.
 - `src/lua_api/globals/enum_data/missing_enums.lua:9190–9198` — verified public numeric mapping.
-- `src/c_api/c_party_info.rs` — namespace registration preserves earlier static C getter and existing availability.
-- `src/c_api/c_party_info/loot_method.rs` — epoch-gated shared getter/setter, strict public argument parsing, bounded identity resolution and change-only event publication. Unknown shared tokens error explicitly rather than inventing a numeric method.
+- `src/c_api/c_party_info.rs` — namespace registration preserves the static C getter outside the enabling features and preserves existing availability.
+- `src/c_api/c_party_info/loot_method.rs` — shared getter/setter, strict public argument parsing, bounded identity resolution using the shared raid predicate, and change-only event publication. Unknown shared tokens error explicitly rather than inventing a numeric method.
 - `src/c_api/c_chat_info.rs:20–29` — existing restriction guard to reuse; unchanged here.
-- `src/lua_api/globals/group_queries.rs:253–315,469–496` — existing group/raid classification, player-at-roster-1 and modeled party identity evidence.
-- `tests/party_loot_method.rs` — twelve epoch-gated fixtures, autodiscovered by existing grouped integration harness.
-- `tests/party_info_loot.rs` — availability unchanged; default expectation Personal under epoch, Group before epoch.
+- `src/lua_api/globals/unit_api.rs` — shared `is_raid_group` predicate; `group_queries.rs` supplies group queries and the player-first raid roster.
+- `tests/party_loot_method.rs` — shared loot-state fixtures, including the twelve cases in the historical Retail 12.0.5 proof below.
+- `tests/party_info_loot.rs` — unchanged availability controls and getter default coverage.
 
 ## Tests asserting this spec
 
 `tests/party_loot_method.rs` covers fresh defaults/arity, six explicit shared tokens, positive/nullable indices with unchanged legacy outputs, five non-master roundtrips, idempotent repetition, concrete party/player roster resolution, unresolved/missing/inactive master atomicity, environment isolation, combat×lockdown, strict enum validation, optional master validation, and real VM number/string secrets with tainted callers. Events are drained and dispatched to a real Lua listener that observes committed state.
 
-`tests/party_info_loot.rs` retains the five seeded available choices/Personal unavailable, with epoch-sensitive getter default. Existing `tests/loot_method.rs` remains unchanged as legacy controls.
+`tests/party_convert_to_raid.rs` loads the selected Blizzard UnitPopup consumers on Retail (`Standard/UnitPopupButtons.lua`) and Forever (`Mainline/UnitPopupButtons.lua`). Its one-peer fixtures exercise conversion to raid and back to party through the original handlers and assert group-reader results. These tests exercise the group kind that loot selection reads; they do not assert loot-master selection after conversion.
+
+`tests/party_info_loot.rs` retains the five seeded available choices/Personal unavailable, with a feature-dependent getter default. Existing `tests/loot_method.rs` remains unchanged as legacy controls.
 
 Parent intended filter: `cargo test --test integration party_loot_method::`; availability/legacy controls additionally needed. No new Cargo target or manifest changes.
 
@@ -67,7 +70,7 @@ Parent intended filter: `cargo test --test integration party_loot_method::`; ava
 
 **Fmt artifact collision:** initial `Path.with_suffix` on the dotted basename caused check to overwrite fmt streams and snapshots. Direct tool output preserves fmt exit0/time/zero stream lengths; reconstructed empty streams/JSON are labeled. Exact fmt before/after revision metadata is unavailable, not fabricated or rerun. Original check snapshots remain valid.
 
-Two nonblocking readability findings deferred: `apply_selection` hides queued event publication in its name; `resolve_indices` uses bare master-enum `2` and modeled raid-cutoff `6`. No observed bounded correctness defect; no code changes authorized here. Native `AllowedWhenUntainted`, permissions, general raid/party-player resolution and event policy remain unproved.
+Historical verifier288 findings: `apply_selection` hid queued event publication in its name, and `resolve_indices` used the master enum literal `2` and an inline raid cutoff of `6`. The cutoff finding describes the verified snapshot; current master resolution calls the shared predicate. Native `AllowedWhenUntainted`, permissions, general raid/party-player resolution and event policy remain unproved.
 
 Current row169 status: **bounded PREDICATE coverage**, accepted using all four independent family proofs. [Chronological decision and coverage matrix](party-countdown.md#exact-row169-decision--bounded-predicate-acceptance) owns scope, current **260 pending / 88 bounded / 14 partial = 362** accounting and unknown native producer/security/error/permissions/exhaustive API/all-profile limits. Ping evidence is `SetRestrictPings` restriction-setting, not a `C_Ping` action or delivery claim. Earlier pending/count milestones were historical; pending because ping delivery was missing was an assistant-added condition, now withdrawn. This slice alone never established the aggregate decision.
 
@@ -77,7 +80,8 @@ Current row169 status: **bounded PREDICATE coverage**, accepted using all four i
 - Active Retail runtime cache `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/PartyInfoDocumentation.lua:287–295`: getter required enum + two nullable numbers. Lines 562–576: setter required enum, optional nullable string, `HasRestrictions=true`, `SecretArguments="AllowedWhenUntainted"`, one required bool. Lines 794–798: unique `PARTY_LOOT_METHOD_CHANGED`. These do not establish default, accepted enum handling, identity resolution, success/error policy or event timing.
 - Cached `Blizzard_UnitPopup/Standard/UnitPopupButtons.lua:597–770`: enum-valued selection/checks; Masterlooter calls setter with player name and third argument `2` at 712–728. The third argument is caller evidence, not part of generated setter documentation. Ignoring it rather than changing threshold is bounded simulator policy.
 - `src/lua_api/sim_substates/mod.rs:485–509` explicitly lists all six spellings; `tests/loot_method.rs:37–59` asserts personal default and direct shared master indices. `src/lua_api/globals/enum_data/missing_enums.lua:9190–9198` supplies all six numeric assignments; no inference from list order.
-- Existing `group_queries.rs` models party names through `party_members` and classifies six or more other members as a raid; `raid_roster_member` explicitly places the player at roster index 1. These support concrete fixture identities/positions only, not native master eligibility.
+- `loot_method.rs::resolve_indices` calls `unit_api.rs::is_raid_group`, which reads explicit kind on Retail and Forever and otherwise uses the six-peer heuristic. `group_queries.rs::raid_roster_member` places the player at index 1. These facts establish simulator classification and fixture positions, not native master eligibility. See [party conversion](party-conversion.md).
+- R88h294 (Retail build 70688, reported **VERIFIED**, getter only): the raid scan depends on the explicit group flag, not roster size, and returns the matched GUID's zero-based roster position plus one. The party scan is independent; party self is encoded as 0. Native setter name resolution and eligibility remain unknown. Index 1 for the local player is a supplied simulator roster position, not a native invariant.
 - Strict validation, nonpositive normalization, secret rejection, unresolved false, non-master success/index clearing, ignored ordinary non-master name/third arg, payload-free event and repeat-no-event policy are **inferred simulator decisions**. No native permission enforcement or exact malformed/blocked semantics has been established.
 
 ## Known gaps (current cycle)
