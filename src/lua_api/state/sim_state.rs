@@ -1806,6 +1806,9 @@ pub struct SimState {
     pub is_party_lfg: bool,
     /// Host-supplied LFG party slot and its category, independent of current instance.
     pub party_lfg_slot: Option<(i32, i32)>,
+    /// PTR-only supplied backfill eligibility (`partyLfgBackfillAllowed`).
+    #[cfg(feature = "client-ptr")]
+    pub ptr_party_lfg_backfill_allowed: bool,
     #[cfg(feature = "client-retail")]
     pub lfg_backfill_dungeon_rows: HashMap<i32, crate::c_api::c_lfg_info::BackfillDungeonRow>,
     #[cfg(feature = "client-retail")]
@@ -2101,6 +2104,11 @@ impl SimState {
             .borrow_mut()
             .set_source_roots(&self.addon_base_paths);
         self.texture_manager.clone()
+    }
+
+    /// Select TOC and XML file locales before addon discovery in a new session.
+    pub fn set_toc_locale(&mut self, locale: crate::toc::TocLocale) {
+        self.toc_cache = std::rc::Rc::new(crate::toc::TocCache::new(locale));
     }
 
     /// The TOC files parsed in this UI session.

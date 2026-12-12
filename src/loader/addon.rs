@@ -501,7 +501,7 @@ fn load_secure_dependency(
     secure_load_path: &mut HashSet<String>,
 ) -> Result<(), LoadError> {
     let Some(dependency_toc) =
-        read_secure_dependency_toc(addon_root, dependency, required, screen)?
+        read_secure_dependency_toc(&env.toc_cache(), addon_root, dependency, required, screen)?
     else {
         return Ok(());
     };
@@ -623,15 +623,16 @@ fn load_dependency_ordinary_pass(
 }
 
 fn read_secure_dependency_toc(
+    cache: &crate::toc::TocCache,
     addon_root: &Path,
     dependency: &str,
     required: bool,
     screen: crate::screen::ScreenKind,
-) -> Result<Option<TocFile>, LoadError> {
+) -> Result<Option<Rc<TocFile>>, LoadError> {
     let Some(path) = super::find_toc_file(&addon_root.join(dependency)) else {
         return Ok(None);
     };
-    let toc = match TocFile::from_file(&path) {
+    let toc = match cache.get(&path) {
         Ok(toc) => toc,
         Err(error) if required => return Err(LoadError::Toc(error)),
         Err(error) => {
@@ -1270,6 +1271,14 @@ pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
     // legacy replay path where R88g.1 does not apply. Evidence: pr46-49-decomp-answers.md, sections R88g.1.
     if crate::client_profile::is_active_retail_12_1_5() {
         return false;
+    }
+
+    // PTR PrivateAurasUI declares SharedXMLGame as a dependency. Its Mainline
+    // tooltip registers an accessor from TooltipDataHandler.lua in secureenv.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
+        && folder_name == "Blizzard_SharedXMLGame"
+    {
+        return true;
     }
 
     // These Classic colors consume public FrameXML masks, absent in secureenv.

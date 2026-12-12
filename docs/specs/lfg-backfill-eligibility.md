@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [ ] INFERRED: Retail and PTR accept `partyLfgBackfillAllowed` in `A_Admin.SetGlobalObservations` and return the supplied boolean. False preserves the prior offline scenario.
+- [x] INFERRED: Retail and PTR accept `partyLfgBackfillAllowed` in `A_Admin.SetGlobalObservations` and return the supplied boolean. False preserves the prior offline scenario. PTR uses the narrow `ptr_party_lfg_backfill` module because the shared `global_observations` module is gated to Retail/Forever.
 - [ ] VERIFIED source selection: Retail `Blizzard_GroupFinder_Mainline.toc:7,12–13` selects `Shared/LFGFrame.lua:175–205` and the event-frame XML. The consumer retains a deferred continue offer on a roster change only while eligible. PTR has the equivalent call at `Shared/LFGFrame.lua:178,197`.
 
 - [ ] VERIFIED (Retail 70688, R88h197): `GetPartyLFGBackfillInfo()` returns name, ID, type and a dungeon-derived number when eligible; otherwise it returns no values. INFERRED: the simulator resolves the active party slot against the dungeon catalog.
@@ -19,12 +19,14 @@ The pinned generated documentation does not declare these legacy names; their ca
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/global_observations.rs`: backfill eligibility observation.
+- `src/lua_api/globals/real/global_observations.rs`: backfill eligibility observation (Retail).
+- `src/lua_api/globals/real/ptr_party_lfg_backfill.rs`: PTR-only supplied observation and query.
 - `src/c_api/c_lfg_info.rs`: party dungeon projection and backfill request.
 
 ## Tests asserting this spec
 
 - `tests/api_gaps_45_consumers.rs::original_group_finder_refresh_retains_only_eligible_backfill_offer`
+- `tests/ptr_party_lfg_backfill.rs`: PTR true/false/cleared supplied input.
 - `tests/retail_visible_ui_18.rs`: original backfill cover and continue popup.
 
 ## Known gaps (current cycle)

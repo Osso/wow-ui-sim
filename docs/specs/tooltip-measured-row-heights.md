@@ -62,7 +62,12 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
 
 - `tests/tooltip_measured_row_heights.rs` — an item tooltip's body rows measure
   one body font and the tooltip height is the sum of the measured rows; a wrapped
-  description row is several text lines tall.
+  description row is several text lines tall. UI-fix-84: item 6948 publishes
+  four rows on Retail (header, item level, binding, trigger-0 `Use:`) and
+  three on PTR. Both tests use the GUI font system for frame and row
+  measurements. The binding has the same height as the item level. The
+  Retail use description has the same body font but wraps to a taller row.
+  The frame must still equal the measured sum plus spacing and padding.
 - `tests/tooltip_geometry_lane.rs` — the tooltip height follows a row's
   `SetFont` size.
 - `tests/tooltip_texture_rows.rs` — a row height adds its attachment overflow.
@@ -79,6 +84,9 @@ creation and declared row fonts). Native evidence: WM63-L23 section 3, Retail
 - [ ] WM63 L23 is Retail-only evidence; Wrath, Mists, Era, Anniversary and
       WowForever keep their legacy sizing path.
   Classification: (c) preservation only; this lane does not change other-profile sizing.
+
+See [tooltip item use line](tooltip-item-use-line.md) for the Retail `Use:`
+row that UI-fix-84 adds to the ordinary item producer.
 
 ## Out of scope
 

@@ -137,11 +137,11 @@ const SHOUTS_THORNS_MARK: &str = r#"
     assert(mark1:find('armor by 34 for 1 hour', 1, true), 'Mark R1 control: ' .. mark1)
     local tip = spell_lines(5242)
     assert(tip:find('by 42', 1, true), 'Battle Shout tooltip lines: ' .. tip)
-    -- Distinct-input control: R3 base 111 + 0.6/level x 70 = 153
+    -- Distinct-input control: Rank 6 base 111 + 0.6/level x 70 = 153
     -- at the stated level (R88h276 separate field; INFERRED rendering).
     local strong = C_Spell.GetSpellDescription(11551)
-    no_broken(strong, 'Battle Shout R3')
-    assert(strong:find('by 153', 1, true), 'Battle Shout R3 at level 70: ' .. strong)
+    no_broken(strong, 'Battle Shout R6')
+    assert(strong:find('by 153', 1, true), 'Battle Shout R6 at level 70: ' .. strong)
 "#;
 
 #[test]

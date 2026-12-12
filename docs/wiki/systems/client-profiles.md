@@ -4,7 +4,7 @@ The simulator targets seven WoW client profiles — retail, PTR, wrath (3.3.5a),
 
 ## Active profile selection
 
-`src/client_profile.rs` defines `enum ClientProfile { Retail, Ptr, Wrath, Mists, Era, Anniversary, WowForever }` and a single `pub const ACTIVE: ClientProfile` resolved by cfg-blocks against the enabled profile marker. Retail uses the internal `profile-retail` feature; public `client-retail` selects the Retail 12.1.5 bundle, while `client-ptr` selects cumulative 12.1.7 (Interface `120107`), including shared RegionalTextLocale support. A `compile_error!` block enforces exactly one client profile marker.
+`src/client_profile.rs` defines `enum ClientProfile { Retail, Ptr, Wrath, Mists, Era, Anniversary, WowForever }` and a single `pub const ACTIVE: ClientProfile` resolved by cfg-blocks against the enabled profile marker. Retail uses the internal `profile-retail` feature; public `client-retail` selects the Retail 12.1.5 bundle, while `client-ptr` retains that API epoch and selects TOC interface `120107`. A `compile_error!` block enforces exactly one client profile marker.
 
 Feature ↔ profile ↔ vendor source ↔ TOC suffix:
 
@@ -23,7 +23,7 @@ Retail-family epoch features are cumulative: `retail-12-0-5` includes `retail-12
 
 Helper functions/constants in `src/client_profile.rs`:
 
-- `ACTIVE_INTERFACE_VERSION` → active TOC/API interface selected by the profile's epoch
+- `ACTIVE_INTERFACE_VERSION` → active TOC interface; PTR reports `120107` independently of the Retail API epoch
 - `RETAIL_API_INTERFACE_VERSION` → retail-family interface selected by the highest enabled retail epoch
 - `cache_subdir()` → profile cache directory name under `~/.cache/wow-ui-sim/blizzard-ui/`
 - `interface_version()` → legacy profile default, not the preferred API-epoch selector
@@ -43,7 +43,7 @@ The policy leaves all non-Forever current constants at `11` and legacy API defau
 
 ## Retail API epochs
 
-Mainline API additions/removals use cumulative Cargo features named after the patch epoch. Current chain:
+Mainline API additions/removals use cumulative Cargo features named after the patch epoch. Relevant dependencies only:
 
 ```toml
 retail-12-0-0 = []
@@ -51,20 +51,21 @@ retail-12-0-5 = ["retail-12-0-0"]
 retail-12-0-7 = ["retail-12-0-5"]
 retail-12-1-0 = ["retail-12-0-7"]
 retail-12-1-5 = ["retail-12-1-0"]
-retail-12-1-7 = ["retail-12-1-5", "regional-text-locale"]
 
 profile-retail = []
 client-retail = ["profile-retail", "retail-12-1-5", "prefork-full-ui"]
-client-ptr = ["retail-12-1-7"]
+client-ptr = ["retail-12-1-5"]
 ```
 
 Rules:
 
-- `profile-retail` and the other profile markers select runtime profile: cache subdir, CASC product, install flavor, and TOC profile. `client-retail` is the public Retail 12.1.5 bundle; it enables `profile-retail`, `retail-12-1-5` and the existing prefork capability. `client-ptr` remains a separate PTR profile/cache and selects `retail-12-1-7`.
+- `profile-retail` and the other profile markers select runtime profile: cache subdir, CASC product, install flavor, and TOC profile. `client-retail` is the public Retail 12.1.5 bundle; it enables `profile-retail`, `retail-12-1-5` and the existing prefork capability. `client-ptr` remains a separate PTR profile/cache and selects the same `retail-12-1-5` API epoch.
 - `retail-*` features select mainline API epoch: C_* additions, globals/removals, events, CVars, XML elements, frame methods, and patch-note compatibility bootstraps. `RetailApiEpoch` / `ACTIVE_RETAIL_API_EPOCH` select the highest enabled cumulative epoch.
 - Historical retail 12.0.0 audit tests use `cargo test --no-default-features --features profile-retail,retail-12-0-0`; profile-specific runtime behavior must gate on `profile-retail`, not `client-retail`.
 - Patch features are cumulative. Gate additions with the smallest applicable epoch, for example `#[cfg(feature = "retail-12-1-5")]`; gate removals/lifetimes with the corresponding lower/upper epoch boundary.
 - Do not gate patch-note API deltas on `client-ptr` by default. Retail and PTR epochs are cumulative while retaining separate profile/cache behavior; historical tests should select `profile-retail` with the required epoch explicitly. Add a profile-gated strict removal only when the cached channel source proves that channel-specific contract, as with PTR-only removal of `C_RecruitAFriend.IsEnabled`.
+
+VERIFIED (source only): TOC rules in `src/toc/mod.rs` enable regional file expansion for PTR and Forever and variable-bearing metadata rejection only for PTR, subject to the [TOC contract](../../specs/toc-regional-text-locale.md#metadata). These rules do not select a Retail API epoch for Forever or change flavor and game-type selection.
 
 ## Runtime Cache
 

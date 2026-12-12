@@ -495,8 +495,17 @@ fn display_value_token(
     if let Some((text, consumed)) = parse_plural_token(token, *last) {
         return Some((text, consumed));
     }
+    // INFERRED (R88h212; UI-fix-84 on Retail): the `$z` destination token
+    // resolves to the live bind location. Retail 70688 templates carry a
+    // literal `$z` (VERIFIED); only this token is shared with Forever —
+    // the plural `$l`/`$L` branch below stays Forever-gated.
+    if crate::client_profile::ACTIVE.publishes_item_use_line()
+        && let Some(display) = display_bind_location_token(sim, token)
+    {
+        return Some(display);
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && let Some(display) = display_forever_text_token(sim, token, *last)
+        && let Some(display) = display_forever_text_token(token, *last)
     {
         return Some(display);
     }
@@ -529,13 +538,14 @@ fn format_forever_spell_duration(seconds: f64) -> String {
     format!("{} sec", format_tooltip_value(seconds))
 }
 
-fn display_forever_text_token(sim: &SimState, token: &str, last: f64) -> Option<(String, usize)> {
+fn display_bind_location_token(sim: &SimState, token: &str) -> Option<(String, usize)> {
     // INFERRED (R88h212): the destination token uses the same value as GetBindLocation.
-    if let Some(rest) = token.strip_prefix('z')
-        && !rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_')
-    {
-        return Some((sim.bind_location.clone(), 1));
-    }
+    let rest = token.strip_prefix('z')?;
+    (!rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_'))
+        .then(|| (sim.bind_location.clone(), 1))
+}
+
+fn display_forever_text_token(token: &str, last: f64) -> Option<(String, usize)> {
     let (choices, rest) = token.strip_prefix('l')?.split_once(';')?;
     let (singular, plural) = choices.split_once(':')?;
     let selected = if last == 1.0 { singular } else { plural };
@@ -1230,6 +1240,32 @@ mod tests {
             resolve_text(&sim, 5242, "attack power by $s1.", 0),
             "attack power by 24."
         );
+    }
+
+    // FF65 (audit-62): the remaining cache-resolved ranks render from the
+    // selected cache fields (VERIFIED rows; rendering INFERRED). Level is
+    // stated explicitly: 6673 = 9 + 0.3 x 20 = 15, 6192 = 33 + 0.3 x 20 = 39.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_audit62_values_render_at_level_20() {
+        let mut sim = SimState::default();
+        sim.player.level = 20;
+        let cases = [
+            (6673, "by $s1. Lasts $d.", "by 15. Lasts 3 min."),
+            (6192, "by $w1.", "by 39."),
+            (1075, "causing $w1. Lasts $d.", "causing 9. Lasts 10 min."),
+            (
+                19852,
+                "restoring $s1 every $t1 sec for $d.",
+                "restoring 24 every 5 sec for 1 hour.",
+            ),
+            (21564, "by $s1 for $d.", "by 70 for 1 hour."),
+            (14819, "by $s1 for $d.", "by 33 for 1 hour."),
+            (19835, "by $s1 for $d.", "by 40 for 1 hour."),
+        ];
+        for (id, text, want) in cases {
+            assert_eq!(resolve_text(&sim, id, text, 0), want);
+        }
     }
 
     // Literal yardage in a template must survive untouched; only an

@@ -25,7 +25,8 @@ fn effect(spell_id: u32, index: u32) -> Option<Effect> {
         _ => {
             return audit60_effect(spell_id, index)
                 .or_else(|| audit61_effect(spell_id, index))
-                .or_else(|| paladin_aura_effect(spell_id, index));
+                .or_else(|| paladin_aura_effect(spell_id, index))
+                .or_else(|| cache_effect(spell_id, index));
         }
     })
 }
@@ -231,6 +232,49 @@ fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
     Some(Effect::base(base))
 }
 
+/// FF65: the default index-0 effect read from the selected Forever cache
+/// (`1.60.1.70685`, SHA-256 `baafb936…`). Base, per-level growth and period
+/// are VERIFIED as exported; rendering them is INFERRED (preview.tsv).
+/// Rows carrying a nonzero bonus coefficient (`Coefficient`,
+/// `EffectBonusCoefficient`, or `BonusCoefficientFromAP`) need scaling
+/// this resolver does not model, so they stay unresolved rather than
+/// misrender. The radius path is untouched: `EffectRadiusIndex_0` is
+/// not decoded.
+fn cache_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    if index != 1 || !is_ff65_family(spell_id) {
+        return None;
+    }
+    let row = crate::forever_spell_runtime::effect_row(spell_id)?;
+    if row.coefficient != 0.0
+        || row.bonus_coefficient != 0.0
+        || row.bonus_coefficient_from_ap != 0.0
+    {
+        return None;
+    }
+    Some(Effect {
+        base: row.base,
+        points_per_level: row.points_per_level,
+        period: (row.period_ms > 0).then_some(row.period_ms as f64 / 1000.0),
+        ..Effect::base(row.base)
+    })
+}
+
+/// FF65 scope (audit-62 carryover + static cache match): the 32 spells whose
+/// `(Description_lang, AuraDescription_lang)` pair matches an audit-62 spell in
+/// the selected `1.60.1.70685` cache. Only these read cache effect rows;
+/// every other selected spell keeps its FF64 (or drop-token) behavior.
+fn is_ff65_family(spell_id: u32) -> bool {
+    // Thorns, Battle Shout, Divine Spirit, Blessings and Prayer ranks
+    // (see the audit-62 spec); kept as data so the gate stays short.
+    FF65_FAMILY.contains(&spell_id)
+}
+
+const FF65_FAMILY: &[u32] = &[
+    467, 782, 1075, 8914, 9756, 9910, 5242, 6673, 6192, 11549, 11550, 11551, 25289, 14752, 14818,
+    14819, 27841, 19740, 19834, 19835, 19836, 19837, 19838, 25291, 19742, 19850, 19852, 19853,
+    19854, 25290, 21562, 21564,
+];
+
 pub(super) fn is_holy_shock_description(spell_id: u32) -> bool {
     spell_id == 20473
 }
@@ -342,6 +386,23 @@ pub(super) fn duration(spell_id: u32) -> Option<f64> {
         | 25918 | 5232 | 5234 | 6756 | 8907 | 9884 | 9885 | 10937 | 10938 => {
             Some(3600.0) // DurationIndex 42 (audit-61 sweep; Misc rows in audit61_effect).
         }
+        _ => cache_duration(spell_id),
+    }
+}
+
+/// FF65: seconds for the selected cache's `DurationIndex`, joined to the
+/// Retail 70783 `SpellDuration` table (INFERRED for Forever). Only the
+/// indices the selected spells carry are mapped; anything else stays
+/// unresolved so `$d` drops instead of printing `0`.
+fn cache_duration(spell_id: u32) -> Option<f64> {
+    if !is_ff65_family(spell_id) {
+        return None;
+    }
+    match crate::forever_spell_runtime::effect_row(spell_id)?.duration_index {
+        6 => Some(600.0),
+        25 => Some(180.0),
+        42 => Some(3600.0),
+        21 | 40 | 367 => None,
         _ => None,
     }
 }

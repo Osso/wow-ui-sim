@@ -16,7 +16,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, ns, "ConvertHSVToHSL", hsv_to_hsl)?;
         table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)?;
     }
-    // ColorUtilDocumentation.lua: Retail 91,107,124; Mists 87,102,118.
+    // ColorUtilDocumentation.lua: Retail 91,107,124; PTR 91,107,124; Mists 87,102,118.
     table_set_rust_fn_static(state, ns, "GenerateTextColorCode", generate_color_code)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColor", wrap_text_color)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColorCode", wrap_text_code)

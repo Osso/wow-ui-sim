@@ -122,7 +122,9 @@ fn assert_identity_rows(env: &WowLuaEnv, rows: &[(&str, bool)]) {
 
 fn raid_identity_env() -> WowLuaEnv {
     let env = unit_env();
-    env.state().borrow_mut().party_is_raid = Some(true);
+    // Six peers form a raid on both PTR and Retail. Keep party1 and party2 distinct.
+    let peer = env.state().borrow().party_members[1].clone();
+    env.state().borrow_mut().party_members.resize(6, peer);
     env
 }
 

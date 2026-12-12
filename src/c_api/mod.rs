@@ -58,6 +58,7 @@ pub(crate) mod c_tooltip_info_merchant_cost;
 pub(crate) mod c_tooltip_info_pet_action;
 #[cfg(any(
     feature = "client-retail",
+    feature = "client-ptr",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
@@ -853,6 +854,7 @@ fn supports_super_tracking() -> bool {
 pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(
         feature = "client-retail",
+        feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     ))]

@@ -11,7 +11,9 @@ The Forever profile uses a selected spell-data file derived from the pinned Fore
 - [ ] The file contains only selected IDs, full table columns, layout hashes and unreadable-record counts.
 - [x] Forever runtime initialization fails with the generation command if the data file is missing. Bundled data or the profile cache supplies the file.
 - [ ] Selected spell names, ranks, icons, schools, targets, descriptions and power costs come from the Forever data. A missing `SpellPower` row means no power-cost table; the required `Spell`, `SpellName`, `SpellMisc`, and `SpellEffect` rows remain complete. Retail behavior is unchanged.
-- [ ] Forever release packages and Docker images generate and bundle the pinned spell data beside the simulator.
+- [ ] Forever release packages and optional Forever Docker images generate and bundle spell data from build `1.60.1.70685` beside the simulator. This spell-data build is separate from the Docker UI build.
+- [ ] Optional Forever Docker builds use the Blizzard UI pin in [`data/blizzard-ui-builds/wowforever.json`](../../data/blizzard-ui-builds/wowforever.json), currently `1.60.1.70707`. The UI path set must match [`data/blizzard-ui-files/wowforever.txt`](../../data/blizzard-ui-files/wowforever.txt) exactly, with no missing or extra paths.
+- [ ] The default tag-triggered Docker workflow builds and publishes only Retail images.
 - [ ] When chunks are zero-filled, do not claim whole-file content-key verification; the strict Blizzard UI downloader remains unchanged.
 
 ## Source equivalence
@@ -44,7 +46,7 @@ Before the 24705/30754 additions, build `1.60.1.70685` local CASC and CDN genera
 
 ## Known gaps (current cycle)
 
-- [ ] Verify release and Docker packaging in their build environments.
+- [ ] Verify release and Docker packaging in their build environments. Static evidence shows that all 4,493 UI paths in build `1.60.1.70707` match the manifest; it does not verify an image build.
 
 ## Out of scope
 

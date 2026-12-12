@@ -39,6 +39,8 @@ On Forever, each replacement synchronously sends `ZONE_CHANGED` after storing al
 
 ### A_Admin.SetInstanceInfo(name, instanceType, difficulty, maxPlayers, lfgDungeonID?, isDynamic?)
 
+INFERRED: On PTR, `GetDungeonDifficultyID()` reads the selected difficulty if present, otherwise the current instance difficulty. It returns `1` if that value is not positive. See `tests/ptr_startup_color_difficulty.rs`.
+
 Configures the current instance information and sets `in_instance` to true.
 
 - **name** `string` -- Instance name (e.g., `"Blackrock Depths"`)

@@ -8,6 +8,53 @@ use std::path::{Path, PathBuf};
 mod metadata;
 pub use metadata::TocMetadata;
 
+/// Configured text locale and region for TOC file selection.
+#[derive(Clone, Debug)]
+pub struct TocLocale {
+    text_locale: String,
+    region: String,
+}
+
+impl TocLocale {
+    pub fn new(text_locale: &str, region: &str) -> Self {
+        Self {
+            text_locale: text_locale.to_owned(),
+            region: region.to_owned(),
+        }
+    }
+
+    /// File placeholder value for `[RegionalTextLocale]`.
+    ///
+    /// Only English and Portuguese have a regional variant: English selects
+    /// `enUS` in US and `enGB` in EU, Portuguese selects `ptBR` in US and
+    /// `ptPT` in EU. Every other locale (and region) retains its configured
+    /// spelling. No locale aliases are invented.
+    pub fn regional_text_locale(&self) -> &str {
+        match (self.text_locale.as_str(), self.region.as_str()) {
+            ("enUS", "EU") => "enGB",
+            ("ptBR", "EU") => "ptPT",
+            _ => &self.text_locale,
+        }
+    }
+
+    /// Apply the configured text-locale gate, then remove trailing file annotations.
+    pub fn selected_file_path<'a>(&self, line: &'a str) -> Option<&'a str> {
+        if line.contains("[AllowLoadTextLocale")
+            && !annotation_value(line, "[AllowLoadTextLocale")
+                .is_some_and(|value| matches_text_locale(value, &self.text_locale))
+        {
+            return None;
+        }
+        Some(strip_annotations(line))
+    }
+}
+
+impl Default for TocLocale {
+    fn default() -> Self {
+        Self::new("enUS", "US")
+    }
+}
+
 /// Composition-owned inputs and services; no client selection is compiled here.
 pub trait Selection: Clone + std::fmt::Debug {
     type Screen: Copy;
@@ -58,6 +105,7 @@ pub struct TocFile<P: Selection> {
     required_dependency_lines: Vec<DependencyLine>,
     optional_dependency_lines: Vec<DependencyLine>,
     allow_load_header_condition: Option<String>,
+    locale: TocLocale,
 }
 
 impl<P: Selection> std::fmt::Debug for TocFile<P> {
@@ -79,6 +127,7 @@ impl<P: Selection> std::fmt::Debug for TocFile<P> {
                 "optional_dependency_lines",
                 &self.optional_dependency_lines.len(),
             )
+            .field("locale", &self.locale)
             .finish()
     }
 }
@@ -93,20 +142,15 @@ fn allows_screen_value<P: Selection>(value: Option<&str>, screen: P::Screen) -> 
     }
 }
 
-fn matches_text_locale(locales: &str) -> bool {
+fn matches_text_locale(locales: &str, text_locale: &str) -> bool {
     locales
         .split(|character: char| character == ',' || character.is_whitespace())
-        .any(|locale| locale == "enUS")
+        .any(|locale| locale == text_locale)
 }
 
-/// Apply the simulator's text-locale gate, then remove trailing file annotations.
+/// Apply the default enUS text-locale gate, then remove trailing file annotations.
 pub fn selected_file_path(line: &str) -> Option<&str> {
-    if line.contains("[AllowLoadTextLocale")
-        && !annotation_value(line, "[AllowLoadTextLocale").is_some_and(matches_text_locale)
-    {
-        return None;
-    }
-    Some(strip_annotations(line))
+    TocLocale::default().selected_file_path(line)
 }
 
 /// Strip trailing annotations separated by whitespace, preserving path placeholders.
@@ -369,6 +413,32 @@ fn dependency_names_for_screen<P: Selection>(
 }
 
 #[derive(Default)]
+struct ParsedToc {
+    metadata: TocMetadata,
+    file_entries: ParsedFileEntries,
+    required_dependency_lines: Vec<DependencyLine>,
+    optional_dependency_lines: Vec<DependencyLine>,
+    allow_load_header_condition: Option<String>,
+}
+
+impl ParsedToc {
+    fn push_line<P: Selection>(&mut self, addon_dir: &Path, line: &str, locale: &TocLocale) {
+        if let Some(rest) = line.strip_prefix("##") {
+            insert_metadata::<P>(
+                &mut self.metadata,
+                &mut self.required_dependency_lines,
+                &mut self.optional_dependency_lines,
+                &mut self.allow_load_header_condition,
+                rest.trim_start(),
+            );
+        } else if !line.is_empty() && !line.starts_with('#') {
+            self.file_entries
+                .push_file_entry::<P>(addon_dir, line.trim_end(), locale);
+        }
+    }
+}
+
+#[derive(Default)]
 struct ParsedFileEntries {
     files: Vec<PathBuf>,
     file_is_bootstrap: Vec<bool>,
@@ -379,20 +449,19 @@ struct ParsedFileEntries {
 
 impl ParsedFileEntries {
     /// Process a non-metadata, non-comment TOC line as a file path entry.
-    fn push_file_entry<P: Selection>(&mut self, addon_dir: &Path, line: &str) {
+    fn push_file_entry<P: Selection>(&mut self, addon_dir: &Path, line: &str, locale: &TocLocale) {
         if !is_allowed_game_type::<P>(line) && !P::is_mists_game_menu_shared_file(addon_dir, line) {
             return;
         }
         let line = if P::expands_regional_text_locale() {
-            // The simulator currently uses the enUS text locale and US region.
-            line.replace("[RegionalTextLocale]", "enUS")
+            line.replace("[RegionalTextLocale]", locale.regional_text_locale())
         } else {
             line.to_owned()
         };
-        let line = line.replace("[TextLocale]", "enUS");
+        let line = line.replace("[TextLocale]", &locale.text_locale);
         let line = line.replace("[Family]", P::family_subdir());
         let line = line.replace("[Game]", P::game_subdir());
-        let Some(file_path) = selected_file_path(&line) else {
+        let Some(file_path) = locale.selected_file_path(&line) else {
             return;
         };
         let file_path = file_path.replace('\\', "/");
@@ -422,35 +491,23 @@ impl<P: Selection> TocFile<P> {
     ///   so the `#@debug@` block entry takes precedence.
     /// - `@project-version@` in any value: replaced with `dev`.
     pub fn parse(addon_dir: &Path, contents: &str) -> Self {
+        Self::parse_with_locale(addon_dir, contents, &TocLocale::default())
+    }
+
+    /// Parse a TOC file from its contents using an explicit configured locale.
+    pub fn parse_with_locale(addon_dir: &Path, contents: &str, locale: &TocLocale) -> Self {
+        let mut parsed = ParsedToc::default();
         let contents = contents.strip_prefix('\u{feff}').unwrap_or(contents);
-        let mut metadata = TocMetadata::default();
-        let mut required_dependency_lines = Vec::new();
-        let mut optional_dependency_lines = Vec::new();
-        let mut allow_load_header_condition = None;
-        let mut file_entries = ParsedFileEntries::default();
-
         for line in contents.lines() {
-            let line = line.trim_start();
-            if line.is_empty() {
-                continue;
-            }
-            if let Some(rest) = line.strip_prefix("##") {
-                insert_metadata::<P>(
-                    &mut metadata,
-                    &mut required_dependency_lines,
-                    &mut optional_dependency_lines,
-                    &mut allow_load_header_condition,
-                    rest.trim_start(),
-                );
-                continue;
-            }
-            let line = line.trim_end();
-            if line.starts_with('#') {
-                continue;
-            }
-            file_entries.push_file_entry::<P>(addon_dir, line);
+            parsed.push_line::<P>(addon_dir, line.trim_start(), locale);
         }
-
+        let ParsedToc {
+            metadata,
+            file_entries,
+            required_dependency_lines,
+            optional_dependency_lines,
+            allow_load_header_condition,
+        } = parsed;
         TocFile {
             selection: std::marker::PhantomData,
             addon_dir: addon_dir.to_path_buf(),
@@ -464,14 +521,20 @@ impl<P: Selection> TocFile<P> {
             required_dependency_lines,
             optional_dependency_lines,
             allow_load_header_condition,
+            locale: locale.clone(),
         }
     }
 
     /// Parse a TOC file from disk.
     pub fn from_file(toc_path: &Path) -> std::io::Result<Self> {
+        Self::from_file_with_locale(toc_path, &TocLocale::default())
+    }
+
+    /// Parse a TOC file from disk using an explicit configured locale.
+    pub fn from_file_with_locale(toc_path: &Path, locale: &TocLocale) -> std::io::Result<Self> {
         let contents = std::fs::read_to_string(toc_path)?;
         let addon_dir = toc_path.parent().unwrap_or(Path::new("."));
-        Ok(Self::parse(addon_dir, &contents))
+        Ok(Self::parse_with_locale(addon_dir, &contents, locale))
     }
 
     /// Get interface version(s) from metadata.
@@ -655,11 +718,11 @@ impl<P: Selection> TocFile<P> {
                 .is_some_and(|value| value.split(',').any(|token| token.trim() == "wrath"))
     }
 
-    /// Whether this addon permits the simulator's text locale.
+    /// Whether this addon permits the configured text locale.
     pub fn allows_text_locale(&self) -> bool {
         self.metadata
             .get("AllowLoadTextLocale")
-            .is_none_or(|locales| matches_text_locale(locales))
+            .is_none_or(|locales| matches_text_locale(locales, &self.locale.text_locale))
     }
 
     /// Whether this addon should load for the requested screen kind.
