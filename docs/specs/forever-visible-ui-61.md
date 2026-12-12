@@ -65,6 +65,18 @@ those observations from native rendering inferences.
   `$o1` arithmetic for zero period. The five-second divisor is a
   simulator rule, not proof of a native tick period or rounding rule.
 
+### Audit 63: Forever item catalog
+
+- [ ] Show the catalog names, item levels, and icons for Goretusk
+  Liver Pie (724, level 15, icon 133952) and Holy Spring Water (737,
+  level 1, icon 134712).
+
+**VERIFIED:** `forever-fix-66/item-join.json` gives the same `Item.csv`
+SHA-256 as the hash-matched Forever 70707 export in
+`forever-fix-63/REPORT.md`; the icon IDs come from those Item rows.
+The names and item levels are **VERIFIED as exported** only in the
+`ItemSparse.csv` subset, whose hash also agrees between the two records.
+
 ## How it works
 
 - [Tooltip spell composition](tooltip-spell-composition.md)
@@ -93,6 +105,8 @@ those observations from native rendering inferences.
   yardage and unresolved radius separately. Both passed in the same
   Forever receipt.
 
+- Audit 63 catalog test reference: `tests/forever_items_66.rs`.
+
 ## Known gaps
 
 - [ ] **UNKNOWN:** Forever-native duration table values and exact
@@ -103,3 +117,7 @@ those observations from native rendering inferences.
 
 Retail 70391 rows (467 formula/DurationIndex 18) must not be
 imported into Forever; the ItemSparse/Spell exports are subsets.
+Audit 63 excludes 823 (**VERIFIED as exported:** named `Deprecated
+Horse Summoning (Mount)`) and 833 (**VERIFIED:** no row in the joined
+ItemSparse subset; this does not establish absence from the client).
+An `ItemEffect` row alone does not establish catalog eligibility.
