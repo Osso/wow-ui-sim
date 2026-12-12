@@ -25,6 +25,7 @@ fn load_env() -> WowLuaEnv {
 #[test]
 fn ptr_world_map_tracking_defaults_follow_filter_masks() {
     let env = load_env();
+    env.state().borrow_mut().minimap_tracking_mask = Some(2097152);
     env.exec(
         r#"
         local button = CreateFromMixins(WorldMapTrackingOptionsButtonMixin)
@@ -45,6 +46,9 @@ fn ptr_world_map_tracking_defaults_follow_filter_masks() {
         "#,
     )
     .expect("original world-map filters must observe both PTR defaults");
+    env.state().borrow_mut().minimap_tracking_mask = Some(1024);
+    env.exec("assert(not C_Minimap.IsFilteredOut(1024) and C_Minimap.IsFilteredOut(2097152))")
+        .unwrap();
 }
 
 #[test]

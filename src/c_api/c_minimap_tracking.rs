@@ -205,18 +205,13 @@ const ROWS: &[TrackingRow] = &[
     },
 ];
 
-fn has_static_rows() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-}
-
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Minimap")?;
-    if has_static_rows() {
-        register_modern_queries(state, namespace)?;
-    } else if ACTIVE == ClientProfile::Ptr {
+    if tracking_filter_mask() != 0 {
         register_filter_queries(state, namespace)?;
     }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_modern_queries(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "SetMinimapInsetInfo", set_minimap_inset)?;
         table_set_rust_fn_static(
             state,
@@ -257,7 +252,6 @@ fn register_modern_queries(
         "ShouldUseHybridMinimap",
         should_use_hybrid_minimap,
     )?;
-    register_filter_queries(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -432,7 +426,7 @@ fn get_tracking_filter(state: &mut LuaState) -> LuaResult<u32> {
     let row = tracking_row(state)?;
     let table = if let Some(row) = row {
         create_table_with_fields(state, &[("filterID", Val::Num(f64::from(row.filter)))])
-    } else if !has_static_rows() {
+    } else if tracking_filter_mask() == 0 {
         // Preserve the existing legacy empty-catalog return shape.
         create_table_with_fields(
             state,
