@@ -134,8 +134,8 @@ fn currency_tooltip_publishes_account_wide_label_from_flags() {
                 || line.find("Account-wide") ~= None
                 || line.find("Account Wide") ~= None)
     };
-    assert!(has_level(&lines_a), "1166 account-wide label missing: {lines_a:?}");
-    assert!(has_level(&lines_b), "2003 account-wide label missing: {lines_b:?}");
+    assert!(has_level(&lines_a), "1166 account-wide label missing: {:?}", lines_a);
+    assert!(has_level(&lines_b), "2003 account-wide label missing: {:?}", lines_b);
     assert_ne!(lines_a, lines_b, "two currencies must not share one tooltip body");
 }
 
@@ -152,7 +152,8 @@ fn currency_tooltip_publishes_transfer_label_for_positive_percentage() {
     });
     assert!(
         has_label,
-        "transferable label missing for positive percentage: {lines:?}"
+        "transferable label missing for positive percentage: {:?}",
+        lines
     );
 }
 
