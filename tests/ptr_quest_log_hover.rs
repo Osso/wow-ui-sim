@@ -12,6 +12,11 @@
 //! pooled reward button with ids 6948/229181 and no owner, hide, explicit-id,
 //! or missing-row checks; this PTR file creates a fresh template button
 //! (SetID 1, 2, 1) and checks the exact titles for 6948 and 2840.
+//!
+//! The panel test below instead drives the original `QuestInfo_ShowRewards`
+//! population, so the buttons under test are the ones the panel itself
+//! creates from the supplied rows; each panel button's `OnEnter` must then
+//! show its own supplied title.
 #![cfg(feature = "client-ptr")]
 
 use wow_ui_sim::lua_api::{WowLuaEnv, state::QuestRewardItem};
@@ -131,6 +136,51 @@ fn ptr_quest_log_item_missing_quest_and_index_return_no_data() {
         assert(select('#', get('reward', 1, 999999)) == 0, 'missing quest must return no data')
         assert(select('#', get('reward', 3, 80101)) == 0, 'index past the supplied rows must return no data')
         assert(select('#', get('reward', 1)) == 0, 'nil selection with no selected quest must return no data')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn ptr_original_reward_panel_populates_supplied_items_and_onenter_shows_titles() {
+    let env = load_env();
+    supply_rewards(&env);
+    env.exec(
+        r#"
+        QuestInfoFrame.questLog = true
+        QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
+        QuestInfo_ShowRewards()
+        assert(QuestInfoRewardsFrame:IsShown(), 'original panel must show supplied rewards')
+        for _, want in ipairs({{1, 6948, 'Hearthstone'}, {2, 2840, 'Copper Bar'}}) do
+            local index, itemID, title = want[1], want[2], want[3]
+            local button = QuestInfoRewardsFrame.RewardButtons[index]
+            assert(button, 'original panel must create reward button '..index)
+            assert(button:IsShown() and button.type == 'reward' and button.objectType == 'item', 'original panel must populate a reward item row')
+            assert(button.questID == 80101, 'original panel must tag the row with the selected quest')
+            assert(button:GetID() == index, 'original panel must set the reward-row id')
+            assert(button.Name:GetText() == title, 'original panel must populate the supplied name, got '..tostring(button.Name:GetText()))
+            local OnEnter = button:GetScript('OnEnter')
+            local OnLeave = button:GetScript('OnLeave')
+            assert(OnEnter and OnLeave, 'original template scripts must be bound')
+            local parent = button:GetParent()
+            while parent do parent:SetAlpha(1); parent:Show(); parent = parent:GetParent() end
+            assert(button:GetEffectiveAlpha() > 0, 'panel reward button must be active')
+            OnEnter(button)
+            local info = GameTooltip:GetPrimaryTooltipInfo()
+            local data = GameTooltip:GetPrimaryTooltipData()
+            assert(info and info.getterName == 'GetQuestLogItem', 'panel hover must select GetQuestLogItem, got '..tostring(info and info.getterName))
+            assert(data and data.type == Enum.TooltipDataType.Item, 'panel reward tooltip must be an item')
+            assert(data.id == itemID, 'panel hover must use the supplied item id '..itemID)
+            assert(data.lines[1].leftText == title, 'panel hover must show the supplied title, got '..tostring(data.lines[1].leftText))
+            assert(GameTooltip:GetOwner() == button, 'tooltip owner must be the hovered panel button')
+            assert(GameTooltip:IsShown(), 'tooltip must show on OnEnter')
+            OnLeave(button)
+            assert(not GameTooltip:IsShown(), 'tooltip must hide on OnLeave')
+        end
+        local first = QuestInfoRewardsFrame.RewardButtons[1]
+        local second = QuestInfoRewardsFrame.RewardButtons[2]
+        assert(first:GetID() ~= second:GetID(), 'distinct panel rows must keep distinct ids')
+        assert(first.Name:GetText() ~= second.Name:GetText(), 'distinct panel rows must keep distinct names')
         "#,
     )
     .unwrap();
