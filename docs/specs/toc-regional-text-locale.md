@@ -1,23 +1,24 @@
 # Patch 12.1.7 TOC metadata and regional text locale
 
-The TOC parser in `src/toc/` selects addon metadata and ordered file entries. Patch 12.1.7 separates metadata-variable rejection from the regional file-locale capability shared with Forever. See [addon loading](../wiki/systems/addon-loading.md) for the loader boundary.
+The TOC parser in `crates/sim-toc/` selects addon metadata and ordered file entries under the profile rules in `src/toc/`. PTR's metadata-variable rejection is separate from regional file-locale expansion, which PTR shares with Forever. See [addon loading](../wiki/systems/addon-loading.md) for the loader boundary.
 
 ## What it must do
 
 ### Epoch selection
 
-- [ ] `retail-12-1-7` cumulatively includes `retail-12-1-5` and `regional-text-locale`. `client-ptr` selects interface `120107`; default Retail stays `120105`, Forever `16001`, and older explicit epochs retain their interfaces.
+- [x] `client-ptr` selects interface `120107` while retaining the `retail-12-1-5` API epoch. Default Retail stays `120105`, Forever `16001`. The [profile contract](client-profiles.md) separates TOC capabilities from API epochs.
 
 ### Metadata
 
-- [ ] Only `retail-12-1-7` skips an entire `## Key: value` line when the value contains `[Game]`, `[Family]`, `[TextLocale]` or `[RegionalTextLocale]`, before stripping annotations or inserting metadata.
+- [ ] Only PTR skips an entire `## Key: value` line when it contains `[Game]`, `[Family]`, `[TextLocale]`, or `[RegionalTextLocale]`, before stripping annotations or inserting metadata. Game-type headers are exempt from this variable rule.
 - [ ] Skipped lines create no metadata or dependency effects and preserve previous accepted values. Supported conditional-only annotations and subsequent ordinary overrides keep their existing order and behavior.
 - [ ] Older epochs and Forever retain their existing metadata parsing; this feature does not repair historical metadata expansion.
 
 ### File selection
 
-- [ ] `regional-text-locale` is shared by `retail-12-1-7` and `client-wowforever`, without enabling a Retail epoch on Forever.
-- [ ] Parser locale/region input is explicit and defaults to `enUS`/`US`. `[RegionalTextLocale]` differs from configured `[TextLocale]`: English `enUS` selects `enUS` in US and `enGB` in EU; Portuguese selects `ptBR` in US and `ptPT` in EU. Locales without a regional variant retain their configured spelling.
+- [ ] PTR and Forever expand `[RegionalTextLocale]` without enabling a Retail epoch on Forever.
+- [ ] The simulator accepts an explicit text locale and region before addon discovery. The default is `enUS`/`US`. `[TextLocale]` uses the configured text locale. `[RegionalTextLocale]` maps `enUS`/`EU` to `enGB` and `ptBR`/`EU` to `ptPT`; otherwise it uses the configured text locale.
+- [ ] The addon-level `AllowLoadTextLocale` header and the TOC and [XML file gates](xml-file-locale-annotations.md) compare against the configured text locale, not the regional result. The [session cache contract](toc-session-cache.md) covers secure dependency reads and reload retention.
 - [ ] The original 70424 `Blizzard_LoadLocale.toc` and unmodified locale Lua files load through the normal ordered loader, publish the selected `UI_LOCALE` and `LOCALE_*`, leave other locale flags absent, and produce no missing-file warnings.
 - [ ] Existing `[Game]`, `[Family]`, `[TextLocale]`, conditional, bootstrap and environment file annotations remain operational. Builds without the capability do not expand `[RegionalTextLocale]`.
 
@@ -28,26 +29,27 @@ The TOC parser in `src/toc/` selects addon metadata and ordered file entries. Pa
 
 ## Implementation inventory
 
-- `Cargo.toml` — cumulative epoch and shared capability selection.
-- `src/client_profile.rs` — highest active epoch and interface identity.
-- `src/toc/mod.rs` — metadata acceptance and ordered file-variable selection.
+- `crates/sim-toc/src/lib.rs` — `TocLocale`, metadata and ordered file selection.
+- `src/toc/mod.rs` and `src/client_profile.rs` — profile rules and interface identity.
+- `src/lua_api/state/sim_state.rs` — `SimState::set_toc_locale` supplies the loader input. See the [session cache](toc-session-cache.md).
 
 ## Tests asserting this spec
 
-- `tests/patch_12_1_7_toc.rs` — public interface, addon admission, normal metadata loader/API path and original LoadLocale consumer.
+- `tests/patch_12_1_7_toc.rs` — interface and metadata consumers; original LoadLocale default and US/EU matrix on PTR and Forever, `deDE` preservation, TOC/XML file gates, and Retail non-expansion.
+- `crates/sim-toc/tests/{locale_selection,native_game_type}.rs` — locale mapping, file gates and the addon-level locale header.
 - `tests/fixtures/p1217-loadlocale/PROVENANCE.json` — exact Gethe revision, source-relative paths, lengths and SHA-256 hashes; fixture files are copied unchanged.
 - `src/client_profile.rs` tests — historical/current interface selection.
 
 ## Known gaps (current cycle)
 
-- [ ] Targeted executable RED/GREEN receipts await granted build capacity. Unchecked bullets are requirements, not passing claims.
+- [ ] Runtime proof for the new locale inputs and loader paths is pending. The LoadLocale matrix uses fresh sessions. A separate reload case replaces the TOC on disk and checks Portuguese selection after reconstruction. The secure dependency pass needs separate proof.
 
 ## Out of scope
 
 - PTR CDN pin/cache refresh and exact version/build acceptance: separate source-refresh slice; changing interface does not authenticate a new runtime cache.
 - GUID obfuscation and inherited 1.60.1 APIs: independent patch slices, not TOC semantics.
 - Other region mappings, locale aliases, malformed/unknown variables and native case-normalization behavior: no source oracle supplied.
-- New locale settings UI, global environment mutation or coupling to `C_Intl` context objects: unnecessary for explicit parser input.
+- New locale settings UI, locale switching in a running UI, and changes to Lua `GetLocale()` or `C_Intl`. The input controls loader selection only.
 
 ## Sources
 

@@ -86,7 +86,7 @@ impl SimState {
         self.addons.clear();
         self.registered_load_with.clear();
         self.load_with_followers = None;
-        self.toc_cache = Default::default();
+        self.set_toc_locale(self.toc_cache.locale.clone());
         self.addon_initialization_failures.clear();
         self.loading_addon_index = None;
         self.loading_addon_stack.clear();

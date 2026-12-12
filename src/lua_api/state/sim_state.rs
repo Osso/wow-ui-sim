@@ -2103,6 +2103,11 @@ impl SimState {
         self.texture_manager.clone()
     }
 
+    /// Select TOC and XML file locales before addon discovery in a new session.
+    pub fn set_toc_locale(&mut self, locale: crate::toc::TocLocale) {
+        self.toc_cache = std::rc::Rc::new(crate::toc::TocCache::new(locale));
+    }
+
     /// The TOC files parsed in this UI session.
     pub fn toc_cache(&self) -> std::rc::Rc<crate::toc::TocCache> {
         std::rc::Rc::clone(&self.toc_cache)

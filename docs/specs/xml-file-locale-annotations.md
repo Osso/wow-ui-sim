@@ -5,7 +5,8 @@ XML file references in addon XML must honor the same text-locale selection as TO
 ## What it must do
 
 - [x] Strip trailing file annotations before resolving selected `<Script file>` and `<Include file>` paths.
-- [x] Under the simulator's enUS text-locale policy, execute selected enUS script and included XML, and skip non-enUS references even when their files exist.
+- [x] With the default `enUS` text locale, execute selected `enUS` scripts and includes. Skip references for other languages even when the files exist.
+- [ ] With an explicit [session locale](toc-regional-text-locale.md), match `[AllowLoadTextLocale ...]` against the configured text locale, not the regional result.
 - [x] Preserve the declared order of executed XML file references.
 
 ## How it works
@@ -15,17 +16,15 @@ XML file references in addon XML must honor the same text-locale selection as TO
 
 ## Implementation inventory
 
-- `src/toc/mod.rs` — shared annotation stripping and existing enUS selection.
+- `crates/sim-toc/src/lib.rs` — shared annotation stripping and text-locale matching.
 - `src/loader/xml_file.rs` — XML Script and Include file-reference loading.
 
 ## Tests asserting this spec
 
 - `src/loader/tests/xml_basics_extra.rs::xml_file_locale_annotations_load_only_selected_scripts_and_includes` — temporary addon with selected and unselected Lua/XML files.
 
-## Known gaps (current cycle)
-
-- [ ] Client-selected non-enUS text locale is not modeled; enUS remains the simulator's existing fixed policy.
+- `tests/patch_12_1_7_toc.rs::p1217_xml_locale_gate_uses_configured_text_locale` — compares `enUS`/`EU` with `enGB`/`EU` on PTR and Forever. Execution is pending.
 
 ## Out of scope
 
-Other XML annotations, locale switching, and changes to addon files or filesystem fallback behavior.
+Expansion of TOC path variables in XML, other XML annotations, locale switching, and changes to addon files or filesystem fallback behavior.

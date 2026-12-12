@@ -45,6 +45,12 @@ TOC parsing strips `#` comments, applies the [modeled text-locale rule](../../ad
 
 **VERIFIED (simulator selection logic and pinned TOCs):** Forever's active game types are `camelot` and `mainline` (`src/toc/mod.rs`), but its pinned `Blizzard_EncounterJournal.toc` allows only `standard, classic`; `TocFile::is_game_type_restricted()` therefore excludes the addon before its `[Family]` entries can select `Mainline/Blizzard_EncounterJournal.lua`. Retail selects `Blizzard_EncounterJournal_Mainline.toc`, whose `AllowLoadGameType: mainline` matches Retail's active types. An inline `mainline` annotation is eligible on Forever, but it does not override a rejected addon-level TOC.
 
+### Session TOC locale and cache
+
+VERIFIED (source only): `SimState::set_toc_locale(TocLocale::new("ptBR", "EU"))` sets the loader input before discovery by creating a `TocCache` with that pair. The default is `enUS`/`US`. The cache passes its locale to the TOC parser and shares successful parses by path, including reads during the secure dependency pass. ReloadUI replaces the parsed cache but copies the locale input into the new cache.
+
+VERIFIED (source only): XML `<Script file>` and `<Include file>` use the same cache input for `[AllowLoadTextLocale ...]` as TOC file entries. The gate uses configured text locale, not the regional directory; XML does not expand TOC path variables. See the [regional locale contract](../../specs/toc-regional-text-locale.md) for mappings and profile limits.
+
 ### Screen-qualified dependency declarations
 
 VERIFIED (native R13, Retail 12.1.5.70688; the screen-mismatch result and `Both` mask are also verified on Forever 1.60.1.70707 and PTR 12.1.7.70668): an unannotated required dependency whose target is restricted to the other screen fails with `DEP_WRONG_ACTIVE_INTERFACE`. Loading that target directly on the wrong screen fails with `WRONG_ACTIVE_INTERFACE`. A `Both` target passes its own screen check and remains required; other dependency checks still apply.
@@ -210,6 +216,7 @@ Nested runtime-addon loads finalize failures, nil observations, and missing requ
 - [addon_loading.rs](../../../src/bin/wow_sim/addon_loading.rs) — Blizzard eager load, third-party addon discovery, metadata pre-registration, enable-state application, and load loop
 - [startup_addons.rs](../../../src/loader/startup_addons.rs) and [addon_order.rs](../../../src/loader/addon_order.rs) — screen-filtered startup dependencies, validation, and ordering
 - [toc/mod.rs](../../../src/toc/mod.rs) and [sim-toc](../../../crates/sim-toc/src/lib.rs) — TOC metadata, whole-line dependency conditions, normal file list, `[Bootstrap]` parsing, path resolution
+- [TOC cache](../../../src/toc/cache.rs), [XML file loader](../../../src/loader/xml_file.rs), and [UI retirement](../../../src/lua_api/state/ui_reload.rs) — shared locale input and cache lifetime
 - [runtime dependency tests](../../../tests/addon_runtime_dependencies.rs) and [C_AddOns tests](../../../src/c_api/c_addons_runtime_tests.rs) — runtime, startup, and query behavior
 - [Addon-load-phases contract](../../specs/addon-load-phases.md) — checked-in R64 summary of verified, inferred, and unknown startup-order claims; native evidence remains in the external handoff record
 - [loader/addon.rs](../../../src/loader/addon.rs) — dependency secure replay, the shared-library replay allowlist, normal file execution, load transactions, and warning finalization
@@ -231,6 +238,7 @@ Nested runtime-addon loads finalize failures, nil observations, and missing requ
 
 ## See Also
 
+- [[reload-ui]] — addon runtime retirement and reconstruction
 - [[retail-secure-dependency-xml-replay]] — duplicate XML frame regression and proof
 - [[client-profiles]] — cargo-feature selection, vendor pinning, profile-aware loader paths and gametypes
 - [[xml-template-system]] — XML parsing and template registry populated during loading

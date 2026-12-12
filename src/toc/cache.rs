@@ -1,6 +1,6 @@
 //! Parsed TOC files of one UI session.
 
-use super::TocFile;
+use super::{TocFile, TocLocale};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -13,16 +13,24 @@ use std::rc::Rc;
 /// Read errors are not stored, so each caller still sees the current error.
 #[derive(Default)]
 pub struct TocCache {
+    pub(crate) locale: TocLocale,
     tocs: RefCell<HashMap<PathBuf, Rc<TocFile>>>,
 }
 
 impl TocCache {
+    pub fn new(locale: TocLocale) -> Self {
+        Self {
+            locale,
+            tocs: RefCell::default(),
+        }
+    }
+
     /// The parsed TOC at `toc_path`, read from disk on first use.
     pub fn get(&self, toc_path: &Path) -> std::io::Result<Rc<TocFile>> {
         if let Some(toc) = self.tocs.borrow().get(toc_path) {
             return Ok(Rc::clone(toc));
         }
-        let toc = Rc::new(TocFile::from_file(toc_path)?);
+        let toc = Rc::new(TocFile::from_file_with_locale(toc_path, &self.locale)?);
         self.tocs
             .borrow_mut()
             .insert(toc_path.to_path_buf(), Rc::clone(&toc));
