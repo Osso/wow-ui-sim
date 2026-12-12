@@ -4,6 +4,8 @@ The hyperlink dispatcher follows R82/R82b, Retail 12.1.5.70688. Source lives in 
 
 ## What it must do
 
+- [x] **VERIFIED (Retail 70688, R88h270 §2), INFERRED for PTR:** When the initial item lookup fails, `C_TooltipInfo.GetHyperlink` for a parsed `item:` link returns zero values. [GetItemByID](tooltip-item-context.md) instead returns one table with `dataInstanceID` and empty `lines`. This is not the later missing-description case. See `tests/keep_models_80.rs`.
+
 - [x] Search the NUL-terminated input for all 22 R82 markers in native priority order, independent of text position. Accept raw tags and colored links; parse decimal and `0x`/`0X` numbers. VERIFIED — `tooltip_hyperlink_r82_marker_priority_precedes_text_position`, `tooltip_hyperlink_r82_raw_and_coloured_currency_omit_top_level_quantity`, and `tooltip_hyperlink_r82_rank_inputs_and_marker_inventory`.
 - [x] Preserve parsed item descriptor, enchant, three gems, fourth-gem scalar, link level, contexts, upgrade mask, ordered bonus lists/modifiers, socket-bonus groups, crafter GUID and final scalar. Discard suffix/unique ID; never derive an owned GUID from them. Reject bonus count 16 or higher. VERIFIED — `tooltip_item_descriptor_original_hyperlink_preserves_bonus_lists` and `tooltip_hyperlink_r82_parses_item_request_fields_without_owned_identity`.
 - [x] Keep the two wrapper integers separate. Preserve the item's existing second field when its wrapper value is absent. The native downstream meanings are UNKNOWN. VERIFIED — `tooltip_hyperlink_r82_parses_item_request_fields_without_owned_identity` and `tooltip_hyperlink_r82_spell_wrapper_values_do_not_replace_spell_identity`.

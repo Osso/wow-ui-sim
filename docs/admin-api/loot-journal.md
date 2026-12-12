@@ -25,6 +25,8 @@ Each call replaces the full supplied catalog. Every set needs `setID`, `name`, `
 
 `A_Admin.StartLootRoll(rollID, durationMs, name, texture, quality, itemLevel, itemLink, options)`
 accepts a file ID or texture path. A nil name is distinct from an empty string; a nil or zero file ID has no texture.
+The [roll event](../specs/group-loot-roll-deadline.md) fires synchronously after storage. Its third argument is always `nil`; the admin call accepts no loot handle.
+
 Supply the modern roll eligibility fields in the optional final table:
 
 ```lua

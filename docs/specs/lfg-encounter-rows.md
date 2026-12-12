@@ -5,7 +5,8 @@ Retail Group Finder reward hover and proposal dialog consume ordered encounter o
 ## What it must do
 
 - [ ] VERIFIED (70688, handoffs 6b866f42/d3cf639c and R88h254): reward hover does not request a tooltip with zero completed. For positive completed counts, it requests rows in input order and colors each by its killed result. The fourth result does not control the color.
-- [ ] VERIFIED (R88h254): selected dungeon/proposal encounter returns `(name, nil, killed, maskBit)`; exhausted rows return four nils. The bit is tested on the current mask at publication. INFERRED: local row order, killed flags, bit selectors and optional mask are supplied observations; absence of a mask means zero. Do not infer native encounter membership from a dungeon ID.
+- [x] **VERIFIED (Retail, R88h254):** `GetLFGDungeonEncounterInfo` returns zero values for a missing dungeon and four explicit nils for an exhausted index on a known dungeon. The simulator recognizes positive IDs in either the seeded dungeon list or the supplied encounter records.
+- [ ] VERIFIED (R88h254): a selected dungeon/proposal encounter returns `(name, nil, killed, maskBit)`. The bit is tested on the current mask at publication. INFERRED: local row order, killed flags, bit selectors and optional mask are supplied observations; absence of a mask means zero. Do not infer native encounter membership from a dungeon ID.
 - [x] VERIFIED (Forever 70707): the GroupFinder TOC excludes Camelot. The selected VanillaStyle listing XML hover requests one aggregate count line even at supplied 0/0. Retail IDs 1201/1204 are Darkheart Thicket/Black Rook Hold in the LFGDungeons table only; their Forever meanings are UNKNOWN.
 
 ## How it works
@@ -19,6 +20,7 @@ Retail Group Finder reward hover and proposal dialog consume ordered encounter o
 
 ## Tests asserting this spec
 
+- `tests/keep_models_80.rs` — direct query for an unknown dungeon versus index 99 on dungeon 1203.
 - `tests/panel_harness_runtime.rs` — original Retail reward hover, mask outputs, Forever listing hover.
 
 ## Known gaps (current cycle)

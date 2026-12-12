@@ -35,7 +35,7 @@ remain UNKNOWN. Pinned references below are under
   `playable_movies` host set. **INFERRED**: the Retail-only registration
   gate is lifted to Forever; the `Mainline/CinematicsMenu.lua` consumer is
   `[AllowLoadGameType mainline]` (TOC), so tests are direct.
-- [ ] `C_Minimap.SetMinimapInsetInfo(minAngle, maxAngle, scalar)` stores
+- [x] On Retail and Forever, `C_Minimap.SetMinimapInsetInfo(minAngle, maxAngle, scalar)` stores
   the angular inset overlay (`MinimapDocumentation.lua:222`) and
   `ClearMinimapInsetInfo()` clears it (`:24`), reading/writing
   `sim.minimap_inset`. **VERIFIED** (R88h275, 70688/70707): each angle
@@ -74,6 +74,7 @@ remain UNKNOWN. Pinned references below are under
 
 ## Tests asserting this spec
 
+- `tests/keep_models_80.rs` — Retail and Forever angle bounds, NaN, unclamped scalar and clear.
 - `src/c_api/forever_api_gaps_31_tests.rs` — independent two-input selectors
   registered from `src/c_api/mod.rs` under `client-wowforever`.
 
