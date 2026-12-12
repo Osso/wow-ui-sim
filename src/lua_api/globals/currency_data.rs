@@ -184,19 +184,7 @@ pub(crate) fn forever_has_currency_type(id: i32) -> bool {
 pub(crate) fn forever_scales_currency_rewards(id: i32) -> bool {
     // CurrencyConstantsDocumentation.lua:63; the CSV ends in Flags_0,Flags_1.
     const CURRENCY_100_SCALER: u32 = 8;
-    const CATALOG: &str =
-        include_str!("../../../data/db2/wowforever-1.60.1.70707/CurrencyTypes.csv");
-    CATALOG
-        .lines()
-        .skip(1)
-        .find_map(|row| {
-            let (currency_id, _) = row.split_once(',')?;
-            if currency_id.parse::<i32>().ok()? != id {
-                return None;
-            }
-            row.rsplit(',').nth(1)?.parse::<u32>().ok()
-        })
-        .is_some_and(|flags| flags & CURRENCY_100_SCALER != 0)
+    forever_currency_flags(id).is_some_and(|(flags_0, _)| flags_0 & CURRENCY_100_SCALER != 0)
 }
 
 #[cfg(feature = "client-wowforever")]

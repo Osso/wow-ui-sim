@@ -36,6 +36,12 @@ assert(arity(GetLFGDungeonEncounterInfo(1203, 99)) == 4,
 local a, b, c, d = GetLFGDungeonEncounterInfo(1203, 99)
 assert(type(c) == "boolean" and type(d) == "boolean",
     "filler positions 3 and 4 must be booleans")
+-- Populated row is supplied from Rust in the test fn below: a killed
+-- encounter must reject the all-zero filler.
+local name, opener, killed, fourth = GetLFGDungeonEncounterInfo(1203, 1)
+assert(name == "Supplied Boss" and killed == true and type(fourth) == "boolean",
+    "populated encounter must publish its row, got: " .. tostring(name)
+        .. "/" .. tostring(killed) .. "/" .. tostring(fourth))
 assert(arity(GetLFGProposalEncounter(1)) == 4,
     "no proposal must publish 4 values on Forever")
 local p1, p2, p3, p4 = GetLFGProposalEncounter(1)
@@ -46,30 +52,44 @@ assert(pcall(GetLFGDungeonEncounterInfo, 1203, 1),
 "#;
 
 #[cfg(feature = "client-wowforever")]
+fn supply_killed_encounter(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::LfgProposalEncounter;
+    env.state().borrow_mut().lfg_proposal_encounters.insert(
+        1203,
+        vec![LfgProposalEncounter {
+            name: "Supplied Boss".to_owned(),
+            killed: true,
+        }],
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_lfg_encounter_getters_publish_four_on_valid_calls() {
-    forever_env().exec(LFG_VALID).unwrap();
+    let env = forever_env();
+    supply_killed_encounter(&env);
+    env.exec(LFG_VALID).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 const LFG_INVALID: &str = r#"
-local function expectUsage(fn, ...)
+-- R88h281: helper raise and literal usage strings VERIFIED; pcall false
+-- at Lua level is INFERRED. Compare the exact usage suffix; an optional
+-- location prefix before it is allowed.
+local function expectUsage(fn, expected, ...)
     local ok, err = pcall(fn, ...)
-    assert(not ok, "invalid argument must raise the usage error")
-    return err
+    assert(not ok, "invalid argument must raise the usage error (pcall false INFERRED)")
+    assert(type(err) == "string" and err:sub(-#expected) == expected,
+        "usage suffix mismatch, got: " .. tostring(err))
 end
-local err = expectUsage(GetLFGDungeonEncounterInfo)
-assert(type(err) == "string" and err:find("GetLFGDungeonEncounterInfo", 1, true),
-    "usage error must name the getter, got: " .. tostring(err))
-err = expectUsage(GetLFGDungeonEncounterInfo, "x", 1)
-assert(type(err) == "string" and err:find("GetLFGDungeonEncounterInfo", 1, true),
-    "usage error must name the getter, got: " .. tostring(err))
-err = expectUsage(GetLFGProposalEncounter)
-assert(type(err) == "string" and err:find("GetLFGProposalEncounter", 1, true),
-    "usage error must name the getter, got: " .. tostring(err))
-err = expectUsage(GetLFGProposalEncounter, "x")
-assert(type(err) == "string" and err:find("GetLFGProposalEncounter", 1, true),
-    "usage error must name the getter, got: " .. tostring(err))
+expectUsage(GetLFGDungeonEncounterInfo,
+    "Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)")
+expectUsage(GetLFGDungeonEncounterInfo,
+    "Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)", "x", 1)
+expectUsage(GetLFGProposalEncounter,
+    "Usage: GetLFGProposalEncounter(index)")
+expectUsage(GetLFGProposalEncounter,
+    "Usage: GetLFGProposalEncounter(index)", "x")
 "#;
 
 #[cfg(feature = "client-wowforever")]

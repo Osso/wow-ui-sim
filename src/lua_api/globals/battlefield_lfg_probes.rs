@@ -290,24 +290,43 @@ fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
         let encounter_index = stack_i32(state, 2).unwrap_or(0);
         return retail_dungeon_encounter(state, dungeon_id, encounter_index);
     }
-    forever_dungeon_encounter(state)
+    if cfg!(feature = "client-wowforever") {
+        return forever_dungeon_encounter(state);
+    }
+    legacy_dungeon_encounter(state)
 }
 
-// VERIFIED R88h277 (Forever 70707): two numeric arguments; missing or
-// non-numeric takes the usage-error path (zero results). Missing dungeon
+fn legacy_dungeon_encounter(state: &mut LuaState) -> LuaResult<u32> {
+    let dungeon_id = stack_i32(state, 1).unwrap_or(0);
+    let encounter_index = stack_i32(state, 2).unwrap_or(0);
+    let known = borrow_state(state)?
+        .lfd_dungeons
+        .iter()
+        .any(|d| d.dungeon_id == dungeon_id && dungeon_id > 0);
+    let encounter_in_range = (1..=3).any(|valid_index| valid_index == encounter_index);
+    if !known || !encounter_in_range {
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    let name = format!("Encounter {encounter_index}");
+    let name = create_string(state, &name);
+    state.push(name);
+    state.push(Val::Nil);
+    state.push(Val::Bool(false));
+    Ok(3)
+}
+
+// VERIFIED R88h277/R88h281 (Forever 70707): two numeric arguments;
+// missing or non-numeric takes the usage-error raise. Missing dungeon
 // and exhausted index rejoins the shared filler, which always publishes
 // four values (string-or-nil, opener, boolean, boolean). The filler field
 // values are UNKNOWN; only the count and position types are verified.
 fn forever_dungeon_encounter(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = stack_i32(state, 1).ok_or_else(|| {
-        rilua::runtime_error(
-            "Usage: local bossName = GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)",
-        )
+        rilua::runtime_error("Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)")
     })?;
     let encounter_index = stack_i32(state, 2).ok_or_else(|| {
-        rilua::runtime_error(
-            "Usage: local bossName = GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)",
-        )
+        rilua::runtime_error("Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)")
     })?;
     let row = borrow_state(state)?
         .lfg_proposal_encounters

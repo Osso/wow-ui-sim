@@ -558,7 +558,11 @@ pub(super) fn get_lfg_proposal_encounter(state: &mut LuaState) -> LuaResult<u32>
         let index = stack_i32(state, 1).unwrap_or(0);
         return retail_proposal_encounter(state, index);
     }
-    forever_proposal_encounter(state)
+    if cfg!(feature = "client-wowforever") {
+        return forever_proposal_encounter(state);
+    }
+    let index = stack_i32(state, 1).unwrap_or(0);
+    legacy_proposal_encounter(state, index)
 }
 
 fn retail_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32> {
@@ -577,25 +581,36 @@ fn retail_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32>
     super::publish_retail_encounter(state, dungeon_id, index, row)
 }
 
-// VERIFIED R88h277 (Forever 70707): one numeric argument; invalid takes
-// the error path (zero results), the only zero-count path. No active
-// proposal reaches the shared filler with zero inputs and publishes four
-// values. Filler field values are UNKNOWN; count and types are verified.
+// VERIFIED R88h277/R88h281 (Forever 70707): one numeric argument;
+// invalid takes the usage-error raise, the only zero-count path. No
+// active proposal reaches the shared filler with zero inputs and
+// publishes four values. Filler field values are UNKNOWN.
 fn forever_proposal_encounter(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1)
-        .ok_or_else(|| runtime_error("Usage: local bossName = GetLFGProposalEncounter(index)"))?;
-    let row = active_lfg_proposal(state)?.and_then(|_| {
-        borrow_state(state)
-            .ok()
-            .and_then(|sim| sim.lfg_active_proposal.clone())
-            .and_then(|proposal| {
-                index
-                    .checked_sub(1)
-                    .and_then(|slot| proposal.encounters.get(slot as usize))
-                    .cloned()
-            })
+        .ok_or_else(|| runtime_error("Usage: GetLFGProposalEncounter(index)"))?;
+    let proposal = borrow_state(state)?.lfg_active_proposal.clone();
+    let row = proposal.and_then(|proposal| {
+        index
+            .checked_sub(1)
+            .and_then(|slot| proposal.encounters.get(slot as usize))
+            .cloned()
     });
     super::publish_forever_encounter(state, row)
+}
+
+fn legacy_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32> {
+    let has_encounter = active_lfg_proposal(state)?.is_some() && (1..=3).contains(&index);
+    let name = if has_encounter {
+        format!("Encounter {index}")
+    } else {
+        String::new()
+    };
+    let name = create_string(state, &name);
+    state.push(name);
+    let texture = create_string(state, "");
+    state.push(texture);
+    state.push(Val::Bool(false));
+    Ok(3)
 }
 
 /// `AcceptProposal()` consumes the active proposal and reports success.
