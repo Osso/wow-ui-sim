@@ -19,7 +19,7 @@
 mod tooltip_full_env_helpers;
 
 use wow_ui_sim::c_api::world_loot_object::WorldLootObject;
-use wow_ui_sim::lua_api::{WowLuaEnv, state::AuraInfo};
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 const WORLD_EMPTY: &str = r#"
     assert(select('#', C_TooltipInfo.GetWorldCursor()) == 0,
@@ -154,25 +154,15 @@ fn ui_fix_83_owned_item_by_id_resolves_equipped_weapon() {
     env.exec(&lua).unwrap();
 }
 
-fn stocked_aura(name: &str, spell_id: i32) -> AuraInfo {
-    AuraInfo {
-        name: name.to_string(),
-        spell_id,
-        icon: wow_ui_sim::lua_api::state::AuraIcon::FileId(135932),
-        duration: 3600.0,
-        expiration_time: 3600.0,
-        applications: 0,
-        source_unit: "player".to_string(),
-        is_helpful: true,
-        is_raid: true,
-        is_nameplate_only: false,
-        is_stealable: false,
-        can_apply_aura: true,
-        is_from_player_or_player_pet: true,
-        dispel_type: None,
-        aura_instance_id: spell_id,
-    }
-}
+const AURA_FIND: &str = r#"
+    for index = 1, 40 do
+        local aura = C_UnitAuras.GetAuraDataByIndex('player', index, 'HELPFUL')
+        if aura and aura.spellId == SPELL_ID then
+            return index, aura.auraInstanceID
+        end
+    end
+    return nil
+"#;
 
 const AURA_INDEX_HOVER: &str = r#"
     GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
@@ -194,7 +184,14 @@ const AURA_INSTANCE_HOVER: &str = r#"
     return data.lines[2].leftText
 "#;
 
-fn check_aura(env: &WowLuaEnv, index: i32, instance: i32, name: &str, text: &str) {
+fn find_aura(env: &WowLuaEnv, spell_id: i32) -> (i32, i32) {
+    let lua = AURA_FIND.replace("SPELL_ID", &spell_id.to_string());
+    let found: Option<(i32, i32)> = env.eval(&lua).unwrap();
+    found.unwrap_or_else(|| panic!("loaded profile must stock spell {spell_id}"))
+}
+
+fn check_aura(env: &WowLuaEnv, spell_id: i32, name: &str, text: &str) {
+    let (index, instance) = find_aura(env, spell_id);
     let by_index = AURA_INDEX_HOVER
         .replace("INDEX", &index.to_string())
         .replace("AURA_NAME", &format!("'{name}'"));
@@ -210,20 +207,22 @@ fn check_aura(env: &WowLuaEnv, index: i32, instance: i32, name: &str, text: &str
 #[test]
 fn ui_fix_83_stocked_buff_hovers_publish_catalogued_texts() {
     let env = tooltip_full_env_helpers::setup_full_env();
-    env.state().borrow_mut().player.buffs = vec![
-        stocked_aura("Mark of the Wild", 1126),
-        stocked_aura("Blessing of the Bronze", 381748),
-    ];
+    env.exec(
+        r#"
+        A_Admin.ClearBuffs()
+        A_Admin.AddBuff(1126, 'Mark of the Wild', 136078, 3600, 0)
+        A_Admin.AddBuff(381748, 'Blessing of the Bronze', 4622449, 3600, 0)
+        "#,
+    )
+    .unwrap();
     check_aura(
         &env,
-        1,
         1126,
         "Mark of the Wild",
         "Primary attributes increased by 5%.",
     );
     check_aura(
         &env,
-        2,
         381748,
         "Blessing of the Bronze",
         "Movement speed increased by 15%.",
