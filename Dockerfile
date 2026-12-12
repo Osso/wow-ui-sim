@@ -87,11 +87,10 @@ COPY data/blizzard-ui-builds/wowforever.json /tmp/wowforever.json
 # jq is build-only here: it decodes the Forever pin JSON after the Retail exit.
 RUN mkdir -p /wow-ui-source/Interface/AddOns \
     && if [ "$WOW_UI_SIM_PROFILE" = retail ]; then exit 0; fi \
+    && if [ "$WOW_UI_SIM_PROFILE" != wowforever ]; then echo "Unsupported profile: $WOW_UI_SIM_PROFILE" >&2; exit 1; fi \
     && apk add --no-cache jq \
-    && case "$WOW_UI_SIM_PROFILE" in \
-        wowforever) version="$(jq -er '.version' /tmp/wowforever.json)"; revision="$(jq -er '.gethe_revision' /tmp/wowforever.json)" ;; \
-        *) echo "Unsupported profile: $WOW_UI_SIM_PROFILE" >&2; exit 1 ;; \
-    esac \
+    && version="$(jq -er '.version' /tmp/wowforever.json)" \
+    && revision="$(jq -er '.gethe_revision' /tmp/wowforever.json)" \
     && git init /wow-ui-source \
     && cd /wow-ui-source \
     && git remote add origin https://github.com/Gethe/wow-ui-source.git \
