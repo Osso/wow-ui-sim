@@ -134,16 +134,28 @@ fn currency_tooltip_publishes_account_wide_label_from_flags() {
                 || line.contains("Account Wide")
         })
     };
-    assert!(has_level(&lines_a), "1166 account-wide label missing: {:?}", lines_a);
-    assert!(has_level(&lines_b), "2003 account-wide label missing: {:?}", lines_b);
-    assert_ne!(lines_a, lines_b, "two currencies must not share one tooltip body");
+    assert!(
+        has_level(&lines_a),
+        "1166 account-wide label missing: {:?}",
+        lines_a
+    );
+    assert!(
+        has_level(&lines_b),
+        "2003 account-wide label missing: {:?}",
+        lines_b
+    );
+    assert_ne!(
+        lines_a, lines_b,
+        "two currencies must not share one tooltip body"
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn currency_tooltip_publishes_transfer_label_for_positive_percentage() {
     let env = bare_env();
-    env.exec("A_Admin.SetCurrencyAccountWide(2003, false)").unwrap();
+    env.exec("A_Admin.SetCurrencyAccountWide(2003, false)")
+        .unwrap();
     let lines = currency_label_lines(&env, 2003);
     let has_label = lines.iter().any(|line| {
         line.contains("ACCOUNT_TRANSFERRABLE_CURRENCY")
