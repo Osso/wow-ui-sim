@@ -931973,7 +931973,11 @@ mod tests {
     #[test]
     fn test_paladin_tree_790() {
         let tree = TRAIT_TREE_DB.get(&790).expect("tree 790");
-        assert_eq!(tree.node_ids.len(), 237);
+        assert_eq!(tree.node_ids.len(), 233);
+        assert!(tree.node_ids.contains(&110862));
+        for removed in [81472, 81473, 81475, 81500, 81629] {
+            assert!(!tree.node_ids.contains(&removed));
+        }
     }
 
     #[test]
