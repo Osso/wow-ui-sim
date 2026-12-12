@@ -148,58 +148,11 @@ const WORLD_GETTERS: &str = r#"
     assert(not pcall(GetSavedWorldBossInfo))
 "#;
 
-// Classic panel: RaidInfoInstance_OnClick selects a row and
-// RaidInfoFrame_UpdateButtons drives RaidInfoExtendButton. Clicking the
-// extend button runs RaidInfoExtendButton_OnClick, which calls
-// SetSavedInstanceExtend(selected, doExtend) and re-updates the panel.
-const CLASSIC_EXTEND: &str = r#"
+const EXTEND: &str = r#"
     assert(panel and panel:IsVisible(), 'raid info panel')
-    local extend = RaidInfoExtendButton
+    assert(panel.ScrollBox:IsVisible(), 'raid scrollbox')
+    assert(extend, 'extend button')
     local function row(index)
-        panel.ScrollBox:ScrollToEnd(true)
-        local button = panel.ScrollBox:FindFrameByPredicate(function(_, element)
-            return element.isInstance and element.index == index
-        end)
-        assert(button and button:IsVisible(), 'raid row '..index)
-        return button
-    end
-    local function check(index, extended, text, enabled)
-        local values = {GetSavedInstanceInfo(index)}
-        assert(values[5] == true and values[6] == extended, 'tuple '..index)
-        assert(extend:GetText() == text,
-            'label '..tostring(extend:GetText())..' want '..text)
-        assert(extend:IsEnabled() == enabled, 'enabled '..tostring(extend:IsEnabled()))
-        assert(extend:IsVisible(), 'extend visible')
-        assert(row(index).extended:IsShown() == extended, 'extended tag '..index)
-    end
-    row(1):Click()
-    assert(RaidInfoFrame.selectedIndex == 1 and RaidInfoFrame.selectedIsInstance == true, 'selected 1')
-    check(1, false, EXTEND_RAID_LOCK, true)
-    assert(extend.doExtend == true, 'doExtend set')
-    extend:Click()
-    check(1, true, UNEXTEND_RAID_LOCK, true)
-    assert(extend.doExtend == false, 'doExtend clear')
-    extend:Click()
-    check(1, false, EXTEND_RAID_LOCK, true)
-    row(2):Click()
-    assert(RaidInfoFrame.selectedIndex == 2 and RaidInfoFrame.selectedIsInstance == true, 'selected 2')
-    check(2, false, EXTEND_RAID_LOCK, false)
-    extend:Click()
-    check(2, false, EXTEND_RAID_LOCK, false)
-    row(1):Click()
-    assert(extend:IsEnabled(), 're-enable on eligible')
-"#;
-
-// Social panel: SocialUIRaidInfoContentFrameMixin.OnClick selects a row and
-// UpdateButtons drives panel.ExtendButton. Its OnClick calls
-// SetSavedInstanceExtend(parent.selectedIndex, doExtend) and re-updates.
-const SOCIAL_EXTEND: &str = r#"
-    assert(panel and panel:IsVisible(), 'raid info panel')
-    assert(panel.ScrollBox:IsVisible(), 'social scrollbox')
-    local extend = panel.ExtendButton
-    assert(extend, 'social extend button')
-    local function row(index)
-        panel.ScrollBox:ScrollToEnd(true)
         local button = panel.ScrollBox:FindFrameByPredicate(function(_, element)
             return element.isInstance and element.index == index
         end)
@@ -333,7 +286,7 @@ fn classic_raid_info_extend_button_toggles_eligible_row() {
     let env = raid_env(false);
     seed_extension_eligible(&env);
     env.exec(&format!(
-        "{FOREVER_EXTENSION_SUPPORTED}{CLASSIC}{CLASSIC_EXTEND}"
+        "{FOREVER_EXTENSION_SUPPORTED}{CLASSIC}local extend = RaidInfoExtendButton{EXTEND}"
     ))
     .unwrap();
 }
@@ -343,7 +296,7 @@ fn social_raid_info_extend_button_toggles_eligible_row() {
     let env = raid_env(true);
     seed_extension_eligible(&env);
     env.exec(&format!(
-        "{FOREVER_EXTENSION_SUPPORTED}{SOCIAL}{SOCIAL_EXTEND}"
+        "{FOREVER_EXTENSION_SUPPORTED}{SOCIAL}local extend = panel.ExtendButton{EXTEND}"
     ))
     .unwrap();
 }
