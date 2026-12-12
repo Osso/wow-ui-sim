@@ -11,3 +11,9 @@
 
 All values come from host-supplied rows; nothing is invented. Native defaults
 for unsupplied rows are nil-based (INFERRED).
+
+## Raid information hover (Retail and Forever)
+
+VERIFIED (R88h303, Retail 70688 and Forever 70707): `C_TooltipInfo.GetInstanceLockEncountersComplete(index)` reads one required index and uses the selected lockout record and its completion state. Native tooltip contents and miss arity remain UNKNOWN.
+
+INFERRED from the separate `GameDialogDefs.lua` warning dialog: a populated saved instance with no defeated bosses shows `ALL_BOSSES_ALIVE`. Otherwise the type-15 tooltip shows `BOSSES`, then each supplied boss in order with red `BOSS_DEAD` or green `BOSS_ALIVE`. The simulator uses one-based indices and returns no values for missing rows or empty encounter input. `tests/tooltip_instance_lock.rs` exercises the original raid row hover, not the warning dialog.

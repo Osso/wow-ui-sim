@@ -793,6 +793,10 @@ pub(super) fn c_tooltip_get_guild_bank_item(state: &mut LuaState) -> LuaResult<u
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) use crate::c_api::c_tooltip_info_instance_lock::get_encounters as c_tooltip_get_instance_lock_encounters_complete;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(super) fn c_tooltip_get_instance_lock_encounters_complete(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
