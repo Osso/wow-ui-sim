@@ -118,11 +118,28 @@ def artifact_units(slot, entries):
 
 
 def receipt_paths(receipt):
-    paths = {Path(name) for name in receipt.get("build_script_out_dirs", [])}
+    paths = list(receipt.get("build_script_out_dirs", []))
     for record in receipt.get("reported_artifacts", []):
-        paths.update(Path(name) for name in
+        paths.extend(name for name in
                      [record.get("executable"), *record.get("filenames", [])] if name)
     return paths
+
+
+def recent_receipt_paths(path, cutoff_ns):
+    def read_summary():
+        receipt = json.loads(path.read_text())
+        finished = receipt.get("finished_ns", 0)
+        return [finished, receipt_paths(receipt) if finished >= cutoff_ns else None]
+
+    summary = stat_cached("receipt", path, read_summary)
+    if summary[0] < cutoff_ns:
+        # Carry only the finish time after this receipt ages out.
+        summary[1] = None
+        return ()
+    if summary[1] is None:
+        # A clock rollback can bring an expired receipt back into the window.
+        return read_summary()[1] or ()
+    return summary[1]
 
 
 def live_artifact_paths(slot, now):
@@ -143,12 +160,10 @@ def live_artifact_paths(slot, now):
     cutoff_ns = (now - LIVE_RECEIPT_DAYS * 86400) * 1e9
     for receipt in (slot / "receipts").glob("*.json"):
         try:
-            content = json.loads(receipt.read_text())
+            paths.update(recent_receipt_paths(receipt, cutoff_ns))
         except (OSError, ValueError):
             continue
-        if content.get("finished_ns", 0) >= cutoff_ns:
-            paths.update(receipt_paths(content))
-    return paths
+    return {Path(name) for name in paths}
 
 
 def profile_lock_paths(slot):
@@ -1364,6 +1379,8 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
     request = json.loads(request_path.read_text())
     slot = Path(request["slot"])
     check_owner(slot, request["owner"])
+    stat_cache = slot / ".stat-cache.json"
+    load_stat_cache(stat_cache)
     with redirect_stdout(sys.stderr):
         prune_slot(slot, request["owner"], cap_gib * 1024 ** 3, recent_hours)
     state = slot / ".source-identity.json"
@@ -1371,8 +1388,6 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
     previous = json.loads(verified.read_text()) if verified.exists() else None
     attempted = json.loads(state.read_text()) if state.exists() else None
     worktree = Path(request["worktree"])
-    stat_cache = slot / ".stat-cache.json"
-    load_stat_cache(stat_cache)
     roots = read_package_roots(worktree)
     if can_retry_dylib(request, previous, attempted, roots):
         attempted = previous

@@ -115,15 +115,20 @@ incremental directories are separate cache units; different revisions are not
 coalesced. Same-hash library sidecars, including `.so.dwp`, belong to the
 library's unit; a recent sidecar protects every member.
 
-Units whose outputs Cargo reported to the build in `.verified-source-identity.json`
-or to any build in `receipts/*.json` that finished (`finished_ns`) within 7 days (by path or hardlink identity, including receipt paths
-outside the slot) or modified within
-`--prune-recent-hours` (default 2) are retained. Protected units and unclassified
-files can prevent reaching the cap; the summary reports the remaining bytes. Allocated
-bytes count hard links once; predicted reclaimed bytes exclude links retained
-outside the unit. Each removal prints a JSON manifest with paths and bytes to
-the service log. Worker pruning diagnostics use stderr, leaving stdout byte-exact
-for the launched command. Standalone `--prune-dry-run` reports use stdout.
+The worker reuses stat-keyed receipt liveness data in the existing
+`slot-N/.stat-cache.json`. Each prune recalculates the 7-day cutoff and checks
+it against the recorded `finished_ns` in `receipts/*.json`. Cargo-reported paths
+in `.verified-source-identity.json` are not subject to the cutoff. Verified
+paths and paths from receipts within the cutoff protect units by path or
+hardlink identity, even when receipt paths are outside the slot. The pruner
+checks device and inode afresh on each prune. Units modified within
+`--prune-recent-hours` (default 2) are also retained. Protected units and
+unclassified files can prevent reaching the cap; the summary reports the
+remaining bytes. Allocated bytes count hard links once; predicted reclaimed
+bytes exclude links retained outside the unit. Each removal prints a JSON
+manifest with paths and bytes to the service log. Worker pruning diagnostics
+use stderr, leaving stdout byte-exact for the launched command. Standalone
+`--prune-dry-run` reports use stdout.
 Receipts and source-identity files are never removed. Receipts list every
 Cargo-reported output (fresh or rebuilt) and `build_script_out_dirs`; Cargo does
 not touch fresh units, so mtime alone would rank a build's live dependencies and
@@ -137,9 +142,10 @@ scripts/slot-build.py --slot 3 --prune-dry-run
 ```
 
 It prints the same removal plan and before/remaining byte totals without deleting
-anything. Inspecting an active slot gives a moving snapshot. Actual pruning
-requires the existing exclusive ownership claim and all profile locks; do not
-share a claim between concurrent builds. No `cargo clean` is used.
+anything or writing the stat cache. Inspecting an active slot gives a moving
+snapshot. Actual pruning requires the existing exclusive ownership claim and
+all profile locks; do not share a claim between concurrent builds. No `cargo clean`
+is used.
 
 Measured on 2026-11-08 in slot 0 with `cargo test --no-run --test integration`. At the
 new default the slot held 47.98 GiB (most of it `debug/incremental`) and the

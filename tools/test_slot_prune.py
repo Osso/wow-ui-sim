@@ -172,6 +172,21 @@ class SlotPruneTests(unittest.TestCase):
         # A rewritten receipt has a fresh mtime; only the recorded finish time counts.
         os.utime(receipt, (self.now, self.now))
 
+    def receipt_file(self, name, payload):
+        receipt = self.slot / f"receipts/{name}.json"
+        receipt.parent.mkdir(exist_ok=True)
+        receipt.write_text(payload if isinstance(payload, str) else json.dumps(payload))
+        return receipt
+
+    def cached_live_paths(self, now=None):
+        cache = self.slot / ".stat-cache.json"
+        self.module.load_stat_cache(cache)
+        try:
+            return self.module.live_artifact_paths(
+                self.slot, self.now if now is None else now)
+        finally:
+            self.module.save_stat_cache(cache)
+
     def test_recent_receipt_protects_untouched_build_script_and_dependency(self):
         out = self.build_script_unit("quote", age=30)
         library = self.artifact("syn", age=30)
@@ -223,6 +238,55 @@ class SlotPruneTests(unittest.TestCase):
         self.write_receipt("old", self.module.LIVE_RECEIPT_DAYS + 1, filenames=[library[2]])
         result, _ = self.prune(cap=MIB)
         self.assertFalse(any(path.exists() for path in library))
+
+    def test_live_paths_inclusive_cutoff_expires_and_reappears_on_rollback(self):
+        self.module.RACY_NS = 0
+        cutoff_ns = int((self.now - self.module.LIVE_RECEIPT_DAYS * 86400) * 1e9)
+        edge = self.slot / "debug/deps/libedge-abc123.rlib"
+        stale = self.slot / "debug/deps/libstale-abc123.rlib"
+        for name, finished_ns, target in (("edge", cutoff_ns, edge),
+                                          ("stale", cutoff_ns - 1, stale)):
+            self.receipt_file(name, {"finished_ns": finished_ns,
+                                     "reported_artifacts": [{"filenames": [str(target)]}]})
+        self.assertEqual(self.cached_live_paths(), {edge})
+        self.assertEqual(self.cached_live_paths(), {edge})
+        self.assertEqual(self.cached_live_paths(self.now + 1), set())
+        self.assertEqual(self.cached_live_paths(), {edge})
+
+    def test_live_paths_reread_same_size_replacement_restored_mtime_then_removal(self):
+        self.module.RACY_NS = 0
+        finished_ns = int(self.now * 1e9)
+        old = self.slot / "debug/deps/libalpha-aaaa.rlib"
+        new = self.slot / "debug/deps/libalpha-bbbb.rlib"
+        receipt = self.receipt_file("lane", {"finished_ns": finished_ns,
+            "reported_artifacts": [{"filenames": [str(old)]}]})
+        self.assertEqual(self.cached_live_paths(), {old})
+        before = receipt.stat()
+        receipt.write_text(json.dumps({"finished_ns": finished_ns,
+            "reported_artifacts": [{"filenames": [str(new)]}]}))
+        os.utime(receipt, ns=(before.st_atime_ns, before.st_mtime_ns))
+        after = receipt.stat()
+        self.assertEqual(after.st_size, before.st_size)
+        self.assertEqual(after.st_mtime_ns, before.st_mtime_ns)
+        self.assertEqual(self.cached_live_paths(), {new})
+        receipt.unlink()
+        self.assertEqual(self.cached_live_paths(), set())
+
+    def test_live_paths_skip_missing_and_malformed_keep_executable_and_paths(self):
+        finished_ns = int(self.now * 1e9)
+        executable = self.slot / "debug/deps/prog-abc123"
+        library = self.slot / "debug/deps/libalpha-abc123.rlib"
+        missing = self.slot / "debug/deps/libmissing-abc123.rlib"
+        out_dir = self.slot / "debug/build/quote-abc123/out"
+        self.receipt_file("good", {
+            "finished_ns": finished_ns,
+            "build_script_out_dirs": [str(out_dir)],
+            "reported_artifacts": [{"executable": str(executable)},
+                                   {"filenames": [str(library)]}]})
+        self.receipt_file("unfinished", {"reported_artifacts": [
+            {"filenames": [str(missing)]}]})
+        self.receipt_file("broken", "{not json")
+        self.assertEqual(self.cached_live_paths(), {executable, library, out_dir})
 
     def test_stale_bulky_units_go_before_older_build_script_units(self):
         out = self.build_script_unit("quote", age=50)
