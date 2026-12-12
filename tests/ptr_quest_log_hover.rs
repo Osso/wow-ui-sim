@@ -147,18 +147,28 @@ fn ptr_original_reward_panel_populates_supplied_items_and_onenter_shows_titles()
     supply_rewards(&env);
     env.exec(
         r#"
-        QuestInfoFrame.questLog = true
-        QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
-        QuestInfo_ShowRewards()
-        assert(QuestInfoRewardsFrame:IsShown(), 'original panel must show supplied rewards')
+        local parent = QuestMapFrame.DetailsFrame.RewardsFrameContainer.RewardsFrame
+        QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, parent, nil, nil, true)
+        assert(MapQuestInfoRewardsFrame:IsShown(), 'original panel must show supplied rewards')
         for _, want in ipairs({{1, 6948, 'Hearthstone'}, {2, 2840, 'Copper Bar'}}) do
             local index, itemID, title = want[1], want[2], want[3]
-            local button = QuestInfoRewardsFrame.RewardButtons[index]
+            local button = MapQuestInfoRewardsFrame.RewardButtons[index]
             assert(button, 'original panel must create reward button '..index)
             assert(button:IsShown() and button.type == 'reward' and button.objectType == 'item', 'original panel must populate a reward item row')
             assert(button.questID == 80101, 'original panel must tag the row with the selected quest')
             assert(button:GetID() == index, 'original panel must set the reward-row id')
             assert(button.Name:GetText() == title, 'original panel must populate the supplied name, got '..tostring(button.Name:GetText()))
+        end
+        "#,
+    ).unwrap();
+    check_panel_hovers(&env);
+}
+
+fn check_panel_hovers(env: &WowLuaEnv) {
+    env.exec(r#"
+        for index, itemID in ipairs({6948, 2840}) do
+            local button = MapQuestInfoRewardsFrame.RewardButtons[index]
+            local title = button.Name:GetText()
             local OnEnter = button:GetScript('OnEnter')
             local OnLeave = button:GetScript('OnLeave')
             assert(OnEnter and OnLeave, 'original template scripts must be bound')
@@ -177,10 +187,7 @@ fn ptr_original_reward_panel_populates_supplied_items_and_onenter_shows_titles()
             OnLeave(button)
             assert(not GameTooltip:IsShown(), 'tooltip must hide on OnLeave')
         end
-        local first = QuestInfoRewardsFrame.RewardButtons[1]
-        local second = QuestInfoRewardsFrame.RewardButtons[2]
-        assert(first:GetID() ~= second:GetID(), 'distinct panel rows must keep distinct ids')
-        assert(first.Name:GetText() ~= second.Name:GetText(), 'distinct panel rows must keep distinct names')
+
         "#,
     )
     .unwrap();
