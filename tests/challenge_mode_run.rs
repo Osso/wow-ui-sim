@@ -89,11 +89,6 @@ fn original_challenge_timer_reads_supplied_run_and_reset() {
     .unwrap();
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 #[test]
 fn original_scenario_tracker_reads_supplied_scenario_and_step() {
     let env = load_tracker();
@@ -128,21 +123,22 @@ fn ptr_scenario_empty_outputs_are_preserved() {
     let env = load_tracker();
     env.exec(
         r#"
-        assert(C_Scenario.IsInScenario() == false)
-        assert(select('#', C_Scenario.GetInfo()) == 13)
-        local info1, info2, info3, info4, info5, info6, info7, info8, info9, info10, info11,
-            info12, info13 = C_Scenario.GetInfo()
-        assert(info1 == nil and info2 == 0 and info3 == 0 and info4 == 0)
-        assert(info5 == nil and info6 == nil and info7 == nil)
-        assert(info8 == 0 and info9 == 0 and info10 == 0)
-        assert(info11 == nil and info12 == 'evergreen-scenario' and info13 == 0)
-        assert(select('#', C_Scenario.GetStepInfo()) == 11)
-        local step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11 =
-            C_Scenario.GetStepInfo()
-        assert(step1 == nil and step2 == 0 and step3 == 0)
-        assert(step4 == false and step5 == false)
-        assert(step6 == 0 and step7 == 0 and step8 == 0 and step9 == 0)
-        assert(step10 == false and step11 == false)
+        local function checkTuple(query, ...)
+            assert(select('#', query()) == select('#', ...))
+            for i = 1, select('#', ...) do
+                assert(select(i, query()) == select(i, ...), 'unexpected result '..i)
+            end
+        end
+        local function checkInactive()
+            checkTuple(C_Scenario.IsInScenario, false)
+            checkTuple(C_Scenario.GetInfo, nil,0,0,0,nil,nil,nil,0,0,0,nil,'evergreen-scenario',0)
+            checkTuple(C_Scenario.GetStepInfo, nil,0,0,false,false,0,0,0,0,false,false)
+        end
+        checkInactive()
+        A_Admin.SetScenarioCriteria({stepID=1,title='Stage',description='Details',scenarioID=41,xp=17}, {})
+        assert(C_Scenario.IsInScenario())
+        A_Admin.ClearChallengeRun()
+        checkInactive()
         "#,
     )
     .unwrap();
@@ -528,11 +524,22 @@ fn scenario_should_show_criteria_returns_one_boolean_independent_of_scenario() {
 fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     let env = crate::common::panel_fixtures::setup_env();
     let ui = blizzard_ui_dir();
-    load_addon(&env.loader_env(), &ui.join("Blizzard_GroupFinder/Blizzard_GroupFinder_Mainline.toc"))
-        .expect("GroupFinder loads");
-    load_addon(&env.loader_env(), &ui.join("Blizzard_ChallengesUI/Blizzard_ChallengesUI_Mainline.toc"))
-        .expect("ChallengesUI loads");
-    let title = || env.eval::<String>("ChallengesFrame:UpdateTitle(); return PVEFrame:GetTitleText():GetText()").unwrap();
+    load_addon(
+        &env.loader_env(),
+        &ui.join("Blizzard_GroupFinder/Blizzard_GroupFinder_Mainline.toc"),
+    )
+    .expect("GroupFinder loads");
+    load_addon(
+        &env.loader_env(),
+        &ui.join("Blizzard_ChallengesUI/Blizzard_ChallengesUI_Mainline.toc"),
+    )
+    .expect("ChallengesUI loads");
+    let title = || {
+        env.eval::<String>(
+            "ChallengesFrame:UpdateTitle(); return PVEFrame:GetTitleText():GetText()",
+        )
+        .unwrap()
+    };
     assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 1)");
     env.exec("A_Admin.SetMythicPlusTitleSeason(10, 3)").unwrap();
     assert_eq!(title(), "Mythic+ Dungeons (The War Within Season 3)");
@@ -547,13 +554,17 @@ fn original_proving_grounds_tracker_displays_supplied_waves() {
     for (wave, max, duration) in [(2, 5, 40), (6, 8, 55)] {
         let env = load_tracker();
         env.exec(PROVING_GROUNDS_CASE).unwrap();
-        env.state().borrow_mut().scenario_presentation.proving_grounds = Some(ProvingGroundsWave {
+        env.state()
+            .borrow_mut()
+            .scenario_presentation
+            .proving_grounds = Some(ProvingGroundsWave {
             current_wave: wave,
             max_wave: max,
             medal_index: 1,
             duration_seconds: f64::from(duration),
         });
-        env.exec(&format!("CheckProvingGrounds({wave}, {max}, {duration})")).unwrap();
+        env.exec(&format!("CheckProvingGrounds({wave}, {max}, {duration})"))
+            .unwrap();
     }
 }
 
@@ -572,7 +583,8 @@ const PROVING_GROUNDS_CASE: &str = r#"
 #[test]
 fn original_bonus_tracker_records_only_superseded_steps() {
     let env = load_tracker();
-    env.exec(r#"
+    env.exec(
+        r#"
         function CheckSupersededStep(step)
             local tracker = CreateFromMixins(BonusObjectiveTrackerMixin)
             tracker.completedSupersededObjectives = {}
@@ -584,9 +596,14 @@ fn original_bonus_tracker_records_only_superseded_steps() {
             assert(#tracker.completedSupersededObjectives == 1)
             assert(tracker.completedSupersededObjectives[1] == step)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     for step in [704, 805] {
-        env.state().borrow_mut().scenario_presentation.superseded_objectives = vec![(step + 1, step)];
+        env.state()
+            .borrow_mut()
+            .scenario_presentation
+            .superseded_objectives = vec![(step + 1, step)];
         env.exec(&format!("CheckSupersededStep({step})")).unwrap();
     }
 }
@@ -595,16 +612,35 @@ fn original_bonus_tracker_records_only_superseded_steps() {
 #[test]
 fn original_quest_item_range_indicator_uses_supplied_state() {
     let env = load_tracker();
-    env.exec("A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)").unwrap();
-    let index: i32 = env.eval("return C_QuestLog.GetLogIndexForQuestID(880101)").unwrap();
-    env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_charges.insert(index, 3);
-    env.exec(&format!("QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)" )).unwrap();
+    env.exec("A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)")
+        .unwrap();
+    let index: i32 = env
+        .eval("return C_QuestLog.GetLogIndexForQuestID(880101)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .quest_special_item_inputs
+        .special_item_charges
+        .insert(index, 3);
+    env.exec(&format!(
+        "QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)"
+    ))
+    .unwrap();
     env.exec(QUEST_ITEM_RANGE_SETUP).unwrap();
     for (in_range, red, green) in [(false, 1.0, 0.1), (true, 0.6, 0.6)] {
-        env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_in_range.insert(index, in_range);
-        env.exec("RangeProbe.rangeTimer = 0; RangeProbe:OnUpdate(0.1)").unwrap();
-        let (r, g): (f64, f64) = env.eval("return RangeProbe.HotKey:GetVertexColor()").unwrap();
-        assert!((r-red).abs() < 1e-5 && (g-green).abs() < 1e-5);
+        env.state()
+            .borrow_mut()
+            .quest_log_entries
+            .quest_special_item_inputs
+            .special_item_in_range
+            .insert(index, in_range);
+        env.exec("RangeProbe.rangeTimer = 0; RangeProbe:OnUpdate(0.1)")
+            .unwrap();
+        let (r, g): (f64, f64) = env
+            .eval("return RangeProbe.HotKey:GetVertexColor()")
+            .unwrap();
+        assert!((r - red).abs() < 1e-5 && (g - green).abs() < 1e-5);
     }
 }
 
