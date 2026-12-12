@@ -89,7 +89,11 @@ fn original_challenge_timer_reads_supplied_run_and_reset() {
     .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn original_scenario_tracker_reads_supplied_scenario_and_step() {
     let env = load_tracker();
@@ -113,6 +117,32 @@ fn original_scenario_tracker_reads_supplied_scenario_and_step() {
         ScenarioObjectiveTracker:LayoutContents()
         assert(ScenarioObjectiveTracker.Header.Text:GetText() == 'Second supplied scenario')
         assert(ScenarioObjectiveTracker.StageBlock.Name:GetText() == 'Second supplied stage')
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_scenario_empty_outputs_are_preserved() {
+    let env = load_tracker();
+    env.exec(
+        r#"
+        assert(C_Scenario.IsInScenario() == false)
+        assert(select('#', C_Scenario.GetInfo()) == 13)
+        local info1, info2, info3, info4, info5, info6, info7, info8, info9, info10, info11,
+            info12, info13 = C_Scenario.GetInfo()
+        assert(info1 == nil and info2 == 0 and info3 == 0 and info4 == 0)
+        assert(info5 == nil and info6 == nil and info7 == nil)
+        assert(info8 == 0 and info9 == 0 and info10 == 0)
+        assert(info11 == nil and info12 == 'evergreen-scenario' and info13 == 0)
+        assert(select('#', C_Scenario.GetStepInfo()) == 11)
+        local step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11 =
+            C_Scenario.GetStepInfo()
+        assert(step1 == nil and step2 == 0 and step3 == 0)
+        assert(step4 == false and step5 == false)
+        assert(step6 == 0 and step7 == 0 and step8 == 0 and step9 == 0)
+        assert(step10 == false and step11 == false)
         "#,
     )
     .unwrap();
