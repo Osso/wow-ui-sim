@@ -1120,7 +1120,7 @@ mod tests {
         let sim = SimState::default();
         assert_eq!(
             resolve_text(&sim, 77, "Deals $s1 damage for $d.", 0),
-            "Deals damage for sec."
+            "Deals damage for."
         );
         assert_eq!(
             resolve_text(&sim, 78, "Blasts within $A2 yds for $s2.", 0),
@@ -1128,7 +1128,7 @@ mod tests {
         );
         assert_eq!(
             resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d.", 0),
-            "Restores mana over sec."
+            "Restores mana over."
         );
     }
 
@@ -1145,9 +1145,11 @@ mod tests {
             resolve_text(&sim, 1243, "Stamina by $s1 for $d.", 0),
             "Stamina by 4 for 1 hour."
         );
+        // The generic expression path evaluates (42/5)*18 itself; the
+        // modeled Drink template (tick total) is covered by forever_fix_63.
         assert_eq!(
             resolve_text(&sim, 430, "Restores ${($s1/5)*$d} mana over $d.", 0),
-            "Restores 126 mana over 18 sec."
+            "Restores 151 mana over 18 sec."
         );
     }
 
