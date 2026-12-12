@@ -46,11 +46,14 @@ a newline; remove it on release. Existing JSON markers remain unchanged for
 running lanes. This helper checks ownership; it does not claim or release slots.
 It checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and refuses
 anything except a literal `ADD` verdict. It does not poll for admission.
-It also exports `CAPACITY_GUARANTEE` with the slot target root. While no
-cargo, rustc or linker process of any slot is running and no floor admission is
-under 1 min old, `capacity.sh` admits that caller past the 24/32 agent-CPU cap and
-the FIFO rank. The RAM, disk and memory-pressure limits still apply (user decision
-2026-10-29: other projects held every slot build for hours).
+For the pre-claim check, use the same `CAPACITY_ID` and
+`CAPACITY_GUARANTEE=$HOME/.cache/wow-ui-sim-targets/slot-` as the launcher.
+The shared helper decides whether the one-lane guarantee applies. It requires
+no active compiler or linker for that target root and no other floor reservation
+in the last minute. It can bypass the ordinary agent CPU, queue, memory-pressure
+and reservation holds, but not `SHED`, the disk floor, task limit or live-run
+window. Do not claim on `HOLD`. A successful submission is not completion:
+retain the lease until the unit exits, even if the result recorder fails.
 
 Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
