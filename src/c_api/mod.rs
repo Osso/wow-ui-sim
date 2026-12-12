@@ -492,7 +492,7 @@ pub mod c_recent_allies;
 pub mod c_report_system;
 pub mod c_reputation;
 pub(crate) mod c_roleset;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_scenario_bonus;
 pub mod c_scenario_info;
 pub mod c_secrets;

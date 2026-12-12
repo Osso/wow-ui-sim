@@ -41,6 +41,12 @@ fn get_bonus_steps(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+const NO_BONUS_REWARD: Option<i32> = if cfg!(feature = "client-wowforever") {
+    Some(0)
+} else {
+    None
+};
+
 fn get_bonus_step_reward_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let step_id = i32::from_stack(state, 1)?;
     let quest_id = {
@@ -49,7 +55,8 @@ fn get_bonus_step_reward_quest_id(state: &mut LuaState) -> LuaResult<u32> {
             .steps
             .iter()
             .find(|step| sim.scenario.in_scenario && step.is_bonus_step && step.step_id == step_id)
-            .and_then(|step| step.bonus_reward_quest_id)
+            // INFERRED: Forever's TryShowRewardsTooltip returns early for zero.
+            .and_then(|step| step.bonus_reward_quest_id.or(NO_BONUS_REWARD))
     };
     state.push(quest_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)

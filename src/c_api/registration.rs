@@ -279,7 +279,7 @@ fn register_interaction_social_log(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::c_scenario_info::register(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::c_scenario_bonus::register(state)?;
     Ok(())
 }
