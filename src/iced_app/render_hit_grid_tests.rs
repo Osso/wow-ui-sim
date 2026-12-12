@@ -12,203 +12,144 @@ mod hit_grid_tests {
         super::test_support::build_test_app()
     }
 
-    #[test]
-    fn scroll_offsets_move_cached_hit_target_without_moving_chrome_or_logical_rect() {
+    const SCROLL_HIT_LUA: &str = r#"
+        ScrollHitViewport = CreateFrame("ScrollFrame", "ScrollHitViewport", UIParent)
+        ScrollHitViewport:SetSize(100, 100)
+        ScrollHitViewport:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+        local child = CreateFrame("Frame", nil, ScrollHitViewport)
+        child:SetSize(200, 200)
+        child:SetPoint("TOPLEFT", ScrollHitViewport, "TOPLEFT")
+        ScrollHitViewport:SetScrollChild(child)
+        ScrollHitContent = CreateFrame("Button", "ScrollHitContent", child)
+        ScrollHitContent:SetSize(20, 20)
+        ScrollHitContent:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 70, -70)
+        ScrollHitContent:EnableMouse(true)
+        ScrollHitContent:RegisterForClicks("LeftButtonUp")
+        ScrollHitChrome = CreateFrame("Button", "ScrollHitChrome", ScrollHitViewport)
+        ScrollHitChrome:SetSize(20, 20)
+        ScrollHitChrome:SetPoint("TOPLEFT", ScrollHitViewport, "TOPLEFT", 80, 0)
+        ScrollHitChrome:EnableMouse(true)
+        ScrollHitChrome:RegisterForClicks("LeftButtonUp")
+    "#;
+    const NESTED_SCROLL_HIT_LUA: &str = r#"
+        NestedHitOuter = CreateFrame("ScrollFrame", "NestedHitOuter", UIParent)
+        NestedHitOuter:SetSize(100, 100)
+        NestedHitOuter:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+        local outerChild = CreateFrame("Frame", nil, NestedHitOuter)
+        outerChild:SetSize(250, 250)
+        outerChild:SetPoint("TOPLEFT", NestedHitOuter, "TOPLEFT")
+        NestedHitOuter:SetScrollChild(outerChild)
+        NestedHitInner = CreateFrame("ScrollFrame", "NestedHitInner", outerChild)
+        NestedHitInner:SetSize(50, 50)
+        NestedHitInner:SetPoint("TOPLEFT", outerChild, "TOPLEFT", 40, -40)
+        local innerChild = CreateFrame("Frame", nil, NestedHitInner)
+        innerChild:SetSize(120, 120)
+        innerChild:SetPoint("TOPLEFT", NestedHitInner, "TOPLEFT")
+        NestedHitInner:SetScrollChild(innerChild)
+        NestedHitContent = CreateFrame("Button", "NestedHitContent", innerChild)
+        NestedHitContent:SetSize(20, 20)
+        NestedHitContent:SetPoint("TOPLEFT", innerChild, "TOPLEFT", 30, -30)
+        NestedHitContent:EnableMouse(true)
+        NestedHitContent:RegisterForClicks("LeftButtonUp")
+        NestedHitChrome = CreateFrame("Button", "NestedHitChrome", NestedHitOuter)
+        NestedHitChrome:SetSize(20, 20)
+        NestedHitChrome:SetPoint("TOPLEFT", NestedHitOuter, "TOPLEFT", 80, 0)
+        NestedHitChrome:EnableMouse(true)
+        NestedHitChrome:RegisterForClicks("LeftButtonUp")
+    "#;
+
+    fn build_scroll_hit_app(lua: &str) -> App {
         let app = build_test_app();
-        app.env
-            .borrow()
-            .exec(
-                r#"
-                ScrollHitViewport = CreateFrame("ScrollFrame", "ScrollHitViewport", UIParent)
-                ScrollHitViewport:SetSize(100, 100)
-                ScrollHitViewport:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
-                local child = CreateFrame("Frame", nil, ScrollHitViewport)
-                child:SetSize(200, 200)
-                child:SetPoint("TOPLEFT", ScrollHitViewport, "TOPLEFT")
-                ScrollHitViewport:SetScrollChild(child)
-                ScrollHitContent = CreateFrame("Button", "ScrollHitContent", child)
-                ScrollHitContent:SetSize(20, 20)
-                ScrollHitContent:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 70, -70)
-                ScrollHitContent:EnableMouse(true)
-                ScrollHitContent:RegisterForClicks("LeftButtonUp")
-                ScrollHitChrome = CreateFrame("Button", "ScrollHitChrome", ScrollHitViewport)
-                ScrollHitChrome:SetSize(20, 20)
-                ScrollHitChrome:SetPoint("TOPLEFT", ScrollHitViewport, "TOPLEFT", 80, 0)
-                ScrollHitChrome:EnableMouse(true)
-                ScrollHitChrome:RegisterForClicks("LeftButtonUp")
-            "#,
-            )
-            .expect("scroll hit fixture should load");
+        app.env.borrow().exec(lua).unwrap();
         let size = Size::new(800.0, 600.0);
         app.mark_all_strata_dirty();
         app.rebuild_dirty_strata(size, app.strata_dirty.get());
-        let original = Point::new(75.0, 75.0);
-        let shifted = Point::new(35.0, 35.0);
-        let chrome = Point::new(105.0, 25.0);
-        let target = app.hit_test_mouse_button(original, "LeftButton", false);
-        let chrome_target = app.hit_test_mouse_button(chrome, "LeftButton", false);
-        assert_initial_hit(&app, "ScrollHitContent", original, target);
-        assert_initial_hit(&app, "ScrollHitChrome", chrome, chrome_target);
-        assert_ne!(target, chrome_target);
-        assert_ne!(
-            app.hit_test_mouse_button(shifted, "LeftButton", false),
-            target
-        );
-        let logical_rect: (f64, f64, f64, f64) = app
-            .env
+        app
+    }
+
+    fn set_scroll(app: &App, frame: &str, offset: i32) {
+        let code =
+            format!("{frame}:SetHorizontalScroll({offset}); {frame}:SetVerticalScroll({offset})");
+        app.env.borrow().exec(&code).unwrap();
+        rebuild_after_widget_dirty(app, Size::new(800.0, 600.0));
+    }
+
+    fn hit_at(app: &App, point: Point) -> Option<u64> {
+        app.hit_test_mouse_button(point, "LeftButton", false)
+    }
+
+    fn scroll_content_logical_rect(app: &App) -> (f64, f64, f64, f64) {
+        app.env
             .borrow()
             .eval("return ScrollHitContent:GetRect()")
-            .expect("content logical rectangle should be readable");
+            .expect("content logical rectangle should be readable")
+    }
 
-        app.env
-            .borrow()
-            .exec("ScrollHitViewport:SetHorizontalScroll(40); ScrollHitViewport:SetVerticalScroll(40)")
-            .expect("scroll setters should succeed");
-        rebuild_after_widget_dirty(&app, size);
+    #[track_caller]
+    fn assert_scroll_rect_unchanged(app: &App, expected: (f64, f64, f64, f64)) {
         assert_eq!(
-            app.hit_test_mouse_button(shifted, "LeftButton", false),
-            target
-        );
-        assert_ne!(
-            app.hit_test_mouse_button(original, "LeftButton", false),
-            target
-        );
-        assert_eq!(
-            app.hit_test_mouse_button(chrome, "LeftButton", false),
-            chrome_target
-        );
-        assert_eq!(
-            app.env
-                .borrow()
-                .eval::<(f64, f64, f64, f64)>("return ScrollHitContent:GetRect()")
-                .unwrap(),
-            logical_rect,
-            "scroll presentation must not mutate logical layout",
-        );
-
-        app.env
-            .borrow()
-            .exec("ScrollHitViewport:SetHorizontalScroll(40); ScrollHitViewport:SetVerticalScroll(40)")
-            .unwrap();
-        rebuild_after_widget_dirty(&app, size);
-        assert_eq!(
-            app.hit_test_mouse_button(shifted, "LeftButton", false),
-            target,
-            "same offset must not accumulate"
-        );
-
-        app.env
-            .borrow()
-            .exec(
-                "ScrollHitViewport:SetHorizontalScroll(0); ScrollHitViewport:SetVerticalScroll(0)",
-            )
-            .unwrap();
-        rebuild_after_widget_dirty(&app, size);
-        assert_eq!(
-            app.hit_test_mouse_button(original, "LeftButton", false),
-            target
-        );
-        assert_ne!(
-            app.hit_test_mouse_button(shifted, "LeftButton", false),
-            target
+            scroll_content_logical_rect(app),
+            expected,
+            "scroll presentation must not mutate logical layout"
         );
     }
 
     #[test]
+    fn scroll_offsets_move_cached_hit_target_without_moving_chrome_or_logical_rect() {
+        let app = build_scroll_hit_app(SCROLL_HIT_LUA);
+        let original = Point::new(75.0, 75.0);
+        let shifted = Point::new(35.0, 35.0);
+        let chrome = Point::new(105.0, 25.0);
+        let target = hit_at(&app, original);
+        let chrome_target = hit_at(&app, chrome);
+        assert_initial_hit(&app, "ScrollHitContent", original, target);
+        assert_initial_hit(&app, "ScrollHitChrome", chrome, chrome_target);
+        assert_ne!(target, chrome_target);
+        assert_ne!(hit_at(&app, shifted), target);
+        let logical_rect = scroll_content_logical_rect(&app);
+        set_scroll(&app, "ScrollHitViewport", 40);
+        assert_eq!(hit_at(&app, shifted), target);
+        assert_ne!(hit_at(&app, original), target);
+        assert_eq!(hit_at(&app, chrome), chrome_target);
+        assert_scroll_rect_unchanged(&app, logical_rect);
+        set_scroll(&app, "ScrollHitViewport", 40);
+        assert_eq!(
+            hit_at(&app, shifted),
+            target,
+            "same offset must not accumulate"
+        );
+        set_scroll(&app, "ScrollHitViewport", 0);
+        assert_eq!(hit_at(&app, original), target);
+        assert_ne!(hit_at(&app, shifted), target);
+    }
+
+    #[test]
     fn nested_scroll_offsets_accumulate_in_cached_hits_and_clip_outside_outer_viewport() {
-        let app = build_test_app();
-        app.env
-            .borrow()
-            .exec(
-                r#"
-                NestedHitOuter = CreateFrame("ScrollFrame", "NestedHitOuter", UIParent)
-                NestedHitOuter:SetSize(100, 100)
-                NestedHitOuter:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
-                local outerChild = CreateFrame("Frame", nil, NestedHitOuter)
-                outerChild:SetSize(250, 250)
-                outerChild:SetPoint("TOPLEFT", NestedHitOuter, "TOPLEFT")
-                NestedHitOuter:SetScrollChild(outerChild)
-                NestedHitInner = CreateFrame("ScrollFrame", "NestedHitInner", outerChild)
-                NestedHitInner:SetSize(50, 50)
-                NestedHitInner:SetPoint("TOPLEFT", outerChild, "TOPLEFT", 40, -40)
-                local innerChild = CreateFrame("Frame", nil, NestedHitInner)
-                innerChild:SetSize(120, 120)
-                innerChild:SetPoint("TOPLEFT", NestedHitInner, "TOPLEFT")
-                NestedHitInner:SetScrollChild(innerChild)
-                NestedHitContent = CreateFrame("Button", "NestedHitContent", innerChild)
-                NestedHitContent:SetSize(20, 20)
-                NestedHitContent:SetPoint("TOPLEFT", innerChild, "TOPLEFT", 30, -30)
-                NestedHitContent:EnableMouse(true)
-                NestedHitContent:RegisterForClicks("LeftButtonUp")
-                NestedHitChrome = CreateFrame("Button", "NestedHitChrome", NestedHitOuter)
-                NestedHitChrome:SetSize(20, 20)
-                NestedHitChrome:SetPoint("TOPLEFT", NestedHitOuter, "TOPLEFT", 80, 0)
-                NestedHitChrome:EnableMouse(true)
-                NestedHitChrome:RegisterForClicks("LeftButtonUp")
-            "#,
-            )
-            .unwrap();
-        let size = Size::new(800.0, 600.0);
-        app.mark_all_strata_dirty();
-        app.rebuild_dirty_strata(size, app.strata_dirty.get());
+        let app = build_scroll_hit_app(NESTED_SCROLL_HIT_LUA);
         let original = Point::new(95.0, 95.0);
         let outer_only = Point::new(75.0, 75.0);
         let combined = Point::new(55.0, 55.0);
         let chrome = Point::new(105.0, 25.0);
-        let target = app.hit_test_mouse_button(original, "LeftButton", false);
-        let chrome_target = app.hit_test_mouse_button(chrome, "LeftButton", false);
+        let outside = Point::new(275.0, 275.0);
+        let target = hit_at(&app, original);
+        let chrome_target = hit_at(&app, chrome);
         assert_initial_hit(&app, "NestedHitContent", original, target);
         assert_initial_hit(&app, "NestedHitChrome", chrome, chrome_target);
         assert_ne!(target, chrome_target);
-
-        app.env
-            .borrow()
-            .exec("NestedHitOuter:SetHorizontalScroll(20); NestedHitOuter:SetVerticalScroll(20)")
-            .unwrap();
-        rebuild_after_widget_dirty(&app, size);
-        assert_eq!(
-            app.hit_test_mouse_button(outer_only, "LeftButton", false),
-            target
-        );
-        assert_eq!(
-            app.hit_test_mouse_button(chrome, "LeftButton", false),
-            chrome_target
-        );
-
-        app.env
-            .borrow()
-            .exec("NestedHitInner:SetHorizontalScroll(20); NestedHitInner:SetVerticalScroll(20)")
-            .unwrap();
-        rebuild_after_widget_dirty(&app, size);
-        assert_eq!(
-            app.hit_test_mouse_button(combined, "LeftButton", false),
-            target
-        );
+        set_scroll(&app, "NestedHitOuter", 20);
+        assert_eq!(hit_at(&app, outer_only), target);
+        assert_eq!(hit_at(&app, chrome), chrome_target);
+        set_scroll(&app, "NestedHitInner", 20);
+        assert_eq!(hit_at(&app, combined), target);
+        assert_ne!(hit_at(&app, outer_only), target);
+        assert_eq!(hit_at(&app, chrome), chrome_target);
+        set_scroll(&app, "NestedHitOuter", -200);
         assert_ne!(
-            app.hit_test_mouse_button(outer_only, "LeftButton", false),
-            target
-        );
-        assert_eq!(
-            app.hit_test_mouse_button(chrome, "LeftButton", false),
-            chrome_target
-        );
-
-        app.env
-            .borrow()
-            .exec(
-                "NestedHitOuter:SetHorizontalScroll(-200); NestedHitOuter:SetVerticalScroll(-200)",
-            )
-            .unwrap();
-        rebuild_after_widget_dirty(&app, size);
-        assert_ne!(
-            app.hit_test_mouse_button(Point::new(275.0, 275.0), "LeftButton", false),
+            hit_at(&app, outside),
             target,
-            "content outside the outer viewport must not receive hits",
+            "content outside the outer viewport must not receive hits"
         );
-        assert_eq!(
-            app.hit_test_mouse_button(chrome, "LeftButton", false),
-            chrome_target
-        );
+        assert_eq!(hit_at(&app, chrome), chrome_target);
     }
 
     #[test]
