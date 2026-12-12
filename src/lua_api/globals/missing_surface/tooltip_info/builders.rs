@@ -794,9 +794,11 @@ fn item_use_text(state: &mut LuaState, item_id: u32) -> Option<String> {
 }
 
 fn push_item_use_line(state: &mut LuaState, lines: Val, item_id: u32, next_index: &mut i64) {
-    // R88h271 scope is the 70707 Forever tooltip; Retail keeps its pinned
-    // header/body contract until its own evidence lane lands.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    // RETAIL (VERIFIED 70688 tooltip callers; DB2 6948 -> 8690 TriggerType 0)
+    // and Forever publish the trigger-0 `Use:` line. Native Retail line
+    // type/colour/placement remain UNKNOWN; the Forever generic composition
+    // is reused as INFERRED. Other profiles keep their pinned contracts.
+    if !crate::client_profile::ACTIVE.publishes_item_use_line() {
         return;
     }
     let Some(text) = item_use_text(state, item_id) else {

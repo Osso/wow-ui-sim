@@ -495,6 +495,15 @@ fn display_value_token(
     if let Some((text, consumed)) = parse_plural_token(token, *last) {
         return Some((text, consumed));
     }
+    // INFERRED (R88h212; UI-fix-84 on Retail): the `$z` destination token
+    // resolves to the live bind location. Retail 70688 templates carry a
+    // literal `$z` (VERIFIED); only this token is shared with Forever —
+    // the plural `$l`/`$L` branch below stays Forever-gated.
+    if crate::client_profile::ACTIVE.publishes_item_use_line()
+        && let Some(display) = display_bind_location_token(sim, token)
+    {
+        return Some(display);
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         && let Some(display) = display_forever_text_token(sim, token, *last)
     {
@@ -529,13 +538,14 @@ fn format_forever_spell_duration(seconds: f64) -> String {
     format!("{} sec", format_tooltip_value(seconds))
 }
 
-fn display_forever_text_token(sim: &SimState, token: &str, last: f64) -> Option<(String, usize)> {
+fn display_bind_location_token(sim: &SimState, token: &str) -> Option<(String, usize)> {
     // INFERRED (R88h212): the destination token uses the same value as GetBindLocation.
-    if let Some(rest) = token.strip_prefix('z')
-        && !rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_')
-    {
-        return Some((sim.bind_location.clone(), 1));
-    }
+    let rest = token.strip_prefix('z')?;
+    (!rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_'))
+        .then(|| (sim.bind_location.clone(), 1))
+}
+
+fn display_forever_text_token(sim: &SimState, token: &str, last: f64) -> Option<(String, usize)> {
     let (choices, rest) = token.strip_prefix('l')?.split_once(';')?;
     let (singular, plural) = choices.split_once(':')?;
     let selected = if last == 1.0 { singular } else { plural };

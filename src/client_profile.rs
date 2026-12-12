@@ -185,6 +185,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
+    /// Retail and Forever publish the ordinary trigger-0 item `Use:` line
+    /// (UI-fix-84; Retail emission VERIFIED, line shape INFERRED).
+    pub(crate) const fn publishes_item_use_line(self) -> bool {
+        matches!(self, Self::Retail | Self::WowForever)
+    }
+
     /// Retail and Forever dispatch native MapCanvas pin map-change handlers.
     pub(crate) const fn uses_native_map_canvas_pin_refresh(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)

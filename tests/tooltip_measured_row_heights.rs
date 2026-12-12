@@ -1,5 +1,9 @@
 //! Retail/PTR tooltip row heights are the row FontString's own measured height.
 //!
+//! UI-fix-84: Retail 6948 now publishes its trigger-0 `Use:` row as a fourth
+//! body row; PTR keeps the three-row contract. Heights still follow each
+//! row's own FontString measurement on both profiles.
+//!
 //! Native contract: WM63 L23 section 3 (lines 42-44). Height adds attachment
 //! overflow around the left FontString's measured height; layout uses
 //! FontString measurements, not a fixed font-size pair or a universal 1.2
@@ -62,16 +66,29 @@ const HELPERS: &str = r#"
     end
 "#;
 
+// UI-fix-84: Retail publishes the trigger-0 `Use:` row for 6948 (VERIFIED
+// caller selection); PTR keeps its pinned three-row contract.
+const EXPECTED_ROWS_ITEM: &str = if cfg!(feature = "client-retail") {
+    "4"
+} else {
+    "3"
+};
+
 #[test]
 fn blizzard_item_tooltip_body_rows_measure_the_declared_body_font() {
     let env = setup_full_env();
     env.exec(HELPERS).unwrap();
+    env.exec(&format!("EXPECTED_ROWS = {EXPECTED_ROWS_ITEM:?}"))
+        .unwrap();
     env.exec(
         r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetItemByID(6948), "item data must reach the tooltip")
         GameTooltip:Show()
-        assert(GameTooltip:NumLines() == 3, "item 6948 has a header and two body rows")
+        local expectedRows = tonumber(EXPECTED_ROWS)
+        assert(GameTooltip:NumLines() == expectedRows,
+            "item 6948 lines on this profile: expected " .. tostring(expectedRows) ..
+            ", got " .. tostring(GameTooltip:NumLines()))
 
         local heights = MTNearMeasuredHeight(GameTooltip, "GameTooltip")
         local header, headerSize = GameTooltip:GetLeftLine(1):GetFont()
@@ -81,12 +98,15 @@ fn blizzard_item_tooltip_body_rows_measure_the_declared_body_font() {
             "the header row must be taller than the body row it measures")
 
         -- Rows after the two declared font slots have no font of their own, so
-        -- the synthesized row measures the tooltip's declared body font.
-        local later, laterSize = GameTooltip:GetLeftLine(3):GetFont()
-        assert(later == body and laterSize == bodySize,
-            "row 3 must keep the body font: expected " .. tostring(body) .. "/" ..
-            tostring(bodySize) .. ", got " .. tostring(later) .. "/" .. tostring(laterSize))
-        MTNear(heights[3], heights[2], "row 3 measured like row 2")
+        -- the synthesized rows measure the tooltip's declared body font.
+        for row = 3, expectedRows do
+            local later, laterSize = GameTooltip:GetLeftLine(row):GetFont()
+            assert(later == body and laterSize == bodySize,
+                "row " .. row .. " must keep the body font: expected " ..
+                tostring(body) .. "/" .. tostring(bodySize) .. ", got " ..
+                tostring(later) .. "/" .. tostring(laterSize))
+            MTNear(heights[row], heights[2], "row " .. row .. " measured like row 2")
+        end
     "#,
     )
     .unwrap();
