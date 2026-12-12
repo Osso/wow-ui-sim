@@ -28,7 +28,7 @@ pub struct TocFile<P: Selection> {
 
 `TocMetadata` dereferences to the exact-key `HashMap<String, String>`; `get_ignore_ascii_case` serves `GetAddOnMetadata` ([spec](specs/addon-metadata-lookup.md)). Clones share one map, so `AddonInfo.metadata` and the parsed TOC hold one copy.
 
-Each UI session reads and parses a TOC once: `toc::TocCache` (on `SimState`) maps a TOC path to a shared `Rc<TocFile>` for discovery, enable state, registration, loading and the `C_AddOns` runtime lookups. ReloadUI starts a new cache. See the [TOC session cache spec](specs/toc-session-cache.md).
+Each UI session reads and parses a TOC once: `toc::TocCache` (on `SimState`) maps a TOC path to a shared `Rc<TocFile>` for discovery, enable state, registration, loading and the `C_AddOns` runtime lookups. The secure dependency pass uses the same cache. ReloadUI starts a new cache with the same [locale input](wiki/systems/addon-loading.md#session-toc-locale-and-cache). See the [TOC session cache spec](specs/toc-session-cache.md).
 
 **Metadata** (lines 123-193):
 - `Interface`: Version numbers (comma-separated)
@@ -45,9 +45,9 @@ Each UI session reads and parses a TOC once: `toc::TocCache` (on `SimState`) map
 **File Processing** (lines 69-104):
 - Strips exactly one leading U+FEFF before metadata/file handling (`958ea1ad0`; parser/loader GREEN pending).
 - Skips `#` comment lines
-- Filters `[AllowLoadTextLocale]` entries using exact comma/whitespace-delimited `enUS` tokens inside the annotation only, then strips trailing annotations; filename tokens do not select a locale. This is the existing modeled enUS gate, not implicit locale selection or native parity. See [locale/BOM investigation and proof boundary](wiki/investigations/integrated-source-and-factory-proof-2026-10-09.md#toc-locale-selection-and-bom-metadata--later-runtime-green-pending) for source-only implementation and pending GREEN proof.
+- Filters `[AllowLoadTextLocale ...]` against the configured text locale (`enUS` by default) using exact comma- or whitespace-delimited tokens in the annotation, then strips trailing annotations. Filename tokens do not select a locale.
 - Splits `[AllowLoadGameType]` values on commas or whitespace, then keeps files matching the active profile (for example, `vanilla tbc mainline` includes retail `mainline`)
-- Replaces placeholders: `[Family]` -> "Mainline", `[Game]` -> "Standard"
+- Expands `[Family]` and `[Game]` by profile, `[TextLocale]` from the configured text locale, and `[RegionalTextLocale]` only on PTR and Forever. See the [regional locale contract](specs/toc-regional-text-locale.md).
 - Normalizes backslashes, strips inline annotations
 
 **Case-Insensitive Path Resolution** (lines 196-240): Resolves addon file paths with case-insensitive matching for Windows/macOS compatibility.
@@ -166,7 +166,7 @@ Uses `quick_xml` (serde deserialize) to parse WoW XML files into typed structure
 | **Animations** | `AnimationGroup`, `Actor` |
 
 **Processing Order** (lines 38-73):
-1. Script/Include -> filter annotated file references by the same enUS text-locale rule as TOC entries, strip trailing annotations before resolving paths, then load file or execute inline code
+1. Script/Include -> filter annotated file references by the same configured text-locale rule as TOC entries, strip trailing annotations before resolving paths, then load the file or execute inline code
 2. Font/FontFamily -> create font object
 3. ScopedModifier -> recurse on children
 4. Everything else -> `process_frame_element()`
