@@ -29,9 +29,10 @@ fn effect(spell_id: u32, index: u32) -> Option<Effect> {
     })
 }
 
-// Camelot 70707 rows (forever-fix-3 db2 SpellEffect; R88h273 70391
-// comparison agrees on structure, not Camelot values). Rendered scaling
-// is INFERRED via the Fireball formula.
+// Camelot 70707 SpellEffect rows (hash-matched per revised R88h273;
+// source member forever-fix-3/db2/SpellEffect.csv in
+// dots/forever-fix-3.tar.zst). Rendered scaling is INFERRED via the
+// Fireball formula.
 fn audit60_effect(spell_id: u32, index: u32) -> Option<Effect> {
     Some(match (spell_id, index) {
         (116, 1) => Effect::base(40.0), // 679000 idx0 slow, Misc 314147
@@ -93,8 +94,11 @@ pub(super) fn is_modeled_description(spell_id: u32) -> bool {
 pub(super) fn modeled_description(sim: &SimState, spell_id: u32) -> String {
     let amount = |index| amount(sim, spell_id, index).unwrap_or(0.0);
     match spell_id {
-        // Template clauses are VERIFIED 70707 Spell rows in Spell.csv;
-        // values/durations follow the effect rows above (INFERRED rendering).
+        // Clauses follow the exported 70707 Spell templates (subset
+        // export, VERIFIED-as-exported per revised R88h273). Frostbolt's
+        // native template is min-to-max via $<frostdamage> (R88h273 Q1);
+        // the single value here is simulator wording, not a native claim.
+        // Values/durations follow the effect rows above (INFERRED rendering).
         116 => format!(
             "Launches a bolt of frost at the enemy, causing {} Frost damage and slowing movement speed by {}% for 5 sec.",
             super::format_tooltip_value(amount(2)),
@@ -144,8 +148,9 @@ pub(super) fn periodic_total(sim: &SimState, spell_id: u32, index: u32) -> Optio
 }
 
 pub(super) fn duration(spell_id: u32) -> Option<f64> {
-    // Seconds from the retained SpellDuration table (rows 28/35/42/85/86);
-    // Camelot Misc rows above select the index (INFERRED table identity).
+    // Seconds join Camelot DurationIndex (hash-matched SpellMisc) to the
+    // Retail 70783 SpellDuration table — INFERRED for Forever, not a
+    // Forever table (revised R88h273 provenance). Index 28 = 5000 ms.
     match spell_id {
         116 => Some(5.0),                    // SpellMisc 314147, DurationIndex 28.
         133 => Some(4.0),                    // SpellMisc 314166 references SpellDuration 35.

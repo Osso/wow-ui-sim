@@ -1113,7 +1113,7 @@ mod tests {
         assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.first active");
     }
 
-    // Forever (70707 VERIFIED rows, INFERRED rendering; R88h273 pending):
+    // Forever (70707 VERIFIED rows, INFERRED rendering; revised R88h273):
     // unmodelled tokens, radii and expressions drop; never `for 0`.
     #[cfg(feature = "client-wowforever")]
     #[test]

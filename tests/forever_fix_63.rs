@@ -35,7 +35,7 @@ const SPELL_TOOLTIPS: &str = r#"
         GameTooltip:Hide()
         return table.concat(lines, ' || ')
     end
-    -- 70707 VERIFIED effect rows; rendered scaling/durations INFERRED (R88h273 pending).
+    -- 70707 VERIFIED effect rows; rendered scaling/durations INFERRED (revised R88h273).
     local frost = C_Spell.GetSpellDescription(116)
     no_leaks(frost, 'Frostbolt')
     assert(frost:find('Frost damage', 1, true), 'Frostbolt damage clause: ' .. frost)
