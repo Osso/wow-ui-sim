@@ -77,10 +77,10 @@ SHA-256 as the hash-matched Forever 70707 export in
 The names and item levels are **VERIFIED as exported** only in the
 `ItemSparse.csv` subset, whose hash also agrees between the two records.
 
-- [ ] For Holy Spring Water (737), `C_Spell.GetSpellDescription(3591)`
+- [x] For Holy Spring Water (737), `C_Spell.GetSpellDescription(3591)`
   returns `Blessing from the Holy Spring of Stranglethorn Vale.` The
   item tooltip shows that same text once, prefixed with `Use: `.
-- [ ] For Goretusk Liver Pie (724), `C_Spell.GetSpellDescription(1248384)`
+- [x] For Goretusk Liver Pie (724), `C_Spell.GetSpellDescription(1248384)`
   returns `Restores 232 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.`
   The item tooltip shows that same text once, prefixed with `Use: `.
   This is the unconditional portion only.
@@ -136,8 +136,8 @@ condition is false.
   displayed the item name and level for both IDs.
 - `tests/forever_items_66.rs::forever_items_66_use_lines_match_spell_description_exactly_once`
   asserts both exact spell descriptions and exactly one matching
-  `Use:` line per item in `GameTooltip`. No passing result is claimed
-  for this case.
+  `Use:` line per item in `GameTooltip`. VERIFIED on `458b39dbae`:
+  all three Forever item cases passed.
 
 ## Known gaps
 
