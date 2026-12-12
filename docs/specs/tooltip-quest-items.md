@@ -26,7 +26,7 @@ Retail and WoW Forever `C_TooltipInfo` item getters must publish tooltips from s
 
 ## Tests asserting this spec
 
-- `tests/ptr_quest_log_hover.rs` — PTR explicit ID, original reward-button hover with selected quest, missing quest, index and selection. Rows come from Rust state, not a new admin setter. The test creates a template button and calls its original handler. It does not verify that the quest-log panel creates the button.
+- `tests/ptr_quest_log_hover.rs` — PTR explicit ID, original reward-button hover with selected quest, missing quest, index and selection. Rows come from Rust state, not a new admin setter. One test creates a template button directly. A separate test calls `QuestInfo_Display` with `QUEST_TEMPLATE_MAP_REWARDS`, checks both panel-created buttons and runs their bound hover scripts. It does not open the map or select a quest through the UI.
 
 - `tests/tooltip_quest_items.rs` — drives the original QuestInfo reward-item and GuildBank item `OnEnter` consumers with distinct supplied items.
 - `tests/tooltip_quest_item_missing_sources.rs` — drives the public quest-log tooltip API with distinct supplied items, an out-of-range index and an empty quest.

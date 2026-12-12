@@ -7,7 +7,7 @@
 - Other profiles keep their existing paths: Wrath uses its selected-quest legacy reads, and the remaining profiles that share this registration keep reporting zero rewards and five values.
 
 - INFERRED: `ProcessQuestLogRewardFactions` prepares the selected log entry's supplied faction rewards on all three profiles. PTR `C_QuestLog.GetQuestLogMajorFactionReputationRewards` reads separate major-faction rows by explicit active quest ID. No PTR abandonment or admin methods are added.
-- PTR 70493 `Mainline/QuestInfo.lua:518–552,630–643,950–965` consumes the selected quest, fixed rewards and faction queries. `tests/ptr_quest_log_hover.rs` exercises the map rewards template and `tests/ptr_quest_reward_factions.rs` checks both faction sources.
+- PTR 70493 `Mainline/QuestInfo.lua:518–552,630–643,950–965` consumes the selected quest, fixed rewards and faction queries. `tests/ptr_quest_log_hover.rs` exercises the map rewards template and `tests/ptr_quest_reward_factions.rs` checks both faction sources directly. The PTR panel gate requires fixed items or currencies; major-faction rewards alone do not open it.
 
 ## Best-guess basis
 
@@ -18,4 +18,4 @@ VERIFIED: These legacy globals have no pinned API documentation. The selected Re
 - PTR assigns results seven and eight to item level and context flags. The simulator supplies neither.
 - Reward items are supplied scenario state, not server quest data.
 
-VERIFIED (R88h240, Retail 70688): `GetQuestLogChoiceInfoLootType(choiceIndex[, questID])` reads the selected quest when the ID is omitted, and returns one number for a resolved one-based choice (item `0`, currency `1`). A missing choice returns no values. These numbers are not `Enum.LootSlotType`. INFERRED: The simulator reads supplied item and currency choices at their shared ordinal. A currency observation at the same ordinal replaces an item choice in the panel projection. The log reward gate must admit quests with only choices.
+VERIFIED (R88h240, Retail 70688): `GetQuestLogChoiceInfoLootType(choiceIndex[, questID])` reads the selected quest when the ID is omitted, and returns one number for a resolved one-based choice (item `0`, currency `1`). A missing choice returns no values. These numbers are not `Enum.LootSlotType`. INFERRED: The simulator reads supplied item and currency choices at their shared ordinal. A currency observation at the same ordinal replaces an item choice in the panel projection. The Retail log reward gate must admit quests with only choices. PTR still reports zero choices.
