@@ -15,5 +15,5 @@ local function check(id, title, description)
     assert(found, 'missing visible mount description '..id)
     button:GetScript('OnLeave')(button)
 end
-check(spell, title, 'Summons this mount.')
+check(spell, title, description)
 check(458, 'Brown Horse', 'Summons and dismisses a rideable Brown Horse.')

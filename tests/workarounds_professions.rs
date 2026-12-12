@@ -190,9 +190,13 @@ fn profession_favorites_feed_the_original_recipe_group() {
 #[test]
 fn recipe_favorites_validate_state_and_defer_distinct_events() {
     let env = WowLuaEnv::new().expect("environment");
-    env.exec(include_str!("fixtures/recipe_favorites_event_setup.lua")).unwrap();
+    env.exec(include_str!("fixtures/recipe_favorites_event_setup.lua"))
+        .unwrap();
     fire_one_on_update_tick(&env);
-    env.exec(include_str!("fixtures/recipe_favorites_event_first_tick.lua")).unwrap();
+    env.exec(include_str!(
+        "fixtures/recipe_favorites_event_first_tick.lua"
+    ))
+    .unwrap();
     fire_one_on_update_tick(&env);
     env.exec(
         r#"
@@ -541,13 +545,15 @@ fn ptr_crafting_ui_requires_a_known_spell_with_effect_47() {
 
     // VERIFIED (PTR 12.1.7.70668): the predicate requires a non-null helper result,
     // a spell record, and Effect[0].Effect == 47.
-    // INFERRED (Retail 12.1.5.70391 source): 2018 has effect 47, 2657 has 24,
+    // INFERRED (Retail 12.1.5.70391 source): 2018 and 2656 have effect 47, 2657 has 24,
     // and 27973 has no first-effect row; PTR data-row parity is UNKNOWN.
     env.exec(
         r#"
         local api = C_TradeSkillUI.CanTradeSkillShowCraftingUI
         assert(select('#', api(2018)) == 1)
         assert(api(2018) == true)
+        assert(api(2656) == true)
+        assert(api(23227) == false)
         assert(api(2657) == false)
         assert(api(27973) == false)
         assert(api(2147483647) == false)

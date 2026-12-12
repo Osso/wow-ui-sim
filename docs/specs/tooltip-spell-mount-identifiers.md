@@ -5,6 +5,7 @@ Retail 12.0.5 `C_TooltipInfo.GetMountBySpellID` and `GetSpellByID` must accept t
 ## What it must do
 
 - [ ] INFERRED R88h256: known mounts without a spell catalog entry publish the existing description immediately after the name so the original Mount Journal drag-icon tooltip can traverse both rows. Exact native lore, cast information, and DTO wording/order remain UNKNOWN.
+- [ ] The original Retail Mount Journal drag-button hover must display each of the two seeded mounts’ exact pinned 70391 spell description below its title. These mounts use restored [spell catalog rows](generated-data-crates.md), not the missing-catalog path.
 
 ### Identifiers and meaningful payloads
 
@@ -92,6 +93,17 @@ Both declare `SecretArguments = "AllowedWhenTainted"`, `MayReturnNothing = true`
 Namespace registration uses the constructor's `GcRef<Table>`, already globally rooted before callback installation. Shared payload constructors return `Val`; handlers push that value immediately before any further allocation. Existing producer allocation/rooting and frame processing behavior are unchanged. No whole-tooltip refactor, copied builders, catalog/state additions, color/frame payload patch or vendor behavior patch.
 
 ## Tests asserting this spec
+
+### Retail UI74 mount regression
+
+`tests/ui_fix_74.rs` and `tests/fixtures/ui_fix_74/mount.lua` define checks for the visible Blizzard Mount Journal drag button’s original `OnEnter` handler. The tooltip must show the mount title on the first left line and the exact description on a later left line; a nonempty line is not sufficient.
+
+| Spell ID | Title | Exact description |
+| --- | --- | --- |
+| `23227` | Swift Palomino | Summons and dismisses a rideable Swift Palomino. |
+| `171850` | Llothien Prowler | Summons and dismisses your Llothien Prowler. |
+
+**VERIFIED (70391 `spell-delta.json`):** Both expected descriptions are present in the recorded generated output. The checks specify simulator behavior; they do not establish native wording or line order. `171851` (Garn Nighthowl) remains a catalog retention requirement, not a seeded UI74 hover case.
 
 ### Numeric-secret extension — bounded Retail proof 2026-10-20
 

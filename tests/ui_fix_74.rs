@@ -15,13 +15,13 @@ fn replay(env: &WowLuaEnv, input: &str, script: &str) {
 
 prefork_full_ui_case! {
 fn mount_swift_palomino_description(env: &WowLuaEnv) {
-    replay(env, "local spell,title=23227,'Swift Palomino'", MOUNT);
+    replay(env, "local spell,title,description=23227,'Swift Palomino','Summons and dismisses a rideable Swift Palomino.'", MOUNT);
 }
 }
 
 prefork_full_ui_case! {
 fn mount_llothien_prowler_description(env: &WowLuaEnv) {
-    replay(env, "local spell,title=171850,'Llothien Prowler'", MOUNT);
+    replay(env, "local spell,title,description=171850,'Llothien Prowler','Summons and dismisses your Llothien Prowler.'", MOUNT);
 }
 }
 
