@@ -29,7 +29,7 @@ const CONTROLLED_WITH_ACCOUNT_WIDE: &str = "101,221,1166";
 #[cfg(feature = "client-wowforever")]
 const CONTROLLED_WITH_ACCOUNT_WIDE: &str = "3485,3498";
 #[cfg(feature = "client-retail")]
-const CONTROLLED_WITHOUT_ACCOUNT_WIDE: &str = "101,1166";
+const CONTROLLED_WITHOUT_ACCOUNT_WIDE: &str = "101";
 #[cfg(feature = "client-wowforever")]
 const CONTROLLED_WITHOUT_ACCOUNT_WIDE: &str = "3498";
 
