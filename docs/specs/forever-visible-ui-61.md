@@ -67,7 +67,7 @@ those observations from native rendering inferences.
 
 ### Audit 63: Forever item catalog
 
-- [ ] Show the catalog names, item levels, and icons for Goretusk
+- [x] Show the catalog names, item levels, and icons for Goretusk
   Liver Pie (724, level 15, icon 133952) and Holy Spring Water (737,
   level 1, icon 134712).
 
@@ -105,7 +105,9 @@ The names and item levels are **VERIFIED as exported** only in the
   yardage and unresolved radius separately. Both passed in the same
   Forever receipt.
 
-- Audit 63 catalog test reference: `tests/forever_items_66.rs`.
+- VERIFIED on `9e22d57b73`: both `tests/forever_items_66.rs` cases passed.
+  The item queries returned the catalog metadata and distinct spell names.
+  The original tooltip displayed the item name and level for both IDs.
 
 ## Known gaps
 
