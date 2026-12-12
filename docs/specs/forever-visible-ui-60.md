@@ -1,56 +1,58 @@
-# Forever spell/item tooltip token leaks (audit 60)
+# Forever spell and item tooltips (audit 60)
 
-Selected Blizzard consumers read these producers on Forever (Camelot
-70707): `GameTooltip:SetSpellByID`/`GetSpellByID`, item tooltips,
-and unit-buff tooltips. See the lane REPORT for exact source
-provenance (tar members and SHA-256 hashes) and the consumer-selection
-evidence in the audit-60 REPORT.
+Forever spell descriptions, item use lines and buff tooltips must show
+resolved values, not raw tokens. R88h273 distinguishes the 70707 effect
+and duration-index records from the partial Spell and ItemSparse exports.
 
 ## What it must do
 
-- [ ] **VERIFIED (70707 rows, hash-matched SpellEffect/SpellMisc):**
-  Frostbolt (116), Shadow Word: Pain (589), and Power Word:
-  Fortitude (1243) resolve their modeled effect amounts and
-  durations; no raw `$`-token suffix (`s1`/`o2`/`228597s1`) reaches
-  Lua and no duration renders as `for 0`. Rendered scaling and
-  duration seconds are **INFERRED** (Fireball formula; Retail 70783
-  duration-table join). Frostbolt's native template is min-to-max
-  via `$<frostdamage>`; the simulator's single value is wording,
-  not a native claim, and primary damage is never omitted.
-- [ ] **VERIFIED-as-exported (70707 Spell subset):** Drink (430)
-  evaluates its evidenced template `${($s1/5)*$d}` through the
-  shared expression resolver against the modeled amount (42) and
-  duration (INFERRED 18 s), formatting 151.2 as `151`. Both
-  `C_Spell.GetSpellDescription(430)` and the Spring Water (159)
-  Use line agree. No guessed tick count, no hardcoded total.
-- [ ] **VERIFIED ($o1 semantics, exported template + rows):** Food
-  (434) keeps its distinct periodic-total rendering (`$o1` over
-  `$d` ⇒ 232 over INFERRED 21 s); the Drink expression path must
-  not be generalized to it.
-- [ ] **VERIFIED-as-exported (70707 ItemSparse subset; Item
-  hash-matched):** Minor Healthstone (5512, ilvl 10) and Dalaran
-  Sharp (414, ilvl 15) render catalog name and level lines instead
-  of `Unknown`/blank. Item 118 (Minor Healing Potion) is distinct
-  from spell 118 (Polymorph in the exported subset); spell 439
-  renders `Restores 80 health.` (VERIFIED base) so its Use line
-  appears.
-- [ ] **INFERRED (unchanged clean omission):** On Forever only,
-  unresolvable tokens, radii, durations, and expressions drop
-  whole. Retail resolver behavior is unchanged.
+- [x] Show damage for Frostbolt (116) and Shadow Word: Pain (589), and
+  Stamina for Power Word: Fortitude (1243). Do not display unresolved
+  `s1`, `o2`, `228597s1` or `for 0`. **VERIFIED in the exported template:**
+  Frostbolt has minimum and maximum operands. The simulator shows one
+  modeled amount, not that range.
+- [x] Keep Drink (430) and Spring Water (159) consistent. **VERIFIED in
+  the export:** Drink uses `${($s1/5)*$d}`. **VERIFIED in the simulator:**
+  with base 42 and an **INFERRED** 18 seconds, both show 151 mana.
+- [x] Preserve Food (434) as a periodic total, not the Drink expression.
+  **VERIFIED in the export:** the template uses `$o1` over `$d`; effect
+  row 686231 has base 58 and `EffectAuraPeriod=0`. **VERIFIED in the
+  simulator:** it displays 232 health using an assumed five-second period
+  and an **INFERRED** duration of 21 seconds. The row does not establish
+  that period or total.
+- [x] Show names and levels for Minor Healthstone (5512, level 10) and
+  Dalaran Sharp (414, level 15), **VERIFIED in the ItemSparse export**.
+  Item 118 is Minor Healing Potion, not spell 118 (Polymorph). **VERIFIED
+  in the simulator:** its Use line shows 80 health from spell 439.
+- [ ] Omit unresolved tokens, radii, durations and expressions on Forever
+  without changing Retail output.
+
+## How it works
+
+- [Tooltip spell composition](tooltip-spell-composition.md)
+
+## Implementation inventory
+
+- `src/spell_description_resolver.rs` — spell text and expression evaluation.
+- `src/spell_description_resolver/forever_effects.rs` — Forever effects and duration estimates.
+- `src/items.rs` — Forever item records.
 
 ## Tests asserting this spec
 
-- `tests/forever_fix_63.rs`: two distinct spells per case through
-  the original tooltip consumers, with Fireball/Hearthstone/
-  Arcane Intellect controls; Spring Water agrees with Drink, and
-  Food's `$o1` total is asserted separately.
-- `spell_description_resolver::tests::forever_*` (lib): omission
-  shapes and modeled-value rendering.
+- `tests/forever_fix_63.rs` checks Frostbolt with `GameTooltip:SetSpellByID`
+  and reads Frostbolt, Pain, Fortitude and Fireball via `C_Spell.GetSpellDescription`.
+  It checks Fortitude and Arcane Intellect via `C_TooltipInfo.GetUnitBuff`.
+  The Spring Water test compares the item tooltip with Drink and checks
+  Food's spell description separately. Other item cases use `SetItemByID`.
+- `spell_description_resolver::tests::forever_*` checks omission and modeled values.
 
-## Known gaps
+## Known gaps (current cycle)
 
-- **INFERRED:** every duration second joins the Retail 70783
-  table (index 28 = 5000 ms; R88h273 Q1 corrected from 8000).
-- **UNKNOWN:** Frostbolt min-to-max pair and rounding; Drink/Eat
-  native tick periods (Food keeps periodic-total semantics);
-  Spell/ItemSparse completeness against the full 70707 tables.
+- [ ] **INFERRED:** duration seconds use Retail 70783 data with Forever
+  duration indices, including index 28 (5 seconds) for Frostbolt.
+- [ ] **UNKNOWN:** native Frostbolt range and rounding, Food tick period,
+  and exact native item Use-line emission.
+
+## Out of scope
+
+The Spell and ItemSparse subsets cannot establish full catalog coverage.
