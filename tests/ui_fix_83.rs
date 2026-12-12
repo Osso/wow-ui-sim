@@ -8,8 +8,11 @@
 //!   `Blizzard_GameTooltip/Mainline/GameTooltip.lua:978` (`SetWorldCursor`).
 //! - `GetOwnedItemByID` must resolve equipped items as owned, not only bags.
 //! - Unit-aura hovers for Mark of the Wild (1126) and Blessing of the
-//!   Bronze (381748) must publish their catalogued aura texts on both the
-//!   index and instance-ID routes, not the generic resolver miss.
+//!   Bronze (381748) must not publish the generic resolver miss. Their
+//!   native aura strings are UNKNOWN (no Spell/SpellEffect/Description
+//!   rows in the pinned exports; R88h280), so the second line is omitted
+//!   while catalogued controls (Arcane Intellect 1459) keep their text.
+//!   Both routes (index and instance-ID) are checked on every input.
 //! - `GetArtifactPowerByID` for powers 1/2 (rank spells 179497/166305 with
 //!   no catalogued name/description rows) must preserve the spec rank row
 //!   and blank spacer but omit the generic description line.
@@ -142,15 +145,15 @@ fn ui_fix_83_owned_item_by_id_resolves_equipped_weapon() {
     env.exec(
         r#"
         A_Admin.ClearBags()
-        A_Admin.EquipItem(16, 1728)
-        assert(C_Item.GetItemCount(1728) >= 1, 'equipped item must count as owned')
+        A_Admin.EquipItem(16, 229181)
+        assert(C_Item.GetItemCount(229181) >= 1, 'equipped item must count as owned')
         "#,
     )
     .unwrap();
     let lua = OWNED_EQUIPPED
-        .replace("ITEM_ID", "1728")
+        .replace("ITEM_ID", "229181")
         .replace("SLOT", "16")
-        .replace("ITEM_NAME", "'Sulfuron Hammer'");
+        .replace("ITEM_NAME", "'Ordained Forge Maul'");
     env.exec(&lua).unwrap();
 }
 
@@ -169,9 +172,9 @@ const AURA_INDEX_HOVER: &str = r#"
     GameTooltip:SetUnitAura('player', INDEX, 'HELPFUL')
     assert(GameTooltip:IsVisible(), 'aura tooltip must show')
     local data = GameTooltip:GetPrimaryTooltipData()
-    assert(data and #data.lines >= 2, 'aura lines must publish')
-    assert(data.lines[1].leftText == AURA_NAME, 'aura name line')
-    return data.lines[2].leftText
+    assert(data and data.lines and data.lines[1].leftText == AURA_NAME, 'aura name line')
+    local line = data.lines[2]
+    return line and line.leftText or ''
 "#;
 
 const AURA_INSTANCE_HOVER: &str = r#"
@@ -179,9 +182,9 @@ const AURA_INSTANCE_HOVER: &str = r#"
     GameTooltip:SetUnitAuraByAuraInstanceID('player', INSTANCE)
     assert(GameTooltip:IsVisible(), 'aura tooltip must show')
     local data = GameTooltip:GetPrimaryTooltipData()
-    assert(data and #data.lines >= 2, 'aura lines must publish')
-    assert(data.lines[1].leftText == AURA_NAME, 'aura name line')
-    return data.lines[2].leftText
+    assert(data and data.lines and data.lines[1].leftText == AURA_NAME, 'aura name line')
+    local line = data.lines[2]
+    return line and line.leftText or ''
 "#;
 
 fn find_aura(env: &WowLuaEnv, spell_id: i32) -> (i32, i32) {
@@ -192,41 +195,59 @@ fn find_aura(env: &WowLuaEnv, spell_id: i32) -> (i32, i32) {
 
 fn check_aura(env: &WowLuaEnv, spell_id: i32, name: &str, text: &str) {
     let (index, instance) = find_aura(env, spell_id);
-    let by_index = AURA_INDEX_HOVER
-        .replace("INDEX", &index.to_string())
-        .replace("AURA_NAME", &format!("'{name}'"));
-    let via_index: String = env.eval(&by_index).unwrap();
-    assert_eq!(via_index, text, "{name} index route");
-    let by_instance = AURA_INSTANCE_HOVER
-        .replace("INSTANCE", &instance.to_string())
-        .replace("AURA_NAME", &format!("'{name}'"));
-    let via_instance: String = env.eval(&by_instance).unwrap();
-    assert_eq!(via_instance, text, "{name} instance route");
+    assert_eq!(
+        aura_second_line(env, index, None, name),
+        text,
+        "{name} index route"
+    );
+    assert_eq!(
+        aura_second_line(env, index, Some(instance), name),
+        text,
+        "{name} instance route"
+    );
+}
+
+fn aura_second_line(env: &WowLuaEnv, index: i32, instance: Option<i32>, name: &str) -> String {
+    let lua = match instance {
+        Some(id) => AURA_INSTANCE_HOVER
+            .replace("INSTANCE", &id.to_string())
+            .replace("AURA_NAME", &format!("'{name}'")),
+        None => AURA_INDEX_HOVER
+            .replace("INDEX", &index.to_string())
+            .replace("AURA_NAME", &format!("'{name}'")),
+    };
+    env.eval(&lua).unwrap()
+}
+
+fn check_aura_omitted(env: &WowLuaEnv, spell_id: i32, name: &str) {
+    let (index, instance) = find_aura(env, spell_id);
+    let routes = [
+        aura_second_line(env, index, None, name),
+        aura_second_line(env, index, Some(instance), name),
+    ];
+    for via in routes {
+        assert_ne!(
+            via, "No description available.",
+            "{name} must omit the generic line"
+        );
+    }
 }
 
 #[test]
-fn ui_fix_83_stocked_buff_hovers_publish_catalogued_texts() {
+fn ui_fix_83_stocked_buff_hovers_omit_generic_description() {
     let env = tooltip_full_env_helpers::setup_full_env();
     env.exec(
         r#"
         A_Admin.ClearBuffs()
+        A_Admin.AddBuff(1459, 'Arcane Intellect', 135932, 3600, 0)
         A_Admin.AddBuff(1126, 'Mark of the Wild', 136078, 3600, 0)
         A_Admin.AddBuff(381748, 'Blessing of the Bronze', 4622449, 3600, 0)
         "#,
     )
     .unwrap();
-    check_aura(
-        &env,
-        1126,
-        "Mark of the Wild",
-        "Primary attributes increased by 5%.",
-    );
-    check_aura(
-        &env,
-        381748,
-        "Blessing of the Bronze",
-        "Movement speed increased by 15%.",
-    );
+    check_aura(&env, 1459, "Arcane Intellect", "Intellect increased by 3%.");
+    check_aura_omitted(&env, 1126, "Mark of the Wild");
+    check_aura_omitted(&env, 381748, "Blessing of the Bronze");
 }
 
 const ARTIFACT_ROWS: &str = r#"

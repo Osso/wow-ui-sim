@@ -20,7 +20,7 @@ use super::spell::{
     lookup_player_aura, spell_id_for_talent_id, tooltip_for_spell_id, tooltip_for_toy_item_id,
     tooltip_for_unit_aura,
 };
-use super::unit::{tooltip_for_unit, tooltip_for_world_loot};
+use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 #[cfg(feature = "client-retail")]
 use crate::c_api::action_macros::macro_tooltip_directive;
 use crate::c_api::action_macros::macro_tooltip_spell;
@@ -277,17 +277,47 @@ fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
 
 pub(super) fn c_tooltip_get_owned_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
-    let owned = borrow_state(state)?
-        .bag_items
-        .values()
-        .any(|item| item.item_id == item_id);
-    let tooltip = if owned {
-        tooltip_for_item_id(state, item_id)
-    } else {
-        empty_tooltip(state, TOOLTIP_TYPE_ITEM)
-    };
+    let tooltip = owned_item_tooltip(state, item_id);
     state.push(tooltip);
     Ok(1)
+}
+
+fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> Val {
+    let located = borrow_state(state).ok().and_then(|sim| {
+        let bag = sim
+            .bag_items
+            .iter()
+            .find(|(_, item)| item.item_id == item_id)
+            .map(|(&(bag, slot), _)| (bag, slot));
+        let equipped = sim
+            .player
+            .equipped_items
+            .iter()
+            .find(|(_, item)| item.item_id == item_id)
+            .map(|(&slot, _)| slot);
+        Some((bag, equipped))
+    });
+    match located {
+        Some((Some((bag, slot)), _)) => tooltip_for_bag_item(state, bag, slot),
+        Some((None, Some(slot))) => {
+            let tooltip = owned_equipped_tooltip(state, slot, item_id);
+            tooltip.unwrap_or_else(|| tooltip_for_item_id(state, item_id))
+        }
+        _ => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Option<Val> {
+    Some(super::sources::tooltip_for_equipped_item(
+        state, slot, item_id,
+    ))
+}
+
+#[cfg(not(feature = "client-retail"))]
+fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Option<Val> {
+    let _ = (state, slot, item_id);
+    None
 }
 
 pub(super) fn c_tooltip_get_recipe_reagent_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -697,15 +727,19 @@ pub(super) fn c_tooltip_get_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn c_tooltip_get_world_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    let tooltip = tooltip_for_world_loot(state);
-    state.push(tooltip);
+    match tooltip_for_world_cursor(state) {
+        Some(tooltip) => state.push(tooltip),
+        None => return crate::c_api::tooltip_data::unknown_getter_failure(),
+    }
     Ok(1)
 }
 
 pub(super) fn c_tooltip_get_world_loot_object(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let tooltip = tooltip_for_world_loot(state);
-    state.push(tooltip);
+    let unit = String::from_stack(state, 1)?;
+    match tooltip_for_world_loot(state, &unit) {
+        Some(tooltip) => state.push(tooltip),
+        None => return crate::c_api::tooltip_data::unknown_getter_failure(),
+    }
     Ok(1)
 }
 

@@ -421,10 +421,18 @@ pub(super) fn tooltip_for_unit_aura(
 }
 
 fn push_aura_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) {
+    // The resolver miss must not publish as aura text (audit
+    // retail-visible-ui-64 rank 3); omit the line instead. Native aura
+    // strings for uncatalogued spells remain UNKNOWN (R88h280).
     let description = match borrow_state(state) {
-        Ok(sim) => crate::spell_description_resolver::resolve_aura_description(&sim, spell_id),
-        Err(_) => "No description available.".to_string(),
+        Ok(sim) => {
+            crate::spell_description_resolver::resolve_aura_description_or_empty(&sim, spell_id)
+        }
+        Err(_) => String::new(),
     };
+    if description.is_empty() {
+        return;
+    }
     push_tooltip_line(
         state,
         lines,

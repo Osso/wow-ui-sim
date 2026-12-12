@@ -23,7 +23,11 @@ row and its spell text. Retail, PTR and Forever pinned
    `0x10` is set, a positive bonus is reduced by one before the colour test.
    The result is clamped to `0..=255`.
 5. **Rows.** Spell-name heading when the name record exists, the conditional rank
-   row, the blank spacer, then the spell description in green.
+   row, the blank spacer, then the spell description in green. The generic
+   resolver-miss text is never published: when the rank spell has no catalogued
+   description (powers 1/2, spells 179497/166305 in the pinned catalog), the
+   description row is omitted and the rank row plus blank spacer remain
+   (audit retail-visible-ui-64 rank 4).
 
 ## Emulated seams
 

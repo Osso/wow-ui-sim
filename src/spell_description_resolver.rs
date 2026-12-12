@@ -53,6 +53,17 @@ fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
     Some(resolve_text(sim, spell_id, raw, 0))
 }
 
+/// Aura text, or empty when no catalogued aura/cast description resolves.
+/// Callers omit the line on empty instead of publishing the generic miss.
+pub fn resolve_aura_description_or_empty(sim: &SimState, spell_id: u32) -> String {
+    #[cfg(feature = "client-retail")]
+    if let Some(raw) = retail_effects::aura_description(spell_id) {
+        let text = select_aura_amount_conditionals(sim, spell_id, raw);
+        return resolve_text(sim, spell_id, &text, 0);
+    }
+    spell_description(sim, spell_id).unwrap_or_default()
+}
+
 /// Active-aura text is distinct from the cast description where catalogued.
 pub fn resolve_aura_description(sim: &SimState, spell_id: u32) -> String {
     #[cfg(feature = "client-retail")]

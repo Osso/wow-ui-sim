@@ -14,6 +14,12 @@ pub struct WorldLootObject {
     pub is_upgrade: bool,
     pub distance_squared: f64,
     pub in_range: bool,
+    /// Spell whose tooltip the world-cursor getters publish for this record.
+    /// `None` until a host supplies a tooltip identity.
+    pub spell_id: Option<u32>,
+    /// Item whose tooltip the world-cursor getters publish for this record.
+    /// `None` until a host supplies a tooltip identity.
+    pub item_id: Option<u32>,
 }
 
 #[derive(Default)]

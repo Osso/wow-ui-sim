@@ -249,7 +249,7 @@ fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
         .eval(
             r#"
             local tooltip = C_TooltipInfo.GetOwnedItemByID(6948)
-            local missing = C_TooltipInfo.GetOwnedItemByID(229181)
+            local missing = C_TooltipInfo.GetOwnedItemByID(25)
             if not tooltip or tooltip.type ~= Enum.TooltipDataType.Item or not tooltip.lines then
                 return false
             end
@@ -273,7 +273,7 @@ fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
         .unwrap();
     assert!(
         has_real_tooltip,
-        "C_TooltipInfo.GetOwnedItemByID should return tooltip data only for items in the player's bags",
+        "C_TooltipInfo.GetOwnedItemByID should return tooltip data for owned bag items and stay empty for unowned items",
     );
 }
 
