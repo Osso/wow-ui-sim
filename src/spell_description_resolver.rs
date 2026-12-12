@@ -685,6 +685,7 @@ fn existing_spell_duration(spell_id: u32) -> f64 {
     }
 }
 
+#[cfg(feature = "client-wowforever")]
 fn existing_spell_duration_evidence(spell_id: u32) -> bool {
     matches!(
         spell_id,
