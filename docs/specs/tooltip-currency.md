@@ -12,6 +12,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - [x] **VERIFIED R88h222:** By-ID hover uses the pinned Forever CurrencyTypes catalog rather than the displayed list. Positive results have type 5 and the selected ID; absent catalog IDs do not resolve. The optional amount has a separate presence flag. **INFERRED:** preserve absence for the Forever by-ID display; do not synthesize a zero amount-dependent line. The shared currency builder uses separate name and description fields, retaining an empty description. The native rendered lines and top-level quantity field are UNKNOWN.
 
 - [x] **INFERRED from Retail:** Forever `GetQuestLogCurrency` accepts the documented `(type, currencyIndex [, questID])` arguments and publishes currency lines through the `GameTooltip:SetQuestLogCurrency` consumer.
+- [x] **INFERRED for Forever 70707 (VERIFIED gates, Retail 70688 R84):** the Camelot TokenFrame row hover publishes the `ACCOUNT_LEVEL_CURRENCY` label when the Forever CurrencyTypes row sets Flags_0 bit 24 or Flags_1 bit 3 (3402 sets both; 1792 sets neither). Transfer-percentage and reputation labels stay off on Forever rows (all catalog percentages are zero); no Forever transfer label is modeled.
 
 ### NPC quest dialog
 
@@ -48,6 +49,8 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - `src/c_api/c_tooltip_info_loot.rs` — Retail `GetLootCurrency` dispatch.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs` — `GetCurrencyByID`, `GetQuestCurrency`, `GetQuestLogCurrency` and `GetHyperlink` dispatch.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs` — shared line and identity construction.
+- `src/lua_api/globals/missing_surface/tooltip_info/sources.rs` — Forever currency title payload plus the account-label row from Forever flag inputs.
+- `src/lua_api/globals/currency_data.rs` — `forever_currency_flags` reads Flags_0/Flags_1 from the pinned Forever CurrencyTypes.csv.
 - `src/lua_api/state.rs` and `src/lua_api/state/sim_state.rs` — initialize and store explicit currency and quest selector inputs.
 
 ## Tests asserting this spec
@@ -55,6 +58,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - `tests/tooltip_currency_r84.rs` — original by-ID, hyperlink, NPC quest reward and quest-log consumers, range-text, account-label, weekly and total/season consumers.
 - `tests/tooltip_loot_currency.rs` — original loot hover, amount normalization and currency identity.
 - `tests/tooltip_currency.rs` — currency name and top-level quantity assertions.
+- `tests/keep_models_81.rs` — selected Camelot TokenFrame hover: flagged (3402) and unflagged (1792) Forever currencies with their catalog transfer percentage asserted.
 - `tests/visible_ui_defects.rs::original_quest_required_currency_first_hover` and `original_quest_required_currency_second_hover` drive the original quest progress buttons for distinct supplied catalog currencies and check visible identity; Retail also checks the merchant and quest reward-item controls.
 
 ## Known gaps (current cycle)

@@ -554,10 +554,14 @@ fn class_token(class_index: i32) -> &'static str {
 
 /// VERIFIED R88h254: Retail publishes (name, nil, killed, mask bit).
 pub(super) fn get_lfg_proposal_encounter(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(0);
-    if !cfg!(feature = "client-retail") {
-        return legacy_proposal_encounter(state, index);
+    if cfg!(feature = "client-retail") {
+        let index = stack_i32(state, 1).unwrap_or(0);
+        return retail_proposal_encounter(state, index);
     }
+    forever_proposal_encounter(state)
+}
+
+fn retail_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32> {
     let Some((_, dungeon_id, _)) = active_lfg_proposal(state)? else {
         return super::publish_retail_encounter(state, 0, index, None);
     };
@@ -573,19 +577,25 @@ pub(super) fn get_lfg_proposal_encounter(state: &mut LuaState) -> LuaResult<u32>
     super::publish_retail_encounter(state, dungeon_id, index, row)
 }
 
-fn legacy_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32> {
-    let has_encounter = active_lfg_proposal(state)?.is_some() && (1..=3).contains(&index);
-    let name = if has_encounter {
-        format!("Encounter {index}")
-    } else {
-        String::new()
-    };
-    let name = create_string(state, &name);
-    state.push(name);
-    let texture = create_string(state, "");
-    state.push(texture);
-    state.push(Val::Bool(false));
-    Ok(3)
+// VERIFIED R88h277 (Forever 70707): one numeric argument; invalid takes
+// the error path (zero results), the only zero-count path. No active
+// proposal reaches the shared filler with zero inputs and publishes four
+// values. Filler field values are UNKNOWN; count and types are verified.
+fn forever_proposal_encounter(state: &mut LuaState) -> LuaResult<u32> {
+    let index = stack_i32(state, 1)
+        .ok_or_else(|| runtime_error("Usage: local bossName = GetLFGProposalEncounter(index)"))?;
+    let row = active_lfg_proposal(state)?.and_then(|_| {
+        borrow_state(state)
+            .ok()
+            .and_then(|sim| sim.lfg_active_proposal.clone())
+            .and_then(|proposal| {
+                index
+                    .checked_sub(1)
+                    .and_then(|slot| proposal.encounters.get(slot as usize))
+                    .cloned()
+            })
+    });
+    super::publish_forever_encounter(state, row)
 }
 
 /// `AcceptProposal()` consumes the active proposal and reports success.

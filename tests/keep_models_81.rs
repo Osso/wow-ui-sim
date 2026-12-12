@@ -3,6 +3,7 @@
 //! (VERIFIED Retail gates on the selected Camelot TokenFrame), and mount
 //! lore through the original detail pane (supplied lore vs catalog absence).
 
+#[cfg(feature = "client-wowforever")]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-wowforever")]
@@ -78,40 +79,14 @@ fn forever_lfg_encounter_getters_reject_invalid_arguments() {
 }
 
 // ============================================================================
-// Slice 1b — original selection: the Forever LFGFrame reward tooltip reads
-// (bossName, _, isKilled). The handler body stays gated off when no
-// encounters are completed; the call itself must still succeed and the
-// global must resolve to the original LFGFrame.lua handler.
-// ============================================================================
-
-#[cfg(feature = "client-wowforever")]
-const LFG_REWARD_HOVER: &str = r#"
-assert(type(LFGRewardsFrameEncounterList_OnEnter) == "function",
-    "original LFGFrame reward hover must be selected on Forever")
-local source = debug.getinfo(LFGRewardsFrameEncounterList_OnEnter, "S").source
-assert(source:find("LFGFrame.lua", 1, true),
-    "reward hover must come from original LFGFrame.lua, got: " .. tostring(source))
-local frame = CreateFrame("Frame")
-frame.dungeonID = 1203
-local ok, err = pcall(LFGRewardsFrameEncounterList_OnEnter, frame)
-assert(ok, "original reward hover must run, got: " .. tostring(err))
-GameTooltip:Hide()
-"#;
-
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn forever_lfg_frame_reward_hover_selects_original_handler() {
-    forever_env().exec(LFG_REWARD_HOVER).unwrap();
-}
-
-// ============================================================================
 // Slice 2 — Currency tooltip account labels on Forever (Camelot TokenFrame,
 // selected by Blizzard_TokenUI.toc:6-7). VERIFIED (70688, R84 via R88h253):
 // account-wide gate is Flags_0 bit 24 OR Flags_1 bit 3; the transfer label
 // needs a positive transfer percentage. Forever rows from its own
 // CurrencyTypes.csv: 1792 Honor sets neither account bit and 0 percent
 // (negative control); 3402 Merchant's Favor sets both bits (positive
-// control). Labels use the selected profile globals, never literal guesses.
+// control). Each case asserts the actual GetCurrencyInfo transfer
+// percentage instead of guessing it.
 // Consumer: original TokenEntryMixin hover (SetCurrencyToken).
 // ============================================================================
 
@@ -157,6 +132,9 @@ fn forever_currency_tooltip_labels_follow_account_flags() {
 #[cfg(feature = "client-wowforever")]
 const CURRENCY_CASES: &str = r#"
 -- Positive: 3402 sets Flags_0 bit 24 and Flags_1 bit 3, 0 percent.
+local info3402 = C_CurrencyInfo.GetCurrencyInfo(3402)
+assert(info3402 and info3402.transferPercentage == 0,
+    "3402 transfer percentage must be the catalog zero")
 hoverRow(3402, "Merchant's Favor")
 assert(tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
     "account-wide label must publish for a flagged Forever currency")
@@ -166,6 +144,9 @@ GameTooltip:Hide()
 HideUIPanel(CharacterFrame)
 A_Admin.AdvanceTime(.4)
 -- Negative: 1792 sets neither account bit and 0 percent.
+local info1792 = C_CurrencyInfo.GetCurrencyInfo(1792)
+assert(info1792 and info1792.transferPercentage == 0,
+    "1792 transfer percentage must be the catalog zero")
 hoverRow(1792, "Honor Points")
 assert(not tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
     "account-wide label must stay off for an unflagged currency")

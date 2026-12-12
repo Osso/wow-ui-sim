@@ -285,27 +285,64 @@ fn get_lfg_random_cooldown_expiration(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
-    let dungeon_id = stack_i32(state, 1).unwrap_or(0);
-    let encounter_index = stack_i32(state, 2).unwrap_or(0);
     if cfg!(feature = "client-retail") {
+        let dungeon_id = stack_i32(state, 1).unwrap_or(0);
+        let encounter_index = stack_i32(state, 2).unwrap_or(0);
         return retail_dungeon_encounter(state, dungeon_id, encounter_index);
     }
-    let known = borrow_state(state)?
-        .lfd_dungeons
-        .iter()
-        .any(|d| d.dungeon_id == dungeon_id && dungeon_id > 0);
-    let encounter_in_range = (1..=3).any(|valid_index| valid_index == encounter_index);
-    if !known || !encounter_in_range {
-        state.push(Val::Nil);
-        return Ok(1);
-    }
+    forever_dungeon_encounter(state)
+}
 
-    let name = format!("Encounter {encounter_index}");
-    let name = create_string(state, &name);
-    state.push(name);
-    state.push(Val::Nil);
-    state.push(Val::Bool(false));
-    Ok(3)
+// VERIFIED R88h277 (Forever 70707): two numeric arguments; missing or
+// non-numeric takes the usage-error path (zero results). Missing dungeon
+// and exhausted index rejoins the shared filler, which always publishes
+// four values (string-or-nil, opener, boolean, boolean). The filler field
+// values are UNKNOWN; only the count and position types are verified.
+fn forever_dungeon_encounter(state: &mut LuaState) -> LuaResult<u32> {
+    let dungeon_id = stack_i32(state, 1).ok_or_else(|| {
+        rilua::runtime_error(
+            "Usage: local bossName = GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)",
+        )
+    })?;
+    let encounter_index = stack_i32(state, 2).ok_or_else(|| {
+        rilua::runtime_error(
+            "Usage: local bossName = GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)",
+        )
+    })?;
+    let row = borrow_state(state)?
+        .lfg_proposal_encounters
+        .get(&dungeon_id)
+        .and_then(|rows| {
+            encounter_index
+                .checked_sub(1)
+                .and_then(|slot| rows.get(slot as usize))
+        })
+        .cloned();
+    publish_forever_encounter(state, row)
+}
+
+fn publish_forever_encounter(
+    state: &mut LuaState,
+    row: Option<crate::lua_api::state::LfgProposalEncounter>,
+) -> LuaResult<u32> {
+    // VERIFIED types only (R88h277); nil name and false flags on the
+    // all-zero filler path are INFERRED from the Retail filler shape.
+    match row {
+        Some(row) => {
+            let name = create_string(state, &row.name);
+            state.push(name);
+            state.push(Val::Nil);
+            state.push(Val::Bool(row.killed));
+            state.push(Val::Bool(false));
+        }
+        None => {
+            state.push(Val::Nil);
+            state.push(Val::Nil);
+            state.push(Val::Bool(false));
+            state.push(Val::Bool(false));
+        }
+    }
+    Ok(4)
 }
 
 fn retail_encounter_counts(state: &LuaState, dungeon_id: i32) -> LuaResult<(usize, usize)> {
