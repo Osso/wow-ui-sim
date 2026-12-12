@@ -2452,14 +2452,14 @@ source = "git+https://example.org/repo?rev=abc#abc"
         certificates, errors = self.module.certify_artifacts(
             current, None, current["source_hashes"], self.module.hash_artifacts(self.slot, paths),
             self.module.read_dep_info_snapshot(self.slot, self.tree))
-        self.assertEqual(len(errors), 1, errors)
-        self.assertIn("unverifiable lock closure", errors[0])
-        self.assertEqual(current["rejected_artifacts"], [str(paths[4])])
-        self.assertNotIn(str(paths[4].relative_to(self.slot)), certificates)
-        for index in (0, 1, 2, 3, 5):
+        self.assertEqual(errors, [f"compiler inputs changed during build for {paths[i]}"
+                                  for i in (3, 4)])
+        for index in (3, 4):
+            self.assertNotIn(str(paths[index].relative_to(self.slot)), certificates)
+        for index in (0, 1, 2, 5):
             cert = certificates[str(paths[index].relative_to(self.slot))]
             self.assertEqual(cert["lock_closure"], self.module.lock_closure_digest(*cases[index]))
-        self.assertEqual(len({cert["lock_closure"] for cert in certificates.values()}), 3)
+        self.assertEqual(len({cert["lock_closure"] for cert in certificates.values()}), 2)
         self.assertEqual(certificates[str(paths[0].relative_to(self.slot))],
                          certificates[str(paths[5].relative_to(self.slot))])
 
@@ -2716,6 +2716,15 @@ version = "1.0.0"
         error, receipt = self.execute(True)
         self.assertIsNotNone(error)
         self.assertEqual(receipt["result"], "stale-artifacts")
+
+    def test_legacy_and_current_lock_bytes_in_one_pass_reject_changed_closure(self):
+        self.setup_transition("middle")
+        self.make_legacy()
+        self.change_lock("middle")
+        error, receipt = self.execute(True)
+        self.assertIn("lock closure changed", error)
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        self.assertFalse(self.output.exists())
 
     def test_legacy_certificate_migrates_from_matching_revision(self):
         self.setup_transition()
