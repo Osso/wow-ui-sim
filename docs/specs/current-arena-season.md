@@ -4,8 +4,8 @@
 
 ## What it must do
 
-- [ ] INFERRED: Retail, PTR and Forever accept `currentArenaSeason` (nonnegative integer) in `A_Admin.SetGlobalObservations`. Zero means no current season, preserving the original offline scenario.
-- [ ] VERIFIED source selection: Retail `Blizzard_PVPUI_Mainline.toc:8–10` selects `Mainline/Blizzard_PVPUI.lua:1241–1256`, which distinguishes offseason and active season. PTR has the same call at line 1242.
+- [ ] INFERRED: Retail and Forever accept `currentArenaSeason` (nonnegative integer) in `A_Admin.SetGlobalObservations`. Zero means no current season, preserving the original offline scenario.
+- [ ] VERIFIED source selection: Retail `Blizzard_PVPUI_Mainline.toc:8–10` selects `Mainline/Blizzard_PVPUI.lua:1241–1256`, which distinguishes offseason and active season. PTR has the same call at line 1242, but its Admin setter does not yet accept this input.
 - [ ] VERIFIED source selection: Forever `Blizzard_UIPanels_Game.toc:213–214` selects `Camelot/PVPRankFrame.lua:95–104`, which displays the observed season and hides its label at zero.
 
 The pinned generated declarations do not list this legacy name; the numeric return contract follows from the consumer comparisons and formatting.

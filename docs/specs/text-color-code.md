@@ -16,7 +16,7 @@ VERIFIED: Retail, PTR and Forever `ColorUtilDocumentation.lua:91,107,124` and Mi
 
 - `tests/api_gaps36_consumers.rs`: selected Retail and Forever ColorMixin and wrappers with two distinct inputs.
 - `tests/patch_5_5_0_publication_sweep.rs`: selected Mists ColorMixin and wrappers with two distinct inputs.
-- `tests/ptr_startup_color_difficulty.rs`: PTR `GenerateTextColorCode`/`WrapTextInColor`/`WrapTextInColorCode` with two distinct colors/texts; PTR `GetDungeonDifficultyID` (InstanceDocumentation.lua:85) default and supplied current/selected state.
+- `tests/ptr_startup_color_difficulty.rs`: PTR `GenerateTextColorCode`/`WrapTextInColor`/`WrapTextInColorCode` with two distinct colors and strings.
 
 ## Out of scope
 

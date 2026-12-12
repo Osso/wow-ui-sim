@@ -4,10 +4,10 @@
 
 ## What it must do
 
-- [ ] INFERRED: Retail, PTR and Forever accept `characterNewlyBoosted` in `A_Admin.SetGlobalObservations`. The no-argument query returns one boolean, false when unsupplied (the previous offline default).
+- [ ] INFERRED: Retail and Forever accept `characterNewlyBoosted` in `A_Admin.SetGlobalObservations`. The no-argument query returns one boolean, false when unsupplied (the previous offline default).
 - [ ] VERIFIED source selection: `Blizzard_SharedXML.toc` selects `GameRulesUtil.lua:70–76` on Retail and Forever. The original splash gate suppresses available splash content on a newly boosted character.
 
-Generated declarations: Retail, Forever and PTR `PlayerScriptDocumentation.lua:1072`, `:1279`, `:1289` respectively.
+Generated declarations: Retail, Forever and PTR `PlayerScriptDocumentation.lua:1072`, `:1279`, `:1289` respectively. The PTR Admin setter does not yet accept this input.
 
 ## How it works
 
