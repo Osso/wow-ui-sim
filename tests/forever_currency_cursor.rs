@@ -16,13 +16,10 @@ fn forever_currency_cursor_projects_live_id_and_icon() {
         // 1792 quantity 0 with icon 0. Seeded metadata carries the same
         // icons; restate them so the projection does not depend on overlay order.
         for (id, icon, quantity) in [(3402, 135_725, 2), (1792, 0, 0)] {
-            let info = sim
-                .currency_info
-                .entry(id)
-                .or_insert_with(|| CurrencyInfo {
-                    currency_id: id,
-                    ..Default::default()
-                });
+            let info = sim.currency_info.entry(id).or_insert_with(|| CurrencyInfo {
+                currency_id: id,
+                ..Default::default()
+            });
             info.icon_file_id = icon;
             info.quantity = quantity;
         }
