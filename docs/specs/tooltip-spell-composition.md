@@ -26,6 +26,12 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 
 - [ ] INFERRED: `GetTraitEntry(entryID, rank)` resolves the supplied entry to its trait definition spell instead of a fixed spell, and the original talent hover displays the resolved description (`TooltipInfoDocumentation.lua:1164` in Retail and Forever). Native rank-specific line formatting is UNKNOWN.
 
+### UF83 and FF64 buff text
+
+- [x] **VERIFIED (UF83 Retail receipt):** `GameTooltip:SetUnitAura` and `SetUnitAuraByAuraInstanceID` show `Intellect increased by 3%.` for 1459, `Versatility increased by 3%.` for 1126, and `Cooldown of Hover reduced by 15%.` for 381748 in the simulator.
+- **VERIFIED (R88h280 Q3 and R88h283):** Retail exports 70391, 70448, and 70961 store `Versatility increased by $w1%.` for 1126 (aura effect row 404, base 3) and `Cooldown of Hover reduced by $s1%.` for 381748 (row 1012782, base −15). Both rows have radius index 12. Transfer to 70783 and the rendered magnitudes are **INFERRED**; the exact native rendered text is **UNKNOWN**. The two Retail additions are catalog rows used by the shared resolver, not a Forever rule.
+- [ ] **VERIFIED (combined source at `f6b3df5159`):** The Forever hover uses the 70707 `AuraDescription_lang`, not cast text. The combined `tests/ui_fix_83.rs` asserts `Increases Intellect by 2.` for 1459 and `Increases armor by 34.` for 1126 on both routes. Do not append the cast duration or use Retail percentages. No Forever assertion is made for 381748. The pre-integration UF83 Forever receipt used the older cast wording for 1459; it does not verify these combined assertions.
+
 ## How it works
 
 - [Tooltip data](../wiki/systems/lua-api.md#tooltip-data-and-merchant-cursor-presentation)
