@@ -147,9 +147,8 @@ pub fn seeded_currency_info_map()
         })
         .collect::<std::collections::HashMap<_, _>>();
 
-    if cfg!(feature = "client-wowforever") {
-        overlay_forever_metadata(&mut currencies);
-    }
+    #[cfg(feature = "client-wowforever")]
+    overlay_forever_metadata(&mut currencies);
 
     for entry in currency_list().iter().filter(|c| !c.is_header) {
         overlay_currency_list_entry(&mut currencies, entry);
@@ -158,6 +157,7 @@ pub fn seeded_currency_info_map()
     currencies
 }
 
+#[cfg(feature = "client-wowforever")]
 fn overlay_forever_metadata(
     currencies: &mut std::collections::HashMap<i32, crate::lua_api::state::CurrencyInfo>,
 ) {
