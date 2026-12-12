@@ -22,6 +22,17 @@ fn forever_env() -> Option<WowLuaEnv> {
     (ACTIVE == ClientProfile::WowForever).then(tooltip_full_env_helpers::setup_full_env)
 }
 
+fn ptr_env() -> Option<WowLuaEnv> {
+    (ACTIVE == ClientProfile::Ptr).then(|| {
+        let env = WowLuaEnv::new().expect("create PTR Lua environment");
+        crate::common::load_game_startup_inventory(&env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        wow_ui_sim::startup::settle_headless_startup(&env);
+        env
+    })
+}
+
 fn xp_inputs(local_currency_record: bool) -> CurrencyTooltipInputs {
     CurrencyTooltipInputs {
         flags_0: Some(1 << 3),
@@ -244,19 +255,46 @@ fn forever_set_quest_log_currency_publishes_a_currency_line() {
 fn quest_currency_env() -> Option<WowLuaEnv> {
     match ACTIVE {
         ClientProfile::Retail => retail_env(),
+        ClientProfile::Ptr => ptr_env(),
         ClientProfile::WowForever => forever_env(),
         _ => None,
     }
 }
 
-const QUEST_REWARD_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") { 515 } else { 2245 };
+const QUEST_REWARD_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") {
+    515
+} else {
+    2245
+};
 
 fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
     use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
-    use wow_ui_sim::lua_api::state::QuestRewardCurrency;
+    use wow_ui_sim::lua_api::state::{CurrencyInfo, QuestRewardCurrency};
 
+    // PTR full startup seeds no quest-log rows; supply the entry through the
+    // admin surface instead of indexing a fixture row the profile never made.
+    if ACTIVE == ClientProfile::Ptr {
+        env.exec("A_Admin.SetQuestLogEntry(81234, 'Supplied NPC reward quest', false)")
+            .unwrap();
+    }
     let mut sim = env.state().borrow_mut();
-    let quest_id = sim.quest_log_entries.entries[0].quest_id;
+    let quest_id = if ACTIVE == ClientProfile::Ptr {
+        81234
+    } else {
+        sim.quest_log_entries.entries[0].quest_id
+    };
+    if ACTIVE == ClientProfile::Ptr {
+        sim.currency_info.insert(
+            QUEST_REWARD_CURRENCY_ID,
+            CurrencyInfo {
+                currency_id: QUEST_REWARD_CURRENCY_ID,
+                name: "Supplied quest tokens".to_owned(),
+                description: "Supplied NPC quest currency".to_owned(),
+                quality: 1,
+                ..CurrencyInfo::default()
+            },
+        );
+    }
     sim.gossip.active = true;
     let mut active_quest = sim
         .gossip
@@ -268,7 +306,11 @@ fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
     sim.gossip.active_quests = vec![active_quest];
     sim.selected_quest_log_id = Some(quest_id as u32);
     sim.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
-    sim.quest_log_entries.entries[0]
+    sim.quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == quest_id)
+        .expect("seeded quest-log entry")
         .currency_rewards
         .push(QuestRewardCurrency {
             currency_id: QUEST_REWARD_CURRENCY_ID,
@@ -277,8 +319,10 @@ fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
             total_reward_amount: 9,
             base_reward_amount: None,
         });
-    sim.quest_currency_tooltip_results
-        .insert((quest_id, "reward".into(), 0), (QUEST_REWARD_CURRENCY_ID, 9));
+    sim.quest_currency_tooltip_results.insert(
+        (quest_id, "reward".into(), 0),
+        (QUEST_REWARD_CURRENCY_ID, 9),
+    );
     quest_id
 }
 
@@ -288,7 +332,8 @@ fn quest_info_currency_reward_shows_supplied_tooltip() {
         return;
     };
     seed_active_quest_currency_reward(&env);
-    env.exec(&format!("FixtureCurrencyID={QUEST_REWARD_CURRENCY_ID}")).unwrap();
+    env.exec(&format!("FixtureCurrencyID={QUEST_REWARD_CURRENCY_ID}"))
+        .unwrap();
     env.exec(
         r#"
         QuestInfoFrame.questLog = false
@@ -301,6 +346,26 @@ fn quest_info_currency_reward_shows_supplied_tooltip() {
         assert(info and info.getterName == 'GetQuestCurrency', 'NPC quest reward must use GetQuestCurrency')
         assert(data and data.type == Enum.TooltipDataType.Currency and data.id == FixtureCurrencyID, 'quest currency tooltip identity')
         assert(data.lines[1].leftText == C_CurrencyInfo.GetCurrencyInfo(FixtureCurrencyID).name, 'quest reward tooltip title')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn quest_currency_without_dialog_context_returns_no_data() {
+    let Some(env) = quest_currency_env() else {
+        return;
+    };
+    seed_active_quest_currency_reward(&env);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.gossip.active = false;
+        sim.quest_log_entries.readiness.dialog = None;
+    }
+    env.exec(
+        r#"
+        local get = C_TooltipInfo.GetQuestCurrency
+        assert(select('#', get('reward', 1)) == 0, 'missing NPC dialog context must return no data')
         "#,
     )
     .unwrap();
@@ -593,9 +658,15 @@ fn currency_total_rows_follow_local_overrides_and_seasonal_exclusivity() {
     .unwrap();
 }
 
-fn check_account_label(env: &WowLuaEnv, inputs: CurrencyTooltipInputs, expected: &str, spacer: bool) {
+fn check_account_label(
+    env: &WowLuaEnv,
+    inputs: CurrencyTooltipInputs,
+    expected: &str,
+    spacer: bool,
+) {
     seed_currency_tooltip_inputs(env, inputs);
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
         local count, hasSpacer = 0, false
@@ -611,65 +682,103 @@ fn check_account_label(env: &WowLuaEnv, inputs: CurrencyTooltipInputs, expected:
         end
         assert(count == ({expected} and 1 or 0), 'wrong account label count')
         assert(hasSpacer == {spacer}, 'wrong spacer state')
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
 }
 
 #[test]
 fn currency_account_label_priority_flags_1() {
-    let Some(env) = retail_env() else { return; };
-    check_account_label(&env, CurrencyTooltipInputs {
-        flags_0: Some(0),
-        flags_1: Some(1 << 3),
-        field_6_low_byte: Some(1 << 2),
-        field_16_transfer_percentage: Some(80.0),
-        local_currency_record: Some(true),
-        ..Default::default()
-    }, "ACCOUNT_LEVEL_CURRENCY", true);
+    let Some(env) = retail_env() else {
+        return;
+    };
+    check_account_label(
+        &env,
+        CurrencyTooltipInputs {
+            flags_0: Some(0),
+            flags_1: Some(1 << 3),
+            field_6_low_byte: Some(1 << 2),
+            field_16_transfer_percentage: Some(80.0),
+            local_currency_record: Some(true),
+            ..Default::default()
+        },
+        "ACCOUNT_LEVEL_CURRENCY",
+        true,
+    );
 }
 
 #[test]
 fn currency_account_label_priority_transfer() {
-    let Some(env) = retail_env() else { return; };
-    check_account_label(&env, CurrencyTooltipInputs {
-        flags_0: Some(0),
-        field_6_low_byte: Some(1 << 2),
-        field_16_transfer_percentage: Some(80.0),
-        local_currency_record: Some(true),
-        ..Default::default()
-    }, "ACCOUNT_TRANSFERRABLE_CURRENCY", true);
+    let Some(env) = retail_env() else {
+        return;
+    };
+    check_account_label(
+        &env,
+        CurrencyTooltipInputs {
+            flags_0: Some(0),
+            field_6_low_byte: Some(1 << 2),
+            field_16_transfer_percentage: Some(80.0),
+            local_currency_record: Some(true),
+            ..Default::default()
+        },
+        "ACCOUNT_TRANSFERRABLE_CURRENCY",
+        true,
+    );
 }
 
 #[test]
 fn currency_account_label_priority_flags_0() {
-    let Some(env) = retail_env() else { return; };
-    check_account_label(&env, CurrencyTooltipInputs {
-        flags_0: Some((1 << 24) | (1 << 22)),
-        field_6_low_byte: Some(1 << 2),
-        field_16_transfer_percentage: Some(80.0),
-        local_currency_record: Some(true),
-        ..Default::default()
-    }, "ACCOUNT_LEVEL_CURRENCY", false);
+    let Some(env) = retail_env() else {
+        return;
+    };
+    check_account_label(
+        &env,
+        CurrencyTooltipInputs {
+            flags_0: Some((1 << 24) | (1 << 22)),
+            field_6_low_byte: Some(1 << 2),
+            field_16_transfer_percentage: Some(80.0),
+            local_currency_record: Some(true),
+            ..Default::default()
+        },
+        "ACCOUNT_LEVEL_CURRENCY",
+        false,
+    );
 }
 
 #[test]
 fn currency_account_label_reputation_or_none() {
-    let Some(env) = retail_env() else { return; };
-    check_account_label(&env, CurrencyTooltipInputs {
-        flags_0: Some(0),
-        field_6_low_byte: Some(1 << 2),
-        local_currency_record: Some(true),
-        ..Default::default()
-    }, "REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL", true);
-    check_account_label(&env, CurrencyTooltipInputs {
-        flags_0: Some(0),
-        local_currency_record: Some(true),
-        ..Default::default()
-    }, "nil", true);
+    let Some(env) = retail_env() else {
+        return;
+    };
+    check_account_label(
+        &env,
+        CurrencyTooltipInputs {
+            flags_0: Some(0),
+            field_6_low_byte: Some(1 << 2),
+            local_currency_record: Some(true),
+            ..Default::default()
+        },
+        "REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL",
+        true,
+    );
+    check_account_label(
+        &env,
+        CurrencyTooltipInputs {
+            flags_0: Some(0),
+            local_currency_record: Some(true),
+            ..Default::default()
+        },
+        "nil",
+        true,
+    );
 }
 
 fn check_base_transfer_label(id: i32) {
-    let Some(env) = retail_env() else { return; };
-    env.exec(&format!(r#"
+    let Some(env) = retail_env() else {
+        return;
+    };
+    env.exec(&format!(
+        r#"
         GameTooltip:SetCurrencyByID({id}, 0)
         local data = assert(GameTooltip:GetPrimaryTooltipData())
         assert(data.id == {id})
@@ -680,7 +789,9 @@ fn check_base_transfer_label(id: i32) {
             if line.leftText == ACCOUNT_TRANSFERRABLE_CURRENCY then transfer = transfer + 1 end
         end
         assert(transfer == 1, 'missing base transfer label')
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -702,7 +813,10 @@ fn forever_currency_hover_does_not_synthesize_zero_amount() {
     for id in [515, 1792] {
         let mut inputs = xp_inputs(false);
         inputs.flags_0 = Some(0);
-        env.state().borrow_mut().currency_tooltip_inputs.insert(id, inputs);
+        env.state()
+            .borrow_mut()
+            .currency_tooltip_inputs
+            .insert(id, inputs);
     }
     env.exec(FOREVER_OPTIONAL_AMOUNT).unwrap();
 }
