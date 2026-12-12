@@ -39,13 +39,35 @@ fn forever_bonus_tracker_skips_unrewarded_steps() {
         assert(#steps == 2 and steps[1] == 4 and steps[2] == 9)
         assert(C_Scenario.GetBonusStepRewardQuestID(4) == 35001)
         assert(C_Scenario.GetBonusStepRewardQuestID(9) == 0)
-        local block = CreateFrame('Frame')
-        block.id = -9
+    "#,
+    )
+    .unwrap();
+    check_reward_tooltip_reuse(&env);
+    env.exec("A_Admin.ClearChallengeRun(); assert(#C_Scenario.GetBonusSteps() == 0)")
+        .unwrap();
+}
+
+fn check_reward_tooltip_reuse(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        assert(not HaveQuestRewardData(35001))
+        local block = CreateFrame('Frame', nil, UIParent, 'BonusObjectiveTrackerBlockTemplate')
+        block.parentModule = BonusObjectiveTracker
+        block:Show()
         GameTooltip:Hide()
-        BonusObjectiveBlockMixin.TryShowRewardsTooltip(block)
-        assert(not GameTooltip:IsShown() and not block.hasRewardsTooltip)
-        A_Admin.ClearChallengeRun()
-        assert(#C_Scenario.GetBonusSteps() == 0)
+        for _, id in ipairs({-4, -9, -4}) do
+            block.id = id
+            block:OnEnter()
+            if id == -4 then
+                assert(GameTooltip:IsShown() and block.hasRewardsTooltip)
+                assert(GameTooltip:GetOwner() == block and GameTooltip.waitingForData)
+                assert(GameTooltipTextLeft1:GetText() == RETRIEVING_DATA)
+            else
+                assert(not GameTooltip:IsShown() and not block.hasRewardsTooltip)
+            end
+            block:OnLeave()
+            assert(not GameTooltip:IsShown() and block.hasRewardsTooltip == nil)
+        end
     "#,
     )
     .unwrap();

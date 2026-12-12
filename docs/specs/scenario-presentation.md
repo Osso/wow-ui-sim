@@ -33,7 +33,8 @@ The simulator exposes supplied bonus steps, reward quest IDs, replacement pairs,
 
 ## Tests asserting this spec
 
-- `tests/challenge_mode_run.rs`, `tests/player_actions_consumers.rs`: original trackers and alerts.
+- `tests/challenge_mode_run.rs`, `tests/player_actions_consumers.rs`: original trackers and Retail alerts.
+- `tests/forever_scenario_bonus.rs`: reuse the original Forever bonus block across a pending reward, no reward and the pending reward again. Only the pending reward shows `RETRIEVING_DATA`. Leaving hides the tooltip and clears the block flag. This checks the waiting state, not delivery.
 
 - `tests/blizzard_shared_map_data_providers_loads.rs`, `tests/globals_legacy_quest_blobs.rs`: original map icon and area providers.
 
