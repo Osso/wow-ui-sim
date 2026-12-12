@@ -22,11 +22,24 @@ fn test_set_atlas_reports_application_success_to_texture_kit_consumers() {
             local inactiveCount, inactiveApplied = CaptureReturns(texture:SetAtlas(input))
             assert(inactiveCount == 1 and inactiveApplied == false, "accepted inactive input must report not applied")
         end
-        local nilCount, nilApplied = CaptureReturns(texture:SetAtlas(nil))
-        assert(nilCount == 1 and nilApplied == false, "nil atlas must report not applied")
         local restoredCount, restoredApplied = CaptureReturns(texture:SetAtlas(atlas))
         assert(restoredCount == 1 and restoredApplied == true, "known atlas must report applied after inactive inputs")
         assert(texture:GetAtlas() == atlas, "restored atlas remains applied")
+        local numericCount, numericApplied = CaptureReturns(texture:SetAtlas(0))
+        assert(numericCount == 1 and numericApplied == false, "numeric miss must report not applied")
+        assert(texture:GetAtlas() == atlas,
+            "numeric miss must preserve the applied atlas")
+        local unknownCount, unknownApplied = CaptureReturns(texture:SetAtlas(999999999))
+        assert(unknownCount == 1 and unknownApplied == false, "unknown numeric ID must report not applied")
+        assert(texture:GetAtlas() == atlas,
+            "unknown numeric ID must preserve the applied atlas")
+        local nilCount, nilApplied = CaptureReturns(texture:SetAtlas(nil))
+        assert(nilCount == 1 and nilApplied == false, "nil atlas must report not applied")
+        assert(texture:GetAtlas() == nil,
+            "explicit nil must clear the applied atlas so GetAtlas publishes nil")
+        local restoredAgainCount, restoredAgainApplied = CaptureReturns(texture:SetAtlas(atlas))
+        assert(restoredAgainCount == 1 and restoredAgainApplied == true, "known atlas must apply after nil")
+        assert(texture:GetAtlas() == atlas, "atlas remains applied after nil restore")
         "##,
     )
     .unwrap();

@@ -6,7 +6,8 @@
 
 - [x] A successfully resolved and applied atlas returns exactly one boolean `true`.
 - [x] Like SetTexture, SetAtlas authenticates genuine secret-wrapper inputs before type validation, permits an untainted caller to decode them, and preserves secret-origin read restrictions until a public replacement. Retail 70448 original UnitFrameUtil arena-spec display exercises this path.
-- [x] An accepted input that does not apply an atlas returns exactly one boolean `false`; existing argument errors and mutation behavior remain unchanged.
+- [x] An omitted argument raises a usage error. An accepted input that does not apply an atlas returns one `false`. Numeric misses preserve the previous atlas. An unknown nonblank name replaces the atlas name and clears texture and UV data. A blank string clears the atlas.
+- [x] Explicit `nil` clears the atlas like a blank string, including secret-origin handling. This is INFERRED from Camelot `RefreshAccountCurrencyIcon` (`Blizzard_TokenUI/Camelot/Blizzard_TokenUI.lua:82,85`), which calls `SetAtlas(nil)` and shows the icon only when `GetAtlas() ~= nil`. It does not check the return value. Native mutation and return behavior remain UNKNOWN for Retail and Forever.
 - [x] Real cached CaptureBar TextureKit consumers keep available neutral glow/spark textures visible, then consume updates, hidden/restored records, removal and unregister without vendor changes.
 
 ## How it works
@@ -21,6 +22,7 @@
 ## Tests asserting this spec
 
 - `tests/set_atlas_arguments.rs`: exact return count, known/missing/inactive/restored application and existing argument-validation regression.
+- `tests/keep_models_82_currency.rs`: original Camelot account icon clears after an explicit false override through the same nil-atlas path.
 - `tests/ui_widget_manager_bars_consumer.rs`: actual cached Lua/XML initial geometry/visibility, updates, zero neutral zone, hidden/restore, removal and unregister.
 - `tests/texture_atlas_regressions.rs`: ten mutation/button-slot controls; additional known/unknown/numeric atlas controls preserve their original scopes.
 
