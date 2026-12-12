@@ -184,14 +184,19 @@ fn forever_lfg_encounter_getters_reject_invalid_arguments() {
 }
 
 // ============================================================================
-// Slice 2 — Currency tooltip account labels on Forever (Camelot TokenFrame,
-// selected by Blizzard_TokenUI.toc:6-7). VERIFIED (70688, R84 via R88h253):
-// account-wide gate is Flags_0 bit 24 OR Flags_1 bit 3; the transfer label
-// needs a positive transfer percentage. Forever rows from its own
-// CurrencyTypes.csv: 1792 Honor sets neither account bit (negative
-// control); 3402 Merchant's Favor sets both bits (positive control).
-// Each case asserts the actual GetCurrencyInfo transfer percentage (nil
-// for these rows) instead of guessing it.
+// Slice 2 - Currency tooltip account labels on Forever (Camelot TokenFrame,
+// selected by Blizzard_TokenUI.toc:6-7 [AllowLoadGameType camelot]). Bits are
+// VERIFIED facts about the CSV rows; native label gating on Forever stays
+// INFERRED (gates verified on Retail 70688, R84 via R88h253). Forever rows
+// (data/db2/wowforever-1.60.1.70707/CurrencyTypes.csv, tail MCRCurrencyID,
+// Flags_0, Flags_1): 3485 Renown - Legacy Rank Flags_0=85721088 (bit 24 set;
+// the only bit-24 row) is the positive control; 3402 Merchant's Favor
+// Flags_0=33562624 (bits 13+25), Flags_1=4 (bit 2) and 1792 Honor Points
+// Flags_0=2097152 (bit 21) are negatives. 3485 is absent from the shipped
+// scenario list, so it is supplied as a visible row below; coverage is the
+// tooltip builder line set at a supplied index (SetCurrencyToken path),
+// not a shipped-pane row. Transfer percentage publishes nil for the
+// shipped rows (None modeled; CSV zero does not prove a Lua numeric zero).
 // Consumer: original TokenEntryMixin hover (SetCurrencyToken).
 // ============================================================================
 
@@ -227,38 +232,94 @@ end
 "#;
 
 #[cfg(feature = "client-wowforever")]
+fn legacy_rank_entry() -> wow_ui_sim::lua_api::globals::currency_data::CurrencyEntry {
+    use wow_ui_sim::lua_api::globals::currency_data::CurrencyEntry;
+    CurrencyEntry {
+        currency_id: 3485,
+        name: "Renown - Legacy Rank",
+        quantity: 0,
+        max_quantity: 90,
+        icon_file_id: 0,
+        quality: 0,
+        is_header: false,
+        is_header_expanded: false,
+        depth: 0,
+        is_discovered: true,
+        is_show_in_backpack: false,
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_legacy_rank_row(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::CurrencyInfo;
+    let mut sim = env.state().borrow_mut();
+    sim.currency_info.insert(
+        3485,
+        CurrencyInfo {
+            currency_id: 3485,
+            name: "Renown - Legacy Rank".to_owned(),
+            discovered: true,
+            ..CurrencyInfo::default()
+        },
+    );
+    sim.currency_list
+        .complete_account_request(vec![legacy_rank_entry()]);
+    sim.currency_list.set_filter(2);
+}
+
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_currency_tooltip_labels_follow_account_flags() {
-    forever_env()
-        .exec(&format!("{CURRENCY_HELPERS}{}", CURRENCY_CASES))
+    let env = forever_env();
+    supply_legacy_rank_row(&env);
+    env.exec(&format!("{CURRENCY_HELPERS}{}", CURRENCY_CASES))
         .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 const CURRENCY_CASES: &str = r#"
--- Positive: 3402 sets Flags_0 bit 24 and Flags_1 bit 3. Its modeled
--- transfer percentage is None, which publishes nil (not numeric 0); a
--- CSV zero alone does not prove a Lua numeric zero, so nil is preserved.
+-- Positive (INFERRED gating): 3485 is the only Flags_0 bit-24 Forever row.
+-- It is supplied as a visible account row above and driven through the
+-- original SetCurrencyToken path at its supplied index.
+local info3485 = C_CurrencyInfo.GetCurrencyInfo(3485)
+assert(info3485 and info3485.transferPercentage == nil,
+    "3485 transfer percentage must publish nil")
+local idx3485
+for i = 1, C_CurrencyInfo.GetCurrencyListSize() do
+    local row = C_CurrencyInfo.GetCurrencyListInfo(i)
+    if row and row.currencyTypesID == 3485 then idx3485 = i; break end
+end
+assert(idx3485, "supplied 3485 row must be reachable by list index")
+GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+GameTooltip:SetCurrencyToken(idx3485)
+GameTooltip:Show()
+assert(GameTooltip:IsShown(), "3485 tooltip must show")
+assert(tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
+    "account-wide label must publish for the bit-24 Forever currency")
+assert(not tooltipHas("ACCOUNT_TRANSFERRABLE_CURRENCY"),
+    "transfer label must stay off without a positive transfer percentage")
+GameTooltip:Hide()
+-- Negative: 3402 (bits 13+25, Flags_1 bit 2) and 1792 (bit 21) through the
+-- selected Camelot pane hover: no account labels, nil transfer percentage.
 local info3402 = C_CurrencyInfo.GetCurrencyInfo(3402)
 assert(info3402 and info3402.transferPercentage == nil,
     "3402 transfer percentage must publish nil")
 hoverRow(3402, "Merchant's Favor")
-assert(tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
-    "account-wide label must publish for a flagged Forever currency")
+assert(not tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
+    "account-wide label must stay off for 3402")
 assert(not tooltipHas("ACCOUNT_TRANSFERRABLE_CURRENCY"),
-    "transfer label must stay off without a positive transfer percentage")
+    "transfer label must stay off for 3402")
 GameTooltip:Hide()
 HideUIPanel(CharacterFrame)
 A_Admin.AdvanceTime(.4)
--- Negative: 1792 sets neither account bit; transfer percentage nil.
 local info1792 = C_CurrencyInfo.GetCurrencyInfo(1792)
 assert(info1792 and info1792.transferPercentage == nil,
     "1792 transfer percentage must publish nil")
 hoverRow(1792, "Honor Points")
 assert(not tooltipHas("ACCOUNT_LEVEL_CURRENCY"),
-    "account-wide label must stay off for an unflagged currency")
+    "account-wide label must stay off for 1792")
 assert(not tooltipHas("ACCOUNT_TRANSFERRABLE_CURRENCY"),
-    "transfer label must stay off without a positive transfer percentage")
+    "transfer label must stay off for 1792")
 GameTooltip:Hide()
 HideUIPanel(CharacterFrame)
 "#;
@@ -317,16 +378,16 @@ assert(type(sourceB) == "string" and sourceB ~= "",
 assert(sourceA ~= sourceB, "seeded mounts must keep distinct sources")
 assert(select('#', C_MountJournal.GetMountInfoExtraByID(999999001)) == 0,
     "unknown mount must publish zero values")
--- Runtime provenance (best effort): the info-button OnClick function
--- source should name the selected Mainline family file. debug.getinfo
--- needs a function here (a frame argument errors in this runtime), so
--- probe the script function and only assert when a source is present.
-local onClick = MountJournal.MountDisplay.InfoButton:GetScript("OnClick")
-if type(onClick) == "function" then
-    local info = debug.getinfo(onClick, "S")
+-- Runtime provenance (best effort): the pane update function declared in
+-- the selected Mainline file (:680) should name that file. debug.getinfo
+-- needs a function (frame/file arguments error in this runtime), so probe
+-- the function and only assert when a source is present.
+local updateFn = _G["MountJournal_UpdateMountDisplay"]
+if type(updateFn) == "function" then
+    local info = debug.getinfo(updateFn, "S")
     if info and info.source then
         assert(info.source:find("Blizzard_MountCollection", 1, true),
-            "mount info button must come from the selected Mainline file")
+            "mount update fn must come from the selected Mainline file")
     end
 end
 "#;
