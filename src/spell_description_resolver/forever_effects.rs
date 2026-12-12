@@ -398,7 +398,7 @@ fn cache_duration(spell_id: u32) -> Option<f64> {
     if !is_ff65_family(spell_id) {
         return None;
     }
-    match crate::forever_spell_runtime::duration_index(spell_id)? {
+    match crate::forever_spell_runtime::effect_row(spell_id)?.duration_index {
         6 => Some(600.0),
         25 => Some(180.0),
         42 => Some(3600.0),
