@@ -88,8 +88,15 @@ pub(super) fn is_holy_shock_description(spell_id: u32) -> bool {
 }
 
 pub(super) fn is_modeled_description(spell_id: u32) -> bool {
-    matches!(spell_id, 116 | 430 | 434 | 439 | 589)
+    matches!(spell_id, 116 | 434 | 439 | 589)
 }
+
+/// Drink's VERIFIED-as-exported 70707 Spell template (subset export,
+/// revised R88h273 Q4). The shared expression resolver evaluates
+/// `${($s1/5)*$d}` against the modeled effect amount and duration;
+/// no tick count or English is duplicated here.
+pub(super) const DRINK_TEMPLATE: &str =
+    "Restores ${($s1/5)*$d} mana over $d.  Must remain seated while drinking.";
 
 pub(super) fn modeled_description(sim: &SimState, spell_id: u32) -> String {
     let amount = |index| amount(sim, spell_id, index).unwrap_or(0.0);
@@ -103,10 +110,6 @@ pub(super) fn modeled_description(sim: &SimState, spell_id: u32) -> String {
             "Launches a bolt of frost at the enemy, causing {} Frost damage and slowing movement speed by {}% for 5 sec.",
             super::format_tooltip_value(amount(2)),
             super::format_tooltip_value(amount(1))
-        ),
-        430 => format!(
-            "Restores {} mana over 18 sec. Must remain seated while drinking.",
-            super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
         ),
         434 => format!(
             "Restores {} health over 21 sec. Must remain seated while eating.",

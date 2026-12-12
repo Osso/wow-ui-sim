@@ -101,14 +101,17 @@ const SPRING_WATER: &str = r#"
     assert(not water:find('$', 1, true), 'Spring Water leaks $: ' .. water)
     assert(not water:find('m2', 1, true), 'Spring Water leaks m2: ' .. water)
     assert(not water:find('over 0', 1, true), 'Spring Water shows over 0: ' .. water)
-    assert(water:find('Use: Restores 126 mana over 18 sec', 1, true),
+    assert(water:find('Use: Restores 151 mana over 18 sec', 1, true),
         'Spring Water Use line: ' .. water)
     local drink = C_Spell.GetSpellDescription(430)
-    assert(drink:find('126 mana over 18 sec', 1, true),
+    assert(drink:find('151 mana over 18 sec', 1, true),
         'Drink description: ' .. drink)
     local hearth = item_lines(6948)
     assert(hearth:find('Use: Returns you to Stormwind City', 1, true),
         'Hearthstone control Use line: ' .. hearth)
+    local food = C_Spell.GetSpellDescription(434)
+    assert(food:find('Restores 232 health over 21 sec', 1, true),
+        'Food $o1 periodic total preserved: ' .. food)
 "#;
 
 #[test]

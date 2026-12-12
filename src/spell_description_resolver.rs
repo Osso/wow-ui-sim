@@ -33,11 +33,21 @@ fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
         return Some(forever_effects::holy_shock_description(sim));
     }
     // Camelot 70707 templates for these spells use token forms the shared
-    // Retail-oriented pass cannot resolve (own-effect triggers, $m/$M/$<..>,
-    // $-expressions); spell them from their VERIFIED Forever rows instead.
+    // Retail-oriented pass cannot resolve (own-effect triggers, $m/$M/$<..>);
+    // spell them from their VERIFIED Forever rows instead. Drink uses its
+    // VERIFIED template through the shared expression resolver.
     #[cfg(feature = "client-wowforever")]
     if forever_effects::is_modeled_description(spell_id) {
         return Some(forever_effects::modeled_description(sim, spell_id));
+    }
+    #[cfg(feature = "client-wowforever")]
+    if spell_id == 430 {
+        return Some(resolve_text(
+            sim,
+            spell_id,
+            forever_effects::DRINK_TEMPLATE,
+            0,
+        ));
     }
     let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
     Some(resolve_text(sim, spell_id, raw, 0))
