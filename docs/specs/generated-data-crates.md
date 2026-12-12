@@ -43,6 +43,18 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `crates/sim-data-profile/data/global_strings_retail.rs`: four selected-string unit tests passed.
 - Six Python generator tests passed. See the [extraction proof summary](../wiki/design/generated-data-crates.md#proof-status) for the original build, hash, feature, and Docker COPY checks.
 
+### Client selection regressions at `19bc1b4984`
+
+The table lists the assertions in the committed tests. It does not record a passing run.
+
+| Boundary | Test | Assertions |
+|---|---|---|
+| Linux Cargo resolution | [`tools/test_client_selection.py`](../../tools/test_client_selection.py) | Locked, offline root metadata for `x86_64-unknown-linux-gnu`, with default features off and `sound,gui,casc` plus one of Retail, PTR, Forever, Mists, or Wrath. Asserts an empty feature set on `sim-data` and the exact forwarded feature set on `sim-data-profile` for each client. This checks resolution, not standalone compilation of `sim-data`. |
+| Isolated root selector compile | `tools/test_client_selection.py` | Compiles the actual `src/client_profile.rs` from a harness with `rustc --emit=metadata`. Asserts the expected `ACTIVE` and empty stderr for each of the five Cargo-resolved root feature sets. Asserts the exactly-one-profile diagnostic for an empty feature set and all ten pairwise unions of those sets. The invalid cases are direct `rustc` probes, not Cargo resolutions or simulator builds. |
+| Catalog behavior | [`crates/sim-data-profile/tests/catalog_selection.rs`](../../crates/sim-data-profile/tests/catalog_selection.rs) | Asserts shared atlas element and geometry lookups and a Forever-only entry that is absent on the other four clients. Asserts distinct `WORLD_MAP` and `WOWHACK_STAT_LINE_MANA` result pairs for all five clients. With `aura-containers`, asserts raw aura flags for both bits, each bit alone, and neither bit. |
+
+These regressions do not add Docker or generator proof.
+
 ### Later tests and evidence
 
 - `tests/heirloom_probes.rs::owned_heirloom_journal_hover_uses_collected_item_identity`: original journal hover for five previously missing IDs and one control.
@@ -59,7 +71,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 ## Known gaps (current cycle)
 
-Common catalog independence, profile forwarding, exactly-one-client validation, and generator/Docker path wiring remain unchecked: the audit evidence does not replace dedicated committed regressions for those requirements.
+Common catalog independence, profile forwarding, exactly-one-client validation, and generator/Docker path wiring remain unchecked. The committed regressions cover Linux feature resolution, isolated selector compilation, and selected catalog behavior; their results are not recorded here. Standalone common-catalog compilation and generator/Docker path wiring are outside those regressions.
 
 ## Out of scope
 
