@@ -1,5 +1,9 @@
 //! Original GroupLootFrame icon hover over existing roll-ID keyed item links.
-#![cfg(any(feature = "profile-retail", feature = "client-ptr", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "profile-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
@@ -9,10 +13,7 @@ fn preparation_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
-    wow_ui_sim::startup::fire_startup_events_for_screen(
-        &env,
-        wow_ui_sim::screen::ScreenKind::Game,
-    );
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env
 }
 
@@ -25,28 +26,7 @@ fn tooltip_loot_roll_short_admin_call_shows_original_frame() {
     // ui-fix-81 (retail-visible-ui-62 rank 3): the two-argument admin call
     // must populate the roll from the generated item catalog so the
     // original GroupLootFrame stays visible.
-    // Selected consumer: Retail's pinned Mainline/GroupLootFrame.lua reads
-    // self.NeedButton/self.GreedButton (lines 187/201), while PTR and Forever
-    // read self.LootButtonContainer.NeedButton/GreedButton (lines 340/352).
-    // Use the explicit profile path; no fallback probe.
-    let need_button = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Ptr
-            | wow_ui_sim::client_profile::ClientProfile::WowForever
-    ) {
-        "GroupLootFrame1.LootButtonContainer.NeedButton"
-    } else {
-        "GroupLootFrame1.NeedButton"
-    };
-    let greed_button = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Ptr
-            | wow_ui_sim::client_profile::ClientProfile::WowForever
-    ) {
-        "GroupLootFrame1.LootButtonContainer.GreedButton"
-    } else {
-        "GroupLootFrame1.GreedButton"
-    };
+    let buttons = loot_button_container();
     for (roll, item_id, roll_time) in [(1728, 1728, 100000), (6948, 6948, 60000)] {
         let item = wow_ui_sim::items::get_item(item_id).expect("generated catalog item");
         env.exec(&format!(
@@ -59,14 +39,23 @@ fn tooltip_loot_roll_short_admin_call_shows_original_frame() {
             assert(quality == {quality}, 'roll quality must come from catalog: '..tostring(quality))
             assert(GetLootRollItemLink({roll}) ~= nil and GetLootRollItemLink({roll}) ~= '', 'roll link must be populated')
             assert(GetLootRollTimeLeft({roll}) > 0, 'roll time left must be positive')
-            assert({need_button}:IsVisible() or {need_button}:IsShown(), 'need button must be usable')
-            assert({greed_button}:IsVisible() or {greed_button}:IsShown(), 'greed button must be usable')
+            local need, greed = {buttons}.NeedButton, {buttons}.GreedButton
+            assert(need:IsVisible() or need:IsShown(), 'need button must be usable')
+            assert(greed:IsVisible() or greed:IsShown(), 'greed button must be usable')
             "#,
             name = item.name,
             quality = item.quality,
         ))
         .unwrap();
         env.exec(&format!("A_Admin.EndLootRoll({roll})")).unwrap();
+    }
+}
+
+fn loot_button_container() -> &'static str {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Ptr | ClientProfile::WowForever => "GroupLootFrame1.LootButtonContainer",
+        _ => "GroupLootFrame1",
     }
 }
 
@@ -77,7 +66,9 @@ fn tooltip_loot_roll_original_hover_resolves_stored_descriptor() {
     // descriptor. Pinned list 591 adds 4 levels to catalog level 29 on the profiles
     // whose record set is modelled (Retail/PTR). Forever publishes the same getters
     // but has no pinned classic record set here, so it resolves the catalog item.
-    let level = if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::WowForever {
+    let level = if wow_ui_sim::client_profile::ACTIVE
+        == wow_ui_sim::client_profile::ClientProfile::WowForever
+    {
         29
     } else {
         33
