@@ -235,15 +235,20 @@ fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
 /// FF65: the default index-0 effect read from the selected Forever cache
 /// (`1.60.1.70685`, SHA-256 `baafb936…`). Base, per-level growth and period
 /// are VERIFIED as exported; rendering them is INFERRED (preview.tsv).
-/// Rows carrying a nonzero spell/AP bonus coefficient need scaling this
-/// resolver does not model, so they stay unresolved rather than misrender.
-/// The radius path is untouched: `EffectRadiusIndex_0` is not decoded.
+/// Rows carrying a nonzero bonus coefficient (`Coefficient`,
+/// `EffectBonusCoefficient`, or `BonusCoefficientFromAP`) need scaling
+/// this resolver does not model, so they stay unresolved rather than
+/// misrender. The radius path is untouched: `EffectRadiusIndex_0` is
+/// not decoded.
 fn cache_effect(spell_id: u32, index: u32) -> Option<Effect> {
     if index != 1 || !is_ff65_family(spell_id) {
         return None;
     }
-    let row = crate::forever_spell_runtime::effect_rows(spell_id).first()?;
-    if row.coefficient != 0.0 || row.bonus_coefficient != 0.0 {
+    let row = crate::forever_spell_runtime::effect_row(spell_id)?;
+    if row.coefficient != 0.0
+        || row.bonus_coefficient != 0.0
+        || row.bonus_coefficient_from_ap != 0.0
+    {
         return None;
     }
     Some(Effect {

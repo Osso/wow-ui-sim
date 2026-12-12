@@ -1240,30 +1240,22 @@ mod tests {
     fn forever_audit62_values_render_at_level_20() {
         let mut sim = SimState::default();
         sim.player.level = 20;
-        let check = |id, text: &str, want: &str| assert_eq!(resolve_text(&sim, id, text, 0), want);
-        check(
-            6673,
-            "attack power by $s1. Lasts $d.",
-            "attack power by 15. Lasts 3 min.",
-        );
-        check(6192, "attack power by $w1.", "attack power by 39.");
-        check(
-            1075,
-            "causing $w1 damage. Lasts $d.",
-            "causing 9 damage. Lasts 10 min.",
-        );
-        check(
-            19852,
-            "restoring $s1 mana every $t1 seconds for $d.",
-            "restoring 24 mana every 5 seconds for 1 hour.",
-        );
-        check(21564, "Stamina by $s1 for $d.", "Stamina by 70 for 1 hour.");
-        check(14819, "Spirit by $s1 for $d.", "Spirit by 33 for 1 hour.");
-        check(
-            19835,
-            "attack power by $s1 for $d.",
-            "attack power by 40 for 1 hour.",
-        );
+        let cases = [
+            (6673, "by $s1. Lasts $d.", "by 15. Lasts 3 min."),
+            (6192, "by $w1.", "by 39."),
+            (1075, "causing $w1. Lasts $d.", "causing 9. Lasts 10 min."),
+            (
+                19852,
+                "restoring $s1 every $t1 sec for $d.",
+                "restoring 24 every 5 sec for 1 hour.",
+            ),
+            (21564, "by $s1 for $d.", "by 70 for 1 hour."),
+            (14819, "by $s1 for $d.", "by 33 for 1 hour."),
+            (19835, "by $s1 for $d.", "by 40 for 1 hour."),
+        ];
+        for (id, text, want) in cases {
+            assert_eq!(resolve_text(&sim, id, text, 0), want);
+        }
     }
 
     // Literal yardage in a template must survive untouched; only an
