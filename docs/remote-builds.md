@@ -56,9 +56,11 @@ Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
 launcher refuses a launch while `MemAvailable` is below 12 GiB. Before admission,
 it sets three Cargo jobs for ordinary builds and honors lower job counts for
-`optional-tests`. Default-feature Retail `cargo test` with `optional-tests` and
-`--lib` always uses one job, even with `--tests` or `--test integration` and
-no explicit job count. This avoids concurrent links that hit the 9 GiB limit.
+`optional-tests`. To avoid concurrent links that hit the 9 GiB limit on Retail,
+the launcher forces `-j 1` for `cargo test --lib` when the Cargo arguments enable
+`optional-tests` (including through `--all-features`) and do not contain
+`--no-default-features`. An explicit job count or an additional target selector
+such as `--tests` or `--test integration` does not override this rule.
 The request records the effective job count. Arguments after `--` are unchanged.
 
 ```sh
