@@ -223,7 +223,11 @@ fn read_secure_color_catalog(env: &WowLuaEnv) -> SecureColorCatalogSnapshot {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn load_full_game_ui() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
@@ -300,6 +304,26 @@ fn secure_consumer_sees_late_public_globals_without_overwriting_secure_values() 
             .unwrap(),
         "secure"
     );
+}
+
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_private_auras_accessors_forward_the_selected_unit_and_aura() {
+    let env = load_full_game_ui();
+    env.exec(
+        r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_PrivateAurasUI'))
+        local method = assert(rawget(__secureenv.GameTooltipDataMixin, 'SetUnitPrivateAura'))
+        local receiver = { ProcessInfo = function(_, info) return info end }
+        for _, case in ipairs({{'player', 21}, {'party1', 37}}) do
+            local info = method(receiver, case[1], case[2])
+            assert(info.getterName == 'GetUnitPrivateAura')
+            assert(#info.getterArgs == 2)
+            assert(info.getterArgs[1] == case[1] and info.getterArgs[2] == case[2])
+        end
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
