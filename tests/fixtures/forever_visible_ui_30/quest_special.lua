@@ -27,14 +27,12 @@ A_Admin.AddBagItem(0, 3, id, 1)
 A_Admin.SetQuestLogSpecialItem(index, id)
 C_QuestLog.AddQuestWatch(880001)
 A_Admin.FireEvent('QUEST_LOG_UPDATE'); tick()
--- Retail projects the owned link and icon file texture; Forever keeps
--- the legacy (link, itemID) shape. The container link is the model
--- hyperlink both paths must agree with.
+-- Only Retail projects an owned link and icon for the tracker.
 local link, item = GetQuestLogSpecialItemInfo(index)
 local bagLink = C_Container.GetContainerItemLink(0, 3)
 assert(C_Container.GetContainerItemID(0, 3) == id)
 assert(bagLink and bagLink:find(title, 1, true))
-if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
+if retail then
     assert(link == bagLink, 'quest item link differs from owned bag link')
     assert(item == C_Item.GetItemIconByID(id), 'quest item texture differs from catalog icon')
 else

@@ -544,39 +544,14 @@ fn original_beacon_action_tooltip() {
     toy_action_hover(166779, "Transmorpher Beacon");
 }
 
-// The TooltipInfo producer resolves the cache record and selected object
-// separately from the legacy special-item ID (R88h183). Supply that
-// explicit record for the single owned copy the Lua fixture places at
-// bag 0 slot 3, so the hover routes through the verified ready path.
 fn quest_special_hover(item: u32, title: &str) {
-    let env = startup();
-    env.exec("A_Admin.SetQuestLogEntry(880001, 'Audit Supply Signal', false)")
+    let retail = cfg!(feature = "client-retail");
+    startup()
+        .exec(&format!(
+            "local id={item}; local title={title:?}; local retail={retail}\n{}",
+            include_str!("fixtures/forever_visible_ui_30/quest_special.lua")
+        ))
         .unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        let inputs = &mut state.quest_log_entries.quest_special_item_inputs;
-        inputs.quest_ids_by_log_index.insert(1, 880001);
-        inputs.cached_quest_records.insert(
-            880001,
-            wow_ui_sim::c_api::quest_special_item::QuestSpecialItemCacheRecord {
-                special_item_id: Some(item),
-                ..Default::default()
-            },
-        );
-        inputs.selected_item_objects.insert(
-            880001,
-            wow_ui_sim::c_api::quest_special_item::QuestSpecialItemObject {
-                item_id: item,
-                bag: 0,
-                slot: 3,
-            },
-        );
-    }
-    env.exec(&format!(
-        "local id={item}; local title={title:?}\n{}",
-        include_str!("fixtures/forever_visible_ui_30/quest_special.lua")
-    ))
-    .unwrap();
 }
 
 #[test]
