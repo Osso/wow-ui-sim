@@ -338,10 +338,14 @@ fn retail_dungeon_encounter(state: &mut LuaState, dungeon_id: i32, index: i32) -
 }
 
 fn dungeon_exists(state: &LuaState, dungeon_id: i32) -> LuaResult<bool> {
-    Ok(borrow_state(state)?
-        .lfd_dungeons
-        .iter()
-        .any(|d| d.dungeon_id == dungeon_id && dungeon_id > 0))
+    if dungeon_id <= 0 {
+        return Ok(false);
+    }
+    let sim = borrow_state(state)?;
+    // Supplied encounter records are valid dungeon inputs even when the
+    // dungeon is absent from the seeded lfd_dungeons list (2604 case).
+    Ok(sim.lfd_dungeons.iter().any(|d| d.dungeon_id == dungeon_id)
+        || sim.lfg_proposal_encounters.contains_key(&dungeon_id))
 }
 
 // VERIFIED R88h254: the selected row's fourth result tests the current mask;
