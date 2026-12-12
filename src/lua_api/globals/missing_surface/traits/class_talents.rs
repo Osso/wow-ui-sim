@@ -162,6 +162,8 @@ pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     crate::c_api::class_talent_commit::register(state, table_ref)?;
     #[cfg(feature = "client-retail")]
     crate::c_api::class_talent_configs::register(state, table_ref)?;
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::class_talent_configs::register_forever(state, table_ref)?;
     Ok(())
 }
 fn hero_specs_for_spec(spec_id: u32) -> &'static [u32] {
@@ -216,7 +218,7 @@ fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u3
 fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = u32::from_stack(state, 1)?;
     let ids = config_ids_for_spec_id(spec_id);
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let ids = {
         let sim = borrow_state(state)?;
         ids.into_iter()
@@ -358,12 +360,12 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     let talents = &mut sim.talents;
     let active = talents.active_config_id;
     let spec_id = config_spec_id(config_id);
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let spec_id = spec_id.or_else(|| talents.saved_loadouts.spec_for_id(config_id));
     let Some(spec_id) = spec_id else {
         return Ok(RESULT_ERROR);
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if named_loadout_matches_active(talents, config_id) {
         return Ok(RESULT_NO_CHANGES);
     }
@@ -381,7 +383,7 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn named_loadout_matches_active(talents: &talent_state::TalentState, config_id: i32) -> bool {
     talents.saved_loadouts.spec_for_id(config_id).is_some()
         && talents.working_loadout_state(talents.active_config_id)

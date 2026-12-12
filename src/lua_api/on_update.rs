@@ -77,7 +77,7 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     super::globals::real::loot_specialization::apply_pending(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::c_spell::range_check::tick(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::class_talent_configs::publish_created_loadout(state)?;
     #[cfg(feature = "client-retail")]
     super::globals::real::essence::tick(state, elapsed)?;

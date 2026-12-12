@@ -1,4 +1,4 @@
-//! Retail saved combat loadouts. R88h154 bounds the local reply model.
+//! Saved combat loadouts (Retail and Forever). R88h154 bounds the local reply model.
 use super::MAX_COMBAT_TRAIT_CONFIGS;
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -44,6 +44,13 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "DeleteConfig", delete_config)?;
     table_set_rust_fn_static(state, ns, "RenameConfig", rename_config)?;
     table_set_rust_fn_static(state, ns, "SetUsesSharedActionBars", set_shared_action_bars)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_forever(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    // Forever ClassTalentsDocumentation.lua:237–250,287–300.
+    table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
+    table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)
 }
 
 fn request_new_config(state: &mut LuaState) -> LuaResult<u32> {
@@ -92,21 +99,25 @@ fn allocate_loadout_id(talents: &TalentState) -> Option<i32> {
         .into_iter()
         .flat_map(seeded_class_talent_configs)
         .map(|config| config.id);
+    let saved_ids = talents.saved_loadouts.rows.keys().copied();
     talents
         .config_states
         .keys()
         .copied()
         .chain(reserved)
+        .chain(saved_ids)
         .max()?
         .checked_add(1)
 }
 
+// INFERRED: a staged request is not populated until its created reply is
+// published; a known config with committed state is populated.
 fn is_config_populated(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let populated = borrow_state(state)?
-        .talents
-        .committed_loadout_state(id)
-        .is_some();
+    let sim = borrow_state(state)?;
+    let talents = &sim.talents;
+    let pending = talents.saved_loadouts.pending_reply == Some(id);
+    let populated = !pending && talents.committed_loadout_state(id).is_some();
     state.push(Val::Bool(populated));
     Ok(1)
 }
@@ -123,6 +134,20 @@ pub(crate) fn publish_created_loadout(state: &mut LuaState) -> LuaResult<()> {
         dispatch_event_now(state, "TRAIT_CONFIG_CREATED", &[info])?;
     }
     Ok(())
+}
+
+fn saved_tree_id(state: &LuaState, spec_id: u32, config_id: i32) -> Option<u32> {
+    if cfg!(feature = "client-wowforever") {
+        // Forever legacy trees are keyed by config ID; a saved row copies
+        // the active config's tree (traits.rs trait_tree_id_for_config).
+        let active_config_id = borrow_state(state).ok()?.talents.active_config_id;
+        let _ = (spec_id, config_id);
+        return crate::lua_api::globals::missing_surface::traits::trait_tree_id_for_saved(
+            state,
+            active_config_id,
+        );
+    }
+    class_tree_for_spec(spec_id)
 }
 
 // INFERRED: edit the published saved record and refresh the original menu.
@@ -210,7 +235,7 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
     };
     let info = create_table(state);
     let tree_ids = create_table(state);
-    if let Some(tree_id) = class_tree_for_spec(spec_id) {
+    if let Some(tree_id) = saved_tree_id(state, spec_id, id) {
         crate::c_api::helpers::set_table_array(state, tree_ids, 1, Val::Num(tree_id.into()));
     }
     let name = create_string(state, &label);
