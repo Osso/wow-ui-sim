@@ -412,18 +412,12 @@ impl SimState {
     ) {
         use crate::layout::LayoutRecompute;
         let (layout, extend_children) = match cache.claim_recompute(id) {
-            // Already stored this pass: children were queued when it stored.
             LayoutRecompute::AlreadyStored => return,
-            // Memo-valid layout reused: stored rect is unchanged, so store
-            // again for size-change edges but do not re-walk children.
+            // Reused layout: store again for size-change edges, skip children.
             LayoutRecompute::Reuse(layout) => (layout, false),
             LayoutRecompute::Resolve => (
                 crate::layout::compute_frame_rect_with_sentinel(
-                    widgets,
-                    id,
-                    screen_width,
-                    screen_height,
-                    cache,
+                    widgets, id, screen_width, screen_height, cache,
                 ),
                 true,
             ),
@@ -433,15 +427,21 @@ impl SimState {
         {
             stack.extend(children.iter().rev().copied());
         }
-        // A settled resolution retires the frame's rect-dirty mark (mirrors
-        // pending_layout_ids removal in store_resolved_layout) so the next
-        // bulk pass does not re-resolve unchanged geometry. Cycle-tainted,
-        // invalid, or anchor-invalidated resolutions keep the mark.
-        if extend_children && cache.resolution_settled(id) {
-            widgets.clear_rect_dirty(id);
+        // Settled resolutions retire the rect-dirty mark; unsettled keep it.
+        if extend_children {
+            Self::retire_settled_rect_dirty(widgets, id, cache);
         }
     }
 
+    fn retire_settled_rect_dirty(
+        widgets: &mut crate::widget::WidgetRegistry,
+        id: u64,
+        cache: &crate::layout::LayoutCache,
+    ) {
+        if cache.resolution_settled(id) {
+            widgets.clear_rect_dirty(id);
+        }
+    }
     /// Recompute frames anchored to `target_id` using the reverse index.
     /// Recurses into dependents-of-dependents so that transitive anchor chains
     /// (e.g. TitleCanvasSpacerFrame → ScrollContainer → overlay buttons) all

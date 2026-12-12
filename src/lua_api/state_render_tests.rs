@@ -494,26 +494,15 @@ fn early_invalid_resolution_keeps_dirty_mark_until_target_recovers() {
         state.widgets.get_mut(id).unwrap().layout_rect = None;
         state.widgets.mark_rect_dirty(id);
     }
-    // Early geometry read resolves the subtree against the missing target.
-    SimState::recompute_layout_subtree(
-        &mut state.widgets,
-        2,
-        1024.0,
-        768.0,
-        &mut crate::layout::LayoutCache::default(),
-    );
-    assert!(
-        !state.widgets.get(3).unwrap().rect_valid,
-        "child must start invalid against the missing anchor target"
-    );
-    // The target recovers without any setter touching the dependent.
+    // Early read resolves against the missing target; then it recovers
+    // without any setter touching the dependent.
+    let mut cache = crate::layout::LayoutCache::default();
+    SimState::recompute_layout_subtree(&mut state.widgets, 2, 1024.0, 768.0, &mut cache);
+    assert!(!state.widgets.get(3).unwrap().rect_valid);
     state.widgets.get_mut(2).unwrap().anchors[0].relative_to_id = Some(1);
     state.ensure_layout_rects();
     let child = state.widgets.get(3).unwrap();
-    assert!(
-        child.rect_valid,
-        "child must re-resolve once its anchor target becomes valid"
-    );
+    assert!(child.rect_valid, "child must re-resolve after target recovers");
     assert_eq!(child.layout_rect.unwrap().x, 10.0);
     assert_eq!(child.layout_rect.unwrap().y, 20.0);
 }
