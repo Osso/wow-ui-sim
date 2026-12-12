@@ -242,7 +242,7 @@ mod tests {
                   return "build"
                 end
                 if GetRealmName() ~= "SimulatedRealm" or GetNormalizedRealmName() ~= "SimulatedRealm" then return "realm" end
-                if GetRealmID() ~= 1 then return "realm_id" end
+                if GetRealmID() ~= __REALM_ID__ then return "realm_id" end
                 if GetExpansionLevel() ~= __EXPANSION__ then return "expansion" end
                 if GetUpgradeExpansionLevel() ~= 80 then return "upgrade_expansion" end
                 if IsExpansionTrial() ~= false then return "expansion_trial" end
@@ -296,9 +296,22 @@ mod tests {
         }
     }
 
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn realm_id_tracks_supplied_and_cleared_observations() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(r#"
+            A_Admin.SetGlobalObservations('{"nativeRealmId":672}')
+            assert(GetRealmID() == 672)
+            A_Admin.SetGlobalObservations('{}')
+            assert(GetRealmID() == 0)
+        "#).unwrap();
+    }
+
     fn client_info_probe() -> String {
         let (version, build) = crate::client_profile::client_identity().unwrap();
         let expansion = crate::client_profile::ACTIVE.expansion_level().to_string();
+        let modeled_realm = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
         CLIENT_INFO_PROBE
             .replace("__VERSION__", &version)
             .replace("__BUILD__", &build)
@@ -309,6 +322,7 @@ mod tests {
             .replace("__EXPANSION__", &expansion)
             .replace("__TRIAL_REMAINING__", expected_trial_remaining())
             .replace("__EXPANSION0_MAX__", expected_expansion0_max())
+            .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
             .replace("__DISPLAY_EXPANSION__", if cfg!(feature = "client-retail") { "11" } else { "10" })
             .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
             // Retail supplies no native graphics API by default; Auto is the final choice.

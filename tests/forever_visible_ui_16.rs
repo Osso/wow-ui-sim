@@ -545,10 +545,13 @@ fn original_beacon_action_tooltip() {
 }
 
 fn quest_special_hover(item: u32, title: &str) {
-    startup().exec(&format!(
-        "local id={item}; local title={title:?}\n{}",
-        include_str!("fixtures/forever_visible_ui_30/quest_special.lua")
-    )).unwrap();
+    let retail = cfg!(feature = "client-retail");
+    startup()
+        .exec(&format!(
+            "local id={item}; local title={title:?}; local retail={retail}\n{}",
+            include_str!("fixtures/forever_visible_ui_30/quest_special.lua")
+        ))
+        .unwrap();
 }
 
 #[test]

@@ -166,7 +166,7 @@ const ACTIVE_MAJOR_SELECTOR_LUA: &str = r#"
 local activeMajor = AzeriteTestShowEssence(2, 2)
 local rankOne = AzeriteTestSpellIDs(activeMajor, AzeriteTestCandidates.essenceTwoRankOne)
 local rankTwo = AzeriteTestSpellIDs(activeMajor, AzeriteTestCandidates.essenceTwoRankTwo)
-assert(AzeriteTestSpellCount(rankOne) == 2,
+assert(AzeriteTestSpellCount(rankOne) == 2 and rankOne[293019] and rankOne[294668],
     'an active major essence must use both rank-one description blocks')
 assert(AzeriteTestSpellCount(rankTwo) == 0,
     'an active major essence must not use selected-rank actual blocks')
@@ -176,7 +176,8 @@ const ACTIVE_MINOR_SELECTOR_LUA: &str = r#"
 local activeMinor = AzeriteTestShowEssence(3, 2)
 local rankOne = AzeriteTestSpellIDs(activeMinor, AzeriteTestCandidates.essenceThreeRankOne)
 local rankTwo = AzeriteTestSpellIDs(activeMinor, AzeriteTestCandidates.essenceThreeRankTwo)
-assert(AzeriteTestSpellCount(rankOne) >= 1 and AzeriteTestSpellCount(rankTwo) >= 1,
+assert(AzeriteTestSpellCount(rankOne) == 1 and rankOne[294910]
+    and AzeriteTestSpellCount(rankTwo) == 1 and rankTwo[300009],
     'an active minor essence must use its passive rank-one and major actual blocks')
 "#;
 
@@ -592,6 +593,16 @@ fn retail_azerite_essence_original_hover_selects_distinct_ranks_and_absent() {
 #[test]
 fn retail_azerite_essence_original_hover_applies_active_slot_spell_selectors() {
     let env = original_azerite_tooltip_env();
+    // The hover exposes text, not spell IDs. Different ranks can resolve to
+    // the same text, so give each candidate a distinct observable description.
+    for id in [
+        293019, 294668, 294653, 294687, 298080, 298082, 293031, 294910, 294906, 294919, 300009,
+        300012,
+    ] {
+        let mut state = env.state().borrow_mut();
+        let input = state.spell_tooltip_inputs.entry(id).or_default();
+        input.description = Some(format!("Essence spell {id}"));
+    }
     seed_essence(&env, ESSENCE_TWO, 2);
     seed_essence(&env, ESSENCE_THREE, 2);
     seed_milestone(&env, 103, 0, ESSENCE_TWO);

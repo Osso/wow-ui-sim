@@ -1435,12 +1435,20 @@ retail_game_tooltip_data_fixture! {
 fn test_world_loot_object_tooltip_shows_world_loot_data() {
     let env = setup_full_env();
 
+    let mut loot = wow_ui_sim::c_api::world_loot_object::WorldLootObject::new("player", 13);
+    loot.spell_id = Some(19750);
+    env.supply_world_loot_object("GameObject-tooltip-hover", loot)
+        .unwrap();
+
     env.exec(
         r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip.SetWorldLootObject, "GameTooltip:SetWorldLootObject should exist")
         local shown = GameTooltip:SetWorldLootObject("player")
-        assert(shown == true, "SetWorldLootObject should report success for the supported unit")
+        assert(shown == true, "SetWorldLootObject should report success for the supplied record's unit")
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.worldLootObjectGUID == "GameObject-tooltip-hover", "world-loot data must publish the supplied GUID")
+        assert(data and data.id == 19750, "world-loot data must publish the supplied spell id")
         "#,
     )
     .expect("Failed to show the world loot object tooltip");

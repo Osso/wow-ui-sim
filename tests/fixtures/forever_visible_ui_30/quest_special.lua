@@ -27,9 +27,17 @@ A_Admin.AddBagItem(0, 3, id, 1)
 A_Admin.SetQuestLogSpecialItem(index, id)
 C_QuestLog.AddQuestWatch(880001)
 A_Admin.FireEvent('QUEST_LOG_UPDATE'); tick()
-local _, item = GetQuestLogSpecialItemInfo(index)
-assert(item == id and C_Container.GetContainerItemID(0, 3) == id)
-assert(C_Container.GetContainerItemLink(0, 3):find(title, 1, true))
+-- Only Retail projects an owned link and icon for the tracker.
+local link, item = GetQuestLogSpecialItemInfo(index)
+local bagLink = C_Container.GetContainerItemLink(0, 3)
+assert(C_Container.GetContainerItemID(0, 3) == id)
+assert(bagLink and bagLink:find(title, 1, true))
+if retail then
+    assert(link == bagLink, 'quest item link differs from owned bag link')
+    assert(item == C_Item.GetItemIconByID(id), 'quest item texture differs from catalog icon')
+else
+    assert(item == id and link == nil, 'legacy quest item info shape changed')
+end
 OpenAllBags(); tick()
 hover(find(function(f)
     return f.GetBagID and f.GetItemLocation and f:GetBagID() == 0 and f:GetID() == 3

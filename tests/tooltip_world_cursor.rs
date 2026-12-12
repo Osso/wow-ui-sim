@@ -11,10 +11,19 @@ retail_game_tooltip_data_fixture! {
 fn test_world_cursor_tooltip_shows_world_cursor_data() {
     let env = setup_full_env();
 
+    let mut loot = wow_ui_sim::c_api::world_loot_object::WorldLootObject::new("player", 13);
+    loot.spell_id = Some(19750);
+    loot.under_cursor = true;
+    env.supply_world_loot_object("GameObject-tooltip-cursor", loot)
+        .unwrap();
+
     env.exec(
         r#"
         assert(GameTooltip.SetWorldCursor, "GameTooltip:SetWorldCursor should exist")
         GameTooltip:SetWorldCursor(Enum.WorldCursorAnchorType.Cursor)
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.worldLootObjectGUID == "GameObject-tooltip-cursor", "world-cursor data must publish the supplied GUID")
+        assert(data and data.id == 19750, "world-cursor data must publish the supplied spell id")
         "#,
     )
     .expect("Failed to show the world cursor tooltip");

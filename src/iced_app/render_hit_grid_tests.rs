@@ -47,8 +47,8 @@ mod hit_grid_tests {
         let chrome = Point::new(105.0, 25.0);
         let target = app.hit_test_mouse_button(original, "LeftButton", false);
         let chrome_target = app.hit_test_mouse_button(chrome, "LeftButton", false);
-        assert!(target.is_some(), "content starts in viewport");
-        assert!(chrome_target.is_some(), "chrome starts in viewport");
+        assert_initial_hit(&app, "ScrollHitContent", original, target);
+        assert_initial_hit(&app, "ScrollHitChrome", chrome, chrome_target);
         assert_ne!(target, chrome_target);
         assert_ne!(
             app.hit_test_mouse_button(shifted, "LeftButton", false),
@@ -157,8 +157,8 @@ mod hit_grid_tests {
         let chrome = Point::new(105.0, 25.0);
         let target = app.hit_test_mouse_button(original, "LeftButton", false);
         let chrome_target = app.hit_test_mouse_button(chrome, "LeftButton", false);
-        assert!(target.is_some());
-        assert!(chrome_target.is_some());
+        assert_initial_hit(&app, "NestedHitContent", original, target);
+        assert_initial_hit(&app, "NestedHitChrome", chrome, chrome_target);
         assert_ne!(target, chrome_target);
 
         app.env
@@ -518,6 +518,25 @@ mod hit_grid_tests {
         assert_eq!(
             app.hit_test_mouse_button(point, "LeftButton", false),
             Some(panel)
+        );
+    }
+
+    #[track_caller]
+    fn assert_initial_hit(app: &App, name: &str, point: Point, actual: Option<u64>) {
+        let id = hit_order_frame_id(app, name);
+        let env = app.env.borrow();
+        let state = env.state().borrow();
+        let frame = state.widgets.get(id).unwrap();
+        let grid = app.cached_hittable.borrow();
+        let in_grid = grid.as_ref().is_some_and(|grid| grid.contains(id, point));
+        let buckets = state.strata_buckets.as_deref().unwrap_or_default();
+        let in_bucket = buckets.iter().any(|bucket| bucket.contains(&id));
+        assert_eq!(
+            actual,
+            Some(id),
+            "{name} at {point:?}: rect={:?}, valid={}, in_bucket={in_bucket}, in_grid={in_grid}",
+            frame.layout_rect,
+            frame.rect_valid
         );
     }
 

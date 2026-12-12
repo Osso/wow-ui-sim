@@ -315,16 +315,20 @@ impl WidgetRegistry {
         self.anchor_dependents.get(&target_id)
     }
 
-    /// Mark every direct reverse-anchor dependent of `target_id` rect-dirty.
-    /// Used when a settled resolution changed the target's rect, so external
-    /// dependents outside the resolving subtree re-resolve in the next pass.
+    /// Invalidate stored dependent geometry. A dependent without a rectangle
+    /// already needs its initial layout and has no cached visual to invalidate.
     pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
         let Some(dependents) = self.get_anchor_dependents(target_id) else {
             return;
         };
         let ids: Vec<u64> = dependents.iter().copied().collect();
         for dependent_id in ids {
-            self.mark_rect_dirty(dependent_id);
+            if self
+                .get(dependent_id)
+                .is_some_and(|frame| frame.layout_rect.is_some())
+            {
+                self.mark_rect_dirty(dependent_id);
+            }
         }
     }
 
