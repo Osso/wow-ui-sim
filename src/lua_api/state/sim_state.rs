@@ -1806,6 +1806,8 @@ pub struct SimState {
     /// PTR-only supplied backfill eligibility (`partyLfgBackfillAllowed`).
     #[cfg(feature = "client-ptr")]
     pub ptr_party_lfg_backfill_allowed: bool,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) ptr_character_newly_boosted: bool,
     #[cfg(feature = "client-retail")]
     pub lfg_backfill_dungeon_rows: HashMap<i32, crate::c_api::c_lfg_info::BackfillDungeonRow>,
     #[cfg(feature = "client-retail")]

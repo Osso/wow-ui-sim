@@ -1482,6 +1482,8 @@ macro_rules! build_empty_sim_state {
             party_lfg_slot: None,
             #[cfg(feature = "client-ptr")]
             ptr_party_lfg_backfill_allowed: false,
+            #[cfg(feature = "client-ptr")]
+            ptr_character_newly_boosted: false,
             #[cfg(feature = "client-retail")]
             lfg_backfill_dungeon_rows: Default::default(),
             #[cfg(feature = "client-retail")]

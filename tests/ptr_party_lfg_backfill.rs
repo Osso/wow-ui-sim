@@ -2,6 +2,23 @@
 #![cfg(feature = "client-ptr")]
 
 #[test]
+fn ptr_boost_status_is_independent_of_backfill_and_resets_on_omission() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(select('#', IsCharacterNewlyBoosted()) == 1 and IsCharacterNewlyBoosted() == false)
+        A_Admin.SetGlobalObservations('{"characterNewlyBoosted":true}')
+        assert(IsCharacterNewlyBoosted() == true and not CanPartyLFGBackfill())
+        assert(not pcall(A_Admin.SetGlobalObservations, '{"characterNewlyBoosted":1}'))
+        assert(IsCharacterNewlyBoosted() == true)
+        A_Admin.SetGlobalObservations('{"partyLfgBackfillAllowed":true}')
+        assert(IsCharacterNewlyBoosted() == false and CanPartyLFGBackfill())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn ptr_backfill_allowed_true_false_and_cleared() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(
