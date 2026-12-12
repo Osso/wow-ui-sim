@@ -1661,8 +1661,8 @@ pub use super::state_types::{
     PlayerChoiceRewardCurrencyInfo, PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo,
     PlayerChoiceState, PlayerState, PlayerXpState, ProvingGroundsWave, PvpHonorState,
     SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, SavedInstanceEncounter,
-    SavedInstanceRow, ScenarioMapIcon, ScenarioMapPois, ScenarioState, ScenarioStep,
-    SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
+    SavedInstanceRow, SavedWorldBoss, ScenarioMapIcon, ScenarioMapPois, ScenarioState,
+    ScenarioStep, SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
     TokenAuctionInfo, ToyData, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]
