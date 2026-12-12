@@ -1,0 +1,74 @@
+use super::{
+    FromStack, LuaResult, LuaState, Val, borrow_state, create_string, create_table, table_set_num,
+    table_set_static,
+};
+
+#[cfg(feature = "client-wowforever")]
+mod forever;
+#[cfg(feature = "client-wowforever")]
+use forever::CATEGORIES;
+#[cfg(feature = "client-retail")]
+mod retail;
+#[cfg(feature = "client-retail")]
+use retail::CATEGORIES;
+
+struct Category {
+    id: i32,
+    name: &'static str,
+    currencies: &'static [i32],
+    children: &'static [i32],
+}
+
+pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let include_account = Option::<bool>::from_stack(state, 2)?.unwrap_or(true);
+    let category = CATEGORIES.iter().find(|row| row.id == id);
+    let info = create_table(state);
+    if let Some(row) = category {
+        let name = create_string(state, row.name);
+        table_set_static(state, info, "categoryName", name);
+    }
+    let members = category.map_or(&[][..], |row| row.currencies);
+    let children = category.map_or(&[][..], |row| row.children);
+    let currencies = player_currencies(state, members, include_account)?;
+    let types = id_array(state, &currencies)?;
+    let child_ids = id_array(state, children)?;
+    table_set_static(state, info, "currencyTypes", types);
+    table_set_static(state, info, "childCategories", child_ids);
+    state.push(info);
+    Ok(1)
+}
+
+// R88h316 verifies the inputs, not the native membership predicate.
+fn player_currencies(
+    state: &LuaState,
+    members: &[i32],
+    include_account: bool,
+) -> LuaResult<Vec<i32>> {
+    let sim = borrow_state(state)?;
+    Ok(members
+        .iter()
+        .copied()
+        .filter(|id| {
+            sim.currency_info.get(id).is_some_and(|info| {
+                if info.is_account_wide {
+                    include_account
+                } else {
+                    info.discovered
+                }
+            })
+        })
+        .collect())
+}
+
+fn id_array(state: &mut LuaState, ids: &[i32]) -> LuaResult<Val> {
+    let Val::Table(array) = create_table(state) else {
+        return Err(rilua::runtime_error(
+            "GetPlayerCurrencyCategoryInfo: table allocation failed",
+        ));
+    };
+    for (index, id) in ids.iter().enumerate() {
+        table_set_num(state, array, (index + 1) as f64, Val::Num(f64::from(*id)));
+    }
+    Ok(Val::Table(array))
+}

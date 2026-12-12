@@ -13,6 +13,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod categories;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod transfer;
@@ -84,6 +86,8 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     ("SetCurrencyUnused", set_currency_unused),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("PickupCurrency", pickup_currency),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetPlayerCurrencyCategoryInfo", categories::get),
     #[cfg(feature = "client-wowforever")]
     ("IsCurrencyContainer", is_currency_container),
     ("GetCurrencyListSize", c_currency_get_list_size),
