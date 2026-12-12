@@ -27,16 +27,28 @@ fn row(name: &str, bosses: &[(&str, bool)]) -> SavedInstanceRow {
     }
 }
 
-const HOVER: &str = r#"
+const CLASSIC: &str = r#"
     C_AddOns.LoadAddOn('Blizzard_RaidFrame')
     local source = debug.getinfo(RaidInfoInstance_OnEnter, 'S').source:gsub('\\', '/')
     assert(source:find('Blizzard_RaidFrame/Mainline/RaidFrame.lua', 1, true), source)
     ToggleRaidFrame()
     assert(RaidFrameRaidInfoButton:IsVisible() and RaidFrameRaidInfoButton:IsEnabled(), 'raid info button')
     RaidFrameRaidInfoButton:Click()
-    assert(RaidInfoFrame:IsVisible(), 'raid info panel')
+    local panel = RaidInfoFrame
+"#;
+
+const SOCIAL: &str = r#"
+    assert(SocialUIControl.IsEnabled(), 'social UI disabled')
+    local source = debug.getinfo(SocialUIRaidInfoContentFrameMixin.OnEnter, 'S').source:gsub('\\', '/')
+    assert(source:find('Blizzard_RaidFrame/Mainline/RaidInfoFrameSocialView.lua', 1, true), source)
+    SocialUIControl.ToggleToTabAndSideWindow(SocialUITabType.RaidList, SocialUISideWindowType.RaidInfoFrame)
+    local panel = SocialUIFrame.RaidInfoFrame
+"#;
+
+const HOVER: &str = r#"
+    assert(panel and panel:IsVisible(), 'raid info panel')
     local function hover(index)
-        local button = RaidInfoFrame.ScrollBox:FindFrameByPredicate(function(_, element)
+        local button = panel.ScrollBox:FindFrameByPredicate(function(_, element)
             return element.isInstance and element.index == index
         end)
         assert(button and button:IsVisible() and button.instanceID, 'raid row '..index)
@@ -82,9 +94,13 @@ const HOVER: &str = r#"
     end
 "#;
 
-#[test]
-fn tooltip_instance_lock_selected_consumer_publishes_mixed_and_all_alive_rows() {
+fn raid_env(social: bool) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    if social {
+        assert!(env.set_native_cvar("socialUIEnabledClient", "1").unwrap());
+        #[cfg(feature = "client-wowforever")]
+        env.exec("A_Admin.SetRaidListStatus(true, true)").unwrap();
+    }
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -96,7 +112,18 @@ fn tooltip_instance_lock_selected_consumer_publishes_mixed_and_all_alive_rows() 
     ];
     #[cfg(feature = "client-wowforever")]
     env.exec("__lockForever = true").unwrap();
-    env.exec(HOVER).unwrap();
+    env
+}
+
+#[test]
+fn social_raid_info_uses_saved_encounters() {
+    raid_env(true).exec(&format!("{SOCIAL}{HOVER}")).unwrap();
+}
+
+#[test]
+fn tooltip_instance_lock_selected_consumer_publishes_mixed_and_all_alive_rows() {
+    let env = raid_env(false);
+    env.exec(&format!("{CLASSIC}{HOVER}")).unwrap();
     env.exec(
         r#"
         local get = C_TooltipInfo.GetInstanceLockEncountersComplete
