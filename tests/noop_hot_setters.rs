@@ -128,6 +128,20 @@ fn set_alpha_real_change_marks_parent_and_child_visual_dirty() {
 }
 
 #[test]
+fn empty_and_absent_text_do_not_require_a_redraw() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        "EmptyLabel = UIParent:CreateFontString(nil, 'ARTWORK'); EmptyLabel:SetSize(120, 20); EmptyLabel:SetText(nil)",
+    )
+    .unwrap();
+    for text in ["''", "nil"] {
+        clear_dirty(&env);
+        env.exec(&format!("EmptyLabel:SetText({text})")).unwrap();
+        assert_no_visual_dirty(&env, text);
+    }
+}
+
+#[test]
 fn set_text_same_value_is_a_true_noop() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");

@@ -41,7 +41,8 @@ fn test_addline_and_numlines() {
 #[test]
 fn test_set_shapeshift_populates_spell_tooltip() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("A_Admin.SetPlayerLevel(1); A_Admin.SetPlayerClass(2)").unwrap();
+    env.exec("A_Admin.SetPlayerLevel(1); A_Admin.SetPlayerClass(2)")
+        .unwrap();
     assert_form_tooltip(&env, 1, 465, "Devotion Aura");
     if cfg!(feature = "client-wowforever") {
         env.exec("A_Admin.SetPlayerLevel(22)").unwrap();
@@ -56,17 +57,22 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
     for enhanced in [false, true] {
         let mode = i32::from(enhanced);
         let (spell, spell_id, data_id, lines, shown): (String, i32, i32, i32, i32) = env
-            .eval(&format!(r#"
+            .eval(&format!(
+                r#"
                 SetCVar('UberTooltips', '{mode}')
                 local data = C_TooltipInfo.GetShapeshift({slot})
                 GameTooltip:SetShapeshift({slot})
                 local name, spellID = GameTooltip:GetSpell()
                 return name, spellID, data.id, #data.lines, GameTooltip:NumLines()
-            "#))
+            "#
+            ))
             .unwrap();
         assert_eq!((spell.as_str(), spell_id, data_id), (name, id, id));
         assert_eq!(lines, shown);
-        let modern = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+        let modern = cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        ));
         if enhanced && modern {
             assert!(lines > 1, "enhanced aura {id}");
         } else {
@@ -116,6 +122,9 @@ fn test_settext_clears_and_sets_first_line() {
         r#"
         GameTooltip:AddLine("Old line 1")
         GameTooltip:AddLine("Old line 2")
+        GameTooltip:SetText("New text")
+        assert(GameTooltip:NumLines() == 1)
+        GameTooltip:AddLine("Temporary second line")
         GameTooltip:SetText("New text")
     "#,
     )
