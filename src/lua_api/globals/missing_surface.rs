@@ -64,8 +64,6 @@ const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 /// Fallback spell for a supplied world-loot record with no tooltip identity.
 /// Miss routing never reaches it: unsupplied requests return no values.
 pub(crate) const WORLD_LOOT_TOOLTIP_SPELL_ID: u32 = 19750;
-const WORLD_LOOT_TOOLTIP_INVENTORY_TYPE: f64 = 13.0;
-const WORLD_CURSOR_GUID: &str = "WorldLootObject-0000-0000C0DE";
 
 pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
     item_spell::item_link_for_id(item_id)

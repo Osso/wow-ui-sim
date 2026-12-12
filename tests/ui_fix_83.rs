@@ -338,7 +338,7 @@ const ARTIFACT_MODELLED: &str = r#"
     local data = GameTooltip:GetPrimaryTooltipData()
     assert(data and data.lines, 'modelled artifact data missing')
     assert(data.lines[1].leftText == "Highlord's Judgment", 'modelled name line')
-    assert(data.lines[2].leftText == TOOLTIP_TALENT_RANK:format(0, 4),
+    assert(data.lines[2].leftText == TOOLTIP_TALENT_RANK:format(0, 3),
         'modelled rank row')
     assert(data.lines[3].type == 1 and data.lines[3].leftText == ' ',
         'modelled blank spacer')

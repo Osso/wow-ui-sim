@@ -1,7 +1,4 @@
-use super::super::{
-    LINE_TYPE_UNIT_NAME, TOOLTIP_TYPE_UNIT, WORLD_CURSOR_GUID, WORLD_LOOT_TOOLTIP_INVENTORY_TYPE,
-    WORLD_LOOT_TOOLTIP_SPELL_ID,
-};
+use super::super::{LINE_TYPE_UNIT_NAME, TOOLTIP_TYPE_UNIT, WORLD_LOOT_TOOLTIP_SPELL_ID};
 use super::builders::{empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance};
 use super::spell::tooltip_for_spell_id;
 use crate::lua_api::game_data::CLASS_LABELS;
@@ -11,8 +8,8 @@ use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set}
 use crate::lua_api::state::{
     PartyMember, PlayerState, RACE_DATA, SEEDED_LOCAL_CHARACTER_GUID, SimState, TargetInfo,
 };
-use rilua::Val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaError, Val};
 
 fn class_color(class_index: i32) -> (f64, f64, f64) {
     match class_index {
@@ -166,15 +163,67 @@ pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Val {
     tooltip
 }
 
-pub(super) fn tooltip_for_world_loot(state: &mut LuaState) -> Val {
-    let tooltip = tooltip_for_spell_id(state, WORLD_LOOT_TOOLTIP_SPELL_ID);
+fn has_tooltip_identity(object: &crate::c_api::world_loot_object::WorldLootObject) -> bool {
+    object.spell_id.is_some() || object.item_id.is_some()
+}
+
+/// The record under the cursor: the record explicitly flagged
+/// `under_cursor` that carries a tooltip identity. Any other shape is a miss.
+/// No evidence ties cursor selection to a unit token (R88h280 Q1).
+fn cursor_world_loot_record(
+    state: &LuaState,
+) -> Result<Option<(String, crate::c_api::world_loot_object::WorldLootObject)>, LuaError> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .world_loot_objects
+        .objects
+        .iter()
+        .find(|(_, object)| object.under_cursor && has_tooltip_identity(object))
+        .map(|(guid, object)| (guid.clone(), object.clone())))
+}
+
+fn tooltip_for_world_record(
+    state: &mut LuaState,
+    guid: &str,
+    object: &crate::c_api::world_loot_object::WorldLootObject,
+) -> Val {
+    let tooltip = match (object.spell_id, object.item_id) {
+        (Some(spell_id), _) => tooltip_for_spell_id(state, spell_id),
+        (None, Some(item_id)) => super::builders::tooltip_for_item_id(state, item_id),
+        (None, None) => tooltip_for_spell_id(state, WORLD_LOOT_TOOLTIP_SPELL_ID),
+    };
     table_set(
         state,
         tooltip,
         "worldLootObjectInventoryType",
-        Val::Num(WORLD_LOOT_TOOLTIP_INVENTORY_TYPE),
+        Val::Num(f64::from(object.inventory_type)),
     );
-    let guid = create_string(state, WORLD_CURSOR_GUID);
-    table_set(state, tooltip, "worldLootObjectGUID", guid);
+    let guid_text = create_string(state, guid);
+    table_set(state, tooltip, "worldLootObjectGUID", guid_text);
     tooltip
+}
+
+pub(super) fn tooltip_for_world_cursor(state: &mut LuaState) -> Result<Option<Val>, LuaError> {
+    match cursor_world_loot_record(state)? {
+        Some((guid, object)) => Ok(Some(tooltip_for_world_record(state, &guid, &object))),
+        None => Ok(None),
+    }
+}
+
+pub(super) fn tooltip_for_world_loot(
+    state: &mut LuaState,
+    unit: &str,
+) -> Result<Option<Val>, LuaError> {
+    let record = {
+        let sim = borrow_state(state)?;
+        sim.world_loot_objects
+            .objects
+            .iter()
+            .find(|(_, object)| object.unit_token == unit && has_tooltip_identity(object))
+            .map(|(guid, object)| (guid.clone(), object.clone()))
+    };
+    match record {
+        Some((guid, object)) => Ok(Some(tooltip_for_world_record(state, &guid, &object))),
+        None => Ok(None),
+    }
 }

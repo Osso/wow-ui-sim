@@ -20,8 +20,8 @@ pub struct WorldLootObject {
     /// Item whose tooltip the world-cursor getters publish for this record.
     /// `None` until a host supplies a tooltip identity.
     pub item_id: Option<u32>,
-    /// Whether this record is the one under the world cursor. Only a
-    /// `player`-token record with a tooltip identity may be selected.
+    /// Whether this record is the one under the world cursor. Selection is
+    /// explicit host state; it also requires a tooltip identity to publish.
     pub under_cursor: bool,
 }
 
