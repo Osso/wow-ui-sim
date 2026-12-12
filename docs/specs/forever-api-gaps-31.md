@@ -38,8 +38,9 @@ remain UNKNOWN. Pinned references below are under
 - [ ] `C_Minimap.SetMinimapInsetInfo(minAngle, maxAngle, scalar)` stores
   the angular inset overlay (`MinimapDocumentation.lua:222`) and
   `ClearMinimapInsetInfo()` clears it (`:24`), reading/writing
-  `sim.minimap_inset`. **INFERRED** (existing Retail producer comment:
-  native clipping/validation UNKNOWN). Selected Forever consumer
+  `sim.minimap_inset`. **VERIFIED** (R88h275, 70688/70707): each angle
+  clamps independently to `[0, f32 TAU]`; NaN selects 0 (**INFERRED** from
+  compare semantics); scalar unclamped. Selected Forever consumer
   `Blizzard_ExpansionLandingPage/Blizzard_ExpansionLandingPage.lua:63,74`
   (no game-type gate in its TOC).
 - [ ] `C_ArtifactUI.CanApplyArtifactRelic(relicItemID, onlyUnlocked)`
@@ -79,8 +80,8 @@ remain UNKNOWN. Pinned references below are under
 ## Known gaps (current cycle)
 
 - [ ] UNKNOWN: native argument secrecy, invalid-input errors, lobby server
-  settlement, movie download behavior, minimap clipping/validation, and
-  Camelot sanity-aura rules.
+  settlement, movie download behavior, minimap renderer use of the inset,
+  and Camelot sanity-aura rules.
 
 ## Out of scope
 

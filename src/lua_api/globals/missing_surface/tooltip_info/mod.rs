@@ -279,7 +279,7 @@ pub(crate) fn tooltip_for_item_hyperlink(
     state: &mut LuaState,
     parsed: &crate::c_api::item_descriptor::ParsedItemLink,
     hide_vendor_price: bool,
-) -> LuaResult<Val> {
+) -> LuaResult<Option<Val>> {
     sources::tooltip_for_item_link(state, parsed, hide_vendor_price)
 }
 

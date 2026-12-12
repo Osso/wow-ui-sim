@@ -319,7 +319,12 @@ fn retail_encounter_counts(state: &LuaState, dungeon_id: i32) -> LuaResult<(usiz
     Ok(counts)
 }
 
+// VERIFIED (R88h254): a missing dungeon returns zero values; an exhausted
+// index on an existing dungeon returns four explicit nils.
 fn retail_dungeon_encounter(state: &mut LuaState, dungeon_id: i32, index: i32) -> LuaResult<u32> {
+    if !dungeon_exists(state, dungeon_id)? {
+        return Ok(0);
+    }
     let row = borrow_state(state)?
         .lfg_proposal_encounters
         .get(&dungeon_id)
@@ -330,6 +335,17 @@ fn retail_dungeon_encounter(state: &mut LuaState, dungeon_id: i32, index: i32) -
         })
         .cloned();
     publish_retail_encounter(state, dungeon_id, index, row)
+}
+
+fn dungeon_exists(state: &LuaState, dungeon_id: i32) -> LuaResult<bool> {
+    if dungeon_id <= 0 {
+        return Ok(false);
+    }
+    let sim = borrow_state(state)?;
+    // Supplied encounter records are valid dungeon inputs even when the
+    // dungeon is absent from the seeded lfd_dungeons list (2604 case).
+    Ok(sim.lfd_dungeons.iter().any(|d| d.dungeon_id == dungeon_id)
+        || sim.lfg_proposal_encounters.contains_key(&dungeon_id))
 }
 
 // VERIFIED R88h254: the selected row's fourth result tests the current mask;

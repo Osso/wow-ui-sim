@@ -555,11 +555,20 @@ mod tests {
     }
 }
 
-// MinimapDocumentation.lua:24,222. INFERRED angular overlay configuration;
-// native clipping and validation remain UNKNOWN (R88-api-gaps-86).
+// MinimapDocumentation.lua:24,222. VERIFIED (R88h275, 70688/70707): each
+// angle clamps independently to [0, f32 TAU]; unordered selects 0
+// (INFERRED from compare semantics); scalar stored unclamped.
+fn clamp_inset_angle(value: f64) -> f64 {
+    if value.is_nan() || value < 0.0 {
+        0.0
+    } else {
+        value.min(f64::from(std::f32::consts::TAU))
+    }
+}
+
 fn set_minimap_inset(state: &mut LuaState) -> LuaResult<u32> {
-    let min = f64::from_stack(state, 1)?;
-    let max = f64::from_stack(state, 2)?;
+    let min = clamp_inset_angle(f64::from_stack(state, 1)?);
+    let max = clamp_inset_angle(f64::from_stack(state, 2)?);
     let scalar = f64::from_stack(state, 3)?;
     borrow_state_mut(state)?.minimap_inset = Some((min, max, scalar));
     Ok(0)
