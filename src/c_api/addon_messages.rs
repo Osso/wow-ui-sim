@@ -36,8 +36,6 @@ const PREFIX_BYTE_LIMIT: usize = 16;
 const CHAT_BYTE_LIMIT: usize = 255;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 const BNET_BYTE_LIMIT: usize = 4078;
-#[cfg(any(feature = "client-wowforever", feature = "retail-12-0-0"))]
-const RAID_ROSTER_MINIMUM: usize = 6;
 
 #[cfg(feature = "client-wowforever")]
 pub(super) fn register_chat(state: &mut LuaState) -> LuaResult<()> {
@@ -280,9 +278,7 @@ fn validate_chat(sim: &SimState, prefix: &str, message: &str, channel: &str, tar
     // Routing/result mappings are inferred, using the existing group/guild model.
     match channel {
         "PARTY" if !sim.party_group_active => NOT_IN_GROUP,
-        "RAID" if !sim.party_group_active || sim.party_members.len() < RAID_ROSTER_MINIMUM => {
-            NOT_IN_GROUP
-        }
+        "RAID" if !crate::lua_api::globals::unit_api::is_raid_group(sim) => NOT_IN_GROUP,
         "GUILD" if sim.world.guild_name.is_none() => NOT_IN_GUILD,
         "WHISPER" if target.is_empty() => TARGET_REQUIRED,
         "PARTY" | "RAID" | "GUILD" | "WHISPER" => SUCCESS,
