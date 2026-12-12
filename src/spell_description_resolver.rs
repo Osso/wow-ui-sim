@@ -1006,6 +1006,42 @@ mod tests {
         assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.first active");
     }
 
+    // Forever (70707 VERIFIED rows, INFERRED rendering; R88h273 pending):
+    // unmodelled tokens, radii and expressions drop; never `for 0`.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_unmodelled_tokens_and_radii_drop_without_for_zero() {
+        let sim = SimState::default();
+        assert_eq!(
+            resolve_text(&sim, 77, "Deals $s1 damage for $d.", 0),
+            "Deals damage for sec."
+        );
+        assert_eq!(
+            resolve_text(&sim, 78, "Blasts within $A2 yds for $s2.", 0),
+            "Blasts within yds for."
+        );
+        assert_eq!(
+            resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d.", 0),
+            "Restores mana over sec."
+        );
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_modeled_values_still_render() {
+        let mut sim = SimState::default();
+        sim.player.stats.intellect = 100.0;
+        assert_eq!(resolve_text(&sim, 133, "Fire $s1 over $d.", 0), "Fire 60.9 over 4 sec.");
+        assert_eq!(
+            resolve_text(&sim, 1243, "Stamina by $s1 for $d.", 0),
+            "Stamina by 4 for 1 hour."
+        );
+        assert_eq!(
+            resolve_text(&sim, 430, "Restores ${($s1/5)*$d} mana over $d.", 0),
+            "Restores 151.2 mana over 18 sec."
+        );
+    }
+
     #[test]
     fn standalone_aura_conditional_keeps_two_branch_meaning() {
         let mut sim = paladin();
