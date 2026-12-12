@@ -111,7 +111,11 @@ fn is_insane(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         LuaApiMut::register_function(lua, "IsInsane", is_insane)?;
     }
     LuaApiMut::register_function(lua, "InCombatLockdown", in_combat_lockdown)?;

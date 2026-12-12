@@ -331,7 +331,7 @@ macro_rules! build_empty_sim_state {
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "client-retail")]
             ui_cinematics: Vec::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             playable_movies: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),

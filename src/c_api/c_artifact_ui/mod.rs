@@ -136,23 +136,29 @@ const PANEL_METHODS: &[(&str, ArtifactUiFn)] = &[
 
 const ARTIFACT_UI_METHOD_GROUPS: &[&[(&str, ArtifactUiFn)]] = &[ACTION_BAR_METHODS, PANEL_METHODS];
 
+fn register_equipped_relic_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "CanApplyArtifactRelic",
+        panel::can_apply_artifact_relic,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "CanApplyRelicItemIDToEquippedArtifactSlot",
+        panel::can_apply_equipped_relic_slot,
+    )
+}
+
 pub(crate) fn register_c_artifact_ui_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_ArtifactUI")?;
     install_methods(state, ns)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "CanApplyArtifactRelic",
-            panel::can_apply_artifact_relic,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "CanApplyRelicItemIDToEquippedArtifactSlot",
-            panel::can_apply_equipped_relic_slot,
-        )?;
-    }
+    register_equipped_relic_queries(state, ns)?;
     if cfg!(any(
         feature = "client-retail",
         feature = "client-wowforever"

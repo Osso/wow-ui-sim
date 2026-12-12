@@ -7,8 +7,6 @@ C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
-C_ArtifactUI.CanApplyArtifactRelic # not-yet
-C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
@@ -350,18 +348,10 @@ C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
-C_LobbyMatchmakerInfo.AbandonQueue # not-yet
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
-C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry # not-yet
-C_LobbyMatchmakerInfo.GetCurrQueueState # not-yet
-C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled # not-yet: temporary Lua workaround
-C_LobbyMatchmakerInfo.GetQueueStartTime # not-yet
-C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
-C_Minimap.ClearMinimapInsetInfo # not-yet
-C_Minimap.SetMinimapInsetInfo # not-yet
 C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
@@ -495,7 +485,6 @@ C_WowSurvey.OpenSurvey # not-yet
 C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CancelPreloadingMovie # not-yet
 CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
 ClosestGameObjectPosition # not-yet
@@ -517,18 +506,14 @@ GetUnitEmpowerMinHoldTime # not-yet
 Is64BitClient # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
-IsInsane # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
-IsMovieLocal # not-yet
-IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
 IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet
 MouseOverrideCinematicDisable # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PreloadMovie # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
 ResistancePercent # not-yet

@@ -329,7 +329,7 @@ pub mod c_lfg_list_roles;
 pub mod c_lfg_list_search;
 #[cfg(feature = "rest-policy-flags")]
 mod c_limited_input;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_lobby_matchmaker_info;
 pub(crate) mod c_log;
 pub mod c_login;
@@ -1056,3 +1056,6 @@ mod forever_api_gaps_29_tests;
 
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_api_gaps_30_tests;
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod forever_api_gaps_31_tests;
