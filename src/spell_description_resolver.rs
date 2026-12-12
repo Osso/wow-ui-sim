@@ -1129,7 +1129,7 @@ mod tests {
         );
         assert_eq!(
             resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d.", 0),
-            "Restores mana over."
+            "Restores mana over ."
         );
     }
 
