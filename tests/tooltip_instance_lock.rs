@@ -41,31 +41,33 @@ const HOVER: &str = r#"
         local info = GameTooltip:GetPrimaryTooltipInfo()
         assert(info and info.getterName == 'GetInstanceLockEncountersComplete', 'missing lock tooltip')
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.type == Enum.TooltipDataType.InstanceLock and data.type == 15)
-        assert(GameTooltip:IsShown() and GameTooltip:GetOwner() == button)
+        assert(data.type == Enum.TooltipDataType.InstanceLock and data.type == 15,
+            'type='..tostring(data.type)..' enum='..tostring(Enum.TooltipDataType.InstanceLock))
+        assert(GameTooltip:IsShown() and GameTooltip:GetOwner() == button, 'owner/show')
         return data.lines
     end
     local function check(index, line, name, status, expected)
-        assert(line.leftText == name and line.rightText == status)
-        assert(GameTooltip:GetLeftLine(index):GetText() == name)
-        assert(GameTooltip:GetRightLine(index):GetText() == status)
+        assert(line.leftText == name and line.rightText == status, 'data row '..index)
+        assert(GameTooltip:GetLeftLine(index):GetText() == name, 'left row '..index)
+        assert(GameTooltip:GetRightLine(index):GetText() == status, 'right row '..index)
         for _, key in ipairs({'leftColor', 'rightColor'}) do
             for _, channel in ipairs({'r', 'g', 'b'}) do
-                assert(math.abs(line[key][channel] - expected[channel]) <= 1/255)
+                assert(math.abs(line[key][channel] - expected[channel]) <= 1/255,
+                    key..channel..'='..line[key][channel]..' expected '..expected[channel])
             end
         end
     end
     for _, index in ipairs({1, 2, 1}) do
         local lines = hover(index)
         if index == 1 then
-            assert(#lines == 3 and lines[1].leftText == BOSSES)
+            assert(#lines == 3 and lines[1].leftText == BOSSES, 'mixed '..#lines..':'..tostring(lines[1].leftText))
             check(2, lines[2], 'Boss One', BOSS_DEAD, RED_FONT_COLOR)
             check(3, lines[3], 'Boss Two', BOSS_ALIVE, GREEN_FONT_COLOR)
         else
-            assert(#lines == 1 and lines[1].leftText == ALL_BOSSES_ALIVE)
+            assert(#lines == 1 and lines[1].leftText == ALL_BOSSES_ALIVE, 'alive '..#lines..':'..tostring(lines[1].leftText))
         end
         button:GetScript('OnLeave')(button)
-        assert(not GameTooltip:IsShown())
+        assert(not GameTooltip:IsShown(), 'leave')
     end
 "#;
 
