@@ -295,11 +295,22 @@ closed. Certificates also record the lock closure digest. For a legacy certifica
 the worker reads `Cargo.lock` from the recorded revision and uses it only when its
 SHA256 matches the certificate's lock input. A missing revision, failed Git read,
 or digest mismatch rejects the fresh artifact. A changed closure also rejects it.
-For lock-closure rejections and uncertified fresh artifacts, the worker evicts the rejected record's outputs
-and matching fingerprint entries and records them in `evicted_artifacts` in the
-receipt. For an uplifted executable, the worker identifies its matching hashed `deps` artifact and evicts it with its fingerprint. If the fingerprint cannot be identified, the worker deletes only the reported rejected outputs and fails with an explicit error; it does not wipe unrelated fingerprints. Other rejection behavior is unchanged. A `fresh=false` record with valid
-dep-info and output hashes can establish a certificate. Changing receipt identities
-does not provide proof.
+For lock-closure rejections and uncertified fresh artifacts, the worker evicts the
+rejected record's outputs and matching fingerprint entries and records them in
+`evicted_artifacts` in the receipt. For an uplifted executable, the worker
+identifies its matching hashed `deps` artifact and evicts it with its fingerprint.
+For a rejected `dylib` or `cdylib` promoted as `<profile>/lib<target>.so`, the
+worker evicts the backing output and its fingerprint only when exactly one
+candidate is a hard link to the promoted file and that candidate's fingerprint
+contains the matching `lib-<target>` marker. Candidates are the package's
+`build/<package>/<hash>/out/` units and the hashed libraries in `deps/`.
+Identical bytes alone do not identify the backing output. If the fingerprint
+cannot be identified, the worker deletes only the reported rejected outputs and
+fails with an explicit error. It does not delete unrelated fingerprints.
+
+Eviction does not change the certification rules or make the rejected build
+acceptable. A `fresh=false` record with valid dep-info and output hashes can
+establish a certificate. Changing receipt identities does not provide proof.
 
 Directory dep-info inputs are certified as recursive content trees. Entries are
 sorted by relative name and hashed with length-delimited names and content digests;
