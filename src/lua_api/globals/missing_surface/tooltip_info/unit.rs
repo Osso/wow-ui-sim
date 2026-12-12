@@ -84,11 +84,19 @@ fn player_tooltip_info(player: &PlayerState) -> UnitTooltipInfo {
     }
 }
 
-fn party_tooltip_info(member: &PartyMember) -> UnitTooltipInfo {
+// INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 2): party
+// tooltips print the member race like the player route; members without a
+// supplied race fall back to the player's race via `unit_tooltip_info`.
+fn party_tooltip_info(member: &PartyMember, fallback_race_index: usize) -> UnitTooltipInfo {
+    let race_index = member.race_index.unwrap_or(fallback_race_index);
+    let race = RACE_DATA
+        .get(race_index)
+        .map(|(name, _, _)| (*name).to_string())
+        .unwrap_or_else(|| "Unknown".to_string());
     UnitTooltipInfo {
         name: member.name.clone(),
         level: member.level,
-        race: "Player".to_string(),
+        race,
         class_name: class_label(member.class_index),
         color: class_color(member.class_index),
     }
@@ -105,7 +113,8 @@ pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTool
         "target" => sim.current_target.as_ref().map(target_tooltip_info),
         "focus" => sim.current_focus.as_ref().map(target_tooltip_info),
         "player" => Some(player_tooltip_info(&sim.player)),
-        other => active_party_member(&sim, other).map(party_tooltip_info),
+        other => active_party_member(&sim, other)
+            .map(|member| party_tooltip_info(member, sim.player.race_index)),
     }
 }
 

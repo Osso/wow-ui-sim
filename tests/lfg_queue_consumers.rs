@@ -242,3 +242,45 @@ fn original_lobby_queue_button_displays_membership(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+const STOCK_LFG_CATEGORY_LUA: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_QueueStatusFrame'))
+    local function contains(list, id)
+        for _, v in ipairs(list) do if v == id then return true end end
+        return false
+    end
+    local order = GetLFDChoiceOrder()
+    assert(#order > 0, 'choice order empty')
+    local lfd = C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_LFD)
+    assert(#lfd > 0, 'stock LFD entries empty')
+    for _, id in ipairs(order) do
+        local _, _, _, _, _, _, _, _, _, _, _, _, players = GetLFGDungeonInfo(id)
+        if id > 0 and players and players <= 5 then
+            assert(contains(lfd, id), 'LFD entry missing: ' .. id)
+        end
+    end
+    local rf = C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_RF)
+    local raids = 0
+    for _, id in ipairs(order) do
+        local name = GetLFGDungeonInfo(id)
+        local _, _, _, _, _, _, _, _, _, _, _, _, players = GetLFGDungeonInfo(id)
+        if name and players and players > 5 then
+            raids = raids + 1
+            assert(contains(rf, id), 'RF entry missing: ' .. id)
+        end
+    end
+    assert(raids > 0, 'no raid rows in choice order')
+    assert(#C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_SCENARIO) == 0,
+        'scenario category must stay empty without supplied entries')
+    local menu = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+    QueueStatusDropdown_AddLFGButtons(menu, LE_LFG_CATEGORY_LFD)
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn stock_lfg_categories_publish_seeded_dungeon_entries(env: &WowLuaEnv) {
+    env.exec(STOCK_LFG_CATEGORY_LUA).unwrap();
+}
+}

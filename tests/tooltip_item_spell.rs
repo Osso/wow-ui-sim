@@ -403,6 +403,30 @@ fn test_set_unit_invalid_returns_false() {
     assert!(!result, "SetUnit with invalid unit should return false");
 }
 
+const PARTY_RACE_LINES_LUA: &str = r#"
+    GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+    for _, unit in ipairs({'party1', 'party2', 'party3', 'party4', 'player'}) do
+        GameTooltip:Hide()
+        assert(GameTooltip:SetUnit(unit), 'set unit: ' .. unit)
+        assert(GameTooltip:IsVisible(), 'unit tooltip hidden: ' .. unit)
+        assert(GameTooltip:NumLines() >= 4, 'unit lines: ' .. unit)
+        local race, english = UnitRace(unit)
+        assert(GameTooltip:GetLeftLine(3):GetText() == race,
+            unit .. ' tooltip race must equal UnitRace: ' .. tostring(GameTooltip:GetLeftLine(3):GetText()))
+        assert(GameTooltip:GetLeftLine(3):GetText() ~= 'Player', unit .. ' printed Player')
+        assert(GameTooltip:GetLeftLine(3):GetText() == english, unit .. ' race locale mismatch')
+        local tip = C_TooltipInfo.GetUnit(unit)
+        assert(tip.lines[3].leftText == race, unit .. ' GetUnit race line')
+    end
+"#;
+
+#[test]
+fn test_party_unit_tooltips_print_member_race() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPartySize(4)").unwrap();
+    env.exec(PARTY_RACE_LINES_LUA).unwrap();
+}
+
 // --- Spell tooltip tests ---
 
 #[test]

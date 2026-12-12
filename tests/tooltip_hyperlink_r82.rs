@@ -335,3 +335,31 @@ fn tooltip_hyperlink_r82b_artifact_display_math_uses_explicit_context() {
     display.use_normal_maximum = true;
     assert_eq!(artifact_ranks(0, 1, 3, &display).displayed_maximum, 3);
 }
+
+tooltip_selection_getters_fixture! {
+    #[test]
+    fn tooltip_hyperlink_achievement_unknown_guid_omits_retrieving_data() {
+        let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+        env.exec(ACHIEVEMENT_UNKNOWN_GUID_LUA).unwrap();
+    }
+}
+
+const ACHIEVEMENT_UNKNOWN_GUID_LUA: &str = r#"
+    for _, link in ipairs({
+        'achievement:8:7654321:0:0:0:0:0:0:0',
+        'achievement:8:0:0:0:0:0:0:0:0',
+        'achievement:6:7654321:1:3:7:2026:0:0:0',
+    }) do
+        local data = C_TooltipInfo.GetHyperlink(link)
+        assert(data and data.lines and #data.lines >= 1, link)
+        for _, line in ipairs(data.lines) do
+            assert(line.leftText ~= RETRIEVING_DATA, link)
+        end
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetHyperlink(link)
+        assert(GameTooltip:IsVisible(), link)
+        for i = 1, GameTooltip:NumLines() do
+            assert(_G['GameTooltipTextLeft' .. i]:GetText() ~= RETRIEVING_DATA, link)
+        end
+    end
+"#;

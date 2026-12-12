@@ -100,6 +100,7 @@ mod retail {
             name: "Empty Focus Member".into(),
             name_cached: true,
             connected: true,
+            race_index: None,
             class_index: 3,
             level: 60,
             health: 100,

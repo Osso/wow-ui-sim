@@ -389,6 +389,7 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
         // INFERRED: the local player's name is already cached.
         name_cached: true,
         connected: true,
+        race_index: None,
         class_index: st.player.class_index,
         level: st.player.level,
         health: st.player.health,
