@@ -10,11 +10,12 @@
 //! Distinct inputs per getter reject a constant-result producer.
 #![cfg(all(feature = "client-wowforever", feature = "optional-tests"))]
 
-use wow_ui_sim::lua_api::WowLuaEnv;
+#[path = "tooltip_full_env_helpers.rs"]
+mod tooltip_full_env_helpers;
 
 #[test]
 fn forever317_fractional_numeric_args_truncate_toward_zero() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = tooltip_full_env_helpers::setup_full_env();
     env.exec(
         r#"
         local function first(data)
