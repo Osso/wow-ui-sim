@@ -31,12 +31,16 @@ const HOVER: &str = r#"
     C_AddOns.LoadAddOn('Blizzard_RaidFrame')
     local source = debug.getinfo(RaidInfoInstance_OnEnter, 'S').source:gsub('\\', '/')
     assert(source:find('Blizzard_RaidFrame/Mainline/RaidFrame.lua', 1, true), source)
-    local button = CreateFrame('Button', 'SavedRowTest', UIParent, 'RaidInfoInstanceTemplate')
+    ToggleRaidFrame()
+    assert(RaidFrameRaidInfoButton:IsVisible() and RaidFrameRaidInfoButton:IsEnabled(), 'raid info button')
+    RaidFrameRaidInfoButton:Click()
+    assert(RaidInfoFrame:IsVisible(), 'raid info panel')
     local function hover(index)
-        local element = {index=index, isInstance=true}
-        button.GetElementData = function() return element end
-        RaidInfoFrame_InitButton(button, element)
-        assert(button.instanceID)
+        local button = RaidInfoFrame.ScrollBox:FindFrameByPredicate(function(_, element)
+            return element.isInstance and element.index == index
+        end)
+        assert(button and button:IsVisible() and button.instanceID, 'raid row '..index)
+        assert(button.name:GetText() == (index == 1 and 'Vault Alpha' or 'Vault Beta'), 'row name')
         button:GetScript('OnEnter')(button)
         local info = GameTooltip:GetPrimaryTooltipInfo()
         assert(info and info.getterName == 'GetInstanceLockEncountersComplete', 'missing lock tooltip')
@@ -44,7 +48,7 @@ const HOVER: &str = r#"
         assert(data.type == Enum.TooltipDataType.InstanceLock and data.type == 15,
             'type='..tostring(data.type)..' enum='..tostring(Enum.TooltipDataType.InstanceLock))
         assert(GameTooltip:IsShown() and GameTooltip:GetOwner() == button, 'owner/show')
-        return data.lines
+        return data.lines, button
     end
     local function check(index, line, name, status, expected)
         assert(line.leftText == name and line.rightText == status, 'data row '..index)
@@ -58,7 +62,7 @@ const HOVER: &str = r#"
         end
     end
     for _, index in ipairs({1, 2, 1}) do
-        local lines = hover(index)
+        local lines, button = hover(index)
         if index == 1 then
             assert(#lines == 3 and lines[1].leftText == BOSSES, 'mixed '..#lines..':'..tostring(lines[1].leftText))
             check(2, lines[2], 'Boss One', BOSS_DEAD, RED_FONT_COLOR)
