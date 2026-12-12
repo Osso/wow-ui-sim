@@ -11,9 +11,9 @@ VERIFIED Retail: the map flag tests map type 2. Nonzero difficulty size takes pr
 
 ## World bosses and lock extensions (Retail and Forever)
 
-VERIFIED (R88h311): `GetNumSavedWorldBosses` counts a separate list. `GetSavedWorldBossInfo(index)` truncates a numeric one-based index and returns the name (possibly empty), unsigned ID and signed reset. Missing rows return `nil, 0, nil`. Invalid types raise a usage error.
+VERIFIED (R88h311): `GetNumSavedWorldBosses` counts a separate list. `GetSavedWorldBossInfo(index)` truncates a numeric one-based index and returns the name (possibly empty), unsigned ID and signed reset. Missing rows, including zero, negative and overflowing indices, return `nil, 0, nil`. Invalid types raise a usage error.
 
-VERIFIED (R88h311): `SetSavedInstanceExtend(index, extend)` accepts a numeric index and a boolean. It updates local extension state and returns no values. Missing rows and the `0x10` record flag prevent the write. The simulator uses the supplied difficulty flags, not the policy-adjusted display flag. It does not send network requests or claim server settlement. Exact error wording and fractional extension index behavior are UNKNOWN.
+VERIFIED (R88h311): `SetSavedInstanceExtend(index, extend)` accepts a numeric index and a boolean. It updates local extension state and returns no values. Missing rows and the `0x10` record flag prevent the write. The simulator uses the supplied difficulty flags, not the policy-adjusted display flag. It does not send network requests or claim server settlement. The simulator truncates fractional extension indices. Native fractional behavior and exact error wording are UNKNOWN. The native setter can send when connected. Retail `RequestRaidInfo` requests a refresh without a local write; Forever behavior and native reply timing are UNKNOWN. See [simulated refresh](../admin-api/raid-locks.md).
 
 ## Raid information hover (Retail and Forever)
 

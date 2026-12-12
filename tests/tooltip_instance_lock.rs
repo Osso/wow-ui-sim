@@ -102,6 +102,7 @@ const HOVER: &str = r#"
 const WORLD_HOVER: &str = r#"
     assert(panel and panel:IsVisible(), 'raid info panel')
     assert(GetNumSavedWorldBosses() == 2, 'boss count')
+    panel.ScrollBox:ScrollToEnd(true)
     local function boss(index)
         local button = panel.ScrollBox:FindFrameByPredicate(function(_, element)
             return not element.isInstance and element.index == index
