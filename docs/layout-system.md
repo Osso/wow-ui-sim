@@ -315,11 +315,11 @@ let bottom = screen_height - rect.y - rect.height;
 
 ### Rectangle-dirty marks
 
-A dependency lookup computes a rectangle without walking the frame's children. When the subtree walk first stores that rectangle, it must visit the children, even if it reused the calculation. Only a frame already stored in this pass can skip that walk.
+**VERIFIED (simulator source):** A dependency lookup computes a rectangle without walking the frame's children. Bulk layout can reuse that calculation if it is cycle-free, valid, and not anchor-invalidated. When the subtree walk first stores a rectangle for an existing frame in the pass, it queues the children whether it reused the calculation or computed it again. A later visit to the same frame does not queue them again.
 
 **VERIFIED (simulator source):** After storing a cycle-free, valid rectangle with no anchor invalidation, the simulator marks direct anchor dependents with stored rectangles dirty if the target rectangle changed. Dependents awaiting their first rectangle already have layout work and need no second visual invalidation. It then clears the stored frame’s own mark. An unsettled store does neither. The pending-subtree and synchronous geometry-query callers still perform their own cleanup.
 
-**VERIFIED (test source, `4e096cd801`):** `settled_child_retirement_updates_external_sibling_dependent` resolves a subtree twice before bulk layout. It checks that an external dependent moves to `(217, 73)` and that a repeat pass leaves no pending layout work.
+**VERIFIED (test source, `src/lua_api/state_render_tests.rs`):** `bulk_layout_dependency_storage_matches_sparse_recomputation` includes a child of a frame resolved first as a dependency. `bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirty` checks that initial layout does not requeue visual work for the pending dependent, but a later target move does. `settled_child_retirement_updates_external_sibling_dependent` checks that an external dependent moves to `(217, 73)` and that a repeat pass leaves no pending layout work.
 
 ### OnSizeChanged
 

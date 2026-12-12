@@ -14,6 +14,7 @@ Plunderstorm slot matching maps offensive inventory type 31 to slots 212 and 213
 - **INFERRED (simulator contract):** The selected record supplies a spell or item ID (spell first if both are supplied), GUID, and inventory type. A missing record or a record with neither tooltip ID returns zero Lua values, not a fixed spell or GUID. An identity-less record can still answer `C_WorldLootObject` queries.
 - **VERIFIED (R88h280 Q1, Retail 70688):** Native cursor lookup reads no arguments and branches on whether the cursor service has data. Native loot lookup resolves the supplied unit and rejects unsupported object kinds. **UNKNOWN:** the exact native miss shape (nil, empty data, or zero values), including the separate world-loot info getter; native hit lines, GUID and inventory type; and anchor-specific behavior.
 - **VERIFIED (UF83 receipts):** `tests/ui_fix_83.rs` covers absent, unselected and identity-less records, two supplied spells, and one supplied item. The fixtures do not independently test non-player selection or both IDs at once.
+- **VERIFIED (release test source):** `tests/tooltip_hover.rs` supplies a player loot record that is not under the cursor and calls `GameTooltip:SetWorldLootObject("player")`. `tests/tooltip_world_cursor.rs` marks its supplied record under the cursor before calling `GameTooltip:SetWorldCursor`. Each fixture checks the supplied GUID and spell ID in the tooltip data.
 
 ## Best-guess basis
 
