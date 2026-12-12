@@ -365,15 +365,8 @@ pub(super) fn tick_period(spell_id: u32, index: u32) -> Option<f64> {
 
 /// `$d` uses the current spell. `$1248422d` uses the referenced buff.
 pub(super) fn is_duration_token(current: u32, token: &str) -> bool {
-    let Some(prefix) = token.strip_suffix('d') else {
-        return false;
-    };
-    let id = if prefix.is_empty() {
-        Some(current)
-    } else {
-        prefix.parse().ok()
-    };
-    id.and_then(duration).is_some()
+    let (reference, digits) = super::parse_number_prefix(token);
+    token[digits..].starts_with('d') && duration(reference.unwrap_or(current)).is_some()
 }
 
 pub(super) fn duration(spell_id: u32) -> Option<f64> {
