@@ -114,10 +114,12 @@ fn allocate_loadout_id(talents: &TalentState) -> Option<i32> {
 // published; a known config with committed state is populated.
 fn is_config_populated(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let sim = borrow_state(state)?;
-    let talents = &sim.talents;
-    let pending = talents.saved_loadouts.pending_reply == Some(id);
-    let populated = !pending && talents.committed_loadout_state(id).is_some();
+    let populated = {
+        let sim = borrow_state(state)?;
+        let talents = &sim.talents;
+        let pending = talents.saved_loadouts.pending_reply == Some(id);
+        !pending && talents.committed_loadout_state(id).is_some()
+    };
     state.push(Val::Bool(populated));
     Ok(1)
 }

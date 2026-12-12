@@ -287,7 +287,7 @@ fn battle_pet_species_for_unit(state: &LuaState, unit: &str) -> LuaResult<Option
     if sim.pet.summoned_battle_pet_guid.as_deref() == Some(guid.as_str()) {
         return Ok(summoned_battle_pet_species(&sim));
     }
-    let creature_id = crate::c_api::c_creature_info::creature_id_from_guid(&guid)?;
+    let creature_id = crate::c_api::c_creature_info::creature_id_from_guid(&guid);
     Ok(creature_id.and_then(forever_species_for_creature))
 }
 
@@ -305,7 +305,7 @@ fn summoned_battle_pet_species(sim: &crate::lua_api::state::SimState) -> Option<
 #[cfg(feature = "client-wowforever")]
 fn forever_species_for_creature(creature_id: i32) -> Option<u32> {
     const ROWS: &str =
-        include_str!("../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv");
+        include_str!("../../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv");
     let creature_id = u32::try_from(creature_id).ok()?;
     ROWS.lines().skip(2).find_map(|row| {
         let mut fields = row.splitn(3, '\t');

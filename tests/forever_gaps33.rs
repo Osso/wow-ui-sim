@@ -8,6 +8,7 @@ fn forever_request_new_config_stages_then_populates() {
 }
 
 const REQUEST_NEW_CONFIG: &str = r##"
+    A_Admin.SetManualClock(100)
     local createdInfo
     local createdCount = 0
     local handler = CreateFrame("Frame")
@@ -109,6 +110,7 @@ fn forever_closest_game_object_position_feeds_original_range_manager() {
 }
 
 const RANGE_MANAGER: &str = r##"
+    A_Admin.SetManualClock(100)
     A_Admin.SetGroupActivityState('{"nearbyGameObjects":{"777":[{"x":3,"y":4,"distance":5}]}}')
     assert(TutorialRangeManager ~= nil)
     local completed = false

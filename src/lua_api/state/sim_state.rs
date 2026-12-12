@@ -1776,7 +1776,7 @@ pub struct SimState {
     pub running_macro: Option<u32>,
     /// `C_Macro.SetMacroExecuteLineCallback` target; `None` until the
     /// original `MacroExecutionManager` captures it at startup.
-    pub macro_execute_line_callback: Option<Val>,
+    pub macro_execute_line_callback: Option<rilua::Val>,
     pub chat_windows: ::std::collections::HashMap<i32, ChatWindow>,
     /// Supplied count of reserved chat windows (INFERRED). Fixed reservations precede free slots.
     pub chat_reserved_windows: u32,
