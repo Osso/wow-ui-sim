@@ -26,6 +26,9 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
         _ => return set_atlas_usage_error(),
     };
     let Some(atlas_name) = atlas_name else {
+        // Nil clears like empty input: cached consumers read GetAtlas() ~= nil
+        // to decide visibility (e.g. Camelot RefreshAccountCurrencyIcon).
+        clear_atlas_texture(&mut borrow_state_mut(state)?.widgets, id);
         return push_atlas_application_result(state, false);
     };
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {

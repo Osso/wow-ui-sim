@@ -24,6 +24,8 @@ fn test_set_atlas_reports_application_success_to_texture_kit_consumers() {
         end
         local nilCount, nilApplied = CaptureReturns(texture:SetAtlas(nil))
         assert(nilCount == 1 and nilApplied == false, "nil atlas must report not applied")
+        assert(texture:GetAtlas() == nil,
+            "nil atlas must clear the applied atlas so GetAtlas publishes nil")
         local restoredCount, restoredApplied = CaptureReturns(texture:SetAtlas(atlas))
         assert(restoredCount == 1 and restoredApplied == true, "known atlas must report applied after inactive inputs")
         assert(texture:GetAtlas() == atlas, "restored atlas remains applied")
