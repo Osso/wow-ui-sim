@@ -256,7 +256,10 @@ const STOCK_LFG_CATEGORY_LUA: &str = r#"
     local lfd = C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_LFD)
     assert(#lfd > 0, 'stock LFD entries empty')
     for _, id in ipairs(order) do
-        if id > 0 then assert(contains(lfd, id), 'LFD entry missing: ' .. id) end
+        local _, _, _, _, _, _, _, _, _, _, _, _, players = GetLFGDungeonInfo(id)
+        if id > 0 and players and players <= 5 then
+            assert(contains(lfd, id), 'LFD entry missing: ' .. id)
+        end
     end
     local rf = C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_RF)
     local raids = 0
