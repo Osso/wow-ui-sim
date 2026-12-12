@@ -114,10 +114,12 @@ fn wisdom_blessings_show_evidenced_tick_period() {
 }
 
 const SHOUTS_THORNS_MARK: &str = r#"
+    -- Stated level 70 (harness default): 5242 renders base 21 +
+    -- 0.3/level x 70 = 42 (VERIFIED fields; rendering INFERRED).
     local shout = C_Spell.GetSpellDescription(5242)
     no_broken(shout, 'Battle Shout')
-    assert(shout:find('attack power of all party or raid members by 21', 1, true),
-        'Battle Shout amount: ' .. shout)
+    assert(shout:find('attack power of all party or raid members by 42', 1, true),
+        'Battle Shout amount at level 70: ' .. shout)
     assert(shout:find('Lasts 3 min', 1, true), 'Battle Shout duration: ' .. shout)
     local thorns = C_Spell.GetSpellDescription(467)
     no_broken(thorns, 'Thorns')
@@ -134,12 +136,12 @@ const SHOUTS_THORNS_MARK: &str = r#"
     no_broken(mark1, 'Mark of the Wild R1')
     assert(mark1:find('armor by 34 for 1 hour', 1, true), 'Mark R1 control: ' .. mark1)
     local tip = spell_lines(5242)
-    assert(tip:find('by 21', 1, true), 'Battle Shout tooltip lines: ' .. tip)
-    -- Distinct-input control: the VERIFIED 0.3/level row renders at
-    -- the stated level (R88h276 separate field; rendering INFERRED).
+    assert(tip:find('by 42', 1, true), 'Battle Shout tooltip lines: ' .. tip)
+    -- Distinct-input control: R3 base 111 + 0.6/level x 70 = 153
+    -- at the stated level (R88h276 separate field; INFERRED rendering).
     local strong = C_Spell.GetSpellDescription(11551)
     no_broken(strong, 'Battle Shout R3')
-    assert(strong:find('by 111', 1, true), 'Battle Shout R3 base: ' .. strong)
+    assert(strong:find('by 153', 1, true), 'Battle Shout R3 at level 70: ' .. strong)
 "#;
 
 #[test]
@@ -161,8 +163,9 @@ const AURA_HOVER: &str = r#"
         'Thorns aura text: ' .. thorns)
     local shout = buff_line2(5242, 'Battle Shout', 135987, 30, 5)
     no_broken(shout, 'Battle Shout aura')
-    assert(shout:find('Increases your melee attack power by 21', 1, true),
-        'Battle Shout aura text: ' .. shout)
+    -- Level 70: base 21 + 0.3 x 70 = 42 (see SHOUTS_THORNS_MARK).
+    assert(shout:find('Increases your melee attack power by 42', 1, true),
+        'Battle Shout aura text at level 70: ' .. shout)
     local fort = buff_line2(1244, 'Power Word: Fortitude', 135987, 30, 5)
     no_broken(fort, 'Fortitude R2 aura')
     assert(fort:find('Increases Stamina by 10', 1, true),

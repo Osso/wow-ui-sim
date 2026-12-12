@@ -202,7 +202,6 @@ fn audit61_item_effect(spell_id: u32, index: u32) -> Option<Effect> {
         (440, 1) => Effect::base(160.0), // 679188 idx0, Misc 314301
         (441, 1) => Effect::base(320.0), // 679189 idx0, Misc 314302
         _ => return None,
-        _ => return None,
     })
 }
 fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
