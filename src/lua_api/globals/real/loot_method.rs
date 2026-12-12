@@ -163,9 +163,12 @@ fn get_master_loot_candidate(state: &mut LuaState) -> LuaResult<u32> {
     };
     match row {
         Some((name, file, label)) => {
-            state.push(create_string(state, &name));
-            state.push(create_string(state, file));
-            state.push(create_string(state, label));
+            let name_val = create_string(state, &name);
+            state.push(name_val);
+            let file_val = create_string(state, file);
+            state.push(file_val);
+            let label_val = create_string(state, label);
+            state.push(label_val);
             Ok(3)
         }
         None => {

@@ -156,13 +156,15 @@ fn register_forever_combat_stats(lua: &mut rilua::Lua) -> crate::Result<()> {
 #[cfg(feature = "client-retail")]
 fn unit_battle_pet_species_id(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let sim = borrow_state(state)?;
-    let lower = unit.to_ascii_lowercase();
-    let species = sim
-        .battle_pet_species
-        .get(&unit)
-        .or_else(|| sim.battle_pet_species.get(&lower));
-    state.push(species.map_or(Val::Nil, |id| Val::Num(f64::from(*id))));
+    let species = {
+        let sim = borrow_state(state)?;
+        let lower = unit.to_ascii_lowercase();
+        sim.battle_pet_species
+            .get(&unit)
+            .or_else(|| sim.battle_pet_species.get(&lower))
+            .copied()
+    };
+    state.push(species.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
 }
 
