@@ -138,6 +138,7 @@ fn forever_currency_account_override_wins_over_catalog_seed() {
 const CAMELOT_HELPERS: &str = r#"
 local function findRow(currency_id)
     if not TokenFrame:IsShown() then ToggleCharacter('TokenFrame') end
+    TokenFrame:Update()
     A_Admin.AdvanceTime(.4)
     local row = TokenFrame.ScrollBox:FindFrameByPredicate(
         function(_, data) return data.currencyID == currency_id end)
