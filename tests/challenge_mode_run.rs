@@ -145,6 +145,38 @@ fn ptr_scenario_empty_outputs_are_preserved() {
 }
 
 #[test]
+fn scenario_get_step_info_returns_explicit_current_and_unknown_steps() {
+    let env = load_tracker();
+    env.exec(
+        r#"
+        A_Admin.SetScenarioCriteria({stepID=11, title='Earlier supplied stage',
+            description='Earlier stage details'}, {
+            {criteriaID=1101, description='Earlier objective', quantityString='0'},
+        })
+        A_Admin.SetScenarioCriteria({stepID=12, title='Current supplied stage',
+            description='Current stage details'}, {
+            {criteriaID=1201, description='Current objective', quantityString='0'},
+            {criteriaID=1202, description='Second current objective', quantityString='1'},
+        })
+        local explicitTitle, explicitDescription, explicitCount = C_Scenario.GetStepInfo(11)
+        assert(explicitTitle == 'Earlier supplied stage')
+        assert(explicitDescription == 'Earlier stage details' and explicitCount == 1)
+        local nilTitle, nilDescription, nilCount = C_Scenario.GetStepInfo(nil)
+        assert(nilTitle == 'Current supplied stage')
+        assert(nilDescription == 'Current stage details' and nilCount == 2)
+        local omittedTitle, _, omittedCount = C_Scenario.GetStepInfo()
+        assert(omittedTitle == 'Current supplied stage' and omittedCount == 2)
+        local unknownTitle, _, unknownCount = C_Scenario.GetStepInfo(999)
+        assert(unknownTitle == nil and unknownCount == 0)
+        local afterTitle, _, afterCount = C_Scenario.GetStepInfo(nil)
+        assert(afterTitle == 'Current supplied stage' and afterCount == 2)
+        assert(select(2, C_Scenario.GetInfo()) == 12)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn original_scenario_criteria_render_order_quantity_and_completion() {
     let env = load_tracker();
     env.exec(r#"
