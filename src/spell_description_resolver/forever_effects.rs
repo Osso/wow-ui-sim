@@ -236,8 +236,8 @@ fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
 /// (`1.60.1.70685`, SHA-256 `baafb936…`). Base, per-level growth and period
 /// are VERIFIED as exported; rendering them is INFERRED (preview.tsv).
 /// Rows carrying a nonzero spell/AP bonus coefficient need scaling this
-/// resolver does not model, so they stay unresolved rather than misrender;
-/// their `EffectRadiusIndex_0` is likewise left to the untouched radius path.
+/// resolver does not model, so they stay unresolved rather than misrender.
+/// The radius path is untouched: `EffectRadiusIndex_0` is not decoded.
 fn cache_effect(spell_id: u32, index: u32) -> Option<Effect> {
     if index != 1 || !is_ff65_family(spell_id) {
         return None;

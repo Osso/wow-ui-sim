@@ -41,7 +41,6 @@ pub struct EffectRow {
     pub points_per_level: f64,
     pub coefficient: f64,
     pub bonus_coefficient: f64,
-    pub radius_index_0: i64,
 }
 
 fn data_path() -> Result<PathBuf, String> {
@@ -263,18 +262,17 @@ fn parse_effect_rows(tables: &SpellTables<'_>, id: u32) -> Result<Vec<EffectRow>
     indexed.sort_by_key(|(index, _)| *index);
     indexed
         .iter()
-        .map(|(_, row)| parse_effect_row(row, id))
+        .map(|(_, row)| parse_effect_row(row))
         .collect()
 }
 
-fn parse_effect_row(row: &SpellRow, id: u32) -> Result<EffectRow, String> {
+fn parse_effect_row(row: &SpellRow) -> Result<EffectRow, String> {
     Ok(EffectRow {
         base: float(row, "EffectBasePointsF")? as f64,
         period_ms: number(row, "EffectAuraPeriod")?,
         points_per_level: float(row, "EffectRealPointsPerLevel")? as f64,
         coefficient: float(row, "Coefficient")? as f64,
         bonus_coefficient: float(row, "EffectBonusCoefficient")? as f64,
-        radius_index_0: number(row, "EffectRadiusIndex_0")?,
     })
 }
 
