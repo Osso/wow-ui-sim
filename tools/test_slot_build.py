@@ -2484,6 +2484,72 @@ version = "1.0.0"
         self.execute(False)
         self.assertTrue(other.exists())
 
+    def rejected_dylib(self):
+        receipt = self.setup_transition()
+        uplift = self.slot / "debug/libprobe.so"
+        uplift.write_bytes(b"selected dylib")
+        receipt["reported_artifacts"] = [{
+            "package_id": f"path+file://{self.tree}/probe#0.1.0",
+            "target": {"name": "probe", "kind": ["dylib"]}, "fresh": True,
+            "executable": None, "filenames": [str(uplift)]}]
+        receipt["rejected_artifacts"] = [str(uplift)]
+        receipt["dep_info_errors"] = [f"uncertified fresh artifact {uplift}"]
+        return receipt, uplift
+
+    def dylib_unit(self, uplift, digest, *, deps=False, linked=True):
+        profile = uplift.parent
+        if deps:
+            output = profile / f"deps/libprobe-{digest}.so"
+            marker = profile / f".fingerprint/probe-{digest}/lib-probe"
+        else:
+            unit = profile / "build/probe" / digest
+            output = unit / "out/libprobe.so"
+            marker = unit / "fingerprint/lib-probe"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        marker.parent.mkdir(parents=True)
+        marker.write_text("fingerprint")
+        if linked:
+            output.hardlink_to(uplift)
+        else:
+            output.write_bytes(uplift.read_bytes())
+        return output, marker
+
+    def finish_rejected_dylib(self, receipt, uplift):
+        path = self.slot / "receipt.json"
+        with self.assertRaisesRegex(ValueError, "uncertified fresh artifact") as error:
+            self.module.finish_build(self.slot, path, receipt, None, {}, 0)
+        self.assertFalse(uplift.exists())
+        self.assertEqual(json.loads(path.read_text())["result"], "stale-artifacts")
+        return str(error.exception)
+
+    def test_rejected_dylib_evicts_only_promoted_unit(self):
+        receipt, uplift = self.rejected_dylib()
+        selected = self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        sibling = self.dylib_unit(uplift, "62709a8dd6055676", linked=False)
+        self.assertNotIn("fingerprint could not", self.finish_rejected_dylib(receipt, uplift))
+        self.assertTrue(all(not path.exists() for path in selected))
+        self.assertTrue(all(path.exists() for path in sibling))
+
+    def test_rejected_dylib_evicts_hashed_dep_and_fingerprint(self):
+        receipt, uplift = self.rejected_dylib()
+        selected = self.dylib_unit(uplift, "cea639a85470bdfb", deps=True)
+        self.finish_rejected_dylib(receipt, uplift)
+        self.assertTrue(all(not path.exists() for path in selected))
+
+    def test_ambiguous_dylib_leaves_both_units_intact(self):
+        receipt, uplift = self.rejected_dylib()
+        first = self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        second = self.dylib_unit(uplift, "62709a8dd6055676")
+        self.assertIn("fingerprint could not", self.finish_rejected_dylib(receipt, uplift))
+        self.assertTrue(all(path.exists() for path in first + second))
+
+    def test_missing_dylib_marker_cannot_authorize_eviction(self):
+        receipt, uplift = self.rejected_dylib()
+        output, marker = self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        marker.unlink()
+        self.assertIn("fingerprint could not", self.finish_rejected_dylib(receipt, uplift))
+        self.assertTrue(output.exists())
+
     def test_uplifted_executable_evicts_hashed_source_and_fingerprint_only(self):
         receipt = self.setup_transition("middle")
         uplift = self.slot / "debug/probe"

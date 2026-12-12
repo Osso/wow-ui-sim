@@ -1046,6 +1046,47 @@ def unread_package_paths(current):
                   if any(Path(name).is_relative_to(root) for root in roots))
 
 
+def artifact_package(record):
+    source, _, fragment = record.get("package_id", "").rpartition("#")
+    return (fragment.split("@", 1)[0] if "@" in fragment
+            else Path(source.removeprefix("path+file://")).name)
+
+
+def dylib_units(profile, package, target):
+    name = f"lib{target}.so"
+    for output in (profile / "build" / package).glob(f"*/out/{name}"):
+        unit = output.parents[1]
+        if cargo_v2_build_unit(unit):
+            yield output, unit / "fingerprint"
+    for output in (profile / "deps").glob(f"lib{target}-*.so"):
+        digest = output.stem.rsplit("-", 1)[1]
+        if re.fullmatch(r"[0-9a-f]{16}", digest) and output.name == f"lib{target}-{digest}.so":
+            yield output, profile / ".fingerprint" / f"{package}-{digest}"
+
+
+def promoted_dylib_unit(slot, record):
+    target = record.get("target", {})
+    name = target.get("name", "")
+    package = artifact_package(record)
+    if not (set(target.get("kind", [])) & {"dylib", "cdylib"} and name and package):
+        return None
+    uplift = Path(artifact_path(record))
+    profile = uplift.parent
+    if (profile.parent != slot or uplift.name != f"lib{name}.so"
+            or not uplift.is_file() or uplift.resolve() != uplift):
+        return None
+    # Cargo promotes a hard link. Equal bytes in another feature unit are not ownership.
+    matches = [(output, fingerprint) for output, fingerprint in dylib_units(profile, package, name)
+               if output.is_file() and output.resolve() == output and output.samefile(uplift)]
+    if len(matches) != 1:
+        return None
+    output, fingerprint = matches[0]
+    marker = fingerprint / f"lib-{name}"
+    if marker.is_file() and marker.resolve() == marker:
+        return output, fingerprint
+    return None
+
+
 def finish_build(slot, receipt, current, previous, artifacts, returncode):
     previous_artifacts = (previous or {}).get("artifacts", {})
     previous_certificates = (previous or {}).get("artifact_certificates", {})
@@ -1084,7 +1125,11 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
                         candidates.append(candidate)
                 if len(candidates) == 1:
                     outputs.add(candidates[0])
-        identified = False
+        dylib = promoted_dylib_unit(slot, record)
+        if dylib:
+            outputs.add(dylib[0])
+            fingerprints.add(dylib[1])
+        identified = bool(fingerprints)
         for output in outputs:
             if output.parent.parent.name == "build":
                 fingerprint = output.parent.name
@@ -1092,10 +1137,7 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
             elif output.parent.name == "deps":
                 match = re.search(r"-([a-f0-9]+)(?:\.[^.]+)*$", output.name)
                 profile = output.parent.parent
-                package_id = record.get("package_id", "")
-                source, _, fragment = package_id.rpartition("#")
-                package = (fragment.split("@", 1)[0] if "@" in fragment
-                           else Path(source.removeprefix("path+file://")).name)
+                package = artifact_package(record)
                 fingerprint = f"{package}-{match.group(1)}" if match and package else ""
             else:
                 fingerprint = ""
