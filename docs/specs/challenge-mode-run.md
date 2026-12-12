@@ -93,7 +93,10 @@ Simulator contract: one flag per environment, default true, held independently o
 
 **VERIFIED (PTR 70493 simulator baseline; preserved inactive contract):** `IsInScenario()` returns one `false`; `GetInfo()` returns exactly `(nil, 0, 0, 0, nil, nil, nil, 0, 0, 0, nil, "evergreen-scenario", 0)`; `GetStepInfo()` returns exactly `(nil, 0, 0, false, false, 0, 0, 0, 0, false, false)` (11 values). [`tests/challenge_mode_run.rs`](../../tests/challenge_mode_run.rs) covers both supplied tracker transitions in `original_scenario_tracker_reads_supplied_scenario_and_step` and the inactive tuples in `ptr_scenario_empty_outputs_are_preserved`.
 
-**VERIFIED (simulator publication):** `C_ScenarioInfo.GetScenarioIconInfo` remains Retail and Forever only. `C_Scenario.TreatScenarioAsDungeon`, `GetProvingGroundsInfo`, `GetBonusSteps`, `GetBonusStepRewardQuestID`, and `GetSupersededObjectives` remain Retail-only simulator registrations; this change does not add them to PTR or Forever.
+**VERIFIED (simulator publication):** `C_ScenarioInfo.GetScenarioIconInfo` remains Retail and Forever only.
+
+**VERIFIED (native registration):** `pr46-49-decomp-answers.md:341–353` records `C_Scenario.TreatScenarioAsDungeon`, `GetProvingGroundsInfo`, `GetBonusSteps`, `GetBonusStepRewardQuestID`, and `GetSupersededObjectives` in Forever 1.60.1.70707 and Retail 12.1.5.70688. The [scenario presentation contract](scenario-presentation.md#forever-160170707-reader-contract) specifies the Forever-only extension of these five existing Retail readers. **INFERRED (supplied behavior):** Forever uses the same supplied inputs as Retail, but returns `0` for no bonus-step reward because the selected bonus tracker checks for `0` before using the quest ID; Retail preserves `nil`. This extension does not add the five readers to PTR or provide full reward or alert support.
+
 ## Party restrictions
 
 INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles.

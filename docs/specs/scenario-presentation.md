@@ -1,12 +1,26 @@
 # Scenario presentation
 
-The current scenario can supply its proving-ground wave, bonus-step replacement pairs, and completion classification. Native defaults are UNKNOWN; the projections below are INFERRED from selected original consumers.
+The simulator exposes supplied bonus steps, reward quest IDs, replacement pairs, proving-ground waves, and completion classification through five `C_Scenario` readers. The Forever 1.60.1.70707 extension reuses the Retail readers except for the no-reward result. PTR is out of scope.
+
+**VERIFIED (native registration):** `pr46-49-decomp-answers.md:341–353` records all five names in the startup registrations for Forever 1.60.1.70707 and Retail 12.1.5.70688. This evidence does not establish their native return values or defaults.
 
 ## What it must do
 
 - [x] Retail `C_Scenario.GetProvingGroundsInfo` supplies medal, current wave, maximum wave and duration to the proving-ground tracker. No active wave supplies zero duration. `StartWorldElapsedTimer` accepts a proving-ground timer when a wave exists (WorldElapsedTimerConstantsDocumentation.lua:15; ScenarioObjectiveTracker.lua:699–719).
 - [x] Retail `C_Scenario.GetSupersededObjectives` supplies an ordered list of replacement/superseded step pairs to the original bonus tracker (Blizzard_BonusObjectiveTracker.lua:25–41).
 - [x] Retail `C_Scenario.TreatScenarioAsDungeon` directs the completion alert to the dungeon or scenario subsystem (AlertFrames.lua:558–578).
+
+### Forever 1.60.1.70707 reader contract
+
+**VERIFIED (selected source):** Forever uses game type `camelot` and family `mainline`. `Blizzard_ObjectiveTracker.toc:31,40` selects `Blizzard_ScenarioObjectiveTracker.lua` and `Blizzard_BonusObjectiveTracker.lua`. `Blizzard_FrameXML.toc:49` selects `Mainline/AlertFrames.lua` through `[Family]`.
+
+- [ ] **INFERRED:** `GetBonusSteps()` returns an ordered list of the supplied active scenario's bonus-step IDs, or an empty table if there are none. `BonusObjectiveTrackerMixin:OnEvent` reads the list for `CRITERIA_COMPLETE` and `ProcessScenarioBonusObjectives` reads it to process the bonus blocks (`Blizzard_BonusObjectiveTracker.lua:95–111,236–245`).
+- [ ] **INFERRED:** `GetBonusStepRewardQuestID(stepID)` returns the supplied quest ID for a matching active bonus step and `0` if there is no reward. `BonusObjectiveBlockMixin:TryShowRewardsTooltip` returns early on `0`, with the comment `-- huh, no reward` (`Blizzard_BonusObjectiveTracker.lua:635–639`). The criteria-completion handler also checks for `0` before calling the reward toast (`:109–111`). Retail keeps its existing `nil` result when there is no reward.
+- [ ] **INFERRED:** `GetSupersededObjectives()` returns the supplied ordered pairs `{replacementStepID, supersededStepID}`, or an empty table if there are none. `GetScenarioSupersedingStep` uses the second value to find the first when the tracker frees or processes a bonus block (`Blizzard_BonusObjectiveTracker.lua:25–41,236–245`).
+- [ ] **INFERRED:** `GetProvingGroundsInfo()` returns the supplied medal index, current wave, maximum wave, and duration in seconds, or four zeroes if there is no supplied wave. `ScenarioTimerMixin:CheckTimers` uses these values to activate the proving-ground block only if duration is positive (`Blizzard_ScenarioObjectiveTracker.lua:699–720`).
+- [ ] **INFERRED:** `TreatScenarioAsDungeon()` returns the supplied classification boolean, with `false` as the simulator default. The `LFG_COMPLETION_REWARD` handler checks it for an active scenario when it selects the scenario or dungeon alert branch (`Blizzard_FrameXML/Mainline/AlertFrames.lua:565–585`). This specifies the branch input only, not the alert outcome.
+
+### World Map projection
 
 - [ ] INFERRED projection on Retail and Forever: the host supplies projected point icons and independent area vertices per compatible map. The original World Map must position the icons and draw only the selected map's polygons. Valid maps with no accepted point records return one empty table; missing-map Lua result arity is UNKNOWN. VERIFIED (R88h195, Retail 70688): one point selects the icon path; more than two points select the area path. The Lua declaration is `ScenarioInfoDocumentation.lua:69,293` in both profiles. The selected map provider calls the icon query at `ScenarioDataProvider.lua:23` and `DrawAll` at `:88`.
 
@@ -25,4 +39,4 @@ The current scenario can supply its proving-ground wave, bonus-step replacement 
 
 ## Out of scope
 
-Native scenario server progression, automatic wave generation, criteria eligibility and world-to-map projection.
+The Forever extension covers only these five readers and their supplied inputs. It does not add PTR registrations, native scenario server progression, automatic wave generation, criteria eligibility, reward data or delivery, or end-to-end reward tooltip, toast, or completion alert support. World-to-map projection is out of scope.
