@@ -479,3 +479,41 @@ fn higher_level_modal_covers_nested_text_after_repeated_show_and_bucket_repair()
         state.set_frame_visible(20, true);
     }
 }
+
+#[test]
+fn early_invalid_resolution_keeps_dirty_mark_until_target_recovers() {
+    use crate::widget::AnchorPoint::TopLeft;
+    let mut state = SimState::default();
+    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    register_child(&mut state, 2, WidgetType::Frame, 1, true);
+    register_child(&mut state, 3, WidgetType::Frame, 2, true);
+    // Parent anchored to a missing frame; child anchored to the parent.
+    set_dependency_anchor(&mut state, 2, 999, TopLeft, (0.0, 0.0));
+    set_dependency_anchor(&mut state, 3, 2, TopLeft, (10.0, -20.0));
+    for id in [2, 3] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
+    // Early geometry read resolves the subtree against the missing target.
+    SimState::recompute_layout_subtree(
+        &mut state.widgets,
+        2,
+        1024.0,
+        768.0,
+        &mut crate::layout::LayoutCache::default(),
+    );
+    assert!(
+        !state.widgets.get(3).unwrap().rect_valid,
+        "child must start invalid against the missing anchor target"
+    );
+    // The target recovers without any setter touching the dependent.
+    state.widgets.get_mut(2).unwrap().anchors[0].relative_to_id = Some(1);
+    state.ensure_layout_rects();
+    let child = state.widgets.get(3).unwrap();
+    assert!(
+        child.rect_valid,
+        "child must re-resolve once its anchor target becomes valid"
+    );
+    assert_eq!(child.layout_rect.unwrap().x, 10.0);
+    assert_eq!(child.layout_rect.unwrap().y, 20.0);
+}
