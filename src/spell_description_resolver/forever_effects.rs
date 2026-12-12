@@ -187,7 +187,10 @@ fn audit61_extra_effect(spell_id: u32, index: u32) -> Option<Effect> {
 
 fn audit61_item_effect(spell_id: u32, index: u32) -> Option<Effect> {
     Some(match (spell_id, index) {
-        // Item spells (70707 VERIFIED rows; tick divisor below).
+        // Item spells (70707 VERIFIED rows). Food 433/435: period
+        // field is 0 (VERIFIED, R88h279); the 5 s divisor below is
+        // the single modeled INFERRED rule (Drink divisor, Food 434
+        // precedent) — no verified native zero-period policy exists.
         (433, 1) => Effect {
             period: Some(5.0),
             ..Effect::base(17.0)
@@ -320,6 +323,8 @@ pub(super) fn radius_yards(_spell_id: u32, _index: u32) -> Option<f64> {
 }
 
 /// Evidenced aura tick interval in seconds, for the Forever `$t` token.
+/// (Food totals instead use the explicit INFERRED 5 s divisor above;
+/// R88h279: native zero-period behavior is UNKNOWN.)
 /// Wisdom rows store 5000 ms (VERIFIED); presenting it in seconds is
 /// INFERRED (R88h276, /1000). `None` drops the token on Forever.
 pub(super) fn tick_period(spell_id: u32, index: u32) -> Option<f64> {

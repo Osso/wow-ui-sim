@@ -33,7 +33,9 @@ table and stay INFERRED for Forever.
   9885/21849/21850, 11549–11551/25289, 782, 976/10957/10958,
   1038/25895, 20217/25898, 19977–19979/25890, 24705) wires its
   evidenced rows or omits whole; `-30` threat bases render their
-  magnitude through the shared amount rule.
+  magnitude through the shared amount rule. Radius omission is a
+  token-expansion decision on the unresolved `$aN` only — literal
+  `within N yards` template text is preserved verbatim.
 - [x] Show buff-aura hover text from the selected-cache
   `AuraDescription_lang` on Forever (R88h276 corrected): 467 `$w1`
   in both texts, 1244 `$s1` cast / `$w1` aura, 1460 and Wisdom `$s1`
@@ -46,8 +48,10 @@ table and stay INFERRED for Forever.
   440/441 carry VERIFIED bases 17/115/160/320. Food totals use the
   single modeled formula `floor(duration/5s) × base` (Drink divisor
   + Food 434 precedent): 51 over INFERRED 18 sec, 460 over INFERRED
-  24 sec. `EffectAuraPeriod` is 0 for 433/435, so native tick period
-  is UNKNOWN (R88h279); no tick count is hardcoded.
+  24 sec. `EffectAuraPeriod` is 0 for 433/435 and R88h279 found no
+  verified native zero-period policy, so the 5 s divisor is an
+  explicit INFERRED model rule; native tick period remains UNKNOWN
+  and no tick count is hardcoded.
 
 ## How it works
 
@@ -76,9 +80,10 @@ table and stay INFERRED for Forever.
 ## Known gaps
 
 - [ ] **INFERRED:** every duration second (70783 join), the
-  5000 ms → 5 s tick presentation, per-level rendering, and the
-  five-second food divisor. **UNKNOWN:** Forever radius yardage,
-  native food tick period, exact native item Use-line emission.
+  5000 ms → 5 s tick presentation, per-level rendering, radius-clause
+  omission for unmodelled `$aN`, and the five-second food divisor.
+  **UNKNOWN:** Forever radius yardage, native food tick period,
+  exact native item Use-line emission.
 
 ## Out of scope
 

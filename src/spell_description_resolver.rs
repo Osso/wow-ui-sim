@@ -126,38 +126,7 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
     let expanded = replace_dollar_tokens(sim, spell_id, &expanded);
     let expanded = replace_spell_conditionals(sim, &expanded);
     let expanded = replace_class_conditionals(sim, &expanded);
-    #[cfg(feature = "client-wowforever")]
-    let expanded = omit_unmodelled_radius_clause(&expanded, spell_id);
     cleanup_control_tokens(&expanded)
-}
-
-// Forever radius indices have no Forever radius table in evidence
-// (R88h276: index 9 = 20 yards is Retail-only), so a cast clause whose
-// `$a` token dropped must omit the whole `within ... yards` phrase
-// instead of rendering `within yards` (audit-61 rank 3). Retails path
-// is untouched; unmodelled clause elsewhere keeps omission behavior.
-#[cfg(feature = "client-wowforever")]
-fn omit_unmodelled_radius_clause(text: &str, spell_id: u32) -> String {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
-        || forever_effects::radius_yards(spell_id, 1).is_some()
-    {
-        return text.to_owned();
-    }
-    let Some(start) = text.rfind(" within ") else {
-        return text.to_owned();
-    };
-    let tail = &text[start..];
-    let Some(rel) = tail.find(" yards") else {
-        return text.to_owned();
-    };
-    let clause = &tail[..rel + " yards".len()];
-    if clause.contains('$') || clause.split_whitespace().count() <= 3 {
-        let mut out = text[..start].to_owned();
-        out.push_str(&tail[rel + " yards".len()..]);
-        out
-    } else {
-        text.to_owned()
-    }
 }
 
 fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
@@ -368,8 +337,12 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
         }
         // Forever: drop an unresolvable token whole (audit-60 precedent:
         // never leak `s1`/`228597s1`); Retail keeps its `$` fallthrough.
+        // An unresolved radius `$aN` also drops its template span
+        // ` within $aN yards` so no `within yards` renders, while a
+        // literal `within N yards` in the template is never touched
+        // (token-expansion decision only, no rendered-text heuristic).
         #[cfg(feature = "client-wowforever")]
-        if skip_unresolved_forever_token(&mut chars, index, tail) {
+        if skip_unresolved_forever_token(&mut chars, index, tail, &mut out) {
             continue;
         }
         out.push('$');
@@ -383,14 +356,50 @@ fn skip_unresolved_forever_token(
     chars: &mut std::iter::Peekable<std::str::CharIndices>,
     index: usize,
     tail: &str,
+    out: &mut String,
 ) -> bool {
     let Some(consumed) = unresolved_token_len(tail) else {
         return false;
     };
+    if is_unresolved_radius_token(tail) {
+        drop_radius_clause_prefix(out);
+    }
     while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
         chars.next();
     }
+    if is_unresolved_radius_token(tail) {
+        skip_template_yards_suffix(chars);
+    }
     true
+}
+
+/// True for a Forever `$aN` radius token with no evidenced yardage.
+#[cfg(feature = "client-wowforever")]
+fn is_unresolved_radius_token(tail: &str) -> bool {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        return false;
+    }
+    let (_, digits) = parse_number_prefix(tail);
+    tail[digits..].starts_with('a') && forever_effects::radius_yards(0, 1).is_none()
+}
+
+/// Remove the just-emitted template ` within` before a dropped `$aN`.
+#[cfg(feature = "client-wowforever")]
+fn drop_radius_clause_prefix(out: &mut String) {
+    if let Some(stripped) = out.strip_suffix(" within") {
+        out.truncate(stripped.len());
+    }
+}
+
+/// Consume the template ` yards` suffix after a dropped `$aN` token.
+#[cfg(feature = "client-wowforever")]
+fn skip_template_yards_suffix(chars: &mut std::iter::Peekable<std::str::CharIndices>) {
+    let suffix: Vec<char> = chars.clone().take(6).map(|(_, ch)| ch).collect();
+    if suffix == [' ', 'y', 'a', 'r', 'd', 's'] {
+        for _ in 0..6 {
+            chars.next();
+        }
+    }
 }
 
 /// Length of an unresolvable `[spell]kind[index]` token, if well-formed.
@@ -1206,7 +1215,10 @@ mod tests {
     #[cfg(feature = "client-wowforever")]
     #[test]
     fn forever_audit61_values_render() {
-        let sim = SimState::default();
+        // Level 0 is stated explicitly: 5242 renders base 21 +
+        // 0.3/level x 0. A default SimState level would be wrong here.
+        let mut sim = SimState::default();
+        sim.player.level = 0;
         assert_eq!(
             resolve_text(
                 &sim,
@@ -1223,6 +1235,42 @@ mod tests {
         assert_eq!(
             resolve_text(&sim, 5242, "members within $a1 yards by $s1. Lasts $d.", 0),
             "members by 21. Lasts 3 min."
+        );
+        // Distinct level: the VERIFIED 0.3/level renders (INFERRED).
+        sim.player.level = 10;
+        assert_eq!(
+            resolve_text(&sim, 5242, "attack power by $s1.", 0),
+            "attack power by 24."
+        );
+    }
+
+    // Literal yardage in a template must survive untouched; only an
+    // unresolved `$aN` token omits its own ` within $aN yards` span.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_literal_yardage_preserved_radius_token_omits() {
+        let sim = SimState::default();
+        assert_eq!(
+            resolve_text(
+                &sim,
+                28431,
+                "Charges an enemy and causes poison damage to all within 10 yards of the target.",
+                0
+            ),
+            "Charges an enemy and causes poison damage to all within 10 yards of the target."
+        );
+        assert_eq!(
+            resolve_text(
+                &sim,
+                410176,
+                "Charge to a target within 13 yards and bash.",
+                0
+            ),
+            "Charge to a target within 13 yards and bash."
+        );
+        assert_eq!(
+            resolve_text(&sim, 77, "Blasts all enemies within $a1 yards.", 0),
+            "Blasts all enemies."
         );
     }
 
