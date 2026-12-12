@@ -4,7 +4,8 @@ Item tooltip composition uses the shared item builder and host-supplied final st
 
 ## What it must do
 
-- [x] Toy tooltips preserve item presentation and include the description of the selected catalog use spell when available (INFERRED line formatting; VERIFIED original Retail `Blizzard_ToyBox.lua:213–219`, `TooltipInfoDocumentation.lua:1100`).
+- [x] **INFERRED simulator policy (R88h272 Q3):** On the item-catalog route of `C_TooltipInfo.GetToyByItemID` and `GameTooltip:SetToyByItemID`, keep the item ID and catalog presentation. Add the selected use-spell description only if it resolves to nonempty text; do not print `No description available.` in its place. The separate collected-toy route is unchanged.
+- **VERIFIED (Retail Lua, R88h272 Q3):** `ToySpellButton_OnEnter` calls `SetToyByItemID` with no collection-state check and calls `UpdateTooltip` only on a truthy result. Native results for uncollected toys and non-toy item IDs are **UNVERIFIED**.
 
 - [x] Omit ordinary stat rows when no final amounts are supplied. Never estimate amounts from item level, slot, class, or editor percentage.
 - [x] Publish ordered host-supplied labels and signed final amounts through `C_TooltipInfo.GetItemByID`, `GameTooltip:SetItemByID`, and item `SetHyperlink`.
@@ -33,6 +34,7 @@ UNKNOWN (R80 Q2): this helper is not proved to calculate ordinary ItemSparse sta
 
 - `tests/tooltip_item_r80.rs`: original consumers, omission, supplied amounts, metadata.
 - `tests/tooltip_item_context.rs`: supplied rows under resolved context levels.
+- `tests/tooltip_toy.rs`: direct getter coverage for item IDs `18705`, `34472`, `116771`, and `122708`, plus visible tooltip coverage for `18705` and `34472`. **VERIFIED (merge catalog diff):** the generated item catalog adds these four records. **VERIFIED (70391 export, ui-fix-82 REPORT):** none of the four IDs has a row in `Toy.csv`.
 
 ## Known gaps (current cycle)
 

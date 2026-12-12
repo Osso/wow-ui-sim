@@ -2,6 +2,20 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail UI audit 63: primary stats, tooltips, and queue entries
+
+Scope: `2af49134fc` against first parent `2b7c881346`. Sources: ui-fix-82 `REPORT.md`, verify-uf82 `VERDICT.md` (§A, §C), and `R88h272-20261130.md` (local handoff evidence).
+
+| Area | Simulator behavior and native limit | Execution evidence |
+|---|---|---|
+| Paper Doll primary stats | **INFERRED simulator policy:** truncate each gear contribution toward zero before adding it to the modeled stats. The `UnitStat` return layout is unchanged. **VERIFIED (R88h272 Q1, Retail Lua):** `PaperDollFrame_SetStat` formats the effective stat and uses raw results in tooltip arithmetic. Native integrality and the rounding rule for fractional gear contributions are **UNVERIFIED**. | **VERIFIED (candidate, Retail and Forever):** `tests/character_stats.rs` checks sampled player and pet `UnitStat` values and uses the original stat formatter on pooled Strength and Stamina rows. |
+| Party tooltip race | **INFERRED simulator policy:** use the active member's modeled race for `UnitRace` and line 3 of `C_TooltipInfo.GetUnit` and `GameTooltip:SetUnit`. When the roster record has no race, use the player's race. **VERIFIED (R88h272 Q2, Retail Lua):** the unit tooltip delegates to the native producer; Lua does not insert `Player`. The native line 3 text is **UNVERIFIED**. | **VERIFIED (candidate, Retail and Forever):** `tests/tooltip_item_spell.rs::test_party_unit_tooltips_print_member_race` compares line 3 with `UnitRace` on `party1`–`party4` and `player`; it does not exercise an absent race. |
+| Toy tooltip | [Item-route contract](../../specs/tooltip-item-r80.md) separates known non-toy catalog items from the collected-toy route. | **VERIFIED (candidate, Retail and Forever):** both new `tooltip_toy` cases passed. |
+| Achievement hyperlink | [Hyperlink contract](../../specs/tooltip-hyperlink.md) separates the Retail status omission from preservation of the Forever title route. | **VERIFIED (merge, Retail and Forever):** the corrected catalog-backed hyperlink selector passed. |
+| Dungeon and Raid Finder categories | [Queue category contract](../../specs/group-finder-queue-availability.md) separates supplied entries from the seeded list. | **VERIFIED (candidate, Retail prefork):** stock category and supplied queue row cases passed. |
+
+**VERIFIED (verify-uf82 §A, §C):** Candidate `d29fd2c409` supplies the stat, party, toy and LFG execution evidence above. The narrower merge run on `2af49134fc` did not repeat those selectors. On the merge, the short Group Loot frame selector and both hover selectors also passed on Retail and Forever. The loot diff selects the profile's button container in the test; it does not change the loot contract. These records do not establish native parity or a selector-by-selector RED result.
+
 ## Retail Mount Journal chat links
 
 - VERIFIED (pinned Retail UI): `Blizzard_Collections_Mainline.toc:5–6,10,14–15` selects the Game journal. `Mainline/Blizzard_MountCollection.xml:160` binds the drag-button callback at `Mainline/Blizzard_MountCollection.lua:914–932`. It passes the row's spell ID to the getter and then passes the result unchanged to `ChatFrameUtil.InsertLink` when the macro editor is hidden.

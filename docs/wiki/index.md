@@ -1,3 +1,7 @@
+## [2026-12-12] implementation | Retail UI audit 63
+
+[Primary stats, tooltips, and queue entry evidence](investigations/consumer-selection-and-red-proof.md#retail-ui-audit-63-primary-stats-tooltips-and-queue-entries) separates simulator policies from native limits and records the candidate and merge test scope.
+
 ## [2026-12-09] implementation | Retail owned-item and action tooltips
 
 [Audit 52 original consumers](investigations/retail-visible-ui-audit52.md) record the owned-identity footprint and native evidence limits.
