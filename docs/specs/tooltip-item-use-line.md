@@ -44,8 +44,8 @@ pinned item-tooltip contracts. UI-fix-84.
   `push_item_use_line` / `item_use_text` (profile gate via
   `ClientProfile::publishes_item_use_line`).
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs` —
-  `append_toy_use_description` skips the duplicate append where the
-  ordinary line already carries the description.
+  `tooltip_for_toy_item_id` returns the Retail catalog item before a
+  second description can be appended.
 - `src/spell_description_resolver.rs` — `display_bind_location_token`
   (`$z`) shared by Retail and Forever; plural tokens stay Forever-gated.
 - `src/client_profile.rs` — `publishes_item_use_line()`.

@@ -22,7 +22,7 @@ use tooltip_full_env_helpers::setup_full_env;
 use wow_ui_sim::lua_api::state::ToyData;
 
 const HELPERS: &str = r#"
-    local function linesOf(tip)
+    function linesOf(tip)
         local data = assert(tip:GetPrimaryTooltipData(), 'tooltip data must publish')
         local texts = {}
         for index, line in ipairs(data.lines) do
@@ -33,7 +33,7 @@ const HELPERS: &str = r#"
         return data, texts
     end
 
-    local function countUseLines(texts, description)
+    function countUseLines(texts, description)
         local count = 0
         for _, text in ipairs(texts) do
             if text == 'Use: ' .. description then
@@ -43,7 +43,7 @@ const HELPERS: &str = r#"
         return count
     end
 
-    local function countPlainLines(texts, description)
+    function countPlainLines(texts, description)
         local count = 0
         for _, text in ipairs(texts) do
             if text == description then
@@ -53,7 +53,7 @@ const HELPERS: &str = r#"
         return count
     end
 
-    local function joined(texts)
+    function joined(texts)
         return table.concat(texts, ' | ')
     end
 "#;

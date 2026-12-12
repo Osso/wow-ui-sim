@@ -450,7 +450,12 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
         return build_collected_toy_tooltip(state, item_id, &name);
     }
     let tooltip = if crate::items::get_item(item_id).is_some() {
-        tooltip_for_item_id(state, item_id)
+        let item = tooltip_for_item_id(state, item_id);
+        // The Retail item request already includes the use description.
+        if ACTIVE == ClientProfile::Retail {
+            return item;
+        }
+        item
     } else {
         tooltip_for_named_toy(state, item_id)
     };
@@ -539,14 +544,6 @@ fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) 
     let Some((spell_id, _)) = crate::c_api::item_spell::selected_use_spell(item_id) else {
         return;
     };
-    // UI-fix-84: the ordinary item route (`tooltip_for_item_id` above) already
-    // published the `Use:` line carrying this same description on Retail and
-    // Forever. Native keeps the toy query (`QueryToyTooltip`) separate from
-    // the ordinary item request, and the simulator must not emit the
-    // description twice on one tooltip.
-    if crate::client_profile::ACTIVE.publishes_item_use_line() {
-        return;
-    }
     // INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 3): when the
     // use spell has no catalogued description, omit the generic fallback
     // line instead of printing placeholder text on an ordinary item route.

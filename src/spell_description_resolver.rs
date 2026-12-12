@@ -505,7 +505,7 @@ fn display_value_token(
         return Some(display);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && let Some(display) = display_forever_text_token(sim, token, *last)
+        && let Some(display) = display_forever_text_token(token, *last)
     {
         return Some(display);
     }
@@ -545,7 +545,7 @@ fn display_bind_location_token(sim: &SimState, token: &str) -> Option<(String, u
         .then(|| (sim.bind_location.clone(), 1))
 }
 
-fn display_forever_text_token(sim: &SimState, token: &str, last: f64) -> Option<(String, usize)> {
+fn display_forever_text_token(token: &str, last: f64) -> Option<(String, usize)> {
     let (choices, rest) = token.strip_prefix('l')?.split_once(';')?;
     let (singular, plural) = choices.split_once(':')?;
     let selected = if last == 1.0 { singular } else { plural };
