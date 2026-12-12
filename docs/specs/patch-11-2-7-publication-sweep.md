@@ -103,3 +103,7 @@ Retained boundaries: 34 housing service/ownership/travel/validation APIs; 23 sha
 `HOUSE_LEVEL_CHANGED` remains registerable: current cached generated documentation explicitly lists `LiteralName = "HOUSE_LEVEL_CHANGED"`, and current blueprint/editor consumers register it. The later-register removal expectation conflicts with those current sources. Removing registration without verified current supersession would break the compatibility target. Retain the exact gap and source conflict; no Blizzard rewrite or register fabrication.
 
 Page-coverage JSON, vendor files, other worktrees and 11.2.5 files unchanged. No agents/models, push, merge, release build or extra target directory.
+
+## Publication fixture update — 2026-12-12
+
+`7f10dbcb2a` removes [GetPlayerCurrencyCategoryInfo](player-currency-category.md) from the 11.2.7 known-gap fixture. The fixture now expects **63 gaps and 445 OK rows** out of 508, down from 64 gaps before that commit. These are fixture counts, not new sweep results. The historical results above are unchanged.
