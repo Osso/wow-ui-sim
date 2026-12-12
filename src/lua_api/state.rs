@@ -1662,7 +1662,7 @@ pub use super::state_types::{
     SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, SavedInstanceEncounter,
     SavedInstanceRow, ScenarioMapIcon, ScenarioMapPois, ScenarioState, ScenarioStep,
     SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
-    TokenAuctionInfo, WorldState, WowTokenState,
+    TokenAuctionInfo, ToyData, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};
