@@ -6,6 +6,7 @@ use super::{
 };
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::ScenarioStep;
+use crate::lua_bridge::FromStack;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let scenario = ensure_namespace(state, "C_Scenario")?;
@@ -91,18 +92,15 @@ fn is_in_scenario(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED step projection for the original scenario tracker; pending R88dh.
 fn get_step_info(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = Option::<i32>::from_stack(state, 1)?;
     let step = {
         let scenario = &borrow_state(state)?.scenario;
+        let id = requested.unwrap_or(scenario.current_step);
         scenario
-            .in_scenario
-            .then(|| {
-                scenario
-                    .steps
-                    .iter()
-                    .find(|step| step.step_id == scenario.current_step)
-                    .cloned()
-            })
-            .flatten()
+            .steps
+            .iter()
+            .find(|step| scenario.in_scenario && step.step_id == id)
+            .cloned()
     };
     let Some(step) = step else {
         return push_empty_step_info(state);
