@@ -267,34 +267,30 @@ const QUEST_REWARD_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") {
     2245
 };
 
-fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
-    use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
-    use wow_ui_sim::lua_api::state::{CurrencyInfo, QuestRewardCurrency};
+fn npc_reward_quest(env: &WowLuaEnv) -> i32 {
+    use wow_ui_sim::lua_api::state::CurrencyInfo;
+    if ACTIVE != ClientProfile::Ptr {
+        return env.state().borrow().quest_log_entries.entries[0].quest_id;
+    }
+    env.exec("A_Admin.SetQuestLogEntry(81234, 'Supplied NPC reward quest', false)")
+        .unwrap();
+    env.state().borrow_mut().currency_info.insert(
+        QUEST_REWARD_CURRENCY_ID,
+        CurrencyInfo {
+            currency_id: QUEST_REWARD_CURRENCY_ID,
+            name: "Supplied quest tokens".to_owned(),
+            description: "Supplied NPC quest currency".to_owned(),
+            quality: 1,
+            ..CurrencyInfo::default()
+        },
+    );
+    81234
+}
 
-    // PTR full startup seeds no quest-log rows; supply the entry through the
-    // admin surface instead of indexing a fixture row the profile never made.
-    if ACTIVE == ClientProfile::Ptr {
-        env.exec("A_Admin.SetQuestLogEntry(81234, 'Supplied NPC reward quest', false)")
-            .unwrap();
-    }
+fn seed_active_quest_currency_reward(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
+    let quest_id = npc_reward_quest(env);
     let mut sim = env.state().borrow_mut();
-    let quest_id = if ACTIVE == ClientProfile::Ptr {
-        81234
-    } else {
-        sim.quest_log_entries.entries[0].quest_id
-    };
-    if ACTIVE == ClientProfile::Ptr {
-        sim.currency_info.insert(
-            QUEST_REWARD_CURRENCY_ID,
-            CurrencyInfo {
-                currency_id: QUEST_REWARD_CURRENCY_ID,
-                name: "Supplied quest tokens".to_owned(),
-                description: "Supplied NPC quest currency".to_owned(),
-                quality: 1,
-                ..CurrencyInfo::default()
-            },
-        );
-    }
     sim.gossip.active = true;
     let mut active_quest = sim
         .gossip
@@ -306,6 +302,13 @@ fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
     sim.gossip.active_quests = vec![active_quest];
     sim.selected_quest_log_id = Some(quest_id as u32);
     sim.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
+    drop(sim);
+    supply_npc_currency(env, quest_id);
+}
+
+fn supply_npc_currency(env: &WowLuaEnv, quest_id: i32) {
+    use wow_ui_sim::lua_api::state::QuestRewardCurrency;
+    let mut sim = env.state().borrow_mut();
     sim.quest_log_entries
         .entries
         .iter_mut()
@@ -323,7 +326,6 @@ fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
         (quest_id, "reward".into(), 0),
         (QUEST_REWARD_CURRENCY_ID, 9),
     );
-    quest_id
 }
 
 #[test]
