@@ -20,21 +20,21 @@ fn atlas_elements_and_geometry_select_the_same_client() {
 }
 
 #[test]
-fn bank_and_stat_labels_distinguish_the_selected_language_table() {
+fn map_and_stat_labels_distinguish_the_selected_language_table() {
     let labels = (
-        get_global_string("ACCOUNT_BANK_PANEL_TITLE"),
+        get_global_string("WORLD_MAP"),
         get_global_string("WOWHACK_STAT_LINE_MANA"),
     );
     #[cfg(feature = "profile-retail")]
-    assert_eq!(labels, (Some("Warband Bank"), None));
+    assert_eq!(labels, (Some("Map"), None));
     #[cfg(feature = "client-ptr")]
-    assert_eq!(labels, (Some("Warband Bank"), Some("Focus")));
+    assert_eq!(labels, (Some("Map"), Some("Focus")));
     #[cfg(feature = "client-wowforever")]
-    assert_eq!(labels, (Some("Account Bank"), Some("Mana")));
+    assert_eq!(labels, (Some("Map"), Some("Mana")));
     #[cfg(feature = "client-mists")]
-    assert_eq!(labels, (None, None));
+    assert_eq!(labels, (Some("World Map"), None));
     #[cfg(feature = "client-wrath")]
-    assert_eq!(labels, (Some("Warband Bank"), Some("[PH]")));
+    assert_eq!(labels, (Some("Map"), Some("[PH]")));
 }
 
 #[cfg(feature = "aura-containers")]
