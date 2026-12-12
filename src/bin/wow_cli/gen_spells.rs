@@ -840,12 +840,10 @@ mod tests {
     fn required_spells_include_the_seeded_mount_catalog() {
         let dir = tempfile::tempdir().unwrap();
         let required = collect_required_spell_ids(dir.path()).unwrap();
-        let mount_spells = BTreeSet::from([
-            458, 23227, 23338, 40192, 61425, 72286, 93326, 122708, 171850, 264058,
+        let expected = BTreeSet::from([
+            458, 2656, 23227, 23338, 40192, 61425, 72286, 93326, 122708, 171850, 171851, 264058,
         ]);
-        assert!(mount_spells.is_subset(&required));
-        assert!(required.contains(&171851), "Garn Nighthowl");
-        assert!(required.contains(&2656), "Mining Journal");
+        assert!(expected.is_subset(&required));
     }
 
     #[test]
