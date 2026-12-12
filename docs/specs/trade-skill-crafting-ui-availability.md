@@ -22,7 +22,7 @@
 
 ## Tests asserting this spec
 
-- `tests/workarounds_professions.rs`
+- `tests/workarounds_professions.rs` — with a supplied positive helper, Mining Journal (2656, effect 47) must pass and Swift Palomino (23227, effect 6) must fail. These are Retail 70391 data inputs, not native PTR row observations.
 
 ## Known gaps (current cycle)
 

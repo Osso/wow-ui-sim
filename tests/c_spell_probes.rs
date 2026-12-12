@@ -60,6 +60,23 @@ fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> Strin
     env.eval(&lua).unwrap()
 }
 
+#[test]
+fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
+    env().exec(r#"
+        for _, row in ipairs({
+            {171851, 'Garn Nighthowl', 132224, 'Summons and dismisses your Garn Nighthowl.'},
+            {171850, 'Llothien Prowler', 1338908, 'Summons and dismisses your Llothien Prowler.'},
+            {23227, 'Swift Palomino', 132261, 'Summons and dismisses a rideable Swift Palomino.'},
+            {2656, 'Mining Journal', 4625105, 'Access info about mining skills, deposits, and specializations. Also manage your mining equipment.'},
+        }) do
+            local info = assert(C_Spell.GetSpellInfo(row[1]), row[2])
+            assert(info.spellID == row[1] and info.name == row[2], row[2])
+            assert(info.iconID == row[3], row[2] .. ': icon')
+            assert(C_Spell.GetSpellDescription(row[1]) == row[4], row[2] .. ': description')
+        end
+    "#).unwrap();
+}
+
 // ── GetSpellInfo ─────────────────────────────────────────────────────────────
 
 #[test]
@@ -430,11 +447,12 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
         "Frostbolt chilled tokens must resolve: {frostbolt}"
     );
     assert!(
-        !frostbolt.contains("228597s1") && !frostbolt.contains("205708s1") && !frostbolt.contains("s1%"),
+        !frostbolt.contains("228597s1")
+            && !frostbolt.contains("205708s1")
+            && !frostbolt.contains("s1%"),
         "Frostbolt must not leak raw tokens: {frostbolt}"
     );
-    let divine_protection: String =
-        env.eval("return C_Spell.GetSpellDescription(498)").unwrap();
+    let divine_protection: String = env.eval("return C_Spell.GetSpellDescription(498)").unwrap();
     assert!(
         divine_protection.contains("by 20% for 8."),
         "Divine Protection amounts must resolve: {divine_protection}"
@@ -444,8 +462,7 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
         "Divine Protection must not leak tokens: {divine_protection}"
     );
     env.exec("A_Admin.LearnSpell(1246769)").unwrap();
-    let frostbolt_learned: String =
-        env.eval("return C_Spell.GetSpellDescription(116)").unwrap();
+    let frostbolt_learned: String = env.eval("return C_Spell.GetSpellDescription(116)").unwrap();
     assert!(
         frostbolt_learned.contains("Applies 1 stack of Freezing."),
         "active Shatter aura must select its branch: {frostbolt_learned}"
@@ -466,7 +483,8 @@ fn test_original_spell_tooltip_resolves_token_descriptions() {
         (45438, "for 10,"),
         (190319, "critical strike chance by 100%"),
     ] {
-        env.exec(&format!("GameTooltip:SetSpellByID({spell_id})")).unwrap();
+        env.exec(&format!("GameTooltip:SetSpellByID({spell_id})"))
+            .unwrap();
         let lines: Vec<String> = env
             .eval(
                 "local lines = {} for i = 1, GameTooltip:NumLines() do lines[i] = GameTooltipTextLeft1:GetText() end return lines",
@@ -482,7 +500,15 @@ fn test_original_spell_tooltip_resolves_token_descriptions() {
             text.contains(snippet),
             "original tooltip for {spell_id} must contain {snippet:?}: {text}"
         );
-        for token in ["228597s1", "205708s1", "382292s1", "?a1254512", "@spellicon", "$s1", "$a1"] {
+        for token in [
+            "228597s1",
+            "205708s1",
+            "382292s1",
+            "?a1254512",
+            "@spellicon",
+            "$s1",
+            "$a1",
+        ] {
             assert!(
                 !text.contains(token),
                 "original tooltip for {spell_id} must not leak {token:?}: {text}"
