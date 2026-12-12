@@ -410,14 +410,34 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
+        let Some((layout, extend_children)) =
+            Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
+        else {
+            return;
+        };
+        let previous_rect = widgets.get(id).and_then(|frame| frame.layout_rect);
+        if let Some(children) = widgets.store_resolved_layout(id, layout)
+            && extend_children
+        {
+            stack.extend(children.iter().rev().copied());
+        }
+        Self::settle_rect_dirty_after_store(widgets, id, layout.rect, previous_rect, cache);
+    }
+
+    fn claim_node_layout(
+        widgets: &mut crate::widget::WidgetRegistry,
+        id: u64,
+        screen_width: f32,
+        screen_height: f32,
+        cache: &mut crate::layout::LayoutCache,
+    ) -> Option<(crate::layout::CachedFrameLayout, bool)> {
         use crate::layout::LayoutRecompute;
-        let (layout, extend_children) = match cache.claim_recompute(id) {
+        match cache.claim_recompute(id) {
             // Already stored this pass: children were queued when it stored.
-            LayoutRecompute::AlreadyStored => return,
-            // Memo-valid layout reused: stored rect is unchanged, so store
-            // again for size-change edges but do not re-walk children.
-            LayoutRecompute::Reuse(layout) => (layout, false),
-            LayoutRecompute::Resolve => (
+            LayoutRecompute::AlreadyStored => None,
+            // Reused layout: store again for size-change edges, skip children.
+            LayoutRecompute::Reuse(layout) => Some((layout, false)),
+            LayoutRecompute::Resolve => Some((
                 crate::layout::compute_frame_rect_with_sentinel(
                     widgets,
                     id,
@@ -426,15 +446,29 @@ impl SimState {
                     cache,
                 ),
                 true,
-            ),
-        };
-        if let Some(children) = widgets.store_resolved_layout(id, layout)
-            && extend_children
-        {
-            stack.extend(children.iter().rev().copied());
+            )),
         }
     }
 
+    /// After a settled store, cascade-mark reverse dependents when the
+    /// rect changed, then retire this frame's own mark. Unsettled stores
+    /// keep the mark and cascade nothing. Sound under repeated early
+    /// resolves: each actual change re-marks dependents at store time.
+    fn settle_rect_dirty_after_store(
+        widgets: &mut crate::widget::WidgetRegistry,
+        id: u64,
+        rect: crate::LayoutRect,
+        previous_rect: Option<crate::LayoutRect>,
+        cache: &crate::layout::LayoutCache,
+    ) {
+        if !cache.resolution_settled(id) {
+            return;
+        }
+        if previous_rect != Some(rect) {
+            widgets.mark_anchor_dependents_rect_dirty(id);
+        }
+        widgets.clear_rect_dirty(id);
+    }
     /// Recompute frames anchored to `target_id` using the reverse index.
     /// Recurses into dependents-of-dependents so that transitive anchor chains
     /// (e.g. TitleCanvasSpacerFrame → ScrollContainer → overlay buttons) all

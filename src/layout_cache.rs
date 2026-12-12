@@ -156,6 +156,19 @@ impl LayoutCache {
         LayoutRecompute::Resolve
     }
 
+    /// Whether `id`'s stored resolution is settled: cycle-free, rect-valid,
+    /// and not anchor-invalidated (the memo-reuse bar). Unsettled
+    /// resolutions keep the frame's rect-dirty mark so a later pass can
+    /// re-resolve once missing or invalidated anchor targets recover.
+    pub(crate) fn resolution_settled(&self, id: u64) -> bool {
+        self.entry(id).is_some_and(|entry| {
+            !entry.depends_on_cycle
+                && entry
+                    .layout
+                    .is_some_and(|layout| layout.rect_valid && !layout.anchor_invalidated)
+        })
+    }
+
     pub(crate) fn clear(&mut self) {
         self.dense.fill(LayoutMemo::default());
         self.sparse.clear();

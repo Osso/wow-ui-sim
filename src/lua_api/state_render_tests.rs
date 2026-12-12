@@ -479,3 +479,82 @@ fn higher_level_modal_covers_nested_text_after_repeated_show_and_bucket_repair()
         state.set_frame_visible(20, true);
     }
 }
+
+#[test]
+fn early_invalid_resolution_keeps_dirty_mark_until_target_recovers() {
+    use crate::widget::AnchorPoint::TopLeft;
+    let mut state = SimState::default();
+    state
+        .widgets
+        .register(test_frame(1, WidgetType::Frame, None, true));
+    register_child(&mut state, 2, WidgetType::Frame, 1, true);
+    register_child(&mut state, 3, WidgetType::Frame, 2, true);
+    // Parent anchored to a missing frame; child anchored to the parent.
+    set_dependency_anchor(&mut state, 2, 999, TopLeft, (0.0, 0.0));
+    set_dependency_anchor(&mut state, 3, 2, TopLeft, (10.0, -20.0));
+    for id in [2, 3] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
+    // Early read resolves against the missing target; then it recovers
+    // without any setter touching the dependent.
+    let mut cache = crate::layout::LayoutCache::default();
+    SimState::recompute_layout_subtree(&mut state.widgets, 2, 1024.0, 768.0, &mut cache);
+    assert!(!state.widgets.get(3).unwrap().rect_valid);
+    state.widgets.get_mut(2).unwrap().anchors[0].relative_to_id = Some(1);
+    state.ensure_layout_rects();
+    let child = state.widgets.get(3).unwrap();
+    assert!(
+        child.rect_valid,
+        "child must re-resolve after target recovers"
+    );
+    assert_eq!(child.layout_rect.unwrap().x, 10.0);
+    assert_eq!(child.layout_rect.unwrap().y, 20.0);
+}
+
+fn external_dependent_fixture() -> SimState {
+    use crate::widget::AnchorPoint::TopLeft;
+    let mut state = SimState::default();
+    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    for (id, parent) in [(5, 1), (2, 1), (3, 2), (4, 1)] {
+        register_child(&mut state, id, WidgetType::Frame, parent, true);
+    }
+    // C(3) is P(2)'s child but anchored to independent 5; S(4) anchors to C.
+    set_dependency_anchor(&mut state, 5, 1, TopLeft, (100.0, -50.0));
+    set_dependency_anchor(&mut state, 3, 5, TopLeft, (10.0, -20.0));
+    set_dependency_anchor(&mut state, 4, 3, TopLeft, (7.0, -3.0));
+    state.widgets.add_anchor_dependent(5, 3);
+    state.widgets.add_anchor_dependent(3, 4);
+    state
+}
+
+#[test]
+fn settled_child_retirement_updates_external_sibling_dependent() {
+    let mut state = external_dependent_fixture();
+    // test_frame pre-seeds rects; clear seeds and settle 5 -> C -> S.
+    for id in [1, 2, 3, 4, 5] {
+        state.widgets.get_mut(id).unwrap().layout_rect = None;
+        state.widgets.mark_rect_dirty(id);
+    }
+    state.ensure_layout_rects();
+    assert_eq!(state.widgets.get(4).unwrap().layout_rect.unwrap().x, 117.0);
+    state.widgets.get_mut(3).unwrap().anchors[0].x_offset = 110.0;
+    state.widgets.mark_rect_dirty(2);
+    state.widgets.mark_rect_dirty(3);
+    // Resolve P twice with fresh caches (early geometry reads): the first
+    // stores C's changed rect, the second must not retire C's mark.
+    for _ in 0..2 {
+        let mut cache = crate::layout::LayoutCache::default();
+        SimState::recompute_layout_subtree(&mut state.widgets, 2, 1024.0, 768.0, &mut cache);
+    }
+    let moved = state.widgets.get(3).unwrap().layout_rect.unwrap();
+    assert_eq!((moved.x, moved.y), (210.0, 70.0));
+    state.ensure_layout_rects();
+    let after = state.widgets.get(4).unwrap().layout_rect.unwrap();
+    assert_eq!(after.x, 217.0, "external dependent must follow C");
+    assert_eq!(after.y, 73.0);
+    // Repeat pass reaches fixpoint: no residual dirty work remains.
+    state.ensure_layout_rects();
+    assert_eq!(state.widgets.layout_work_count(), 0);
+    assert_eq!(state.widgets.get(4).unwrap().layout_rect.unwrap().x, 217.0);
+}

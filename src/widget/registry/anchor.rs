@@ -315,6 +315,19 @@ impl WidgetRegistry {
         self.anchor_dependents.get(&target_id)
     }
 
+    /// Mark every direct reverse-anchor dependent of `target_id` rect-dirty.
+    /// Used when a settled resolution changed the target's rect, so external
+    /// dependents outside the resolving subtree re-resolve in the next pass.
+    pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
+        let Some(dependents) = self.get_anchor_dependents(target_id) else {
+            return;
+        };
+        let ids: Vec<u64> = dependents.iter().copied().collect();
+        for dependent_id in ids {
+            self.mark_rect_dirty(dependent_id);
+        }
+    }
+
     /// Rebuild the reverse anchor index from all existing anchors.
     /// Call once after initial load to capture anchors set during XML parsing
     /// and frame creation.
