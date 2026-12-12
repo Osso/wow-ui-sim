@@ -101,7 +101,11 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88h280: missing spell data does not suppress the rank or spacer.
-fn append_rank_description(state: &mut LuaState, tooltip: Val, spell_id: u32) -> LuaResult<()> {
+fn append_rank_description(
+    state: &mut LuaState,
+    tooltip: rilua::Val,
+    spell_id: u32,
+) -> LuaResult<()> {
     if crate::spells::get_spell(spell_id).is_none() {
         return Ok(());
     }
