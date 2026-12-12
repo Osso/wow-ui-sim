@@ -1196,6 +1196,7 @@ macro_rules! build_empty_sim_state {
             // Explicit empty buyback scenario; not a native account-state default.
             merchant_buyback_items: Vec::new(),
             loot_slots: Vec::new(),
+            battle_pet_species: $collections.battle_pet_species,
             loot_claimed_slots: HashSet::new(),
             last_loot_roll_choice: None,
             auction_browse_items: Vec::new(),
@@ -1754,6 +1755,7 @@ struct EmptyStateCollections {
     action_ui_buttons: Vec<(u64, u32)>,
     secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
     party_members: Vec<PartyMember>,
+    battle_pet_species: HashMap<String, u32>,
     bag_items: HashMap<(i32, i32), BagItem>,
     tracked_recipes: TrackedRecipes,
     tutorial_flags: HashSet<u32>,

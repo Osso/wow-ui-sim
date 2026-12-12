@@ -110,6 +110,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_loot_selection_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::Retail {
+        LuaApiMut::register_function(lua, "GetMasterLootCandidate", get_master_loot_candidate)?;
+        LuaApiMut::register_function(lua, "GiveMasterLoot", give_master_loot)?;
+    }
     if matches!(
         ACTIVE,
         ClientProfile::Wrath | ClientProfile::Retail | ClientProfile::WowForever
@@ -122,4 +126,61 @@ fn register_loot_selection_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "SetLootThreshold", set_loot_threshold)?;
     }
     Ok(())
+}
+
+/// Master-loot candidate row (1-based slot + roster index) or None when
+/// master mode/slot/roster do not supply one. Index 1 is the player;
+/// later indices follow `party_members` order.
+fn master_loot_candidate(
+    sim: &crate::lua_api::SimState,
+    slot: i32,
+    index: i32,
+) -> Option<(String, &'static str, &'static str)> {
+    if sim.loot_method.method != "master" || slot < 1 || index < 1 {
+        return None;
+    }
+    if sim.loot_slot_at((slot - 1) as usize).is_none() {
+        return None;
+    }
+    let (name, class_index) = if index == 1 {
+        (sim.player.name.clone(), sim.player.class_index)
+    } else {
+        let member = sim.party_members.get((index - 2) as usize)?;
+        (member.name.clone(), member.class_index)
+    };
+    let (label, file, _) = crate::lua_api::game_data::class_info_by_index(class_index);
+    Some((name, file, label))
+}
+
+/// `GetMasterLootCandidate(slot, index)` -> (name, classFile, className) or nil.
+/// INFERRED return shape from the MasterLooterFrame_UpdatePlayers consumer.
+fn get_master_loot_candidate(state: &mut LuaState) -> LuaResult<u32> {
+    let slot: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
+    let index: i32 = crate::lua_bridge::FromStack::from_stack(state, 2)?;
+    let row = master_loot_candidate(&borrow_state(state)?, slot, index);
+    match row {
+        Some((name, file, label)) => {
+            state.push(create_string(state, &name));
+            state.push(create_string(state, file));
+            state.push(create_string(state, label));
+            Ok(3)
+        }
+        None => {
+            state.push(Val::Nil);
+            Ok(1)
+        }
+    }
+}
+
+/// `GiveMasterLoot(slot, index)` — assign the slotted item to the roster
+/// candidate and clear the loot slot via the shared claim path.
+/// INFERRED: native assignment events pending decomp answer.
+fn give_master_loot(state: &mut LuaState) -> LuaResult<u32> {
+    let slot: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
+    let index: i32 = crate::lua_bridge::FromStack::from_stack(state, 2)?;
+    if master_loot_candidate(&borrow_state(state)?, slot, index).is_none() {
+        return Ok(0);
+    }
+    crate::c_api::c_loot::claim_slot(state, (slot - 1) as usize)?;
+    Ok(0)
 }

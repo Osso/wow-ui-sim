@@ -148,7 +148,26 @@ fn register_forever_combat_stats(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// `UnitBattlePetSpeciesID(unit)` — documented number-or-nil. Returns the
+/// host-supplied species ID for the unit token (exact token, then lowercase);
+/// nil for units with no supplied species (including the player).
+/// INFERRED: native coverage of wild/owned pets pending decomp answer.
+#[cfg(feature = "client-retail")]
+fn unit_battle_pet_species_id(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let lower = unit.to_ascii_lowercase();
+    let species = sim
+        .battle_pet_species
+        .get(&unit)
+        .or_else(|| sim.battle_pet_species.get(&lower));
+    state.push(species.map_or(Val::Nil, |id| Val::Num(f64::from(*id))));
+    Ok(1)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "UnitBattlePetSpeciesID", unit_battle_pet_species_id)?;
     #[cfg(feature = "client-wowforever")]
     register_forever_combat_stats(lua)?;
     #[cfg(feature = "explicit-stat-inputs")]

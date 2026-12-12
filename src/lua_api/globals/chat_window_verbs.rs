@@ -12,6 +12,8 @@
 //! - `AddChatWindowMessages(index, group)`    — subscribe window to group
 //! - `RemoveChatWindowMessages(index, group)` — unsubscribe window from group
 //! - `ChangeChatColor(channel, r, g, b)`      — per-chat-type color override
+//! - `SetChatColorNameByClass(group, on)`     — per-type color-name-by-class flag
+//!   (Retail; fires `UPDATE_CHAT_COLOR_NAME_BY_CLASS`, WHISPER mirrors REPLY)
 //! - `GetChatWindowChannels(index)`           — returns (name, zoneChannelID) pairs
 //! - `GetChatWindowMessages(index)`           — returns message-group varargs
 //! - `GetChatWindowInfo(index)`               — reads the modeled window record
@@ -230,6 +232,26 @@ fn change_chat_color(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
     st.chat_type_colors
         .insert(channel.to_uppercase(), (r, g, b));
+    Ok(0)
+}
+
+/// `SetChatColorNameByClass(group, on)` — Retail toggle behind the chat
+/// "color names by class" option. Fires `UPDATE_CHAT_COLOR_NAME_BY_CLASS`
+/// (name, bool) which the ChatFrameBase handler applies to
+/// `ChatTypeInfo[group].colorNameByClass` (WHISPER also mirrors REPLY).
+/// INFERRED: native event timing/order pending decomp answer.
+#[cfg(feature = "client-retail")]
+fn set_chat_color_name_by_class(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(group) = required_string(state, 1) else {
+        return Ok(0);
+    };
+    let on = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
+    let name = crate::lua_api::methods::create_string(state, &group);
+    crate::lua_api::script_helpers::fire_named_event_state(
+        state,
+        "UPDATE_CHAT_COLOR_NAME_BY_CLASS",
+        &[name, Val::Bool(on)],
+    );
     Ok(0)
 }
 
@@ -508,6 +530,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AddChatWindowMessages", add_chat_window_messages)?;
     LuaApiMut::register_function(lua, "RemoveChatWindowMessages", remove_chat_window_messages)?;
     LuaApiMut::register_function(lua, "ChangeChatColor", change_chat_color)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "SetChatColorNameByClass", set_chat_color_name_by_class)?;
     LuaApiMut::register_function(lua, "GetChatWindowChannels", get_chat_window_channels)?;
     LuaApiMut::register_function(lua, "GetChatWindowMessages", get_chat_window_messages)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
