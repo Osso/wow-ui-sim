@@ -6,15 +6,15 @@ use wow_ui_sim::lua_api::{
     state::{SavedInstanceEncounter, SavedInstanceRow},
 };
 
-fn row(name: &str, bosses: &[(&str, bool)]) -> SavedInstanceRow {
+fn row(name: &str, instance_id: i32, bosses: &[(&str, bool)]) -> SavedInstanceRow {
     SavedInstanceRow {
         name: name.into(),
-        instance_id: 0,
+        instance_id,
         reset_offset: 259200,
         difficulty: 16,
         locked: true,
         extended: false,
-        instance_id2: 0,
+        map_type: 2,
         link: format!("savedlink-{name}"),
         encounters: bosses
             .iter()
@@ -24,6 +24,7 @@ fn row(name: &str, bosses: &[(&str, bool)]) -> SavedInstanceRow {
                 defeated,
             })
             .collect(),
+        ..Default::default()
     }
 }
 
@@ -53,6 +54,10 @@ const HOVER: &str = r#"
         end)
         assert(button and button:IsVisible() and button.instanceID, 'raid row '..index)
         assert(button.name:GetText() == (index == 1 and 'Vault Alpha' or 'Vault Beta'), 'row name')
+        local saved = {GetSavedInstanceInfo(index)}
+        assert(saved[1] == button.name:GetText(), 'saved name '..tostring(saved[1]))
+        assert(saved[2] == (index == 1 and 701 or 702), 'saved id '..tostring(saved[2]))
+        assert(saved[10] == __expectedDiffLabel, 'difficulty label '..tostring(saved[10]))
         button:GetScript('OnEnter')(button)
         local info = GameTooltip:GetPrimaryTooltipInfo()
         assert(info and info.getterName == 'GetInstanceLockEncountersComplete', 'missing lock tooltip')
@@ -94,6 +99,22 @@ const HOVER: &str = r#"
     end
 "#;
 
+#[cfg(feature = "client-wowforever")]
+fn seed_forever_difficulty(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        A_Admin.SetDifficultyInfoObservations([=[[
+            {"difficultyID":16,"name":"Mythic Forever","instanceType":"raid",
+             "isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+             "displayMythic":true,"isLFR":false,"minPlayers":10,"maxPlayers":20,
+             "isUserSelectable":true}
+        ]]=])
+        __expectedDiffLabel = 'Mythic Forever'
+    "#,
+    )
+    .unwrap();
+}
+
 fn raid_env(social: bool) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     if social {
@@ -106,12 +127,20 @@ fn raid_env(social: bool) -> WowLuaEnv {
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env.state().borrow_mut().world.saved_instances = vec![
-        row("Vault Alpha", &[("Boss One", true), ("Boss Two", false)]),
-        row("Vault Beta", &[("Boss Three", false)]),
-        row("No encounter input", &[]),
+        row(
+            "Vault Alpha",
+            701,
+            &[("Boss One", true), ("Boss Two", false)],
+        ),
+        row("Vault Beta", 702, &[("Boss Three", false)]),
+        row("No encounter input", 703, &[]),
     ];
+    #[cfg(feature = "client-retail")]
+    env.exec("__expectedDiffLabel = 'Mythic'").unwrap();
     #[cfg(feature = "client-wowforever")]
     env.exec("__lockForever = true").unwrap();
+    #[cfg(feature = "client-wowforever")]
+    seed_forever_difficulty(&env);
     env
 }
 

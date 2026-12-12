@@ -23,33 +23,38 @@ fn saved_encounter(
 
 fn saved_row(
     name: &str,
+    instance_id: i32,
     reset_offset: i32,
     difficulty: i32,
     locked: bool,
     extended: bool,
+    map_type: u8,
     link: &str,
     encounters: Vec<wow_ui_sim::lua_api::state::SavedInstanceEncounter>,
 ) -> wow_ui_sim::lua_api::state::SavedInstanceRow {
     wow_ui_sim::lua_api::state::SavedInstanceRow {
         name: name.into(),
-        instance_id: 0,
+        instance_id,
         reset_offset,
         difficulty,
         locked,
         extended,
-        instance_id2: 0,
+        map_type,
         link: link.into(),
         encounters,
+        ..Default::default()
     }
 }
 
 fn supply_saved_instances(env: &WowLuaEnv) {
     let first = saved_row(
         "Vault Alpha",
+        601,
         259200,
         16,
         true,
         false,
+        2,
         "savedlink-alpha",
         vec![
             saved_encounter("Boss One", 111, true),
@@ -58,10 +63,12 @@ fn supply_saved_instances(env: &WowLuaEnv) {
     );
     let second = saved_row(
         "Vault Beta",
+        602,
         86400,
         23,
         false,
         true,
+        1,
         "savedlink-beta",
         vec![saved_encounter("Boss Three", 333, true)],
     );
@@ -71,15 +78,20 @@ fn supply_saved_instances(env: &WowLuaEnv) {
 const SAVED_ROWS: &str = r#"
     assert(GetNumSavedInstances() == 2, 'supplied saved instance count')
     for _, row in ipairs({
-        {1, 'Vault Alpha', 601, 16, true, false, 'savedlink-alpha'},
-        {2, 'Vault Beta', 602, 23, false, true, 'savedlink-beta'},
+        {1, 'Vault Alpha', 601, 259200, 16, true, false, true, 'savedlink-alpha'},
+        {2, 'Vault Beta', 602, 86400, 23, false, true, false, 'savedlink-beta'},
     }) do
-        local name, _, reset, difficulty, locked, extended, _, link = GetSavedInstanceInfo(row[1])
+        local name, id, reset, difficulty, locked, extended, _, isRaid, _, diffLabel =
+            GetSavedInstanceInfo(row[1])
         assert(name == row[2], 'saved row name')
-        assert(reset == 259200 or row[1] == 2, 'saved row reset')
-        assert(difficulty == row[4] and locked == row[5] and extended == row[6], 'saved row flags')
-        assert(link == row[7], 'saved row link')
-        assert(GetSavedInstanceChatLink(row[1]) == row[7], 'chat link follows the row')
+        assert(id == row[3], 'saved row id '..tostring(id))
+        assert(reset == row[4], 'saved row reset '..tostring(reset))
+        assert(difficulty == row[5] and locked == row[6] and extended == row[7], 'saved row flags')
+        assert(type(isRaid) == 'boolean' and isRaid == row[8], 'saved row map flag '..tostring(isRaid))
+        if row[1] == 1 then
+            assert(diffLabel == 'Mythic', 'difficulty label '..tostring(diffLabel))
+        end
+        assert(GetSavedInstanceChatLink(row[1]) == row[9], 'chat link follows the row')
     end
     local boss1, _, killed1 = GetSavedInstanceEncounterInfo(1, 1)
     local boss2, _, killed2 = GetSavedInstanceEncounterInfo(1, 2)
