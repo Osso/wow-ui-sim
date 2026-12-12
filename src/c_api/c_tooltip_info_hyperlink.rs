@@ -50,9 +50,13 @@ fn parse_hyperlink_request(state: &mut LuaState) -> LuaResult<Option<HyperlinkRe
 
 fn route_hyperlink(state: &mut LuaState, request: HyperlinkRequest) -> LuaResult<HyperlinkOutput> {
     match request {
-        HyperlinkRequest::Item(request) => Ok(HyperlinkOutput::Tooltip(
-            tooltip_for_item_hyperlink(state, &request.link, request.hide_vendor_price)?,
-        )),
+        // VERIFIED (R88h270): hyperlink item-miss returns zero values.
+        HyperlinkRequest::Item(request) => {
+            Ok(
+                tooltip_for_item_hyperlink(state, &request.link, request.hide_vendor_price)?
+                    .map_or(HyperlinkOutput::Unknown, HyperlinkOutput::Tooltip),
+            )
+        }
         HyperlinkRequest::Spell(request) => Ok(HyperlinkOutput::Tooltip(tooltip_for_link_spell(
             state,
             request.spell_id,

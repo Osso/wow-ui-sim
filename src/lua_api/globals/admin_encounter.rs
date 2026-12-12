@@ -64,10 +64,12 @@ pub(super) fn start_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
         .world
         .loot_rolls
         .insert(roll_id, info);
+    // VERIFIED (R88h270, 70688 serializer): three positions; the optional
+    // lootHandle is explicit nil when absent (70783 dispatch INFERRED).
     dispatch_event_now(
         state,
         "START_LOOT_ROLL",
-        &[Val::Num(roll_id as f64), Val::Num(roll_time)],
+        &[Val::Num(roll_id as f64), Val::Num(roll_time), Val::Nil],
     )?;
     Ok(0)
 }

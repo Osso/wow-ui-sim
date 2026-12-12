@@ -25,20 +25,22 @@ pub(super) fn tooltip_for_item_link(
     state: &mut LuaState,
     parsed: &crate::c_api::item_descriptor::ParsedItemLink,
     hide_vendor_price: bool,
-) -> LuaResult<Val> {
+) -> LuaResult<Option<Val>> {
     if !item_link_level_resolution_enabled() {
-        return Ok(tooltip_for_item_id(state, parsed.descriptor.item_id));
+        return Ok(Some(tooltip_for_item_id(state, parsed.descriptor.item_id)));
     }
     let descriptor = &parsed.descriptor;
+    // VERIFIED (R88h270, 70688): an initial lookup miss returns no values
+    // from the hyperlink branch (unlike GetItemByID's empty table).
     let Some(item) = resolve_item_link_info(state, descriptor)? else {
-        return Ok(empty_tooltip(state, TOOLTIP_TYPE_ITEM));
+        return Ok(None);
     };
-    Ok(tooltip_for_item_info_with_request(
+    Ok(Some(tooltip_for_item_info_with_request(
         state,
         descriptor.item_id,
         &item,
         RetailSellPriceRequest::without_instance(hide_vendor_price),
-    ))
+    )))
 }
 
 fn item_link_level_resolution_enabled() -> bool {
