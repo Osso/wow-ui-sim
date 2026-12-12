@@ -83,6 +83,8 @@ pub struct MountData {
     pub filter_type: i32,
     pub source_type: i32,
     pub source_text: String,
+    /// Supplied Mount lore (detail-pane result 2); empty without catalog text.
+    pub lore_text: String,
     pub link_selection: Option<MountLinkSelection>,
 }
 
