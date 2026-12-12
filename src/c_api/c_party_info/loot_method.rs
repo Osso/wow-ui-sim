@@ -2,6 +2,7 @@
 
 use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
 use crate::event::Event;
+use crate::lua_api::globals::unit_api::is_raid_group;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -125,9 +126,8 @@ fn resolve_indices(sim: &SimState, method: usize, master: Option<&str>) -> Optio
     if !sim.party_group_active || sim.party_members.is_empty() {
         return None;
     }
-    if sim.party_members.len() >= 6 {
-        // Existing raid roster places the player first. General raid aliases
-        // disagree with that roster; do not invent a member-to-index mapping.
+    if is_raid_group(sim) {
+        // Only the local player's raid selection is modeled.
         return (name == sim.player.name).then_some((0, 1));
     }
     let index = sim
