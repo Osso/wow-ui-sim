@@ -173,7 +173,15 @@ verified receipt's `source_hashes`, or that receipt has no digest for the path.
 The hashes are the pre-build source snapshot already used by certification;
 old receipts without these hashes remain conservative. Thus editing one file in
 a primed dirty tree does not classify every unchanged dirty file as new content.
-An unknown baseline or unsuccessful previous attempt derives input roots from
+An exact retry skips the full timestamp refresh only if Cargo reported every
+artifact fresh and the sole failure was an uncertified promoted dylib. The
+launcher must have removed the promotion, unique unit output and fingerprint.
+All three must remain absent. The verified baseline, clean worktree, input
+hashes, package roots, remaining Cargo outputs and command must still match.
+The retry runs the normal certification checks against the last successful
+build. Mixed builds and incomplete evidence require the full refresh.
+
+Otherwise, an unknown baseline or unsuccessful previous attempt derives input roots from
 offline `cargo metadata --no-deps`:
 package manifest directories and path dependency directories, plus root
 `build.rs`, `Cargo.toml`, and `Cargo.lock`. All tracked files under those roots

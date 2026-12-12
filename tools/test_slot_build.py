@@ -2522,6 +2522,65 @@ version = "1.0.0"
         self.assertEqual(json.loads(path.read_text())["result"], "stale-artifacts")
         return str(error.exception)
 
+    def retry_fixture(self, mixed=False, ambiguous=False):
+        receipt, uplift = self.rejected_dylib()
+        self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        if ambiguous:
+            self.dylib_unit(uplift, "62709a8dd6055676")
+        verified = json.loads((self.slot / ".verified-source-identity.json").read_text())
+        dependency = verified["reported_artifacts"][0].copy()
+        dependency["fresh"] = not mixed
+        receipt["reported_artifacts"].append(dependency)
+        receipt["changed_paths"] = []
+        receipt["content_changed_paths"] = []
+        receipt["dep_info_errors"] = [f"uncertified fresh artifact {uplift}; rebuild required"]
+        with self.assertRaisesRegex(ValueError, "uncertified fresh artifact"):
+            self.module.finish_build(self.slot, self.slot / "receipt.json", receipt,
+                                     verified, verified["artifacts"], 0)
+        self.assertEqual(json.loads((self.slot / ".verified-source-identity.json").read_text()), verified)
+        return uplift
+
+    def check_retry(self, refresh):
+        src = self.tree / "src/main.rs"
+        before = src.stat().st_mtime_ns
+        error, receipt = self.execute(False)
+        self.assertIsNone(error, error)
+        self.assertEqual(src.stat().st_mtime_ns != before, refresh)
+        self.assertEqual("src/main.rs" in receipt["changed_paths"], refresh)
+
+    def test_exact_retry_after_complete_dylib_eviction_keeps_source_mtime(self):
+        self.retry_fixture()
+        self.check_retry(False)
+
+    def test_mixed_build_retry_refreshes(self):
+        self.retry_fixture(mixed=True)
+        self.check_retry(True)
+
+    def test_ambiguous_eviction_retry_refreshes(self):
+        self.retry_fixture(ambiguous=True)
+        self.check_retry(True)
+
+    def test_recreated_promotion_retry_refreshes(self):
+        self.retry_fixture().write_bytes(b"other feature")
+        self.check_retry(True)
+
+    def test_changed_dependency_retry_refreshes(self):
+        self.retry_fixture()
+        self.output.write_bytes(b"other dependency")
+        self.check_retry(True)
+
+    def test_changed_lock_retry_refreshes(self):
+        self.retry_fixture()
+        self.change_lock()
+        self.check_retry(True)
+
+    def test_different_command_retry_refreshes(self):
+        self.retry_fixture()
+        state = full_identity(self.slot)
+        state["cargo"].append("--lib")
+        self.module.write_json(self.slot / ".source-identity.json", state)
+        self.check_retry(True)
+
     def test_rejected_dylib_evicts_only_promoted_unit(self):
         receipt, uplift = self.rejected_dylib()
         selected = self.dylib_unit(uplift, "a7ab53a6e466f08d")
