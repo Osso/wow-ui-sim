@@ -65,7 +65,7 @@ those observations from native rendering inferences.
   `$o1` arithmetic for zero period. The five-second divisor is a
   simulator rule, not proof of a native tick period or rounding rule.
 
-### Audit 63: Forever item catalog
+### Audit 63: Forever item catalog and Use lines
 
 - [x] Show the catalog names, item levels, and icons for Goretusk
   Liver Pie (724, level 15, icon 133952) and Holy Spring Water (737,
@@ -76,6 +76,31 @@ SHA-256 as the hash-matched Forever 70707 export in
 `forever-fix-63/REPORT.md`; the icon IDs come from those Item rows.
 The names and item levels are **VERIFIED as exported** only in the
 `ItemSparse.csv` subset, whose hash also agrees between the two records.
+
+- [ ] For Holy Spring Water (737), `C_Spell.GetSpellDescription(3591)`
+  returns `Blessing from the Holy Spring of Stranglethorn Vale.` The
+  item tooltip shows that same text once, prefixed with `Use: `.
+- [ ] For Goretusk Liver Pie (724), `C_Spell.GetSpellDescription(1248384)`
+  returns `Restores 232 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.`
+  The item tooltip shows that same text once, prefixed with `Use: `.
+  This is the unconditional portion only.
+
+**VERIFIED:** `forever-fix-67/before.json` records empty spell
+descriptions and no `Use:` line for 724 and 737; the same run shows
+both descriptions and `Use:` lines for controls 414 and 159.
+
+**VERIFIED as exported:** `forever-fix-66/use-spells.json` contains
+the literal 3591 text and the 1248384 template. For the food clause,
+use spell 434's modeled 232 health over 21 sec, as observed on control
+414. Resolve `$s2` from 1248384's own effect 2 (row 1251279, base 3),
+not from triggered spell 1248422's effect (row 1251341, base 1).
+The `15 min` duration is **INFERRED** from 1248422's DurationIndex 347
+and the Retail 70783 value of 900,000 ms.
+
+**UNKNOWN (R88h290):** the native result of player condition 142418
+for spell 1243969. Omit its optional experience clause from the
+simulator text; the omission does not establish that the native
+condition is false.
 
 ## How it works
 
@@ -105,9 +130,14 @@ The names and item levels are **VERIFIED as exported** only in the
   yardage and unresolved radius separately. Both passed in the same
   Forever receipt.
 
-- VERIFIED on `9e22d57b73`: both `tests/forever_items_66.rs` cases passed.
-  The item queries returned the catalog metadata and distinct spell names.
-  The original tooltip displayed the item name and level for both IDs.
+- VERIFIED on `9e22d57b73`: the two catalog cases then in
+  `tests/forever_items_66.rs` passed. The item queries returned the
+  catalog metadata and distinct spell names. The original tooltip
+  displayed the item name and level for both IDs.
+- `tests/forever_items_66.rs::forever_items_66_use_lines_match_spell_description_exactly_once`
+  asserts both exact spell descriptions and exactly one matching
+  `Use:` line per item in `GameTooltip`. No passing result is claimed
+  for this case.
 
 ## Known gaps
 
