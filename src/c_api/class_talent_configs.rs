@@ -3,12 +3,16 @@ use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod retail;
 #[cfg(feature = "client-retail")]
-pub(crate) use retail::{SavedLoadouts, publish_created_loadout, register, saved_config_info};
+pub(crate) use retail::register;
+#[cfg(feature = "client-wowforever")]
+pub(crate) use retail::register_forever;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) use retail::{SavedLoadouts, publish_created_loadout, saved_config_info};
 
-// Retail TraitConstantsDocumentation.lua:319; R88h118.
+// Retail/Forever TraitConstantsDocumentation.lua MAX_COMBAT_TRAIT_CONFIGS.
 const MAX_COMBAT_TRAIT_CONFIGS: usize = 40;
 
 // INFERRED: the combat-trait configuration limit governs the current saved

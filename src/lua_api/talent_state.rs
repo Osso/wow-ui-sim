@@ -228,7 +228,7 @@ pub struct TalentState {
     pub config_states: HashMap<i32, TalentLoadoutState>,
     /// Committed loadout state per config ID.
     pub committed_config_states: HashMap<i32, TalentLoadoutState>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) saved_loadouts: crate::c_api::class_talent_configs::SavedLoadouts,
 }
 
@@ -281,7 +281,7 @@ impl TalentState {
             is_starter_build_active: false,
             config_states: config_states.clone(),
             committed_config_states: config_states,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             saved_loadouts: Default::default(),
         }
     }
@@ -530,10 +530,10 @@ impl TalentState {
     }
 
     fn reseed_for_spec(&mut self, spec_id: u32) {
-        #[cfg(feature = "client-retail")]
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         let saved = std::mem::take(&mut self.saved_loadouts);
         *self = Self::for_spec_id(spec_id);
-        #[cfg(feature = "client-retail")]
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         {
             self.saved_loadouts = saved;
         }

@@ -1457,6 +1457,7 @@ macro_rules! build_empty_sim_state {
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
+            macro_execute_line_callback: None,
             chat_windows: crate::lua_api::globals::chat_window_verbs::initial_windows(),
             chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),

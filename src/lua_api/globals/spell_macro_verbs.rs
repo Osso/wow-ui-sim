@@ -219,7 +219,44 @@ pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<
     Ok(())
 }
 
+/// `C_Macro.SetMacroExecuteLineCallback(cb)` (UIMacrosDocumentation.lua:53).
+/// INFERRED: the callback replaces native line execution (the original
+/// `MacroExecutionManager` routes each line through its private edit box).
+/// A nil argument clears the callback; a non-function, non-nil argument
+/// errors as a usage failure. Replacement is allowed; the original consumer
+/// nils the namespace field after capturing it once per UI instance.
+#[cfg(feature = "client-wowforever")]
+fn set_macro_execute_line_callback(state: &mut LuaState) -> LuaResult<u32> {
+    let callback = stack_val(state, 1);
+    if matches!(callback, Val::Nil) {
+        borrow_state_mut(state)?.macro_execute_line_callback = None;
+        return Ok(0);
+    }
+    if !matches!(callback, Val::Function(_)) {
+        return Err(rilua::runtime_error(
+            "Usage: C_Macro.SetMacroExecuteLineCallback(cb)",
+        ));
+    }
+    borrow_state_mut(state)?.macro_execute_line_callback = Some(callback);
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn macro_execute_line_callback(state: &LuaState) -> LuaResult<Option<Val>> {
+    Ok(borrow_state(state)?.macro_execute_line_callback)
+}
+
 fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(callback) = macro_execute_line_callback(state)? {
+        let line_value = create_string(state, line);
+        call_function_state(state, callback, &[line_value])?;
+        return Ok(());
+    }
+    run_macro_text_line_native(state, line)
+}
+
+fn run_macro_text_line_native(state: &mut LuaState, line: &str) -> LuaResult<()> {
     let trimmed = line.trim();
     if trimmed.is_empty() || !trimmed.starts_with('/') {
         return Ok(());
@@ -320,5 +357,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "EditMacro", edit_macro)?;
     let c_macro = ensure_namespace_table(lua.state_mut(), "C_Macro");
     table_set_rust_fn_static(lua.state_mut(), c_macro, "RunMacroText", run_macro_text)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        lua.state_mut(),
+        c_macro,
+        "SetMacroExecuteLineCallback",
+        set_macro_execute_line_callback,
+    )?;
     Ok(())
 }

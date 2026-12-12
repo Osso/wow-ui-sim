@@ -1,12 +1,16 @@
-//! Retail saved combat loadouts. R88h154 bounds the local reply model.
+//! Saved combat loadouts (Retail and Forever). R88h154 bounds the local reply model.
 use super::MAX_COMBAT_TRAIT_CONFIGS;
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+#[cfg(feature = "client-retail")]
+use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set_static,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
 use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, seeded_class_talent_configs};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+#[cfg(feature = "client-retail")]
+use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
@@ -35,6 +39,7 @@ impl SavedLoadouts {
     }
 }
 
+#[cfg(feature = "client-retail")]
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // ClassTalentsDocumentation.lua:238–249,287–300.
     table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
@@ -44,6 +49,13 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "DeleteConfig", delete_config)?;
     table_set_rust_fn_static(state, ns, "RenameConfig", rename_config)?;
     table_set_rust_fn_static(state, ns, "SetUsesSharedActionBars", set_shared_action_bars)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_forever(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    // Forever ClassTalentsDocumentation.lua:237–250,287–300.
+    table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
+    table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)
 }
 
 fn request_new_config(state: &mut LuaState) -> LuaResult<u32> {
@@ -92,21 +104,27 @@ fn allocate_loadout_id(talents: &TalentState) -> Option<i32> {
         .into_iter()
         .flat_map(seeded_class_talent_configs)
         .map(|config| config.id);
+    let saved_ids = talents.saved_loadouts.rows.keys().copied();
     talents
         .config_states
         .keys()
         .copied()
         .chain(reserved)
+        .chain(saved_ids)
         .max()?
         .checked_add(1)
 }
 
+// INFERRED: a staged request is not populated until its created reply is
+// published; a known config with committed state is populated.
 fn is_config_populated(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let populated = borrow_state(state)?
-        .talents
-        .committed_loadout_state(id)
-        .is_some();
+    let populated = {
+        let sim = borrow_state(state)?;
+        let talents = &sim.talents;
+        let pending = talents.saved_loadouts.pending_reply == Some(id);
+        !pending && talents.committed_loadout_state(id).is_some()
+    };
     state.push(Val::Bool(populated));
     Ok(1)
 }
@@ -125,7 +143,22 @@ pub(crate) fn publish_created_loadout(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+fn saved_tree_id(state: &LuaState, spec_id: u32, config_id: i32) -> Option<u32> {
+    if cfg!(feature = "client-wowforever") {
+        // Forever legacy trees are keyed by config ID; a saved row copies
+        // the active config's tree (traits.rs trait_tree_id_for_config).
+        let active_config_id = borrow_state(state).ok()?.talents.active_config_id;
+        let _ = (spec_id, config_id);
+        return crate::lua_api::globals::missing_surface::traits::trait_tree_id_for_saved(
+            state,
+            active_config_id,
+        );
+    }
+    class_tree_for_spec(spec_id)
+}
+
 // INFERRED: edit the published saved record and refresh the original menu.
+#[cfg(feature = "client-retail")]
 fn rename_config(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
@@ -134,6 +167,7 @@ fn rename_config(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-retail")]
 fn set_shared_action_bars(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let shared = bool::from_stack(state, 2)?;
@@ -141,6 +175,7 @@ fn set_shared_action_bars(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
 fn edit_saved_loadout(
     state: &mut LuaState,
     id: i32,
@@ -161,6 +196,7 @@ fn edit_saved_loadout(
     Ok(true)
 }
 
+#[cfg(feature = "client-retail")]
 fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let removed = remove_saved_loadout(&mut borrow_state_mut(state)?.talents, id);
@@ -171,6 +207,7 @@ fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-retail")]
 fn remove_saved_loadout(talents: &mut TalentState, id: i32) -> bool {
     let saved = &mut talents.saved_loadouts;
     if saved.pending_reply == Some(id) {
@@ -210,7 +247,7 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
     };
     let info = create_table(state);
     let tree_ids = create_table(state);
-    if let Some(tree_id) = class_tree_for_spec(spec_id) {
+    if let Some(tree_id) = saved_tree_id(state, spec_id, id) {
         crate::c_api::helpers::set_table_array(state, tree_ids, 1, Val::Num(tree_id.into()));
     }
     let name = create_string(state, &label);
@@ -227,6 +264,7 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
 
 // INFERRED: the original Lua decoder supplies the selected node entries; use
 // the existing config-created response and saved-loadout lifecycle.
+#[cfg(feature = "client-retail")]
 fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let source = i32::from_stack(state, 1)?;
     let entries = decode_entries(state)?;
@@ -247,6 +285,7 @@ fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(feature = "client-retail")]
 fn decode_entries(state: &mut LuaState) -> LuaResult<TalentLoadoutState> {
     let Val::Table(list) = stack_val(state, 2) else {
         return Err(rilua::runtime_error("import entries require a table"));
@@ -266,6 +305,7 @@ fn decode_entries(state: &mut LuaState) -> LuaResult<TalentLoadoutState> {
     Ok(loadout)
 }
 
+#[cfg(feature = "client-retail")]
 fn entry_number(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u32> {
     match table_get(state, row, key) {
         Val::Num(n) if n >= 0.0 && n <= u32::MAX as f64 && n.fract() == 0.0 => Ok(n as u32),
@@ -273,6 +313,7 @@ fn entry_number(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u32> {
     }
 }
 
+#[cfg(feature = "client-retail")]
 fn add_import_entry(
     state: &mut LuaState,
     row: Val,

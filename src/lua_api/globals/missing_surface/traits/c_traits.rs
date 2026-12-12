@@ -45,7 +45,7 @@ fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
     if inspect_talents::is_inspect_config(config_id) {
         return inspect_talents::config_info(state, config_id);
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if let Some(info) = crate::c_api::class_talent_configs::saved_config_info(state, config_id)? {
         state.push(info);
         return Ok(1);

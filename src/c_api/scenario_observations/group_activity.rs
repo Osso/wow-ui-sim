@@ -12,6 +12,8 @@ pub(super) struct GroupActivity {
     delve_in_progress: bool,
     abandon_vote_cooldown: Option<VoteCooldown>,
     nearby_creatures: BTreeMap<u32, Vec<CreaturePosition>>,
+    #[cfg(feature = "client-wowforever")]
+    nearby_game_objects: BTreeMap<u32, Vec<CreaturePosition>>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -62,6 +64,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ],
         )?;
         crate::lua_api::globals::real::closest_unit_position::register(state)?;
+        #[cfg(feature = "client-wowforever")]
+        crate::lua_api::globals::real::closest_unit_position::register_game_object(state)?;
     }
     Ok(())
 }
@@ -97,15 +101,34 @@ fn abandon_vote_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn closest_creature_position(state: &LuaState, id: u32) -> LuaResult<Option<[f64; 3]>> {
     let sim = super::borrow_state(state)?;
-    let closest = sim
+    let closest = closest_position(
+        sim.scenario_observations
+            .group_activity
+            .nearby_creatures
+            .get(&id),
+    );
+    Ok(closest)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn closest_game_object_position(
+    state: &LuaState,
+    id: u32,
+) -> LuaResult<Option<[f64; 3]>> {
+    let sim = super::borrow_state(state)?;
+    let positions = sim
         .scenario_observations
         .group_activity
-        .nearby_creatures
-        .get(&id)
-        .and_then(|positions| {
-            positions
-                .iter()
-                .min_by(|a, b| a.distance.total_cmp(&b.distance))
-        });
-    Ok(closest.map(|position| [position.x, position.y, position.distance]))
+        .nearby_game_objects
+        .get(&id);
+    Ok(closest_position(positions))
+}
+
+fn closest_position(positions: Option<&Vec<CreaturePosition>>) -> Option<[f64; 3]> {
+    positions.and_then(|positions| {
+        positions
+            .iter()
+            .min_by(|a, b| a.distance.total_cmp(&b.distance))
+            .map(|position| [position.x, position.y, position.distance])
+    })
 }

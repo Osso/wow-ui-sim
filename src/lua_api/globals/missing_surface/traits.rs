@@ -572,6 +572,10 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
     if inspect_talents::is_inspect_config(config_id) {
         return inspect_talents::inspected_spec(sim);
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    if let Some(spec_id) = sim.talents.saved_loadouts.spec_for_id(config_id) {
+        return Some(spec_id);
+    }
     config_spec_id(config_id).or_else(|| current_spec_id_from_sim(sim))
 }
 
@@ -807,6 +811,10 @@ fn push_node_info(state: &mut LuaState, config_id: i32, node_id: i32) -> Val {
     push_node_rank_fields(state, info, lookup_node_id, config_id);
     push_node_db_fields(state, info, config_id, lookup_node_id);
     info
+}
+
+pub(crate) fn trait_tree_id_for_saved(state: &LuaState, config_id: i32) -> Option<u32> {
+    trait_tree_id_for_config(state, config_id)
 }
 
 fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
