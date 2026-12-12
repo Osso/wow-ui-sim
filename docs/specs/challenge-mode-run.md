@@ -87,7 +87,13 @@ Simulator contract: one flag per environment, default true, held independently o
 
 - [x] `C_Scenario.ShouldShowCriteria()` (Retail, PTR, Forever) returns one boolean, true by default, unaffected by scenario presence.
 - [x] `A_Admin.SetScenarioCriteriaShown(shown)` stores the flag and fires `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(shown)`.
-- [ ] The other eight native `C_Scenario` members are not modeled here; `TreatScenarioAsDungeon`, `GetProvingGroundsInfo` and `GetSupersededObjectives` are absent, and `GetInfo`, `GetStepInfo` and `IsInScenario` remain temporary not-in-scenario defaults.
+**VERIFIED (native registration):** The nine-member list above applies only to the inspected Retail and Forever builds. **VERIFIED (PTR 70493 simulator baseline):** The selected `Blizzard_ScenarioObjectiveTracker.lua` calls `GetInfo` and `GetStepInfo` at lines 183 and 202. The temporary readers stayed inactive after both supplied stage updates, even though `C_ScenarioInfo` reported the new state.
+
+**INFERRED (PTR 70493 reuse, not native PTR evidence):** `C_Scenario.GetInfo`, `GetStepInfo`, and `IsInScenario` share the Retail and Forever readers in [`src/c_api/c_scenario_info/tracker.rs`](../../src/c_api/c_scenario_info/tracker.rs). `A_Admin.SetScenarioCriteria` makes the supplied `stepID` current. `IsInScenario()` returns `true`; `GetInfo()` returns 13 values, including the supplied scenario name at result 1, the current stage at result 2, and the number of stored stages at result 3. `GetStepInfo()` returns 12 values for that stage, with its supplied title, description, and criteria count at results 1–3. The original tracker uses the scenario name and stage title for its header and stage label.
+
+**VERIFIED (PTR 70493 simulator baseline; preserved inactive contract):** `IsInScenario()` returns one `false`; `GetInfo()` returns exactly `(nil, 0, 0, 0, nil, nil, nil, 0, 0, 0, nil, "evergreen-scenario", 0)`; `GetStepInfo()` returns exactly `(nil, 0, 0, false, false, 0, 0, 0, 0, false, false)` (11 values). [`tests/challenge_mode_run.rs`](../../tests/challenge_mode_run.rs) covers both supplied tracker transitions in `original_scenario_tracker_reads_supplied_scenario_and_step` and the inactive tuples in `ptr_scenario_empty_outputs_are_preserved`.
+
+**VERIFIED (simulator publication):** `C_ScenarioInfo.GetScenarioIconInfo` remains Retail and Forever only. `C_Scenario.TreatScenarioAsDungeon`, `GetProvingGroundsInfo`, `GetBonusSteps`, `GetBonusStepRewardQuestID`, and `GetSupersededObjectives` remain Retail-only simulator registrations; this change does not add them to PTR or Forever.
 ## Party restrictions
 
 INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles.
