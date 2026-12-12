@@ -92,6 +92,13 @@ fn c_achievement_info_get_reward_item_id(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn c_achievement_info_is_valid_achievement(state: &mut LuaState) -> LuaResult<u32> {
+    // Lane retail-ui84 (INFERRED): a missing argument is simply not a valid
+    // achievement; the original `AchievementFrame_SelectAchievement` consumer
+    // guards on this predicate instead of erroring on an empty selection.
+    if matches!(stack_val(state, 1), Val::Nil) {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
     let achievement_id = i32::from_stack(state, 1)?;
     let valid = borrow_state(state)?
         .achievements

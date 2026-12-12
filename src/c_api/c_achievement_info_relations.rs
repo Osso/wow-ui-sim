@@ -25,15 +25,22 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-fn read_achievement_id(state: &LuaState) -> LuaResult<Option<i32>> {
+fn read_achievement_id(state: &LuaState, caller: &str) -> LuaResult<Option<i32>> {
     let value = stack_val(state, 1);
     // AllowedWhenUntainted: authenticate before validation, without changing taint.
     #[cfg(feature = "retail-12-1-0")]
     let value = rilua::table_security::unwrap_secret(state, value)?;
+    // Lane retail-ui84 (INFERRED): a missing argument answers "no achievement"
+    // instead of erroring, so the original bootstrap/Back consumers
+    // (`Blizzard_AchievementUI_Bootstrap.lua:22`, `AchievementFrame_SelectAchievement`)
+    // keep their guard-clause shape. Present non-number arguments still error.
+    if matches!(value, Val::Nil) {
+        return Ok(None);
+    }
     let Val::Num(number) = value else {
-        return Err(rilua::runtime_error(
-            "C_AchievementInfo.GetSupercedingAchievements: achievementID must be a number",
-        ));
+        return Err(rilua::runtime_error(format!(
+            "C_AchievementInfo.{caller}: achievementID must be a number"
+        )));
     };
     let in_range = (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number);
     let represented = number.is_finite() && number.fract() == 0.0 && in_range;
@@ -41,7 +48,7 @@ fn read_achievement_id(state: &LuaState) -> LuaResult<Option<i32>> {
 }
 
 fn query_superceding_achievements(state: &mut LuaState) -> LuaResult<u32> {
-    let achievement_id = read_achievement_id(state)?;
+    let achievement_id = read_achievement_id(state, "GetSupercedingAchievements")?;
     let relations = {
         let sim = borrow_state(state)?;
         achievement_id
@@ -58,7 +65,7 @@ fn query_superceding_achievements(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn query_guild_achievement(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_achievement_id(state)?;
+    let id = read_achievement_id(state, "IsGuildAchievement")?;
     let sim = borrow_state(state)?;
     let guild = id.is_some_and(|id| {
         sim.achievements
