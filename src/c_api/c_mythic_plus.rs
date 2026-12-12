@@ -775,12 +775,27 @@ fn get_weekly_chest_reward_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
+/// Retained key visible only while a player exists: the context search
+/// starts from the current player, so absence publishes nothing without
+/// clearing the supplied key (Q3, proved for Forever 70707). INFERRED:
+/// the same gate applies on Retail, whose build was not reconstructed.
+fn visible_owned_keystone(
+    state: &LuaState,
+) -> LuaResult<Option<crate::lua_api::state::OwnedKeystone>> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .player
+        .present
+        .then_some(sim.mythic_plus.owned_keystone)
+        .flatten())
+}
+
 /// The client reader searches the player's keystone context and publishes the
 /// level of its keystone field, or integer `0` when the context carries no such
 /// field (Q3 decomp, proved). With no player, or with no qualifying entry, the
 /// context is absent and the reader publishes nothing (Q3 decomp, proved).
 fn get_owned_keystone_level(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(keystone) = borrow_state(state)?.mythic_plus.owned_keystone else {
+    let Some(keystone) = visible_owned_keystone(state)? else {
         return Ok(0);
     };
     state.push(Val::Num(keystone.level as f64));
@@ -793,7 +808,7 @@ fn get_owned_keystone_level(state: &mut LuaState) -> LuaResult<u32> {
 /// no player, or with no qualifying entry, the context is absent and the reader
 /// publishes nothing (Q3 decomp, proved). The reader never scans bag items.
 fn get_owned_keystone_challenge_map_id(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(keystone) = borrow_state(state)?.mythic_plus.owned_keystone else {
+    let Some(keystone) = visible_owned_keystone(state)? else {
         return Ok(0);
     };
     state.push(Val::Num(f64::from(keystone.challenge_map_id)));
@@ -802,7 +817,7 @@ fn get_owned_keystone_challenge_map_id(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED (best-guess, pending R88bp); data VERIFIED MapChallengeMode 70391.
 fn get_owned_keystone_map_id(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(keystone) = borrow_state(state)?.mythic_plus.owned_keystone else {
+    let Some(keystone) = visible_owned_keystone(state)? else {
         return Ok(0);
     };
     let Ok(challenge_id) = u32::try_from(keystone.challenge_map_id) else {
