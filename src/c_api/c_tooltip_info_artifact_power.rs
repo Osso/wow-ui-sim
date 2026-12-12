@@ -95,12 +95,20 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
         append_line(state, tooltip, LINE_TYPE_PLAIN, &text, colour);
         append_line(state, tooltip, LINE_TYPE_BLANK, BLANK_TEXT, None);
     }
-    // R88h280: the rank row does not depend on modelled spell rows, but the
-    // description portion is gated on them. Publish the description only
-    // when the rank spell has catalogued name/description rows; the generic
-    // resolver miss never publishes (audit retail-visible-ui-64 rank 4).
-    // The rank row and its blank spacer above follow the WM108 spec and stay.
-    let description = spell_description_or_empty(state, spell_id);
+    append_rank_description(state, tooltip, spell_id)?;
+    state.push(tooltip);
+    Ok(1)
+}
+
+// R88h280: missing spell data does not suppress the rank or spacer.
+fn append_rank_description(state: &mut LuaState, tooltip: Val, spell_id: u32) -> LuaResult<()> {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(());
+    }
+    let description = {
+        let sim = borrow_state(state)?;
+        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+    };
     if !description.is_empty() {
         let green = named_color(state, "GREEN_FONT_COLOR");
         append_line(
@@ -111,18 +119,7 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
             green,
         );
     }
-    state.push(tooltip);
-    Ok(1)
-}
-
-fn spell_description_or_empty(state: &LuaState, spell_id: u32) -> String {
-    if crate::spells::get_spell(spell_id).is_none() {
-        return String::new();
-    }
-    crate::lua_api::methods::borrow_state(state).map_or_else(
-        |_| String::new(),
-        |sim| crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id),
-    )
+    Ok(())
 }
 
 struct PowerRecord {
