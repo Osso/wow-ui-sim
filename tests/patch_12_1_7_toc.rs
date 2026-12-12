@@ -247,6 +247,30 @@ fn p1217_original_loadlocale_default_us_consumer() {
     assert_original_loadlocale(&env, &result, "enUS");
 }
 
+#[test]
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+fn p1217_reload_rereads_toc_with_the_same_locale() {
+    let root = tempfile::tempdir().unwrap();
+    let addon = write_addon(root.path(), "first.lua\n");
+    write_localized_file(&addon, "first.lua", "FIRST_PARSE = true");
+    let (mut env, first) = load_in_session(&addon, "ptBR", "EU");
+    assert!(first.warnings.is_empty());
+    assert!(env.eval::<bool>("return FIRST_PARSE").unwrap());
+    let updated = write_original_loadlocale(root.path());
+    env.set_reload_loader(move |env, _| {
+        let toc = find_toc_file(&updated).unwrap();
+        let result = load_addon(&env.loader_env(), &toc).unwrap();
+        assert_original_loadlocale(env, &result, "ptPT");
+        Ok(())
+    });
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+    assert!(
+        env.eval::<bool>("return FIRST_PARSE == nil and UI_LOCALE == 'ptPT'")
+            .unwrap()
+    );
+}
+
 /// US/EU x en/pt matrix plus deDE unchanged, each in a distinct session
 /// over the same TOC path so a cached parse cannot hide locale selection.
 #[test]

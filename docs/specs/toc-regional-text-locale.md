@@ -42,7 +42,7 @@ The TOC parser in `crates/sim-toc/` selects addon metadata and ordered file entr
 
 ## Known gaps (current cycle)
 
-- [ ] Runtime proof for the new locale inputs and loader paths is pending. The LoadLocale matrix uses fresh sessions; it does not exercise ReloadUI or the secure dependency pass.
+- [ ] Runtime proof for the new locale inputs and loader paths is pending. The LoadLocale matrix uses fresh sessions. A separate reload case replaces the TOC on disk and checks Portuguese selection after reconstruction. The secure dependency pass needs separate proof.
 
 ## Out of scope
 
