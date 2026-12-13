@@ -35,9 +35,9 @@ fn local_player_achievement_link(
             .achievement_completion_dates
             .get(&achievement_id)
             .and_then(|when| {
-                u8::try_from(when.year % 100)
+                u32::try_from(when.year)
                     .ok()
-                    .map(|year| [when.month, when.day, year])
+                    .map(|year| [u32::from(when.month), u32::from(when.day), year])
             });
         (
             crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID.to_string(),
