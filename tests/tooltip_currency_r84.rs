@@ -840,6 +840,8 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         local function hover(button, currency_id, amount)
             local frame = button
             while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
+            assert(button:GetEffectiveAlpha() > 0, 'Forever NPC button alpha must be positive, got ' .. tostring(button:GetEffectiveAlpha()))
+            assert(select('#', C_TooltipInfo.GetQuestCurrency('choice', button:GetID())) == 1, 'direct GetQuestCurrency choice must return data, selected=' .. tostring(C_QuestLog.GetSelectedQuest()) .. ' gid=' .. tostring(GetQuestID()))
             button:OnEnter()
             local info = GameTooltip:GetPrimaryTooltipInfo()
             local data = GameTooltip:GetPrimaryTooltipData()
