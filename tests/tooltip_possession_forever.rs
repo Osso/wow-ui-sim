@@ -9,9 +9,24 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn possess_button_hover_uses_supplied_spell_on_retail_and_forever() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    use wow_ui_sim::lua_api::state::PossessActionSlot;
+
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
     for (spell_id, expected_name) in [(116, "Frostbolt"), (19750, "Flash of Light")] {
-        env.state().borrow_mut().possession_spell_id = Some(spell_id);
+        {
+            let mut sim = env.state().borrow_mut();
+            // Retail reads the shared spell ID; Forever reads the action slot
+            // that GetPossessInfo(1) publishes.
+            sim.possession_spell_id = Some(spell_id);
+            if ACTIVE == ClientProfile::WowForever {
+                sim.action_bar_state.possess_slots[0] = Some(PossessActionSlot {
+                    texture: String::new(),
+                    spell_id,
+                    enabled: true,
+                });
+            }
+        }
         env.exec(&format!(
             r#"
             GameTooltip:Hide()
@@ -29,4 +44,18 @@ fn possess_button_hover_uses_supplied_spell_on_retail_and_forever() {
         ))
         .unwrap();
     }
+    // A stored zero spell ID is an empty slot, not a spell lookup.
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.possession_spell_id = Some(0);
+        sim.action_bar_state.possess_slots[0] = Some(PossessActionSlot {
+            texture: String::new(),
+            spell_id: 0,
+            enabled: true,
+        });
+    }
+    env.exec(
+        "assert(select('#', C_TooltipInfo.GetPossession(1)) == 0, 'zero spell publishes nothing')",
+    )
+    .unwrap();
 }

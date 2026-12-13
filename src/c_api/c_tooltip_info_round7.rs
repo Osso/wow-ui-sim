@@ -352,7 +352,7 @@ fn get_possession(state: &mut LuaState) -> LuaResult<u32> {
     if slot_index != 0 {
         return no_values();
     }
-    let Some(spell_id) = first_possession_spell_id(state)? else {
+    let Some(spell_id) = first_possession_spell_id(state)?.filter(|id| *id != 0) else {
         return no_values();
     };
     if crate::spells::get_spell(spell_id).is_none() {
@@ -394,6 +394,11 @@ fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
             .save_quest_record_callback(quest_id);
         // INFERRED (R88u.u3/u4): no TooltipData is returned before record readiness.
         return no_values();
+    }
+    // A request context without a ready cache record falls back to the
+    // supplied legacy ID; an explicit ready record still gates publication.
+    if !quest_cache_record_ready(state, quest_id) {
+        return publish_supplied_quest_special_item(state, quest_index);
     }
     publish_ready_quest_special_item(state, quest_id)
 }
@@ -1017,6 +1022,15 @@ fn quest_cache_lookup_for_index(state: &LuaState, quest_index: i32) -> Option<(i
     let record_exists = inputs.cached_quest_records.contains_key(&quest_id);
     let not_ready = record_exists && inputs.not_ready_cache_records.contains(&quest_id);
     Some((quest_id, not_ready))
+}
+
+fn quest_cache_record_ready(state: &LuaState, quest_id: i32) -> bool {
+    borrow_state(state).ok().is_some_and(|sim| {
+        sim.quest_log_entries
+            .quest_special_item_inputs
+            .cached_quest_records
+            .contains_key(&quest_id)
+    })
 }
 
 fn find_quest_special_item_object(
