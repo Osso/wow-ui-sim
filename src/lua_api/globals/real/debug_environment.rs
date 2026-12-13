@@ -1,8 +1,12 @@
 //! Runtime debug queries backed by rilua call state.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
+use crate::lua_api::methods::table_get;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::protected_lua_pcall_state;
-use crate::lua_bridge::{FromStack, stack_val};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_bridge::FromStack;
+use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
