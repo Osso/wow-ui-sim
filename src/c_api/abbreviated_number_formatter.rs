@@ -345,7 +345,7 @@ fn set_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(crate) fn config_rows(state: &LuaState, value: Val) -> LuaResult<Vec<Breakpoint>> {
+fn config_rows(state: &LuaState, value: Val) -> LuaResult<Vec<Breakpoint>> {
     Ok(abbreviate_config(state, value)?.rows.clone())
 }
 
