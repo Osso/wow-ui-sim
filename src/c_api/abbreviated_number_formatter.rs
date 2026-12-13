@@ -5,8 +5,10 @@ mod model;
 
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use formatter::is_formatter;
+#[cfg(feature = "retail-12-0-5")]
+pub(crate) use formatter::format_value;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-pub(crate) use formatter::{abbreviate_number, format_value, register};
+pub(crate) use formatter::{abbreviate_number, register};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod formatter;
 
