@@ -19,6 +19,9 @@ fn full_env() -> WowLuaEnv {
     tooltip_full_env_helpers::load_full_env_without_post_load()
 }
 
+// Retail reads the shared possession spell ID through `PossessButtonMixin`;
+// this test pins the Forever action-slot path behind `GetPossessInfo(1)`.
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_possession_hover_reads_the_forever_action_slot() {
     let env = full_env();
