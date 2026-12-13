@@ -32,11 +32,7 @@ end
 
 "#;
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const DISPATCHER_CALLBACK_DEFAULTS_LUA: &str = r#"
 if DevTools_AddMessageHandler == nil then
     function DevTools_AddMessageHandler(_handler)
@@ -51,11 +47,7 @@ pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wowforever"
     )))]
     _lua.exec(LEGACY_EVENT_CALLBACK_DEFAULTS_LUA)?;
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     _lua.exec(DISPATCHER_CALLBACK_DEFAULTS_LUA)?;
     Ok(())
 }
