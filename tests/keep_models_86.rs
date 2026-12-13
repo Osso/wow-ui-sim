@@ -5,7 +5,7 @@
 //!    className, level)` copies the four fields into client state; the
 //!    getter publishes GUID, name, class name and level in that order.
 //!    VERIFIED (keepmodels86 answer:4-7): Retail inactive getter is
-//!    nil/""/""/0 and Retail IsReincarnating gates on game rule 10;
+//!    ""/""/0 for name/class/level (GUID nil INFERRED, answer:5) and Retail IsReincarnating gates on game rule 10;
 //!    Stop exists on both builds, Forever Start/Stop return 0 values.
 //!    INFERRED policy (docs/specs/reincarnation.md): second start
 //!    replaces; non-Forever Start/Stop keep the base boolean report.
@@ -56,8 +56,8 @@ fn reincarnation_round_trips_distinct_character_fields() {
     .unwrap();
 }
 
-/// Retail inactive getter is nil/""/""/0 and IsReincarnating gates on
-/// game rule 10 (VERIFIED, keepmodels86 answer:4-5). Rule 10 id comes
+/// Retail inactive getter is nil/""/""/0 (GUID nil INFERRED; rest VERIFIED)
+/// and IsReincarnating gates on game rule 10 (VERIFIED, answer:4-5). Rule 10 id comes
 /// from Enum.GameRule.HardcoreRuleset; the admin ID writer stores the
 /// Id-keyed row that `key_from_id` resolves on Retail.
 #[cfg(feature = "client-retail")]

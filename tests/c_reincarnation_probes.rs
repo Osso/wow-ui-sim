@@ -5,7 +5,8 @@
 //! returns zero values (VERIFIED, keepmodels86 answer:7) and Stop
 //! exists returning zero values (VERIFIED, answer:6); other profiles
 //! return booleans from Start/Stop (base Lua lifecycle). Retail
-//! inactive tuple / rule-10 gate VERIFIED (answer:4-5).
+//! inactive name/class/level and rule-10 gate VERIFIED (answer:4-5);
+//! inactive GUID nil INFERRED (answer:5).
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
