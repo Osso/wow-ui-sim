@@ -60,10 +60,11 @@ count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
 launcher refuses a launch while `MemAvailable` is below 12 GiB. Before admission,
 it sets three Cargo jobs for ordinary builds and honors lower job counts for
 `optional-tests`. To avoid concurrent links that hit the 9 GiB limit on Retail,
-the launcher forces `-j 1` for `cargo test --lib` when the Cargo arguments enable
-`optional-tests` (including through `--all-features`) and do not contain
-`--no-default-features`. An explicit job count or an additional target selector
-such as `--tests` or `--test integration` does not override this rule.
+the launcher forces `-j 1` for `cargo test` with `optional-tests` (including
+`--all-features`) unless `--no-default-features` is present or the command
+selects a named `--test` or `--bin` without `--lib`. For Retail, `--lib` still
+forces one job even alongside a named target. `--all-targets` alone does not
+select a named target.
 The request records the effective job count. Arguments after `--` are unchanged.
 
 ```sh
