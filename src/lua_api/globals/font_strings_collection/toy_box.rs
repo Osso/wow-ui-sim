@@ -76,6 +76,11 @@ fn toy_get_info(state: &mut LuaState) -> LuaResult<u32> {
                     st.world.toy_fanfare.needs_fanfare(item_id),
                 )
             })
+        // Known gap (retail-ui84-toy): the repo has no Toy DB2/catalog
+        // data, so only the seeded toy list (`state_defaults::default_toys`)
+        // can answer here. Publishing identity for any `get_item` hit would
+        // turn non-toy items (e.g. ordinary Hearthstone 6948) into toys.
+        // IDs outside the seeded list keep the empty miss below.
     };
     let Some((tid, name, icon, fanfare)) = info else {
         let empty_name = create_string_static(state, "");

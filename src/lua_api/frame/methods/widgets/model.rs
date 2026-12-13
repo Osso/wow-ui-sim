@@ -868,6 +868,10 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // Wardrobe gates appearance enumeration on these — must be true so
     // the items list populates and the geometry-ready code path runs.
     ("IsSlotAllowed", stub_true),
+    // Lane retail-ui84 (INFERRED): `CollectionWardrobeUtil.GetSlotVisibilityWarning`
+    // (`CollectionsUtil.lua:456`) asks the tooltip model whether the slot is
+    // visible before warning; the default player has no hidden slots.
+    ("IsSlotVisible", stub_true),
     ("IsGeoReady", stub_true),
     ("HasTrackableSource", stub_false),
     // ModelScene-specific (round-tripped state)
