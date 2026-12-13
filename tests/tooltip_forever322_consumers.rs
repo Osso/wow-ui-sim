@@ -109,11 +109,13 @@ fn forever_spellbook_pet_bank_publish_no_player_spell() {
 #[cfg(feature = "client-mists")]
 fn mists_hover(env: &WowLuaEnv, call: &str) -> (bool, i64) {
     env.exec(&format!(
-        "GameTooltip:Hide(); GameTooltip:ClearLines(); {call}"
+        "GameTooltip:Hide(); GameTooltip:ClearLines(); \
+         __mists_hover_ret = ({call}); __mists_hover_lines = GameTooltip:NumLines()"
     ))
     .unwrap();
-    env.eval("return GameTooltip:NumLines()")
-        .unwrap()
+    let shown: bool = env.eval("return __mists_hover_ret == true").unwrap();
+    let lines: i64 = env.eval("return __mists_hover_lines").unwrap();
+    (shown, lines)
 }
 
 #[cfg(feature = "client-mists")]
