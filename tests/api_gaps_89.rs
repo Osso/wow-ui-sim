@@ -71,15 +71,17 @@ fn item_util_relic_tooltip_uses_original_consumer() {
             errors.is_empty(),
             "DisplayEquipSlotTooltip errors: {errors:?}"
         );
-        // Relic branch: SetText(_G[RELICSLOT]) and no Show(). Ordinary branch:
-        // SetText(empty-slot text) + Show(). Visibility is the observable split.
-        env.eval::<bool>("return GameTooltip:IsShown()").unwrap()
+        // Relic branch: SetText(_G[RELICSLOT]) then no Show(). Ordinary
+        // branch: SetText(empty-slot text) + Show(). Text read-back is
+        // the observable split (HasInventoryItem sees the slot empty).
+        env.eval::<String>("return GameTooltip:GetText() or ''")
+            .unwrap()
     };
-    let relic_shown = probe(2); // Paladin: HasRelicSlot = 1
-    let ordinary_shown = probe(8); // Mage: HasRelicSlot = 0
+    let relic_text = probe(2); // Paladin: HasRelicSlot = 1
+    let ordinary_text = probe(8); // Mage: HasRelicSlot = 0
     assert!(
-        !relic_shown && ordinary_shown,
-        "relic-capable class takes the relic branch (hidden), ordinary class shows the empty-slot tooltip"
+        relic_text.contains("Relic") && !ordinary_text.contains("Relic"),
+        "relic branch labels the slot (got {relic_text:?}), ordinary branch uses empty-slot text (got {ordinary_text:?})"
     );
 }
 
@@ -203,8 +205,19 @@ fn master_looter_frame_update_players_uses_original_consumer() {
         r#"
         assert(MasterLooterFrame_UpdatePlayers, "original consumer must load")
         -- UpdatePlayers reads LootFrame.selectedSlot (set by the loot
-        -- frame's own OnShow/selection in native); seed it to slot 1.
+        -- frame's own selection in native) and RAID_CLASS_COLORS[className]
+        -- (populated by Blizzard_SharedXML/ClassColors.lua at load).
+        -- ClassColors is a panel-fixture root, but its C_ClassColor
+        -- producer is outside that fixture; seed only missing entries
+        -- from the color table the producer would return, via the
+        -- candidate's own classLabel key.
         LootFrame.selectedSlot = 1
+        if not RAID_CLASS_COLORS then RAID_CLASS_COLORS = {} end
+        for _, cls in ipairs({ "Paladin", "Mage" }) do
+            if not RAID_CLASS_COLORS[cls] then
+                RAID_CLASS_COLORS[cls] = { r = 1, g = 1, b = 1 }
+            end
+        end
         MasterLooterFrame_UpdatePlayers()
         "#,
     )
