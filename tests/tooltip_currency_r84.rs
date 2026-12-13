@@ -814,13 +814,17 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
     seed_mixed_choices(&env, quest_id);
     {
         use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
-        use wow_ui_sim::lua_api::state::GossipQuestRow;
         let mut state = env.state().borrow_mut();
         state.gossip.active = true;
-        state.gossip.active_quests = vec![GossipQuestRow {
-            quest_id: quest_id as u32,
-            ..GossipQuestRow::default()
-        }];
+        let mut active_quest = state
+            .gossip
+            .active_quests
+            .first()
+            .cloned()
+            .unwrap_or_default();
+        active_quest.quest_id = quest_id as u32;
+        state.gossip.active_quests = vec![active_quest];
+        state.selected_quest_log_id = Some(quest_id as u32);
         state.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
     }
     env.exec(
@@ -839,7 +843,7 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
             button:OnEnter()
             local info = GameTooltip:GetPrimaryTooltipInfo()
             local data = GameTooltip:GetPrimaryTooltipData()
-            assert(info and info.getterName == 'GetQuestCurrency', 'Forever NPC hover must select GetQuestCurrency')
+            assert(info and info.getterName == 'GetQuestCurrency', 'Forever NPC hover must select GetQuestCurrency, got ' .. tostring(info and info.getterName))
             assert(data and data.id == currency_id, 'Forever NPC mixed choice tooltip must use its own currency')
             assert(data.lines[3].leftText == XP .. ': ' .. amount, 'Forever NPC mixed choice amount must use its own row')
             button:OnLeave()
