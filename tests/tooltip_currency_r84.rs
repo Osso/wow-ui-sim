@@ -843,7 +843,7 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
             while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
             local chain = {}
             local f = button
-            while f do chain[#chain + 1] = tostring(f:GetName()) .. ':' .. tostring(f:IsShown()) .. ':' .. tostring(f:IsRolesetFiltered()); f = f:GetParent() end
+            while f do chain[#chain + 1] = tostring(f:GetName()) .. ':' .. tostring(f:IsVisible()) .. ':' .. tostring(f:GetAlpha()); f = f:GetParent() end
             assert(button:GetEffectiveAlpha() > 0, 'Forever NPC button alpha must be positive, got ' .. tostring(button:GetEffectiveAlpha()) .. ' chain=' .. table.concat(chain, ','))
             button:OnEnter()
             local info = GameTooltip:GetPrimaryTooltipInfo()
