@@ -111,6 +111,13 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     #[cfg(feature = "client-retail")]
     (83958, retail_perk_spell("Mobile Banking", 413587)),
     (114083, spell("Restorative Mists", 237590, 1)),
+    // VERIFIED Retail 70783 SpellName row 119467 (Battle Pet Training),
+    // the Pet Journal slot-1 unlock spell (Blizzard_PetCollection.lua:8).
+    // No SpellMisc/SpellEffect row is pinned locally; use the generator's
+    // missing-field representation (icon 136243 per
+    // src/bin/wow_cli/gen_spells.rs:214-218, target 0), not invented data.
+    #[cfg(feature = "client-retail")]
+    (119467, spell("Battle Pet Training", 136243, 0)),
     (114911, spell("Ancestral Guidance", 538564, 1)),
     (50769, spell("Revive", 132132, 5)),
     (61999, spell("Raise Ally", 136143, 5)),

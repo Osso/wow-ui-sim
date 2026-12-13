@@ -2028,6 +2028,14 @@ impl SimState {
     }
 
     fn seed_default_game_state(&mut self) {
+        // VERIFIED (tooltip-320): Blizzard_PetCollection.lua:8 stores the
+        // slot-1 unlock spell id as the digit string "119467" and feeds
+        // it to GameTooltip:SetSpellByID (:754). The strict identifier
+        // resolver resolves digit strings only through this alias table
+        // (tooltip-spell-mount-identifiers.md), so seed the identity
+        // alias on Retail. Native acceptance remains UNKNOWN.
+        #[cfg(feature = "client-retail")]
+        self.spell_id_aliases.insert("119467".to_string(), 119467);
         self.calendar_event_indices = crate::c_api::c_calendar::seeded_event_indices();
         self.action_bars = default_action_bars();
         self.party_members = default_party();

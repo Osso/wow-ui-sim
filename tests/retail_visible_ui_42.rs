@@ -109,6 +109,9 @@ const TRADE: &str = r#"
 "#;
 
 const PETS: &str = r#"
+    -- tooltip-320b: slots 1/2 are locked until spell 119467 is known
+    -- and achievement 7433 is earned (Blizzard_PetCollection.lua:7-11).
+    A_Admin.LearnSpell(119467); A_Admin.EarnAchievement(7433); A_Admin.AdvanceTime(.3)
     ToggleCollectionsJournal(2); A_Admin.AdvanceTime(.3)
     local pets = {
         {'BattlePet-0-00000001', 'Mechanical Squirrel', 384, 202},

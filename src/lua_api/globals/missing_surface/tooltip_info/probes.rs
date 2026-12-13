@@ -748,8 +748,41 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
+    // VERIFIED (tooltip-320): the pinned Pet Journal consumer stores
+    // achievement ids as digit strings (Blizzard_PetCollection.lua:9-10)
+    // and passes them to SetAchievementByID. Only pure ASCII-digit
+    // strings are accepted on Retail (no trim, no sign); every other
+    // string keeps the strict FromStack error. Native acceptance for
+    // other inputs remains UNKNOWN.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        if let Val::Str(_) = stack_val(state, 1) {
+            let text = String::from_stack(state, 1)?;
+            let is_pure_ascii_digits =
+                !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+            if is_pure_ascii_digits {
+                if let Ok(id) = text.parse::<i32>() {
+                    return Ok(id);
+                }
+            }
+        }
+    }
+    i32::from_stack(state, 1)
+}
+
 pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let achievement_id = i32::from_stack(state, 1)?;
+    let achievement_id = achievement_id_from_stack(state)?;
+    // INFERRED (tooltip-320): Retail publishes the type-12 Achievement
+    // payload shared with the achievement hyperlink route. Other
+    // profiles keep the prior placeholder until separately proven.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        let tooltip = crate::c_api::c_tooltip_info_hyperlink::catalog::tooltip_for_achievement_id(
+            state,
+            achievement_id,
+        )?;
+        state.push(tooltip.unwrap_or(Val::Nil));
+        return Ok(1);
+    }
     let name = borrow_state(state)?
         .achievements
         .get(&achievement_id)

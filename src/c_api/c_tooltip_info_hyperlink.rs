@@ -1,6 +1,6 @@
 //! R82 (70688) hyperlink service. Native UNKNOWN paths publish no fabricated rows.
 //! PTR/Forever reuse of the Retail routing contract is INFERRED.
-mod catalog;
+pub(crate) mod catalog;
 pub mod inputs;
 pub mod parse;
 

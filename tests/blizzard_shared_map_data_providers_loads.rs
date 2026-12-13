@@ -56,6 +56,9 @@ const PET_MAP_LABEL_SETUP: &str = r#"
        GetMapID = function() return 13 end,
        GetNormalizedCursorPosition = function() return 0.475, 0.675 end}
     label.dataProvider = {GetMap = function() return map end}
+    -- tooltip-320b: slots 1/2 are locked until spell 119467 is known
+    -- and achievement 7433 is earned (Blizzard_PetCollection.lua:7-11).
+    A_Admin.LearnSpell(119467); A_Admin.EarnAchievement(7433)
     local ids = C_PetJournal.GetOwnedPetIDs()
     C_PetJournal.SetPetLoadOutInfo(1, ids[1])
     C_PetJournal.SetPetLoadOutInfo(2, ids[2])
