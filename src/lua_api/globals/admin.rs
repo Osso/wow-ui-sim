@@ -685,18 +685,7 @@ fn register_player_identity(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::admin_account_type::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
-    let builder = builder
-        .set_function("SetSurveyPending", set_survey_pending)?
-        .set_function("GetLastSurveyServeMoment", get_last_survey_serve_moment)?
-        .set_function("GetSurveyOpenCount", get_survey_open_count)?
-        .set_function(
-            "GetExpansionTrialDialogClickCount",
-            get_expansion_trial_dialog_click_count,
-        )?
-        .set_function(
-            "GetExpansionTrialDialogShownCount",
-            get_expansion_trial_dialog_shown_count,
-        )?;
+    let builder = register_retail_ui86_probes(builder)?;
     Ok(builder)
 }
 
@@ -1379,12 +1368,23 @@ fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED host probe for `C_WowSurvey` receipts (retail-ui86).
+/// INFERRED host probes for retail-ui86 receipts (Retail only).
 #[cfg(feature = "client-retail")]
-fn set_survey_pending(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.wow_survey_pending = pending;
-    Ok(0)
+fn register_retail_ui86_probes(b: TableBuilder) -> LuaResult<TableBuilder> {
+    b.set_function("GetLastSurveyServeMoment", get_last_survey_serve_moment)?
+        .set_function("GetSurveyOpenCount", get_survey_open_count)?
+        .set_function(
+            "GetExpansionTrialDialogClickCount",
+            get_expansion_trial_dialog_click_count,
+        )?
+        .set_function(
+            "GetExpansionTrialDialogShownCount",
+            get_expansion_trial_dialog_shown_count,
+        )?
+        .set_function(
+            "GetTransmogUsableRefreshCount",
+            get_transmog_usable_refresh_count,
+        )
 }
 
 /// INFERRED host probe for `C_WowSurvey` receipts (retail-ui86).
@@ -1419,6 +1419,14 @@ fn get_expansion_trial_dialog_click_count(state: &mut LuaState) -> LuaResult<u32
 fn get_expansion_trial_dialog_shown_count(state: &mut LuaState) -> LuaResult<u32> {
     let shown = borrow_state(state)?.expansion_trial_dialog_shown;
     state.push(Val::Num(f64::from(shown)));
+    Ok(1)
+}
+
+/// INFERRED host probe for the recorded usable-refresh call (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_transmog_usable_refresh_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.transmog_usable_refreshes;
+    state.push(Val::Num(f64::from(count)));
     Ok(1)
 }
 

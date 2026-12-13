@@ -176,25 +176,35 @@ fn register_transmog_collection_outfits(
         "GetAppearanceCameraID",
         get_appearance_camera_id,
     )?;
-    // INFERRED (retail-ui86): the documented by-source query and usable
-    // refresh were missing entirely. Gated to Retail like their secure
-    // publication rows (context Game on the Retail 12.1.5 manifest);
-    // other profiles keep their existing surface unchanged.
-    #[cfg(feature = "client-retail")]
-    {
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetAppearanceCameraIDBySource",
-            get_appearance_camera_id_by_source,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "UpdateUsableAppearances",
-            update_usable_appearances,
-        )?;
-    }
+    register_retail_ui86_transmog_surface(state, table_ref)
+}
+
+/// INFERRED (retail-ui86): by-source camera query and usable refresh
+/// were missing. Retail only, matching their secure-publication rows.
+#[cfg(feature = "client-retail")]
+fn register_retail_ui86_transmog_surface(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetAppearanceCameraIDBySource",
+        get_appearance_camera_id_by_source,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "UpdateUsableAppearances",
+        update_usable_appearances,
+    )
+}
+
+#[cfg(not(feature = "client-retail"))]
+fn register_retail_ui86_transmog_surface(
+    _state: &mut LuaState,
+    _table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     Ok(())
 }
 
@@ -350,20 +360,8 @@ fn get_category_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn player_knows_source(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-retail")]
-    let source_id = i32::from_stack(state, 1)?;
-    #[cfg(not(feature = "client-retail"))]
     let _source_id = i32::from_stack(state, 1)?;
-    // INFERRED (retail-ui86): knows-source follows the usable-appearance
-    // model seeded by `UpdateUsableAppearances`. Retail only, matching the
-    // refresh gate above; other profiles keep the constant miss.
-    #[cfg(feature = "client-retail")]
-    let known = borrow_state(state)
-        .map(|sim| sim.world.collected_transmogs.contains(&source_id))
-        .unwrap_or(false);
-    #[cfg(not(feature = "client-retail"))]
-    let known = false;
-    state.push(Val::Bool(known));
+    state.push(Val::Bool(false));
     Ok(1)
 }
 
@@ -595,46 +593,28 @@ fn get_appearance_camera_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "client-retail")]
-/// VERIFIED (clean-room retail-ui87 Q3): both camera functions publish an
-/// integer on every admitted path — no nil path exists in retained text;
-/// the plain variant defaults a missing appearance group to zero. INFERRED:
-/// an unknown source likewise yields the helper's default integer (zero),
-/// mirroring that plain-variant default; the shared helper body is absent
-/// from retained text, so zero for an unknown source is INFERRED, not
-/// VERIFIED, and nil would contradict the retained shape. Equality with
-/// `GetAppearanceCameraID(visualID)` is UNKNOWN (different entry paths
-/// VERIFIED) and is not asserted. The seeded appearance row is the only
-/// camera source this model has (`GetAppearanceCameraID` answers 0).
+/// Permanent 3D-gap placeholder (retail-ui86): the camera ID feeds only
+/// 3D model-scene camera setup, an intentionally unsupported domain
+/// (AGENTS.md, Intentional Gaps); no camera data is modeled and no
+/// camera field is added. VERIFIED (retail-ui87 Q3): an integer is
+/// always published (never nil); unknown-source zero is INFERRED
+/// there (ui87:237-246). Known-source zero here is a simulator
+/// placeholder only — native value UNKNOWN. Equality with the plain
+/// variant is UNKNOWN and is not asserted.
 fn get_appearance_camera_id_by_source(state: &mut LuaState) -> LuaResult<u32> {
-    let source_id = i32::from_stack(state, 1)?;
+    let _source_id = i32::from_stack(state, 1)?;
     let _variation = Option::<i32>::from_stack(state, 2)?;
-    let camera_id = transmog_appearance(state, source_id)
-        .map_or(0.0, |appearance| appearance_camera_id(appearance.visual_id));
-    state.push(Val::Num(camera_id));
+    state.push(Val::Num(0.0));
     Ok(1)
 }
 
 #[cfg(feature = "client-retail")]
-fn appearance_camera_id(_visual_id: i32) -> f64 {
-    0.0
-}
-
-#[cfg(feature = "client-retail")]
-/// VERIFIED (clean-room retail-ui87 Q3a): retained text proves only that a
-/// native update helper runs; no usable-flag field or refresh predicate is
-/// shown. INFERRED (retail-ui86): recomputes each known source's usable
-/// flag from the appearance model — sources read as not known before the
-/// refresh and follow their row after it. Predicate details UNKNOWN.
+/// VERIFIED (retail-ui87 Q3a): retained text proves only that a native
+/// update helper runs; no usable-flag predicate is shown. Recorded
+/// no-op (retail-ui86): counts the call and mutates no collected or
+/// known state, so `PlayerKnowsSource` keeps its base behavior.
 fn update_usable_appearances(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    let known: Vec<i32> = sim
-        .world
-        .transmog_appearances
-        .iter()
-        .filter(|appearance| appearance.is_collected)
-        .map(|appearance| appearance.source_id)
-        .collect();
-    sim.world.collected_transmogs.extend(known);
+    borrow_state_mut(state)?.transmog_usable_refreshes += 1;
     Ok(0)
 }
 
