@@ -35,7 +35,7 @@ fn local_player_achievement_link(
             .achievement_completion_dates
             .get(&achievement_id)
             .and_then(|when| {
-                u32::try_from(when.year)
+                u8::try_from(when.year % 100)
                     .ok()
                     .map(|year| [when.month, when.day, year])
             });
