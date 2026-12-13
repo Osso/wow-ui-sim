@@ -841,6 +841,13 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
             end
         end
         assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs')
+        local chain = {}
+        local f = currencies[2]
+        while f do
+            chain[#chain + 1] = tostring(f:GetName()) .. ':a=' .. tostring(f:GetAlpha()) .. ':ea=' .. tostring(f:GetEffectiveAlpha()) .. ':shown=' .. tostring(f:IsShown())
+            f = f:GetParent()
+        end
+        assert(false, 'DIAGCHAIN ' .. table.concat(chain, ' | '))
         local function hover(button, currency_id, amount)
             button:OnEnter()
             local info = GameTooltip:GetPrimaryTooltipInfo()
