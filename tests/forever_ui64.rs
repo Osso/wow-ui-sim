@@ -134,7 +134,7 @@ const TITLES_ROUTE: &str = r#"
     local tab = _G['PaperDollSidebarTab3']
     assert(tab ~= nil, 'titles sidebar tab exists')
     assert(tab:IsEnabled(), 'titles tab must enable once a known title exists beyond none')
-    PaperDollFrame_SetSidebar(tab, tab:GetID())
+    tab:Click()
     Tick()
     assert(PaperDollFrame.TitleManagerPane:IsShown(), 'titles pane must show via sidebar')
     local titles, selected = GetKnownTitles()
@@ -165,6 +165,5 @@ const TITLES_ROUTE: &str = r#"
     local joined2 = ''
     for _, t in ipairs(titles2) do joined2 = joined2 .. '|' .. tostring(t.name) end
     assert(joined2:find('Nightfall', 1, true), 'replacement titles visible: ' .. joined2)
-    assert(not joined2:find('Patient', 1, true) or joined2:find('Explorer', 1, true),
-        'first-set title replaced: ' .. joined2)
+    assert(not joined2:find('Patient', 1, true), 'first-set title replaced: ' .. joined2)
 "#;
