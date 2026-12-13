@@ -46,6 +46,9 @@ pub(crate) const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_MapCanvas",
     "Blizzard_SharedMapDataProviders",
     "Blizzard_WorldMap",
+    // PTR Blizzard_ActionBar.toc declares this dependency; Retail/Forever do not.
+    #[cfg(feature = "client-ptr")]
+    "Blizzard_SpellTypeIconOverlay",
     "Blizzard_ActionBar",
     "Blizzard_GameMenu",
     "Blizzard_UIWidgets",
