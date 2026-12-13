@@ -1,14 +1,15 @@
 //! Runtime debug queries backed by rilua call state.
 
 use crate::lua_api::methods::table_get;
+use crate::lua_api::methods::val_to_string;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::script_helpers::protected_lua_pcall_state;
+use crate::lua_api::script_helpers::protected_call_state;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -25,10 +26,11 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 /// VERIFIED consumer: the `/script` slash handler in
 /// `Blizzard_ChatFrameBase/Shared/SlashCommands.lua` discards results.
 /// INFERRED (base Lua contract preserved): non-string input publishes
-/// nil; syntax and runtime errors raise. Native error publication is
-/// UNKNOWN. Compilation goes through the untainted `loadstring`
-/// original so the chunk's taint follows the caller, matching
-/// `loadstring` semantics instead of stamping here.
+/// nil; syntax and runtime errors raise with their original error
+/// value. Native error publication is UNKNOWN. Compilation always goes
+/// through the global `loadstring` wrapper, so BOM stripping and taint
+/// stamping match `loadstring` in every startup phase, including after
+/// `EnvironmentCleanup.lua` clears `loadstring_untainted`.
 pub(crate) fn register_run_script(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "RunScript", run_script)
 }
@@ -39,29 +41,56 @@ fn run_script(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let loader = loadstring_global(state);
-    let compiled = protected_lua_pcall_state(state, loader, &[Val::Str(source_ref)])
-        .map_err(|error| runtime_error(format!("RunScript: {error}")))?;
-    let chunk = match compiled.into_iter().next() {
-        Some(Val::Function(chunk)) => chunk,
-        Some(other) => {
-            return Err(runtime_error(format!(
-                "RunScript: loadstring returned {}",
-                other.type_name()
-            )));
-        }
-        None => return Err(runtime_error("RunScript: empty chunk")),
-    };
-    protected_lua_pcall_state(state, Val::Function(chunk), &[])
-        .map_err(|error| runtime_error(error))?;
+    let chunk = compile_chunk(state, loader, Val::Str(source_ref))?;
+    execute_chunk(state, chunk)?;
     Ok(0)
 }
 
 fn loadstring_global(state: &mut LuaState) -> Val {
-    let untainted = table_get(state, Val::Table(state.global), "loadstring_untainted");
-    if matches!(untainted, Val::Function(_)) {
-        return untainted;
-    }
     table_get(state, Val::Table(state.global), "loadstring")
+}
+
+fn compile_chunk(state: &mut LuaState, loader: Val, source: Val) -> LuaResult<Val> {
+    let compiled = call_preserving_error(state, loader, &[source])?
+        .into_iter()
+        .next();
+    match compiled {
+        Some(chunk @ Val::Function(_)) => Ok(chunk),
+        Some(other) => Err(error_from_value(state, other)),
+        None => Err(error_from_value(state, Val::Nil)),
+    }
+}
+
+fn execute_chunk(state: &mut LuaState, chunk: Val) -> LuaResult<()> {
+    call_preserving_error(state, chunk, &[])?;
+    Ok(())
+}
+
+/// Call `func` without an `xpcall` handler: the runner's error value
+/// is restored onto `state.error_object` so an outer `pcall` observes
+/// the original value (tables included), and the returned
+/// `RuntimeError` message is that value's display string.
+fn call_preserving_error(state: &mut LuaState, func: Val, args: &[Val]) -> LuaResult<Vec<Val>> {
+    match protected_call_state(state, func, args) {
+        Ok(results) => Ok(results),
+        Err(error_value) => Err(error_from_value(state, error_value)),
+    }
+}
+
+fn error_from_value(state: &mut LuaState, error_value: Val) -> LuaError {
+    state.error_object = Some(error_value);
+    let message = error_message(state, error_value);
+    LuaError::Runtime(RuntimeError::new(message))
+}
+
+fn error_message(state: &LuaState, error_value: Val) -> String {
+    if let Some(message) = val_to_string(state, error_value) {
+        return message;
+    }
+    match error_value {
+        Val::Nil => "nil".to_string(),
+        other => format!("{other}"),
+    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

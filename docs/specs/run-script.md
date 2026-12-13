@@ -12,14 +12,19 @@ for Retail. No decomp answer covers error publication.
 - [x] `RunScript(text)` compiles `text` and executes it in the global
       environment, discarding every result (arity 0).
 - [x] Non-string input publishes one nil and executes nothing.
-- [x] Syntax errors and runtime errors raise as Lua errors (INFERRED:
-      base Lua producer contract preserved; native publication UNKNOWN).
+- [x] Syntax errors raise with the compiler diagnostic as the error
+      value; runtime errors propagate the original error value
+      unchanged (tables included). No `xpcall`/traceback wrapping.
+      (INFERRED: base Lua producer contract preserved; native
+      publication UNKNOWN.)
 - [x] Publication is every profile: the Rust global registers from
       `src/lua_api/globals/real/debug_environment.rs`
       (`register_run_script`) in `register_runtime_game_services`. It
       replaces the temporary Lua block in `debug_environment_defaults.rs`,
-      which is deleted. Compilation uses the untainted `loadstring`
-      original so chunk taint follows the caller.
+      which is deleted. Compilation always uses the global `loadstring`
+      wrapper (leading-BOM strip and taint stamping, same as
+      `loadstring`), in every startup phase — including after
+      `EnvironmentCleanup.lua` clears `loadstring_untainted`.
 
 ## Consumer evidence
 
@@ -40,4 +45,7 @@ for Retail. No decomp answer covers error publication.
 ## Tests asserting this spec
 
 `tests/keep_models_87.rs`: `run_script_executes_distinct_scripts_and_discards_results`,
-`run_script_propagates_chunk_errors`.
+`run_script_propagates_chunk_errors`,
+`run_script_bom_executes_before_and_after_cleanup`,
+`run_script_preserves_compile_diagnostic_before_and_after_cleanup`,
+`run_script_preserves_error_table_before_and_after_cleanup`.

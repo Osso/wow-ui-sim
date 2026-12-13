@@ -158,6 +158,75 @@ fn run_script_propagates_chunk_errors() {
     assert!(runtime_failed, "runtime error must raise");
 }
 
+/// Probe text run once before cleanup (`loadstring_untainted` present)
+/// and once after (`loadstring_untainted = nil`, as
+/// `EnvironmentCleanup.lua:279` does). `phase_ok` records the phase
+/// precondition so each case is proved in both phases.
+const RUN_SCRIPT_PHASE_PROBE: &str = r#"
+    _87_phase_ok = (loadstring_untainted == nil) == PHASE_AFTER
+    _87_bom_ran = false
+    RunScript("\239\187\191_87_bom_ran = true")
+    local diag_ok, diag = pcall(RunScript, "if")
+    local expected_diag = select(2, loadstring("if"))
+    local tag = { tag = 87 }
+    local table_ok, table_err = pcall(RunScript, "error(_87_tag)")
+    _87_diag_preserved = (not diag_ok) and diag == expected_diag
+    _87_table_preserved = (not table_ok) and table_err == _87_table
+    return _87_phase_ok and _87_bom_ran and _87_diag_preserved
+        and _87_table_preserved
+"#;
+
+fn run_script_phase_probe(after_cleanup: bool) -> String {
+    let phase = if after_cleanup { "true" } else { "false" };
+    RUN_SCRIPT_PHASE_PROBE.replace("PHASE_AFTER", phase)
+}
+
+/// The error table must reach the chunk by identity: stash it in a
+/// global the executed chunk reads, then compare identity in `pcall`.
+fn stash_error_table(env: &WowLuaEnv) {
+    env.exec("_87_table = { tag = 87 }; _87_tag = _87_table")
+        .unwrap();
+}
+
+fn assert_run_script_phase(env: &WowLuaEnv, after_cleanup: bool) {
+    stash_error_table(env);
+    if after_cleanup {
+        env.exec("loadstring_untainted = nil").unwrap();
+    }
+    let ok: bool = env.eval(&run_script_phase_probe(after_cleanup)).unwrap();
+    assert!(
+        ok,
+        "phase after_cleanup={after_cleanup} must preserve behavior"
+    );
+}
+
+/// A leading UTF-8 BOM executes (the `loadstring` wrapper strips it),
+/// before and after cleanup clears `loadstring_untainted`.
+#[test]
+fn run_script_bom_executes_before_and_after_cleanup() {
+    let env = env();
+    assert_run_script_phase(&env, false);
+    assert_run_script_phase(&env, true);
+}
+
+/// The compiler diagnostic for `"if"` is the error value, identical to
+/// `loadstring("if")`'s second return, before and after cleanup.
+#[test]
+fn run_script_preserves_compile_diagnostic_before_and_after_cleanup() {
+    let env = env();
+    assert_run_script_phase(&env, false);
+    assert_run_script_phase(&env, true);
+}
+
+/// `error({tag=87})` propagates the original table by identity,
+/// before and after cleanup.
+#[test]
+fn run_script_preserves_error_table_before_and_after_cleanup() {
+    let env = env();
+    assert_run_script_phase(&env, false);
+    assert_run_script_phase(&env, true);
+}
+
 // ── 3. strsplittable ────────────────────────────────────────────────────
 
 type SplitProbe = (String, String, i32, String, String, i32);
