@@ -35,6 +35,57 @@ pub(super) fn set_equipped_item_durability(state: &mut LuaState) -> LuaResult<u3
     Ok(0)
 }
 
+/// Finite-value check shared by the Forever defense host inputs (ui63).
+/// `unit` names the argument unit in the error ("percentage" or "points").
+#[cfg(feature = "client-wowforever")]
+fn finite_input(state: &mut LuaState, name: &str, unit: &str) -> LuaResult<f64> {
+    let value = f64::from_stack(state, 1)?;
+    if !value.is_finite() {
+        return Err(runtime_error(&format!("{name}: expected a finite {unit}")));
+    }
+    Ok(value)
+}
+
+/// INFERRED (ui63): supply the final Forever dodge chance in percentage
+/// points, mirroring `SetPlayerBlockChance` for the Camelot Dodge row.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_player_dodge_chance(state: &mut LuaState) -> LuaResult<u32> {
+    let percent = finite_input(state, "SetPlayerDodgeChance", "percentage")?;
+    if percent < 0.0 {
+        return Err(runtime_error(
+            "SetPlayerDodgeChance: expected a finite non-negative percentage",
+        ));
+    }
+    borrow_state_mut(state)?.player.stats.dodge_chance = Some(percent);
+    super::state_backed_queries::dispatch_event_now(state, "COMBAT_RATING_UPDATE", &[])?;
+    Ok(0)
+}
+
+/// INFERRED (ui63): supply the final Forever parry chance in percentage
+/// points, mirroring `SetPlayerBlockChance` for the Camelot Parry row.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_player_parry_chance(state: &mut LuaState) -> LuaResult<u32> {
+    let percent = finite_input(state, "SetPlayerParryChance", "percentage")?;
+    if percent < 0.0 {
+        return Err(runtime_error(
+            "SetPlayerParryChance: expected a finite non-negative percentage",
+        ));
+    }
+    borrow_state_mut(state)?.player.stats.parry_chance = percent;
+    super::state_backed_queries::dispatch_event_now(state, "COMBAT_RATING_UPDATE", &[])?;
+    Ok(0)
+}
+
+/// INFERRED (ui63): supply the Forever defense-skill modifier in skill
+/// points (may be negative) for `UnitDefenseSkill(unit)`.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_player_defense_modifier(state: &mut LuaState) -> LuaResult<u32> {
+    let modifier = finite_input(state, "SetPlayerDefenseModifier", "points")?;
+    borrow_state_mut(state)?.player.stats.defense_modifier = Some(modifier);
+    super::state_backed_queries::dispatch_event_now(state, "COMBAT_RATING_UPDATE", &[])?;
+    Ok(0)
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn set_player_block_chance(state: &mut LuaState) -> LuaResult<u32> {
     let percent = f64::from_stack(state, 1)?;
@@ -73,7 +124,7 @@ fn update_equipped_item(
     slot: i32,
     item_id: u32,
 ) -> LuaResult<Option<crate::lua_api::state_types::EquippedItem>> {
-    use crate::lua_api::state_types::{CharacterStats, EquippedItem};
+    use crate::lua_api::state_types::EquippedItem;
     let mut st = borrow_state_mut(state)?;
     crate::c_api::item_upgrade_eligibility::discard_location(
         &mut st,
@@ -93,12 +144,25 @@ fn update_equipped_item(
     if previous.as_ref().is_none_or(|item| item.item_id != item_id) {
         st.equipped_item_durability.remove(&slot);
     }
-    st.player.stats = CharacterStats::compute(&st.player.equipped_items, st.player.class_index);
+    recompute_stats(&mut st);
     Ok(previous)
 }
 
+/// Recompute derived stats, preserving Forever defense inputs (ui63).
+/// Other profiles keep the plain `compute` replacement.
+fn recompute_stats(st: &mut crate::lua_api::state::SimState) {
+    #[cfg(feature = "client-wowforever")]
+    st.player
+        .stats
+        .recompute_preserving_defense_inputs(&st.player.equipped_items, st.player.class_index);
+    #[cfg(not(feature = "client-wowforever"))]
+    {
+        use crate::lua_api::state_types::CharacterStats;
+        st.player.stats = CharacterStats::compute(&st.player.equipped_items, st.player.class_index);
+    }
+}
+
 pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::state_types::CharacterStats;
     let slot = i32::from_stack(state, 1)?;
     let mut st = borrow_state_mut(state)?;
     crate::c_api::item_upgrade_eligibility::discard_location(
@@ -108,7 +172,7 @@ pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
     let previous = st.player.equipped_items.remove(&slot);
     st.equipped_item_tooltip_guids.remove(&slot);
     st.equipped_item_durability.remove(&slot);
-    st.player.stats = CharacterStats::compute(&st.player.equipped_items, st.player.class_index);
+    recompute_stats(&mut st);
     drop(st);
     if previous.is_some() && crate::c_api::world_loot_object::is_equippable_spell_slot(slot) {
         super::state_backed_queries::dispatch_event_now(

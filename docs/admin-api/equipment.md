@@ -4,6 +4,14 @@
 
 On Retail and Forever, `A_Admin.SetPlayerBlockChance(percent)` sets the current modeled block chance. The value must be finite and nonnegative. Apply it after equipping or removing an item, which recomputes the character stats. This observation does not classify the item as a shield; see [Offhand shield query](../specs/offhand-shield-query.md). On Forever, it synchronously sends `COMBAT_RATING_UPDATE` after storing the percentage, so the original Camelot Block row and subsequent hover reflect the supplied value. This notification is INFERRED (audit 52); native equal-write policy is UNKNOWN.
 
+## Supplied Forever dodge, parry, and defense modifier (audit ui63)
+
+Forever-only host inputs for the Camelot Defense-category rows. Each setter stores its value in the modeled character stats, synchronously dispatches `COMBAT_RATING_UPDATE` (INFERRED, mirroring block above), and survives later stat recomputes (`EquipItem`/`UnequipItem` and `C_EquipmentSet.UseEquipmentSet`): persistence is explicit and sticky until the host supplies a new value. This differs from block chance, whose stored value is overwritten by the next stats recompute and must therefore be re-applied after any equip/unequip.
+
+- `A_Admin.SetPlayerDodgeChance(percent)` — final dodge chance in percentage points; must be finite and nonnegative. With no supplied value, `GetDodgeChance()` keeps the agility-derived producer.
+- `A_Admin.SetPlayerParryChance(percent)` — final parry chance in percentage points; must be finite and nonnegative. With no supplied value, `GetParryChance()` keeps the seeded `5.0`.
+- `A_Admin.SetPlayerDefenseModifier(points)` — defense-skill modifier in skill points; must be finite and may be negative. `UnitDefenseSkill('player')` returns `(base, modifier)` with this value; other units keep zero, and with no supplied value the modifier stays the explicit zero default.
+
 ## Equipped item durability
 
 `A_Admin.SetEquippedItemDurability(slot, current, maximum)` supplies durability for an equipped item. `slot` must be an equipment slot from 1 through 28 that has an equipped item. `current` and `maximum` are unsigned integers; `maximum` must be greater than zero, and `current` must not exceed `maximum`. Invalid values raise an error. Replacing or removing the equipped item clears its supplied durability.
