@@ -63,8 +63,10 @@ inferred from the queried table), and the behaviour for builds 70493 and 70575, 
 - [x] An unresolved item publishes `0` (one non-nilable number), matching
       the declaration return and the sibling unknown-item rule.
 - [x] Retail, PTR and Forever apply the same `AllowedWhenUntainted` reader
-      as the sibling. INFERRED: the sibling's Round 7 secret policy is
-      shared; no separate decomp answer names this getter's reader.
+      as the sibling. VERIFIED for PTR (keepmodels85q1q2 answer:12: both
+      PTR handlers call the same `readItemInfoArgument` reader); INFERRED
+      for Retail (same direction by reader name, exact equality not
+      proved there).
 - [x] Publication is every profile with a pinned declaration except Wrath,
       alongside the sibling registration.
 - UNKNOWN: whether a future build wires a producer for the key dword;

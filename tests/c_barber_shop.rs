@@ -224,12 +224,14 @@ fn has_any_changes_reads_state() {
 }
 
 #[test]
-fn get_available_customizations_returns_nil_by_default() {
+fn get_available_customizations_returns_zero_values_on_fill_miss() {
+    // VERIFIED (retail-ui85 answer:5): fill failure returns ZERO Lua
+    // values (not nil). Arity test.
     let env = WowLuaEnv::new().expect("env");
-    let nil: bool = env
-        .eval("return C_BarberShop.GetAvailableCustomizations() == nil")
+    let arity: i32 = env
+        .eval("return select('#', C_BarberShop.GetAvailableCustomizations())")
         .unwrap();
-    assert!(nil);
+    assert_eq!(arity, 0);
 }
 
 #[test]

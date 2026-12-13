@@ -184,11 +184,15 @@ fn seconds_until_weekly_reset(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED (R88df): daily resets share the supplied region's reset hour.
+// VERIFIED boundary (keepmodels85q3q4 answer:4): at/after the daily
+// deadline the countdown returns numeric 0, not a full day.
 fn seconds_until_daily_reset_value(now: i64, hour: i64) -> i64 {
     let day = now.div_euclid(SECONDS_PER_DAY);
     let reset = day * SECONDS_PER_DAY + hour * SECONDS_PER_HOUR;
     if reset > now {
         reset - now
+    } else if reset == now {
+        0
     } else {
         reset + SECONDS_PER_DAY - now
     }
@@ -196,7 +200,8 @@ fn seconds_until_daily_reset_value(now: i64, hour: i64) -> i64 {
 
 /// Seconds until the next daily reset under the supplied schedule.
 /// Shared by `C_DateAndTime.GetSecondsUntilDailyReset` and the legacy
-/// `GetQuestResetTime` global (INFERRED source identity; see quest reset spec).
+/// `GetQuestResetTime` global. VERIFIED (keepmodels85q3q4 answer:5):
+/// same helpers/state in each build; one number always (answer:4,6).
 pub(crate) fn seconds_until_daily_reset_from_state(state: &LuaState) -> LuaResult<i64> {
     let sim = borrow_state(state)?;
     Ok(seconds_until_daily_reset_value(

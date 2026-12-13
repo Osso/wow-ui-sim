@@ -3,15 +3,18 @@
 Status: implemented simulator model over the modeled daily reset.
 Authority: secure-publication CSV (`_G.GetQuestResetTime`, Game context,
 VERIFIED registration) plus the `C_DateAndTime` daily-reset model
-(INFERRED, R88df). No decomp answer covers this global's source.
+(INFERRED, R88df schedule). VERIFIED (keepmodels85q3q4 answer:4-6):
+same helpers/state as `C_DateAndTime.GetSecondsUntilDailyReset` in
+each build; exactly one number; 0 only at/after the deadline.
 
 ## What it must do
 
 - [x] `GetQuestResetTime()` publishes one number: seconds until the next
       daily reset under the supplied reset schedule.
 - [x] The value tracks `C_DateAndTime.GetSecondsUntilDailyReset()` exactly,
-      including `A_Admin.SetWeeklyResetSchedule` changes (INFERRED source
-      identity: both read the one modeled daily reset).
+      including `A_Admin.SetWeeklyResetSchedule` changes (VERIFIED source
+      identity, keepmodels85q3q4 answer:5: same helpers/state in each
+      build; handlers differ only in Lua plumbing).
 - [x] Publication: Retail and Forever register the Rust global from
       `src/lua_api/globals/real/game_clock.rs`. Other profiles keep the
       temporary Lua fallback in `game_time_calendar_invites.rs`, which
@@ -23,11 +26,13 @@ VERIFIED registration) plus the `C_DateAndTime` daily-reset model
 - Forever registration: INFERRED (no pinned declaration file names it;
   the Forever `api_surface` missing list does not contain it, so it was
   never a listed Forever gap).
-- Daily-reset source identity: INFERRED. Native producer UNKNOWN; a
-  batched decomp question is pending (keep-models-85 Q3).
-- Value when no reset is scheduled: UNKNOWN. The model always computes a
-  next reset from the supplied civil time and reset hour, so the result
-  is a positive second count in (0, 86400].
+- Daily-reset source identity: VERIFIED (keepmodels85q3q4 answer:5).
+- Always-one-number contract: VERIFIED (answer:4,6) — exactly one Lua
+  number, no unscheduled/not-logged-in nil arm; 0 only from the
+  at/after-deadline comparison (answer:4,6). What sets anchor/limit/
+  clock: UNKNOWN (answer:5). The model computes the next reset from
+  the supplied civil time and reset hour, so the result is in
+  [0, 86400); at the exact deadline it is 0 (answer:4).
 
 ## Implementation inventory
 

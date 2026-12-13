@@ -6,7 +6,9 @@
 //!    the integer 0. Declaration publishes one non-nil number.
 //! 2. `GetQuestResetTime` — real global over the modeled daily reset
 //!    (`C_DateAndTime.GetSecondsUntilDailyReset`, INFERRED R88df schedule).
-//!    Source identity with the native global is INFERRED; no decomp answer.
+//!    VERIFIED (keepmodels85q3q4 answer:4-6): same helpers/state as the
+//!    daily-reset global in each build; exactly one number; 0 at/after
+//!    the deadline.
 //! 3. `C_Texture.GetFilenameFromFileDataID` — bundled-listfile reverse
 //!    lookup. Known-ID path form is INFERRED; unknown-ID result UNKNOWN
 //!    (declaration says the string return is not nilable).
@@ -140,6 +142,12 @@ fn get_quest_reset_time_matches_modeled_daily_reset() {
     assert_eq!(before, daily, "quest reset tracks the daily reset model");
     assert_eq!(before, 68400, "12:00 to next 07:00 is 19 hours");
     assert_eq!(after, 43200, "reset hour 0 leaves 12 hours from noon");
+    // VERIFIED boundary (keepmodels85q3q4 answer:4): at the reset hour
+    // the value is 0, not a full day. Default now is 12:00; reset
+    // hour 12 puts the deadline exactly at now.
+    env.exec("A_Admin.SetWeeklyResetSchedule(3, 12)").unwrap();
+    let at_deadline: i32 = env.eval("return GetQuestResetTime()").unwrap();
+    assert_eq!(at_deadline, 0, "at the daily deadline the countdown is 0");
 }
 
 // ── 3. C_Texture.GetFilenameFromFileDataID ─────────────────────────────
@@ -164,6 +172,23 @@ fn get_filename_from_file_data_id_resolves_bundled_paths() {
     assert_eq!(engineering, "Interface/Icons/Trade_Engineering.blp");
     assert_eq!(question_mark, "interface/icons/inv_misc_questionmark.blp");
     assert_eq!(unknown_kind, "string:empty");
+    // VERIFIED (keepmodels85q3q4 answer:12): missing/nil/table raise.
+    // Unknown-integer payload stays UNKNOWN (answer:11); sim "" kept.
+    let raises: String = env
+        .eval(
+            r#"
+            local function rejected(...)
+                local ok = pcall(C_Texture.GetFilenameFromFileDataID, ...)
+                return not ok
+            end
+            if not rejected() then return "missing" end
+            if not rejected(nil) then return "nil" end
+            if not rejected({}) then return "table" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+    assert_eq!(raises, "ok");
 }
 
 /// On Retail/PTR/Forever the getter applies the `AllowedWhenUntainted`

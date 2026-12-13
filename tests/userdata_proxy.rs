@@ -348,6 +348,10 @@ fn forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated(
 // ============================================================================
 // AbbreviateConfig — Rust userdata (all profiles; base Lua factory was
 // unconditional, Mists/Era/Anniversary document the factory)
+// VERIFIED (keepmodels86 answer:15-16): factory takes a single
+// required table arg (collection of rows, copy-in at creation);
+// Get/SetAbbreviateNumberData are absent in both searched trees and
+// are not registered.
 // ============================================================================
 
 #[test]
@@ -364,46 +368,22 @@ fn abbreviate_config_is_userdata_with_methods() {
         )
         .unwrap();
     assert_eq!(typ, "userdata");
-    assert!(has_get);
-    assert!(has_set);
+    assert!(!has_get, "GetAbbreviateNumberData is VERIFIED absent (answer:16)");
+    assert!(!has_set, "SetAbbreviateNumberData is VERIFIED absent (answer:16)");
 }
 
 #[test]
-fn abbreviate_config_get_set_data_roundtrip() {
+fn abbreviate_config_requires_table_argument() {
+    // VERIFIED required table arg (keepmodels86 answer:15).
     let env = WowLuaEnv::new().unwrap();
     let result: String = env
         .eval(
             r#"
-            local cfg = CreateAbbreviateConfig()
-            if #cfg:GetAbbreviateNumberData() ~= 0 then return "initial" end
-            cfg:SetAbbreviateNumberData({
-                { breakpoint = 100, abbreviation = "h", significandDivisor = 100,
-                  fractionDivisor = 1, abbreviationIsGlobal = false },
-            })
-            local stored = cfg:GetAbbreviateNumberData()
-            if stored[1].breakpoint ~= 100 or stored[1].abbreviation ~= "h" then return "stored" end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok");
-}
-
-#[test]
-fn abbreviate_config_per_instance_rows_are_independent() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-            local function make(suffix)
-                return CreateAbbreviateConfig({
-                    { breakpoint = 100, abbreviation = suffix, significandDivisor = 100,
-                      fractionDivisor = 1, abbreviationIsGlobal = false },
-                })
-            end
-            local a, b = make("a"), make("b")
-            if a:GetAbbreviateNumberData()[1].abbreviation ~= "a" then return "a" end
-            if b:GetAbbreviateNumberData()[1].abbreviation ~= "b" then return "b" end
+            if pcall(function() return CreateAbbreviateConfig() end) then return "missing" end
+            if pcall(function() return CreateAbbreviateConfig(nil) end) then return "nil" end
+            if pcall(function() return CreateAbbreviateConfig("x") end) then return "string" end
+            local cfg = CreateAbbreviateConfig({})
+            if type(cfg) ~= "userdata" then return "type" end
             return "ok"
             "#,
         )
@@ -454,21 +434,6 @@ fn abbreviate_config_tostring() {
         )
         .unwrap();
     assert!(has_text);
-}
-
-#[test]
-fn abbreviate_config_rejects_wrong_receiver() {
-    let env = WowLuaEnv::new().unwrap();
-    let blocked: bool = env
-        .eval(
-            r#"
-            local cfg = CreateAbbreviateConfig({})
-            local ok = pcall(cfg.SetAbbreviateNumberData, {}, {})
-            return not ok
-            "#,
-        )
-        .unwrap();
-    assert!(blocked);
 }
 
 // ============================================================================

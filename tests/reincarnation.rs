@@ -12,7 +12,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(any(feature = "client-ptr", feature = "client-mists", feature = "client-era", feature = "client-anniversary", feature = "client-wrath"))]
 #[test]
 fn reincarnation_defaults_to_inactive_with_no_character() {
     let env = env();
@@ -23,6 +23,24 @@ fn reincarnation_defaults_to_inactive_with_no_character() {
             if select('#', C_Reincarnation.GetReincarnatingCharacter()) ~= 4 then return "arity" end
             local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
             if guid ~= nil or name ~= nil or className ~= nil or level ~= nil then return "fields" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn reincarnation_defaults_to_inactive_with_no_character() {
+    let env = env();
+    let result: String = env
+        .eval(
+            r#"
+            if C_Reincarnation.IsReincarnating() ~= false then return "active" end
+            if select('#', C_Reincarnation.GetReincarnatingCharacter()) ~= 4 then return "arity" end
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            if guid ~= nil or name ~= "" or className ~= "" or level ~= 0 then return "fields" end
             return "ok"
             "#,
         )
@@ -60,7 +78,8 @@ fn reincarnation_start_sets_character_fields_in_order() {
             if guid ~= "guid-38" or name ~= "Ari" or className ~= "Paladin" or level ~= 38 then
                 return "fields"
             end
-            if C_Reincarnation.IsReincarnating() ~= true then return "active" end
+            local g3 = C_Reincarnation.GetReincarnatingCharacter()
+            if g3 ~= "guid-38" then return "active" end
             return "ok"
             "#,
         )
@@ -182,10 +201,21 @@ fn reincarnation_rejects_invalid_start_inputs() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn reincarnation_forever_has_no_stop_member() {
+fn reincarnation_forever_stop_member_returns_zero_values() {
+    // VERIFIED (keepmodels86 answer:6): Stop is registered on both
+    // builds; Forever successful Stop returns 0 values.
     let env = env();
-    let absent: bool = env
-        .eval("return rawget(C_Reincarnation, \"StopReincarnation\") == nil")
+    let (present, arity, inactive): (bool, u32, bool) = env
+        .eval(
+            r#"
+            C_Reincarnation.StartReincarnation("guid-38", "Ari", "Paladin", 38)
+            local present = rawget(C_Reincarnation, "StopReincarnation") ~= nil
+            local arity = select('#', C_Reincarnation.StopReincarnation())
+            return present, arity, not C_Reincarnation.IsReincarnating()
+            "#,
+        )
         .unwrap();
-    assert!(absent, "base Forever Rust registered no Stop member");
+    assert!(present, "StopReincarnation must register on Forever");
+    assert_eq!(arity, 0, "Forever Stop returns zero values");
+    assert!(inactive, "Stop clears the active character");
 }

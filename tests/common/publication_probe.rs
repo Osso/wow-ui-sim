@@ -156,7 +156,7 @@ local function create_object(owner)
         end,
         ModelSceneActorBase = function() return CreateFrame('ModelScene'):CreateActor() end,
         ModelSceneActor = function() return CreateFrame('ModelScene'):CreateActor() end,
-        AbbreviateConfig = function() return CreateAbbreviateConfig() end,
+        AbbreviateConfig = function() return CreateAbbreviateConfig({}) end,
         AbbreviatedNumberFormatter = function()
             return C_StringUtil.CreateAbbreviatedNumberFormatter()
         end,

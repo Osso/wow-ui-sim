@@ -21,9 +21,14 @@ use rilua::{LuaResult, Val, runtime_error};
 const CONFIG_METATABLE: &str = "AbbreviateConfig";
 
 /// `AbbreviateConfig` userdata (AbbreviateConfigAPIDocumentation.lua):
-/// owns copied breakpoint rows behind Get/SetAbbreviateNumberData.
-/// INFERRED: rows are copied in and out; validation matches the
-/// formatter breakpoint rules and a failed set keeps previous rows.
+/// owns breakpoint rows copied in at creation.
+/// VERIFIED (keepmodels86 answer:15-16, Retail): the factory takes a
+/// single required table argument holding a COLLECTION of breakpoint
+/// rows (copy-in at creation); `GetAbbreviateNumberData` /
+/// `SetAbbreviateNumberData` are absent in both searched trees
+/// (VERIFIED absence of names) and are not registered. Copy-vs-alias
+/// UNKNOWN (answer:16); the simulator copies in at creation.
+/// INFERRED: validation matches the formatter breakpoint rules.
 #[derive(Clone, Debug)]
 struct AbbreviateConfig {
     rows: Vec<Breakpoint>,
@@ -42,15 +47,8 @@ fn push_config(state: &mut LuaState, object: AbbreviateConfig) -> LuaResult<u32>
             "__index",
             Val::Table(metatable),
         );
-        for (name, method) in [
-            (
-                "GetAbbreviateNumberData",
-                get_abbreviate_data as rilua::RustFn,
-            ),
-            ("SetAbbreviateNumberData", set_abbreviate_data),
-        ] {
-            table_set_rust_fn_static(state, metatable, name, method)?;
-        }
+        // VERIFIED absence (keepmodels86 answer:16): no
+        // Get/SetAbbreviateNumberData members are registered.
     }
     let reference = state
         .gc
@@ -60,15 +58,10 @@ fn push_config(state: &mut LuaState, object: AbbreviateConfig) -> LuaResult<u32>
 }
 
 fn create_config(state: &mut LuaState) -> LuaResult<u32> {
-    // Base Lua factory tolerated no argument (empty state); keep that
-    // surface so publication probes calling CreateAbbreviateConfig()
-    // still succeed. A supplied non-table still errors.
-    let input = stack_val(state, 1);
-    let rows = if matches!(input, Val::Nil) {
-        Vec::new()
-    } else {
-        config::read_rows(state, input)?
-    };
+    // VERIFIED (keepmodels86 answer:15): single required table arg
+    // (collection of rows). Missing/nil/non-table errors via
+    // `read_rows`.
+    let rows = config::read_rows(state, stack_val(state, 1))?;
     push_config(state, AbbreviateConfig { rows })
 }
 
@@ -82,32 +75,6 @@ fn abbreviate_config(state: &LuaState, value: Val) -> LuaResult<&AbbreviateConfi
         .get(reference)
         .and_then(|object| object.downcast_ref())
         .ok_or_else(|| runtime_error("incompatible AbbreviateConfig receiver"))
-}
-
-fn abbreviate_config_mut(state: &mut LuaState) -> LuaResult<&mut AbbreviateConfig> {
-    let Val::Userdata(reference) = stack_val(state, 1) else {
-        return Err(runtime_error("expected AbbreviateConfig"));
-    };
-    state
-        .gc
-        .userdata
-        .get_mut(reference)
-        .and_then(|object| object.downcast_mut())
-        .ok_or_else(|| runtime_error("incompatible AbbreviateConfig receiver"))
-}
-
-fn get_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
-    let rows = abbreviate_config(state, stack_val(state, 1))?.rows.clone();
-    let result = config::write_rows(state, &rows)?;
-    state.push(result);
-    Ok(1)
-}
-
-fn set_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
-    abbreviate_config(state, stack_val(state, 1))?;
-    let rows = config::read_rows(state, stack_val(state, 2))?;
-    abbreviate_config_mut(state)?.rows = rows;
-    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

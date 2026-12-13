@@ -151,3 +151,20 @@ fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> LuaResult<boo
         .is_some_and(is_rule_value_active);
     Ok(active)
 }
+
+/// Whether game rule 10 is active. VERIFIED (keepmodels86 answer:4,
+/// Retail): `IsReincarnating` gates its public result on rule 10.
+/// The rule is read through `key_from_id` so the name-keyed storage
+/// used outside Forever resolves too. Forever: UNKNOWN (answer:4) —
+/// callers must not borrow this helper as Forever proof.
+pub(crate) fn rule_10_active(state: &LuaState) -> LuaResult<bool> {
+    let Some(key) = key_from_id(state, i64::from(HARDCORE_RULE_ID)) else {
+        return Ok(false);
+    };
+    let active = borrow_state(state)?
+        .game_rules
+        .rules
+        .get(&key)
+        .is_some_and(is_rule_value_active);
+    Ok(active)
+}

@@ -186,15 +186,16 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 }
 
 /// `AbbreviateNumbers` and `AbbreviateLargeNumbers(number, options)`
-/// (Retail and Forever `LocalizationDocumentation.lua:10-39`). INFERRED R88g9
-/// (native evidence pending): both format with `options.breakpointData`, else
-/// the default rows of `options.locale` or `GetLocale()` that
-/// `CreateAbbreviatedNumberFormatter` uses. UNKNOWN precedence
-/// (keep-models-86b): when `options.config` and `options.breakpointData`
-/// (or `options.locale`) are both supplied, which source wins is
-/// unproved; the documentation describes config as a cache, not an
-/// override order. The simulator reads config first; no test asserts
-/// combined-source precedence.
+/// (Retail and Forever `LocalizationDocumentation.lua:10-39`).
+/// VERIFIED precedence (keepmodels86 answer:17): reference (config
+/// userdata slot) > inline string options > locale option (value 12
+/// does not override) > current-locale builtins. The "reference"
+/// field's identification as the AbbreviateConfig slot is INFERRED
+/// (answer:17); the simulator reads the documented `config` field
+/// first. `AbbreviateLargeNumbers` passes the whole options struct
+/// to the formatter; its internal precedence is UNKNOWN (answer:17).
+/// INFERRED R88g9: otherwise `options.breakpointData`, else the
+/// default rows of `options.locale` or `GetLocale()`.
 pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
     let secret = is_secret_value(state, input);

@@ -168,8 +168,9 @@ fn get_available_customizations(state: &mut LuaState) -> LuaResult<u32> {
         .available_customizations
         .clone()
     else {
-        state.push(Val::Nil);
-        return Ok(1);
+        // VERIFIED (retail-ui85 answer:5): fill failure returns ZERO
+        // Lua values (not nil).
+        return Ok(0);
     };
     let table_val = create_table(state);
     let Val::Table(table_ref) = table_val else {
