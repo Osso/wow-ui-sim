@@ -754,10 +754,12 @@ fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
     // and passes them to SetAchievementByID. Native digit-string
     // acceptance for other inputs remains UNKNOWN; non-digit strings
     // keep the strict FromStack error.
-    if let Val::Str(_) = stack_val(state, 1) {
-        let text = String::from_stack(state, 1)?;
-        if let Ok(id) = text.trim().parse::<i32>() {
-            return Ok(id);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        if let Val::Str(_) = stack_val(state, 1) {
+            let text = String::from_stack(state, 1)?;
+            if let Ok(id) = text.trim().parse::<i32>() {
+                return Ok(id);
+            }
         }
     }
     i32::from_stack(state, 1)

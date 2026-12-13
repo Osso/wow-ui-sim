@@ -647,7 +647,7 @@ macro_rules! build_empty_sim_state {
             level_link_locked_spells: HashSet::new(),
             is_active_battlefield: false,
             spell_trade_skill_links: HashMap::new(),
-            spell_id_aliases: HashMap::from([("119467".to_string(), 119467)]),
+            spell_id_aliases: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -2029,6 +2029,14 @@ impl SimState {
     }
 
     fn seed_default_game_state(&mut self) {
+        // VERIFIED (tooltip-320): Blizzard_PetCollection.lua:8 stores the
+        // slot-1 unlock spell id as the digit string "119467" and feeds
+        // it to GameTooltip:SetSpellByID (:754). The strict identifier
+        // resolver resolves digit strings only through this alias table
+        // (tooltip-spell-mount-identifiers.md), so seed the identity
+        // alias on Retail. Native acceptance remains UNKNOWN.
+        #[cfg(feature = "client-retail")]
+        self.spell_id_aliases.insert("119467".to_string(), 119467);
         self.calendar_event_indices = crate::c_api::c_calendar::seeded_event_indices();
         self.action_bars = default_action_bars();
         self.party_members = default_party();
