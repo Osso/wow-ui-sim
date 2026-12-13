@@ -830,7 +830,7 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
     env.exec(
         r#"
         QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
-        MapQuestInfoRewardsFrame:Show()
+        assert(MapQuestInfoRewardsFrame:IsShown(), 'map rewards frame must show after Display')
         local currencies = {}
         for _, button in ipairs(QuestInfoFrame.rewardsFrame.activeRewardElements) do
             if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
