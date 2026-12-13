@@ -6,7 +6,17 @@
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::create_table;
 use crate::lua_api::methods::{call_function_state, table_get, table_set};
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use rilua::LuaApiMut;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -55,6 +65,11 @@ pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn restrict_secure_filter_writers(state: &mut LuaState, namespace: Val) {
     // CombatLogSecureDocumentation.lua:11 and :16 declare restricted writers.
     for member in ["AddEventFilter", "ClearEventFilters"] {
@@ -66,6 +81,11 @@ fn restrict_secure_filter_writers(state: &mut LuaState, namespace: Val) {
     }
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn call_secure_filter_writer(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 
