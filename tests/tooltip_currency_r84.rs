@@ -761,7 +761,7 @@ fn mixed_choice_hover_uses_currency_only_button_ids() {
     seed_mixed_choices(&env, quest_id);
     env.exec(
         r#"
-        QuestInfo_Display(QUEST_TEMPLATE_LOG, QuestLogPopupDetailFrame.ScrollFrame.ScrollChild)
+        QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, QuestInfoRewardsFrame, nil, nil, true)
         QuestInfo_ShowRewards()
         local seen = {}
         for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
@@ -809,7 +809,7 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
     seed_mixed_choices(&env, quest_id);
     env.exec(
         r#"
-        QuestInfo_Display(QUEST_TEMPLATE_LOG, QuestLogPopupDetailFrame.ScrollFrame.ScrollChild)
+        QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, QuestInfoRewardsFrame, nil, nil, true)
         QuestInfo_ShowRewards()
         local currencies = {}
         for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
