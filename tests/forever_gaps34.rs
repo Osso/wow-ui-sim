@@ -3,25 +3,17 @@
 #[test]
 fn forever_inspect_azerite_choices_click_expanded_item() {
     let env = crate::common::forever_game_env();
-    // Seeded host inputs the original consumer path reads:
+    // Seeded host inputs the original consumer path reads (all Lua-side so
+    // the empowered check observes the same state as the click):
     // - equipped item 221125 in slot 16 (GetInventoryItemLink("player", 16))
-    // - empowered-items catalog membership (IsAzeriteEmpoweredItemByID)
+    // - empowered-items catalog membership (IsAzeriteEmpoweredItemByID);
+    //   supply_catalog replaces empowered_items from catalog keys, so seed
+    //   through A_Admin.SetAzeriteEmpoweredCatalog, not a bare insert
     // - supplied powers for ("player", 1) via A_Admin.SetInspectedAzeritePowers
     //   (the getter keys on the inventory slot id from GetInventorySlotInfo)
-    // - EXPANDITEM modified-click binding + Shift held (IsModifiedClick)
+    // - Shift held for IsModifiedClick("EXPANDITEM")
     {
         let mut sim = env.state().borrow_mut();
-        sim.player.equipped_items.insert(
-            16,
-            wow_ui_sim::lua_api::state::EquippedItem {
-                item_id: 221125,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-                owned_identity: None,
-            },
-        );
-        sim.azerite_empowered.empowered_items.insert(221125);
         sim.modifier_keys.shift = true;
     }
     env.exec(INSPECT_AZERITE_CLICK).unwrap();
@@ -44,13 +36,18 @@ const INSPECT_AZERITE_CLICK: &str = r##"
     -- real frame click: inspect self, advance to INSPECT_READY, then click
     -- the main-hand slot button with EXPANDITEM held.
     A_Admin.SetManualClock(100)
-    assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"))
-    assert(InspectFrame ~= nil and InspectMainHandSlot ~= nil)
-    assert(InspectPaperDollItemSlotButton_OnClick ~= nil)
-    assert(GetInventoryItemLink("player", 16) ~= nil)
-    assert(C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItemByID(GetInventoryItemLink("player", 16)))
+    local _, _, playerClass = UnitClass("player")
+    A_Admin.EquipItem(16, 221125)
+    A_Admin.SetAzeriteEmpoweredCatalog(string.format(
+        '{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%%d":[{"azeritePowerIDs":[11,22],"unlockLevel":5}]}},"powers":{"11":{"spellID":123,"specs":[{"classID":%%d,"specID":70}]},"22":{"spellID":456,"specs":[]}}}}",
+        playerClass, playerClass))
+    assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"), "InspectUI load")
+    assert(InspectFrame ~= nil and InspectMainHandSlot ~= nil, "inspect frames exist")
+    assert(InspectPaperDollItemSlotButton_OnClick ~= nil, "slot OnClick exists")
+    assert(GetInventoryItemLink("player", 16) ~= nil, "slot 16 link exists")
+    assert(C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItemByID(GetInventoryItemLink("player", 16)), "slot 16 is empowered")
     SetModifiedClick("EXPANDITEM", "SHIFT")
-    assert(IsModifiedClick("EXPANDITEM"))
+    assert(IsModifiedClick("EXPANDITEM"), "EXPANDITEM held")
 
     -- Capture the terminal UI call arguments instead of opening the full
     -- Azerite panel (Bootstrap loads Blizzard_AzeriteUI on demand).
@@ -61,7 +58,7 @@ const INSPECT_AZERITE_CLICK: &str = r##"
 
     InspectFrame_Show("player")
     A_Admin.AdvanceTime(0.3)
-    assert(InspectFrame.unit == "player")
+    assert(InspectFrame.unit == "player", "inspecting self")
     InspectMainHandSlot:Click()
     assert(captured ~= nil, "consumer did not reach OpenAzeriteEmpoweredItemUIFromLink")
     assert(captured.itemLink == GetInventoryItemLink("player", 16))
