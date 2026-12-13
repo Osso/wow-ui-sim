@@ -95,30 +95,23 @@ if settablesecurity == nil then
   end
 end
 
--- The PTR cache's CooldownViewerSettingsLayoutManager.lua defines
--- these with a leading `layout` argument and stores the value on the
--- layout table. These delegates only fill the gap before that addon
--- loads; they must accept (and ignore) the same leading layout so a
--- forwarded keyed table is not mistaken for the layout itself.
 if CooldownManagerLayout_GetGroupBuffVisualAlerts == nil then
-  function CooldownManagerLayout_GetGroupBuffVisualAlerts(...)
+  function CooldownManagerLayout_GetGroupBuffVisualAlerts()
     return C_UnitAuras.GetGroupBuffVisualAlerts()
   end
 end
 if CooldownManagerLayout_SetGroupBuffVisualAlerts == nil then
-  function CooldownManagerLayout_SetGroupBuffVisualAlerts(layout, alerts)
-    if alerts == nil then alerts = layout end
+  function CooldownManagerLayout_SetGroupBuffVisualAlerts(alerts)
     C_UnitAuras.SetGroupBuffVisualAlerts(alerts)
   end
 end
 if CooldownManagerLayout_GetHiddenGroupBuffs == nil then
-  function CooldownManagerLayout_GetHiddenGroupBuffs(...)
+  function CooldownManagerLayout_GetHiddenGroupBuffs()
     return C_UnitAuras.GetHiddenGroupBuffs()
   end
 end
 if CooldownManagerLayout_SetHiddenGroupBuffs == nil then
-  function CooldownManagerLayout_SetHiddenGroupBuffs(layout, hiddenBuffs)
-    if hiddenBuffs == nil then hiddenBuffs = layout end
+  function CooldownManagerLayout_SetHiddenGroupBuffs(hiddenBuffs)
     C_UnitAuras.SetHiddenGroupBuffs(hiddenBuffs)
   end
 end
@@ -178,4 +171,30 @@ if rawget(C_FriendList, "IsLegacyFriendSystemEnabled") == nil then
   end
 end
 
--- C_UnitAuras group-buff settings are Rust-backed (c_api::c_unit_auras); no Lua fallback here.
+C_UnitAuras = C_UnitAuras or {}
+if type(C_UnitAuras._groupBuffVisualAlerts) ~= "table" then
+  C_UnitAuras._groupBuffVisualAlerts = {}
+end
+if rawget(C_UnitAuras, "GetGroupBuffVisualAlerts") == nil then
+  function C_UnitAuras.GetGroupBuffVisualAlerts()
+    return C_UnitAuras._groupBuffVisualAlerts
+  end
+end
+if rawget(C_UnitAuras, "SetGroupBuffVisualAlerts") == nil then
+  function C_UnitAuras.SetGroupBuffVisualAlerts(alerts)
+    C_UnitAuras._groupBuffVisualAlerts = type(alerts) == "table" and alerts or {}
+  end
+end
+if type(C_UnitAuras._hiddenGroupBuffs) ~= "table" then
+  C_UnitAuras._hiddenGroupBuffs = {}
+end
+if rawget(C_UnitAuras, "GetHiddenGroupBuffs") == nil then
+  function C_UnitAuras.GetHiddenGroupBuffs()
+    return C_UnitAuras._hiddenGroupBuffs
+  end
+end
+if rawget(C_UnitAuras, "SetHiddenGroupBuffs") == nil then
+  function C_UnitAuras.SetHiddenGroupBuffs(hiddenBuffs)
+    C_UnitAuras._hiddenGroupBuffs = type(hiddenBuffs) == "table" and hiddenBuffs or {}
+  end
+end

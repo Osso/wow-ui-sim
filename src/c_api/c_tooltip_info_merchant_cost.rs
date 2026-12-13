@@ -75,14 +75,17 @@ fn get_merchant_cost_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// A slot that does not resolve to a merchant offer, or an offer without a
-/// supplied extended-cost record, selects nothing.
+/// supplied extended-cost record, selects nothing. Retail/Forever read the
+/// slot through the filtered visible row, matching the list and affordability;
+/// other profiles keep the base raw-index behavior.
 fn select_cost(state: &LuaState, slot: usize, cost_index: usize) -> Option<MerchantCost> {
     let record = {
         let sim = borrow_state(state).ok()?;
-        let slot_key = u32::try_from(slot).ok()?;
+        let resolved = visible_cost_slot(&sim, slot)?;
+        let slot_key = u32::try_from(resolved).ok()?;
         if !sim
             .merchant_items
-            .get(slot)
+            .get(resolved)
             .is_some_and(|item_id| *item_id != 0)
         {
             return None;
@@ -90,6 +93,20 @@ fn select_cost(state: &LuaState, slot: usize, cost_index: usize) -> Option<Merch
         sim.merchant_offer_costs.get(&slot_key).copied()?
     };
     selectable_costs(&record).nth(cost_index)
+}
+
+fn visible_cost_slot(sim: &crate::lua_api::state::SimState, slot: usize) -> Option<usize> {
+    let retail_or_forever = matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    );
+    if retail_or_forever {
+        crate::lua_api::globals::real::merchant_filter::visible_merchant_item(sim, slot)
+            .map(|(resolved, _)| resolved)
+    } else {
+        (slot < sim.merchant_items.len()).then_some(slot)
+    }
 }
 
 /// The record's item costs in record order, then its currency costs in record

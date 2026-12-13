@@ -644,9 +644,11 @@ pub struct GossipState {
     pub available_quests: Vec<GossipQuestRow>,
     pub presentation: crate::c_api::c_gossip_dialog::GossipPresentation,
     pub option_actions: crate::c_api::c_gossip_dialog::GossipOptionActions,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub pois: HashMap<i32, GossipPoiInfo>,
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct GossipPoiInfo {
     pub poi_id: i32,
@@ -654,8 +656,9 @@ pub struct GossipPoiInfo {
     pub position: (f64, f64),
     pub atlas_name: Option<String>,
     pub texture_index: i32,
-    /// Host-supplied battle-map flag. `None` until an admin argument
-    /// supplies one; never fabricate a constant.
+    /// Optional explicit battle-map flag (admin argument 8). Absent
+    /// means the base admin default `false` (INFERRED); `push_poi_info`
+    /// always publishes a boolean.
     pub in_battle_map: Option<bool>,
 }
 

@@ -183,103 +183,79 @@ fn register_group_buff_settings(
     table_set_rust_fn_static(state, public, "SetHiddenGroupBuffs", set_hidden_group_buffs)
 }
 
+fn stored_alert_rows(state: &LuaState) -> LuaResult<Vec<GroupBuffVisualAlert>> {
+    let sim = borrow_state(state)?;
+    let rows = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    {
+        sim.forever_startup.group_buff_alerts.clone()
+    } else {
+        sim.group_buff_settings.visual_alerts.clone()
+    };
+    Ok(rows)
+}
+
 fn get_group_buff_visual_alerts(state: &mut LuaState) -> LuaResult<u32> {
-    let (alerts, keyed) =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            let sim = borrow_state(state)?;
-            (
-                sim.forever_startup.group_buff_alerts.clone(),
-                sim.group_buff_settings.keyed_visual_alerts.clone(),
-            )
-        } else {
-            let sim = borrow_state(state)?;
-            (
-                sim.group_buff_settings.visual_alerts.clone(),
-                sim.group_buff_settings.keyed_visual_alerts.clone(),
-            )
-        };
-    let result = push_alert_rows_merged(state, &alerts, &keyed);
-    state.push(result);
+    let alerts = stored_alert_rows(state)?;
+    state.push(push_alert_rows(state, &alerts));
     Ok(1)
 }
 
 fn set_group_buff_visual_alerts(state: &mut LuaState) -> LuaResult<u32> {
-    let (alerts, keyed) = read_alert_rows(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.group_buff_settings.visual_alerts = alerts.clone();
-    sim.group_buff_settings.keyed_visual_alerts = keyed.clone();
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        sim.forever_startup.group_buff_alerts = alerts.clone();
-    }
-    drop(sim);
-    let payload = push_alert_rows_merged(state, &alerts, &keyed);
+    let alerts = read_alert_rows(state, 1)?;
+    store_alert_rows(state, &alerts)?;
+    let payload = push_alert_rows(state, &alerts);
     dispatch_event_now(state, "GROUP_BUFF_VISUAL_ALERTS_CHANGED", &[payload])?;
     Ok(0)
 }
 
+fn store_alert_rows(state: &LuaState, alerts: &[GroupBuffVisualAlert]) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    sim.group_buff_settings.visual_alerts = alerts.to_vec();
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        sim.forever_startup.group_buff_alerts = alerts.to_vec();
+    }
+    Ok(())
+}
+
 fn get_hidden_group_buffs(state: &mut LuaState) -> LuaResult<u32> {
-    let (ids, keyed) = {
-        let sim = borrow_state(state)?;
-        (
-            sim.group_buff_settings.hidden_spell_ids.clone(),
-            sim.group_buff_settings.keyed_hidden_spell_ids.clone(),
-        )
-    };
-    let result = push_spell_ids_merged(state, &ids, &keyed);
-    state.push(result);
+    let ids = borrow_state(state)?
+        .group_buff_settings
+        .hidden_spell_ids
+        .clone();
+    state.push(push_spell_ids(state, &ids));
     Ok(1)
 }
 
 fn set_hidden_group_buffs(state: &mut LuaState) -> LuaResult<u32> {
-    let (ids, keyed) = read_spell_ids(state, 1)?;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.group_buff_settings.hidden_spell_ids = ids.clone();
-        sim.group_buff_settings.keyed_hidden_spell_ids = keyed.clone();
-    }
-    let payload = push_spell_ids_merged(state, &ids, &keyed);
+    let ids = read_spell_ids(state, 1)?;
+    borrow_state_mut(state)?
+        .group_buff_settings
+        .hidden_spell_ids = ids.clone();
+    let payload = push_spell_ids(state, &ids);
     dispatch_event_now(state, "HIDDEN_GROUP_BUFFS_CHANGED", &[payload])?;
     Ok(0)
 }
 
-fn push_alert_rows_merged(
-    state: &mut LuaState,
-    alerts: &[GroupBuffVisualAlert],
-    keyed: &[(i32, GroupBuffVisualAlert, bool)],
-) -> Val {
+fn alert_row_table(state: &mut LuaState, alert: &GroupBuffVisualAlert) -> Val {
+    create_table_with_fields(
+        state,
+        &[
+            ("spellID", Val::Num(f64::from(alert.spell_id))),
+            ("visualValue", Val::Num(f64::from(alert.visual_value))),
+        ],
+    )
+}
+
+fn push_alert_rows(state: &mut LuaState, alerts: &[GroupBuffVisualAlert]) -> Val {
     let rows = state.gc.alloc_table(rilua::vm::table::Table::new());
-    let mut index = 1.0;
-    for alert in alerts {
-        let row = create_table_with_fields(
-            state,
-            &[
-                ("spellID", Val::Num(f64::from(alert.spell_id))),
-                ("visualValue", Val::Num(f64::from(alert.visual_value))),
-            ],
-        );
-        table_set_num(state, rows, index, row);
-        index += 1.0;
-    }
-    for &(key, ref alert, was_bool) in keyed {
-        if was_bool {
-            table_set_num(state, rows, f64::from(key), Val::Bool(true));
-        } else if alert.spell_id == key {
-            let row = create_table_with_fields(
-                state,
-                &[
-                    ("spellID", Val::Num(f64::from(alert.spell_id))),
-                    ("visualValue", Val::Num(f64::from(alert.visual_value))),
-                ],
-            );
-            table_set_num(state, rows, f64::from(key), row);
-        } else {
-            table_set_num(state, rows, f64::from(key), Val::Bool(true));
-        }
+    for (index, alert) in alerts.iter().enumerate() {
+        let row = alert_row_table(state, alert);
+        table_set_num(state, rows, index as f64 + 1.0, row);
     }
     Val::Table(rows)
 }
 
-fn push_spell_ids_merged(state: &mut LuaState, ids: &[i32], keyed: &[i32]) -> Val {
+fn push_spell_ids(state: &mut LuaState, ids: &[i32]) -> Val {
     let rows = state.gc.alloc_table(rilua::vm::table::Table::new());
     for (index, spell_id) in ids.iter().enumerate() {
         table_set_num(
@@ -289,96 +265,28 @@ fn push_spell_ids_merged(state: &mut LuaState, ids: &[i32], keyed: &[i32]) -> Va
             Val::Num(f64::from(*spell_id)),
         );
     }
-    for &spell_id in keyed {
-        table_set_num(state, rows, f64::from(spell_id), Val::Bool(true));
-    }
     Val::Table(rows)
 }
 
-fn read_alert_rows(
-    state: &mut LuaState,
-    index: i32,
-) -> LuaResult<(
-    Vec<GroupBuffVisualAlert>,
-    Vec<(i32, GroupBuffVisualAlert, bool)>,
-)> {
+fn read_alert_row(state: &mut LuaState, row: Val) -> LuaResult<GroupBuffVisualAlert> {
+    Ok(GroupBuffVisualAlert {
+        spell_id: number_field(state, row, "spellID")? as i32,
+        visual_value: number_field(state, row, "visualValue")? as i32,
+    })
+}
+
+fn read_alert_rows(state: &mut LuaState, index: i32) -> LuaResult<Vec<GroupBuffVisualAlert>> {
     let table = table_arg(state, index)?;
     let mut alerts = Vec::new();
     for row_index in 1.. {
         let row = array_value(state, table, row_index);
         let Val::Table(_) = row else { break };
-        alerts.push(GroupBuffVisualAlert {
-            spell_id: number_field(state, row, "spellID")? as i32,
-            visual_value: number_field(state, row, "visualValue")? as i32,
-        });
+        alerts.push(read_alert_row(state, row)?);
     }
-    // The PTR CooldownManagerLayout delegates forward keyed entries
-    // (`{[spellID] = true | row}`); the array reader alone dropped
-    // them (test_patch_12_1_group_buff_bridges). Keep keyed spell
-    // IDs that are not already array rows. rilua keeps small
-    // integer keys in the array part, so scan both parts here.
-    let mut keyed: Vec<(i32, GroupBuffVisualAlert, bool)> = Vec::new();
-    for (key, value) in numeric_entries_of(state, table) {
-        let spell_id = key;
-        // Keys inside the consumed array prefix are row positions,
-        // not keyed spell IDs (a keyed {[1]=…} is the same slot).
-        if spell_id <= alerts.len() as i32 {
-            continue;
-        }
-        if alerts.iter().any(|alert| alert.spell_id == spell_id) {
-            continue;
-        }
-        let (keyed_row, was_bool) = match value {
-            Val::Bool(true) => (
-                GroupBuffVisualAlert {
-                    spell_id,
-                    visual_value: 0,
-                },
-                true,
-            ),
-            Val::Table(_) => (
-                GroupBuffVisualAlert {
-                    spell_id: number_field(state, value, "spellID")? as i32,
-                    visual_value: number_field(state, value, "visualValue")? as i32,
-                },
-                false,
-            ),
-            _ => continue,
-        };
-        keyed.push((spell_id, keyed_row, was_bool));
-    }
-    keyed.sort_by_key(|&(spell_id, _, _)| spell_id);
-    Ok((alerts, keyed))
+    Ok(alerts)
 }
 
-/// Every numeric-keyed entry: array part (1-based ordinary slots)
-/// plus hash part (sparse large keys). Callers filter out the
-/// ordinary array rows they already consumed.
-fn numeric_entries_of(
-    state: &LuaState,
-    table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> Vec<(i32, Val)> {
-    let Some(items) = state.gc.tables.get(table) else {
-        return Vec::new();
-    };
-    let mut entries: Vec<(i32, Val)> = items
-        .array_slice()
-        .iter()
-        .enumerate()
-        .filter_map(|(index, value)| (!value.is_nil()).then_some((index as i32 + 1, *value)))
-        .collect();
-    for (key, value) in items.hash_entries() {
-        let Val::Num(key_num) = key else { continue };
-        let spell_id = key_num as i32;
-        if spell_id as f64 != key_num || spell_id < 1 {
-            continue;
-        }
-        entries.push((spell_id, value));
-    }
-    entries
-}
-
-fn read_spell_ids(state: &mut LuaState, index: i32) -> LuaResult<(Vec<i32>, Vec<i32>)> {
+fn read_spell_ids(state: &mut LuaState, index: i32) -> LuaResult<Vec<i32>> {
     let table = table_arg(state, index)?;
     let mut ids = Vec::new();
     for row_index in 1.. {
@@ -386,21 +294,7 @@ fn read_spell_ids(state: &mut LuaState, index: i32) -> LuaResult<(Vec<i32>, Vec<
         let Val::Num(spell_id) = value else { break };
         ids.push(spell_id as i32);
     }
-    let mut keyed = Vec::new();
-    for (spell_id, value) in numeric_entries_of(state, table) {
-        if spell_id <= ids.len() as i32 {
-            continue;
-        }
-        if value != Val::Bool(true) {
-            continue;
-        }
-        if ids.contains(&spell_id) {
-            continue;
-        }
-        keyed.push(spell_id);
-    }
-    keyed.sort_unstable();
-    Ok((ids, keyed))
+    Ok(ids)
 }
 
 fn table_arg(

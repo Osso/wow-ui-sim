@@ -36,18 +36,7 @@ fn get_num_loot_items(state: &mut LuaState) -> LuaResult<u32> {
 fn get_merchant_num_items(state: &mut LuaState) -> LuaResult<u32> {
     let n = {
         let sim = borrow_state(state)?;
-        // Only Retail/Ptr/Forever publish the Rust merchant filter;
-        // elsewhere the trio is Lua-local and must not change the
-        // count (base behavior).
-        use crate::client_profile::ClientProfile;
-        if matches!(
-            crate::client_profile::ACTIVE,
-            ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-        ) {
-            super::real::merchant_filter::filtered_merchant_items(&sim).len() as f64
-        } else {
-            sim.merchant_items.len() as f64
-        }
+        super::real::merchant_filter::filtered_merchant_items(&sim).len() as f64
     };
     state.push(Val::Num(n));
     Ok(1)

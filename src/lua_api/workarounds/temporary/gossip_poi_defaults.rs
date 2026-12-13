@@ -1,10 +1,10 @@
 //! Temporary `C_GossipInfo` POI lookup defaults.
 //!
-//! Wrath declares no gossip POI consumer and keeps this nil lookup
-//! shape. Every other profile is Rust-backed in
-//! `c_api::c_gossip_info_poi` (Retail, Ptr, Mists, Era, Anniversary,
-//! Forever), which registers first and is preserved by the rawget
-//! guard below.
+//! Gossip option/quest/text state is modeled in Rust, but per-map gossip POI
+//! data is not modeled on profiles other than Retail and Forever. Keep the
+//! nil lookup shape explicit here until a backing POI state exists there;
+//! Retail/Forever register the Rust getters first and the rawget guard
+//! below preserves them.
 
 const GOSSIP_POI_DEFAULTS_LUA: &str = r#"
 C_GossipInfo = C_GossipInfo or __wow_namespace()

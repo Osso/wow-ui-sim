@@ -60,11 +60,12 @@ fn push_poi_info(state: &mut LuaState, poi: &GossipPoiInfo) -> Val {
     );
     let atlas_name = optional_string(state, poi.atlas_name.as_deref());
     table_set_static(state, info, "atlasName", atlas_name);
-    // Only publish when an admin argument supplied the flag; the
-    // base simulator fabricated `false` with no host state behind it.
-    if let Some(in_battle_map) = poi.in_battle_map {
-        table_set_static(state, info, "inBattleMap", Val::Bool(in_battle_map));
-    }
+    // INFERRED: base fabricated `inBattleMap = false` as the documented
+    // admin default; the declarations mark the field Nilable=false, so
+    // a returned record always carries a boolean (explicit 8th admin
+    // argument overrides the default).
+    let in_battle_map = poi.in_battle_map.unwrap_or(false);
+    table_set_static(state, info, "inBattleMap", Val::Bool(in_battle_map));
     let position = push_position(state, poi.position);
     table_set_static(state, info, "position", position);
     info

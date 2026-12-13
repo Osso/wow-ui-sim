@@ -1,13 +1,8 @@
 //! Temporary merchant filter state.
 //!
-//! Legacy filter compatibility for profiles without the Rust merchant
-//! model (Mists, Wrath, Era, Anniversary). Retail, Ptr and Forever
-//! filtering lives in `globals::real::merchant_filter`; their caches
-//! select the Mainline `MerchantFrame.lua` that calls the trio. The
-//! classic-derived profiles only need the Lua-local pair: no
-//! `ResetSetMerchantFilter`, and filtering must not change
-//! `GetMerchantNumItems` there. Native persistence is UNKNOWN;
-//! preserve Lua-local state on those profiles.
+//! Legacy filter compatibility for profiles without the Rust merchant model.
+//! Retail and Forever filtering lives in `globals::real::merchant_filter`.
+//! Native persistence is UNKNOWN; preserve Lua-local state on other profiles.
 
 const MERCHANT_FILTER_STATE_LUA: &str = r#"
 local merchantFilter = 0
@@ -26,33 +21,41 @@ end
 
 "#;
 
+// VERIFIED: Retail 12.1.5.70688's MerchantFrame_OnShow calls this global and
+// the getter exposes reset value 2. PTR applicability is INFERRED from the shared path.
+const MERCHANT_FILTER_RESET_LUA: &str = r#"
+if ResetSetMerchantFilter == nil then
+  function ResetSetMerchantFilter()
+    SetMerchantFilter(2)
+  end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         return Ok(());
     }
     lua.exec(MERCHANT_FILTER_STATE_LUA)?;
+    // Keep the legacy reset global scoped to the Retail consumer and inferred PTR path.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+    ) {
+        lua.exec(MERCHANT_FILTER_RESET_LUA)?;
+    }
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     #[test]
     fn stores_merchant_filter() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
