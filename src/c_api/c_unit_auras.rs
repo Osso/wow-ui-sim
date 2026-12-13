@@ -460,6 +460,7 @@ fn record_string(state: &mut LuaState, record: Val, key: &str) -> Option<String>
     crate::lua_api::methods::val_to_string(state, value)
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 pub(crate) fn register_sound_trigger_enum(state: &mut LuaState, enums: Val) {
     if !cfg!(any(
         feature = "retail-12-1-0",
@@ -543,6 +544,7 @@ fn get_unit_aura_instance_ids(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn validate_query_options(limit: Option<i32>, rule: i32, direction: i32) -> LuaResult<()> {
     if limit.is_some_and(|limit| limit < 0) {
         return Err(runtime_error(
@@ -557,6 +559,7 @@ fn validate_query_options(limit: Option<i32>, rule: i32, direction: i32) -> LuaR
     Ok(())
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn sort_auras(state: &LuaState, auras: &mut [AuraInfo], rule: i32) -> LuaResult<()> {
     if rule == 0 {
         return Ok(());
@@ -567,6 +570,7 @@ fn sort_auras(state: &LuaState, auras: &mut [AuraInfo], rule: i32) -> LuaResult<
 }
 
 // UnitAuraSortRule values from UnitAuraSharedDocumentation.lua.
+#[cfg(feature = "aura-instance-enumeration")]
 fn compare_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo, rule: i32) -> Ordering {
     match rule {
         1 => compare_prioritized_auras(left, right, Ordering::Equal),
@@ -583,6 +587,7 @@ fn compare_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo, rule: i32) -
     }
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn compare_prioritized_auras(left: &AuraInfo, right: &AuraInfo, secondary: Ordering) -> Ordering {
     player_priority(left)
         .cmp(&player_priority(right))
@@ -590,6 +595,7 @@ fn compare_prioritized_auras(left: &AuraInfo, right: &AuraInfo, secondary: Order
         .then_with(|| left.aura_instance_id.cmp(&right.aura_instance_id))
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn compare_defensive_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo) -> Ordering {
     is_other_player_source(sim, right)
         .cmp(&is_other_player_source(sim, left))
@@ -597,10 +603,12 @@ fn compare_defensive_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo) ->
         .then_with(|| left.aura_instance_id.cmp(&right.aura_instance_id))
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn player_priority(aura: &AuraInfo) -> (bool, bool) {
     (!aura.is_from_player_or_player_pet, !aura.can_apply_aura)
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn expiration_with_permanent_last(aura: &AuraInfo) -> f64 {
     if aura.expiration_time == 0.0 {
         f64::INFINITY
@@ -609,6 +617,7 @@ fn expiration_with_permanent_last(aura: &AuraInfo) -> f64 {
     }
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn is_other_player_source(sim: &SimState, aura: &AuraInfo) -> bool {
     if aura.is_from_player_or_player_pet {
         return false;
