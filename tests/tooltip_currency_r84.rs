@@ -832,7 +832,7 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
         local rewardsFrame = QuestInfoFrame.rewardsFrame
         local anc = rewardsFrame
-        while anc do anc:Show(); anc = anc:GetParent() end
+        while anc do anc:SetAlpha(1); anc:Show(); anc = anc:GetParent() end
         local currencies = {}
         for _, button in ipairs(rewardsFrame.activeRewardElements) do
             if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
