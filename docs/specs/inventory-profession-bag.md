@@ -1,6 +1,6 @@
 # Equipped profession-bag classification
 
-Retail's selected `Blizzard_UIPanels_Game_Mainline.toc:37` loads `Mainline/ContainerFrame.lua:90–99`. Its original filter-menu policy queries `IsInventoryItemProfessionBag("player", inventorySlot)` before offering a bag filter menu. R88h114 found no generated declaration or native occupied-slot classification criteria.
+Retail's selected `Blizzard_UIPanels_Game_Mainline.toc:37` loads `Mainline/ContainerFrame.lua:90–99`. Its original filter-menu policy queries `IsInventoryItemProfessionBag("player", inventorySlot)` before offering a bag filter menu. Forever's cache carries the same Mainline `ContainerFrame.lua` consumer (plus `Vanilla/BankFrame.lua` tooltip use), so the query is runtime-selected there too. R88h114 found no generated declaration or native occupied-slot classification criteria; no Forever declaration lists the function either, VERIFIED by cache search at keep-models-89.
 
 ## What it must do
 
@@ -17,7 +17,8 @@ Retail's selected `Blizzard_UIPanels_Game_Mainline.toc:37` loads `Mainline/Conta
 ## Tests asserting this spec
 
 - `tests/empty_profession_bag_filter_consumer.rs` — selected original filter-menu policy and prior empty-slot return boundary.
+- `tests/keep_models_89.rs` — Forever supplied classification, zero-return empty slot and filter-menu agreement; Rust-producer checks on Forever (`INFERRED` publication: the same Mainline consumer is selected on Forever, and the Retail producer's supplied model is shared).
 
 ## Known gaps
 
-- [ ] Native category criteria, non-player behavior and Forever publication/selection are unverified. Preserve existing other-profile compatibility.
+- [ ] Native category criteria and non-player behavior are unverified. Retail publishes from Rust; Forever now shares that producer with the supplied set (INFERRED). PTR, Mists, Wrath, Era and Anniversary keep the base Lua `false` default.
