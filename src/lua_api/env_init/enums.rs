@@ -47,8 +47,7 @@ Enum.DamageMeterStorageType.Deaths = nil
 Enum.DamageMeterStorageType.EnemyDamageTaken = nil
 Enum.DamageMeterStorageTypeMeta.MaxValue = 6
 Enum.DamageMeterStorageTypeMeta.NumValues = 7
-Enum.DamageMeterType.Deaths = nil
-Enum.DamageMeterType.EnemyDamageTaken = nil
+if Enum.DamageMeterType then Enum.DamageMeterType.Deaths = nil; Enum.DamageMeterType.EnemyDamageTaken = nil end
 Enum.DamageMeterTypeMeta.MaxValue = 8
 Enum.DamageMeterTypeMeta.NumValues = 9
 Enum.DamageMeterVisibility.InGroup = nil
