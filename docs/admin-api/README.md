@@ -8,7 +8,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 
 - [Scenario observations](scenario-observations.md) — Supplied player, group, PvP, weekly reward, world availability, minimap and housing editor state
 
-- [Player Identity](player-identity.md) — SetPlayerName, SetPlayerClass, SetPlayerRace, SetPlayerLevel, SetPlayerSex, SetCurrentRegion, SetTravelersLogAvailable
+- [Player Identity](player-identity.md) — SetPlayerName, SetPlayerClass, SetPlayerRace, SetPlayerLevel, SetPlayerSex, SetSkillLines (Forever), SetPlayerTitles (Forever), SetCurrentRegion, SetTravelersLogAvailable
 - [Battle.net Account State](battle-net.md) — SetPlayerBattleNetInfo, SetBattleNetAccountFeatures
 - [Behavioral messaging](behavioral-messaging.md) — QueueBehavioralNotification, GetBehavioralNotificationReceipts
 - Forever chat restriction: `A_Admin.SetChatMessagingLockdown(restricted)` supplies an explicit boolean for `C_ChatInfo.InChatMessagingLockdown()`. Default false; no event or native restriction inference. See [chat messaging lockdown](../specs/chat-messaging-lockdown.md).

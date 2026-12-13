@@ -289,6 +289,8 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     )?;
     let builder =
         crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
+    let builder = crate::c_api::c_skill_info::register_admin(builder)?;
+    let builder = super::social_probes::register_titles_admin(builder)?;
     crate::c_api::c_spell_book::intro::register_admin(builder)
 }
 

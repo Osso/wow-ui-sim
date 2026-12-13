@@ -154,3 +154,23 @@ A_Admin.SetTravelersLogAvailable(true)
 ShowUIPanel(EncounterJournal)
 EncounterJournal.MonthlyActivitiesTab:Click()
 ```
+
+## A_Admin.SetSkillLines(rows) — WoW Forever only
+
+Replaces the host-supplied skill rows behind `C_SkillInfo` (`GetNumSkillLines`, `GetSkillLineInfo`, `GetSkillLineInfoByID`). Each row uses `SkillLineAttributes` field names from SkillInfoDocumentation.lua; `skillID` (integer) and `name` (string) are required, other numeric/boolean fields default to 0/false and `description` defaults to empty. Numeric fields must be finite integers in the range -2147483648 to 2147483647 (signed 32-bit); text fields (`name`, `description`) must be valid UTF-8. Supplied rows precede the seeded profession rows and override a profession with the same ID in the `C_SkillInfo` projection only: `GetProfessionInfo` and the trade-skill catalog (`C_TradeSkillUI.GetProfessionInfoBySkillLineID`) keep their seeded profession values. A row that omits `isAbandonable` is non-abandonable. Fires `SKILL_LINES_CHANGED`. An invalid field raises `A_Admin.SetSkillLines: invalid <field>`.
+
+- **Affects:** `SkillsFrame` list and detail pane
+- **Example:**
+```lua
+A_Admin.SetSkillLines({{skillID=43, name='Swords', rank=125, maxRank=300, modifier=10, description='Sword skill.', parentSkillLineID=0}})
+```
+
+## A_Admin.SetPlayerTitles(names) — WoW Forever only
+
+Replaces the known-title names behind `GetNumTitles`, `GetTitleName`, `IsTitleKnown` and `GetCurrentTitle`. `names[i]` is title index `i` (1-based); the current title resets to none (-1). Every name must be a non-empty valid-UTF-8 string: an empty name raises `A_Admin.SetPlayerTitles: empty title name` and an invalid-UTF-8 name raises `A_Admin.SetPlayerTitles: invalid UTF-8 title name`; a rejected call leaves the previous titles unchanged. Fires `KNOWN_TITLES_UPDATE("player")` and `UNIT_NAME_UPDATE("player")`.
+
+- **Affects:** `PaperDollFrame` Titles sidebar pane
+- **Example:**
+```lua
+A_Admin.SetPlayerTitles({'the Patient', 'Jenkins'})
+```
