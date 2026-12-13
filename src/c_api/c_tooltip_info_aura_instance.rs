@@ -68,64 +68,33 @@ fn get_aura(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_buff(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::auras::AuraFilter;
     push_tooltip(
         state,
         "C_TooltipInfo.GetUnitBuffByAuraInstanceID",
-        Some(AuraFilter::Helpful),
+        Some(true),
     )
 }
 
 fn get_debuff(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::auras::AuraFilter;
     push_tooltip(
         state,
         "C_TooltipInfo.GetUnitDebuffByAuraInstanceID",
-        Some(AuraFilter::Harmful),
+        Some(false),
     )
 }
 
-fn push_tooltip(
-    state: &mut LuaState,
-    api_name: &str,
-    filter: Option<crate::lua_api::globals::auras::AuraFilter>,
-) -> LuaResult<u32> {
+fn push_tooltip(state: &mut LuaState, api_name: &str, helpful: Option<bool>) -> LuaResult<u32> {
     super::unit_aura_access::require_unit_aura_access(state, api_name)?;
     let arguments = authenticate_arguments(state, api_name)?;
     let unit = val_to_string(state, arguments[0]).ok_or_else(|| {
         rilua::runtime_error(format!("{api_name}: argument 1 requires a UTF-8 string"))
     })?;
     let instance_id = parse_instance_id(arguments[1], api_name)?;
-    // INFERRED (tooltip-317): only GetUnitAuraByAuraInstanceID declares a
-    // filter argument; it restricts the selected instance through the shared
-    // filter vocabulary (MAW/EXTERNAL_DEFENSIVE match no modelled aura).
-    // The buff/debuff getters have no filter argument and keep their polarity.
-    // A present non-string filter on the aura getter is rejected like the
-    // indexed-aura reader.
-    let expected_filter = match filter {
-        Some(expected) => Some(expected),
-        None => filter_polarity(state, arguments[2], api_name)?,
-    };
-    let tooltip = tooltip_for_aura_instance(state, &unit, instance_id, expected_filter);
+    // Arg3 is authenticated above, but retains the provider's ignored-option behavior.
+    let tooltip = tooltip_for_aura_instance(state, &unit, instance_id, helpful);
     // The bridge returns Val; publish immediately without another VM allocation.
     state.push(tooltip);
     Ok(1)
-}
-
-fn filter_polarity(
-    state: &LuaState,
-    value: Val,
-    api_name: &str,
-) -> LuaResult<Option<crate::lua_api::globals::auras::AuraFilter>> {
-    if value.is_nil() {
-        return Ok(None);
-    }
-    let filter = val_to_string(state, value).ok_or_else(|| {
-        rilua::runtime_error(format!("{api_name}: argument 3 requires a UTF-8 string"))
-    })?;
-    Ok(Some(crate::lua_api::globals::auras::filter_from_str(
-        &filter,
-    )))
 }
 
 fn authenticate_arguments(state: &LuaState, api_name: &str) -> LuaResult<[Val; 3]> {

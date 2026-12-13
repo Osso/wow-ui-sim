@@ -106,46 +106,6 @@ fn numeric_argument(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
-/// Truncating signed argument for the legacy tooltip selectors
-/// (`GetBagItem`, `GetAction`, `GetSpellBookItem`, `GetInventoryItem`,
-/// `GetShapeshift`, `GetTalent`). INFERRED (tooltip-317): fractional values
-/// truncate toward zero like the one-based readers above, instead of the
-/// strict-integral `FromStack` error. Non-numbers and out-of-range values
-/// keep the strict reader's messages.
-pub(crate) fn truncating_signed(state: &LuaState, position: i32) -> LuaResult<i32> {
-    let value = unwrap_secret(state, stack_val(state, position))?;
-    let Val::Num(number) = value else {
-        return val_to_i32(value, position);
-    };
-    if number.fract() == 0.0 {
-        return val_to_i32(value, position);
-    }
-    if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return val_to_i32(value, position);
-    }
-    Ok(number.trunc() as i32)
-}
-
-/// Truncating unsigned counterpart of [`truncating_signed`] for ID selectors
-/// (`GetSpellByID`, `GetItemByID`, `GetTalent`).
-pub(crate) fn truncating_unsigned(state: &LuaState, position: i32) -> LuaResult<u32> {
-    let value = unwrap_secret(state, stack_val(state, position))?;
-    let Val::Num(number) = value else {
-        return Err(rilua::runtime_error(format!(
-            "expected unsigned integer at argument {position}"
-        )));
-    };
-    if number.fract() == 0.0 {
-        return unsigned(state, position);
-    }
-    if !number.is_finite() || number < 0.0 || number > f64::from(u32::MAX) {
-        return Err(rilua::runtime_error(format!(
-            "expected unsigned integer at argument {position}"
-        )));
-    }
-    Ok(number.trunc() as u32)
-}
-
 /// Unsigned numeric argument (WM94 §1: `outside of expected range 0 to 4294967295`).
 pub(crate) fn unsigned(state: &LuaState, position: i32) -> LuaResult<u32> {
     match unwrap_secret(state, stack_val(state, position))? {
