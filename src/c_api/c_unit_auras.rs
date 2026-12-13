@@ -196,7 +196,8 @@ fn stored_alert_rows(state: &LuaState) -> LuaResult<Vec<GroupBuffVisualAlert>> {
 
 fn get_group_buff_visual_alerts(state: &mut LuaState) -> LuaResult<u32> {
     let alerts = stored_alert_rows(state)?;
-    state.push(push_alert_rows(state, &alerts));
+    let result = push_alert_rows(state, &alerts);
+    state.push(result);
     Ok(1)
 }
 
@@ -222,7 +223,8 @@ fn get_hidden_group_buffs(state: &mut LuaState) -> LuaResult<u32> {
         .group_buff_settings
         .hidden_spell_ids
         .clone();
-    state.push(push_spell_ids(state, &ids));
+    let result = push_spell_ids(state, &ids);
+    state.push(result);
     Ok(1)
 }
 
