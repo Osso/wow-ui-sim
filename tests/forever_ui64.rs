@@ -286,7 +286,7 @@ const TITLES_ROUTE_PATIENT: &str = r#"
     assert(GetTitleName(2) == 'Jenkins' and IsTitleKnown(2), 'title 2 after supply')
     assert(GetTitleName(3) == nil and not IsTitleKnown(3), 'third title unknown')
     local joined, _ = knownTitleNames()
-    assert(joined == '        |the Patient|Jenkins', 'GetKnownTitles after supply: ' .. joined)
+    assert(joined == '       |the Patient|Jenkins', 'GetKnownTitles after supply: ' .. joined)
     local rows = titlesRows()
     assert(#rows == 3, 'titles pane rows: ' .. table.concat(rows, '|'))
     -- Clicking a supplied title row selects it through the original handler.
@@ -307,7 +307,7 @@ const TITLES_ROUTE_PATIENT: &str = r#"
     assert(GetNumTitles() == 2, 'num titles after replacement: ' .. titleNames())
     assert(titleNames() == 'of the Nightfall|the Explorer', 'exact replacement titles: ' .. titleNames())
     local joined2, _ = knownTitleNames()
-    assert(joined2 == '        |of the Nightfall|the Explorer', 'GetKnownTitles after replacement: ' .. joined2)
+    assert(joined2 == '       |of the Nightfall|the Explorer', 'GetKnownTitles after replacement: ' .. joined2)
     assert(not joined2:find('Patient', 1, true) and not joined2:find('Jenkins', 1, true),
         'first-set titles replaced: ' .. joined2)
 "#;
@@ -329,7 +329,7 @@ const TITLES_ROUTE_NIGHTFALL: &str = r#"
     assert(GetTitleName(2) == 'the Explorer' and IsTitleKnown(2), 'title 2 after supply')
     assert(GetTitleName(3) == nil and not IsTitleKnown(3), 'third title unknown')
     local joined, _ = knownTitleNames()
-    assert(joined == '        |of the Nightfall|the Explorer', 'GetKnownTitles after supply: ' .. joined)
+    assert(joined == '       |of the Nightfall|the Explorer', 'GetKnownTitles after supply: ' .. joined)
     local rows = titlesRows()
     assert(#rows == 3, 'titles pane rows: ' .. table.concat(rows, '|'))
     -- Clicking a supplied title row selects it through the original handler.
@@ -350,7 +350,7 @@ const TITLES_ROUTE_NIGHTFALL: &str = r#"
     assert(GetNumTitles() == 2, 'num titles after replacement: ' .. titleNames())
     assert(titleNames() == 'the Patient|Jenkins', 'exact replacement titles: ' .. titleNames())
     local joined2, _ = knownTitleNames()
-    assert(joined2 == '        |the Patient|Jenkins', 'GetKnownTitles after replacement: ' .. joined2)
+    assert(joined2 == '       |the Patient|Jenkins', 'GetKnownTitles after replacement: ' .. joined2)
     assert(not joined2:find('Nightfall', 1, true) and not joined2:find('Explorer', 1, true),
         'first-set titles replaced: ' .. joined2)
 "#;
