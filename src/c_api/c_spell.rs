@@ -1640,6 +1640,11 @@ pub(crate) fn read_spell_identifier_value(state: &LuaState, raw: Val) -> LuaResu
     };
     let numeric_id = match raw {
         Val::Num(number) => Some(number as u32),
+        // VERIFIED (tooltip-320): pinned Retail consumers pass numeric
+        // spell ids as strings (Blizzard_PetCollection.lua:8 stores
+        // "119467" and feeds it to SetSpellByID). Parse the exact
+        // integer form; name strings still require an alias entry.
+        Val::Str(_) => val_to_string(state, raw).and_then(|text| text.trim().parse::<u32>().ok()),
         _ => None,
     };
     let alias = borrow_state(state)?.spell_id_aliases.get(&key).copied();

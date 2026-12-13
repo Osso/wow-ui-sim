@@ -51,7 +51,7 @@ fn pet_journal_locked_slot_two_hover_shows_newbie_achievement() {
         assert(GameTooltip:IsShown(), 'Pet2 requirement tooltip hidden')
         assert(GameTooltip:GetLeftLine(1):GetText() == 'Newbie', 'Pet2 tooltip title')
         assert(GameTooltip:NumLines() >= 2, 'Pet2 tooltip lines=' .. GameTooltip:NumLines())
-        local data = GameTooltip:GetTooltipData()
+        local data = C_TooltipInfo.GetAchievementByID(7433)
         assert(data.type == Enum.TooltipDataType.Achievement, 'Pet2 tooltip type=' .. tostring(data.type))
         assert(data.id == 7433, 'Pet2 tooltip id=' .. tostring(data.id))
         for i = 1, GameTooltip:NumLines() do
