@@ -1,6 +1,7 @@
+#[cfg(not(feature = "retail-12-0-5"))]
+use super::super::TOOLTIP_TYPE_UNIT_AURA;
 use super::super::{
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_COMPANION_PET, TOOLTIP_TYPE_ITEM, TOOLTIP_TYPE_SPELL,
-    TOOLTIP_TYPE_UNIT_AURA,
 };
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 use super::builders::pet_action_spell_id;
@@ -15,10 +16,11 @@ use super::sources::{
     trade_slot_item_id,
 };
 #[cfg(not(feature = "retail-12-0-5"))]
+use super::spell::lookup_player_aura;
+#[cfg(not(feature = "retail-12-0-5"))]
 use super::spell::lookup_player_aura_by_instance_id;
 use super::spell::{
-    lookup_player_aura, spell_id_for_talent_id, tooltip_for_spell_id, tooltip_for_toy_item_id,
-    tooltip_for_unit_aura,
+    spell_id_for_talent_id, tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura,
 };
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 #[cfg(feature = "client-retail")]
