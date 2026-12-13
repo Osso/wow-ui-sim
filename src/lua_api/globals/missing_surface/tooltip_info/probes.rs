@@ -750,6 +750,17 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let achievement_id = i32::from_stack(state, 1)?;
+    // INFERRED (tooltip-320): Retail publishes the type-12 Achievement
+    // payload shared with the achievement hyperlink route. Other
+    // profiles keep the prior placeholder until separately proven.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        let tooltip = crate::c_api::c_tooltip_info_hyperlink::catalog::tooltip_for_achievement_id(
+            state,
+            achievement_id,
+        )?;
+        state.push(tooltip.unwrap_or(Val::Nil));
+        return Ok(1);
+    }
     let name = borrow_state(state)?
         .achievements
         .get(&achievement_id)

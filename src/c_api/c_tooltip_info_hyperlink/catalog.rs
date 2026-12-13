@@ -12,6 +12,43 @@ use rilua::{LuaResult, Val, vm::state::LuaState};
 
 // VERIFIED R88h220: Retail and Forever declare Achievement type 12.
 // Native criteria and unknown-ID publication remain UNKNOWN.
+pub(crate) fn tooltip_for_achievement_id(
+    state: &mut LuaState,
+    achievement_id: i32,
+) -> LuaResult<Option<Val>> {
+    // INFERRED (tooltip-320): the by-ID getter publishes the local
+    // player's own record, so completion/date come from modeled state
+    // rather than a linked character GUID.
+    let link = local_player_achievement_link(state, achievement_id)?;
+    achievement(state, &link)
+}
+
+fn local_player_achievement_link(
+    state: &LuaState,
+    achievement_id: i32,
+) -> LuaResult<super::parse::AchievementLink> {
+    let (guid, completed, date) = {
+        let sim = borrow_state(state)?;
+        let completed = sim.world.earned_achievements.contains(&achievement_id);
+        let date = sim
+            .world
+            .achievement_completion_dates
+            .get(&achievement_id)
+            .map(|when| [when.month, when.day, when.year]);
+        (
+            crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID.to_string(),
+            completed.then_some(true),
+            date,
+        )
+    };
+    Ok(super::parse::AchievementLink {
+        id: achievement_id as u32,
+        character_guid: Some(guid),
+        completed,
+        date,
+    })
+}
+
 pub(super) fn achievement(
     state: &mut LuaState,
     link: &super::parse::AchievementLink,
