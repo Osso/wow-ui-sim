@@ -11,11 +11,7 @@ fn forever_inspect_azerite_choices_click_expanded_item() {
     //   through A_Admin.SetAzeriteEmpoweredCatalog, not a bare insert
     // - supplied powers for ("player", 1) via A_Admin.SetInspectedAzeritePowers
     //   (the getter keys on the inventory slot id from GetInventorySlotInfo)
-    // - Shift held for IsModifiedClick("EXPANDITEM")
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.modifier_keys.shift = true;
-    }
+    // - Shift held via A_Admin.SetShiftKeyDown for IsModifiedClick("EXPANDITEM")
     env.exec(INSPECT_AZERITE_CLICK).unwrap();
 }
 
@@ -47,6 +43,7 @@ const INSPECT_AZERITE_CLICK: &str = r##"
     assert(GetInventoryItemLink("player", 16) ~= nil, "slot 16 link exists")
     assert(C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItemByID(GetInventoryItemLink("player", 16)), "slot 16 is empowered")
     SetModifiedClick("EXPANDITEM", "SHIFT")
+    A_Admin.SetShiftKeyDown(true)
     assert(IsModifiedClick("EXPANDITEM"), "EXPANDITEM held")
 
     -- Capture the terminal UI call arguments instead of opening the full
