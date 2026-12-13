@@ -855,8 +855,8 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         end
         hover(currencies[2], 2245, '9')
         hover(currencies[3], 515, '99')
-        "#,
-    )
+        "#
+    ))
     .unwrap();
     env.exec(
         r#"
