@@ -72,6 +72,16 @@ pub(super) fn achievement(
     };
     let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
     append_line(state, tooltip, 0.0, &record.name, None);
+    append_achievement_rows(state, tooltip, link, &record.description)?;
+    Ok(Some(tooltip))
+}
+
+fn append_achievement_rows(
+    state: &mut LuaState,
+    tooltip: Val,
+    link: &super::parse::AchievementLink,
+    description: &str,
+) -> LuaResult<()> {
     // VERIFIED (tooltip-326): Retail, PTR and Forever declare type 12 and
     // share the byte-identical TooltipDataHandler dispatch; Forever's
     // Pet Journal requirement hover reaches this payload. The status
@@ -84,11 +94,11 @@ pub(super) fn achievement(
     ) {
         let saved_top = state.top;
         state.push(tooltip);
-        let result = append_retail_achievement_rows(state, tooltip, link, &record.description);
+        let result = append_retail_achievement_rows(state, tooltip, link, description);
         state.top = saved_top;
         result?;
     }
-    Ok(Some(tooltip))
+    Ok(())
 }
 
 fn append_retail_achievement_rows(

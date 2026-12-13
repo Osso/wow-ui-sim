@@ -768,6 +768,17 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn achievement_payload_enabled() -> bool {
+    // VERIFIED (tooltip-326): Retail, PTR and Forever declare this
+    // getter identically; other profiles keep the prior placeholder.
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    )
+}
+
 fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
     // VERIFIED (tooltip-320): the pinned Pet Journal consumer stores
     // achievement ids as digit strings (Blizzard_PetCollection.lua:9-10)
@@ -777,12 +788,7 @@ fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
     // byte-identical PetCollection consumer; every other string keeps
     // the strict FromStack error. Native acceptance for other inputs
     // remains UNKNOWN.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if achievement_payload_enabled() {
         if let Val::Str(_) = stack_val(state, 1) {
             let text = String::from_stack(state, 1)?;
             let is_pure_ascii_digits =
@@ -799,15 +805,8 @@ fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
 
 pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let achievement_id = achievement_id_from_stack(state)?;
-    // VERIFIED (tooltip-326): Retail, PTR and Forever declare this
-    // getter identically and share the type-12 Achievement payload;
-    // other profiles keep the prior placeholder.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    // VERIFIED (tooltip-326): declaring profiles share the type-12 payload.
+    if achievement_payload_enabled() {
         let tooltip = crate::c_api::c_tooltip_info_hyperlink::catalog::tooltip_for_achievement_id(
             state,
             achievement_id,
