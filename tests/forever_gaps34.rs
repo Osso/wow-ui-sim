@@ -9,8 +9,9 @@ fn forever_inspect_azerite_choices_click_expanded_item() {
     // - empowered-items catalog membership (IsAzeriteEmpoweredItemByID);
     //   supply_catalog replaces empowered_items from catalog keys, so seed
     //   through A_Admin.SetAzeriteEmpoweredCatalog, not a bare insert
-    // - supplied powers for ("player", 1) via A_Admin.SetInspectedAzeritePowers
-    //   (the getter keys on the inventory slot id from GetInventorySlotInfo)
+    // - supplied powers for ("player", 16) via A_Admin.SetInspectedAzeritePowers
+    //   (the getter keys on the inventory slot id from GetInventorySlotInfo;
+    //   MainHandSlot resolves to 16, verified by probe)
     // - Shift held via A_Admin.SetShiftKeyDown for IsModifiedClick("EXPANDITEM")
     env.exec(INSPECT_AZERITE_CLICK).unwrap();
 }
@@ -19,9 +20,9 @@ const INSPECT_AZERITE_CLICK: &str = r##"
     -- Producer surface (getter contract; see spec for keep/revert rationale).
     assert(type(C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices) == "function")
     assert(type(A_Admin.SetInspectedAzeritePowers) == "function")
-    assert(select("#", C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices("player", 1)) == 0)
-    A_Admin.SetInspectedAzeritePowers("player", 1, {11, 22})
-    local direct = C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices("player", 1)
+    assert(select("#", C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices("player", 16)) == 0, "getter empty before seeding")
+    A_Admin.SetInspectedAzeritePowers("player", 16, {11, 22})
+    local direct = C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices("player", 16)
     assert(type(direct) == "table" and #direct == 2 and direct[1] == 11 and direct[2] == 22)
     assert(not pcall(C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices, "player"))
     assert(not pcall(C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices, 16, 16))
