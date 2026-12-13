@@ -180,8 +180,7 @@ fn abbreviate_config_copies_rows_and_formats_through_options() {
     let env = env();
     env.exec(
         r#"
-        assert(debug.getinfo(CreateAbbreviateConfig, "S").source ~= "=(string)",
-            "CreateAbbreviateConfig must be the Rust producer")
+        assert(debug.getinfo(CreateAbbreviateConfig, "S").source ~= "=(string)", "Rust producer")
         local rows = {
             { breakpoint = 100, abbreviation = "h", significandDivisor = 100,
               fractionDivisor = 1, abbreviationIsGlobal = false },
@@ -199,7 +198,7 @@ fn abbreviate_config_copies_rows_and_formats_through_options() {
         assert(AbbreviateNumbers(512, { config = config }) == "5h")
         assert(AbbreviateNumbers(2500, { config = config }) == "2z")
         assert(AbbreviateNumbers(99, { config = config }) == "99")
-        config:SetAbbreviateNumberData({ { breakpoint = 10, abbreviation = "q", significandDivisor = 10, fractionDivisor = 1 } })
+        config:SetAbbreviateNumberData({ { breakpoint = 10, abbreviation = "q", significandDivisor = 10, fractionDivisor = 1, abbreviationIsGlobal = false } })
         assert(AbbreviateNumbers(512, { config = config }) == "51q")
         "#,
     )
