@@ -31,7 +31,11 @@ pub(crate) fn register_publication(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// Retain opaque filter requests; native matching and validation are UNKNOWN.
-#[cfg(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 /// The documentation declares restricted Add/Clear functions without signatures.
 /// See docs/specs/combat-log-event-filters.md before adding interpretation here.
 pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
