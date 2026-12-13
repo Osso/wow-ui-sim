@@ -5,6 +5,11 @@
 
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::create_table;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use crate::lua_api::methods::{call_function_state, table_get, table_set};
 #[cfg(any(
     feature = "client-retail",
@@ -123,6 +128,11 @@ pub(super) fn flag_word(word: i64) -> Option<u32> {
         .ok()
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn does_object_match_filter(state: &mut LuaState) -> LuaResult<u32> {
     let mask = read_flag_word(state, 1)?;
     let flags = read_flag_word(state, 2)?;
@@ -130,6 +140,11 @@ fn does_object_match_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
 
