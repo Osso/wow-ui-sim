@@ -182,10 +182,7 @@ impl ClientProfile {
 
     /// Retail, Ptr, Mists and Forever publish the Rust group-buff
     /// settings model (keep-models-88 widening).
-    #[cfg(any(
-        feature = "aura-instance-enumeration",
-        feature = "client-mists"
-    ))]
+    #[cfg(any(feature = "aura-instance-enumeration", feature = "client-mists"))]
     pub(crate) const fn registers_group_buff_settings(self) -> bool {
         matches!(
             self,
