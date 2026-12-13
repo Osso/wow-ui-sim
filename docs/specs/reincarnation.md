@@ -71,8 +71,9 @@ test require replacement; first-start-wins has no selected
 consumer); Forever keeps zero-return Start/Stop (VERIFIED zero
 returns, answer:6-7); other profiles keep the base Lua boolean
 Start/Stop returns. Only the shape choices above are
-consumer-backed; the Retail inactive tuple, rule-10 gate, and
-Forever zero returns above are VERIFIED (answer:4-7).
+consumer-backed; the Retail inactive name/className/level, rule-10
+gate, and Forever zero returns above are VERIFIED (answer:4-7);
+the Retail inactive guid nil is INFERRED (publisher note, answer:5).
 
 ## Evidence
 

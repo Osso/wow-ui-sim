@@ -189,8 +189,7 @@ fn abbreviate_config_copies_rows_and_formats_through_options() {
               fractionDivisor = 1, abbreviationIsGlobal = false },
         }
         local config = CreateAbbreviateConfig(rows)
-        assert(type(config) == "userdata")
-        assert(type(config.GetAbbreviateNumberData) == "function"
+        assert(type(config) == "userdata" and type(config.GetAbbreviateNumberData) == "function"
             and type(config.SetAbbreviateNumberData) == "function")
         rows[1].abbreviation = "mutated"
         local stored = config:GetAbbreviateNumberData()
@@ -200,10 +199,7 @@ fn abbreviate_config_copies_rows_and_formats_through_options() {
         assert(AbbreviateNumbers(512, { config = config }) == "5h")
         assert(AbbreviateNumbers(2500, { config = config }) == "2z")
         assert(AbbreviateNumbers(99, { config = config }) == "99")
-        config:SetAbbreviateNumberData({
-            { breakpoint = 10, abbreviation = "q", significandDivisor = 10,
-              fractionDivisor = 1, abbreviationIsGlobal = false },
-        })
+        config:SetAbbreviateNumberData({ { breakpoint = 10, abbreviation = "q", significandDivisor = 10, fractionDivisor = 1, abbreviationIsGlobal = false } })
         assert(AbbreviateNumbers(512, { config = config }) == "51q")
         "#,
     )
@@ -263,10 +259,11 @@ fn abbreviate_config_factory_registers_on_every_profile() {
 }
 
 /// Regression: a config row with a large significand divisor (1e21)
-/// is accepted and formats by truncation; the stored row round-trips
-/// through GetAbbreviateNumberData unchanged.
+/// is accepted; the stored row round-trips through
+/// GetAbbreviateNumberData unchanged on every profile. Formatting
+/// through the Rust `AbbreviateNumbers` is asserted separately on
+/// the profiles that register it (retail-12-0-5 and Forever).
 #[test]
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn abbreviate_config_large_divisor_roundtrips() {
     let env = env();
     env.exec(
@@ -278,6 +275,21 @@ fn abbreviate_config_large_divisor_roundtrips() {
         assert(type(config) == "userdata")
         local stored = config:GetAbbreviateNumberData()
         assert(stored[1].significandDivisor == 1e21)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn abbreviate_config_large_divisor_formats_by_truncation() {
+    let env = env();
+    env.exec(
+        r#"
+        local config = CreateAbbreviateConfig({
+            { breakpoint = 100, abbreviation = "h", significandDivisor = 1e21,
+              fractionDivisor = 10, abbreviationIsGlobal = false },
+        })
         assert(AbbreviateNumbers(512, { config = config }) == "0h")
         assert(AbbreviateNumbers(5e21, { config = config }) == "0.5h", tostring(AbbreviateNumbers(5e21, { config = config })))
         "#,

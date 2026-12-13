@@ -162,7 +162,7 @@ fn is_reincarnating(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED (keepmodels86 answer:4, Retail): rule10 false -> false;
     // true -> stored active byte. Forever ternary UNKNOWN (answer:4)
     // — do not borrow the Retail gate.
-    let active = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    let active = if crate::client_profile::is_retail_profile() {
         active && crate::c_api::c_game_rules::rule_10_active(state)?
     } else {
         active
