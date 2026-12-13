@@ -77,8 +77,12 @@ computes these values or receives them as a server snapshot is
   `lua-errors` `[]`.
 - RED at base `8268fa9363`: all six cases failed with
   `attempt to call field 'SetPlayerDodgeChance'/'SetPlayerParryChance'/
-  'SetPlayerDefenseModifier' (a nil value)` after the panel opened
-  successfully (`handoff/forever-ui63/red-*.json`).
+  'SetPlayerDefenseModifier' (a nil value)`. **VERIFIED** route line
+  numbers (`red-*.json`): the dodge cases failed at line 8, after
+  `ToggleCharacter` opened the panel (line 4); the parry and defense
+  cases failed at line 4, where the missing setter was called *before*
+  `ToggleCharacter` (line 5). Only the dodge RED therefore proves the
+  panel opened before the defect (`handoff/forever-ui63/red-*.json`).
 
 ## Known gaps
 

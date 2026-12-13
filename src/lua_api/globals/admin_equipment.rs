@@ -36,13 +36,12 @@ pub(super) fn set_equipped_item_durability(state: &mut LuaState) -> LuaResult<u3
 }
 
 /// Finite-value check shared by the Forever defense host inputs (ui63).
+/// `unit` names the argument unit in the error ("percentage" or "points").
 #[cfg(feature = "client-wowforever")]
-fn finite_percent(state: &mut LuaState, name: &str) -> LuaResult<f64> {
+fn finite_input(state: &mut LuaState, name: &str, unit: &str) -> LuaResult<f64> {
     let value = f64::from_stack(state, 1)?;
     if !value.is_finite() {
-        return Err(runtime_error(&format!(
-            "{name}: expected a finite percentage"
-        )));
+        return Err(runtime_error(&format!("{name}: expected a finite {unit}")));
     }
     Ok(value)
 }
@@ -51,7 +50,7 @@ fn finite_percent(state: &mut LuaState, name: &str) -> LuaResult<f64> {
 /// points, mirroring `SetPlayerBlockChance` for the Camelot Dodge row.
 #[cfg(feature = "client-wowforever")]
 pub(super) fn set_player_dodge_chance(state: &mut LuaState) -> LuaResult<u32> {
-    let percent = finite_percent(state, "SetPlayerDodgeChance")?;
+    let percent = finite_input(state, "SetPlayerDodgeChance", "percentage")?;
     if percent < 0.0 {
         return Err(runtime_error(
             "SetPlayerDodgeChance: expected a finite non-negative percentage",
@@ -66,7 +65,7 @@ pub(super) fn set_player_dodge_chance(state: &mut LuaState) -> LuaResult<u32> {
 /// points, mirroring `SetPlayerBlockChance` for the Camelot Parry row.
 #[cfg(feature = "client-wowforever")]
 pub(super) fn set_player_parry_chance(state: &mut LuaState) -> LuaResult<u32> {
-    let percent = finite_percent(state, "SetPlayerParryChance")?;
+    let percent = finite_input(state, "SetPlayerParryChance", "percentage")?;
     if percent < 0.0 {
         return Err(runtime_error(
             "SetPlayerParryChance: expected a finite non-negative percentage",
@@ -81,7 +80,7 @@ pub(super) fn set_player_parry_chance(state: &mut LuaState) -> LuaResult<u32> {
 /// points (may be negative) for `UnitDefenseSkill(unit)`.
 #[cfg(feature = "client-wowforever")]
 pub(super) fn set_player_defense_modifier(state: &mut LuaState) -> LuaResult<u32> {
-    let modifier = finite_percent(state, "SetPlayerDefenseModifier")?;
+    let modifier = finite_input(state, "SetPlayerDefenseModifier", "points")?;
     borrow_state_mut(state)?.player.stats.defense_modifier = Some(modifier);
     super::state_backed_queries::dispatch_event_now(state, "COMBAT_RATING_UPDATE", &[])?;
     Ok(0)

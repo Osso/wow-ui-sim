@@ -10,10 +10,10 @@ Forever Camelot character-panel handlers consume these Forever-only stat globals
 - [x] **Off-hand hit modifier.** `GetOffhandHitModifier()` returns one number from its independent supplied `CharacterStats.offhand_hit_modifier`, without a weapon check, clamping, rating contribution or rescaling. WM99 recovered the separate stored float and publisher in Forever 70707. Unseeded zero and percentage-point units are inferred scenario policy; native state-writer behavior remains unknown. The getter must not alias `GetHitModifier`.
 - [x] **Ammunition capability.** WM101 establishes Forever `UnitUsesAmmo(unit)` as true exactly for resolved player units of class 1, 3 or 4 (Warrior, Hunter, Rogue). It ignores equipment. Non-player and unresolved units return false. Strings and numbers enter the existing token resolver; omitted/nil/boolean/table inputs raise `Usage: local result = UnitUsesAmmo(unit)`. Return exactly one boolean. Native complete token grammar and live unit availability remain unknown.
 - [ ] **Ranged haste.** Forever `GetRangedHaste()` returns `(haste_pct(), quiver_haste_pct)` with unseeded quiver haste zero. Other profiles retain their existing one-return shape.
-- [ ] **Defense skill.** `UnitDefenseSkill(unit)` shares `UnitDefense(unit)`'s modeled unit/level resolution and returns `(max(level * 5, 0), 0)`. The second value is explicit zero because defense bonuses have no modeled source. `UnitDefense` retains one return on every profile.
+- [ ] **Defense skill.** `UnitDefenseSkill(unit)` shares `UnitDefense(unit)`'s modeled unit/level resolution and returns `(max(level * 5, 0), modifier)`. The modifier is the Forever host input from `A_Admin.SetPlayerDefenseModifier(points)` (audit ui63; see `forever-visible-ui-63.md`); with no supplied value it is the explicit zero default. `UnitDefense` retains one return on every profile.
 - [x] **Relic slot.** Forever `UnitHasRelicSlot(unit)` requires a string token and returns one boolean. Existing unit resolution supports `player`/`self`, `target`, and `focus`; missing or unmodeled units return false. The Classic Vanilla class rule—Paladin (2), Shaman (7), Druid (11) true; other classes false—is an inference, **not native-verified Forever behavior**. Changes in resolved unit class must change the result. Three focused cases passed in final scoped verification at `72d6d8b45`.
 
-Cached `PlayerScriptDocumentation.lua` supplies the two-return shapes and `UnitDocumentation.lua` the defense tuple and required-token/boolean relic-slot shape. Cached `ARMOR_PENETRATION_TOOLTIP` establishes flat armor-penetration units. These inputs and zero defaults are simulator policy, not native-verified formulas.
+Cached `PlayerScriptDocumentation.lua` supplies the two-return shapes and `UnitDocumentation.lua` the defense tuple and required-token/boolean relic-slot shape. Cached `ARMOR_PENETRATION_TOOLTIP` establishes flat armor-penetration units. These inputs and zero defaults (including the unsupplied defense modifier) are simulator policy, not native-verified formulas.
 
 ## How it works
 
@@ -30,7 +30,7 @@ Cached `PlayerScriptDocumentation.lua` supplies the two-return shapes and `UnitD
 
 ## Tests asserting this spec
 
-- `tests/forever_character_remaining_stats.rs` — observable Lua tests for stats, equipment lifecycle, relic class transitions and resolved aliases, and required token/return shape. The three relic cases passed at `72d6d8b45`; other row coverage remains unverified in this cycle.
+- `tests/forever_character_remaining_stats.rs` — observable Lua tests for stats, equipment lifecycle, relic class transitions and resolved aliases, and required token/return shape. The three relic cases passed at `72d6d8b45`; other row coverage (including the supplied defense modifier, owned by `forever-visible-ui-63.md`) remains unverified in this cycle.
 - `tests/wowforever_character_panel.rs` — main-owned full-panel open/close/reopen acceptance passed once at `72d6d8b45`; later release-binary GUI evidence exercised the same lifecycle plus Backpack in the isolated 69977 fixture. Neither proof validates all 25 cached vendor handlers.
 
 ## Known gaps (current cycle)

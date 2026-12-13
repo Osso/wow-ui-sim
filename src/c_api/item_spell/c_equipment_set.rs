@@ -26,7 +26,9 @@ use crate::lua_api::methods::{
     table_set_num, val_to_string,
 };
 use crate::lua_api::script_helpers::{get_event_listeners, get_scripts_for_dispatch};
-use crate::lua_api::state_types::{CharacterStats, CursorInfo, EquipmentSet, EquippedItem};
+#[cfg(not(feature = "client-wowforever"))]
+use crate::lua_api::state_types::CharacterStats;
+use crate::lua_api::state_types::{CursorInfo, EquipmentSet, EquippedItem};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -149,7 +151,17 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
 }
 
 fn finish_set(sim: &mut SimState, set_id: i32) {
-    sim.player.stats = CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
+    // Forever (ui63b): applying a saved set must not clear supplied
+    // dodge/parry/defense inputs, mirroring the equip path.
+    #[cfg(feature = "client-wowforever")]
+    sim.player
+        .stats
+        .recompute_preserving_defense_inputs(&sim.player.equipped_items, sim.player.class_index);
+    #[cfg(not(feature = "client-wowforever"))]
+    {
+        sim.player.stats =
+            CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
+    }
     sim.equipment_manager.last_used_set_id = Some(set_id);
 }
 
