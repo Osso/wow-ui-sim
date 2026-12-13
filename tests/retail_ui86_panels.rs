@@ -148,6 +148,8 @@ const WARDROBE_CAMERA_SCRIPT: &str = r#"
     C_TransmogCollection.GetAppearanceCameraIDBySource = function(sourceID, variation)
         table.insert(cameraCalls, sourceID)
         local value = originalCamera(sourceID, variation)
+        assert(value ~= nil and type(value) == "number" and math.floor(value) == value,
+            "GetAppearanceCameraIDBySource returns a non-nil integer, got " .. tostring(value))
         table.insert(cameraValues, value)
         return value
     end
