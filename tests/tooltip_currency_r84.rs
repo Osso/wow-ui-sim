@@ -704,7 +704,17 @@ fn check_base_transfer_label(id: i32) {
 }
 
 fn mixed_choice_env(profile: ClientProfile) -> Option<WowLuaEnv> {
-    (ACTIVE == profile).then(tooltip_full_env_helpers::setup_full_env)
+    // The real map opener needs the production startup inventory (WorldMap
+    // and its RequiredDep addons loaded in order), which the tooltip addon
+    // list does not provide.
+    (ACTIVE == profile).then(|| {
+        let env = WowLuaEnv::new().expect("create mixed-choice Lua environment");
+        crate::common::load_game_startup_inventory(&env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        wow_ui_sim::startup::settle_headless_startup(&env);
+        env
+    })
 }
 
 fn mixed_quest_id(env: &WowLuaEnv) -> i32 {
