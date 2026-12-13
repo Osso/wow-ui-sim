@@ -48,7 +48,13 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
 }
 
+pub(crate) fn register_ptr_constants(state: &mut LuaState) -> LuaResult<()> {
+    publish_macro_constants(state)
+}
+
 fn publish_macro_constants(state: &mut LuaState) -> LuaResult<()> {
+    // PTR 12.1.7.70493 and Retail MacroConstantsDocumentation.lua declare
+    // MAX_ACCOUNT_MACROS=120 and MAX_CHARACTER_MACROS=30.
     let constants = ensure_namespace(state, "Constants")?;
     let macro_constants = TableBuilder::new(state)
         .set("MAX_ACCOUNT_MACROS", ACCOUNT_SLOTS as u32)?
