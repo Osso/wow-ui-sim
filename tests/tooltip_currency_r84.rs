@@ -812,33 +812,48 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
     };
     let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
     seed_mixed_choices(&env, quest_id);
+    {
+        use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
+        use wow_ui_sim::lua_api::state::GossipQuestRow;
+        let mut state = env.state().borrow_mut();
+        state.gossip.active = true;
+        state.gossip.active_quests = vec![GossipQuestRow {
+            quest_id: quest_id as u32,
+            ..GossipQuestRow::default()
+        }];
+        state.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
+    }
     env.exec(
         r#"
-        QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, QuestInfoRewardsFrame, nil, nil, true)
-        QuestInfo_ShowRewards()
-        local rewardsFrame = QuestInfoFrame.rewardsFrame
-        local anc = rewardsFrame
-        while anc do anc:Show(); anc = anc:GetParent() end
+        QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
         local currencies = {}
-        for _, button in ipairs(rewardsFrame.RewardButtons) do
+        for _, button in ipairs(QuestInfoFrame.rewardsFrame.activeRewardElements) do
             if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
                 currencies[button:GetID()] = button
             end
         end
-        assert(currencies[1] and currencies[2], 'Forever mixed choices must assign currency-only IDs')
+        assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs')
         local function hover(button, currency_id, amount)
             local frame = button
             while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
             button:OnEnter()
+            local info = GameTooltip:GetPrimaryTooltipInfo()
             local data = GameTooltip:GetPrimaryTooltipData()
-            assert(data and data.id == currency_id, 'Forever mixed choice tooltip must use its own currency')
-            assert(data.lines[3].leftText == XP .. ': ' .. amount, 'Forever mixed choice amount must use its own row')
+            assert(info and info.getterName == 'GetQuestCurrency', 'Forever NPC hover must select GetQuestCurrency')
+            assert(data and data.id == currency_id, 'Forever NPC mixed choice tooltip must use its own currency')
+            assert(data.lines[3].leftText == XP .. ': ' .. amount, 'Forever NPC mixed choice amount must use its own row')
             button:OnLeave()
         end
-        hover(currencies[1], 2245, '9')
-        hover(currencies[2], 515, '99')
-        GameTooltip:SetQuestLogCurrency('reward', 1)
+        hover(currencies[2], 2245, '9')
+        hover(currencies[3], 515, '99')
+        GameTooltip:SetQuestLogCurrency('choice', 1)
         local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 9', 'Forever quest-log choice 1 must map to first currency choice')
+        GameTooltip:SetQuestLogCurrency('choice', 2)
+        data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == 515 and data.lines[3].leftText == XP .. ': 99', 'Forever quest-log choice 2 must map to second currency choice')
+        GameTooltip:SetQuestLogCurrency('reward', 1)
+        data = GameTooltip:GetPrimaryTooltipData()
         assert(data and data.id == 515 and data.lines[3].leftText == XP .. ': 7', 'Forever reward hover must read the reward record')
         GameTooltip:SetQuestLogCurrency('required', 1)
         data = GameTooltip:GetPrimaryTooltipData()
