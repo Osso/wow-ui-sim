@@ -180,6 +180,15 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// Retail, Ptr, Mists and Forever publish the Rust group-buff
+    /// settings model (keep-models-88 widening).
+    pub(crate) const fn registers_group_buff_settings(self) -> bool {
+        matches!(
+            self,
+            Self::Retail | Self::Ptr | Self::Mists | Self::WowForever
+        )
+    }
+
     /// Retail and Forever use the supplied C_VignetteInfo model.
     pub const fn uses_vignette_info_model(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)
