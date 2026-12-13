@@ -1,35 +1,29 @@
-//! keep-models-88: three temporary Lua surfaces replaced by Rust models.
-//!
-//! 1. Merchant filter globals — Rust model on every profile.
-//!    VERIFIED (Retail/Forever/PTR caches):
-//!    `Blizzard_UIPanels_Game_Mainline.toc:33` (Retail) and
-//!    `[Family]\MerchantFrame.lua [AllowLoadGameType mainline]`
-//!    (Forever/PTR) select `Mainline/MerchantFrame.lua`; `:154`
-//!    calls `ResetSetMerchantFilter()` in `MerchantFrame_OnShow`,
-//!    `:33` calls `SetMerchantFilter(filter)`, `:40` reads
-//!    `GetMerchantFilter()`. INFERRED: the same Rust state shape on
-//!    Ptr/Mists/Wrath/Era/Anniversary; native initial value UNKNOWN.
-//! 2. `C_GossipInfo.GetPoiForUiMapID` / `GetPoiInfo` — Rust model on
-//!    every profile. VERIFIED (Retail/Forever/PTR/Mists/Era/
-//!    Anniversary caches): `GossipDataProvider.lua:25` calls
-//!    `GetPoiForUiMapID(mapID)` in `RefreshAllData` and `:28` calls
-//!    `GetPoiInfo(mapID, gossipPoiID)`; the Mainline/Mists/Classic
-//!    SharedMapDataProviders TOCs select `GossipDataProvider.xml:3`
-//!    which loads that Lua. Wrath has no such provider in its cache.
-//!    INFERRED: supplying a POI via `A_Admin.SetGossipPoi` and
-//!    reading it back on every profile. Nil/false shapes preserved.
-//! 3. `C_UnitAuras` group-buff settings — Rust model widened to Ptr
-//!    and Mists (Retail/Forever already Rust; Wrath/Era/Anniversary
-//!    never registered them and still do not). VERIFIED
-//!    (Retail/Forever/PTR caches): `AuraUtil.lua:704` reads
-//!    `GetGroupBuffVisualAlerts()` in
-//!    `GroupBuffMixin:RefreshGroupBuffVisualAlerts`;
-//!    `Blizzard_FrameXMLUtil.toc` selects `AuraUtil.lua` with
-//!    `AllowLoad: Game` on every profile. INFERRED: the same
-//!    copy-in/copy-out rows and change events on Ptr/Mists. Wrath's
-//!    cache has no CooldownViewer group-buff consumer, and the old
-//!    Lua fallback was gated on `retail-12-1-0`, so no profile loses
-//!    a registration it previously had.
+// keep-models-88: three temporary Lua surfaces replaced by Rust
+// models — published only where the profile's own Blizzard cache
+// declares the API.
+//
+// 1. Merchant filter globals — Rust trio (get/set/reset +
+//    `GetMerchantItemID`) only on Retail/Ptr/Forever.
+//    VERIFIED (Retail/Ptr/Forever caches): Mainline
+//    `MerchantFrame.lua` calls `ResetSetMerchantFilter()` in
+//    `MerchantFrame_OnShow`, `SetMerchantFilter(filter)`, reads
+//    `GetMerchantFilter()`, and reads `GetMerchantItemID(index)`.
+//    Mists/Era/Anniversary Vanilla/TBC frames call only
+//    `GetMerchantItemID(index)` — published unfiltered there.
+//    Wrath declares nothing and publishes nothing. Filtering must
+//    not change `GetMerchantNumItems` where the trio is Lua-local.
+// 2. `C_GossipInfo.GetPoiForUiMapID` / `GetPoiInfo` — Rust model
+//    everywhere except Wrath. VERIFIED (Retail/Forever/Ptr/
+//    Mists/Era/Anniversary caches): `GossipDataProvider.lua` calls
+//    both; Wrath's cache has neither. `inBattleMap` is omitted
+//    unless an admin argument supplies it.
+// 3. `C_UnitAuras` group-buff settings — Rust model on Retail,
+//    Ptr and Forever. VERIFIED (Retail/Ptr/Forever caches):
+//    `AuraUtil.lua` reads both getters and listens for both
+//    change events; CooldownViewer calls both setters. Mists,
+//    Wrath, Era and Anniversary declare none of it (0 cache hits)
+//    and register nothing. The Ptr layout delegates forward keyed
+//    tables (`{[spellID] = true}`), which must round-trip.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -37,11 +31,36 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+fn rust_filter_profiles() -> bool {
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))
+}
+
 /// Distinct filter values round-trip and the reset restores the
 /// class-filter value 2 used by `MerchantFrame_OnShow`; a constant
 /// or no-op producer fails the distinct-value assertions.
 #[test]
 fn merchant_filter_round_trips_distinct_values_and_reset_restores_class() {
+    if !rust_filter_profiles() {
+        // Lua-local pair on Mists/Wrath/Era/Anniversary: get/set
+        // round-trip, but no reset global is published.
+        let env = env();
+        env.exec(
+            r#"
+            assert(GetMerchantFilter() == 0)
+            SetMerchantFilter(3)
+            assert(GetMerchantFilter() == 3)
+            SetMerchantFilter(nil)
+            assert(GetMerchantFilter() == 0)
+            assert(ResetSetMerchantFilter == nil)
+            "#,
+        )
+        .unwrap();
+        return;
+    }
     let env = env();
     env.exec(
         r#"
@@ -59,28 +78,132 @@ fn merchant_filter_round_trips_distinct_values_and_reset_restores_class() {
     .unwrap();
 }
 
-/// The getters must be the Rust producer, not the retired Lua
-/// fallback (embedded Lua reports source `=(string)`).
+/// On Rust-filter profiles the getters must be the Rust producer,
+/// not the retired Lua fallback (embedded Lua reports source
+/// `=(string)`). On Lua-local profiles the producer stays Lua.
 #[test]
 fn merchant_filter_getter_is_rust_producer() {
     let env = env();
+    if rust_filter_profiles() {
+        env.exec(
+            r#"
+            assert(debug.getinfo(GetMerchantFilter, "S").source ~= "=(string)",
+                "GetMerchantFilter must be the Rust producer")
+            assert(debug.getinfo(SetMerchantFilter, "S").source ~= "=(string)",
+                "SetMerchantFilter must be the Rust producer")
+            assert(debug.getinfo(ResetSetMerchantFilter, "S").source ~= "=(string)",
+                "ResetSetMerchantFilter must be the Rust producer")
+            "#,
+        )
+        .unwrap();
+    } else {
+        env.exec(
+            r#"
+            assert(ResetSetMerchantFilter == nil)
+            assert(type(GetMerchantFilter) == "function")
+            assert(type(SetMerchantFilter) == "function")
+            "#,
+        )
+        .unwrap();
+    }
+}
+
+/// Publication matrix: no `ResetSetMerchantFilter` off
+/// Retail/Ptr/Forever; no `GetMerchantItemID` on Wrath.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn merchant_filter_absent_on_mists_wrath_era_anniversary() {
+    let env = env();
     env.exec(
         r#"
-        assert(debug.getinfo(GetMerchantFilter, "S").source ~= "=(string)",
-            "GetMerchantFilter must be the Rust producer")
-        assert(debug.getinfo(SetMerchantFilter, "S").source ~= "=(string)",
-            "SetMerchantFilter must be the Rust producer")
-        assert(debug.getinfo(ResetSetMerchantFilter, "S").source ~= "=(string)",
-            "ResetSetMerchantFilter must be the Rust producer")
+        assert(ResetSetMerchantFilter == nil)
+        "#,
+    )
+    .unwrap();
+    if cfg!(feature = "client-wrath") {
+        env.exec("assert(GetMerchantItemID == nil)").unwrap();
+    }
+}
+
+/// Mists/Era/Anniversary Vanilla/TBC frames call
+/// `GetMerchantItemID(index)`; the value is the raw supplied item,
+/// unaffected by the Lua-local filter pair.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn merchant_item_id_unfiltered_on_mists_era_anniversary() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetMerchantItems({ 6948, 1728 })
+        SetMerchantFilter(7)
+        assert(GetMerchantNumItems() == 2)
+        assert(GetMerchantItemID(1) == 6948)
+        assert(GetMerchantItemID(2) == 1728)
+        assert(select('#', GetMerchantItemID(3)) == 0)
         "#,
     )
     .unwrap();
 }
 
-/// A supplied POI is read back by map ID on every profile; an
-/// unsupplied map returns one nil. Distinct maps reject constants.
+/// On filtering profiles the tooltip identity must agree with the
+/// filtered list identity: after selecting the BoE filter only
+/// 1728 is visible, so index 1 and the merchant tooltip at index
+/// 1 both resolve to 1728 (not the raw first offer 6948).
 #[test]
-fn gossip_poi_lookup_returns_supplied_poi_on_every_profile() {
+fn merchant_tooltip_agrees_with_filtered_identity() {
+    if !rust_filter_profiles() {
+        return;
+    }
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetMerchantItems({ 6948, 1728 })
+        SetMerchantFilter(7)
+        assert(GetMerchantNumItems() == 1)
+        assert(GetMerchantItemID(1) == 1728)
+        local tooltip = C_TooltipInfo.GetMerchantItem(1)
+        assert(tooltip ~= nil and tooltip.lines ~= nil)
+        local found = false
+        for _, line in ipairs(tooltip.lines) do
+            if line.leftText and tostring(line.leftText):find("Teebu", 1, true) then
+                found = true
+            end
+        end
+        assert(found, "merchant tooltip at filtered index 1 must name item 1728")
+        "#,
+    )
+    .unwrap();
+}
+
+/// A supplied POI is read back by map ID; an unsupplied map returns
+/// one nil. Distinct maps reject constants.
+#[test]
+fn gossip_poi_lookup_returns_supplied_poi() {
+    if cfg!(feature = "client-wrath") {
+        // Wrath keeps the base Lua nil default: no getter supplies
+        // a POI and no admin effect is registered.
+        let env = env();
+        env.exec(
+            r#"
+            assert(type(C_GossipInfo.GetPoiForUiMapID) == "function")
+            assert(select('#', C_GossipInfo.GetPoiForUiMapID(84)) == 1)
+            assert(C_GossipInfo.GetPoiForUiMapID(84) == nil)
+            assert(C_GossipInfo.GetPoiInfo == nil)
+            assert(A_Admin.SetGossipPoi == nil)
+            "#,
+        )
+        .unwrap();
+        return;
+    }
     let env = env();
     env.exec(
         r#"
@@ -98,9 +221,12 @@ fn gossip_poi_lookup_returns_supplied_poi_on_every_profile() {
     .unwrap();
 }
 
-/// The POI getters must be the Rust producer on every profile.
+/// The POI getters must be the Rust producer (not Wrath).
 #[test]
 fn gossip_poi_getters_are_rust_producers() {
+    if cfg!(feature = "client-wrath") {
+        return;
+    }
     let env = env();
     env.exec(
         r#"
@@ -113,13 +239,50 @@ fn gossip_poi_getters_are_rust_producers() {
     .unwrap();
 }
 
-/// Distinct alert rows and hidden IDs round-trip copy-in/copy-out;
-/// distinct inputs reject constant producers. Ptr and Mists only
-/// (Retail/Forever already use the Rust model; Wrath/Era/Anniversary
-/// never registered these and stay unregistered).
+/// Wrath registers neither POI getter nor the admin effect.
+#[cfg(feature = "client-wrath")]
 #[test]
-#[cfg(any(feature = "client-ptr", feature = "client-mists"))]
-fn group_buff_settings_round_trip_copies_on_ptr_and_mists() {
+fn gossip_poi_absent_on_wrath() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_GossipInfo.GetPoiInfo == nil)
+        assert(A_Admin.SetGossipPoi == nil)
+        assert(C_GossipInfo.GetPoiForUiMapID(84) == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// `inBattleMap` comes only from an admin argument; unsupplied
+/// means the field is omitted, never a fabricated constant.
+#[test]
+fn gossip_poi_in_battle_map_only_when_supplied() {
+    if cfg!(feature = "client-wrath") {
+        return;
+    }
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetGossipPoi(84, 7, "No Flag", 0.25, 0.75, "TestAtlas", 3)
+        local info = C_GossipInfo.GetPoiInfo(84, 7)
+        assert(info.inBattleMap == nil)
+        A_Admin.SetGossipPoi(84, 7, "Flagged", 0.25, 0.75, "TestAtlas", 3, true)
+        info = C_GossipInfo.GetPoiInfo(84, 7)
+        assert(info.inBattleMap == true)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Distinct alert rows and hidden IDs round-trip copy-in/copy-out;
+/// distinct inputs reject constant producers. Retail/Ptr/Forever
+/// only (Mists/Wrath/Era/Anniversary declare none of it).
+#[test]
+fn group_buff_settings_round_trip_copies() {
+    if !rust_filter_profiles() {
+        return;
+    }
     let env = env();
     env.exec(
         r#"
@@ -148,10 +311,12 @@ fn group_buff_settings_round_trip_copies_on_ptr_and_mists() {
 
 /// The setters dispatch the change events the selected AuraUtil
 /// consumer listens for; listeners observe the supplied rows.
-/// Ptr and Mists only.
+/// Retail/Ptr/Forever only.
 #[test]
-#[cfg(any(feature = "client-ptr", feature = "client-mists"))]
-fn group_buff_setters_notify_listeners_on_ptr_and_mists() {
+fn group_buff_setters_notify_listeners() {
+    if !rust_filter_profiles() {
+        return;
+    }
     let env = env();
     env.exec(
         r#"
@@ -171,6 +336,51 @@ fn group_buff_setters_notify_listeners_on_ptr_and_mists() {
         assert(seenAlerts ~= nil and seenAlerts[1].spellID == 1459)
         assert(seenAlerts[1].visualValue == 3)
         assert(seenHidden ~= nil and seenHidden[1] == 1459)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The PTR CooldownManagerLayout delegates forward keyed tables;
+/// keyed entries must round-trip through the Rust readers instead
+/// of vanishing (regression: `test_patch_12_1_group_buff_bridges`).
+#[cfg(feature = "client-ptr")]
+#[test]
+fn group_buff_keyed_tables_round_trip() {
+    let env = env();
+    env.exec(
+        r#"
+        CooldownManagerLayout_SetGroupBuffVisualAlerts({ [789] = true })
+        assert(CooldownManagerLayout_GetGroupBuffVisualAlerts()[789] == true)
+        CooldownManagerLayout_SetHiddenGroupBuffs({ [987] = true })
+        assert(CooldownManagerLayout_GetHiddenGroupBuffs()[987] == true)
+        local layout = {}
+        CooldownManagerLayout_SetGroupBuffVisualAlerts(layout, { [555] = true })
+        assert(C_UnitAuras.GetGroupBuffVisualAlerts()[555] == true)
+        CooldownManagerLayout_SetHiddenGroupBuffs(layout, { [444] = true })
+        assert(C_UnitAuras.GetHiddenGroupBuffs()[444] == true)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Mists/Wrath/Era/Anniversary declare no group-buff API, event,
+/// or consumer: nothing is registered.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn group_buff_absent_on_mists_wrath_era_anniversary() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_UnitAuras.GetGroupBuffVisualAlerts == nil)
+        assert(C_UnitAuras.SetGroupBuffVisualAlerts == nil)
+        assert(C_UnitAuras.GetHiddenGroupBuffs == nil)
+        assert(C_UnitAuras.SetHiddenGroupBuffs == nil)
         "#,
     )
     .unwrap();

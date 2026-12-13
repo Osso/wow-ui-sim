@@ -180,14 +180,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
-    /// Retail, Ptr, Mists and Forever publish the Rust group-buff
-    /// settings model (keep-models-88 widening).
-    #[cfg(any(feature = "aura-instance-enumeration", feature = "client-mists"))]
+    /// Retail, Ptr and Forever publish the Rust group-buff settings
+    /// model. Their caches declare the `C_UnitAuras` group-buff APIs
+    /// and change events; Mists declares neither (base behavior).
+    #[cfg(feature = "aura-instance-enumeration")]
     pub(crate) const fn registers_group_buff_settings(self) -> bool {
-        matches!(
-            self,
-            Self::Retail | Self::Ptr | Self::Mists | Self::WowForever
-        )
+        matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
     /// Retail and Forever use the supplied C_VignetteInfo model.

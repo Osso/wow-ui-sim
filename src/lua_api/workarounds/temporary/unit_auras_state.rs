@@ -3,14 +3,13 @@
 //! Aura lookup and blocked-aura/provider-switch state are Rust-backed in
 //! `globals::auras`. Private warning placement is owned by
 //! `c_api::private_aura_anchors`. Group-buff settings are Rust-backed
-//! on Retail/Ptr/Mists/Forever. Wrath, Era and Anniversary never
-//! registered them (the old Lua was gated on `retail-12-1-0`) and
-//! still do not.
+//! on Retail/Ptr/Forever. Mists, Wrath, Era and Anniversary declare
+//! no group-buff consumer and register nothing (base behavior).
 
 /// `C_UnitAuras` group-buff settings are Rust-backed on Retail,
-/// Ptr, Mists and Forever (see `c_api::c_unit_auras`). This
-/// bootstrap only guarantees the namespace table exists for the
-/// aura lookup surfaces installed separately.
+/// Ptr and Forever (see `c_api::c_unit_auras`). This bootstrap only
+/// guarantees the namespace table exists for the aura lookup
+/// surfaces installed separately.
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec("if type(C_UnitAuras) ~= \"table\" then C_UnitAuras = {} end")?;
     Ok(())

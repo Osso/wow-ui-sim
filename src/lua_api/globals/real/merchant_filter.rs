@@ -102,13 +102,51 @@ fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The filter globals are registered on every profile; the state
-/// field already exists on all of them. `ResetSetMerchantFilter`
-/// restores the class filter (2) read by `MerchantFrame_OnShow`.
+/// Unfiltered merchant item ID for the classic-derived profiles
+/// whose Vanilla/TBC `MerchantFrame.lua` calls `GetMerchantItemID`
+/// without the Mainline filter trio. Base published nothing there,
+/// so this must not apply `merchant_filter` (which is Lua-local
+/// state on those profiles and stays 0 in `SimState`).
+fn get_unfiltered_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let Some(index) = index
+        .checked_sub(1)
+        .and_then(|index| usize::try_from(index).ok())
+    else {
+        return Ok(0);
+    };
+    let item_id = borrow_state(state)?.merchant_items.get(index).copied();
+    let Some(item_id) = item_id else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(item_id)));
+    Ok(1)
+}
+
+/// Only Retail, Ptr and Forever select the Mainline merchant filter
+/// consumer, so only they publish the Rust trio. Mists, Wrath, Era
+/// and Anniversary keep the temporary Lua-local pair (see
+/// `merchant_filter_state`) and no `ResetSetMerchantFilter`.
+/// `GetMerchantItemID` additionally publishes, unfiltered, on
+/// Mists/Era/Anniversary, whose Vanilla/TBC frames call it; Wrath
+/// publishes nothing.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "GetMerchantFilter", get_merchant_filter)?;
-    LuaApiMut::register_function(lua, "SetMerchantFilter", set_merchant_filter)?;
-    LuaApiMut::register_function(lua, "ResetSetMerchantFilter", reset_set_merchant_filter)?;
-    LuaApiMut::register_function(lua, "GetMerchantItemID", get_merchant_item_id)?;
+    use crate::client_profile::ClientProfile;
+    match crate::client_profile::ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
+            LuaApiMut::register_function(lua, "GetMerchantFilter", get_merchant_filter)?;
+            LuaApiMut::register_function(lua, "SetMerchantFilter", set_merchant_filter)?;
+            LuaApiMut::register_function(lua, "ResetSetMerchantFilter", reset_set_merchant_filter)?;
+            LuaApiMut::register_function(lua, "GetMerchantItemID", get_merchant_item_id)?;
+        }
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => {
+            LuaApiMut::register_function(
+                lua,
+                "GetMerchantItemID",
+                get_unfiltered_merchant_item_id,
+            )?;
+        }
+        ClientProfile::Wrath => {}
+    }
     Ok(())
 }

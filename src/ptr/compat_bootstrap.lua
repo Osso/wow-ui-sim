@@ -95,23 +95,30 @@ if settablesecurity == nil then
   end
 end
 
+-- The PTR cache's CooldownViewerSettingsLayoutManager.lua defines
+-- these with a leading `layout` argument and stores the value on the
+-- layout table. These delegates only fill the gap before that addon
+-- loads; they must accept (and ignore) the same leading layout so a
+-- forwarded keyed table is not mistaken for the layout itself.
 if CooldownManagerLayout_GetGroupBuffVisualAlerts == nil then
-  function CooldownManagerLayout_GetGroupBuffVisualAlerts()
+  function CooldownManagerLayout_GetGroupBuffVisualAlerts(...)
     return C_UnitAuras.GetGroupBuffVisualAlerts()
   end
 end
 if CooldownManagerLayout_SetGroupBuffVisualAlerts == nil then
-  function CooldownManagerLayout_SetGroupBuffVisualAlerts(alerts)
+  function CooldownManagerLayout_SetGroupBuffVisualAlerts(layout, alerts)
+    if alerts == nil then alerts = layout end
     C_UnitAuras.SetGroupBuffVisualAlerts(alerts)
   end
 end
 if CooldownManagerLayout_GetHiddenGroupBuffs == nil then
-  function CooldownManagerLayout_GetHiddenGroupBuffs()
+  function CooldownManagerLayout_GetHiddenGroupBuffs(...)
     return C_UnitAuras.GetHiddenGroupBuffs()
   end
 end
 if CooldownManagerLayout_SetHiddenGroupBuffs == nil then
-  function CooldownManagerLayout_SetHiddenGroupBuffs(hiddenBuffs)
+  function CooldownManagerLayout_SetHiddenGroupBuffs(layout, hiddenBuffs)
+    if hiddenBuffs == nil then hiddenBuffs = layout end
     C_UnitAuras.SetHiddenGroupBuffs(hiddenBuffs)
   end
 end

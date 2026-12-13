@@ -23,6 +23,7 @@ pub(crate) mod c_flyout;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
 pub mod c_heirloom;
@@ -687,7 +688,7 @@ pub(crate) mod c_unit_aura_slot_enumeration;
 pub(crate) mod c_unit_aura_slot_query;
 #[cfg(feature = "unit-aura-queries")]
 pub(crate) mod c_unit_aura_spell_queries;
-#[cfg(any(feature = "aura-instance-enumeration", feature = "client-mists"))]
+#[cfg(feature = "aura-instance-enumeration")]
 pub mod c_unit_auras;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod c_voice_chat_speak;

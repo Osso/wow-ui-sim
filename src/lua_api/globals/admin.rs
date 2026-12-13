@@ -372,6 +372,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_raid_locks::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_encounter_journal_map::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;
     let builder = register_admin_legacy_panel_inputs(builder)?;
     let builder = register_admin_garrison_services(builder)?;

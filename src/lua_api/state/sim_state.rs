@@ -1112,7 +1112,7 @@ pub struct SimState {
     /// Explicit aura-filter classification and raid dispel capabilities.
     pub aura_filter_facts: crate::lua_api::game_data::AuraFilterFacts,
     /// Session-scoped settings read by the Blizzard group-buff consumers.
-    #[cfg(any(feature = "aura-instance-enumeration", feature = "client-mists"))]
+    #[cfg(feature = "aura-instance-enumeration")]
     pub(crate) group_buff_settings: crate::lua_api::globals::auras::GroupBuffSettings,
     /// Live target auras; seeded with the legacy target fixture.
     pub target_auras: Vec<crate::lua_api::game_data::AuraInfo>,

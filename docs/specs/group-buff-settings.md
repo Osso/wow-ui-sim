@@ -1,10 +1,11 @@
 # Group-buff settings
 
-Status: implemented simulator model; Rust state widened to Ptr and
-Mists (Retail/Forever already Rust).
-Authority: runtime-selected `AuraUtil` group-buff consumers in the
-Retail/Forever/Ptr caches (see Consumer evidence). No decomp answer
-covers the rows on Ptr/Mists.
+Status: implemented simulator model; Rust state on Retail, Ptr and
+Forever only. Mists has no declaration and keeps base behavior.
+
+Authority: runtime-selected `AuraUtil` and CooldownViewer consumers
+in the Retail, Ptr and Forever Blizzard UI caches (see Consumer
+evidence). No decomp answer covers the rows on Ptr.
 
 ## What it must do
 
@@ -15,37 +16,46 @@ covers the rows on Ptr/Mists.
 - [x] `C_UnitAuras.GetHiddenGroupBuffs()` returns a copy of the
       stored spell IDs; `SetHiddenGroupBuffs(ids)` stores a copy and
       dispatches `HIDDEN_GROUP_BUFFS_CHANGED` with the IDs.
-- [x] Registration stays in `src/c_api/c_unit_auras.rs`, now also on
-      Ptr and Mists, backed by `SimState.group_buff_settings`. The
-      temporary Lua installers (`unit_auras_state.rs` group-buff
-      block) and the Ptr compat-bootstrap duplicates are removed.
-- [x] Wrath, Era and Anniversary still do not register these
-      functions: they never did (the old Lua was gated on
-      `retail-12-1-0`, which none of them enable), so no profile
-      loses a registration it previously had.
+- [x] Keyed tables forwarded by the Ptr `CooldownManagerLayout_*`
+      delegates (`{[spellID] = true | row}`) round-trip: the array
+      readers also accept hash entries, and the getters re-emit
+      them. A keyed-only entry must not vanish.
+- [x] Registration stays in `src/c_api/c_unit_auras.rs` on Retail,
+      Ptr and Forever, backed by `SimState.group_buff_settings`.
+- [x] Mists, Wrath, Era and Anniversary register none of these
+      functions and dispatch none of these events: their caches
+      declare no group-buff API, event, or consumer.
 
 ## Consumer evidence
 
-- VERIFIED (Retail/Forever/Ptr caches): `AuraUtil.lua:704` reads
-  `GetGroupBuffVisualAlerts()` in
-  `GroupBuffMixin:RefreshGroupBuffVisualAlerts`, and listens for the
-  change events; `Blizzard_FrameXMLUtil.toc` selects `AuraUtil.lua`
-  with `AllowLoad: Game` on every profile.
-- INFERRED: the same copy-in/copy-out rows and change events on
-  Ptr/Mists. Wrath's cache has no CooldownViewer group-buff
-  consumer; Era/Anniversary caches do not select it either.
+- VERIFIED (Retail/Ptr/Forever caches, 26/30/30 hits):
+  `AuraUtil.lua` reads `GetGroupBuffVisualAlerts()` /
+  `GetHiddenGroupBuffs()` and listens for both change events;
+  `Blizzard_CooldownViewer` layout manager and `GroupBuffFilter`
+  call the `C_UnitAuras` setters; `UnitAuraDocumentation.lua`
+  declares all four functions and both events.
+- VERIFIED (Mists/Wrath/Era/Anniversary caches, 0 hits each): no
+  declaration, no consumer, no event literal. Mists therefore
+  reverts to base (the lane's earlier Mists widening is removed).
 
 ## Evidence labels
 
 - Retail/Forever Rust registration: VERIFIED (pre-existing model).
-- Ptr/Mists widening: INFERRED (same model, same event names).
-- Wrath/Era/Anniversary non-registration: VERIFIED against the old
-  `retail-12-1-0` gate and the absence of feature enablement.
+- Ptr Rust registration: VERIFIED declaration + consumers.
+- Mists/Wrath/Era/Anniversary non-registration: VERIFIED (0 hits).
+- Keyed round-trip shape: VERIFIED (`startup_globals.rs`
+  `test_patch_12_1_group_buff_bridges`; the delegates forwarded
+  `C_UnitAuras._groupBuffVisualAlerts` verbatim before this lane).
 
 ## Tests asserting this spec
 
 `tests/keep_models_88.rs`:
-`group_buff_settings_round_trip_copies_on_ptr_and_mists`,
-`group_buff_setters_notify_listeners_on_ptr_and_mists` (Ptr/Mists
-only). RED at base `bc52de85c7` (commit `b603095019`): Lua producer
-on Ptr/Mists.
+`group_buff_settings_round_trip_copies` (Retail/Ptr/Forever),
+`group_buff_setters_notify_listeners` (Retail/Ptr/Forever),
+`group_buff_keyed_tables_round_trip` (Ptr delegates),
+`group_buff_absent_on_mists_wrath_era_anniversary`.
+`src/loader/tests/wow_api_globals/startup_globals.rs`:
+`test_patch_12_1_group_buff_bridges` (Ptr).
+Reachability through the CooldownViewer layout path: UNVERIFIED —
+the layout manager itself is not exercised end-to-end; the Ptr
+delegate + Rust readers are the tested seam.
