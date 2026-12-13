@@ -969,7 +969,6 @@ SearchLFGSort # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
-SetChatColorNameByClass # not-yet
 SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet
 SetCursorByMode # not-yet
