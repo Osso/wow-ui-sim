@@ -42,27 +42,26 @@ mod forever {
             C_LobbyMatchmakerInfo.AbandonQueue(); \
             assert(seen and not C_LobbyMatchmakerInfo.IsInQueue()); \
             assert(C_LobbyMatchmakerInfo.GetCurrQueueState() == 0); \
-            assert(C_LobbyMatchmakerInfo.GetQueueStartTime() == 0)",
+            assert(C_LobbyMatchmakerInfo.GetQueueStartTime() == 42)",
         )
         .unwrap();
     }
 
     #[test]
-    fn lobby_enter_queue_records_playlist_entry() {
+    fn lobby_enter_queue_is_registered_without_membership_effect() {
         // VERIFIED registration (r88h310 answer:9-10): EnterQueue is
         // registered in both builds. Observable enter effect UNKNOWN
-        // (answer:62,69) — opaque helper call only; simulator records
-        // the entry in the lobby queue state.
+        // (answer:62,69) — opaque helper call only. Registration only:
+        // no queue membership is recorded here.
         let env = WowLuaEnv::new().unwrap();
         env.exec("A_Admin.SetMainlineLobbyQueueEnabled(true)")
             .unwrap();
         env.exec(
             "assert(type(C_LobbyMatchmakerInfo.EnterQueue) == 'function'); \
             assert(select('#', C_LobbyMatchmakerInfo.EnterQueue(9)) == 0); \
-            assert(C_LobbyMatchmakerInfo.IsInQueue()); \
-            assert(C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry() == 9); \
-            assert(C_LobbyMatchmakerInfo.GetCurrQueueState() == 1); \
-            assert(C_LobbyMatchmakerInfo.GetQueueStartTime() == 0)",
+            assert(not C_LobbyMatchmakerInfo.IsInQueue()); \
+            assert(C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry() == 0); \
+            assert(C_LobbyMatchmakerInfo.GetCurrQueueState() == 0)",
         )
         .unwrap();
     }

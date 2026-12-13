@@ -22,10 +22,11 @@ remain UNKNOWN. Pinned references below are under
 - [ ] `C_LobbyMatchmakerInfo.EnterQueue(playlistEntry)` is registered
   (VERIFIED registration in both builds, r88h310 answer:9-10); the
   observable enter effect is UNKNOWN (answer:62,69, opaque helper call) —
-  the simulator records the entry in the lobby queue state with no
-  values returned.
-- [ ] `C_LobbyMatchmakerInfo.AbandonQueue()` clears the active queue,
-  state, and start time (VERIFIED native clears, r88h310 answer:65,71)
+  the simulator registers the member only and records no queue
+  membership from it, returning no values.
+- [ ] `C_LobbyMatchmakerInfo.AbandonQueue()` clears the active queue
+  and state and retains playlist and start time (base Retail behavior,
+  R88h188; r88h310 does not establish clearing the timestamp)
   and emits `LOBBY_MATCHMAKER_QUEUE_ABANDONED` when mainline queueing is
   enabled (`LobbyMatchmakerInfoDocumentation.lua:11`), reusing the Retail
   producer exactly. `RespondToQueuePop(accept)` records the response and,

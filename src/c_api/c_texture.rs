@@ -193,12 +193,9 @@ fn register_atlas_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaR
 /// Reverse listfile lookup for a fileDataID.
 /// Known IDs publish the bundled path as stored (INFERRED path form).
 /// Unknown IDs publish the empty string: the declaration return is
-/// non-nilable, so nil is excluded by contract; the native
-/// unknown-ID payload stays UNKNOWN (keepmodels85q3q4 answer:11).
-/// VERIFIED (answer:12): the argument is required (optional=0) with
-/// an integer parse + usage string, and the parser-error check raises
-/// a Lua error. Per-type outcomes for missing/nil/table raise here;
-/// non-numeric/negative scalar handling stays UNKNOWN (answer:12).
+/// non-nilable, so nil is excluded by contract; whether native publishes
+/// `""`, errors, or a fallback name is UNKNOWN (no decomp answer;
+/// keepmodels85q3q4 answer:11-12 leaves every per-type outcome UNKNOWN).
 fn get_filename_from_file_data_id(state: &mut LuaState) -> LuaResult<u32> {
     // PTR TextureUtilsDocumentation.lua:91-104 also declares
     // AllowedWhenUntainted; a denied read must raise, not publish "".
@@ -214,37 +211,25 @@ fn get_filename_from_file_data_id(state: &mut LuaState) -> LuaResult<u32> {
             "C_Texture.GetFilenameFromFileDataID",
         )?;
     }
-    // VERIFIED (keepmodels85q3q4 answer:12): required-arg parse raises
-    // on missing/nil/table. Runs after the secret gate so a denied
-    // secret read still raises its secret error first.
-    let file_data_id = require_file_data_id_argument(state, stack_val(state, 1))?;
-    let filename = crate::limited_listfile::lookup_filename(file_data_id).unwrap_or("");
+    let filename = file_data_id_argument(state, stack_val(state, 1))
+        .and_then(crate::limited_listfile::lookup_filename)
+        .unwrap_or("");
     let value = create_string(state, filename);
     state.push(value);
     Ok(1)
 }
 
-/// VERIFIED required-arg parse (keepmodels85q3q4 answer:12): a
-/// missing, nil, or table argument raises the usage error. Secret
-/// wrappers unwrap for the type test (the AllowedWhenUntainted read
-/// above still gates tainted secret access).
-fn require_file_data_id_argument(state: &LuaState, value: Val) -> LuaResult<u32> {
-    let value = rilua::table_security::unwrap_secret(state, value)
-        .map_err(|_| rilua::runtime_error(USAGE_GET_FILENAME))?;
+fn file_data_id_argument(state: &LuaState, value: Val) -> Option<u32> {
+    let value = rilua::table_security::unwrap_secret(state, value).ok()?;
     match value {
         Val::Num(number)
             if number.is_finite() && number >= 0.0 && number <= f64::from(u32::MAX) =>
         {
-            Ok(number.trunc() as u32)
+            Some(number.trunc() as u32)
         }
-        Val::Num(_) => Ok(0),
-        Val::Nil | Val::Table(_) => Err(rilua::runtime_error(USAGE_GET_FILENAME)),
-        _ => Err(rilua::runtime_error(USAGE_GET_FILENAME)),
+        _ => None,
     }
 }
-
-const USAGE_GET_FILENAME: &str =
-    "Usage: local filename = C_Texture.GetFilenameFromFileDataID(fileDataID)";
 
 fn register_title_icon_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     // Retail TextureUtilsDocumentation.lua:106–130, 180–189, 227–235;

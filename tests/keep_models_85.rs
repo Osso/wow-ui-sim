@@ -172,23 +172,6 @@ fn get_filename_from_file_data_id_resolves_bundled_paths() {
     assert_eq!(engineering, "Interface/Icons/Trade_Engineering.blp");
     assert_eq!(question_mark, "interface/icons/inv_misc_questionmark.blp");
     assert_eq!(unknown_kind, "string:empty");
-    // VERIFIED (keepmodels85q3q4 answer:12): missing/nil/table raise.
-    // Unknown-integer payload stays UNKNOWN (answer:11); sim "" kept.
-    let raises: String = env
-        .eval(
-            r#"
-            local function rejected(...)
-                local ok = pcall(C_Texture.GetFilenameFromFileDataID, ...)
-                return not ok
-            end
-            if not rejected() then return "missing" end
-            if not rejected(nil) then return "nil" end
-            if not rejected({}) then return "table" end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(raises, "ok");
 }
 
 /// On Retail/PTR/Forever the getter applies the `AllowedWhenUntainted`

@@ -168,11 +168,12 @@ fn script_bucket_limits_follow_cvar_storage() {
 
 // ── 3. CreateAbbreviateConfig ──────────────────────────────────────────
 
-/// The config is userdata with copy-in breakpoint rows: mutating the
-/// source table after creation cannot change stored rows (VERIFIED
-/// copy-in, keepmodels86 answer:15), and distinct inputs format
-/// distinctly through `options.config`. Get/SetAbbreviateNumberData
-/// are VERIFIED absent (answer:16) and are not registered.
+/// The config is userdata with copy-in/copy-out breakpoint rows: mutating
+/// the source table or a readback cannot change the stored rows, and
+/// distinct inputs format distinctly through `options.config`.
+/// Get/SetAbbreviateNumberData are restored: the answer shows only
+/// absence in the searched trees (keepmodels86 answer:16), and the
+/// 12.0.5 register requires the setter.
 #[test]
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn abbreviate_config_copies_rows_and_formats_through_options() {
@@ -189,21 +190,28 @@ fn abbreviate_config_copies_rows_and_formats_through_options() {
         }
         local config = CreateAbbreviateConfig(rows)
         assert(type(config) == "userdata")
-        assert(config.GetAbbreviateNumberData == nil
-            and config.SetAbbreviateNumberData == nil)
+        assert(type(config.GetAbbreviateNumberData) == "function"
+            and type(config.SetAbbreviateNumberData) == "function")
         rows[1].abbreviation = "mutated"
+        local stored = config:GetAbbreviateNumberData()
+        assert(stored[1].abbreviation == "h" and stored[2].abbreviation == "z")
+        stored[1].abbreviation = "mutated-again"
+        assert(config:GetAbbreviateNumberData()[1].abbreviation == "h")
         assert(AbbreviateNumbers(512, { config = config }) == "5h")
         assert(AbbreviateNumbers(2500, { config = config }) == "2z")
         assert(AbbreviateNumbers(99, { config = config }) == "99")
+        config:SetAbbreviateNumberData({
+            { breakpoint = 10, abbreviation = "q", significandDivisor = 10,
+              fractionDivisor = 1, abbreviationIsGlobal = false },
+        })
+        assert(AbbreviateNumbers(512, { config = config }) == "51q")
         "#,
     )
     .unwrap();
 }
 
-/// Two configs with different rows format the same number differently;
-/// an invalid factory argument errors. (The former Set-based atomicity
-/// case is retired: SetAbbreviateNumberData is VERIFIED absent,
-/// keepmodels86 answer:16.)
+/// Two configs with different rows format the same number differently,
+/// and an invalid replacement leaves the previous rows intact.
 #[test]
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn abbreviate_configs_are_independent_and_set_is_atomic() {
@@ -219,9 +227,14 @@ fn abbreviate_configs_are_independent_and_set_is_atomic() {
         local alpha, beta = make("a"), make("b")
         assert(AbbreviateNumbers(300, { config = alpha }) == "3a")
         assert(AbbreviateNumbers(300, { config = beta }) == "3b")
-        assert(alpha.SetAbbreviateNumberData == nil)
+        assert(not pcall(function()
+            alpha:SetAbbreviateNumberData({
+                { breakpoint = 100, abbreviation = "x", significandDivisor = 3,
+                  fractionDivisor = 1, abbreviationIsGlobal = false },
+            })
+        end))
+        assert(AbbreviateNumbers(300, { config = alpha }) == "3a")
         assert(not pcall(function() return CreateAbbreviateConfig("not-a-table") end))
-        assert(not pcall(function() return CreateAbbreviateConfig() end))
         "#,
     )
     .unwrap();
@@ -242,10 +255,31 @@ fn abbreviate_config_factory_registers_on_every_profile() {
               fractionDivisor = 1, abbreviationIsGlobal = false },
         })
         assert(type(config) == "userdata")
-        assert(config.GetAbbreviateNumberData == nil
-            and config.SetAbbreviateNumberData == nil)
-        assert(not pcall(function() return CreateAbbreviateConfig() end))
+        assert(config:GetAbbreviateNumberData()[1].abbreviation == "h")
         assert(not pcall(function() return CreateAbbreviateConfig("not-a-table") end))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Regression: a config row with a large significand divisor (1e21)
+/// is accepted and formats by truncation; the stored row round-trips
+/// through GetAbbreviateNumberData unchanged.
+#[test]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn abbreviate_config_large_divisor_roundtrips() {
+    let env = env();
+    env.exec(
+        r#"
+        local config = CreateAbbreviateConfig({
+            { breakpoint = 100, abbreviation = "h", significandDivisor = 1e21,
+              fractionDivisor = 10, abbreviationIsGlobal = false },
+        })
+        assert(type(config) == "userdata")
+        local stored = config:GetAbbreviateNumberData()
+        assert(stored[1].significandDivisor == 1e21)
+        assert(AbbreviateNumbers(512, { config = config }) == "0h")
+        assert(AbbreviateNumbers(5e21, { config = config }) == "5h")
         "#,
     )
     .unwrap();

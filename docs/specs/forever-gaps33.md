@@ -8,7 +8,7 @@ only for `client-wowforever`.
 ## What it must do
 
 - [ ] **VERIFIED** `C_ClassTalents.RequestNewConfig(name)` takes one required
-  string argument and returns one bool
+  string argument and returns one bool — INFERRED (answer:41-46)
   (`ClassTalentsDocumentation.lua:287–300`; forever-gaps33 answer:41-46).
   **INFERRED simulator guess** (keep code, unverified natively): stages a
   copy of the active config under the supplied name; blank names, a

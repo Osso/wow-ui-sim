@@ -121,31 +121,18 @@ fn start_time(state: &mut LuaState) -> LuaResult<u32> {
 // in both builds; Forever `EnterQueue` reads `playlistEntry` and
 // calls the queue-entry helper opaque `unknown_1423066f0` (FG:529).
 // The observable enter effect stays UNKNOWN (answer:62,69): no queue
-// state write is retained. Simulator model: record the supplied
-// playlist entry in the existing lobby queue state (queued, status
-// QUEUED, start time 0) and return no values. Gated on the same
-// mainline-enabled flag as abandon (answer:71 pattern); when gated
-// off, no state change.
+// state write is retained. Simulator registration only: read the
+// entry and return no values, without recording queue membership
+// (`IsInQueue` membership stays host-supplied via `A_Admin`).
 fn enter_queue(state: &mut LuaState) -> LuaResult<u32> {
-    let playlist_entry = i32::from_stack(state, 1)?;
-    if borrow_state(state)?.game_rules.mainline_lobby_queue_enabled {
-        let mut sim = borrow_state_mut(state)?;
-        sim.game_rules.mainline_lobby.active = true;
-        sim.game_rules.mainline_lobby.playlist = playlist_entry;
-        sim.game_rules.mainline_lobby.status = QUEUED;
-        sim.game_rules.mainline_lobby.start_time = 0.0;
-        sim.game_rules.mainline_lobby.response = None;
-    }
+    let _playlist_entry = i32::from_stack(state, 1)?;
     Ok(0)
 }
 
-// VERIFIED (r88h310 answer:65, Forever): abandon clears state[8]=0
-// and *(state+0x10)=0 (queued and start-time fields); VERIFIED
-// (answer:71, Retail): queue->inQueue = 0; queue->state = 0.
-// Playlist retention is not decided by the quoted arms.
+// VERIFIED (R88h188, Retail 70688): local clear retains playlist and start time.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state(state)?.game_rules.mainline_lobby_queue_enabled {
-        clear_queue(state, true)?;
+        clear_queue(state, false)?;
         dispatch_abandoned(state)?;
     }
     Ok(0)

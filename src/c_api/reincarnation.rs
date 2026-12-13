@@ -109,7 +109,7 @@ fn read_character(state: &LuaState) -> LuaResult<ReincarnatingCharacter> {
     })
 }
 
-fn get_character(state: &mut LuaState) -> LuaResult<u32> {
+fn stored_character(state: &LuaState) -> LuaResult<Option<(String, String, String, u32)>> {
     let character = borrow_state(state)?
         .reincarnation
         .character
@@ -122,31 +122,37 @@ fn get_character(state: &mut LuaState) -> LuaResult<u32> {
                 c.level,
             )
         });
-    let Some((guid, name, class_name, level)) = character else {
-        // VERIFIED (keepmodels86 answer:5, Retail): inactive getter
-        // publishes nil, "", "", 0 (no active test in Get). guid nil
-        // is INFERRED via the publisher note; the other three are
-        // VERIFIED. Forever count/order UNKNOWN (answer:5): keep the
-        // base four-nils shape there.
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-            state.push(Val::Nil);
-            let empty = create_string(state, "");
-            state.push(empty.clone());
-            state.push(empty);
-            state.push(Val::Num(0.0));
-            return Ok(4);
-        }
+    Ok(character)
+}
+
+fn push_inactive_character(state: &mut LuaState) -> u32 {
+    // VERIFIED (keepmodels86 answer:5, Retail): inactive getter
+    // publishes nil, "", "", 0 (no active test in Get). guid nil is
+    // INFERRED via the publisher note; the other three are VERIFIED.
+    // Forever count/order UNKNOWN (answer:5): keep the base four-nils
+    // shape there.
+    if crate::client_profile::is_retail_profile() {
+        state.push(Val::Nil);
+        let empty = create_string(state, "");
+        state.push(empty.clone());
+        state.push(empty);
+        state.push(Val::Num(0.0));
+    } else {
         for _ in 0..4 {
             state.push(Val::Nil);
         }
-        return Ok(4);
+    }
+    4
+}
+
+fn get_character(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((guid, name, class_name, level)) = stored_character(state)? else {
+        return Ok(push_inactive_character(state));
     };
-    let guid = create_string(state, &guid);
-    state.push(guid);
-    let name = create_string(state, &name);
-    state.push(name);
-    let class_name = create_string(state, &class_name);
-    state.push(class_name);
+    for value in [&guid, &name, &class_name] {
+        let text = create_string(state, value);
+        state.push(text);
+    }
     state.push(Val::Num(f64::from(level)));
     Ok(4)
 }

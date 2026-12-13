@@ -4,21 +4,18 @@ Status: implemented simulator model (bundled-listfile reverse lookup).
 Authority: pinned declarations (`TextureUtilsDocumentation.lua` Retail and
 Forever 91-104: `fileDataID: number` in, `filename: string` with
 `Nilable = false` out, `SecretArguments = "AllowedWhenUntainted"`).
-VERIFIED (keepmodels85q3q4 answer:12): required-arg integer parse with
-the usage string raises on parse error; per-type outcomes remain
-UNKNOWN in the parser body.
+No decomp answer covers this getter. Per-type outcomes (missing/nil/table/
+non-numeric/negative) are UNKNOWN (keepmodels85q3q4 answer:12); the
+simulator publishes `""` for every non-usable argument.
 
 ## What it must do
 
 - [x] A fileDataID present in the bundled listfile publishes its stored
       path verbatim (INFERRED path form: case and separators exactly as
       stored in `data/wow-ui-sim-listfile.csv`).
-- [x] An unknown or zero integer ID publishes the empty string `""`,
-      never nil (INFERRED from the non-nilable declaration; the native
-      unknown-ID payload stays UNKNOWN, keepmodels85q3q4 answer:11).
-      Missing, nil, and table arguments raise (VERIFIED required-arg
-      parse, answer:12); negative/non-numeric scalar handling stays
-      UNKNOWN (answer:12) and publishes `""` here.
+- [x] An unknown, zero, negative, or non-numeric ID publishes the empty
+      string `""`, never nil (INFERRED from the non-nilable declaration;
+      the native unknown-ID result is UNKNOWN).
 - [x] Retail, PTR and Forever reject a secret argument from tainted
       execution (`AllowedWhenUntainted` reader, shared with sibling
       getters). PTR declares the same policy at
@@ -34,9 +31,8 @@ UNKNOWN in the parser body.
 - Bundled-subset coverage: INFERRED. IDs outside the bundled listfile
   resolve to `""` here even though native CASC data may know them;
   extending coverage is a listfile-data decision, not modeled here.
-- Unknown-ID payload (`""` vs fallback name vs error): UNKNOWN
-  (keepmodels85q3q4 answer:11). Required-arg raise on missing/nil/table:
-  VERIFIED flow (answer:12).
+- Unknown-ID payload (`""` vs fallback name vs error): UNKNOWN. A batched
+  decomp question is pending (keep-models-85 Q4).
 
 ## Implementation inventory
 

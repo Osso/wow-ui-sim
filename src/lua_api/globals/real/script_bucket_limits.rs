@@ -1,22 +1,15 @@
-//! `GetScriptBucketThrottleLimits`: one fresh table (count 1).
+//! `GetScriptBucketThrottleLimits`: fresh table read from CVar storage.
 //!
-//! VERIFIED (keepmodels86 answer:10-12, Retail): the getter returns
-//! one table with the four `luaScriptBucketThrottle*` keys in order;
-//! it does NOT read CVars verbatim at call time — it reads four stored
-//! int64 tick globals, converting ticks*1000/frequency (wrap in
-//! product, trunc to int32 ms), re-reading frequency per conversion,
-//! loading tick globals fresh each call. Setters convert ms input to
-//! ticks and store; a shared apply keeps a shadow minimum. Defaults
-//! 800/500/20000/1000: UNKNOWN in the searched trees (answer:11).
-//!
-//! Simulator model: the stored tick globals are not modeled, so the
-//! getter reads the modeled CVar storage and truncates to int32 ms.
-//! This keeps the published shape and the registered defaults
-//! (R88bn), but a bare `SetCVar` is visible on the next call here,
-//! whereas natively it is INFERRED visible only after setter/apply
-//! rewrites the ticks (answer:12) — a known divergence. Published
-//! only for the `retail-12-1-5` epoch, matching the retired PTR
-//! mock's gate.
+//! VERIFIED (R88bn, Retail 70688 / Forever 70707): the four throttle
+//! CVars register with defaults 800/500/20000/1000. INFERRED: the getter
+//! publishes those same CVar values verbatim, so a `SetCVar` is visible
+//! on the next call. Published only for the `retail-12-1-5` epoch,
+//! matching the retired PTR mock's gate.
+//! Tick-global identity (keepmodels86 answer:10-12, Retail): the native
+//! getter reads four stored int64 tick globals (ticks*1000/frequency,
+//! trunc int32 ms), not CVars verbatim; defaults UNKNOWN there. Whether
+//! the field values are tick-converted or CVar-verbatim stays UNKNOWN
+//! in the simulator model below: no int cast is applied.
 
 use crate::lua_api::methods::{borrow_state, create_table, table_set_static};
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -36,11 +29,7 @@ fn limit_value(state: &LuaState, name: &str) -> LuaResult<f64> {
         .as_deref()
         .and_then(|value| value.trim().parse::<f64>().ok())
         .filter(|value| value.is_finite());
-    // VERIFIED tick conversion truncates to int32 ms (answer:11);
-    // stored tick values are not modeled (see module doc).
-    parsed
-        .map(|value| f64::from(value as i32))
-        .ok_or_else(|| runtime_error(format!("script bucket limit CVar {name} is not numeric")))
+    parsed.ok_or_else(|| runtime_error(format!("script bucket limit CVar {name} is not numeric")))
 }
 
 fn get_script_bucket_throttle_limits(state: &mut LuaState) -> LuaResult<u32> {

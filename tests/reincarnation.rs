@@ -65,7 +65,7 @@ fn reincarnation_defaults_to_inactive_with_no_character() {
     assert!(character_is_nil, "no reincarnating character should be set");
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-wowforever", feature = "client-retail")))]
 #[test]
 fn reincarnation_start_sets_character_fields_in_order() {
     let env = env();
@@ -78,8 +78,32 @@ fn reincarnation_start_sets_character_fields_in_order() {
             if guid ~= "guid-38" or name ~= "Ari" or className ~= "Paladin" or level ~= 38 then
                 return "fields"
             end
-            local g3 = C_Reincarnation.GetReincarnatingCharacter()
-            if g3 ~= "guid-38" then return "active" end
+            if C_Reincarnation.IsReincarnating() ~= true then return "active" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn reincarnation_start_sets_character_fields_in_order() {
+    // Retail gates IsReincarnating on game rule 10 (VERIFIED,
+    // keepmodels86 answer:4; predicate `is_retail_profile`).
+    let env = env();
+    let result: String = env
+        .eval(
+            r#"
+            local started = C_Reincarnation.StartReincarnation("guid-38", "Ari", "Paladin", 38)
+            if started ~= true then return "started" end
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            if guid ~= "guid-38" or name ~= "Ari" or className ~= "Paladin" or level ~= 38 then
+                return "fields"
+            end
+            if C_Reincarnation.IsReincarnating() ~= false then return "gate-off" end
+            A_Admin.SetGameRuleByID(10, 1)
+            if C_Reincarnation.IsReincarnating() ~= true then return "gate-on" end
             return "ok"
             "#,
         )

@@ -182,11 +182,14 @@ fn namespace_documented_profile_surface() {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
     let modeled_quest = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let modeled_lobby = cfg!(feature = "client-retail");
+    let lobby_enter_queue = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let source = PROFILE_SURFACE
         .replace("{session}", &session.to_string())
         .replace("{modern}", &modern.to_string())
         .replace("{modeled_quest}", &modeled_quest.to_string())
-        .replace("{modeled_lobby}", &cfg!(feature = "client-retail").to_string());
+        .replace("{modeled_lobby}", &modeled_lobby.to_string())
+        .replace("{lobby_enter_queue}", &lobby_enter_queue.to_string());
     env.exec(&source).unwrap();
 }
 
@@ -203,7 +206,9 @@ const PROFILE_SURFACE: &str = r#"
             assert(C_LobbyMatchmakerInfo.IsInQueue() == false)
             assert((rawget(C_LobbyMatchmakerInfo, 'GetQueueFromMainlineEnabled') ~= nil) == {modern})
             if {modern} then assert(C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled() == false) end
-            assert(rawget(C_LobbyMatchmakerInfo, 'EnterQueue') == nil)
+            -- VERIFIED (r88h310 answer:9-10): EnterQueue registered on Retail and Forever;
+            -- observable effect UNKNOWN (answer:62,69), no membership implied here.
+            assert((rawget(C_LobbyMatchmakerInfo, 'EnterQueue') ~= nil) == {lobby_enter_queue})
             assert((rawget(C_LobbyMatchmakerInfo, 'AbandonQueue') ~= nil) == {modeled_lobby})
             assert((rawget(C_LobbyMatchmakerInfo, 'RespondToQueuePop') ~= nil) == {modeled_lobby})
             assert(C_LobbyMatchmakerInfo.NotARealMethod == nil)

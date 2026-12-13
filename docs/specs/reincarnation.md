@@ -37,7 +37,8 @@ consumer `Classic/GlueParent.lua:125-135` and the optional
 - [x] `StopReincarnation()` is registered on every profile
   (VERIFIED registration on both builds, answer:6). Retail clears
   full state (VERIFIED, answer:6); Forever success returns 0 values
-  (VERIFIED, answer:6). Non-Forever profiles publish whether Stop
+  (VERIFIED, answer:6) but its state-clearing stores are UNVERIFIED
+  (answer:6 — do not borrow the Retail clear). Non-Forever profiles publish whether Stop
   cleared (INFERRED base report); the Retail return count is
   UNKNOWN (answer:6). The selected Mists consumer
   (`Vanilla/CharacterCreate.lua:250`) discards the result.
@@ -99,8 +100,8 @@ Forever zero returns above are VERIFIED (answer:4-7).
 ## Known gaps
 
 - UNKNOWN: Forever inactive tuple and rule-10 ternary (answer:4-5),
-  the Retail Stop/Start return counts (answer:6-7), Forever
-  state-clear stores (answer:6), and lifecycle events. Precedence
+  the Retail Stop/Start return counts (answer:6-7), and lifecycle
+  events. Forever Stop state-clearing is UNVERIFIED (answer:6). Precedence
   between the replacement policy and the boolean Start result on
   non-Forever profiles is INFERRED from the base Lua lifecycle
   (second start reports false yet replaces; see "chosen policy"
