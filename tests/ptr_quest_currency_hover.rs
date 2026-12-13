@@ -75,15 +75,17 @@ fn currency_row(id: i32, name: &str, description: &str) -> CurrencyInfo {
     }
 }
 
-fn supply_currency(env: &WowLuaEnv) {
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.selected_quest_log_id = Some(QUEST_ID as u32);
+fn reward_row(currency_id: i32, title: &str, amount: i32) -> QuestRewardCurrency {
+    QuestRewardCurrency {
+        currency_id,
+        name: title.into(),
+        texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
+        total_reward_amount: amount,
+        base_reward_amount: None,
     }
-    env.exec(&format!(
-        "A_Admin.SetQuestLogEntry({QUEST_ID}, 'PTR currency hover', false)"
-    ))
-    .unwrap();
+}
+
+fn seed_reward_rows(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
     let entry = sim
         .quest_log_entries
@@ -92,21 +94,13 @@ fn supply_currency(env: &WowLuaEnv) {
         .find(|entry| entry.quest_id == QUEST_ID)
         .expect("seeded PTR quest entry");
     entry.currency_rewards = vec![
-        QuestRewardCurrency {
-            currency_id: FIRST_CURRENCY_ID,
-            name: FIRST.title.into(),
-            texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
-            total_reward_amount: 999,
-            base_reward_amount: None,
-        },
-        QuestRewardCurrency {
-            currency_id: SECOND_CURRENCY_ID,
-            name: SECOND.title.into(),
-            texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
-            total_reward_amount: 9_900,
-            base_reward_amount: None,
-        },
+        reward_row(FIRST_CURRENCY_ID, FIRST.title, 999),
+        reward_row(SECOND_CURRENCY_ID, SECOND.title, 9_900),
     ];
+}
+
+fn seed_currency_catalog(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
     sim.currency_info.insert(
         FIRST_CURRENCY_ID,
         currency_row(FIRST_CURRENCY_ID, FIRST.title, FIRST.description),
@@ -119,6 +113,19 @@ fn supply_currency(env: &WowLuaEnv) {
         .insert(FIRST_CURRENCY_ID, xp_inputs());
     sim.currency_tooltip_inputs
         .insert(SECOND_CURRENCY_ID, xp_inputs());
+}
+
+fn supply_currency(env: &WowLuaEnv) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.selected_quest_log_id = Some(QUEST_ID as u32);
+    }
+    env.exec(&format!(
+        "A_Admin.SetQuestLogEntry({QUEST_ID}, 'PTR currency hover', false)"
+    ))
+    .unwrap();
+    seed_reward_rows(env);
+    seed_currency_catalog(env);
 }
 
 fn create_hover_button(env: &WowLuaEnv) {
@@ -140,10 +147,7 @@ fn activate_button(env: &WowLuaEnv, id: u32) {
         QuestInfoFrame.questLog = true
         local button = __ptrCurrencyButton
         button:SetID({id}); button.type = 'reward'; button.objectType = 'currency'
-        button:SetAlpha(1); button:Show()
-        local parent = button:GetParent()
-        while parent do parent:SetAlpha(1); parent:Show(); parent = parent:GetParent() end
-        assert(button:GetEffectiveAlpha() > 0, 'original reward button must be active')
+        assert(button:GetParent() ~= nil and button:IsVisible() and button:GetEffectiveAlpha() > 0, 'original reward button chain must be visible with positive effective alpha')
         button:OnEnter()
         "#
     ))

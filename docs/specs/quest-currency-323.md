@@ -5,6 +5,17 @@ Base `origin/master` `dd082c277c`. Closes the open gap from
 hover published nothing unless the host supplied a separate tooltip result
 map, even when the quest's entry reward/choice records existed.
 
+The Forever quest-log choice reads (`GetNumQuestLogChoices`,
+`GetQuestLogChoiceInfo`, `GetQuestLogChoiceInfoLootType`,
+`GetQuestLogItemLink`) are registered for Forever in `f777582489`. The
+Forever consumer call is VERIFIED in the pinned cache:
+`Mainline/QuestInfo.lua:633` calls `GetNumQuestLogChoices(questID, true)`
+when `QuestInfoFrame.questLog` is true, and `Mainline/QuestMapFrame.lua:1051`
+displays the map rewards through `QUEST_TEMPLATE_MAP_REWARDS` under
+`QuestMapFrame.DetailsFrame.RewardsFrameContainer.RewardsFrame`. The
+simulator getters read the seeded entry records only; they fabricate no
+currency or item rows.
+
 ## Decision
 
 **VERIFIED:** the entry records are the single authoritative store.
@@ -53,7 +64,9 @@ reject that mapping, a constant producer, and a no-op producer.
 - `GetQuestCurrency(type, currencyIndex)`: unchanged routing (active dialog
   must match the selected quest and pass the reward-context check); reward
   and choice now read the dialog quest's entry records instead of the deleted
-  host map; `required` still prefers supplied progress rows.
+  host map; `required` prefers supplied progress rows and, INFERRED from
+  the simulator code, falls through to `required_currencies` when no
+  progress list exists.
 
 ## Claims
 
@@ -70,11 +83,17 @@ reject that mapping, a constant producer, and a no-op producer.
 - `tests/tooltip_currency_r84.rs`: existing host-supplied cases re-seeded onto
   entry records with identical asserted outputs (selected/explicit quest,
   case folding, signed division, bit-3-clear passthrough, Forever line);
-  `mixed_choice_hover_uses_currency_only_button_ids` (Retail) and
-  `forever_mixed_choice_hover_uses_currency_only_button_ids` (Forever) drive
-  `QuestInfo_ShowRewards` with item+A+B and hover each currency button plus
-  reward/required;
-  `quest_log_currency_absent_records_return_no_values` (Retail).
+  `mixed_choice_hover_uses_currency_only_button_ids` (Retail) opens the
+  real map path (`ToggleQuestLog` +
+  `QuestMapFrame_OpenToQuestDetails`, which shows
+  `detailsFrame.RewardsFrameContainer.RewardsFrame`) and hovers the real
+  choice and reward buttons; the Forever test drives the real NPC opener
+  (`QuestFrame_OnEvent` `QUEST_COMPLETE`) and then the same real map opener.
+  Neither test reparents buttons or forces ancestor alpha/visibility; each
+  hover asserts the button's parent, `IsVisible`, and effective alpha.
+  `quest_log_currency_absent_records_return_no_values` (Retail) first
+  asserts a present record returns its currency, then asserts absent
+  records return no values.
 - `tests/tooltip_currency_r84/npc.rs`: NPC reward hover reads the entry
   record; no-dialog context returns no values.
 - `tests/ptr_quest_currency_hover.rs`,

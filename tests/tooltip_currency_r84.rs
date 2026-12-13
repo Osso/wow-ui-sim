@@ -707,11 +707,16 @@ fn mixed_choice_env(profile: ClientProfile) -> Option<WowLuaEnv> {
     (ACTIVE == profile).then(tooltip_full_env_helpers::setup_full_env)
 }
 
-fn seed_mixed_choices(env: &WowLuaEnv, quest_id: i32) {
-    use wow_ui_sim::lua_api::state::{CurrencyInfo, QuestRewardItem};
+fn mixed_quest_id(env: &WowLuaEnv) -> i32 {
+    env.state().borrow().quest_log_entries.entries[0].quest_id
+}
+
+const MIXED_CURRENCY_IDS: [i32; 2] = [2245, 515];
+
+fn seed_mixed_currency_inputs(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::CurrencyInfo;
     let mut state = env.state().borrow_mut();
-    state.selected_quest_log_id = Some(quest_id as u32);
-    for id in [2245, 515] {
+    for id in MIXED_CURRENCY_IDS {
         state.currency_tooltip_inputs.insert(id, xp_inputs(true));
         state.currency_info.insert(
             id,
@@ -724,20 +729,29 @@ fn seed_mixed_choices(env: &WowLuaEnv, quest_id: i32) {
             },
         );
     }
-    let entry = state
-        .quest_log_entries
-        .entries
-        .iter_mut()
-        .find(|entry| entry.quest_id == quest_id)
-        .expect("seeded mixed-choice quest entry");
-    entry.reward_choices = vec![QuestRewardItem {
+}
+
+fn choice_item() -> wow_ui_sim::lua_api::state::QuestRewardItem {
+    use wow_ui_sim::lua_api::state::QuestRewardItem;
+    QuestRewardItem {
         name: "Choice Item".into(),
         texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
         count: 1,
         quality: 1,
         is_usable: true,
         item_id: Some(2840),
-    }];
+    }
+}
+
+fn seed_mixed_entry(env: &WowLuaEnv, quest_id: i32) {
+    let mut state = env.state().borrow_mut();
+    let entry = state
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|e| e.quest_id == quest_id)
+        .expect("seeded mixed-choice quest entry");
+    entry.reward_choices = vec![choice_item()];
     entry.currency_rewards = vec![quest_currency_row(515, 700)];
     state
         .quest_log_entries
@@ -753,55 +767,136 @@ fn seed_mixed_choices(env: &WowLuaEnv, quest_id: i32) {
         .insert((quest_id, 1), quest_currency_row(2245, 500));
 }
 
+fn seed_mixed_choices(env: &WowLuaEnv, quest_id: i32) {
+    env.state().borrow_mut().selected_quest_log_id = Some(quest_id as u32);
+    seed_mixed_currency_inputs(env);
+    seed_mixed_entry(env, quest_id);
+}
+
+fn seed_active_dialog(env: &WowLuaEnv, quest_id: i32) {
+    use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
+    let mut state = env.state().borrow_mut();
+    state.gossip.active = true;
+    let mut active_quest = state
+        .gossip
+        .active_quests
+        .first()
+        .cloned()
+        .unwrap_or_default();
+    active_quest.quest_id = quest_id as u32;
+    state.gossip.active_quests = vec![active_quest];
+    state.selected_quest_log_id = Some(quest_id as u32);
+    state.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
+}
+
+fn ensure_world_map_loaded(env: &WowLuaEnv) {
+    let loaded: bool = env.eval("return WorldMapFrame ~= nil").unwrap();
+    if loaded {
+        return;
+    }
+    let ui = env.state().borrow().addon_base_paths[0].clone();
+    let toc = ui.join("Blizzard_WorldMap");
+    let toc = wow_ui_sim::loader::find_toc_file(&toc).expect("Blizzard_WorldMap toc");
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).expect("load Blizzard_WorldMap");
+}
+
+fn open_quest_map_details(env: &WowLuaEnv, quest_id: i32) {
+    ensure_world_map_loaded(env);
+    env.exec(&format!(
+        "ToggleQuestLog(); QuestMapFrame_OpenToQuestDetails({quest_id})"
+    ))
+    .unwrap();
+}
+
+fn open_npc_reward_panel(env: &WowLuaEnv) {
+    env.exec("QuestFrame_OnEvent(QuestFrame, 'QUEST_COMPLETE')")
+        .unwrap();
+}
+
+const HOVER_HELPER_LUA: &str = r#"
+__qcHover = function(button, getterName, currencyID, amount)
+    local chain = {}
+    local node = button
+    while node do
+        chain[#chain + 1] = (node:GetName() or '?') .. ' vis=' .. tostring(node:IsVisible()) .. ' ea=' .. string.format('%.3g', node:GetEffectiveAlpha())
+        node = node:GetParent()
+    end
+    assert(button:GetParent() ~= nil and button:IsVisible() and button:GetEffectiveAlpha() > 0, 'hovered button chain must be visible with positive effective alpha :: ' .. table.concat(chain, ' <- '))
+    button:OnEnter()
+    local info = GameTooltip:GetPrimaryTooltipInfo()
+    local data = GameTooltip:GetPrimaryTooltipData()
+    assert(info and info.getterName == getterName, 'hover must select ' .. getterName .. ', got ' .. tostring(info and info.getterName))
+    assert(data and data.type == Enum.TooltipDataType.Currency and data.id == currencyID, 'hover tooltip identity')
+    assert(data.lines[3].leftText == XP .. ': ' .. amount, 'hover amount must use its own row')
+    assert(GameTooltip:GetOwner() == button, 'tooltip owner must be the hovered button')
+    button:OnLeave()
+end
+"#;
+
+fn install_hover_helper(env: &WowLuaEnv) {
+    env.exec(HOVER_HELPER_LUA).unwrap();
+}
+
+const LOG_CHOICE_ASSERTS_LUA: &str = r#"
+local details = QuestMapFrame.DetailsFrame
+local rf = QuestInfoFrame.rewardsFrame
+assert(details ~= nil and details:IsVisible() and details.questID ~= nil, 'map details must be opened for a quest')
+assert(rf == MapQuestInfoRewardsFrame, 'map display must use the map rewards frame')
+assert(rf:GetParent() == details.RewardsFrameContainer.RewardsFrame, 'map rewards frame must stay under the details rewards container')
+local seen = {}
+local rewardButton = nil
+for _, b in ipairs(rf.RewardButtons) do
+    if b.type == 'choice' then seen[#seen + 1] = b end
+    if b.type == 'reward' and b.objectType == 'currency' then rewardButton = b end
+end
+assert(#seen == 3, 'mixed choice panel must show item plus two currencies')
+assert(seen[1].objectType == 'item' and seen[1]:GetID() == 1, 'item choice keeps item ordinal')
+assert(seen[2].objectType == 'currency' and seen[2]:GetID() == 1, 'first currency choice gets currency-only ID 1')
+assert(seen[3].objectType == 'currency' and seen[3]:GetID() == 2, 'second currency choice gets currency-only ID 2')
+assert(seen[2]:GetParent() == rf and seen[3]:GetParent() == rf, 'log choice buttons stay in the map rewards frame')
+__qcHover(seen[2], 'GetQuestLogCurrency', 2245, '9')
+__qcHover(seen[3], 'GetQuestLogCurrency', 515, '99')
+__qcHover(seen[2], 'GetQuestLogCurrency', 2245, '9')
+assert(rewardButton ~= nil, 'map panel must show the reward currency button')
+__qcHover(rewardButton, 'GetQuestLogCurrency', 515, '7')
+"#;
+
+const NPC_CHOICE_ASSERTS_LUA: &str = r#"
+local rf = QuestInfoFrame.rewardsFrame
+assert(rf == QuestInfoRewardsFrame, 'NPC display must use the NPC rewards frame')
+local currencies = {}
+for _, b in ipairs(rf.RewardButtons) do
+    if b.type == 'choice' and b.objectType == 'currency' then currencies[b:GetID()] = b end
+end
+assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs')
+assert(currencies[2]:GetParent() == rf and currencies[3]:GetParent() == rf, 'NPC choice buttons stay in the NPC rewards frame')
+__qcHover(currencies[2], 'GetQuestCurrency', 2245, '9')
+__qcHover(currencies[3], 'GetQuestCurrency', 515, '99')
+"#;
+
+fn assert_direct_log_required(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        GameTooltip:SetQuestLogCurrency('required', 1)
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 5', 'required hover must read the required record')
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn mixed_choice_hover_uses_currency_only_button_ids() {
     let Some(env) = mixed_choice_env(ClientProfile::Retail) else {
         return;
     };
-    let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
+    let quest_id = mixed_quest_id(&env);
     seed_mixed_choices(&env, quest_id);
-    env.exec(
-        r#"
-        QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, QuestInfoRewardsFrame, nil, nil, true)
-        QuestInfo_ShowRewards()
-        local rewardsFrame = QuestInfoFrame.rewardsFrame
-        local anc = rewardsFrame
-        while anc do anc:Show(); anc = anc:GetParent() end
-        local seen = {}
-        for _, button in ipairs(rewardsFrame.RewardButtons) do
-            if button:IsShown() and button.type == 'choice' then
-                seen[#seen + 1] = button
-            end
-        end
-        assert(#seen == 3, 'mixed choice panel must show item plus two currencies')
-        assert(seen[1].objectType == 'item' and seen[1]:GetID() == 1, 'item choice keeps item ordinal')
-        assert(seen[2].objectType == 'currency' and seen[2]:GetID() == 1, 'first currency choice gets currency-only ID 1')
-        assert(seen[3].objectType == 'currency' and seen[3]:GetID() == 2, 'second currency choice gets currency-only ID 2')
-        local function hover(button, currency_id, amount)
-            local frame = button
-            while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
-            button:OnEnter()
-            local info = GameTooltip:GetPrimaryTooltipInfo()
-            local data = GameTooltip:GetPrimaryTooltipData()
-            assert(info and info.getterName == 'GetQuestLogCurrency', 'mixed choice hover must select GetQuestLogCurrency')
-            assert(data and data.type == Enum.TooltipDataType.Currency, 'mixed choice tooltip type')
-            assert(data.id == currency_id, 'mixed choice tooltip must use its own currency')
-            assert(data.lines[3].leftText == XP .. ': ' .. amount, 'mixed choice amount must use its own row')
-            button:OnLeave()
-        end
-        hover(seen[2], 2245, '9')
-        hover(seen[3], 515, '99')
-        hover(seen[2], 2245, '9')
-        GameTooltip:SetQuestLogCurrency('reward', 1)
-        local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 515 and data.lines[3].leftText == XP .. ': 7', 'reward hover must read the reward record')
-        GameTooltip:SetQuestLogCurrency('required', 1)
-        data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 5', 'required hover must read the required record')
-        "#,
-    )
-    .unwrap();
+    install_hover_helper(&env);
+    open_quest_map_details(&env, quest_id);
+    env.exec(LOG_CHOICE_ASSERTS_LUA).unwrap();
+    assert_direct_log_required(&env);
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -810,67 +905,40 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
     let Some(env) = mixed_choice_env(ClientProfile::WowForever) else {
         return;
     };
-    let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
+    let quest_id = mixed_quest_id(&env);
     seed_mixed_choices(&env, quest_id);
-    {
-        use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
-        let mut state = env.state().borrow_mut();
-        state.gossip.active = true;
-        let mut active_quest = state
-            .gossip
-            .active_quests
-            .first()
-            .cloned()
-            .unwrap_or_default();
-        active_quest.quest_id = quest_id as u32;
-        state.gossip.active_quests = vec![active_quest];
-        state.selected_quest_log_id = Some(quest_id as u32);
-        state.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
-    }
-    env.exec(
-        r#"
-        QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
-        local rewardsFrame = QuestInfoFrame.rewardsFrame
-        local currencies = {}
-        for _, button in ipairs(rewardsFrame.activeRewardElements) do
-            local anc = button
-            while anc do anc:SetAlpha(1); anc:Show(); anc = anc:GetParent() end
-            if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
-                currencies[button:GetID()] = button
-            end
-        end
-        assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs')
-        local function hover(button, currency_id, amount)
-            button:OnEnter()
-            local info = GameTooltip:GetPrimaryTooltipInfo()
-            local data = GameTooltip:GetPrimaryTooltipData()
-            assert(info and info.getterName == 'GetQuestCurrency', 'Forever NPC hover must select GetQuestCurrency, got ' .. tostring(info and info.getterName))
-            assert(data and data.id == currency_id, 'Forever NPC mixed choice tooltip must use its own currency')
-            assert(data.lines[3].leftText == XP .. ': ' .. amount, 'Forever NPC mixed choice amount must use its own row')
-            button:OnLeave()
-        end
-        hover(currencies[2], 2245, '9')
-        hover(currencies[3], 515, '99')
-        "#,
-    )
-    .unwrap();
-    env.exec(
-        r#"
-        GameTooltip:SetQuestLogCurrency('choice', 1)
-        local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 9', 'Forever quest-log choice 1 must map to first currency choice')
-        GameTooltip:SetQuestLogCurrency('choice', 2)
-        data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 515 and data.lines[3].leftText == XP .. ': 99', 'Forever quest-log choice 2 must map to second currency choice')
-        GameTooltip:SetQuestLogCurrency('reward', 1)
-        data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 515 and data.lines[3].leftText == XP .. ': 7', 'Forever reward hover must read the reward record')
-        GameTooltip:SetQuestLogCurrency('required', 1)
-        data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 5', 'Forever required hover must read the required record')
-        "#,
-    )
-    .unwrap();
+    seed_active_dialog(&env, quest_id);
+    install_hover_helper(&env);
+    open_npc_reward_panel(&env);
+    env.exec(NPC_CHOICE_ASSERTS_LUA).unwrap();
+    open_quest_map_details(&env, quest_id);
+    env.exec(LOG_CHOICE_ASSERTS_LUA).unwrap();
+    assert_direct_log_required(&env);
+}
+
+fn seed_single_log_currency(env: &WowLuaEnv, quest_id: i32) {
+    let mut state = env.state().borrow_mut();
+    state.selected_quest_log_id = Some(quest_id as u32);
+    state.currency_tooltip_inputs.insert(2245, xp_inputs(true));
+    let entry = state
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == quest_id)
+        .expect("seeded quest entry");
+    entry.currency_rewards = vec![quest_currency_row(2245, 999)];
+}
+
+fn clear_log_currencies(env: &WowLuaEnv, quest_id: i32) {
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == quest_id)
+        .expect("seeded quest entry")
+        .currency_rewards
+        .clear();
 }
 
 #[cfg(feature = "client-retail")]
@@ -879,18 +947,13 @@ fn quest_log_currency_absent_records_return_no_values() {
     let Some(env) = mixed_choice_env(ClientProfile::Retail) else {
         return;
     };
-    let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
-    {
-        let mut state = env.state().borrow_mut();
-        state.selected_quest_log_id = Some(quest_id as u32);
-        let entry = state
-            .quest_log_entries
-            .entries
-            .iter_mut()
-            .find(|entry| entry.quest_id == quest_id)
-            .expect("seeded quest entry");
-        entry.currency_rewards.clear();
-    }
+    let quest_id = mixed_quest_id(&env);
+    seed_single_log_currency(&env, quest_id);
+    env.exec(&format!(
+        "local get = C_TooltipInfo.GetQuestLogCurrency; local data = get('reward', 1, {quest_id}); assert(select('#', get('reward', 1, {quest_id})) == 1 and data and data.id == 2245, 'positive control: present record must return its currency')"
+    ))
+    .unwrap();
+    clear_log_currencies(&env, quest_id);
     env.exec(
         r#"
         local get = C_TooltipInfo.GetQuestLogCurrency

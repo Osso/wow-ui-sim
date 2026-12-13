@@ -70,7 +70,7 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
 ## Known gaps (current cycle)
 
 - [x] Quest source lists are the entry records (quest-currency-323); the former separate host result map is deleted. Resolver-miss Lua results remain UNKNOWN natively; the simulator returns no values.
-  Classification: (c) miss publication is UNKNOWN in R84. The NPC required selector still uses only the explicit progress currency records; other selectors now read the entry records.
+  Classification: (c) miss publication is UNKNOWN in R84. INFERRED (simulator code, `npc_quest_currency` in `src/c_api/c_tooltip_info_currency.rs`): the NPC `required` selector first reads the active progress dialog's currency rows when present; when no progress list exists it falls through to `required_currencies` on the dialog quest's entry records. Other selectors read the entry records.
 - [ ] The balance-helper formula, runtime number-format mode, locale grouping and total-row prefix selection are not modeled; tests supply explicit values or formatted text.
   Classification: (c) native-only inputs or formulas. R84 does not establish the balance formula or locale selection; no values may be invented.
 - [x] CurrencyContainer row content and amount-dependent description formatting are host-supplied. No 70688 text catalog is claimed.
