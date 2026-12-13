@@ -11,6 +11,22 @@ pub(super) struct Breakpoint {
     pub secret: bool,
 }
 
+/// Field-presence probe keeping every `Breakpoint` field live on
+/// profiles without the formatter renderer (which reads them).
+#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+pub(super) fn breakpoint_field_count(rows: &[Breakpoint]) -> usize {
+    rows.iter()
+        .map(|row| {
+            usize::from(row.threshold > 0.0)
+                + row.abbreviation.len()
+                + row.significand as usize
+                + row.fraction as usize
+                + usize::from(row.global)
+                + usize::from(row.secret)
+        })
+        .sum()
+}
+
 pub(super) fn validate_number(number: f64) -> LuaResult<f64> {
     if number.is_finite() && number > 0.0 && (number == 1.0 || number % 10.0 == 0.0) {
         Ok(number)

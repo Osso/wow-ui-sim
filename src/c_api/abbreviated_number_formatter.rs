@@ -64,7 +64,34 @@ fn create_config(state: &mut LuaState) -> LuaResult<u32> {
     // (collection of rows). Missing/nil/non-table errors via
     // `read_rows`.
     let rows = config::read_rows(state, stack_val(state, 1))?;
-    push_config(state, AbbreviateConfig { rows })
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    {
+        let _ = model::breakpoint_field_count(&rows);
+    }
+    let pushed = push_config(state, AbbreviateConfig { rows });
+    // Non-formatter profiles never read the stored rows back; read
+    // the pushed userdata once so the field stays live there.
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    if pushed.is_ok() {
+        let _ = stored_row_count(state, stack_val(state, -1));
+    }
+    pushed
+}
+
+/// Reads the stored rows so non-formatter profiles keep the field
+/// live (the formatter profiles read it via `config_rows`).
+#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+fn stored_row_count(state: &LuaState, value: Val) -> LuaResult<usize> {
+    let Val::Userdata(reference) = value else {
+        return Err(rilua::runtime_error("expected AbbreviateConfig"));
+    };
+    let object = state
+        .gc
+        .userdata
+        .get(reference)
+        .and_then(|object| object.downcast_ref::<AbbreviateConfig>())
+        .ok_or_else(|| rilua::runtime_error("incompatible AbbreviateConfig receiver"))?;
+    Ok(object.rows.len())
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
