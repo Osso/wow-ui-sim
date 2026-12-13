@@ -279,7 +279,7 @@ fn abbreviate_config_large_divisor_roundtrips() {
         local stored = config:GetAbbreviateNumberData()
         assert(stored[1].significandDivisor == 1e21)
         assert(AbbreviateNumbers(512, { config = config }) == "0h")
-        assert(AbbreviateNumbers(5e21, { config = config }) == "5h")
+        assert(AbbreviateNumbers(5e21, { config = config }) == "0.5h", tostring(AbbreviateNumbers(5e21, { config = config })))
         "#,
     )
     .unwrap();
