@@ -96,18 +96,17 @@ fn forever_spellbook_pet_bank_publish_no_player_spell() {
 /// Classic/Mists spellbook hover passes the legacy string token
 /// `SpellBookFrame.bookType` (`"spell"` for the player bank) to
 /// `SetSpellBookItem` (`Classic/SpellBookFrame.lua:223`). That player
-/// hover must publish the same spell as the numeric player bank, and
-/// the `"pet"` token must publish no player spell (no ordered pet-bank
+/// hover must publish the same spell as base on every profile; the
+/// `"pet"` token must publish no player spell (no ordered pet-bank
 /// model exists; see docs/specs/tooltip-forever-322.md Defect 1).
+/// On Mists the accessor is a native fallback (source `=[C]`), not the
+/// Lua delegate installed on Retail/Forever, so no source check applies.
+/// The player-side assertion rejects a constant producer: slots 1 and 2
+/// publish distinct spells, and the string token matches the numeric bank.
 #[cfg(feature = "client-mists")]
 #[test]
 fn mists_classic_spellbook_string_spell_token_publishes_player_spell() {
     let env = full_env();
-    require_source(
-        &env,
-        "GameTooltip.SetSpellBookItem",
-        "TooltipDataHandler.lua",
-    );
     let player = hover_lines(
         &env,
         "GameTooltip:SetSpellBookItem(1, Enum.SpellBookSpellBank.Player)",
@@ -115,6 +114,14 @@ fn mists_classic_spellbook_string_spell_token_publishes_player_spell() {
     assert!(
         !player.is_empty(),
         "numeric player bank slot 1 must publish its spell tooltip"
+    );
+    let player_two = hover_lines(
+        &env,
+        "GameTooltip:SetSpellBookItem(2, Enum.SpellBookSpellBank.Player)",
+    );
+    assert!(
+        player_two != player,
+        "distinct player slots must publish distinct spells"
     );
     let string_player = hover_lines(
         &env,
