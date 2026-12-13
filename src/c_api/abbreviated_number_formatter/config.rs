@@ -1,8 +1,10 @@
 use super::model::{Breakpoint, sort_breakpoints, validate_number};
-use crate::lua_api::methods::{
-    create_string, create_table, table_get, table_set_num, table_set_static, val_to_string,
-};
-use rilua::table_security::{is_secret_value, unwrap_secret, wrap_secret};
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+use crate::lua_api::methods::{create_string, create_table, table_set_num, table_set_static};
+use crate::lua_api::methods::{table_get, val_to_string};
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+use rilua::table_security::wrap_secret;
+use rilua::table_security::{is_secret_value, unwrap_secret};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 

@@ -15,8 +15,10 @@ mod formatter;
 use crate::lua_api::methods::{table_get, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use model::Breakpoint;
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+use rilua::runtime_error;
 use rilua::vm::{state::LuaState, value::Userdata};
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 const CONFIG_METATABLE: &str = "AbbreviateConfig";
 
