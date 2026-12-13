@@ -75,9 +75,10 @@ reject that mapping, a constant producer, and a no-op producer.
   (pinned-cache caller `TooltipDataHandler.lua:558-559`) covers both
   getters. The two tooltip getters also have generated declarations
   (`TooltipInfoDocumentation.lua:745-747,780-782`, `MayReturnNothing` in
-  the pinned Retail/PTR/Forever caches); the other quest-read getters
-  named in this lane have no generated declarations and rely on consumer
-  call sites.
+  the pinned Retail/PTR/Forever caches), as do
+  `C_QuestLog.GetQuestRewardCurrencies`/`GetQuestRewardCurrencyInfo`
+  (`QuestLogDocumentation.lua:493,508`); the four legacy globals listed
+  above have no generated declarations and rely on consumer call sites.
 - INFERRED: native tooltip indexing matches the button IDs the original Lua
   assigns; native required-currency record shape beyond the supplied rows.
 - UNKNOWN: native miss arity; clean-room session `623b7b8c-…` was asked
