@@ -206,5 +206,8 @@ fn strsplittable_returns_piece_table_with_limit() {
             2
         )
     );
-    assert_eq!(single_piece(&env), ("string".to_string(), "only".to_string()));
+    assert_eq!(
+        single_piece(&env),
+        ("string".to_string(), "only".to_string())
+    );
 }
