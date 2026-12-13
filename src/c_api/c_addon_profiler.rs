@@ -1,7 +1,8 @@
 //! C_AddOnProfiler: per-addon and application performance metrics.
 
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_table, table_get, table_set_num, val_to_string,
+    borrow_state, borrow_state_mut, call_function_state_multi, create_string, create_table,
+    table_get, table_set, table_set_num, val_to_string,
 };
 use crate::lua_api::state::AddonPerformanceMessageKey;
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
@@ -24,6 +25,8 @@ const ADDON_PERFORMANCE_ERROR_CVAR: &str = "addonPerformanceMsgError";
 const ADDON_PERFORMANCE_OVERALL_CVAR: &str = "addonPerformanceMsgOverall";
 
 const C_ADDON_PROFILER_METHODS: &[(&str, RustLuaFn)] = &[
+    ("MeasureCall", measure_call),
+    ("AddMeasuredCallEvent", add_measured_call_event),
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     ("GetTicksPerSecond", query_ticks_per_second),
     (
@@ -443,6 +446,147 @@ fn i32_from_table_field(state: &mut LuaState, table: Val, key: &str) -> Option<i
         Val::Num(value) if value.is_finite() && value.fract() == 0.0 => Some(value as i32),
         _ => None,
     }
+}
+
+/// One in-progress `MeasureCall` frame. Events recorded by
+/// `AddMeasuredCallEvent` land in the innermost frame.
+#[derive(Debug, Clone)]
+pub(crate) struct MeasuredCallFrame {
+    pub started_ms: f64,
+    pub allocated_bytes: f64,
+    pub deallocated_bytes: f64,
+    pub events: Vec<MeasuredCallEvent>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct MeasuredCallEvent {
+    pub name: String,
+    pub elapsed_ms: f64,
+    pub allocated_bytes: f64,
+    pub deallocated_bytes: f64,
+}
+
+fn gc_byte_counters(state: &LuaState) -> (f64, f64) {
+    // rilua exposes only the current estimated heap (`total_alloc`);
+    // there is no cumulative deallocation counter, so deallocated stays
+    // at the current-heap baseline and deltas honestly report zero.
+    let allocated = state.gc.total_alloc() as f64;
+    (allocated, allocated)
+}
+
+fn measure_call(state: &mut LuaState) -> LuaResult<u32> {
+    let func = stack_val(state, 1);
+    let args: Vec<Val> = (0..(state.top - state.base).saturating_sub(1))
+        .map(|index| stack_val(state, 2 + index as i32))
+        .collect();
+    // Accepted native-shape limitation: the documented struct fields are
+    // always present, but tick and byte deltas are measured against the
+    // simulator clock/GC counters, which may honestly report zero.
+    let started_ms = profiler_now_ms();
+    let (allocated_before, deallocated_before) = gc_byte_counters(state);
+    borrow_state_mut(state)?
+        .profiler_measured_calls
+        .push(MeasuredCallFrame {
+            started_ms,
+            allocated_bytes: allocated_before,
+            deallocated_bytes: deallocated_before,
+            events: Vec::new(),
+        });
+    let results = call_function_state_multi(state, func, &args);
+    let frame = borrow_state_mut(state)?.profiler_measured_calls.pop();
+    let returns = results?;
+    let frame = frame.expect("measure_call frame must survive the wrapped call");
+    let (allocated_after, deallocated_after) = gc_byte_counters(state);
+    let table = build_call_results(state, &frame, allocated_after, deallocated_after);
+    state.push(table);
+    let count = returns.len() as u32 + 1;
+    for value in returns {
+        state.push(value);
+    }
+    Ok(count)
+}
+
+fn profiler_now_ms() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs_f64() * 1000.0)
+        .unwrap_or(0.0)
+}
+
+fn build_call_results(
+    state: &mut LuaState,
+    frame: &MeasuredCallFrame,
+    allocated_after: f64,
+    deallocated_after: f64,
+) -> Val {
+    let events = create_table(state);
+    let Val::Table(events_ref) = events else {
+        unreachable!("create_table must return a table");
+    };
+    for (index, event) in frame.events.iter().enumerate() {
+        let row = create_table(state);
+        let event_name = create_string(state, &event.name);
+        table_set(state, row, "name", event_name);
+        table_set(
+            state,
+            row,
+            "elapsedMilliseconds",
+            Val::Num(event.elapsed_ms - frame.started_ms),
+        );
+        table_set(state, row, "elapsedTicks", Val::Num(0.0));
+        table_set(
+            state,
+            row,
+            "allocatedBytes",
+            Val::Num(event.allocated_bytes),
+        );
+        table_set(
+            state,
+            row,
+            "deallocatedBytes",
+            Val::Num(event.deallocated_bytes),
+        );
+        table_set_num(state, events_ref, (index + 1) as f64, row);
+    }
+    let table = create_table(state);
+    table_set(
+        state,
+        table,
+        "elapsedMilliseconds",
+        Val::Num(profiler_now_ms() - frame.started_ms),
+    );
+    table_set(state, table, "elapsedTicks", Val::Num(0.0));
+    table_set(
+        state,
+        table,
+        "allocatedBytes",
+        Val::Num((allocated_after - frame.allocated_bytes).max(0.0)),
+    );
+    table_set(
+        state,
+        table,
+        "deallocatedBytes",
+        Val::Num((deallocated_after - frame.deallocated_bytes).max(0.0)),
+    );
+    table_set(state, table, "events", events);
+    table
+}
+
+fn add_measured_call_event(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(name) = val_to_string(state, stack_val(state, 1)) else {
+        return Ok(0);
+    };
+    let (allocated_now, deallocated_now) = gc_byte_counters(state);
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(frame) = sim.profiler_measured_calls.last_mut() {
+        frame.events.push(MeasuredCallEvent {
+            name,
+            elapsed_ms: profiler_now_ms(),
+            allocated_bytes: (allocated_now - frame.allocated_bytes).max(0.0),
+            deallocated_bytes: (deallocated_now - frame.deallocated_bytes).max(0.0),
+        });
+    }
+    Ok(0)
 }
 
 fn c_addon_profiler_is_enabled(state: &mut LuaState) -> LuaResult<u32> {

@@ -178,6 +178,9 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             gx_adapter_info: crate::c_api::video_window::default_gx_adapter_info(),
             video_capability_bytes: Default::default(),
+            #[cfg(feature = "client-retail")]
+            current_graphics_setting: 0,
+            profiler_measured_calls: Vec::new(),
             #[cfg(any(
                 all(feature = "client-retail", feature = "retail-12-1-5"),
                 feature = "client-wowforever"
