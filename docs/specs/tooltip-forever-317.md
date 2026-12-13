@@ -3,9 +3,10 @@
 ## Scope
 
 Investigation record for two rejected `C_TooltipInfo` selector changes
-proposed on `lane/tooltip-317`. No getter is added or removed; the R7
-publication surface is unchanged. No source behavior differs from base
-`7a83d78d65`; this lane ends with spec and test corrections only.
+proposed on `lane/tooltip-317`, plus the tooltip-324 clean-room
+corrections (C2-C5). This lane ends with spec, test and source
+corrections cited below; the R7 publication surface is unchanged apart
+from the VERIFIED-absent `GetAura` removal.
 
 ## Defect 1 — generic aura getter must search both polarities (VERIFIED)
 
@@ -18,8 +19,15 @@ publication surface is unchanged. No source behavior differs from base
 - VERIFIED (base `tooltip_for_aura_instance`, `helpful: Option<bool>`):
   `Some(true)`/`Some(false)` select Helpful/Harmful for the buff/debuff
   getters; `None` (the generic getter) searches Helpful then Harmful.
-  Argument 3 is authenticated by `authenticate_arguments` and otherwise
-  ignored in `push_tooltip`, matching
+  VERIFIED plumbing (private-tooltipQ24-20261212/answer.md:17): arg3 is
+  read into `arguments.filter` and passed to the native builder
+  (`BuildAuraTooltip(builder, unitToken, auraInstanceID, filter, 2)`).
+  The simulator now forwards the authenticated arg3 to
+  `tooltip_for_aura_instance` as a plumbing change with no behavior
+  change: mismatch effect inside the builder is UNKNOWN
+  (answer.md:19; no filter-string comparison/branch in either retained
+  body, answer.md:18), and the documented HELPFUL|HARMFUL inclusion
+  above keeps both-polarity generic results. See
   [tooltip-aura-instance-security](tooltip-aura-instance-security.md).
 - VERIFIED (Retail tests): `public_payload_classification_misses_and_ignored_filter`
   asserts HELPFUL/HARMFUL/other filters equal the unfiltered baseline for
@@ -63,8 +71,14 @@ publication surface is unchanged. No source behavior differs from base
 
 ## Out of scope / unchanged
 
-- `C_TooltipInfo.GetAura` publication is unchanged (UNKNOWN native
-  existence on Forever; no original consumer found in the Forever cache).
+- `C_TooltipInfo.GetAura`: VERIFIED absent (private-tooltipQ13-20261212/
+  answer.md:4 — exact GetAura-as-C_TooltipInfo-member patterns have 0 hits
+  in the Retail 70688 and Forever 70707 retained trees). Registration
+  removed in `tooltip_info/mod.rs` (was line 680) on all profiles: no
+  profile declares it in the cached `TooltipInfoDocumentation.lua`
+  (retail, ptr, wowforever, mists, era, anniversary checked; wrath has no
+  such declaration file). The former probe is deleted; no test asserted
+  it. API audits re-run clean.
 - Retail and PTR selectors keep base behavior exactly; the corrected
   head is byte-identical to base `7a83d78d65` under `src/`.
 

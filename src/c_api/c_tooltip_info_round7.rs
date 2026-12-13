@@ -416,7 +416,7 @@ fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -
         else {
             return no_values();
         };
-        find_unique_owned_quest_item(&sim, id)
+        find_owned_quest_item(&sim, id)
     };
     let Some(item) = item else {
         return no_values();
@@ -424,17 +424,20 @@ fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -
     publish_owned_quest_item(state, item)
 }
 
-fn find_unique_owned_quest_item(
+fn find_owned_quest_item(
     sim: &crate::lua_api::state::SimState,
     id: u32,
 ) -> Option<crate::c_api::quest_special_item::QuestSpecialItemObject> {
-    // R88h183 (70688/70707): no ordinary result from catalog-only data.
-    // The legacy host supplies only an ID; multiple copies require explicit selection.
-    let mut matches = sim.bag_items.iter().filter(|(_, item)| item.item_id == id);
-    let (&(bag, slot), _) = matches.next()?;
-    if matches.next().is_some() {
-        return None;
-    }
+    // VERIFIED (private-tooltip318-20261212/answer.md:12-13, Forever 70707
+    // + Retail corroboration): owned-inventory search; multiple owned copies
+    // publish whatever the single inventory search returns. First-match
+    // ordering inside the native callee is UNKNOWN; the simulator publishes
+    // its first bag-order match. The VERIFIED flags&0x20000 4-candidate
+    // fallback needs quest-record flags/primary rejection the legacy
+    // supplied-ID path does not carry; that path is a recorded gap. The
+    // cache-record path in `find_quest_special_item_object` already carries
+    // `has_candidate_items`/`candidate_item_ids`.
+    let (&(bag, slot), _) = sim.bag_items.iter().find(|(_, item)| item.item_id == id)?;
     Some(crate::c_api::quest_special_item::QuestSpecialItemObject {
         item_id: id,
         bag,
@@ -477,6 +480,12 @@ fn publish_quest_party_progress(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return no_values();
     }
+    // NON-NATIVE snapshot model (gap): VERIFIED
+    // (private-tooltip318-20261212/answer.md:18) native rows are built from
+    // live party quest-progress state (party session + player list); no
+    // host-supplied rows are read beyond the 3 args. The simulator has no
+    // live party quest-progress model, so it reads the host-supplied
+    // snapshot below. Do not treat snapshot publication as native parity.
     let snapshot = borrow_state(state)?
         .quest_log_entries
         .party_progress

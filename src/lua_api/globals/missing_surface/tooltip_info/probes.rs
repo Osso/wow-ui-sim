@@ -799,19 +799,12 @@ pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult
     Ok(1)
 }
 
-pub(super) fn c_tooltip_get_aura(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let index = i32::from_stack(state, 2)?;
-    let filter = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
-    let tooltip = if filter.eq_ignore_ascii_case("HARMFUL") {
-        empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA)
-    } else {
-        let aura = lookup_player_aura(state, index);
-        tooltip_for_unit_aura(state, aura)
-    };
-    state.push(tooltip);
-    Ok(1)
-}
+// VERIFIED absent natively (private-tooltipQ13-20261212/answer.md:4):
+// exact GetAura-as-C_TooltipInfo-member patterns have 0 hits in the Retail
+// 70688 and Forever 70707 retained trees. No profile declaration was found
+// in the cached TooltipInfoDocumentation.lua for any profile (retail, ptr,
+// wowforever, mists, era, anniversary). Registration removed on all
+// profiles; the former c_tooltip_get_aura probe is deleted with it.
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn c_tooltip_get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {

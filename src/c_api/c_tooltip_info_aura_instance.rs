@@ -90,8 +90,19 @@ fn push_tooltip(state: &mut LuaState, api_name: &str, helpful: Option<bool>) -> 
         rilua::runtime_error(format!("{api_name}: argument 1 requires a UTF-8 string"))
     })?;
     let instance_id = parse_instance_id(arguments[1], api_name)?;
-    // Arg3 is authenticated above, but retains the provider's ignored-option behavior.
-    let tooltip = tooltip_for_aura_instance(state, &unit, instance_id, helpful);
+    // VERIFIED (private-tooltipQ24-20261212/answer.md:17): arg3 is read into
+    // arguments.filter and passed to the native builder. Forward the
+    // authenticated filter to the builder; mismatch effect stays UNKNOWN
+    // (answer.md:19) and both-polarity generic results are preserved, so
+    // forwarding changes no behavior.
+    let forwarded_filter = val_to_string(state, arguments[2]);
+    let tooltip = tooltip_for_aura_instance(
+        state,
+        &unit,
+        instance_id,
+        helpful,
+        forwarded_filter.as_deref(),
+    );
     // The bridge returns Val; publish immediately without another VM allocation.
     state.push(tooltip);
     Ok(1)
