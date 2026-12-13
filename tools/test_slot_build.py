@@ -143,7 +143,8 @@ class SlotBuildTests(unittest.TestCase):
               "--features", "optional-tests"], "1"),
             (["cargo", "test", "-j", "1", "--no-default-features", "--features",
               "sound,gui,casc,client-mists,optional-tests", "--no-run"], "1"),
-            (["cargo", "test", "--jobs=2", "--features=optional-tests", "--no-run"], "2"),
+            (["cargo", "test", "--jobs=2", "--features=optional-tests", "--no-run"], "1"),
+            (["cargo", "test", "--jobs=2", "--features=optional-tests", "--test=integration"], "2"),
             (["cargo", "test", "-j1", "-F", "sound optional-tests", "--no-run"], "1"),
         ]
         raised = [
@@ -162,13 +163,17 @@ class SlotBuildTests(unittest.TestCase):
                 result = self.module.with_lane_jobs(argv)
                 self.assertEqual(result[2:4], ["-j", self.module.LANE_CARGO_JOBS])
 
-    def test_retail_optional_library_jobs_respect_cargo_boundary(self):
+    def test_retail_optional_jobs_respect_cargo_boundary(self):
         cases = [
             (["test", "-j3", "--lib", "--tests", "--features", "tools,optional-tests"], "1"),
             (["test", "--lib", "--features=tools,optional-tests", "--test", "integration"], "1"),
             (["test", "--lib", "--jobs=2", "-F", "tools optional-tests"], "1"),
             (["test", "--lib", "--features", "tools", "--features", "optional-tests"], "1"),
             (["test", "--all-features", "--lib"], "1"),
+            (["test", "--all-targets", "--features", "optional-tests"], "1"),
+            (["test", "--no-default-features", "-F", "optional-tests"], "3"),
+            (["test", "--bin=wow-sim", "-F", "optional-tests"], "3"),
+            (["test", "--bin", "wow-sim", "-F", "optional-tests"], "3"),
             (["test", "--no-default-features", "--lib", "--features", "optional-tests"], "3"),
             (["test", "--test", "integration", "-F", "optional-tests"], "3"),
             (["test", "--lib", "--features", "optional-tests-extra"], "3"),
@@ -182,6 +187,12 @@ class SlotBuildTests(unittest.TestCase):
                 result = self.module.with_lane_jobs(["cargo", *args, *tail])
                 self.assertEqual(result[2:4], ["-j", jobs])
                 self.assertEqual(result[-len(tail):], tail)
+
+    def test_unrestricted_retail_optional_test_serializes_before_cargo_boundary(self):
+        args = ["--features", "optional-tests", "--no-run", "--message-format=json",
+                "--", "--test", "integration"]
+        self.assertEqual(self.module.with_lane_jobs(["cargo", "test", "-j", "3", *args]),
+                         ["cargo", "test", "-j", "1", *args])
 
     def test_retail_request_records_single_job_without_explicit_job_count(self):
         target = self.slot / "slot-3"
