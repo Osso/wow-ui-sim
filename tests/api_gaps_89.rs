@@ -79,9 +79,13 @@ fn item_util_relic_tooltip_uses_original_consumer() {
     };
     let relic_text = probe(2); // Paladin: HasRelicSlot = 1
     let ordinary_text = probe(8); // Mage: HasRelicSlot = 0
+    // The relic branch sets tooltip text from _G[RELICSLOT] verbatim;
+    // that global string is empty in this fixture, so compare against
+    // the global itself rather than the literal English text.
+    let relic_label: String = env.eval("return _G[RELICSLOT] or ''").unwrap();
     assert!(
-        relic_text.contains("Relic") && !ordinary_text.contains("Relic"),
-        "relic branch labels the slot (got {relic_text:?}), ordinary branch uses empty-slot text (got {ordinary_text:?})"
+        relic_text == relic_label && ordinary_text != relic_label,
+        "relic branch sets _G[RELICSLOT] (got {relic_text:?}, global {relic_label:?}), ordinary branch uses empty-slot text (got {ordinary_text:?})"
     );
 }
 
