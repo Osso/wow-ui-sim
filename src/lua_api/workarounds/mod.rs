@@ -261,8 +261,7 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn apply_account_and_social_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::battle_net_account_defaults::apply_bootstrap(lua)?;
-    temporary::social_queue_defaults::apply_bootstrap(lua)?;
-    temporary::merchant_filter_state::apply_bootstrap(lua)
+    temporary::social_queue_defaults::apply_bootstrap(lua)
 }
 
 fn apply_player_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -360,8 +359,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::equipment_set_lock_defaults::apply_bootstrap(lua)?;
     temporary::global_frame_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    temporary::gossip_poi_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::major_faction_display_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

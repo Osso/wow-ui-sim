@@ -19,16 +19,17 @@
 //!    INFERRED: supplying a POI via `A_Admin.SetGossipPoi` and
 //!    reading it back on every profile. Nil/false shapes preserved.
 //! 3. `C_UnitAuras` group-buff settings — Rust model widened to Ptr
-//!    and Mists (Retail/Forever already Rust). VERIFIED
+//!    and Mists (Retail/Forever already Rust; Wrath/Era/Anniversary
+//!    never registered them and still do not). VERIFIED
 //!    (Retail/Forever/PTR caches): `AuraUtil.lua:704` reads
 //!    `GetGroupBuffVisualAlerts()` in
 //!    `GroupBuffMixin:RefreshGroupBuffVisualAlerts`;
 //!    `Blizzard_FrameXMLUtil.toc` selects `AuraUtil.lua` with
 //!    `AllowLoad: Game` on every profile. INFERRED: the same
-//!    copy-in/copy-out rows and change events on Ptr/Mists; Era and
-//!    Anniversary keep the Lua fallback because the Rust state is
-//!    not compiled there and their caches do not select the
-//!    CooldownViewer group-buff consumer.
+//!    copy-in/copy-out rows and change events on Ptr/Mists. Wrath's
+//!    cache has no CooldownViewer group-buff consumer, and the old
+//!    Lua fallback was gated on `retail-12-1-0`, so no profile loses
+//!    a registration it previously had.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -114,8 +115,8 @@ fn gossip_poi_getters_are_rust_producers() {
 
 /// Distinct alert rows and hidden IDs round-trip copy-in/copy-out;
 /// distinct inputs reject constant producers. Ptr and Mists only
-/// (Retail/Forever already use the Rust model; Era/Anniversary
-/// keep the Lua fallback).
+/// (Retail/Forever already use the Rust model; Wrath/Era/Anniversary
+/// never registered these and stay unregistered).
 #[test]
 #[cfg(any(feature = "client-ptr", feature = "client-mists"))]
 fn group_buff_settings_round_trip_copies_on_ptr_and_mists() {

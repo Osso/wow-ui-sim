@@ -27,6 +27,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::WowForever
     ) {
         register_group_buff_settings(state, public)?;

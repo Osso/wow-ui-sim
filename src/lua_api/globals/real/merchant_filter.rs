@@ -102,15 +102,13 @@ fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The filter globals are registered on every profile; the state
+/// field already exists on all of them. `ResetSetMerchantFilter`
+/// restores the class filter (2) read by `MerchantFrame_OnShow`.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )) {
-        LuaApiMut::register_function(lua, "GetMerchantFilter", get_merchant_filter)?;
-        LuaApiMut::register_function(lua, "SetMerchantFilter", set_merchant_filter)?;
-        LuaApiMut::register_function(lua, "ResetSetMerchantFilter", reset_set_merchant_filter)?;
-        LuaApiMut::register_function(lua, "GetMerchantItemID", get_merchant_item_id)?;
-    }
+    LuaApiMut::register_function(lua, "GetMerchantFilter", get_merchant_filter)?;
+    LuaApiMut::register_function(lua, "SetMerchantFilter", set_merchant_filter)?;
+    LuaApiMut::register_function(lua, "ResetSetMerchantFilter", reset_set_merchant_filter)?;
+    LuaApiMut::register_function(lua, "GetMerchantItemID", get_merchant_item_id)?;
     Ok(())
 }

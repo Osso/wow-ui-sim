@@ -1,60 +1,18 @@
-//! Temporary `C_UnitAuras` compatibility surface.
+//! Temporary `C_UnitAuras` namespace guarantee.
 //!
 //! Aura lookup and blocked-aura/provider-switch state are Rust-backed in
 //! `globals::auras`. Private warning placement is owned by
-//! `c_api::private_aura_anchors`.
+//! `c_api::private_aura_anchors`. Group-buff settings are Rust-backed
+//! on Retail/Ptr/Mists/Forever. Wrath, Era and Anniversary never
+//! registered them (the old Lua was gated on `retail-12-1-0`) and
+//! still do not.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-const UNIT_AURAS_STATE_LUA: &str = r#"
-if type(C_UnitAuras) ~= "table" then
-    C_UnitAuras = {}
-end
-
-if modernGroupBuffSettings then
-    if type(C_UnitAuras._groupBuffVisualAlerts) ~= "table" then
-        C_UnitAuras._groupBuffVisualAlerts = {}
-    end
-    if rawget(C_UnitAuras, "GetGroupBuffVisualAlerts") == nil then
-        function C_UnitAuras.GetGroupBuffVisualAlerts()
-            return C_UnitAuras._groupBuffVisualAlerts
-        end
-    end
-    if rawget(C_UnitAuras, "SetGroupBuffVisualAlerts") == nil then
-        function C_UnitAuras.SetGroupBuffVisualAlerts(alerts)
-            C_UnitAuras._groupBuffVisualAlerts = type(alerts) == "table" and alerts or {}
-        end
-    end
-end
-
-if hiddenGroupBuffRead then
-    if type(C_UnitAuras._hiddenGroupBuffs) ~= "table" then
-        C_UnitAuras._hiddenGroupBuffs = {}
-    end
-    if rawget(C_UnitAuras, "GetHiddenGroupBuffs") == nil then
-        function C_UnitAuras.GetHiddenGroupBuffs()
-            return C_UnitAuras._hiddenGroupBuffs
-        end
-    end
-    if modernGroupBuffSettings and rawget(C_UnitAuras, "SetHiddenGroupBuffs") == nil then
-        function C_UnitAuras.SetHiddenGroupBuffs(hiddenBuffs)
-            C_UnitAuras._hiddenGroupBuffs = type(hiddenBuffs) == "table" and hiddenBuffs or {}
-        end
-    end
-end
-"#;
-
-pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    {
-        let modern = cfg!(feature = "retail-12-1-0");
-        let hidden_read = cfg!(any(
-            feature = "retail-12-1-0",
-            feature = "client-wowforever"
-        ));
-        _lua.exec(&format!(
-            "local modernGroupBuffSettings = {modern}\nlocal hiddenGroupBuffRead = {hidden_read}\n{UNIT_AURAS_STATE_LUA}"
-        ))?;
-    }
+/// `C_UnitAuras` group-buff settings are Rust-backed on Retail,
+/// Ptr, Mists and Forever (see `c_api::c_unit_auras`). This
+/// bootstrap only guarantees the namespace table exists for the
+/// aura lookup surfaces installed separately.
+pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec("if type(C_UnitAuras) ~= \"table\" then C_UnitAuras = {} end")?;
     Ok(())
 }
 

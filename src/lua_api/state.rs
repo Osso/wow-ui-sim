@@ -912,7 +912,10 @@ macro_rules! build_empty_sim_state {
             pvp_timer_deadline_ms: 0,
             pvp_request_transport: Default::default(),
             aura_filter_facts: Default::default(),
-            #[cfg(feature = "aura-instance-enumeration")]
+            #[cfg(any(
+                feature = "aura-instance-enumeration",
+                feature = "client-mists"
+            ))]
             group_buff_settings: Default::default(),
             target_auras: crate::lua_api::globals::auras::target_fixture_auras(),
             inventory_item_cooldowns: ::std::collections::HashMap::new(),
