@@ -158,13 +158,17 @@ fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> LuaResult<boo
 /// used outside Forever resolves too. Forever: UNKNOWN (answer:4) —
 /// callers must not borrow this helper as Forever proof.
 pub(crate) fn rule_10_active(state: &mut LuaState) -> LuaResult<bool> {
-    let Some(key) = key_from_id(state, i64::from(HARDCORE_RULE_ID)) else {
-        return Ok(false);
+    // Check both the resolved key (`key_from_id`: Name outside
+    // Forever) and the raw Id key (the admin ID writer stores Id
+    // rows on every profile; `IsHardcoreActive` reads Id only).
+    let resolved = key_from_id(state, i64::from(HARDCORE_RULE_ID));
+    let active = {
+        let sim = borrow_state(state)?;
+        let rules = &sim.game_rules.rules;
+        rules
+            .get(&GameRuleKey::Id(HARDCORE_RULE_ID))
+            .or_else(|| resolved.as_ref().and_then(|key| rules.get(key)))
+            .is_some_and(is_rule_value_active)
     };
-    let active = borrow_state(state)?
-        .game_rules
-        .rules
-        .get(&key)
-        .is_some_and(is_rule_value_active);
     Ok(active)
 }
