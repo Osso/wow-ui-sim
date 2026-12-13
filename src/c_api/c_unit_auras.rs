@@ -2,6 +2,7 @@
 
 #[cfg(feature = "aura-containers")]
 use crate::lua_api::game_data::AuraIcon;
+#[cfg(any(feature = "aura-instance-enumeration", feature = "aura-containers"))]
 use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::globals::auras::GroupBuffAlert as GroupBuffVisualAlert;
 #[cfg(feature = "aura-instance-enumeration")]
@@ -11,10 +12,12 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
     table_get, table_set, table_set_num,
 };
+#[cfg(feature = "aura-instance-enumeration")]
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+#[cfg(feature = "aura-instance-enumeration")]
 use std::cmp::Ordering;
 
 #[cfg(feature = "aura-instance-cancel")]
