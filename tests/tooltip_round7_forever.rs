@@ -196,7 +196,12 @@ fn quest_special_item_request_context_without_cache_record_publishes_nothing() {
     .unwrap();
     // Control: without the request context the same fixture publishes the
     // unique owned copy, so the zero result above is context gating.
-    env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.quest_ids_by_log_index.remove(&quest_index);
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .quest_special_item_inputs
+        .quest_ids_by_log_index
+        .remove(&quest_index);
     env.exec(
         r#"
         local data = C_TooltipInfo.GetQuestLogSpecialItem(__mixedQuestIndex318b)
