@@ -143,6 +143,11 @@ fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
         return;
     };
     let quest_id = 81_234;
+    env.exec(&format!(
+        "A_Admin.SetQuestLogEntry({quest_id}, 'Supplied source quest', false); A_Admin.SetQuestLogEntry({}, 'Supplied next quest', false)",
+        quest_id + 1
+    ))
+    .unwrap();
     {
         let mut state = env.state().borrow_mut();
         state.selected_quest_log_id = Some(quest_id as u32);
@@ -756,7 +761,7 @@ fn mixed_choice_hover_uses_currency_only_button_ids() {
     seed_mixed_choices(&env, quest_id);
     env.exec(
         r#"
-        QuestInfoFrame.questLog = true
+        QuestInfo_Display(QUEST_TEMPLATE_MAP_DETAILS, QuestInfoRewardsFrame, nil, nil, true)
         QuestInfo_ShowRewards()
         local seen = {}
         for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
@@ -804,7 +809,7 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
     seed_mixed_choices(&env, quest_id);
     env.exec(
         r#"
-        QuestInfoFrame.questLog = true
+        QuestInfo_Display(QUEST_TEMPLATE_MAP_DETAILS, QuestInfoRewardsFrame, nil, nil, true)
         QuestInfo_ShowRewards()
         local currencies = {}
         for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
