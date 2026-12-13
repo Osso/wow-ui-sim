@@ -104,7 +104,8 @@ While holding those locks it first removes superseded incremental sessions
 (every `incremental/<crate>-<hash>/s-*` directory and its `.lock` except the
 newest) regardless of the cap; rustc only reads the newest session. On
 2026-10-30 these were about 70 GiB of each ~100 GiB slot.
-The worker then prunes when allocated disk usage exceeds `--slot-cap-gib` (default 44 GiB;
+Before Cargo and again after the build, the worker prunes when allocated disk
+usage exceeds `--slot-cap-gib` (default 44 GiB;
 lowered from 130 GiB on 2026-11-08 because no slot ever reached the old cap and
 steady-state slots held 25-36 GiB of debug/incremental data), stopping below 80% of the cap
 (default 35.2 GiB). Units with `deps` or `incremental` members go first, then
@@ -117,15 +118,18 @@ coalesced. Same-hash library sidecars, including `.so.dwp`, belong to the
 library's unit; a recent sidecar protects every member.
 
 The worker reuses stat-keyed receipt liveness data in the existing
-`slot-N/.stat-cache.json`. Each prune recalculates the 7-day cutoff and checks
-it against the recorded `finished_ns` in `receipts/*.json`. Cargo-reported paths
-in `.verified-source-identity.json` are not subject to the cutoff. Verified
-paths and paths from receipts within the cutoff protect units by path or
-hardlink identity, even when receipt paths are outside the slot. The pruner
+`slot-N/.stat-cache.json`. Each prune protects completed receipts for the
+current `.owner` and receipts at `origin/master` for the last successfully
+built client profile. New receipts store the owner; older receipts use their
+paired `.request.json`. A finished lane no longer pins a week of compiled
+outputs. Protected paths retain units by path or hardlink identity, even
+when receipt paths are outside the slot. The pruner
 checks device and inode afresh on each prune. Units modified within
 `--prune-recent-hours` (default 2) are also retained. Protected units and
 unclassified files can prevent reaching the cap; the summary reports the
-remaining bytes. Allocated bytes count hard links once; predicted reclaimed
+remaining bytes and `over_cap_bytes` after pruning. This is a cleanup target,
+not a hard quota. Excess alone does not block a launch. Allocated bytes count
+hard links once; predicted reclaimed
 bytes exclude links retained outside the unit. Each removal prints a JSON
 manifest with paths and bytes to the service log. Worker pruning diagnostics
 use stderr, leaving stdout byte-exact for the launched command. Standalone

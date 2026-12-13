@@ -28,6 +28,7 @@ class SlotPruneTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("slot_build", SCRIPT)
         self.module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.module)
+        self.module.git = lambda *_: b"pushed\n"
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.slot = Path(directory.name)
@@ -143,9 +144,9 @@ class SlotPruneTests(unittest.TestCase):
         self.assertEqual(result["removed"], [])
         self.assertTrue(all(path.exists() for path in paths))
 
-    def test_previous_successful_receipt_protects_whole_unit(self):
+    def test_current_owner_verified_receipt_protects_whole_unit(self):
         paths = self.artifact("alpha")
-        receipt = {"result": "success", "reported_artifacts": [
+        receipt = {"owner": "owner", "result": "success", "reported_artifacts": [
             {"filenames": [str(paths[2])]}], "artifacts": {}}
         (self.slot / ".verified-source-identity.json").write_text(json.dumps(receipt))
         result, _ = self.prune(cap=MIB)
@@ -166,11 +167,11 @@ class SlotPruneTests(unittest.TestCase):
     def write_receipt(self, name, age_days, out_dirs=(), filenames=()):
         receipt = self.slot / f"receipts/{name}.json"
         receipt.parent.mkdir(exist_ok=True)
+        receipt.with_suffix(".request.json").write_text(json.dumps({"owner": "owner"}))
         receipt.write_text(json.dumps({"build_script_out_dirs": [str(p) for p in out_dirs],
                                        "reported_artifacts": [{"filenames": [str(p) for p in filenames]}],
                                        "finished_ns": int((self.now - age_days * 86400) * 1e9)}))
-        # A rewritten receipt has a fresh mtime; only the recorded finish time counts.
-        os.utime(receipt, (self.now, self.now))
+        return receipt
 
     def receipt_file(self, name, payload):
         receipt = self.slot / f"receipts/{name}.json"
@@ -178,16 +179,15 @@ class SlotPruneTests(unittest.TestCase):
         receipt.write_text(payload if isinstance(payload, str) else json.dumps(payload))
         return receipt
 
-    def cached_live_paths(self, now=None):
+    def cached_live_paths(self):
         cache = self.slot / ".stat-cache.json"
         self.module.load_stat_cache(cache)
         try:
-            return self.module.live_artifact_paths(
-                self.slot, self.now if now is None else now)
+            return self.module.live_artifact_paths(self.slot)
         finally:
             self.module.save_stat_cache(cache)
 
-    def test_recent_receipt_protects_untouched_build_script_and_dependency(self):
+    def test_current_lane_protects_untouched_build_script_and_dependency(self):
         out = self.build_script_unit("quote", age=30)
         library = self.artifact("syn", age=30)
         stale = self.artifact("old", age=10)
@@ -233,36 +233,47 @@ class SlotPruneTests(unittest.TestCase):
         result, _ = self.prune(cap=MIB)
         self.assertFalse(any(path.exists() for path in paths))
 
-    def test_receipt_older_than_live_window_does_not_protect(self):
+    def test_owner_change_releases_compiled_unit_but_keeps_receipt(self):
         library = self.artifact("syn", age=30)
-        self.write_receipt("old", self.module.LIVE_RECEIPT_DAYS + 1, filenames=[library[2]])
+        receipt = self.write_receipt("old", 10, filenames=[library[2]])
+        original = receipt.read_bytes()
+        self.assertEqual(self.cached_live_paths(), {library[2]})
+        receipt.with_suffix(".request.json").write_text(json.dumps({"owner": "finished"}))
         result, _ = self.prune(cap=MIB)
         self.assertFalse(any(path.exists() for path in library))
+        self.assertEqual(receipt.read_bytes(), original)
+        self.assertEqual(result["over_cap_bytes"], 0)
 
-    def test_live_paths_inclusive_cutoff_expires_and_reappears_on_rollback(self):
-        self.module.RACY_NS = 0
-        cutoff_ns = int((self.now - self.module.LIVE_RECEIPT_DAYS * 86400) * 1e9)
-        edge = self.slot / "debug/deps/libedge-abc123.rlib"
-        stale = self.slot / "debug/deps/libstale-abc123.rlib"
-        for name, finished_ns, target in (("edge", cutoff_ns, edge),
-                                          ("stale", cutoff_ns - 1, stale)):
-            self.receipt_file(name, {"finished_ns": finished_ns,
-                                     "reported_artifacts": [{"filenames": [str(target)]}]})
-        self.assertEqual(self.cached_live_paths(), {edge})
-        self.assertEqual(self.cached_live_paths(), {edge})
-        self.assertEqual(self.cached_live_paths(self.now + 1), set())
-        self.assertEqual(self.cached_live_paths(), {edge})
+    def test_only_last_profile_of_pushed_master_and_live_lane_survive(self):
+        verified = self.slot / ".verified-source-identity.json"
+        verified.write_text(json.dumps({"cargo": ["cargo", "test", "-F", "client-ptr"],
+                                        "reported_artifacts": [{"filenames": ["old"]}]}))
+        for name, lane, head, profile in [("ptr", "done", "pushed", "ptr"),
+                                          ("wrath", "done", "pushed", "wrath"),
+                                          ("older", "done", "old", "ptr"),
+                                          ("lane", "owner", "old", "mists")]:
+            self.receipt_file(name, {"finished_ns": 1, "owner": lane, "identity": {"head": head},
+                                     "cargo": ["cargo", "test", f"--features=sound,client-{profile}"],
+                                     "reported_artifacts": [{"filenames": [name]}]})
+        self.assertEqual(self.cached_live_paths(), {Path("ptr"), Path("lane")})
+        self.module.git = lambda *_: b"next\n"
+        self.assertEqual(self.cached_live_paths(), {Path("lane")})
+        self.module.git = lambda *_: b"pushed\n"
+        self.assertEqual(self.cached_live_paths(), {Path("ptr"), Path("lane")})
+        verified.write_text(json.dumps({"cargo": ["cargo", "test", "--test", "client-ptr",
+                                                 "-F", "client-wrath"]}))
+        self.assertEqual(self.cached_live_paths(), {Path("wrath"), Path("lane")})
 
     def test_live_paths_reread_same_size_replacement_restored_mtime_then_removal(self):
         self.module.RACY_NS = 0
         finished_ns = int(self.now * 1e9)
         old = self.slot / "debug/deps/libalpha-aaaa.rlib"
         new = self.slot / "debug/deps/libalpha-bbbb.rlib"
-        receipt = self.receipt_file("lane", {"finished_ns": finished_ns,
+        receipt = self.receipt_file("lane", {"owner": "owner", "finished_ns": finished_ns,
             "reported_artifacts": [{"filenames": [str(old)]}]})
         self.assertEqual(self.cached_live_paths(), {old})
         before = receipt.stat()
-        receipt.write_text(json.dumps({"finished_ns": finished_ns,
+        receipt.write_text(json.dumps({"owner": "owner", "finished_ns": finished_ns,
             "reported_artifacts": [{"filenames": [str(new)]}]}))
         os.utime(receipt, ns=(before.st_atime_ns, before.st_mtime_ns))
         after = receipt.stat()
@@ -279,7 +290,7 @@ class SlotPruneTests(unittest.TestCase):
         missing = self.slot / "debug/deps/libmissing-abc123.rlib"
         out_dir = self.slot / "debug/build/quote-abc123/out"
         self.receipt_file("good", {
-            "finished_ns": finished_ns,
+            "owner": "owner", "finished_ns": finished_ns,
             "build_script_out_dirs": [str(out_dir)],
             "reported_artifacts": [{"executable": str(executable)},
                                    {"filenames": [str(library)]}]})
@@ -352,7 +363,7 @@ class SlotPruneTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as external:
             alias = Path(external) / "verified.rlib"
             os.link(paths[2], alias)
-            receipt = {"artifacts": {}, "reported_artifacts": [
+            receipt = {"owner": "owner", "artifacts": {}, "reported_artifacts": [
                 {"filenames": [str(alias)]}]}
             (self.slot / ".verified-source-identity.json").write_text(json.dumps(receipt))
             result, _ = self.prune(cap=MIB)

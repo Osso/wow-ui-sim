@@ -18,8 +18,6 @@ import time
 import tomllib
 
 
-# Builds receipted this recently keep their whole dependency set when pruning.
-LIVE_RECEIPT_DAYS = 7
 TARGET_ROOT = Path("/home/osso/.cache/wow-ui-sim-targets")
 SOURCE_ROOT = Path("/home/osso/.cache/wow-ui-sim-srcmount")
 # Slot 2 is retired (2026-10-27); slot 4 was restored on 2026-12-05 (user decision).
@@ -125,43 +123,69 @@ def receipt_paths(receipt):
     return paths
 
 
-def recent_receipt_paths(path, cutoff_ns):
+def client_profile(cargo):
+    args = iter(cargo)
+    for arg in args:
+        if arg == "--":
+            break
+        if arg in ("--features", "-F"):
+            value = next(args, "")
+        elif arg.startswith("--features="):
+            value = arg.partition("=")[2]
+        else:
+            continue
+        for feature in re.split(r"[,\s]+", value):
+            if feature.startswith(("client-", "retail-")):
+                return feature
+    return "client-retail"
+
+
+def protected_receipt_paths(path, owner, master, profile):
     def read_summary():
         receipt = json.loads(path.read_text())
-        finished = receipt.get("finished_ns", 0)
-        return [finished, receipt_paths(receipt) if finished >= cutoff_ns else None]
+        if not receipt.get("finished_ns"):
+            return None
+        return [receipt.get("owner"), receipt.get("identity", {}).get("head"),
+                client_profile(receipt.get("cargo", [])), receipt_paths(receipt)]
 
-    summary = stat_cached("receipt", path, read_summary)
-    if summary[0] < cutoff_ns:
-        # Carry only the finish time after this receipt ages out.
-        summary[1] = None
+    summary = stat_cached("lane-receipt", path, read_summary)
+    if not summary:
         return ()
-    if summary[1] is None:
-        # A clock rollback can bring an expired receipt back into the window.
-        return read_summary()[1] or ()
-    return summary[1]
+    lane, head, client, outputs = summary
+    if not lane and owner:
+        # Older receipts recorded ownership only in the paired request.
+        request = path.with_suffix(".request.json")
+        if request.exists():
+            lane = json.loads(request.read_text()).get("owner")
+    if (owner and lane == owner) or (head == master and client == profile):
+        if outputs is None:
+            summary[3] = read_summary()[3]
+        return summary[3]
+    # Do not retain every finished lane's path list in memory and on disk.
+    summary[3] = None
+    return ()
 
 
-def live_artifact_paths(slot, now):
-    """Outputs Cargo reported to the verified build and to every build receipted within
-    LIVE_RECEIPT_DAYS.
-
-    Cargo reuses fresh units without touching them, so mtime alone marks live
-    build-script outputs and dependencies as the oldest units in the slot. The
-    verified `artifacts` hash map is cumulative across builds, so it is not a
-    liveness signal.
-    """
-    paths = set()
+def live_artifact_paths(slot):
+    """Protect the current lane and pushed master for the last verified profile."""
+    claim = slot / ".owner"
+    owner = claim.read_text() if claim.exists() else None
+    master = git(Path(__file__).resolve().parents[1], "rev-parse", "origin/master").decode().strip()
     verified = slot / ".verified-source-identity.json"
+    profile = None
+    paths = set()
     if verified.exists():
-        paths.update(receipt_paths(json.loads(verified.read_text())))
-    # Receipt mtimes are not build times (receipts may be rewritten), so only
-    # the recorded finish time counts.
-    cutoff_ns = (now - LIVE_RECEIPT_DAYS * 86400) * 1e9
-    for receipt in (slot / "receipts").glob("*.json"):
+        baseline = json.loads(verified.read_text())
+        profile = client_profile(baseline.get("cargo", []))
+        if baseline.get("identity", {}).get("head") == master or (
+                owner and baseline.get("owner") == owner):
+            paths.update(receipt_paths(baseline))
+    for path in (slot / "receipts").glob("*.json"):
+        if path.name.endswith((".request.json", ".guard.json")):
+            continue
         try:
-            paths.update(recent_receipt_paths(receipt, cutoff_ns))
-        except (OSError, ValueError):
+            paths.update(protected_receipt_paths(path, owner, master, profile))
+        except (FileNotFoundError, json.JSONDecodeError):
             continue
     return {Path(name) for name in paths}
 
@@ -256,12 +280,12 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
     total = sum(inodes.values())
     result = {"slot": str(slot), "dry_run": dry_run, "total_bytes": total,
               "remaining_bytes": total, "watermark_bytes": int(cap_bytes * .8),
-              "removed": superseded}
+              "removed": superseded, "over_cap_bytes": 0}
     if total <= cap_bytes:
         print(json.dumps(result), flush=True)
         return result
     now = time.time() if now is None else now
-    protected = live_artifact_paths(slot, now)
+    protected = live_artifact_paths(slot)
     protected_inodes = receipt_artifact_identities(protected)
     cutoff = now - recent_hours * 3600
     candidates = []
@@ -309,6 +333,7 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
         result["removed"].append(manifest)
         result["remaining_bytes"] -= freed
         print(json.dumps(dict(manifest, dry_run=dry_run)), flush=True)
+    result["over_cap_bytes"] = max(0, result["remaining_bytes"] - int(cap_bytes))
     print(json.dumps(result), flush=True)
     return result
 
@@ -1401,7 +1426,7 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
         attempted = previous
     current = prepare_source(worktree, previous, attempted)
     del attempted  # Do not retain a second certificate map while Cargo runs.
-    current.update(unit=request["unit"], cargo=request["cargo"], worktree=str(worktree),
+    current.update(unit=request["unit"], owner=request["owner"], cargo=request["cargo"], worktree=str(worktree),
                    slot=str(slot), package_roots=roots)
     # Attempts can replace Cargo fingerprints, but cannot certify source content.
     # Only finish_build advances the separate verified baseline after acceptance.
@@ -1412,6 +1437,8 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
         return run_verified_build(slot, worktree, receipt, current, previous, request)
     finally:
         prune_build_outputs(receipt.parent)
+        with redirect_stdout(sys.stderr):
+            prune_slot(slot, request["owner"], cap_gib * 1024 ** 3, recent_hours)
         save_stat_cache(stat_cache)
 
 
