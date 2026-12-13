@@ -115,6 +115,14 @@ fn unit_popup_pet_journal_button_uses_original_consumer() {
     env.exec(
         r#"
         local seen = {}
+        -- The mixin body opens the Collections journal (LoadOnDemand in
+        -- native) before calling PetJournal_SelectSpecies; stand those
+        -- three panel globals in so the real OnClick body runs to its
+        -- final call. PetJournal_SelectSpecies itself is the recording
+        -- sink for the species argument.
+        CollectionsJournal_LoadUI = function() end
+        CollectionsJournal = CreateFrame("Frame")
+        CollectionsJournal_SetTab = function(_, _) end
         PetJournal_SelectSpecies = function(_, species) seen.species = species end
         local mixin = UnitPopupPetShowInJournalButtonMixin
         assert(mixin and mixin.OnClick, "original UnitPopup mixin must load")
@@ -194,6 +202,9 @@ fn master_looter_frame_update_players_uses_original_consumer() {
     env.exec(
         r#"
         assert(MasterLooterFrame_UpdatePlayers, "original consumer must load")
+        -- UpdatePlayers reads LootFrame.selectedSlot (set by the loot
+        -- frame's own OnShow/selection in native); seed it to slot 1.
+        LootFrame.selectedSlot = 1
         MasterLooterFrame_UpdatePlayers()
         "#,
     )
