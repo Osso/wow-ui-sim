@@ -556,40 +556,52 @@ fn build_event_row(
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-fn c_addon_profiler_add_measured_call_event(state: &mut LuaState) -> LuaResult<u32> {
-    // AddOnProfilerDocumentation.lua:14-20: no-op outside a measured call.
-    let name = match stack_val(state, 1) {
-        Val::Str(value) => state
-            .gc
-            .string_arena
-            .get(value)
-            .and_then(|text| std::str::from_utf8(text.data()).ok())
-            .map(str::to_owned),
-        _ => None,
+fn measured_call_event_name(state: &LuaState) -> Option<String> {
+    let Val::Str(value) = stack_val(state, 1) else {
+        return None;
     };
-    let Some(name) = name else {
-        return Err(rilua::runtime_error(
-            "AddMeasuredCallEvent requires a string name",
-        ));
-    };
-    let mut sim = borrow_state_mut(state)?;
-    let Some(call) = sim.measured_call.as_mut() else {
-        return Ok(0);
-    };
+    state
+        .gc
+        .string_arena
+        .get(value)
+        .and_then(|text| std::str::from_utf8(text.data()).ok())
+        .map(str::to_owned)
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn snapshot_measured_call_event(
+    state: &LuaState,
+    call: &crate::lua_api::state_types::MeasuredCallState,
+    name: String,
+) -> crate::lua_api::state_types::MeasuredCallEvent {
     // AddOnProfilerCallEvent fields are snapshots at record time
     // (AddOnProfilerDocumentation.lua:169-178), not call totals.
     let bytes_now = state.gc.gc_state.total_bytes as u64;
     let elapsed = call
         .started
-        .map_or(std::time::Duration::ZERO, |s| s.elapsed());
-    let event = crate::lua_api::state_types::MeasuredCallEvent {
+        .map_or(std::time::Duration::ZERO, |started| started.elapsed());
+    crate::lua_api::state_types::MeasuredCallEvent {
         name,
         allocated_bytes: bytes_now.saturating_sub(call.bytes_before),
         deallocated_bytes: call.bytes_before.saturating_sub(bytes_now),
         elapsed_milliseconds: elapsed.as_secs_f64() * 1000.0,
         elapsed_ticks: elapsed.as_nanos() as u64,
+    }
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn c_addon_profiler_add_measured_call_event(state: &mut LuaState) -> LuaResult<u32> {
+    // AddOnProfilerDocumentation.lua:14-20: no-op outside a measured call.
+    let Some(name) = measured_call_event_name(state) else {
+        return Err(rilua::runtime_error(
+            "AddMeasuredCallEvent requires a string name",
+        ));
     };
-    call.events.push(event);
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(call) = sim.measured_call.as_mut() {
+        let event = snapshot_measured_call_event(state, call, name);
+        call.events.push(event);
+    }
     Ok(0)
 }
 
