@@ -93,10 +93,9 @@ fn read_skill_row(state: &mut LuaState, value: Val) -> LuaResult<SkillLine> {
             _ => Err(skill_invalid(key)),
         }
     }
-    let text = |key: &str| read_skill_text(state, value, key);
     Ok(SkillLine {
         id: read_skill_int(state, value, "skillID")?,
-        name: text("name")?,
+        name: read_skill_text(state, value, "name")?,
         header: read_skill_bool(state, value, "isHeader")?,
         collapsed: read_skill_bool(state, value, "isCollapsed")?,
         rank: read_skill_int_opt(state, value, "rank")?,
@@ -110,7 +109,7 @@ fn read_skill_row(state: &mut LuaState, value: Val) -> LuaResult<SkillLine> {
         cost_type: read_skill_int_opt(state, value, "costType")?,
         parent_id: read_skill_int_opt(state, value, "parentSkillLineID")?,
         category_id: read_skill_int_opt(state, value, "skillLineCategoryID")?,
-        description: text("description")?,
+        description: read_skill_text(state, value, "description")?,
     })
 }
 
