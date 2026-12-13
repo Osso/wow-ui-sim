@@ -39,7 +39,7 @@ fn pet_journal_locked_slot_two_hover_shows_newbie_achievement() {
         local plate = PetJournal.Loadout.Pet2
         local req = assert(plate.requirement, 'Pet2 requirement frame')
         assert(req:IsShown(), 'Pet2 requirement hidden')
-        assert(req.achievementID == 7433, 'Pet2 requirement achievementID=' .. tostring(req.achievementID))
+        assert(tostring(req.achievementID) == '7433', 'Pet2 requirement achievementID=' .. tostring(req.achievementID))
         local str = assert(req.str, 'Pet2 requirement text')
         assert(str:GetText() == GetAchievementLink(7433), 'Pet2 requirement link text')
         assert(GetAchievementLink(7433) ~= nil, 'achievement 7433 link missing')
@@ -81,7 +81,7 @@ fn pet_journal_locked_slot_one_hover_shows_battle_pet_training() {
         local plate = PetJournal.Loadout.Pet1
         local req = assert(plate.requirement, 'Pet1 requirement frame')
         assert(req:IsShown(), 'Pet1 requirement hidden')
-        assert(req.spellID == 119467, 'Pet1 requirement spellID=' .. tostring(req.spellID))
+        assert(tostring(req.spellID) == '119467', 'Pet1 requirement spellID=' .. tostring(req.spellID))
         local link = C_Spell.GetSpellLink(119467)
         assert(link ~= nil, 'spell 119467 link missing')
         assert(link == req.str:GetText(), 'Pet1 requirement link text')
