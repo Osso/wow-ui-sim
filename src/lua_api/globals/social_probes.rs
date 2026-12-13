@@ -136,8 +136,11 @@ fn get_shapeshift_form_id(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `A_Admin.SetPlayerTitles(names)` (Forever only) replaces the host-supplied
 /// known-title names backing `GetNumTitles`/`GetTitleName`/`IsTitleKnown`.
-/// Index `i` (1-based) is `names[i-1]`; `current_title` resets to -1 (none).
-/// Fires `KNOWN_TITLES_UPDATE` and `UNIT_NAME_UPDATE("player")`.
+/// Index `i` (1-based) is `names[i-1]`. Every name must be a non-empty
+/// valid-UTF-8 string; an empty or invalid-UTF-8 name raises an error and
+/// leaves the previous titles unchanged. `current_title` resets to -1 (none).
+/// Fires `KNOWN_TITLES_UPDATE("player")` (UnitDocumentation.lua:3642-3649
+/// declares a non-nil `unitTarget`) and `UNIT_NAME_UPDATE("player")`.
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn register_titles_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetPlayerTitles", set_player_titles)
@@ -151,8 +154,8 @@ fn set_player_titles(state: &mut LuaState) -> LuaResult<u32> {
         sim.titles = names;
         sim.current_title = -1;
     }
-    dispatch_event_now(state, "KNOWN_TITLES_UPDATE", &[])?;
     let unit = crate::lua_api::methods::create_string_static(state, "player");
+    dispatch_event_now(state, "KNOWN_TITLES_UPDATE", &[unit])?;
     dispatch_event_now(state, "UNIT_NAME_UPDATE", &[unit])?;
     Ok(0)
 }
@@ -177,13 +180,26 @@ fn read_title_names(state: &mut LuaState, value: Val) -> LuaResult<Vec<String>> 
             .get(array)
             .map_or(Val::Nil, |table| table.get_int(index as i64));
         match entry {
-            Val::Str(_) => names.push(val_to_string(state, entry).unwrap_or_default()),
+            Val::Str(_) => names.push(read_title_name(state, entry)?),
             _ => {
                 return Err(runtime_error("A_Admin.SetPlayerTitles: invalid title name"));
             }
         }
     }
     Ok(names)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_title_name(state: &mut LuaState, entry: Val) -> LuaResult<String> {
+    let Some(name) = val_to_string(state, entry) else {
+        return Err(runtime_error(
+            "A_Admin.SetPlayerTitles: invalid UTF-8 title name",
+        ));
+    };
+    if name.is_empty() {
+        return Err(runtime_error("A_Admin.SetPlayerTitles: empty title name"));
+    }
+    Ok(name)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

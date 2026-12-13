@@ -43,9 +43,13 @@ const SKILL_FUNCTION: &str = "A_Admin.SetSkillLines";
 
 /// `A_Admin.SetSkillLines(rows)` replaces the host-supplied Forever skill
 /// rows behind `C_SkillInfo`. Row fields follow `SkillLineAttributes` in
-/// SkillInfoDocumentation.lua; `skillID` and `name` are required. Supplied
-/// rows precede the seeded profession rows and override a profession with
-/// the same ID. Fires `SKILL_LINES_CHANGED`.
+/// SkillInfoDocumentation.lua; `skillID` and `name` are required. Numeric
+/// fields must be finite integers in [-2147483648, 2147483647]; text fields
+/// (`name`, `description`) must be valid UTF-8. Supplied rows precede the
+/// seeded profession rows and override a profession with the same ID in the
+/// `C_SkillInfo` projection only — `GetProfessionInfo` and the trade-skill
+/// catalog keep their seeded profession values. A row that omits
+/// `isAbandonable` is non-abandonable. Fires `SKILL_LINES_CHANGED`.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetSkillLines", |state: &mut LuaState| -> LuaResult<u32> {
         let rows = read_skill_rows(state, stack_val(state, 1))?;
@@ -89,7 +93,7 @@ fn read_skill_row(state: &mut LuaState, value: Val) -> LuaResult<SkillLine> {
     fn read_skill_text(state: &mut LuaState, row: Val, key: &str) -> LuaResult<String> {
         match table_get(state, row, key) {
             Val::Nil if key == "description" => Ok(String::new()),
-            value @ Val::Str(_) => Ok(val_to_string(state, value).unwrap_or_default()),
+            value @ Val::Str(_) => val_to_string(state, value).ok_or_else(|| skill_invalid(key)),
             _ => Err(skill_invalid(key)),
         }
     }
