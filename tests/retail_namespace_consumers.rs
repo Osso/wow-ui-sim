@@ -177,10 +177,11 @@ fn namespace_documented_profile_surface() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = WowLuaEnv::new().unwrap();
     let session = ACTIVE != ClientProfile::Wrath;
-    let modern = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    );
+    let modern = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
     let modeled_quest = cfg!(any(
         feature = "client-retail",
         feature = "client-wowforever"
