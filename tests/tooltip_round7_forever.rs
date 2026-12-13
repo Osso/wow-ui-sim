@@ -77,6 +77,10 @@ fn forever_possession_empty_and_cancel_slots_publish_no_spell_tooltip() {
     .unwrap();
 }
 
+// The objective-tracker hover is only loaded in the Forever startup env
+// used here; Retail covers the same getter through the tracker fixture
+// in forever_visible_ui_16 and the cache-context audit test.
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_quest_special_item_hover_requires_a_unique_owned_instance() {
     let env = full_env();
@@ -92,24 +96,42 @@ fn forever_quest_special_item_hover_requires_a_unique_owned_instance() {
             local button = CreateFrame('Button')
             button:SetAttribute('questLogIndex', index)
             GameTooltip:Hide(); GameTooltip:ClearLines()
-            GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
             QuestObjectiveItemButtonMixin.OnEnter(button)
             return GameTooltip:IsShown(), GameTooltip:GetPrimaryTooltipData()
         end
+        local function removeOwnedCopies(itemID)
+            for bag = 0, 4 do
+                for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                    if C_Container.GetContainerItemID(bag, slot) == itemID then
+                        A_Admin.RemoveBagItem(bag, slot)
+                    end
+                end
+            end
+        end
         A_Admin.SetQuestLogEntry(880001, 'Audit Supply Signal', false)
         local index = assert(C_QuestLog.GetLogIndexForQuestID(880001))
+        removeOwnedCopies(6948)
+        removeOwnedCopies(1728)
         A_Admin.AddBagItem(0, 3, 6948, 1)
         A_Admin.AddBagItem(0, 4, 1728, 1)
         A_Admin.SetQuestLogSpecialItem(index, 6948)
+        C_QuestLog.AddQuestWatch(880001)
+        A_Admin.FireEvent('QUEST_LOG_UPDATE')
+        local direct = C_TooltipInfo.GetQuestLogSpecialItem(index)
+        assert(direct and direct.id == 6948, 'direct getter publishes unique owned hearthstone')
         local shown, data = hover(index)
-        assert(shown and data and data.id == 6948, 'unique owned hearthstone must publish')
+        assert(shown, 'hover shows the tooltip for a unique owned hearthstone')
+        assert(data and data.id == 6948, 'unique owned hearthstone must publish')
         assert(data.lines[1].leftText == 'Hearthstone', 'first supplied item is published')
         assert(data.guid == C_TooltipInfo.GetBagItem(0, 3).guid, 'published GUID is the owned instance')
         A_Admin.SetQuestLogSpecialItem(index, 1728)
+        local directSword = C_TooltipInfo.GetQuestLogSpecialItem(index)
+        assert(directSword and directSword.id == 1728, 'direct getter publishes replaced item')
         local _, sword = hover(index)
         assert(sword and sword.id == 1728, 'replaced supplied item must publish')
         assert(sword.lines[1].leftText == "Teebu's Blazing Longsword", 'second supplied item is published')
         A_Admin.AddBagItem(0, 5, 1728, 1)
+        assert(select('#', C_TooltipInfo.GetQuestLogSpecialItem(index)) == 0, 'direct getter rejects ambiguous copies')
         local _, ambiguous = hover(index)
         assert(not ambiguous, 'multiple owned copies require explicit selection')
         A_Admin.RemoveBagItem(0, 4)
