@@ -37,6 +37,18 @@ pub struct CharacterStats {
     pub sturdiness_pct: f64,
     #[cfg(feature = "client-wowforever")]
     pub quiver_haste_pct: f64,
+    /// Forever-only supplied final dodge chance in percentage points.
+    /// `None` preserves the agility-derived producer on every profile; a
+    /// supplied value overrides it only on Forever (audit ui63). The
+    /// `Option` keeps "absent" distinct from an explicit zero, and it is
+    /// carried across `compute` recomputes like the other host inputs.
+    #[cfg(feature = "client-wowforever")]
+    pub dodge_chance: Option<f64>,
+    /// Forever-only supplied defense-skill modifier (skill points).
+    /// `None` means no modeled source contributes, so `UnitDefenseSkill`
+    /// keeps its zero modifier; a supplied value may be negative.
+    #[cfg(feature = "client-wowforever")]
+    pub defense_modifier: Option<f64>,
     /// Explicit percentages and amounts below: independent host inputs, zero when
     /// unconfigured. Units are simulator policy, not derived from ratings or armor.
     pub block_chance: f64,
@@ -79,6 +91,20 @@ impl CharacterStats {
         Self::apply_primary_stats(&mut stats, class_index, total_ilvl);
         Self::apply_secondary_and_armor(&mut stats, equipped_items, total_ilvl);
         stats
+    }
+
+    /// Recompute derived stats while carrying host-supplied defense inputs.
+    /// `compute` builds a fresh snapshot, so without this carry an equip
+    /// would silently reset a supplied dodge/parry/defense value (ui63).
+    #[cfg(feature = "client-wowforever")]
+    pub fn recompute_preserving_defense_inputs(
+        &mut self,
+        equipped_items: &HashMap<i32, EquippedItem>,
+        class_index: i32,
+    ) {
+        let carried = DefenseInputs::from_stats(&*self);
+        *self = Self::compute(equipped_items, class_index);
+        carried.apply_to(&mut *self);
     }
 
     fn base_stats() -> Self {
@@ -147,6 +173,32 @@ impl CharacterStats {
     }
     pub fn versatility_pct(&self) -> f64 {
         self.versatility_rating as f64 / 205.0
+    }
+}
+
+/// Host-supplied Forever defense inputs carried across stat recomputes.
+#[cfg(feature = "client-wowforever")]
+#[derive(Debug, Clone, Copy)]
+struct DefenseInputs {
+    dodge_chance: Option<f64>,
+    defense_modifier: Option<f64>,
+    parry_chance: f64,
+}
+
+#[cfg(feature = "client-wowforever")]
+impl DefenseInputs {
+    fn from_stats(stats: &CharacterStats) -> Self {
+        Self {
+            dodge_chance: stats.dodge_chance,
+            defense_modifier: stats.defense_modifier,
+            parry_chance: stats.parry_chance,
+        }
+    }
+
+    fn apply_to(self, stats: &mut CharacterStats) {
+        stats.dodge_chance = self.dodge_chance;
+        stats.defense_modifier = self.defense_modifier;
+        stats.parry_chance = self.parry_chance;
     }
 }
 

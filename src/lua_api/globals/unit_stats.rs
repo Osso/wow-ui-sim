@@ -446,10 +446,22 @@ fn defense_skill(stats: UnitStats) -> f64 {
 }
 
 /// Forever's `UnitDefenseSkill(unit)` exposes base skill and modifier.
+/// The player modifier is the supplied defense input (ui63), or zero when
+/// no source is supplied; other units keep the explicit zero.
 #[cfg(feature = "client-wowforever")]
 fn unit_defense_skill(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = unit_token_at(state, 1);
+    let modifier = if unit == "player" {
+        borrow_state(state)?
+            .player
+            .stats
+            .defense_modifier
+            .unwrap_or(0.0)
+    } else {
+        0.0
+    };
     state.push(Val::Num(defense_skill(stats_for(state))));
-    state.push(Val::Num(0.0)); // No defense bonus source is modeled.
+    state.push(Val::Num(modifier));
     Ok(2)
 }
 
@@ -559,6 +571,20 @@ fn get_parry_chance_from_attribute(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Forever: a supplied dodge chance (ui63) replaces the agility-derived
+/// value; absent input keeps the derived producer on every profile.
+#[cfg(feature = "client-wowforever")]
+fn get_dodge_chance(state: &mut LuaState) -> LuaResult<u32> {
+    let supplied = borrow_state(state)?.player.stats.dodge_chance;
+    let chance = match supplied {
+        Some(value) => value,
+        None => base_avoidance_percent(stats_for(state).agility),
+    };
+    push_stat_number(state, chance)?;
+    Ok(1)
+}
+
+#[cfg(not(feature = "client-wowforever"))]
 fn get_dodge_chance(state: &mut LuaState) -> LuaResult<u32> {
     let stats = stats_for(state);
     push_stat_number(state, base_avoidance_percent(stats.agility))?;
