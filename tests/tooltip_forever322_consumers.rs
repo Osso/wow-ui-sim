@@ -35,7 +35,7 @@ fn require_source(env: &WowLuaEnv, call: &str, suffix: &str) {
 
 fn hover_lines(env: &WowLuaEnv, call: &str) -> Vec<Option<String>> {
     env.exec(&format!(
-        "GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); GameTooltip:ClearLines(); {call}"
+        "GameTooltip:Hide(); if GameTooltip.ClearHandlerInfo then GameTooltip:ClearHandlerInfo() end; GameTooltip:ClearLines(); {call}"
     ))
     .unwrap();
     env.eval(
