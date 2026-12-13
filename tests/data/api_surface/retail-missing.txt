@@ -744,7 +744,6 @@ GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
-GetCurrentGraphicsSetting # not-yet
 GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
@@ -959,7 +958,6 @@ SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
 SetConsoleKey # not-yet
-SetCurrentGraphicsSetting # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
 SetGamePadFreeLook # not-yet
