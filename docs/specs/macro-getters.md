@@ -2,6 +2,8 @@
 
 Macro getters expose the shared `MacroInfo` records and icon catalog to legacy Lua APIs and `C_Macro` on Retail and WowForever. See [Lua API architecture](../lua-api.md).
 
+PTR keeps the legacy getter fixtures, but publishes the documented slot limits: PTR 12.1.7.70493 `Blizzard_APIDocumentationGenerated/MacroConstantsDocumentation.lua:10–11` declares `MAX_ACCOUNT_MACROS=120` and `MAX_CHARACTER_MACROS=30`, and vendor `Blizzard_MacroUI.lua:166,174,218` reads them before comparing macro counts. Without publication the lazy `Constants` table leaves both nil.
+
 ## What it must do
 
 - [x] Read macro names, icons, and bodies from supplied `MacroInfo` rows on Retail and WowForever.

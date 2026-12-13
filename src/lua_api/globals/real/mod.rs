@@ -56,6 +56,7 @@ pub(crate) mod display_scale;
 pub(crate) mod essence;
 #[cfg(any(
     feature = "client-retail",
+    feature = "client-ptr",
     feature = "client-wowforever",
     feature = "retail-12-0-0"
 ))]

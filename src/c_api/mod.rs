@@ -339,7 +339,11 @@ pub mod c_loot_history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_loot_journal;
 pub(crate) mod c_mac_options;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 pub(crate) mod c_macro;
 pub(crate) mod c_mail;
 pub mod c_major_factions;
