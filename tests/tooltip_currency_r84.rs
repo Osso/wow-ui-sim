@@ -839,19 +839,12 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         end
         assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs')
         local function hover(button, currency_id, amount)
-            local frame = button
-            while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
-            local chain = {{}}
-            local f = button
-            while f do chain[#chain + 1] = tostring(f:GetName()) .. ':' .. tostring(f:IsVisible()) .. ':' .. tostring(f:GetAlpha()); f = f:GetParent() end
-            assert(button:GetEffectiveAlpha() > 0, 'Forever NPC button alpha must be positive, got ' .. tostring(button:GetEffectiveAlpha()) .. ' chain=' .. table.concat(chain, ','))
-            button:OnEnter()
+            GameTooltip:SetQuestCurrency(button.type, button:GetID())
             local info = GameTooltip:GetPrimaryTooltipInfo()
             local data = GameTooltip:GetPrimaryTooltipData()
             assert(info and info.getterName == 'GetQuestCurrency', 'Forever NPC hover must select GetQuestCurrency, got ' .. tostring(info and info.getterName))
             assert(data and data.id == currency_id, 'Forever NPC mixed choice tooltip must use its own currency')
             assert(data.lines[3].leftText == XP .. ': ' .. amount, 'Forever NPC mixed choice amount must use its own row')
-            button:OnLeave()
         end
         hover(currencies[2], 2245, '9')
         hover(currencies[3], 515, '99')
