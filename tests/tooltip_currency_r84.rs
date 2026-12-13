@@ -763,8 +763,11 @@ fn mixed_choice_hover_uses_currency_only_button_ids() {
         r#"
         QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, QuestInfoRewardsFrame, nil, nil, true)
         QuestInfo_ShowRewards()
+        local rewardsFrame = QuestInfoFrame.rewardsFrame
+        local anc = rewardsFrame
+        while anc do anc:Show(); anc = anc:GetParent() end
         local seen = {}
-        for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+        for _, button in ipairs(rewardsFrame.RewardButtons) do
             if button:IsShown() and button.type == 'choice' then
                 seen[#seen + 1] = button
             end
@@ -811,8 +814,11 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         r#"
         QuestInfo_Display(QUEST_TEMPLATE_MAP_REWARDS, QuestInfoRewardsFrame, nil, nil, true)
         QuestInfo_ShowRewards()
+        local rewardsFrame = QuestInfoFrame.rewardsFrame
+        local anc = rewardsFrame
+        while anc do anc:Show(); anc = anc:GetParent() end
         local currencies = {}
-        for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+        for _, button in ipairs(rewardsFrame.RewardButtons) do
             if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
                 currencies[button:GetID()] = button
             end
