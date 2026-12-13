@@ -329,7 +329,11 @@ fn npc_quest_currency(
                 .map(|row| (row.currency_id, Some(row.required_amount))));
         }
     }
-    let Some((id, quantity)) = find_quest_currency_source(state, quest_id, selector, index)? else {
+    let source = {
+        let sim = borrow_state(state)?;
+        npc_currency_source(&sim.quest_log_entries, quest_id, &selector, index)
+    };
+    let Some((id, quantity)) = source else {
         return Ok(None);
     };
     Ok(Some((id, normalize_amount(state, id, quantity)?)))
@@ -352,8 +356,11 @@ fn active_npc_dialog_quest(state: &LuaState) -> LuaResult<Option<i32>> {
 }
 
 /// Retail `GetQuestLogCurrency` uses the selected quest when its optional ID is
-/// absent. The host map supplies a selected source result; it does not infer
-/// reward, required-objective, or choice-record data from other quest fields.
+/// absent. It reads the selected quest's own entry records (the same store as
+/// `C_QuestLog.GetQuestRewardCurrencies`): reward rows by reward ordinal,
+/// choice rows by currency-only ordinal (`QuestInfo.lua:766-806` assigns
+/// button IDs from separate item/currency counters), and required rows by
+/// required ordinal. A miss returns no values.
 pub(crate) fn get_quest_log_currency(state: &mut LuaState) -> LuaResult<u32> {
     let selector =
         String::from_stack(state, 1).map_err(|_| runtime_error(QUEST_LOG_CURRENCY_USAGE))?;
@@ -370,9 +377,11 @@ pub(crate) fn get_quest_log_currency(state: &mut LuaState) -> LuaResult<u32> {
     let Some(quest_id) = positive_quest_id(state, requested_quest)? else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
-    let Some((currency_id, raw_quantity)) =
-        find_quest_currency_source(state, quest_id, selector, source_index)?
-    else {
+    let source = {
+        let sim = borrow_state(state)?;
+        quest_log_currency_source(&sim.quest_log_entries, quest_id, &selector, source_index)
+    };
+    let Some((currency_id, raw_quantity)) = source else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
     let amount = normalize_amount(state, currency_id, raw_quantity)?;
@@ -393,17 +402,74 @@ fn positive_quest_id(state: &LuaState, requested: Option<i32>) -> LuaResult<Opti
     Ok(quest_id.filter(|quest_id| *quest_id > 0))
 }
 
-fn find_quest_currency_source(
-    state: &LuaState,
+/// Project one entry record to the tooltip's `(currencyID, raw quantity)`.
+fn currency_row(row: &crate::lua_api::state::QuestRewardCurrency) -> (i32, i32) {
+    (row.currency_id, row.total_reward_amount)
+}
+
+fn reward_currency_source(
+    log: &crate::lua_api::sim_substates::QuestLogState,
     quest_id: i32,
-    selector: String,
-    source_index: usize,
-) -> LuaResult<Option<(i32, i32)>> {
-    let source = borrow_state(state)?
-        .quest_currency_tooltip_results
-        .get(&(quest_id, selector, source_index))
-        .copied();
-    Ok(source)
+    index: usize,
+) -> Option<(i32, i32)> {
+    log.entries
+        .iter()
+        .find(|entry| entry.quest_id == quest_id)
+        .and_then(|entry| entry.currency_rewards.get(index))
+        .map(currency_row)
+}
+
+fn required_currency_source(
+    log: &crate::lua_api::sim_substates::QuestLogState,
+    quest_id: i32,
+    index: usize,
+) -> Option<(i32, i32)> {
+    log.required_currencies
+        .get(&(quest_id, (index + 1) as u32))
+        .map(currency_row)
+}
+
+fn npc_currency_source(
+    log: &crate::lua_api::sim_substates::QuestLogState,
+    quest_id: i32,
+    selector: &str,
+    index: usize,
+) -> Option<(i32, i32)> {
+    match selector {
+        "reward" => reward_currency_source(log, quest_id, index),
+        "choice" => log
+            .currency_reward_choices
+            .get(&(quest_id, (index + 1) as u32))
+            .map(currency_row),
+        "required" => required_currency_source(log, quest_id, index),
+        _ => None,
+    }
+}
+
+fn quest_log_currency_source(
+    log: &crate::lua_api::sim_substates::QuestLogState,
+    quest_id: i32,
+    selector: &str,
+    index: usize,
+) -> Option<(i32, i32)> {
+    match selector {
+        "reward" => reward_currency_source(log, quest_id, index),
+        "choice" => {
+            let mut combined: Vec<u32> = log
+                .currency_reward_choices
+                .keys()
+                .filter(|(id, _)| *id == quest_id)
+                .map(|(_, slot)| *slot)
+                .collect();
+            combined.sort_unstable();
+            let slot = *combined.get(index)?;
+            log.currency_reward_choices
+                .get(&(quest_id, slot))
+                .map(currency_row)
+        }
+        "required" => required_currency_source(log, quest_id, index),
+        _ => None,
+    }
 }
 
 /// Retail `GetLootCurrency` and `GetQuestLogCurrency` apply this scaling before

@@ -125,8 +125,18 @@ fn set_hyperlink_resolves_currency_links() {
     .unwrap();
 }
 
-/// AlertFrameSystems.lua:125 calls the original consumer. Host input supplies source rows and does
-/// not derive them from unrelated quest reward state.
+fn quest_currency_row(id: i32, amount: i32) -> wow_ui_sim::lua_api::state::QuestRewardCurrency {
+    wow_ui_sim::lua_api::state::QuestRewardCurrency {
+        currency_id: id,
+        name: "Supplied quest currency".into(),
+        texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
+        total_reward_amount: amount,
+        base_reward_amount: None,
+    }
+}
+
+/// AlertFrameSystems.lua:125 calls the original consumer. The selected quest's
+/// entry records are the single source (quest-currency-323).
 #[test]
 fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
     let Some(env) = retail_env() else {
@@ -137,21 +147,28 @@ fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
         let mut state = env.state().borrow_mut();
         state.selected_quest_log_id = Some(quest_id as u32);
         state.currency_tooltip_inputs.insert(2245, xp_inputs(true));
+        let entry = state
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .find(|entry| entry.quest_id == quest_id + 1)
+            .expect("seeded next quest entry");
+        entry.currency_rewards = vec![quest_currency_row(2245, 900)];
+        let entry = state
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .find(|entry| entry.quest_id == quest_id)
+            .expect("seeded quest entry");
+        entry.currency_rewards = vec![quest_currency_row(2245, 999), quest_currency_row(2245, 99)];
         state
-            .quest_currency_tooltip_results
-            .insert((quest_id, "reward".to_owned(), 0), (2245, 999));
+            .quest_log_entries
+            .required_currencies
+            .insert((quest_id, 1), quest_currency_row(2245, 900));
         state
-            .quest_currency_tooltip_results
-            .insert((quest_id, "reward".to_owned(), 1), (2245, 99));
-        state
-            .quest_currency_tooltip_results
-            .insert((quest_id + 1, "reward".to_owned(), 0), (2245, 900));
-        state
-            .quest_currency_tooltip_results
-            .insert((quest_id, "required".to_owned(), 0), (2245, 900));
-        state
-            .quest_currency_tooltip_results
-            .insert((quest_id, "choice".to_owned(), 0), (2245, 9_900));
+            .quest_log_entries
+            .currency_reward_choices
+            .insert((quest_id, 1), quest_currency_row(2245, 9_900));
     }
     env.exec(
         r#"
@@ -182,9 +199,13 @@ fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
     .unwrap();
     {
         let mut state = env.state().borrow_mut();
-        state
-            .quest_currency_tooltip_results
-            .insert((quest_id, "reward".to_owned(), 0), (2245, -999));
+        let entry = state
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .find(|entry| entry.quest_id == quest_id)
+            .expect("seeded quest entry");
+        entry.currency_rewards[0].total_reward_amount = -999;
     }
     env.exec(
         r#"
@@ -201,9 +222,13 @@ fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
             .get_mut(&2245)
             .unwrap()
             .flags_0 = Some(0);
-        state
-            .quest_currency_tooltip_results
-            .insert((quest_id, "reward".to_owned(), 0), (2245, 999));
+        let entry = state
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .find(|entry| entry.quest_id == quest_id)
+            .expect("seeded quest entry");
+        entry.currency_rewards[0].total_reward_amount = 999;
     }
     env.exec(
         r#"
@@ -220,14 +245,18 @@ fn forever_set_quest_log_currency_publishes_a_currency_line() {
     let Some(env) = forever_env() else {
         return;
     };
-    let quest_id = 81_234;
+    let quest_id = { env.state().borrow().quest_log_entries.entries[0].quest_id };
     {
         let mut state = env.state().borrow_mut();
         state.selected_quest_log_id = Some(quest_id as u32);
         state.currency_tooltip_inputs.insert(515, xp_inputs(true));
-        state
-            .quest_currency_tooltip_results
-            .insert((quest_id, "reward".to_owned(), 0), (515, 999));
+        let entry = state
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .find(|entry| entry.quest_id == quest_id)
+            .expect("seeded quest entry");
+        entry.currency_rewards = vec![quest_currency_row(515, 999)];
     }
     env.exec(
         r#"
@@ -664,6 +693,175 @@ fn check_base_transfer_label(id: i32) {
         assert(transfer == 1, 'missing base transfer label')
     "#
     ))
+    .unwrap();
+}
+
+fn mixed_choice_env(profile: ClientProfile) -> Option<WowLuaEnv> {
+    (ACTIVE == profile).then(tooltip_full_env_helpers::setup_full_env)
+}
+
+fn seed_mixed_choices(env: &WowLuaEnv, quest_id: i32) {
+    use wow_ui_sim::lua_api::state::{CurrencyInfo, QuestRewardItem};
+    let mut state = env.state().borrow_mut();
+    state.selected_quest_log_id = Some(quest_id as u32);
+    for id in [2245, 515] {
+        state.currency_tooltip_inputs.insert(id, xp_inputs(true));
+        state.currency_info.insert(
+            id,
+            CurrencyInfo {
+                currency_id: id,
+                name: format!("Currency {id}"),
+                description: format!("Description {id}"),
+                quality: 1,
+                ..CurrencyInfo::default()
+            },
+        );
+    }
+    let entry = state
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == quest_id)
+        .expect("seeded mixed-choice quest entry");
+    entry.reward_choices = vec![QuestRewardItem {
+        name: "Choice Item".into(),
+        texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
+        count: 1,
+        quality: 1,
+        is_usable: true,
+        item_id: Some(2840),
+    }];
+    entry.currency_rewards = vec![quest_currency_row(515, 700)];
+    state
+        .quest_log_entries
+        .currency_reward_choices
+        .insert((quest_id, 2), quest_currency_row(2245, 900));
+    state
+        .quest_log_entries
+        .currency_reward_choices
+        .insert((quest_id, 3), quest_currency_row(515, 9_900));
+    state
+        .quest_log_entries
+        .required_currencies
+        .insert((quest_id, 1), quest_currency_row(2245, 500));
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn mixed_choice_hover_uses_currency_only_button_ids() {
+    let Some(env) = mixed_choice_env(ClientProfile::Retail) else {
+        return;
+    };
+    let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
+    seed_mixed_choices(&env, quest_id);
+    env.exec(
+        r#"
+        QuestInfoFrame.questLog = true
+        QuestInfo_ShowRewards()
+        local seen = {}
+        for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+            if button:IsShown() and button.type == 'choice' then
+                seen[#seen + 1] = button
+            end
+        end
+        assert(#seen == 3, 'mixed choice panel must show item plus two currencies')
+        assert(seen[1].objectType == 'item' and seen[1]:GetID() == 1, 'item choice keeps item ordinal')
+        assert(seen[2].objectType == 'currency' and seen[2]:GetID() == 1, 'first currency choice gets currency-only ID 1')
+        assert(seen[3].objectType == 'currency' and seen[3]:GetID() == 2, 'second currency choice gets currency-only ID 2')
+        local function hover(button, currency_id, amount)
+            local frame = button
+            while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
+            button:OnEnter()
+            local info = GameTooltip:GetPrimaryTooltipInfo()
+            local data = GameTooltip:GetPrimaryTooltipData()
+            assert(info and info.getterName == 'GetQuestLogCurrency', 'mixed choice hover must select GetQuestLogCurrency')
+            assert(data and data.type == Enum.TooltipDataType.Currency, 'mixed choice tooltip type')
+            assert(data.id == currency_id, 'mixed choice tooltip must use its own currency')
+            assert(data.lines[3].leftText == XP .. ': ' .. amount, 'mixed choice amount must use its own row')
+            button:OnLeave()
+        end
+        hover(seen[2], 2245, '9')
+        hover(seen[3], 515, '99')
+        hover(seen[2], 2245, '9')
+        GameTooltip:SetQuestLogCurrency('reward', 1)
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == 515 and data.lines[3].leftText == XP .. ': 7', 'reward hover must read the reward record')
+        GameTooltip:SetQuestLogCurrency('required', 1)
+        data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 5', 'required hover must read the required record')
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
+    let Some(env) = mixed_choice_env(ClientProfile::WowForever) else {
+        return;
+    };
+    let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
+    seed_mixed_choices(&env, quest_id);
+    env.exec(
+        r#"
+        QuestInfoFrame.questLog = true
+        QuestInfo_ShowRewards()
+        local currencies = {}
+        for _, button in ipairs(QuestInfoRewardsFrame.RewardButtons) do
+            if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
+                currencies[button:GetID()] = button
+            end
+        end
+        assert(currencies[1] and currencies[2], 'Forever mixed choices must assign currency-only IDs')
+        local function hover(button, currency_id, amount)
+            local frame = button
+            while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
+            button:OnEnter()
+            local data = GameTooltip:GetPrimaryTooltipData()
+            assert(data and data.id == currency_id, 'Forever mixed choice tooltip must use its own currency')
+            assert(data.lines[3].leftText == XP .. ': ' .. amount, 'Forever mixed choice amount must use its own row')
+            button:OnLeave()
+        end
+        hover(currencies[1], 2245, '9')
+        hover(currencies[2], 515, '99')
+        GameTooltip:SetQuestLogCurrency('reward', 1)
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == 515 and data.lines[3].leftText == XP .. ': 7', 'Forever reward hover must read the reward record')
+        GameTooltip:SetQuestLogCurrency('required', 1)
+        data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 5', 'Forever required hover must read the required record')
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn quest_log_currency_absent_records_return_no_values() {
+    let Some(env) = mixed_choice_env(ClientProfile::Retail) else {
+        return;
+    };
+    let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
+    {
+        let mut state = env.state().borrow_mut();
+        state.selected_quest_log_id = Some(quest_id as u32);
+        let entry = state
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .find(|entry| entry.quest_id == quest_id)
+            .expect("seeded quest entry");
+        entry.currency_rewards.clear();
+    }
+    env.exec(
+        r#"
+        local get = C_TooltipInfo.GetQuestLogCurrency
+        assert(select('#', get('reward', 1)) == 0, 'absent reward record must return no values')
+        assert(select('#', get('choice', 1)) == 0, 'absent choice record must return no values')
+        assert(select('#', get('required', 1)) == 0, 'absent required record must return no values')
+        assert(select('#', get('reward', 1, 999999)) == 0, 'absent quest must return no values')
+        "#,
+    )
     .unwrap();
 }
 
