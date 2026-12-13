@@ -151,10 +151,11 @@ fn run_script_propagates_chunk_errors() {
 
 // ── 3. strsplittable ────────────────────────────────────────────────────
 
-/// Returns one table of pieces with the base Lua split semantics,
-/// including the limit pass-through (last piece keeps the remainder),
-/// rejects constant producers via a second distinct input, and the
-/// producer is Rust, not either retired temporary Lua copy.
+/// Returns one table of pieces with the base Lua split semantics:
+/// Rust `strsplit` treats `limit` as a maximum piece count, so limit 2
+/// on "x,y,z" yields {"x", "y,z"} and the last piece keeps the
+/// remainder. A second distinct input rejects constant producers, and
+/// the producer is Rust, not either retired temporary Lua copy.
 #[test]
 fn strsplittable_returns_piece_table_with_limit() {
     let env = env();
@@ -162,12 +163,12 @@ fn strsplittable_returns_piece_table_with_limit() {
         is_rust_produced(&env, "strsplittable"),
         "strsplittable must be the Rust producer"
     );
-    let result: (String, String, i32, String, String, String) = env
+    let result: (String, String, i32, String, String, i32) = env
         .eval(
             r#"
             local a = strsplittable(",", "a,b")
             local b = strsplittable(",", "x,y,z", 2)
-            return type(a), a[1], #a, b[1], b[2], b[3]
+            return type(a), a[1], #a, b[1], b[2], #b
             "#,
         )
         .unwrap();
@@ -178,8 +179,8 @@ fn strsplittable_returns_piece_table_with_limit() {
             "a".to_string(),
             2,
             "x".to_string(),
-            "y".to_string(),
-            "z".to_string()
+            "y,z".to_string(),
+            2
         )
     );
     let (single_kind, single_value): (String, String) = env
