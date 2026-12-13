@@ -325,4 +325,3 @@ fn group_buff_absent_on_mists_wrath_era_anniversary() {
     )
     .unwrap();
 }
-

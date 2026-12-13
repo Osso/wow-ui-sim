@@ -134,18 +134,7 @@ fn merchant_dropdown_filters_rendered_rows_by_boe() {
     .expect("original merchant dropdown must render the selected filtered offer");
 }
 
-/// Retail: after the real dropdown, the rendered item button's hover
-/// (`MerchantItemButton_OnEnter` → `GameTooltip:SetMerchantItem`) and
-/// the rendered cost button's hover
-/// (`SmallDenominationTemplate_OnEnter` →
-/// `GameTooltip:SetMerchantCostItem(self.index, self.item)`) agree on
-/// the filtered visible row: item 1728 at index 1, cost item 159.
-#[cfg(feature = "client-retail")]
-#[test]
-fn retail_filtered_hover_agrees_with_cost() {
-    let env = merchant_game_env();
-    env.exec(
-        r##"
+const RETAIL_FILTERED_HOVER_LUA: &str = r##"
         A_Admin.SetMoney(100000)
         A_Admin.SetMerchantItems({ 6948, 1728 })
         A_Admin.SetMerchantOfferCost(1, 1, { { 6948, 1 } })
@@ -188,7 +177,18 @@ fn retail_filtered_hover_agrees_with_cost() {
         assert(CanAffordMerchantItem(1) == false)
         local cost = C_TooltipInfo.GetMerchantCostItem(1, 1)
         assert(cost and cost.id == 159)
-        "##,
-    )
-    .expect("rendered item and cost hovers must agree on the filtered row");
+        "##;
+
+/// Retail: after the real dropdown, the rendered item button's hover
+/// (`MerchantItemButton_OnEnter` → `GameTooltip:SetMerchantItem`) and
+/// the rendered cost button's hover
+/// (`SmallDenominationTemplate_OnEnter` →
+/// `GameTooltip:SetMerchantCostItem(self.index, self.item)`) agree on
+/// the filtered visible row: item 1728 at index 1, cost item 159.
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_filtered_hover_agrees_with_cost() {
+    let env = merchant_game_env();
+    env.exec(RETAIL_FILTERED_HOVER_LUA)
+        .expect("rendered item and cost hovers must agree on the filtered row");
 }
