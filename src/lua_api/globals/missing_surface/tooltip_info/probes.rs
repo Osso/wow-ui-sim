@@ -597,9 +597,18 @@ pub(super) fn c_tooltip_get_tooltip_data_for_item(state: &mut LuaState) -> LuaRe
 
 pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    match spellbook_data::player_slot(state, slot) {
-        Some((_, entry, _)) => {
-            let tooltip = tooltip_for_spell_id(state, entry.spell_id);
+    let bank = Option::<i32>::from_stack(state, 2)?;
+    // The spellbook hover passes its bank (`Blizzard_SpellBookItem.lua:489`).
+    // The simulator models only the ordered player bank; a pet-bank slot
+    // must not publish the player spell at the same index.
+    let entry = if bank == Some(1) {
+        None
+    } else {
+        spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
+    };
+    match entry {
+        Some(spell_id) => {
+            let tooltip = tooltip_for_spell_id(state, spell_id);
             state.push(tooltip);
         }
         None => {

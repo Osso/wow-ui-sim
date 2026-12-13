@@ -352,8 +352,9 @@ fn active_npc_dialog_quest(state: &LuaState) -> LuaResult<Option<i32>> {
 }
 
 /// Retail `GetQuestLogCurrency` uses the selected quest when its optional ID is
-/// absent. The host map supplies a selected source result; it does not infer
-/// reward, required-objective, or choice-record data from other quest fields.
+/// absent. The host map supplies a selected source result; when it has no row
+/// for the quest, the quest-log entry's own reward and choice records supply
+/// the currency, matching the item getter's entry-backed selection.
 pub(crate) fn get_quest_log_currency(state: &mut LuaState) -> LuaResult<u32> {
     let selector =
         String::from_stack(state, 1).map_err(|_| runtime_error(QUEST_LOG_CURRENCY_USAGE))?;
@@ -399,11 +400,42 @@ fn find_quest_currency_source(
     selector: String,
     source_index: usize,
 ) -> LuaResult<Option<(i32, i32)>> {
-    let source = borrow_state(state)?
-        .quest_currency_tooltip_results
-        .get(&(quest_id, selector, source_index))
-        .copied();
-    Ok(source)
+    {
+        let sim = borrow_state(state)?;
+        if let Some(source) =
+            sim.quest_currency_tooltip_results
+                .get(&(quest_id, selector.clone(), source_index))
+        {
+            return Ok(Some(*source));
+        }
+        return Ok(entry_currency_reward(
+            &sim,
+            quest_id,
+            &selector,
+            source_index,
+        ));
+    }
+}
+
+fn entry_currency_reward(
+    sim: &crate::lua_api::state::SimState,
+    quest_id: i32,
+    selector: &str,
+    source_index: usize,
+) -> Option<(i32, i32)> {
+    let log = &sim.quest_log_entries;
+    let row = match selector {
+        "reward" => log
+            .entries
+            .iter()
+            .find(|entry| entry.quest_id == quest_id)
+            .and_then(|entry| entry.currency_rewards.get(source_index)),
+        "choice" => log
+            .currency_reward_choices
+            .get(&(quest_id, source_index as u32 + 1)),
+        _ => None,
+    }?;
+    Some((row.currency_id, row.total_reward_amount))
 }
 
 /// Retail `GetLootCurrency` and `GetQuestLogCurrency` apply this scaling before
