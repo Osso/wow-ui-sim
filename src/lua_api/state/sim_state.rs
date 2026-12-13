@@ -121,10 +121,6 @@ pub struct SimState {
     /// Stored `Get/SetCurrentGraphicsSetting` value (0 = normal, 1 = raid).
     #[cfg(feature = "client-retail")]
     pub(crate) current_graphics_setting: i32,
-    /// In-progress `C_AddOnProfiler.MeasureCall` frames, innermost last.
-    /// Unconditional because `register_c_addon_profiler` runs under every
-    /// profile.
-    pub(crate) profiler_measured_calls: Vec<crate::c_api::c_addon_profiler::MeasuredCallFrame>,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
     #[cfg(any(
