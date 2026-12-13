@@ -72,9 +72,15 @@ pub(super) fn achievement(
     };
     let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
     append_line(state, tooltip, 0.0, &record.name, None);
+    // VERIFIED (tooltip-326): Retail, PTR and Forever declare type 12 and
+    // share the byte-identical TooltipDataHandler dispatch; Forever's
+    // Pet Journal requirement hover reaches this payload. The status
+    // and description rows therefore publish on all three profiles.
     if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
     ) {
         let saved_top = state.top;
         state.push(tooltip);
