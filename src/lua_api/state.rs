@@ -943,6 +943,7 @@ macro_rules! build_empty_sim_state {
                 profile_sample_started: Some(std::time::Instant::now()),
                 ..Default::default()
             },
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             measured_call: None,
             addon_performance_messages_shown: HashSet::new(),
             talents: super::talent_state::TalentState::new(),

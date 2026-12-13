@@ -1,8 +1,9 @@
 //! C_AddOnProfiler: per-addon and application performance metrics.
 
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state_multi, create_table, table_get,
-    table_set_num, val_to_string,
+    borrow_state, borrow_state_mut, create_table, table_get, table_set_num, val_to_string,
 };
 use crate::lua_api::state::AddonPerformanceMessageKey;
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};

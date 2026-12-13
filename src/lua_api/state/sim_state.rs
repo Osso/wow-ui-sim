@@ -1146,6 +1146,7 @@ pub struct SimState {
     /// scope without it reject CreateFrame from tainted callers.
     pub loading_allow_untainted_creation: bool,
     pub app_frame_metrics: AppFrameMetrics,
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub(crate) measured_call: Option<crate::lua_api::state_types::MeasuredCallState>,
     pub addon_performance_messages_shown: HashSet<AddonPerformanceMessageKey>,
     pub talents: crate::lua_api::talent_state::TalentState,

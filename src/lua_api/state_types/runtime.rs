@@ -165,6 +165,7 @@ pub struct AppFrameMetrics {
 
 /// One event recorded by `C_AddOnProfiler.AddMeasuredCallEvent` during a
 /// measured call (AddOnProfilerCallEvent structure).
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct MeasuredCallEvent {
     pub name: String,
@@ -175,6 +176,7 @@ pub struct MeasuredCallEvent {
 }
 
 /// Ongoing `C_AddOnProfiler.MeasureCall` collection, if any.
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MeasuredCallState {
     pub started: Option<std::time::Instant>,
