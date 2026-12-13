@@ -87,9 +87,7 @@ fn toggle_graphics_binding_uses_original_consumer() {
         .eval("return GetCurrentGraphicsSetting(), #__graphics_notices")
         .unwrap();
     assert_eq!((setting, notices), (1.0, 1.0));
-    let first: String = env
-        .eval("return __graphics_notices[1]")
-        .unwrap();
+    let first: String = env.eval("return __graphics_notices[1]").unwrap();
     assert_eq!(first, "raid-notice");
     env.send_key_press("F12", None).unwrap();
     let (setting, second): (f64, String) = env
