@@ -4,8 +4,6 @@
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
-C_AddOnProfiler.AddMeasuredCallEvent # not-yet
-C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
@@ -353,7 +351,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
@@ -396,7 +393,6 @@ C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
 C_Secrets.GetSpellCooldownSecrecy # not-yet
-C_Secrets.HasSecretRestrictions # not-yet
 C_Secrets.ShouldActionCooldownBeSecret # not-yet
 C_Secrets.ShouldCooldownsBeSecret # not-yet
 C_Secrets.ShouldSpellAuraBeSecret # not-yet
@@ -458,7 +454,6 @@ C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_UserFeedback.SubmitBug # not-yet

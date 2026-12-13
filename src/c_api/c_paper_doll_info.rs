@@ -18,7 +18,11 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::c_pvp::rating_observations::register_inspected(state, ns)?;
     register_inventory_queries(state, ns)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(
             state,
             ns,
@@ -138,7 +142,9 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return Ok(builder);
     }
-    builder.set_function("SetMinimumItemLevel", supply_minimum_item_level)
+    builder
+        .set_function("SetMinimumItemLevel", supply_minimum_item_level)?
+        .set_function("SetInspectedAzeritePowers", supply_azerite_powers)
 }
 
 fn supply_minimum_item_level(state: &mut LuaState) -> LuaResult<u32> {
@@ -385,6 +391,53 @@ fn armor_mitigation_constant(attacker_level: f64) -> f64 {
     }
 
     (HIGH_LEVEL_ARMOR_PER_LEVEL * level - HIGH_LEVEL_ARMOR_OFFSET).max(1.0)
+}
+
+fn supply_azerite_powers(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let slot = i32::from_stack(state, 2)?;
+    let powers = read_power_ids(state, 3)?;
+    let mut sim = borrow_state_mut(state)?;
+    if powers.is_empty() {
+        sim.inspected_azerite_powers.remove(&(unit, slot));
+    } else {
+        sim.inspected_azerite_powers.insert((unit, slot), powers);
+    }
+    Ok(0)
+}
+
+fn read_power_ids(state: &mut LuaState, index: i32) -> LuaResult<Vec<u32>> {
+    let Val::Table(list) = stack_val(state, index) else {
+        return Err(rilua::runtime_error(
+            "inspected azerite powers require a table",
+        ));
+    };
+    let count = state
+        .gc
+        .tables
+        .get(list)
+        .ok_or_else(|| rilua::runtime_error("invalid azerite power list"))?
+        .len(&state.gc.string_arena);
+    let mut powers = Vec::with_capacity(count);
+    for position in 1..=count {
+        let row = state
+            .gc
+            .tables
+            .get(list)
+            .ok_or_else(|| rilua::runtime_error("invalid azerite power list"))?
+            .get_int(position as i64);
+        let Val::Num(value) = row else {
+            return Err(rilua::runtime_error(
+                "inspected azerite powers require numbers",
+            ));
+        };
+        let id = u32::try_from(value as i32)
+            .ok()
+            .filter(|id| *id as f64 == value)
+            .ok_or_else(|| rilua::runtime_error("inspected azerite power out of range"))?;
+        powers.push(id);
+    }
+    Ok(powers)
 }
 
 // PaperDollInfoDocumentation.lua:78. INFERRED supplied choices for the unit/slot.
