@@ -120,3 +120,8 @@ No other slot was pruned.
 
 Committed, not pushed. Slot released and worktree removed after this
 report commit (see final message for the report SHA).
+
+Log preservation: `*.log` is gitignored in this repo, so the raw logs
+live in `logs/<profile>/` alongside per-profile `logs/<profile>.tar.gz`
+archives (sha256 in `logs/archives.sha256`); the archives are the
+committed evidence, the loose logs are the extracted form.
