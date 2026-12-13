@@ -2,71 +2,76 @@
 
 ## Scope
 
-Two producer defects on the Forever profile, both in `C_TooltipInfo`
-selectors reached through `TooltipDataHandler` accessor mappings. No
-getter is added or removed; the R7 publication surface is unchanged.
+Investigation record for two rejected `C_TooltipInfo` selector changes
+proposed on `lane/tooltip-317`. No getter is added or removed; the R7
+publication surface is unchanged. No source behavior differs from base
+`7a83d78d65`; this lane ends with spec and test corrections only.
 
-Evidence labels below are per-sentence. Native questions Q1–Q4 were sent
-to the decompilation session; no reply was received before this lane
-closed, so every native-semantics claim here is INFERRED.
+## Defect 1 — generic aura getter must search both polarities (VERIFIED)
 
-## Defect 1 — fractional numeric selector arguments error instead of truncating
+- VERIFIED (Retail 12.1.5.70783 and Forever 1.60.1.70707
+  `Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua:1224`):
+  `GetUnitAuraByAuraInstanceID` documentation states the filters "will
+  always at least include the typically mutually exclusive HELPFUL|HARMFUL
+  regardless of what the argument value is set to". Argument 3 therefore
+  never restricts the generic getter to one polarity.
+- VERIFIED (base `tooltip_for_aura_instance`, `helpful: Option<bool>`):
+  `Some(true)`/`Some(false)` select Helpful/Harmful for the buff/debuff
+  getters; `None` (the generic getter) searches Helpful then Harmful.
+  Argument 3 is authenticated by `authenticate_arguments` and otherwise
+  ignored in `push_tooltip`, matching
+  [tooltip-aura-instance-security](tooltip-aura-instance-security.md).
+- VERIFIED (Retail tests): `public_payload_classification_misses_and_ignored_filter`
+  asserts HELPFUL/HARMFUL/other filters equal the unfiltered baseline for
+  every class; `secure_authentic_optional_string_and_nil_remain_ignored`
+  pins the same for secret strings. The rejected head filtered the generic
+  getter by argument 3 via `filter_from_str`, breaking both.
+- VERIFIED (original consumer): Forever `Blizzard_BuffFrame/BuffFrame.lua:1215,1290,1408`
+  passes `self:GetFilter()` only to `SetUnitDebuffByAuraInstanceID`
+  (the debuff accessor); `SetUnitAuraByAuraInstanceID` calls at lines
+  915, 1217, 1292, 1410 pass no filter. No original consumer relies on
+  generic-getter polarity filtering.
+- Disposition: the head's `Option<AuraFilter>` change is reverted. The
+  buff/debuff specialized polarity that existed on base is kept; the
+  generic getter keeps its both-polarity lookup. The rejected test
+  `tests/tooltip_forever317_aura_instance_filter.rs` asserted the opposite
+  of the documented behavior and is deleted, not corrected, because no
+  genuine defect remains.
 
-- INFERRED (tooltip-317): fractional values passed to the legacy tooltip
+## Defect 2 — fractional numeric selector arguments (UNKNOWN)
+
+- UNKNOWN: native fractional-argument behavior for the legacy tooltip
   selectors (`GetBagItem`, `GetAction`, `GetSpellBookItem`,
   `GetInventoryItem`, `GetShapeshift`, `GetTalent`, `GetSpellByID`,
-  `GetItemByID`, `GetUnitBuff`, `GetUnitAura`) truncate toward zero,
-  matching the established one-based readers in
-  `src/c_api/tooltip_getter_args.rs`, instead of raising the strict
-  `FromStack` "expected integer, got non-integer number" error.
-- VERIFIED (tooltip-317 RED): at `2ed0f827cdb353c2fa8617dbbf76031e66c2a723`
-  the fractional test fails with `expected integer, got non-integer number
-  at argument 1` (see handoff `red/` logs).
-- Fix: `truncating_signed` / `truncating_unsigned` in
-  `src/c_api/tooltip_getter_args.rs`, used by the legacy probes in
-  `tooltip_info/probes.rs`. Integral, non-numeric, non-finite, and
-  out-of-range values keep the strict readers' messages.
-- Original consumers (TOC-selected, unconditioned accessor mappings in
-  `Blizzard_SharedXMLGame` `TooltipDataHandler.lua`): `SetBagItem`,
-  `SetSpellByID`, `SetAction`, `SetSpellBookItem`, `SetInventoryItem`,
-  `SetTalent`, `SetShapeshift` (e.g. `Blizzard_ActionBar` `StanceBar.lua`),
-  `SetUnitBuff`. Consumers never pass fractions; this pins the producer
-  contract those accessors expose.
-
-## Defect 2 — aura-instance getters ignore the filter/polarity restriction
-
-- INFERRED (tooltip-317): `GetUnitAuraByAuraInstanceID(unit, id, filter)`
-  restricts the selected instance to `filter`'s polarity through the
-  shared filter vocabulary (`filter_from_str`); MAW and EXTERNAL_DEFENSIVE
-  match no modelled aura. `GetUnitBuffByAuraInstanceID` /
-  `GetUnitDebuffByAuraInstanceID` keep their fixed polarity.
-- VERIFIED (tooltip-317 RED): at the same RED commit the aura-instance
-  test fails with `helpful instance + HARMFUL must publish nothing` —
-  a helpful instance was published for a HARMFUL filter.
-- Fix: `push_tooltip` in `src/c_api/c_tooltip_info_aura_instance.rs`
-  derives the expected filter (fixed polarity for buff/debuff getters,
-  argument 3 for the aura getter, rejecting a present non-string filter)
-  and passes `Option<AuraFilter>` to `tooltip_for_aura_instance`.
-- Original consumer: `Blizzard_BuffFrame` `AuraButtonMixin` hover passes
-  `self:GetFilter()` to `SetUnitDebuffByAuraInstanceID` /
-  `SetUnitAuraByAuraInstanceID` (TOC-selected, unconditioned).
-
-## Tests
-
-- `tests/tooltip_forever317_numeric_args.rs` —
-  `tooltip_forever317_numeric_args::forever317_fractional_numeric_args_truncate_toward_zero`
-- `tests/tooltip_forever317_aura_instance_filter.rs` —
-  `tooltip_forever317_aura_instance_filter::forever317_aura_instance_tooltips_honor_polarity_filter`
-
-Both use distinct supplied inputs per getter so a constant producer
-cannot pass. RED/GREEN logs live under
-`~/.local/state/wow-ui-sim/handoff/tooltip-317/` (`red/`, `wowforever/`,
-`retail/`).
+  `GetItemByID`, `GetUnitBuff`, `GetUnitAura`) and for the indexed
+  `GetUnitBuff`/`GetUnitDebuff` `parse_index` has no getter-specific
+  native evidence. No original Forever consumer passes a fraction
+  (file:line proof would be required to change this; none was found).
+- VERIFIED (existing Retail contracts): fraction rejection is pinned by
+  `tests/tooltip_unit_debuff_security.rs`
+  (`fractional_nonfinite_and_out_of_i32_indexes_are_inferred_errors`,
+  spec [tooltip-unit-debuff-security](tooltip-unit-debuff-security.md))
+  and the strict `FromStack` errors of the legacy probes. The rejected
+  head's truncating readers changed `GetAction(-1)` error text, contradicting
+  the base contract recorded in earlier tooltip specs, and unwrapped
+  secret numbers that `FromStack` rejected.
+- Disposition: `truncating_signed`/`truncating_unsigned` and the
+  `parse_index` truncation are reverted; base readers and error behavior
+  are restored on all profiles. The rejected test
+  `tests/tooltip_forever317_numeric_args.rs` is deleted. Fractional
+  behavior stays UNKNOWN and unimplemented pending native evidence.
 
 ## Out of scope / unchanged
 
 - `C_TooltipInfo.GetAura` publication is unchanged (UNKNOWN native
   existence on Forever; no original consumer found in the Forever cache).
-- Retail-profile selectors are unaffected except that the shared
-  `tooltip_for_aura_instance` signature changed; Retail tooltip tests
-  are re-run in the same slot.
+- Retail and PTR selectors keep base behavior exactly; the corrected
+  head is byte-identical to base `7a83d78d65` under `src/`.
+
+## Tests
+
+No new tests. The reverted tests are deleted; existing Retail security
+suites (`tooltip_aura_instance_security`,
+`tooltip_unit_debuff_security`, `tooltip_unit_buff_security`) and the
+prior tooltip/aura selectors are re-run on Retail and Forever as
+preservation evidence.
