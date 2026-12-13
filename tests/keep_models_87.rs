@@ -64,29 +64,30 @@ fn get_web_ticket_defaults_to_single_nil() {
     assert_eq!(arity, 1);
 }
 
-/// A supplied ticket publishes the consumer's UPDATE_WEB_TICKET payload
-/// fields as distinct values, in consumer order (hasTicket, numTickets,
-/// ticketStatus, caseIndex, waitTime, waitMsg, title, description —
-/// HelpFrame.lua `HelpOpenWebTicketButton_OnEvent`). Distinct inputs
-/// reject constant and no-op producers; clearing restores nil.
-#[test]
-fn get_web_ticket_publishes_supplied_ticket_fields() {
-    let env = env();
+fn supply_ticket(env: &WowLuaEnv) {
     env.exec(
         r#"
         A_Admin.SetWebTicketState(true, 2, 7, 3, 900, "queued", "MyTitle", "MyDesc")
         "#,
     )
     .unwrap();
-    let result: (bool, i32, i32, i32, i32, String, String, String) = env
-        .eval(
-            r#"
-            return GetWebTicket()
-            "#,
-        )
-        .unwrap();
+}
+
+fn supplied_ticket(env: &WowLuaEnv) -> (bool, i32, i32, i32, i32, String, String, String) {
+    env.eval("return GetWebTicket()").unwrap()
+}
+
+/// A supplied ticket publishes the consumer's UPDATE_WEB_TICKET payload
+/// fields as distinct values, in consumer order (hasTicket, numTickets,
+/// ticketStatus, caseIndex, waitTime, waitMsg, title, description —
+/// HelpFrame.lua `HelpOpenWebTicketButton_OnEvent`). Distinct inputs
+/// reject constant and no-op producers.
+#[test]
+fn get_web_ticket_publishes_supplied_ticket_fields() {
+    let env = env();
+    supply_ticket(&env);
     assert_eq!(
-        result,
+        supplied_ticket(&env),
         (
             true,
             2,
@@ -98,6 +99,14 @@ fn get_web_ticket_publishes_supplied_ticket_fields() {
             "MyDesc".to_string()
         )
     );
+}
+
+/// Clearing the supplied ticket restores the single-nil publish.
+#[test]
+fn get_web_ticket_clearing_restores_nil() {
+    let env = env();
+    supply_ticket(&env);
+    assert!(supplied_ticket(&env).0);
     env.exec(
         r#"
         A_Admin.SetWebTicketState(false, 0, 0, 0, 0, "", "", "")
@@ -151,11 +160,34 @@ fn run_script_propagates_chunk_errors() {
 
 // ── 3. strsplittable ────────────────────────────────────────────────────
 
+type SplitProbe = (String, String, i32, String, String, i32);
+
+fn split_probe(env: &WowLuaEnv) -> SplitProbe {
+    env.eval(
+        r#"
+        local a = strsplittable(",", "a,b")
+        local b = strsplittable(",", "x,y,z", 2)
+        return type(a), a[1], #a, b[1], b[2], #b
+        "#,
+    )
+    .unwrap()
+}
+
+fn single_piece(env: &WowLuaEnv) -> (String, String) {
+    env.eval(
+        r#"
+        local one = strsplittable(";", "only")
+        return type(one[1]), one[1]
+        "#,
+    )
+    .unwrap()
+}
+
 /// Returns one table of pieces with the base Lua split semantics:
 /// Rust `strsplit` treats `limit` as a maximum piece count, so limit 2
 /// on "x,y,z" yields {"x", "y,z"} and the last piece keeps the
-/// remainder. A second distinct input rejects constant producers, and
-/// the producer is Rust, not either retired temporary Lua copy.
+/// remainder. Distinct inputs reject constant producers, and the
+/// producer is Rust, not either retired temporary Lua copy.
 #[test]
 fn strsplittable_returns_piece_table_with_limit() {
     let env = env();
@@ -163,17 +195,8 @@ fn strsplittable_returns_piece_table_with_limit() {
         is_rust_produced(&env, "strsplittable"),
         "strsplittable must be the Rust producer"
     );
-    let result: (String, String, i32, String, String, i32) = env
-        .eval(
-            r#"
-            local a = strsplittable(",", "a,b")
-            local b = strsplittable(",", "x,y,z", 2)
-            return type(a), a[1], #a, b[1], b[2], #b
-            "#,
-        )
-        .unwrap();
     assert_eq!(
-        result,
+        split_probe(&env),
         (
             "table".to_string(),
             "a".to_string(),
@@ -183,14 +206,5 @@ fn strsplittable_returns_piece_table_with_limit() {
             2
         )
     );
-    let (single_kind, single_value): (String, String) = env
-        .eval(
-            r#"
-            local one = strsplittable(";", "only")
-            return type(one[1]), one[1]
-            "#,
-        )
-        .unwrap();
-    assert_eq!(single_kind, "string");
-    assert_eq!(single_value, "only");
+    assert_eq!(single_piece(&env), ("string".to_string(), "only".to_string()));
 }
