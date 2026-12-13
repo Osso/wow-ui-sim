@@ -1,9 +1,13 @@
 //! Forever round-7 tooltip getters through original consumers.
 //!
 //! `GetPossession` follows the Forever action slot read by `GetPossessInfo(1)`;
-//! `GetQuestLogSpecialItem` publishes a uniquely owned bag item for a supplied
-//! log index; `GetQuestPartyProgress` publishes only a host-supplied snapshot.
-//! Each populated case uses two distinct inputs so a constant producer fails.
+//! `GetQuestLogSpecialItem` publishes an owned bag item for a supplied log
+//! index (multiple copies publish the inventory-search result, VERIFIED
+//! private-tooltip318-20261212/answer.md:13); `GetQuestPartyProgress`
+//! publishes only a host-supplied snapshot (NON-NATIVE model, gap:
+//! private-tooltip318-20261212/answer.md:18 builds rows from live party
+//! quest-progress state). Each populated case uses two distinct inputs so
+// a constant producer fails.
 
 #![cfg(all(
     feature = "optional-tests",
@@ -82,7 +86,10 @@ fn forever_possession_empty_and_cancel_slots_publish_no_spell_tooltip() {
 // in forever_visible_ui_16 and the cache-context audit test.
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_quest_special_item_hover_requires_a_unique_owned_instance() {
+// VERIFIED (private-tooltip318-20261212/answer.md:13): multiple owned
+// copies publish whatever single inventory search returns; no uniqueness
+// requirement. Renamed from `..._requires_a_unique_owned_instance`.
+fn forever_quest_special_item_hover_publishes_owned_instance() {
     let env = full_env();
     env.exec(
         r#"
@@ -131,9 +138,14 @@ fn forever_quest_special_item_hover_requires_a_unique_owned_instance() {
         assert(sword and sword.id == 1728, 'replaced supplied item must publish')
         assert(sword.lines[1].leftText == "Teebu's Blazing Longsword", 'second supplied item is published')
         A_Admin.AddBagItem(0, 5, 1728, 1)
-        assert(select('#', C_TooltipInfo.GetQuestLogSpecialItem(index)) == 0, 'direct getter rejects ambiguous copies')
-        local _, ambiguous = hover(index)
-        assert(not ambiguous, 'multiple owned copies require explicit selection')
+        -- VERIFIED (private-tooltip318-20261212/answer.md:13): two owned copies
+        -- publish the inventory-search result; ambiguity no longer misses.
+        -- INFERRED (native order UNKNOWN, answer.md:12-14): lowest (bag, slot).
+        local directAmbig = C_TooltipInfo.GetQuestLogSpecialItem(index)
+        assert(directAmbig and directAmbig.id == 1728, 'multiple owned copies publish the inventory-search result')
+        assert(directAmbig.guid == 'Item-0-4-1728', 'lowest (bag, slot) copy publishes its GUID')
+        local shownAmbig, ambiguous = hover(index)
+        assert(shownAmbig and ambiguous and ambiguous.id == 1728, 'hover publishes with multiple owned copies')
         A_Admin.RemoveBagItem(0, 4)
         local shown_again, unique = hover(index)
         assert(shown_again and unique and unique.id == 1728, 'remaining unique copy publishes again')

@@ -382,13 +382,24 @@ pub(crate) fn tooltip_for_spell_identifier_options(
 }
 
 /// Select a supplied unit aura before the tooltip builder allocates in the VM.
+///
+/// VERIFIED plumbing (private-tooltipQ24-20261212/answer.md:17): arg3 is
+/// read into arguments.filter and passed to the native aura builder.
+/// The caller forwards the authenticated filter here. Mismatch effect
+/// inside the builder is UNKNOWN (answer.md:19), and the documented
+/// HELPFUL|HARMFUL inclusion (tooltip-forever-317.md) requires the
+/// generic getter to keep both-polarity results. The forwarded filter
+/// is therefore received but does not restrict polarity selection;
+/// `helpful` alone selects. No behavior change.
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn tooltip_for_aura_instance(
     state: &mut LuaState,
     unit: &str,
     instance_id: i32,
     helpful: Option<bool>,
+    forwarded_filter: Option<&str>,
 ) -> rilua::Val {
+    let _ = forwarded_filter;
     use crate::lua_api::globals::auras::{AuraFilter, collect_visible_unit_auras};
 
     let aura = match helpful {
@@ -677,7 +688,6 @@ fn register_misc_content_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
             ("GetTraitEntry", c_tooltip_get_trait_entry),
             ("GetAction", c_tooltip_get_action),
             ("GetAchievementByID", c_tooltip_get_achievement_by_id),
-            ("GetAura", c_tooltip_get_aura),
             (
                 "GetInstanceLockEncountersComplete",
                 c_tooltip_get_instance_lock_encounters_complete,

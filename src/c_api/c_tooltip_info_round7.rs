@@ -416,7 +416,7 @@ fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -
         else {
             return no_values();
         };
-        find_unique_owned_quest_item(&sim, id)
+        find_owned_quest_item(&sim, id)
     };
     let Some(item) = item else {
         return no_values();
@@ -424,17 +424,25 @@ fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -
     publish_owned_quest_item(state, item)
 }
 
-fn find_unique_owned_quest_item(
+// VERIFIED (private-tooltip318-20261212/answer.md:12-13, Forever 70707
+// + Retail corroboration): owned-inventory search; multiple owned copies
+// publish whatever the single inventory search returns. Native first-match
+// order inside the callee is UNKNOWN (answer.md:12-14); INFERRED lowest
+// (bag, slot) selection, consistent with `quest_item_presentation`. The
+// VERIFIED flags&0x20000 4-candidate fallback needs quest-record
+// flags/primary rejection the legacy supplied-ID path does not carry;
+// that path is a recorded gap. The cache-record path in
+// `find_quest_special_item_object` already carries
+// `has_candidate_items`/`candidate_item_ids`.
+fn find_owned_quest_item(
     sim: &crate::lua_api::state::SimState,
     id: u32,
 ) -> Option<crate::c_api::quest_special_item::QuestSpecialItemObject> {
-    // R88h183 (70688/70707): no ordinary result from catalog-only data.
-    // The legacy host supplies only an ID; multiple copies require explicit selection.
-    let mut matches = sim.bag_items.iter().filter(|(_, item)| item.item_id == id);
-    let (&(bag, slot), _) = matches.next()?;
-    if matches.next().is_some() {
-        return None;
-    }
+    let (&(bag, slot), _) = sim
+        .bag_items
+        .iter()
+        .filter(|(_, item)| item.item_id == id)
+        .min_by_key(|(location, _)| *location)?;
     Some(crate::c_api::quest_special_item::QuestSpecialItemObject {
         item_id: id,
         bag,
@@ -468,8 +476,14 @@ fn publish_owned_quest_item(
     Ok(1)
 }
 
+// Retail docs:833; INFERRED Forever from its declared getter input shape.
+// NON-NATIVE snapshot model (gap): VERIFIED
+// (private-tooltip318-20261212/answer.md:18) native rows are built from
+// live party quest-progress state (party session + player list); no
+// host-supplied rows are read beyond the 3 args. The simulator has no
+// live party quest-progress model, so it reads the host-supplied
+// snapshot below. Do not treat snapshot publication as native parity.
 fn publish_quest_party_progress(state: &mut LuaState) -> LuaResult<u32> {
-    // Retail docs:833; INFERRED Forever from its declared getter input shape.
     let quest_id = tooltip_getter_args::round7_signed(state, 1, QUEST_PARTY_USAGE)?;
     let omit_title = tooltip_getter_args::round7_optional_bool(state, 2, QUEST_PARTY_USAGE)?;
     let ignore_active_player =

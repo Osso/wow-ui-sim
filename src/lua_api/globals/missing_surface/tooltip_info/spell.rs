@@ -671,6 +671,7 @@ pub(super) fn spell_id_for_talent_id(state: &LuaState, talent_id: u32) -> Option
     crate::c_api::talent_spell::spell_id_for_talent(talent_id, selected_entry_id)
 }
 
+#[cfg(not(feature = "retail-12-0-5"))]
 pub(super) fn lookup_player_aura(state: &LuaState, index: i32) -> Option<game_data::AuraInfo> {
     let sim = borrow_state(state).ok()?;
     sim.player.buffs.get((index - 1).max(0) as usize).cloned()

@@ -1,7 +1,11 @@
-//! Host-supplied rows for Retail `C_TooltipInfo.GetQuestPartyProgress`.
+//! NON-NATIVE host-supplied rows for `C_TooltipInfo.GetQuestPartyProgress`.
 //!
-//! The simulator has no native quest-progress service. An absent snapshot is
-//! not replaced with inferred party or objective data.
+//! VERIFIED (private-tooltip318-20261212/answer.md:18): native rows are
+//! built from live party quest-progress state; no host-supplied rows are
+//! read beyond the 3 args. The simulator has no live party quest-progress
+//! model and does not invent one. An absent snapshot is not replaced with
+//! inferred party or objective data. This snapshot is a recorded gap, not
+//! native parity.
 
 #[derive(Debug, Clone, Default)]
 pub struct QuestPartyProgressSnapshot {
