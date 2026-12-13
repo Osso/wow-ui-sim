@@ -259,7 +259,9 @@ It uses each record's `filenames` and `executable` paths to find rustc's
 `deps/<name>-<metadata-hash>.d`, including hard-linked hashed executables when Cargo
 reports only the uplifted binary. Each snapshot retains its own hard-link mapping;
 other metadata hashes are not guessed by name. The uplifted binary's adjacent `.d`
-is used only when no matching rustc dep-info exists. Each record's inputs include
+is used only when no matching rustc dep-info exists. If a compiler input is
+absent, the rejection and receipt name the missing path and the selected `.d`
+files that list it. Each record's inputs include
 only its own previous and current dep-info. No executable-to-library linkage is
 guessed: Cargo fingerprints rebuild dependents when a library rebuilds. The guard
 checks each library's own compiler inputs for the stale-mtime hazard. Inputs include

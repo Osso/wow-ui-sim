@@ -699,7 +699,7 @@ def read_dep_info_snapshot(slot, worktree):
     return {"files": files, "executables": executables, "aliases": aliases}
 
 
-def target_dep_inputs(record, snapshot, allow_missing=False):
+def matching_dep_files(record, snapshot):
     artifacts = {os.path.realpath(path, strict=False) for path in
                  [record.get("executable"), *record.get("filenames", [])] if path}
     # Cargo may report only the uplifted bin, while rustc writes deps/<name>-<hash>.d.
@@ -711,8 +711,11 @@ def target_dep_inputs(record, snapshot, allow_missing=False):
                if name in candidates or artifacts.intersection(info.get("outputs", []))}
     rustc_matches = {name: info for name, info in matches.items()
                      if Path(name).parent.name == "deps"}
-    if rustc_matches:
-        matches = rustc_matches
+    return rustc_matches or matches
+
+
+def target_dep_inputs(record, snapshot, allow_missing=False):
+    matches = matching_dep_files(record, snapshot)
     if not matches and not allow_missing:
         raise ValueError(f"missing dep-info for {artifact_path(record)}")
     inputs = set()
@@ -918,7 +921,10 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
                 or generated_input_paths(current, [name])):
             continue
         if not os.path.exists(Path(current["worktree"]) / name):
-            raise ValueError(f"missing compiler input content for {path}: {name}")
+            sources = [dep for dep, info in matching_dep_files(record, snapshot).items()
+                       if name in info["inputs"]]
+            raise ValueError(f"missing compiler input content for {path}: {name} "
+                             f"(dep-info: {', '.join(sources)})")
     inputs = required | repo_relative_inputs(current, package_build_inputs(current, record))
     hashes = read_input_hashes(Path(current["worktree"]), inputs)
     if any(hashes.get(name) is None for name in required):
