@@ -151,7 +151,7 @@ fn update_equipped_item(
 
 /// Recompute derived stats, preserving Forever defense inputs (ui63).
 /// Other profiles keep the plain `compute` replacement.
-fn recompute_stats(st: &mut crate::lua_api::state_types::SimState) {
+fn recompute_stats(st: &mut crate::lua_api::state::SimState) {
     #[cfg(feature = "client-wowforever")]
     st.player
         .stats
