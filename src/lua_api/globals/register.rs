@@ -184,7 +184,11 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::font_strings_collection::register_all(lua)?;
     super::utility_system_spell::register_all(lua)?;
     super::real::frame_level_helpers::register_all(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     {
         LuaApiMut::register_function(
             lua,

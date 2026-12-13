@@ -2,6 +2,8 @@
 
 `RegisterEventCallback` and `UnregisterEventCallback` model ordinary global callback lifecycle from retail 12.0.0, independently of frame listeners. Source: `src/lua_api/globals/real/event_callbacks.rs`. See [event architecture](../event-system.md).
 
+Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzard_ChatFrame/Shared/ClassTalentHelper.lua:15-33` registers its four `CLASS_TALENTS_SWITCH_*` callbacks through this global (file identical to Retail 12.1.5); without publication the talent helpers dispatch into the void. The inert legacy defaults therefore exclude PTR as well as Retail/WowForever.
+
 ## What it must do
 
 - [x] Register an ordinary callback for a known callback event and return one boolean.

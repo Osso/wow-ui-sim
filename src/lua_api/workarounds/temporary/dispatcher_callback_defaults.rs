@@ -4,7 +4,11 @@
 //! retain legacy global/unit defaults. DevTools handlers remain inert until
 //! their independent registration and dispatch system is modeled.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 const LEGACY_EVENT_CALLBACK_DEFAULTS_LUA: &str = r#"
 if RegisterEventCallback == nil then
     function RegisterEventCallback(_event, _callback)
@@ -28,7 +32,11 @@ end
 
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 const DISPATCHER_CALLBACK_DEFAULTS_LUA: &str = r#"
 if DevTools_AddMessageHandler == nil then
     function DevTools_AddMessageHandler(_handler)
@@ -37,9 +45,17 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     _lua.exec(LEGACY_EVENT_CALLBACK_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     _lua.exec(DISPATCHER_CALLBACK_DEFAULTS_LUA)?;
     Ok(())
 }
@@ -65,7 +81,11 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     #[test]
     fn installs_legacy_event_callback_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
