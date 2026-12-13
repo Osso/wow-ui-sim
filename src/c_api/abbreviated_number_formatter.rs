@@ -65,6 +65,7 @@ fn create_config(state: &mut LuaState) -> LuaResult<u32> {
     push_config(state, AbbreviateConfig { rows })
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn abbreviate_config(state: &LuaState, value: Val) -> LuaResult<&AbbreviateConfig> {
     let Val::Userdata(reference) = value else {
         return Err(runtime_error("expected AbbreviateConfig"));

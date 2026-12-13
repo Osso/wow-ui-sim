@@ -123,6 +123,7 @@ fn read_array(
     Ok(entries.into_iter().map(|(_, value)| value).collect())
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(super) fn write_rows(state: &mut LuaState, rows: &[Breakpoint]) -> LuaResult<Val> {
     let result = create_table(state);
     let Val::Table(result_ref) = result else {
@@ -140,6 +141,7 @@ pub(super) fn write_rows(state: &mut LuaState, rows: &[Breakpoint]) -> LuaResult
     Ok(result)
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn write_row(state: &mut LuaState, output: Val, row: &Breakpoint) -> LuaResult<()> {
     let abbreviation = create_string(state, &row.abbreviation);
     state.push(abbreviation);
