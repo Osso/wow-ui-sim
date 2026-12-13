@@ -1,14 +1,24 @@
 //! INFERRED host-supplied class trainer rows; native evidence is pending as R88cb.
 
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
+#[cfg(feature = "client-wowforever")]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::borrow_state;
+#[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_table, table_get, table_set, val_to_string,
+    borrow_state_mut, create_table, table_get, table_set, val_to_string,
 };
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::FromStack;
+#[cfg(feature = "client-wowforever")]
+use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+#[cfg(feature = "client-wowforever")]
 use rilua::LuaApiMut;
-use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val};
+#[cfg(feature = "client-wowforever")]
+use rilua::LuaResult;
+use rilua::Val;
+use rilua::vm::state::LuaState;
+#[cfg(feature = "client-wowforever")]
+use rilua::vm::{gc::arena::GcRef, table::Table};
 
 #[derive(Clone, Debug)]
 pub struct TrainerState {
