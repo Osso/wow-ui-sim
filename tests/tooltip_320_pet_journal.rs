@@ -43,7 +43,7 @@ fn pet_journal_locked_slot_two_hover_shows_newbie_achievement() {
         local str = assert(req.str, 'Pet2 requirement text')
         assert(str:GetText() == GetAchievementLink(7433), 'Pet2 requirement link text')
         assert(GetAchievementLink(7433) ~= nil, 'achievement 7433 link missing')
-        assert(IsValidAchievement(7433), 'achievement 7433 invalid')
+        assert(C_AchievementInfo.IsValidAchievement(7433), 'achievement 7433 invalid')
         local _, name, _, _, month, day, year, desc = GetAchievementInfo(7433)
         assert(name == 'Newbie' and desc == 'Raise a pet to level 3.', '7433 info ' .. tostring(name))
         GameTooltip:Hide()
