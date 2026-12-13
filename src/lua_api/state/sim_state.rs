@@ -587,6 +587,21 @@ pub struct SimState {
     pub azerite_essence: AzeriteEssenceState,
     pub azerite_empowered: AzeriteEmpoweredItemState,
     pub barber_shop: BarberShopState,
+    /// INFERRED (retail-ui86): `C_WowSurvey` receipts. Serve moments are
+    /// recorded as called; `SURVEY_DELIVERED` fires only when the host pends
+    /// a survey, exactly once. Native timing UNKNOWN.
+    #[cfg(feature = "client-retail")]
+    pub wow_survey_pending: bool,
+    #[cfg(feature = "client-retail")]
+    pub wow_survey_last_moment: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub wow_survey_opens: u32,
+    /// INFERRED (retail-ui86): `C_ExpansionTrial` dialog receipts; native
+    /// telemetry payloads UNKNOWN.
+    #[cfg(feature = "client-retail")]
+    pub expansion_trial_dialog_clicks: u32,
+    #[cfg(feature = "client-retail")]
+    pub expansion_trial_dialog_shown: u32,
     /// Explicit DamageMeter snapshots; combat publication is blocked pending secrecy.
     pub damage_meter: crate::c_api::c_damage_meter::DamageMeterInput,
     /// INFERRED host-supplied history; no automatic combat events are invented.
