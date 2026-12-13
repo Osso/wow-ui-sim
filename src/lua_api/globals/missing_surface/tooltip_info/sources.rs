@@ -345,15 +345,20 @@ pub(super) fn tooltip_for_equipped_item(state: &mut LuaState, slot: i32, id: u32
 pub(super) fn merchant_item_id(state: &LuaState, slot: i32) -> Option<u32> {
     let index = usize::try_from(slot.checked_sub(1)?).ok()?;
     let sim = borrow_state(state).ok()?;
-    // Base gate: only Forever mapped the hover through the filtered
-    // visible row (INFERRED R88h212); Retail kept the raw index.
-    let item_id =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            crate::lua_api::globals::real::merchant_filter::visible_merchant_item(&sim, index)
-                .map(|(_, item_id)| item_id)?
-        } else {
-            *sim.merchant_items.get(index)?
-        };
+    // Retail/Forever map the hover through the filtered visible row,
+    // matching `GetMerchantItemID`, affordability, and the merchant-cost
+    // tooltip (INFERRED R88h212 for Forever; same visible-row contract
+    // on Retail). Other profiles keep the raw index.
+    let item_id = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        crate::lua_api::globals::real::merchant_filter::visible_merchant_item(&sim, index)
+            .map(|(_, item_id)| item_id)?
+    } else {
+        *sim.merchant_items.get(index)?
+    };
     (item_id != 0).then_some(item_id)
 }
 

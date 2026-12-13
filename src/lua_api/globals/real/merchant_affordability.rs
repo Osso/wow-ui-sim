@@ -61,16 +61,7 @@ fn visible_offer_slot(sim: &SimState, index: i32) -> Option<usize> {
 
 fn merchant_offer_affordability(state: &mut LuaState, index: i32) -> LuaResult<Option<bool>> {
     let sim = borrow_state(state)?;
-    let Some(slot) = visible_offer_slot(&sim, index) else {
-        return Ok(None);
-    };
-    let Some(&item_id) = sim.merchant_items.get(slot) else {
-        return Ok(None);
-    };
-    if item_id == 0 || !sim.player.present || items::get_item(item_id).is_none() {
-        return Ok(None);
-    }
-    let Some(slot_key) = u32::try_from(slot).ok() else {
+    let Some((slot_key, item_id)) = offer_slot_context(&sim, index) else {
         return Ok(None);
     };
     let category = sim
@@ -96,6 +87,15 @@ fn merchant_offer_affordability(state: &mut LuaState, index: i32) -> LuaResult<O
         return Ok(None);
     };
     Ok(Some(is_offer_affordable(&sim, costs)))
+}
+
+fn offer_slot_context(sim: &SimState, index: i32) -> Option<(u32, u32)> {
+    let slot = visible_offer_slot(sim, index)?;
+    let &item_id = sim.merchant_items.get(slot)?;
+    if item_id == 0 || !sim.player.present || items::get_item(item_id).is_none() {
+        return None;
+    }
+    u32::try_from(slot).ok().map(|slot_key| (slot_key, item_id))
 }
 
 fn is_offer_affordable(sim: &SimState, costs: &MerchantCostRecord) -> bool {

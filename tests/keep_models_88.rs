@@ -21,14 +21,6 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-fn is_rust_profile() -> bool {
-    cfg!(any(feature = "client-retail", feature = "client-wowforever"))
-}
-
-fn is_ptr() -> bool {
-    cfg!(feature = "client-ptr")
-}
-
 /// Retail/Forever: distinct filter values round-trip and the reset
 /// restores the class-filter value 2 used by `MerchantFrame_OnShow`.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -118,10 +110,9 @@ fn merchant_filter_getter_is_rust_producer() {
 
 /// Retail/Forever with an extended cost: after the BoE filter only
 /// 1728 (raw slot 2) is visible, so list, item ID, affordability,
-/// and the merchant-cost tooltip at visible index 1 all select raw
-/// slot 2 — never the raw first offer 6948. (The merchant-item
-/// tooltip keeps base per-profile mapping: Forever filtered, Retail
-/// raw; the Forever hover route is covered by forever_visible_ui_42.)
+/// the merchant-cost tooltip, and the merchant-item tooltip at
+/// visible index 1 all select raw slot 2 — never the raw first
+/// offer 6948.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn merchant_filtered_index_agrees_for_extended_cost() {
@@ -140,6 +131,15 @@ fn merchant_filtered_index_agrees_for_extended_cost() {
         assert(select('#', C_TooltipInfo.GetMerchantCostItem(1, 1)) == 1)
         local cost = C_TooltipInfo.GetMerchantCostItem(1, 1)
         assert(cost.id == 159, "cost tooltip must name the visible offer cost")
+        local tooltip = C_TooltipInfo.GetMerchantItem(1)
+        assert(tooltip ~= nil and tooltip.lines ~= nil)
+        local found = false
+        for _, line in ipairs(tooltip.lines) do
+            if line.leftText and tostring(line.leftText):find("Teebu", 1, true) then
+                found = true
+            end
+        end
+        assert(found, "merchant tooltip at filtered index 1 must name item 1728")
         "#,
     )
     .unwrap();
@@ -326,9 +326,3 @@ fn group_buff_absent_on_mists_wrath_era_anniversary() {
     .unwrap();
 }
 
-// Profile dispatch guards keep helpers referenced on every profile.
-#[test]
-fn keep_models_profile_guards() {
-    let _ = is_rust_profile();
-    let _ = is_ptr();
-}
