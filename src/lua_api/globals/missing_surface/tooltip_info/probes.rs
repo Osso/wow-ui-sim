@@ -601,7 +601,8 @@ pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u
     // The spellbook hover passes its bank (`Blizzard_SpellBookItem.lua:489`).
     // The simulator models only the ordered player bank; a pet-bank slot
     // must not publish the player spell at the same index.
-    let entry = if bank == Some(1) {
+    const PET_SPELL_BANK: i32 = 1;
+    let entry = if bank == Some(PET_SPELL_BANK) {
         None
     } else {
         spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
