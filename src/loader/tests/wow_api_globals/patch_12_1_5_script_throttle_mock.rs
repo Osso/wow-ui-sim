@@ -1,4 +1,7 @@
-//! Modeled limits: fresh tables read from CVar storage (R88bn defaults).
+//! Modeled limits: fresh tables from modeled CVar storage (R88bn values).
+//! VERIFIED native identity (keepmodels86 answer:11-12): stored tick
+//! globals with ticks*1000/frequency conversion; tick defaults UNKNOWN
+//! in the searched trees. Tick globals are unmodeled here.
 //!
 //! The getter is published only for the retail-12-1-5 epoch (Retail and
 //! PTR). Retail and PTR register the four CVar defaults; Forever does

@@ -177,16 +177,28 @@ fn namespace_documented_profile_surface() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = WowLuaEnv::new().unwrap();
     let session = ACTIVE != ClientProfile::Wrath;
-    let modern = matches!(
+    let modern = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    let callings = matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
-    let modeled_quest = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let modeled_quest = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    let modeled_lobby = modeled_quest;
+    let lobby_enter_queue = modeled_lobby;
     let source = PROFILE_SURFACE
         .replace("{session}", &session.to_string())
         .replace("{modern}", &modern.to_string())
+        .replace("{callings}", &callings.to_string())
         .replace("{modeled_quest}", &modeled_quest.to_string())
-        .replace("{modeled_lobby}", &cfg!(feature = "client-retail").to_string());
+        .replace("{modeled_lobby}", &modeled_lobby.to_string())
+        .replace("{lobby_enter_queue}", &lobby_enter_queue.to_string());
     env.exec(&source).unwrap();
 }
 
@@ -194,7 +206,7 @@ const PROFILE_SURFACE: &str = r#"
         assert((rawget(_G, 'C_QuestSession') ~= nil) == {session})
         assert((rawget(_G, 'C_LobbyMatchmakerInfo') ~= nil) == {session})
         assert((rawget(_G, 'C_FrameManager') ~= nil) == {modern})
-        assert((rawget(_G, 'C_CovenantCallings') ~= nil) == {modern})
+        assert((rawget(_G, 'C_CovenantCallings') ~= nil) == {callings})
         assert((rawget(_G, 'C_ClientScene') ~= nil) == {session})
         if C_ClientScene then
             assert((rawget(C_ClientScene, 'IsSceneTypeActive') ~= nil) == {modern})
@@ -203,7 +215,9 @@ const PROFILE_SURFACE: &str = r#"
             assert(C_LobbyMatchmakerInfo.IsInQueue() == false)
             assert((rawget(C_LobbyMatchmakerInfo, 'GetQueueFromMainlineEnabled') ~= nil) == {modern})
             if {modern} then assert(C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled() == false) end
-            assert(rawget(C_LobbyMatchmakerInfo, 'EnterQueue') == nil)
+            -- VERIFIED (r88h310 answer:9-10): EnterQueue registered on Retail and Forever;
+            -- observable effect UNKNOWN (answer:62,69), no membership implied here.
+            assert((rawget(C_LobbyMatchmakerInfo, 'EnterQueue') ~= nil) == {lobby_enter_queue})
             assert((rawget(C_LobbyMatchmakerInfo, 'AbandonQueue') ~= nil) == {modeled_lobby})
             assert((rawget(C_LobbyMatchmakerInfo, 'RespondToQueuePop') ~= nil) == {modeled_lobby})
             assert(C_LobbyMatchmakerInfo.NotARealMethod == nil)

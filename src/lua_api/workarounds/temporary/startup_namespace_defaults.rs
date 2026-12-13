@@ -95,10 +95,13 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "#,
         )?;
     }
-    let modeled = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
-    let modeled_lobby = ACTIVE == ClientProfile::Retail;
+    // Same cfg gate as the registrations in `missing_surface.rs:87`.
+    let modeled = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
     lua.exec(&format!(
-        "local modeledQuestSession = {modeled}\nlocal modeledLobbyQueue = {modeled_lobby}\n{SESSION_AND_QUEUE_DEFAULTS}"
+        "local modeledQuestSession = {modeled}\nlocal modeledLobbyQueue = {modeled}\n{SESSION_AND_QUEUE_DEFAULTS}"
     ))?;
     apply_modern_defaults(lua)?;
     if ACTIVE == ClientProfile::WowForever {

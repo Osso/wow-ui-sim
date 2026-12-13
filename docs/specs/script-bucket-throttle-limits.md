@@ -1,11 +1,11 @@
 # Script bucket throttle limits
 
-R88bn verifies the registered throttle CVars and Retail refill rule for Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator registers the values in both profiles. `GetScriptBucketThrottleLimits()` is a Rust global for the `retail-12-1-5` epoch that publishes a fresh table read from the modeled CVar storage each call (keep-models-86); the earlier zero-valued PTR mock is retired. Identity of CVar values with the returned fields is INFERRED (R88bn registration values; getter body unproved).
+R88bn verifies the registered throttle CVars and Retail refill rule for Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator registers the values in both profiles. `GetScriptBucketThrottleLimits()` is a Rust global for the `retail-12-1-5` epoch that publishes a fresh table read from the modeled CVar storage each call (keep-models-86); the earlier zero-valued PTR mock is retired. Identity of CVar values with the returned fields is UNKNOWN (keepmodels86 answer:10-12 shows the native getter reads stored int64 tick globals and converts ticks*1000/frequency with int32 truncation; defaults 800/500/20000/1000 are UNKNOWN in the searched trees). The simulator applies no int cast and reads modeled CVar storage; a bare `SetCVar` is therefore visible on the next call here, whereas natively it is INFERRED visible only after setter/apply rewrites ticks (answer:12).
 
 ## What it must do
 
 - [x] Publish the getter only for the PTR API epoch; preserve earlier-retail absence.
-- [x] Return exactly one fresh table with exactly four numeric fields read from the `luaScriptBucketThrottle*` CVars (defaults 800/500/20000/1000):
+- [x] Return exactly one fresh table with exactly four numeric fields read from the `luaScriptBucketThrottle*` CVars (registered defaults 800/500/20000/1000; native tick defaults UNKNOWN, keepmodels86 answer:11):
   - `luaScriptBucketThrottleMaxMsPerSecondNormal`
   - `luaScriptBucketThrottleMaxMsPerSecondRestricted`
   - `luaScriptBucketThrottleMaxMsBurstNormal`
@@ -19,8 +19,8 @@ R88bn verifies the registered throttle CVars and Retail refill rule for Retail 1
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/script_bucket_limits.rs`: Rust producer; fresh table from CVar storage each call, gated by `retail-12-1-5`.
-- `src/cvars.rs`: Retail and WowForever CVar defaults from R88bn.
+- `src/lua_api/globals/real/script_bucket_limits.rs`: Rust producer; fresh table from CVar storage each call (no int cast; tick globals unmodeled), gated by `retail-12-1-5`.
+- `src/cvars.rs`: Retail and WowForever CVar defaults from R88bn (values 800/500/20000/1000; native tick defaults UNKNOWN, keepmodels86 answer:11).
 - `src/lua_api/execution_budget.rs` and rilua `vm/state/execution_watchdog.rs`: inferred restricted-addon bucket accounting and exhaustion error.
 
 ## Tests asserting this spec

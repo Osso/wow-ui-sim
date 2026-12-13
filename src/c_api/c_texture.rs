@@ -194,7 +194,8 @@ fn register_atlas_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaR
 /// Known IDs publish the bundled path as stored (INFERRED path form).
 /// Unknown IDs publish the empty string: the declaration return is
 /// non-nilable, so nil is excluded by contract; whether native publishes
-/// `""`, errors, or a fallback name is UNKNOWN (no decomp answer).
+/// `""`, errors, or a fallback name is UNKNOWN (no decomp answer;
+/// keepmodels85q3q4 answer:11-12 leaves every per-type outcome UNKNOWN).
 fn get_filename_from_file_data_id(state: &mut LuaState) -> LuaResult<u32> {
     // PTR TextureUtilsDocumentation.lua:91-104 also declares
     // AllowedWhenUntainted; a denied read must raise, not publish "".

@@ -27,8 +27,12 @@ declaration and get the same treatment.
 - [ ] `GetOwnedKeystoneMapID()` returns nothing without an owned keystone. With
       one, it maps the owned `challenge_map_id` through the generated
       `MapChallengeMode` table and returns that row's `MapID`; a missing row
-      returns nothing. This mapping is **INFERRED (best-guess, pending R88bp)**;
-      the table data is **VERIFIED** from MapChallengeMode build 12.1.5.70391.
+      returns nothing. The lookup path (challenge ID -> MapChallengeMode row
+      word) is **VERIFIED** for Retail+Forever (keepmodels85q1q2 answer:4);
+      the missing-row result stays UNKNOWN (answer:5-6) and the simulator
+      returns nothing by inference. The table data is **VERIFIED** from
+      MapChallengeMode build 12.1.5.70391. The row word's column name is
+      UNKNOWN (answer:4); INFERRED: it is the world-map word.
 - [ ] Publication is every profile with a pinned declaration: Retail, PTR,
       Forever, Mists, Era and Anniversary. Wrath pins no generated documentation.
 
@@ -95,11 +99,12 @@ addons; only its declaration exists.
 `GetOwnedKeystoneMapID` has no pinned Blizzard-addon consumer. Its declaration
 allows no return or one number (`MythicPlusInfoDocumentation.lua:96-103`). The
 simulator maps the owned challenge-mode ID through
-`sim_data::map_challenge_modes::MAPS`. The mapping from an owned key to the
-MapChallengeMode row's `MapID` is **INFERRED (best-guess, pending R88bp)**; the
-table rows are **VERIFIED** from MapChallengeMode build 12.1.5.70391. If the
-context is absent or the row is missing, the simulator returns nothing
-(**INFERRED (simulator mapping)** for the absent-data default).
+`sim_data::map_challenge_modes::MAPS`. The lookup path from an owned key to
+the MapChallengeMode row word is **VERIFIED** for Retail+Forever
+(keepmodels85q1q2 answer:4); the table rows are **VERIFIED** from
+MapChallengeMode build 12.1.5.70391. If the context is absent or the row is
+missing, the final result is UNKNOWN (answer:5-6); the simulator returns
+nothing (**INFERRED (simulator mapping)** for the absent-data default).
 
 ## Declarations
 
@@ -111,9 +116,9 @@ pinned declaration across the documented profiles).
 
 ## Not proved
 
-- [ ] Whether the client uses this exact MapChallengeMode lookup for
-      `GetOwnedKeystoneMapID` remains unknown pending R88bp; current simulator
-      mapping is an inferred best guess.
+- [ ] The MapChallengeMode lookup path for `GetOwnedKeystoneMapID` is
+      VERIFIED (keepmodels85q1q2 answer:4); the missing-row final result
+      and the row word's column name remain UNKNOWN (answer:4-6).
 - [ ] The value actually carried by a found field (inferred, not proved).
 - [ ] The publication bridge itself was only partially admitted in the
       reconstruction.

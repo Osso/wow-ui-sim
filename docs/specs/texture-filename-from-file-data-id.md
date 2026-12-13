@@ -4,7 +4,9 @@ Status: implemented simulator model (bundled-listfile reverse lookup).
 Authority: pinned declarations (`TextureUtilsDocumentation.lua` Retail and
 Forever 91-104: `fileDataID: number` in, `filename: string` with
 `Nilable = false` out, `SecretArguments = "AllowedWhenUntainted"`).
-No decomp answer covers this getter.
+No decomp answer covers this getter. Per-type outcomes (missing/nil/table/
+non-numeric/negative) are UNKNOWN (keepmodels85q3q4 answer:12); the
+simulator publishes `""` for every non-usable argument.
 
 ## What it must do
 

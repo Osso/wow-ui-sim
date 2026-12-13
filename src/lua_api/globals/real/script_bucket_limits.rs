@@ -5,6 +5,11 @@
 //! publishes those same CVar values verbatim, so a `SetCVar` is visible
 //! on the next call. Published only for the `retail-12-1-5` epoch,
 //! matching the retired PTR mock's gate.
+//! Tick-global identity (keepmodels86 answer:10-12, Retail): the native
+//! getter reads four stored int64 tick globals (ticks*1000/frequency,
+//! trunc int32 ms), not CVars verbatim; defaults UNKNOWN there. Whether
+//! the field values are tick-converted or CVar-verbatim stays UNKNOWN
+//! in the simulator model below: no int cast is applied.
 
 use crate::lua_api::methods::{borrow_state, create_table, table_set_static};
 use crate::lua_bridge::table_set_rust_fn_static;

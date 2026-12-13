@@ -274,6 +274,14 @@ impl ClientProfile {
 ))]
 pub const ACTIVE: ClientProfile = ClientProfile::Retail;
 
+/// True exactly when the `client-retail` feature gate is on: the
+/// current Retail epoch bundle. Historical Retail builds
+/// (`profile-retail` with e.g. `retail-12-0-0`, no `client-retail`)
+/// keep the base (non-Retail) behavior gated on this predicate.
+pub const fn is_retail_profile() -> bool {
+    cfg!(feature = "client-retail")
+}
+
 #[cfg(all(
     not(feature = "profile-retail"),
     not(feature = "client-wrath"),

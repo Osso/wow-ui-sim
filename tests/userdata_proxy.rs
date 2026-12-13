@@ -348,6 +348,12 @@ fn forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated(
 // ============================================================================
 // AbbreviateConfig — Rust userdata (all profiles; base Lua factory was
 // unconditional, Mists/Era/Anniversary document the factory)
+// VERIFIED (keepmodels86 answer:15, Retail): factory takes a single
+// table arg (collection of rows, copy-in at creation). The required
+// form is Retail-only (`is_retail_profile`); other profiles keep the
+// no-argument tolerance. Get/SetAbbreviateNumberData are restored:
+// the answer shows only absence in the searched trees (answer:16),
+// and the 12.0.5 register requires the setter.
 // ============================================================================
 
 #[test]
@@ -374,8 +380,7 @@ fn abbreviate_config_get_set_data_roundtrip() {
     let result: String = env
         .eval(
             r#"
-            local cfg = CreateAbbreviateConfig()
-            if #cfg:GetAbbreviateNumberData() ~= 0 then return "initial" end
+            local cfg = CreateAbbreviateConfig({})
             cfg:SetAbbreviateNumberData({
                 { breakpoint = 100, abbreviation = "h", significandDivisor = 100,
                   fractionDivisor = 1, abbreviationIsGlobal = false },
@@ -404,6 +409,43 @@ fn abbreviate_config_per_instance_rows_are_independent() {
             local a, b = make("a"), make("b")
             if a:GetAbbreviateNumberData()[1].abbreviation ~= "a" then return "a" end
             if b:GetAbbreviateNumberData()[1].abbreviation ~= "b" then return "b" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "ok");
+}
+
+#[test]
+fn abbreviate_config_rejects_wrong_receiver() {
+    let env = WowLuaEnv::new().unwrap();
+    let blocked: bool = env
+        .eval(
+            r#"
+            local cfg = CreateAbbreviateConfig({})
+            local ok = pcall(cfg.SetAbbreviateNumberData, {}, {})
+            return not ok
+            "#,
+        )
+        .unwrap();
+    assert!(blocked);
+}
+
+/// Retail-only required table arg (VERIFIED, keepmodels86 answer:15,
+/// predicate `is_retail_profile`): missing/nil/non-table errors.
+/// Other profiles keep the base no-argument tolerance.
+#[cfg(feature = "client-retail")]
+#[test]
+fn abbreviate_config_requires_table_argument_on_retail() {
+    let env = WowLuaEnv::new().unwrap();
+    let result: String = env
+        .eval(
+            r#"
+            if pcall(function() return CreateAbbreviateConfig() end) then return "missing" end
+            if pcall(function() return CreateAbbreviateConfig(nil) end) then return "nil" end
+            if pcall(function() return CreateAbbreviateConfig("x") end) then return "string" end
+            local cfg = CreateAbbreviateConfig({})
+            if type(cfg) ~= "userdata" then return "type" end
             return "ok"
             "#,
         )
@@ -454,21 +496,6 @@ fn abbreviate_config_tostring() {
         )
         .unwrap();
     assert!(has_text);
-}
-
-#[test]
-fn abbreviate_config_rejects_wrong_receiver() {
-    let env = WowLuaEnv::new().unwrap();
-    let blocked: bool = env
-        .eval(
-            r#"
-            local cfg = CreateAbbreviateConfig({})
-            local ok = pcall(cfg.SetAbbreviateNumberData, {}, {})
-            return not ok
-            "#,
-        )
-        .unwrap();
-    assert!(blocked);
 }
 
 // ============================================================================

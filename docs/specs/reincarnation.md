@@ -24,15 +24,23 @@ consumer `Classic/GlueParent.lua:125-135` and the optional
   replaced an active character). No pinned consumer reads the
   result; the split preserves each profile's base arity.
 - [x] `GetReincarnatingCharacter()` publishes exactly four values in
-  `(guid, name, className, level)` order; when inactive it publishes
-  four nils (INFERRED shape; consumers guard with `IsReincarnating()`
-  or unpack lazily, so the inactive shape has no consumer).
-- [x] `IsReincarnating()` publishes the active flag as one boolean.
-- [x] `StopReincarnation()` clears active state and publishes
-  whether it cleared (INFERRED return). Registered on every profile
-  except Forever, matching base Forever Rust, which registered no
-  Stop member; no Forever/PTR/Retail pinned consumer calls Stop,
-  and the selected Mists consumer
+  `(guid, name, className, level)` order. Retail inactive tuple is
+  `nil, "", "", 0` (VERIFIED name/className/level, keepmodels86
+  answer:5; guid nil INFERRED via the publisher note there; no
+  active test in Get). Forever count/order UNKNOWN (answer:5); the
+  simulator keeps four nils there. Other profiles keep four nils.
+- [x] `IsReincarnating()` publishes one boolean. Retail gates on
+  game rule 10 (VERIFIED, answer:4: rule10 false -> false; true ->
+  stored active byte). Forever ternary UNKNOWN (answer:4) — the
+  simulator publishes the active byte there without borrowing the
+  Retail gate.
+- [x] `StopReincarnation()` is registered on every profile
+  (VERIFIED registration on both builds, answer:6). Retail clears
+  full state (VERIFIED, answer:6); Forever success returns 0 values
+  (VERIFIED, answer:6) but its state-clearing stores are UNVERIFIED
+  (answer:6 — do not borrow the Retail clear). Non-Forever profiles publish whether Stop
+  cleared (INFERRED base report); the Retail return count is
+  UNKNOWN (answer:6). The selected Mists consumer
   (`Vanilla/CharacterCreate.lua:250`) discards the result.
 
 ## Base disagreement and chosen policy (INFERRED)
@@ -60,11 +68,12 @@ simulator inventions with no consumer.
 **INFERRED policy:** adopt the scalar shape on every profile;
 second start replaces (Forever consumers and the Forever lifecycle
 test require replacement; first-start-wins has no selected
-consumer); Forever keeps zero-return Start and no Stop member
-(its base contract, no consumer reads either); other profiles keep
-the base Lua boolean Start/Stop returns. The inactive getter's
-four nils and the Stop boolean remain guessed (see Known gaps);
-only the shape choices above are consumer-backed.
+consumer); Forever keeps zero-return Start/Stop (VERIFIED zero
+returns, answer:6-7); other profiles keep the base Lua boolean
+Start/Stop returns. Only the shape choices above are
+consumer-backed; the Retail inactive name/className/level, rule-10
+gate, and Forever zero returns above are VERIFIED (answer:4-7);
+the Retail inactive guid nil is INFERRED (publisher note, answer:5).
 
 ## Evidence
 
@@ -91,14 +100,13 @@ only the shape choices above are consumer-backed.
 
 ## Known gaps
 
-- UNKNOWN: inactive getter values (four nils is INFERRED), the Stop
-  return value, and lifecycle events. Game-rule-10 gating of
-  `IsReincarnating` is admitted in decomp fragments but its
-  connection to the public result is unresolved; the simulator
-  publishes the active byte directly. Precedence between the
-  replacement policy and the boolean Start result on non-Forever
-  profiles is INFERRED from the base Lua lifecycle (second start
-  reports false yet replaces; see "chosen policy" above).
+- UNKNOWN: Forever inactive tuple and rule-10 ternary (answer:4-5),
+  the Retail Stop/Start return counts (answer:6-7), and lifecycle
+  events. Forever Stop state-clearing is UNVERIFIED (answer:6). Precedence
+  between the replacement policy and the boolean Start result on
+  non-Forever profiles is INFERRED from the base Lua lifecycle
+  (second start reports false yet replaces; see "chosen policy"
+  above).
 
 ## Tests asserting this spec
 

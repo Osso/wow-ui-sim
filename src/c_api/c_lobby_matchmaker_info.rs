@@ -26,6 +26,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("GetCurrQueuePlaylistEntry", playlist as rilua::RustFn),
         ("GetCurrQueueState", queue_state),
         ("GetQueueStartTime", start_time),
+        ("EnterQueue", enter_queue),
         ("AbandonQueue", abandon),
         ("RespondToQueuePop", respond),
     ] {
@@ -114,6 +115,18 @@ fn start_time(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.game_rules.mainline_lobby.start_time;
     state.push(Val::Num(value));
     Ok(1)
+}
+
+// VERIFIED (r88h310 answer:9-10): all eight members are registered
+// in both builds; Forever `EnterQueue` reads `playlistEntry` and
+// calls the queue-entry helper opaque `unknown_1423066f0` (FG:529).
+// The observable enter effect stays UNKNOWN (answer:62,69): no queue
+// state write is retained. Simulator registration only: read the
+// entry and return no values, without recording queue membership
+// (`IsInQueue` membership stays host-supplied via `A_Admin`).
+fn enter_queue(state: &mut LuaState) -> LuaResult<u32> {
+    let _playlist_entry = i32::from_stack(state, 1)?;
+    Ok(0)
 }
 
 // VERIFIED (R88h188, Retail 70688): local clear retains playlist and start time.

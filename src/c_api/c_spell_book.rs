@@ -848,7 +848,7 @@ fn c_spell_book_get_spell_book_item_charge_duration(state: &mut LuaState) -> Lua
     super::charge_state::push_charge_duration(state, spell_id)
 }
 
-#[cfg(any(feature = "client-wowforever", feature = "retail-12-0-5"))]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn read_forever_duration_spellbook_entry(state: &LuaState) -> LuaResult<Option<u32>> {
     let slot = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let bank = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;

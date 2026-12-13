@@ -7,8 +7,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 /// Legacy quest reset query: seconds until the daily reset.
-/// INFERRED: native source identity with `C_DateAndTime.GetSecondsUntilDailyReset`
-/// is unproved (no decomp answer); the modeled daily reset is the shared source.
+/// VERIFIED (keepmodels85q3q4 answer:4-6): exactly one Lua number,
+/// same helpers/state as `C_DateAndTime.GetSecondsUntilDailyReset`
+/// in each build, 0 only at/after the deadline, no nil arm.
 pub(crate) fn get_quest_reset_time(state: &mut LuaState) -> LuaResult<u32> {
     let seconds = crate::c_api::c_date_and_time::seconds_until_daily_reset_from_state(state)?;
     state.push(Val::Num(seconds as f64));

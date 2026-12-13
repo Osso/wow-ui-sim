@@ -5,8 +5,23 @@
 
 #[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::create_table;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use crate::lua_api::methods::{call_function_state, table_get, table_set};
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use rilua::LuaApiMut;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -31,6 +46,11 @@ pub(crate) fn register_publication(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// Retain opaque filter requests; native matching and validation are UNKNOWN.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 /// The documentation declares restricted Add/Clear functions without signatures.
 /// See docs/specs/combat-log-event-filters.md before adding interpretation here.
 pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -50,6 +70,11 @@ pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn restrict_secure_filter_writers(state: &mut LuaState, namespace: Val) {
     // CombatLogSecureDocumentation.lua:11 and :16 declare restricted writers.
     for member in ["AddEventFilter", "ClearEventFilters"] {
@@ -61,6 +86,11 @@ fn restrict_secure_filter_writers(state: &mut LuaState, namespace: Val) {
     }
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn call_secure_filter_writer(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 
@@ -98,6 +128,11 @@ pub(super) fn flag_word(word: i64) -> Option<u32> {
         .ok()
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn does_object_match_filter(state: &mut LuaState) -> LuaResult<u32> {
     let mask = read_flag_word(state, 1)?;
     let flags = read_flag_word(state, 2)?;
@@ -105,6 +140,11 @@ fn does_object_match_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
 
@@ -115,6 +155,11 @@ fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
     })
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
@@ -139,6 +184,11 @@ fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
     }
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 const FILTER_RECORDS_LUA: &str = r##"
 local queries = {}
 

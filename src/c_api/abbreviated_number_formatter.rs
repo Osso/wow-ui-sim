@@ -24,6 +24,10 @@ const CONFIG_METATABLE: &str = "AbbreviateConfig";
 /// owns copied breakpoint rows behind Get/SetAbbreviateNumberData.
 /// INFERRED: rows are copied in and out; validation matches the
 /// formatter breakpoint rules and a failed set keeps previous rows.
+/// The decomp answer shows only that the Get/Set names are absent
+/// in the searched trees; it does not establish their absence from
+/// the shipped surface, and the 12.0.5 register requires the setter.
+/// Copy-vs-alias stays UNKNOWN.
 #[derive(Clone, Debug)]
 struct AbbreviateConfig {
     rows: Vec<Breakpoint>,
@@ -60,11 +64,15 @@ fn push_config(state: &mut LuaState, object: AbbreviateConfig) -> LuaResult<u32>
 }
 
 fn create_config(state: &mut LuaState) -> LuaResult<u32> {
-    // Base Lua factory tolerated no argument (empty state); keep that
-    // surface so publication probes calling CreateAbbreviateConfig()
-    // still succeed. A supplied non-table still errors.
+    // VERIFIED (keepmodels86 answer:15, Retail): single required table
+    // arg (collection of rows). Missing/nil/non-table errors via
+    // `read_rows` on Retail only; other profiles keep the base
+    // no-argument tolerance (empty state) with no evidence to widen
+    // the requirement.
     let input = stack_val(state, 1);
-    let rows = if matches!(input, Val::Nil) {
+    let rows = if crate::client_profile::is_retail_profile() {
+        config::read_rows(state, input)?
+    } else if matches!(input, Val::Nil) {
         Vec::new()
     } else {
         config::read_rows(state, input)?

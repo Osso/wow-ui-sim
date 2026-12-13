@@ -47,29 +47,21 @@ Enum.DamageMeterStorageType.Deaths = nil
 Enum.DamageMeterStorageType.EnemyDamageTaken = nil
 Enum.DamageMeterStorageTypeMeta.MaxValue = 6
 Enum.DamageMeterStorageTypeMeta.NumValues = 7
-Enum.DamageMeterType.Deaths = nil
-Enum.DamageMeterType.EnemyDamageTaken = nil
+if Enum.DamageMeterType then Enum.DamageMeterType.Deaths = nil; Enum.DamageMeterType.EnemyDamageTaken = nil end
 Enum.DamageMeterTypeMeta.MaxValue = 8
 Enum.DamageMeterTypeMeta.NumValues = 9
-Enum.DamageMeterVisibility.InGroup = nil
+if Enum.DamageMeterVisibility then Enum.DamageMeterVisibility.InGroup = nil end
 Enum.DamageMeterVisibilityMeta = {
     MinValue = 0,
     MaxValue = 2,
     NumValues = 3,
 }
-Enum.EditModeAccountSetting.ShowTotemActionBar = nil
-Enum.EditModeAccountSettingMeta.MaxValue = 32
-Enum.EditModeAccountSettingMeta.NumValues = 33
-Enum.EditModeSystem.TotemActionBar = nil
-Enum.EditModeUnitFrameSetting.BigDefensiveIconSize = nil
-Enum.EditModeUnitFrameSettingMeta.MaxValue = 20
-Enum.EditModeUnitFrameSettingMeta.NumValues = 21
-Enum.EditModeEncounterEventsSetting.ShowTooltips = 8
-Enum.EditModeEncounterEventsSetting.TooltipAnchor = nil
-Enum.EditModeEncounterEventsSetting.ViewType = nil
-Enum.EditModeEncounterEventsSetting.FlipHorizontally = nil
-Enum.EditModeEncounterEventsSetting.BarWidth = nil
-Enum.EditModeEncounterEventsSetting.Padding = nil
+if Enum.EditModeAccountSetting then Enum.EditModeAccountSetting.ShowTotemActionBar = nil end
+if Enum.EditModeAccountSettingMeta then Enum.EditModeAccountSettingMeta.MaxValue = 32; Enum.EditModeAccountSettingMeta.NumValues = 33 end
+if Enum.EditModeSystem then Enum.EditModeSystem.TotemActionBar = nil end
+if Enum.EditModeUnitFrameSetting then Enum.EditModeUnitFrameSetting.BigDefensiveIconSize = nil end
+if Enum.EditModeUnitFrameSettingMeta then Enum.EditModeUnitFrameSettingMeta.MaxValue = 20; Enum.EditModeUnitFrameSettingMeta.NumValues = 21 end
+if Enum.EditModeEncounterEventsSetting then Enum.EditModeEncounterEventsSetting.ShowTooltips = 8; Enum.EditModeEncounterEventsSetting.TooltipAnchor = nil; Enum.EditModeEncounterEventsSetting.ViewType = nil; Enum.EditModeEncounterEventsSetting.FlipHorizontally = nil; Enum.EditModeEncounterEventsSetting.BarWidth = nil; Enum.EditModeEncounterEventsSetting.Padding = nil end
 Enum.EditModeEncounterEventsSettingMeta = {
     MinValue = 0,
     MaxValue = 9,
@@ -84,10 +76,8 @@ Enum.EditModePersonalResourceDisplaySettingMeta = {
     MaxValue = 1,
     NumValues = 2,
 }
-Enum.FrameTutorialAccount.TransmogTrialOfStyle = nil
-Enum.FrameTutorialAccount.TransmogCustomSetsMigration = nil
-Enum.FrameTutorialAccountMeta.MaxValue = 45
-Enum.FrameTutorialAccountMeta.NumValues = 45
+if Enum.FrameTutorialAccount then Enum.FrameTutorialAccount.TransmogTrialOfStyle = nil; Enum.FrameTutorialAccount.TransmogCustomSetsMigration = nil end
+if Enum.FrameTutorialAccountMeta then Enum.FrameTutorialAccountMeta.MaxValue = 45; Enum.FrameTutorialAccountMeta.NumValues = 45 end
 Enum.TooltipDataLineType = {
     None = 0,
     Blank = 1,
@@ -172,8 +162,7 @@ Enum.UICovenantDisplayInfoFlagsMeta = {
     MinValue = 1,
     NumValues = 2,
 }
-Enum.SecretAspect.Attributes = nil
-Enum.SecretAspect.CooldownStyle = nil
+if Enum.SecretAspect then Enum.SecretAspect.Attributes = nil; Enum.SecretAspect.CooldownStyle = nil end
 Enum.SecretAspectMeta = {
     MaxValue = 262144,
     MinValue = 1,

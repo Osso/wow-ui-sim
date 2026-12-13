@@ -7,11 +7,16 @@ only for `client-wowforever`.
 
 ## What it must do
 
-- [ ] **VERIFIED** `C_ClassTalents.RequestNewConfig(name)` returns one bool
-  (`ClassTalentsDocumentation.lua:287–300`) and **INFERRED** stages a copy of
-  the active config under the supplied name: blank names and a second request
-  while a reply is pending return false. The staged row appears after
-  `TRAIT_CONFIG_CREATED` on the next tick, matching the original consumer
+- [ ] **VERIFIED** `C_ClassTalents.RequestNewConfig(name)` takes one required
+  string argument and returns one bool — INFERRED (answer:41-46)
+  (`ClassTalentsDocumentation.lua:287–300`; forever-gaps33 answer:41-46).
+  **INFERRED simulator guess** (keep code, unverified natively): stages a
+  copy of the active config under the supplied name; blank names, a
+  second request while a reply is pending, and the 40-config cap return
+  false. Native blank-name, pending-window, and max-config behavior are
+  UNKNOWN (answer:47-51,63-69) — do not read the guesses as VERIFIED. The
+  staged row appears after `TRAIT_CONFIG_CREATED` on the next tick,
+  matching the original consumer
   (`Blizzard_ClassTalentsFrame.lua:529–541`, Camelot `[Game]` selection in
   `Blizzard_PlayerSpells.toc:25`).
 - [ ] **VERIFIED** `C_ClassTalents.IsConfigPopulated(configID)` returns one
@@ -20,8 +25,11 @@ only for `client-wowforever`.
   committed state is populated; unknown IDs are false (consumer
   `Blizzard_ClassTalentsFrame.lua:325–333`).
 - [ ] **VERIFIED** `C_Macro.SetMacroExecuteLineCallback(cb)` takes one
-  callback argument (`UIMacrosDocumentation.lua:53–63,78–85`).
-  **INFERRED**: with a callback installed, `C_Macro.RunMacroText` invokes it
+  callback argument, installs synchronously, and is replaceable by a
+  second call (`UIMacrosDocumentation.lua:53–63,78–85`; forever-gaps33
+  answer:9-14,35-37).
+  **INFERRED** (keep labels; native per-line/nil/error semantics UNKNOWN,
+  answer:15-34): with a callback installed, `C_Macro.RunMacroText` invokes it
   once per line (verbatim, including comments and non-slash lines) instead of
   native line execution; nil clears it; a non-function, non-nil argument
   errors with a usage message and keeps the previous callback. Consumer:
@@ -83,14 +91,16 @@ runtime-selected when the panel loads, as in
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: native macro-callback invocation timing, comment/empty-line
-  handling, replacement policy, and relationship to `RunMacro` (vs
-  `RunMacroText`); asked the decompilation session, answer pending at
-  implementation time.
-- [ ] UNKNOWN: native `RequestNewConfig` pending-reply window, name limits,
-  and the 40-config cap scope (account vs spec); `SaveConfig` semantics were
-  **not** implemented in this lane (no Forever consumer-backed model change
-  was needed, and its relationship to `CommitConfig` is unconfirmed).
+- [ ] UNKNOWN: native macro-callback per-line invocation, one-string
+  argument, empty/`#`/non-slash handling, return consumption, and
+  nil/non-function behavior (forever-gaps33 answer:15-34); relationship
+  to `RunMacro` (vs `RunMacroText`). Install is VERIFIED synchronous and
+  replaceable (answer:9-14,35-37).
+- [ ] UNKNOWN: native `RequestNewConfig` pending-reply window, name limits
+  (blank/whitespace/length), and the 40-config cap (answer:47-51,63-69);
+  the simulator's blank/cap/pending refusals are labeled guesses above.
+  `SaveConfig` semantics were **not** implemented in this lane (no Forever
+  consumer-backed model change was needed, and its relationship to `CommitConfig` is unconfirmed).
 - [ ] UNKNOWN: native coordinate space and distance definition for
   `ClosestGameObjectPosition`; secret-return enforcement.
 - [ ] UNKNOWN: native nil-vs-no-values result for `UnitBattlePetSpeciesID`
