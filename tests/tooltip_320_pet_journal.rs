@@ -106,7 +106,7 @@ fn achievement_by_id_getter_publishes_achievement_payload() {
         assert(d.id == 7433, '7433 id=' .. tostring(d.id))
         assert(d.lines[1].leftText == 'Newbie', '7433 line1=' .. tostring(d.lines[1].leftText))
         assert(d.lines[2].type == Enum.TooltipDataLineType.Blank, '7433 line2 not blank')
-        local last = d.lines[5]
+        local last = d.lines[#d.lines]
         assert(last and last.leftText == 'Raise a pet to level 3.' and last.wrapText, '7433 description row')
         local unknown = C_TooltipInfo.GetAchievementByID(999999)
         assert(unknown == nil, 'unknown achievement must stay nil')

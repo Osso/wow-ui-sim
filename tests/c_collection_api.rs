@@ -90,7 +90,9 @@ fn test_pet_journal_empty_loadout_slot_has_nil_pet_id() {
             if ability1ID ~= 0 then return "ability1ID=" .. tostring(ability1ID) end
             if ability2ID ~= 0 then return "ability2ID=" .. tostring(ability2ID) end
             if ability3ID ~= 0 then return "ability3ID=" .. tostring(ability3ID) end
-            if locked ~= false then return "locked=" .. tostring(locked) end
+            -- tooltip-320: Retail locks slot 1 until spell 119467 is known
+            -- (Blizzard_PetCollection.lua:7-11); a fresh env has not learned it.
+            if locked ~= true then return "locked=" .. tostring(locked) end
             return "ok"
             "#,
         )

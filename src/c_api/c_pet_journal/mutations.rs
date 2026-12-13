@@ -331,11 +331,18 @@ fn set_unlocked_ability(sim: &mut SimState, slot: usize, index: usize, ability: 
 }
 
 // PetJournalInfoDocumentation.lua:182-198 provides the five-result shape.
+// VERIFIED (Retail consumer): Blizzard_PetCollection.lua:7-11,565-573
+// gates slots 1-3 on knowing spell 119467 / earning achievements
+// 7433 / 6566; the fifth result is the locked flag it branches on.
+// INFERRED: native reads the same modeled earned/known state.
 #[cfg(feature = "client-retail")]
 fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
-    let pet = {
+    let (pet, locked) = {
         let sim = borrow_state(state)?;
-        loadout_slot(state)?.and_then(|slot| sim.world.pet_journal_state.loadout[slot].clone())
+        let slot = loadout_slot(state)?;
+        let pet = slot.and_then(|slot| sim.world.pet_journal_state.loadout[slot].clone());
+        let locked = slot.is_some_and(|slot| loadout_slot_locked(&sim, slot));
+        (pet, locked)
     };
     let (id, abilities) = match pet {
         Some(pet) => (create_string(state, &pet.id), pet.abilities),
@@ -345,8 +352,23 @@ fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
     for ability in abilities {
         state.push(Val::Num(f64::from(ability)));
     }
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(locked));
     Ok(5)
+}
+
+#[cfg(feature = "client-retail")]
+fn loadout_slot_locked(sim: &crate::lua_api::state::SimState, slot: usize) -> bool {
+    match slot {
+        0 => {
+            !sim.known_spells.contains(&119467)
+                && !crate::lua_api::globals::spellbook_data::player_knows_catalogue_spell(
+                    sim, 119467,
+                )
+        }
+        1 => !sim.world.earned_achievements.contains(&7433),
+        2 => !sim.world.earned_achievements.contains(&6566),
+        _ => false,
+    }
 }
 
 // INFERRED: average the levels of present, owned pets in the active loadout.
