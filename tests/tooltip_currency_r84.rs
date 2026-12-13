@@ -789,15 +789,28 @@ fn seed_active_dialog(env: &WowLuaEnv, quest_id: i32) {
     state.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
 }
 
+fn load_addon_dir(env: &WowLuaEnv, ui: &std::path::Path, name: &str) {
+    let toc = ui.join(name);
+    let toc = wow_ui_sim::loader::find_toc_file(&toc).expect("addon toc");
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).expect("load addon");
+}
+
 fn ensure_world_map_loaded(env: &WowLuaEnv) {
     let loaded: bool = env.eval("return WorldMapFrame ~= nil").unwrap();
     if loaded {
         return;
     }
     let ui = env.state().borrow().addon_base_paths[0].clone();
-    let toc = ui.join("Blizzard_WorldMap");
-    let toc = wow_ui_sim::loader::find_toc_file(&toc).expect("Blizzard_WorldMap toc");
-    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).expect("load Blizzard_WorldMap");
+    // Blizzard_WorldMap.toc declares these RequiredDep addons; load them in
+    // declared order so MapCanvasMixin exists before WorldMapFrame OnLoad.
+    for name in [
+        "Blizzard_MapCanvas",
+        "Blizzard_SharedMapDataProviders",
+        "Blizzard_HelpPlate",
+        "Blizzard_WorldMap",
+    ] {
+        load_addon_dir(env, &ui, name);
+    }
 }
 
 fn open_quest_map_details(env: &WowLuaEnv, quest_id: i32) {
