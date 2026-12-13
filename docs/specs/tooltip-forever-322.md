@@ -1,8 +1,9 @@
 # Tooltip lane 322 — Forever 1.60.1.70707
 
 Two Forever consumer defects fixed. Base `origin/master` `1e8e4b6383`;
-head `cd97203bd1`. No getter is added or removed; API-surface audits
-pass unchanged on Retail and Forever.
+code head `63f51b7a2d` (this spec landed in the following commits).
+No getter is added or removed; API-surface audits pass unchanged on
+Retail and Forever.
 
 ## Defect 1 — spellbook pet bank published the player spell (wrong lines)
 
@@ -68,7 +69,7 @@ pass unchanged on Retail and Forever.
   aura-instance module, and party buff/debuff instance hovers already
   publish correctly on Forever. No change was made for that path.
 
-## Verification (code head `63f51b7a2d`, spec head `cd97203bd1`, slot 3)
+## Verification (code head `63f51b7a2d`, slot 3)
 
 - Forever: 145-case tooltip/security batch + stock = 146/146;
   `forever_documented_api_surface_matches_allowlist` passes.
