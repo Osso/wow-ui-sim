@@ -60,6 +60,7 @@ const SURVEY_POPUP_SCRIPT: &str = r#"
         if event == "SURVEY_DELIVERED" then hits = hits + 1 end
     end)
     assert(A_Admin.GetSurveyOpenCount() == 0, "no survey opened yet")
+    C_AddOns.LoadAddOn("Blizzard_WowSurveyUI")
     local dialog = assert(StaticPopup_Show("WOW_SURVEY"), "WOW_SURVEY popup shown")
     dialog:GetButton1():Click()
     assert(hits == 0, "opening a survey must not fire SURVEY_DELIVERED")
@@ -80,13 +81,15 @@ const TRIAL_SETUP_SCRIPT: &str = r#"
     local limit = GameLimitedMode_GetLevelLimit()
     A_Admin.SetPlayerLevel(limit)
     C_AddOns.LoadAddOn("Blizzard_ExpansionTrial")
-    local dialog = assert(ExpansionTrialCheckPointDialog, "original trial dialog loaded")
+    UI86TrialDialog = assert(ExpansionTrialCheckPointDialog, "original trial dialog loaded")
+    local dialog = UI86TrialDialog
     assert(A_Admin.GetExpansionTrialDialogShownCount() == 0, "no shown notices before level change")
     assert(A_Admin.GetExpansionTrialDialogClickCount() == 0, "no clicks before the button press")
     A_Admin.FireEvent("PLAYER_LEVEL_CHANGED", limit - 1, limit, true)
 "#;
 
 const TRIAL_CLICK_SCRIPT: &str = r#"
+    local dialog = UI86TrialDialog
     assert(dialog:IsShown(), "trial dialog shown through its level-change callback")
     assert(A_Admin.GetExpansionTrialDialogShownCount() == 1,
         "shown notice recorded by the callback: "
