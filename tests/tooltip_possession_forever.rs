@@ -16,15 +16,17 @@ fn possess_button_hover_uses_supplied_spell_on_retail_and_forever() {
     for (spell_id, expected_name) in [(116, "Frostbolt"), (19750, "Flash of Light")] {
         {
             let mut sim = env.state().borrow_mut();
-            // Retail reads the shared spell ID; Forever reads the action slot
-            // that GetPossessInfo(1) publishes.
-            sim.possession_spell_id = Some(spell_id);
+            // Retail reads the shared spell ID; Forever reads only the
+            // action slot that GetPossessInfo(1) publishes. Writing the
+            // Retail field on Forever would mask a regression to that reader.
             if ACTIVE == ClientProfile::WowForever {
                 sim.action_bar_state.possess_slots[0] = Some(PossessActionSlot {
                     texture: String::new(),
                     spell_id,
                     enabled: true,
                 });
+            } else {
+                sim.possession_spell_id = Some(spell_id);
             }
         }
         env.exec(&format!(
@@ -47,12 +49,15 @@ fn possess_button_hover_uses_supplied_spell_on_retail_and_forever() {
     // A stored zero spell ID is an empty slot, not a spell lookup.
     {
         let mut sim = env.state().borrow_mut();
-        sim.possession_spell_id = Some(0);
-        sim.action_bar_state.possess_slots[0] = Some(PossessActionSlot {
-            texture: String::new(),
-            spell_id: 0,
-            enabled: true,
-        });
+        if ACTIVE == ClientProfile::WowForever {
+            sim.action_bar_state.possess_slots[0] = Some(PossessActionSlot {
+                texture: String::new(),
+                spell_id: 0,
+                enabled: true,
+            });
+        } else {
+            sim.possession_spell_id = Some(0);
+        }
     }
     env.exec(
         "assert(select('#', C_TooltipInfo.GetPossession(1)) == 0, 'zero spell publishes nothing')",

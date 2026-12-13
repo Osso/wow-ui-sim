@@ -146,6 +146,66 @@ fn forever_quest_special_item_hover_requires_a_unique_owned_instance() {
     .unwrap();
 }
 
+// Mixed context regression: a valid quest index with an explicit quest-ID
+// request context, a legacy item ID, and exactly one owned copy must not
+// resolve the legacy item when no cache record exists for the quest.
+#[test]
+fn quest_special_item_request_context_without_cache_record_publishes_nothing() {
+    let env = full_env();
+    env.exec(
+        r#"
+        A_Admin.SetQuestLogEntry(880318, 'Mixed Context Audit', false)
+        local index = assert(C_QuestLog.GetLogIndexForQuestID(880318))
+        __mixedQuestIndex318b = index
+        for bag = 0, 4 do
+            for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                if C_Container.GetContainerItemID(bag, slot) == 6948 then
+                    A_Admin.RemoveBagItem(bag, slot)
+                end
+            end
+        end
+        A_Admin.AddBagItem(0, 3, 6948, 1)
+        local owned = 0
+        for bag = 0, 4 do
+            for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                if C_Container.GetContainerItemID(bag, slot) == 6948 then
+                    owned = owned + 1
+                end
+            end
+        end
+        assert(owned == 1, 'fixture owns exactly one Hearthstone')
+        "#,
+    )
+    .unwrap();
+    let quest_index: i32 = env.eval("return __mixedQuestIndex318b").unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let inputs = &mut sim.quest_log_entries.quest_special_item_inputs;
+        inputs.quest_ids_by_log_index.insert(quest_index, 880318);
+        inputs
+            .special_item_ids_by_log_index
+            .insert(quest_index, 6948);
+        assert!(
+            !inputs.cached_quest_records.contains_key(&880318),
+            "fixture must have no cache record for the quest"
+        );
+    }
+    env.exec(
+        "assert(select('#', C_TooltipInfo.GetQuestLogSpecialItem(__mixedQuestIndex318b)) == 0, 'request context without cache record publishes nothing')",
+    )
+    .unwrap();
+    // Control: without the request context the same fixture publishes the
+    // unique owned copy, so the zero result above is context gating.
+    env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.quest_ids_by_log_index.remove(&quest_index);
+    env.exec(
+        r#"
+        local data = C_TooltipInfo.GetQuestLogSpecialItem(__mixedQuestIndex318b)
+        assert(data and data.id == 6948, 'legacy path publishes the unique owned copy without context')
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn forever_quest_party_progress_publishes_only_a_supplied_snapshot() {
     use wow_ui_sim::c_api::quest_party_progress::{
@@ -217,6 +277,9 @@ fn forever_quest_party_progress_publishes_only_a_supplied_snapshot() {
         assert(second.lines[2].guid == 'Player-1-0002', 'second participant replaces the first')
         local omitted = C_TooltipInfo.GetQuestPartyProgress({QUEST_A}, true)
         assert(omitted and omitted.lines[1].type == 18, 'omitTitle removes only the title row')
+        assert(omitted.lines[1].guid == 'Player-1-0001', 'omitTitle keeps the participant heading')
+        assert(omitted.lines[2].type == 8 and omitted.lines[2].numRequired == 3, 'omitTitle keeps the objective row')
+        assert(omitted.lines[2].leftText == 'First objective', 'omitTitle keeps the objective text')
         "#
     ))
     .unwrap();
