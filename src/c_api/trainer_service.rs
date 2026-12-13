@@ -237,20 +237,33 @@ fn read_trainer_ability_reqs(
         .map_or(0, |table| table.len(&state.gc.string_arena));
     let mut reqs = Vec::with_capacity(length);
     for index in 1..=length {
-        let item = state
-            .gc
-            .tables
-            .get(array)
-            .map_or(Val::Nil, |table| table.get_int(index as i64));
-        let Val::Table(_) = item else {
-            return Err(trainer_invalid("abilityRequirements"));
-        };
-        reqs.push(TrainerAbilityRequirement {
-            name: read_trainer_text_req(state, item, "name")?,
-            met: read_trainer_bool(state, item, "met")?,
-        });
+        reqs.push(read_trainer_ability_req(state, array, index)?);
     }
     Ok(reqs)
+}
+
+fn read_trainer_ability_req(
+    state: &mut LuaState,
+    array: rilua::vm::gc::arena::GcRef<Table>,
+    index: usize,
+) -> LuaResult<TrainerAbilityRequirement> {
+    let Val::Table(_) = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(Val::Nil, |table| table.get_int(index as i64))
+    else {
+        return Err(trainer_invalid("abilityRequirements"));
+    };
+    let item = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(Val::Nil, |table| table.get_int(index as i64));
+    Ok(TrainerAbilityRequirement {
+        name: read_trainer_text_req(state, item, "name")?,
+        met: read_trainer_bool(state, item, "met")?,
+    })
 }
 
 fn read_trainer_category(state: &mut LuaState, row: Val) -> LuaResult<Option<String>> {
