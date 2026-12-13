@@ -235,42 +235,12 @@ pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let spell_id = stack_val(state, 2);
-    // VERIFIED (tooltip-320): the pinned Pet Journal consumer passes
-    // digit-string ids (Blizzard_PetCollection.lua:8,754). The direct
-    // C_TooltipInfo getter keeps its strict miss policy for unseeded
-    // strings (tooltip-spell-mount-identifiers.md), including alias
-    // resolution and secret rejection for non-numeric inputs. Only when
-    // that getter resolves nothing do we retry the exact digit-string
-    // as a number for display. Native acceptance here is UNKNOWN.
     let spell_id_num = match spell_id {
         Val::Num(value) if value > 0.0 => Some(value as u32),
         _ => None,
     };
-    // Resolve the digit-string once, before the first getter call may
-    // consume the stack value.
-    let digit_string_id = match spell_id {
-        Val::Str(_) if !rilua::table_security::is_secret_value(state, spell_id) => {
-            val_to_string(state, spell_id)
-                .and_then(|text| text.trim().parse::<u32>().ok())
-                .filter(|id| *id > 0)
-        }
-        _ => None,
-    };
     let has_lines =
         populate_tooltip_from_method(state, tooltip_id, "GetSpellByID", &[spell_id], spell_id_num)?;
-    if !has_lines && let Some(id) = digit_string_id {
-        let retried = populate_tooltip_from_method(
-            state,
-            tooltip_id,
-            "GetSpellByID",
-            &[Val::Num(f64::from(id))],
-            Some(id),
-        )?;
-        if retried {
-            fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
-        }
-        return Ok(0);
-    }
     if has_lines {
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
     }
