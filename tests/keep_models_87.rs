@@ -174,8 +174,9 @@ const RUN_SCRIPT_PHASE_PROBE: &str = r#"
     _87_table_preserved = (not table_ok) and table_err == _87_table
     return string.format(
         "phase=%s bom=%s diag_ok=%s diag_eq=%s table_ok=%s table_eq=%s diag=%s expected=%s terr=%s",
-        _87_phase_ok, _87_bom_ran, not diag_ok, diag == expected_diag,
-        not table_ok, table_err == _87_table, tostring(diag),
+        tostring(_87_phase_ok), tostring(_87_bom_ran), tostring(not diag_ok),
+        tostring(diag == expected_diag), tostring(not table_ok),
+        tostring(table_err == _87_table), tostring(diag),
         tostring(expected_diag), tostring(table_err))
 "#;
 
