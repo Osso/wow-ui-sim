@@ -149,28 +149,40 @@ fn seed_quest_amount(env: &WowLuaEnv, quest_id: i32, amount: i32) {
         .total_reward_amount = amount;
 }
 
-fn seed_quest_log_currency_case(env: &WowLuaEnv, quest_id: i32) {
+fn seed_quest_log_entries(env: &WowLuaEnv, quest_id: i32) {
     env.exec(&format!(
         "A_Admin.SetQuestLogEntry({quest_id}, 'Supplied source quest', false); A_Admin.SetQuestLogEntry({}, 'Supplied next quest', false)",
         quest_id + 1
     ))
     .unwrap();
+}
+
+fn find_quest_entry<'a>(
+    entries: &'a mut [wow_ui_sim::lua_api::state::QuestLogEntry],
+    quest_id: i32,
+    message: &str,
+) -> &'a mut wow_ui_sim::lua_api::state::QuestLogEntry {
+    entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == quest_id)
+        .expect(message)
+}
+
+fn seed_quest_log_currency_rows(env: &WowLuaEnv, quest_id: i32) {
     let mut state = env.state().borrow_mut();
     state.selected_quest_log_id = Some(quest_id as u32);
     state.currency_tooltip_inputs.insert(2245, xp_inputs(true));
-    let entry = state
-        .quest_log_entries
-        .entries
-        .iter_mut()
-        .find(|entry| entry.quest_id == quest_id + 1)
-        .expect("seeded next quest entry");
-    entry.currency_rewards = vec![quest_currency_row(2245, 900)];
-    let entry = state
-        .quest_log_entries
-        .entries
-        .iter_mut()
-        .find(|entry| entry.quest_id == quest_id)
-        .expect("seeded quest entry");
+    let next = find_quest_entry(
+        &mut state.quest_log_entries.entries,
+        quest_id + 1,
+        "seeded next quest entry",
+    );
+    next.currency_rewards = vec![quest_currency_row(2245, 900)];
+    let entry = find_quest_entry(
+        &mut state.quest_log_entries.entries,
+        quest_id,
+        "seeded quest entry",
+    );
     entry.currency_rewards = vec![quest_currency_row(2245, 999), quest_currency_row(2245, 99)];
     state
         .quest_log_entries
@@ -182,17 +194,12 @@ fn seed_quest_log_currency_case(env: &WowLuaEnv, quest_id: i32) {
         .insert((quest_id, 1), quest_currency_row(2245, 9_900));
 }
 
-/// AlertFrameSystems.lua:125 calls the original consumer. The selected quest's
-/// entry records are the single source (quest-currency-323).
-#[test]
-fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
-    let Some(env) = retail_env() else {
-        return;
-    };
-    let quest_id = 81_234;
-    seed_quest_log_currency_case(&env, quest_id);
-    env.exec(
-        r#"
+fn seed_quest_log_currency_case(env: &WowLuaEnv, quest_id: i32) {
+    seed_quest_log_entries(env, quest_id);
+    seed_quest_log_currency_rows(env, quest_id);
+}
+
+const QUEST_LOG_CURRENCY_SELECTION_LUA: &str = r#"
         GameTooltip:SetQuestLogCurrency('ReWaRd', 1.9)
         local info = GameTooltip:GetPrimaryTooltipInfo()
         local data = GameTooltip:GetPrimaryTooltipData()
@@ -215,35 +222,42 @@ fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
         GameTooltip:SetQuestLogCurrency('choice', 1)
         data = GameTooltip:GetPrimaryTooltipData()
         assert(data.lines[3].leftText == XP .. ': 99', 'choice must select its canonical source type')
-        "#,
-    )
+        "#;
+
+fn assert_quest_log_currency_amount(env: &WowLuaEnv, left_text: &str, message: &str) {
+    env.exec(&format!(
+        "GameTooltip:SetQuestLogCurrency('reward', 1); local data = GameTooltip:GetPrimaryTooltipData(); assert(data.lines[3].leftText == XP .. ': {left_text}', '{message}')"
+    ))
     .unwrap();
-    seed_quest_amount(&env, quest_id, -999);
-    env.exec(
-        r#"
-        GameTooltip:SetQuestLogCurrency('reward', 1)
-        local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[3].leftText == XP .. ': -9', 'signed division must truncate toward zero')
-        "#,
-    )
-    .unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        state
-            .currency_tooltip_inputs
-            .get_mut(&2245)
-            .unwrap()
-            .flags_0 = Some(0);
-    }
-    seed_quest_amount(&env, quest_id, 999);
-    env.exec(
-        r#"
-        GameTooltip:SetQuestLogCurrency('reward', 1)
-        local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[3].leftText == XP .. ': 999', 'quest amount must stay unchanged when bit 3 is clear')
-        "#,
-    )
-    .unwrap();
+}
+
+fn clear_quest_currency_scale_flag(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    state
+        .currency_tooltip_inputs
+        .get_mut(&2245)
+        .unwrap()
+        .flags_0 = Some(0);
+}
+
+fn assert_quest_log_currency_normalization(env: &WowLuaEnv, quest_id: i32) {
+    seed_quest_amount(env, quest_id, -999);
+    assert_quest_log_currency_amount(env, "-9", "signed division must truncate toward zero");
+    clear_quest_currency_scale_flag(env);
+    seed_quest_amount(env, quest_id, 999);
+    let message = "quest amount must stay unchanged when bit 3 is clear";
+    assert_quest_log_currency_amount(env, "999", message);
+}
+
+/// AlertFrameSystems.lua:125 calls the original consumer. The selected quest's
+/// entry records are the single source (quest-currency-323).
+#[test]
+fn set_quest_log_currency_uses_selected_quest_and_normalizes_supplied_amount() {
+    let Some(env) = retail_env() else { return };
+    let quest_id = 81_234;
+    seed_quest_log_currency_case(&env, quest_id);
+    env.exec(QUEST_LOG_CURRENCY_SELECTION_LUA).unwrap();
+    assert_quest_log_currency_normalization(&env, quest_id);
 }
 
 #[test]
@@ -915,42 +929,47 @@ fn assert_direct_log_required(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-wowforever")]
-#[test]
-fn forever_best_quality_item_reward_ignores_currency_choices() {
-    let Some(env) = mixed_choice_env(ClientProfile::WowForever) else {
-        return;
-    };
-    let quest_id = mixed_quest_id(&env);
-    {
-        let mut state = env.state().borrow_mut();
-        state.selected_quest_log_id = Some(quest_id as u32);
-        state.player.level = 42;
-        let entry = state
-            .quest_log_entries
-            .entries
-            .iter_mut()
-            .find(|entry| entry.quest_id == quest_id)
-            .expect("seeded quest entry");
-        // One fixed quality-3 reward; the choice item stays quality 1.
-        entry.reward_items = vec![wow_ui_sim::lua_api::state::QuestRewardItem {
-            name: "Fixed Reward".into(),
-            texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
-            count: 1,
-            quality: 3,
-            is_usable: true,
-            item_id: Some(2840),
-        }];
-        entry.reward_choices = vec![choice_item()];
-        state
-            .quest_log_entries
-            .currency_reward_choices
-            .insert((quest_id, 2), quest_currency_row(2245, 900));
-        state
-            .quest_log_entries
-            .currency_reward_choices
-            .insert((quest_id, 3), quest_currency_row(515, 9_900));
+fn fixed_quality_reward_item() -> wow_ui_sim::lua_api::state::QuestRewardItem {
+    wow_ui_sim::lua_api::state::QuestRewardItem {
+        name: "Fixed Reward".into(),
+        texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
+        count: 1,
+        quality: 3,
+        is_usable: true,
+        item_id: Some(2840),
     }
-    seed_mixed_currency_inputs(&env);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn seed_best_quality_case(env: &WowLuaEnv, quest_id: i32) {
+    let mut state = env.state().borrow_mut();
+    state.selected_quest_log_id = Some(quest_id as u32);
+    state.player.level = 42;
+    let entry = find_quest_entry(
+        &mut state.quest_log_entries.entries,
+        quest_id,
+        "seeded quest entry",
+    );
+    // One fixed quality-3 reward; the choice item stays quality 1.
+    entry.reward_items = vec![fixed_quality_reward_item()];
+    entry.reward_choices = vec![choice_item()];
+    seed_best_quality_currency_choices(&mut state, quest_id);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn seed_best_quality_currency_choices(state: &mut wow_ui_sim::lua_api::SimState, quest_id: i32) {
+    state
+        .quest_log_entries
+        .currency_reward_choices
+        .insert((quest_id, 2), quest_currency_row(2245, 900));
+    state
+        .quest_log_entries
+        .currency_reward_choices
+        .insert((quest_id, 3), quest_currency_row(515, 9_900));
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_best_quality_choices(env: &WowLuaEnv, quest_id: i32) {
     env.exec(&format!(
         r#"
         assert(GetNumQuestLogChoices({quest_id}) == 1, 'one-arg count must be item-only')
@@ -967,6 +986,18 @@ fn forever_best_quality_item_reward_ignores_currency_choices() {
         "#
     ))
     .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_best_quality_item_reward_ignores_currency_choices() {
+    let Some(env) = mixed_choice_env(ClientProfile::WowForever) else {
+        return;
+    };
+    let quest_id = mixed_quest_id(&env);
+    seed_best_quality_case(&env, quest_id);
+    seed_mixed_currency_inputs(&env);
+    assert_best_quality_choices(&env, quest_id);
 }
 
 #[cfg(feature = "client-retail")]

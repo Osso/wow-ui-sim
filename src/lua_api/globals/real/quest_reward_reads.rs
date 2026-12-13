@@ -122,42 +122,34 @@ fn item_link(state: &mut LuaState, quest: Option<i32>) -> LuaResult<u32> {
     let Some(item_id) = quest_item_id(state, quest, &selector, index)? else {
         return Ok(0);
     };
-    // Retail keeps the shared formatter (including its fixed 80:70 payload).
-    // Forever newly exposes this link here, so take link_level from player
-    // state instead of inventing values; request_context stays the shared
-    // payload's fixed 70.
-    let link = if cfg!(feature = "client-wowforever") {
-        let level = borrow_state(state)?.player.level;
-        crate::c_api::item_spell::item_link_with_fields(
-            item_id,
-            &[
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                i64::from(level),
-                70,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-            ],
-        )
-    } else {
-        crate::c_api::item_spell::item_link_for_id(item_id)
+    let Some(link) = quest_item_link(state, item_id)? else {
+        return Ok(0);
     };
-    let Some(link) = link else { return Ok(0) };
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+// Retail keeps the shared formatter (including its fixed 80:70 payload).
+// Forever newly exposes this link here, so take link_level from player
+// state instead of inventing values; request_context stays the shared
+// payload's fixed 70.
+fn quest_item_link(state: &LuaState, item_id: u32) -> LuaResult<Option<String>> {
+    if cfg!(feature = "client-wowforever") {
+        let level = borrow_state(state)?.player.level;
+        let fields = forever_link_fields(level);
+        return Ok(crate::c_api::item_spell::item_link_with_fields(
+            item_id, &fields,
+        ));
+    }
+    Ok(crate::c_api::item_spell::item_link_for_id(item_id))
+}
+
+fn forever_link_fields(level: u32) -> [i64; 18] {
+    let mut fields = [0; 18];
+    fields[7] = i64::from(level);
+    fields[8] = 70;
+    fields
 }
 
 fn get_quest_item_link(state: &mut LuaState) -> LuaResult<u32> {
