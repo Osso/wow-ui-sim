@@ -687,6 +687,8 @@ fn register_player_identity(b: TableBuilder) -> LuaResult<TableBuilder> {
     )?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::admin_account_type::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = register_retail_ui86_probes(builder)?;
     Ok(builder)
 }
 
@@ -1367,6 +1369,77 @@ fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
         publish_forever_level_refresh(state, previous, level)?;
     }
     Ok(0)
+}
+
+/// INFERRED host probes for retail-ui86 receipts (Retail only).
+#[cfg(feature = "client-retail")]
+fn register_retail_ui86_probes(b: TableBuilder) -> LuaResult<TableBuilder> {
+    b.set_function("GetLastSurveyServeMoment", get_last_survey_serve_moment)?
+        .set_function("GetSurveyOpenCount", get_survey_open_count)?
+        .set_function(
+            "GetExpansionTrialDialogClickCount",
+            get_expansion_trial_dialog_click_count,
+        )?
+        .set_function(
+            "GetExpansionTrialDialogShownCount",
+            get_expansion_trial_dialog_shown_count,
+        )?
+        .set_function(
+            "GetTransmogUsableRefreshCount",
+            get_transmog_usable_refresh_count,
+        )?
+        .set_function("GetTransmogCameraCallCount", get_transmog_camera_call_count)
+}
+
+/// INFERRED host probe for `C_WowSurvey` receipts (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_last_survey_serve_moment(state: &mut LuaState) -> LuaResult<u32> {
+    let moment = borrow_state(state)?.wow_survey_last_moment;
+    match moment {
+        Some(moment) => state.push(Val::Num(f64::from(moment))),
+        None => state.push(Val::Nil),
+    }
+    Ok(1)
+}
+
+/// INFERRED host probe for `C_WowSurvey` receipts (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_survey_open_count(state: &mut LuaState) -> LuaResult<u32> {
+    let opens = borrow_state(state)?.wow_survey_opens;
+    state.push(Val::Num(f64::from(opens)));
+    Ok(1)
+}
+
+/// INFERRED host probe for `C_ExpansionTrial` receipts (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_expansion_trial_dialog_click_count(state: &mut LuaState) -> LuaResult<u32> {
+    let clicks = borrow_state(state)?.expansion_trial_dialog_clicks;
+    state.push(Val::Num(f64::from(clicks)));
+    Ok(1)
+}
+
+/// INFERRED host probe for `C_ExpansionTrial` receipts (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_expansion_trial_dialog_shown_count(state: &mut LuaState) -> LuaResult<u32> {
+    let shown = borrow_state(state)?.expansion_trial_dialog_shown;
+    state.push(Val::Num(f64::from(shown)));
+    Ok(1)
+}
+
+/// INFERRED host probe for the recorded usable-refresh call (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_transmog_usable_refresh_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.transmog_usable_refreshes;
+    state.push(Val::Num(f64::from(count)));
+    Ok(1)
+}
+
+/// INFERRED host probe for the recorded by-source camera call (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_transmog_camera_call_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.transmog_camera_calls;
+    state.push(Val::Num(f64::from(count)));
+    Ok(1)
 }
 
 fn publish_forever_level_refresh(state: &mut LuaState, previous: i32, level: i32) -> LuaResult<()> {

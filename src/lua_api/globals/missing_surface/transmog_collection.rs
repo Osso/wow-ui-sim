@@ -176,6 +176,35 @@ fn register_transmog_collection_outfits(
         "GetAppearanceCameraID",
         get_appearance_camera_id,
     )?;
+    register_retail_ui86_transmog_surface(state, table_ref)
+}
+
+/// INFERRED (retail-ui86): by-source camera query and usable refresh
+/// were missing. Retail only, matching their secure-publication rows.
+#[cfg(feature = "client-retail")]
+fn register_retail_ui86_transmog_surface(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetAppearanceCameraIDBySource",
+        get_appearance_camera_id_by_source,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "UpdateUsableAppearances",
+        update_usable_appearances,
+    )
+}
+
+#[cfg(not(feature = "client-retail"))]
+fn register_retail_ui86_transmog_surface(
+    _state: &mut LuaState,
+    _table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     Ok(())
 }
 
@@ -561,6 +590,38 @@ fn get_appearance_camera_id(state: &mut LuaState) -> LuaResult<u32> {
     let _appearance_id = i32::from_stack(state, 1)?;
     state.push(Val::Num(0.0));
     Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+/// Permanent-workaround classification (retail-ui86): permanent 3D-gap
+/// placeholder in `lua_api/workarounds/permanent/` scope — the camera
+/// ID feeds only 3D model-scene camera setup, an intentionally
+/// unsupported domain (AGENTS.md, Intentional Gaps); no camera data
+/// is modeled. Kept inline under the Retail-gated `c_api` surface
+/// (existing pattern allows a comment reference; cf. plain
+/// `GetAppearanceCameraID` above). VERIFIED (retail-ui87 Q3): an
+/// integer is always published (never nil); unknown-source zero is
+/// INFERRED there (ui87:237-246). Known-source zero here is a
+/// simulator placeholder only — native value UNKNOWN; zero is not
+/// claimed as native behavior. Equality with the plain variant is
+/// UNKNOWN and is not asserted. Calls are recorded for test
+/// receipts (`transmog_camera_calls`).
+fn get_appearance_camera_id_by_source(state: &mut LuaState) -> LuaResult<u32> {
+    let _source_id = i32::from_stack(state, 1)?;
+    let _variation = Option::<i32>::from_stack(state, 2)?;
+    borrow_state_mut(state)?.transmog_camera_calls += 1;
+    state.push(Val::Num(0.0));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+/// VERIFIED (retail-ui87 Q3a): retained text proves only that a native
+/// update helper runs; no usable-flag predicate is shown. Recorded
+/// no-op (retail-ui86): counts the call and mutates no collected or
+/// known state, so `PlayerKnowsSource` keeps its base behavior.
+fn update_usable_appearances(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.transmog_usable_refreshes += 1;
+    Ok(0)
 }
 
 fn appearance_row(

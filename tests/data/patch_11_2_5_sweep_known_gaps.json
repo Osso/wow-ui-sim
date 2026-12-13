@@ -5,8 +5,6 @@
   "wt-global-api-C_Texture.SetURLTexture-98",
   "wt-global-api-C_Traits.PurchaseAllRanks-102",
   "wt-global-api-C_Traits.TryPurchaseAllRanks-103",
-  "wt-global-api-C_WowSurvey.OpenSurvey-107",
-  "wt-global-api-C_WowSurvey.TriggerSurveyServe-108",
   "wt-widgets-ModelScene:GetAllowOverlappedModels-157",
   "wt-widgets-ModelSceneActor:DetachFromMount-159",
   "wt-widgets-ModelSceneActorBase:SetPlayerModelFromGlues-166"

@@ -287,6 +287,8 @@ pub(crate) mod c_encounter_warnings;
 mod c_engraving;
 pub(crate) mod c_event_scheduler;
 #[cfg(feature = "client-retail")]
+pub(crate) mod c_expansion_trial;
+#[cfg(feature = "client-retail")]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -695,6 +697,8 @@ pub mod c_voice_chat_speak;
 pub(crate) mod c_weather;
 pub mod c_weekly_rewards;
 pub mod c_widget;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_wow_survey;
 pub mod c_wow_token_public;
 pub mod c_wow_token_ui;
 pub mod c_wowtoken_secure;

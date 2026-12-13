@@ -212,8 +212,6 @@ C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
-C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
-C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
@@ -622,9 +620,7 @@ C_Traits.GetConfigsByType # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet
 C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
 C_UnitAurasPrivate.AnchorPrivateAura # not-yet
@@ -657,8 +653,6 @@ C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_Widget.IsRenderableWidget # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_WowSurvey.OpenSurvey # not-yet
-C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenPublic.GetListedAuctionableTokenInfo # not-yet
 C_WowTokenPublic.GetNumListedAuctionableTokens # not-yet
 C_WowTokenPublic.IsConsumableWowToken # not-yet

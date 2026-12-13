@@ -136,6 +136,10 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_player_info_name_policy::register(state)?;
     super::c_player_info_guid::register(state)?;
     super::c_player_inventory_visibility::register(state)?;
+    #[cfg(feature = "client-retail")]
+    super::c_wow_survey::register_c_wow_survey_surface(state)?;
+    #[cfg(feature = "client-retail")]
+    super::c_expansion_trial::register_c_expansion_trial_surface(state)?;
     c_barber_shop::register_c_barber_shop_surface(state)?;
     c_cursor::register_c_cursor_surface(state)?;
     c_major_factions::register_c_major_factions_surface(state)?;
