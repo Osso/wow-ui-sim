@@ -182,6 +182,10 @@ fn namespace_documented_profile_surface() {
         feature = "client-ptr",
         feature = "client-wowforever"
     ));
+    let callings = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    );
     let modeled_quest = cfg!(any(
         feature = "client-retail",
         feature = "client-wowforever"
@@ -191,6 +195,7 @@ fn namespace_documented_profile_surface() {
     let source = PROFILE_SURFACE
         .replace("{session}", &session.to_string())
         .replace("{modern}", &modern.to_string())
+        .replace("{callings}", &callings.to_string())
         .replace("{modeled_quest}", &modeled_quest.to_string())
         .replace("{modeled_lobby}", &modeled_lobby.to_string())
         .replace("{lobby_enter_queue}", &lobby_enter_queue.to_string());
@@ -201,7 +206,7 @@ const PROFILE_SURFACE: &str = r#"
         assert((rawget(_G, 'C_QuestSession') ~= nil) == {session})
         assert((rawget(_G, 'C_LobbyMatchmakerInfo') ~= nil) == {session})
         assert((rawget(_G, 'C_FrameManager') ~= nil) == {modern})
-        assert((rawget(_G, 'C_CovenantCallings') ~= nil) == {modern})
+        assert((rawget(_G, 'C_CovenantCallings') ~= nil) == {callings})
         assert((rawget(_G, 'C_ClientScene') ~= nil) == {session})
         if C_ClientScene then
             assert((rawget(C_ClientScene, 'IsSceneTypeActive') ~= nil) == {modern})
