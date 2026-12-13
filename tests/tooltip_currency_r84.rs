@@ -31,6 +31,8 @@ fn xp_inputs(local_currency_record: bool) -> CurrencyTooltipInputs {
         formatted_numbers: HashMap::from([
             (-9, "-9".to_owned()),
             (0, "0".to_owned()),
+            (5, "5".to_owned()),
+            (7, "7".to_owned()),
             (9, "9".to_owned()),
             (99, "99".to_owned()),
             (999, "999".to_owned()),
