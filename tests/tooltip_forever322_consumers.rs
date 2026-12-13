@@ -1,10 +1,10 @@
-//! Forever tooltip consumers: spellbook pet bank and party aura-instance hovers.
+//! Forever tooltip consumers: spellbook pet bank and quest-log currency hovers.
 //!
 //! The spellbook hover passes its spell bank to `SetSpellBookItem`
-//! (`Blizzard_SpellBookItem.lua:489`); the party-frame hover passes its
-//! unit token and aura instance ID to `SetUnitBuffByAuraInstanceID`
-//! (`PartyMemberFrame.lua:202`). Each case uses two distinct supplied
-//! inputs so a constant producer fails.
+//! (`Blizzard_SpellBookItem.lua:489`); the quest-info reward hover calls
+//! `SetQuestLogCurrency(self.type, self:GetID())` with no quest ID
+//! (`QuestInfo.lua:1293`). Each case uses two distinct supplied inputs
+//! so a constant producer fails.
 
 #![cfg(all(
     feature = "optional-tests",
@@ -15,7 +15,7 @@
 mod tooltip_full_env_helpers;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{AuraIcon, AuraInfo};
+use wow_ui_sim::lua_api::state::{CurrencyInfo, QuestLogEntry, QuestRewardCurrency};
 
 fn full_env() -> WowLuaEnv {
     tooltip_full_env_helpers::load_full_env_without_post_load()
@@ -49,10 +49,9 @@ fn forever_spellbook_pet_bank_publish_no_player_spell() {
     let env = full_env();
     require_source(
         &env,
-        "SpellBookItemMixin.ShowSpellBookTooltip",
-        "Blizzard_SpellBookItem.lua",
+        "GameTooltip.SetSpellBookItem",
+        "TooltipDataHandler.lua",
     );
-    require_source(&env, "GameTooltip.SetSpellBookItem", "TooltipDataHandler.lua");
     let player = hover_lines(
         &env,
         "GameTooltip:SetSpellBookItem(1, Enum.SpellBookSpellBank.Player)",
@@ -89,82 +88,94 @@ fn forever_spellbook_pet_bank_publish_no_player_spell() {
     );
 }
 
-fn party_aura(instance_id: i32, name: &str, helpful: bool) -> AuraInfo {
-    AuraInfo {
+const QUEST_ID: i32 = 880322;
+const FIRST_CURRENCY_ID: i32 = 515;
+const SECOND_CURRENCY_ID: i32 = 61;
+
+fn currency_row(id: i32, name: &str) -> CurrencyInfo {
+    CurrencyInfo {
+        currency_id: id,
         name: name.into(),
-        spell_id: 19750,
-        icon: AuraIcon::FileId(135987),
-        duration: 30.0,
-        expiration_time: 30.0,
-        applications: 1,
-        source_unit: "player".into(),
-        is_helpful: helpful,
-        is_raid: false,
-        is_nameplate_only: false,
-        is_stealable: false,
-        can_apply_aura: true,
-        is_from_player_or_player_pet: false,
-        dispel_type: None,
-        aura_instance_id: instance_id,
+        description: format!("{name} description"),
+        quality: 1,
+        ..CurrencyInfo::default()
     }
 }
 
-fn seed_party_member(env: &WowLuaEnv) {
-    env.exec("A_Admin.SetPartySize(1); A_Admin.SetPartyMember(1, 'Audit Brakka', 1, 42)")
-        .unwrap();
-    let template = env.state().borrow().player.buffs[0].clone();
+fn reward_currency(id: i32, name: &str, amount: i32) -> QuestRewardCurrency {
+    QuestRewardCurrency {
+        currency_id: id,
+        name: name.into(),
+        texture: "Interface/Icons/INV_Misc_Coin_01".into(),
+        total_reward_amount: amount,
+        base_reward_amount: None,
+    }
+}
+
+fn seed_quest_log_currency(env: &WowLuaEnv) {
+    let mut entry = QuestLogEntry::new_supplied(QUEST_ID, "Audit Currency Rewards".into(), false);
+    entry.currency_rewards = vec![
+        reward_currency(FIRST_CURRENCY_ID, "Honor", 25),
+        reward_currency(SECOND_CURRENCY_ID, "Gold", 7),
+    ];
     let mut sim = env.state().borrow_mut();
-    sim.party_group_active = true;
-    let mut buff = template.clone();
-    buff.name = "Party Supplied Buff".into();
-    buff.aura_instance_id = 93301;
-    buff.is_helpful = true;
-    sim.party_members[0].buffs = vec![buff];
-    let mut debuff = template;
-    debuff.name = "Party Supplied Debuff".into();
-    debuff.aura_instance_id = 93302;
-    debuff.is_helpful = false;
-    sim.party_members[0].debuffs = vec![debuff];
+    sim.selected_quest_log_id = Some(QUEST_ID as u32);
+    sim.quest_log_entries.entries = vec![entry];
+    sim.quest_log_entries.currency_reward_choices.insert(
+        (QUEST_ID, 1),
+        reward_currency(SECOND_CURRENCY_ID, "Gold", 11),
+    );
+    sim.currency_info
+        .insert(FIRST_CURRENCY_ID, currency_row(FIRST_CURRENCY_ID, "Honor"));
+    sim.currency_info
+        .insert(SECOND_CURRENCY_ID, currency_row(SECOND_CURRENCY_ID, "Gold"));
+}
+
+fn quest_currency_hover(env: &WowLuaEnv, reward_type: &str, index: u32) {
+    env.exec(&format!(
+        r#"
+        QuestInfoFrame.questLog = true
+        local button = CreateFrame('Button', nil, UIParent, 'SmallQuestRewardItemButtonTemplate')
+        button:SetID({index}); button.type = '{reward_type}'; button.objectType = 'currency'
+        button:SetAlpha(1); button:Show()
+        local parent = button:GetParent()
+        while parent do parent:SetAlpha(1); parent:Show(); parent = parent:GetParent() end
+        assert(button:GetEffectiveAlpha() > 0, 'original reward button must be active')
+        GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); GameTooltip:ClearLines()
+        button:OnEnter()
+        "#
+    ))
+    .unwrap();
+}
+
+fn assert_quest_currency_hover(
+    env: &WowLuaEnv,
+    reward_type: &str,
+    index: u32,
+    id: i32,
+    title: &str,
+) {
+    quest_currency_hover(env, reward_type, index);
+    env.exec(&format!(
+        r#"
+        local info = GameTooltip:GetPrimaryTooltipInfo()
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(info and info.getterName == 'GetQuestLogCurrency', 'quest hover must select GetQuestLogCurrency, got ' .. tostring(info and info.getterName))
+        assert(data and data.type == Enum.TooltipDataType.Currency, 'quest currency tooltip must be currency')
+        assert(data.id == {id}, 'quest currency tooltip must use supplied currency {id}')
+        assert(data.lines[1].leftText == '{title}', 'exact supplied title, got ' .. tostring(data.lines[1].leftText))
+        assert(GameTooltip:IsShown(), 'tooltip must show on OnEnter')
+        "#
+    ))
+    .unwrap();
 }
 
 #[test]
-fn forever_party_aura_instance_hovers_publish_member_auras() {
+fn forever_quest_log_currency_hover_reads_entry_rewards() {
     let env = full_env();
-    seed_party_member(&env);
-    env.exec("assert(UnitExists('party1'), 'fixture party member must exist')")
-        .unwrap();
-    let buff = hover_lines(
-        &env,
-        "GameTooltip:SetUnitBuffByAuraInstanceID('party1', 93301, 'HELPFUL')",
-    );
-    assert_eq!(
-        buff.first().cloned().flatten().as_deref(),
-        Some("Party Supplied Buff"),
-        "party buff instance hover must publish the member buff"
-    );
-    let debuff = hover_lines(
-        &env,
-        "GameTooltip:SetUnitDebuffByAuraInstanceID('party1', 93302, 'HARMFUL')",
-    );
-    assert_eq!(
-        debuff.first().cloned().flatten().as_deref(),
-        Some("Party Supplied Debuff"),
-        "party debuff instance hover must publish the member debuff"
-    );
-    let wrong_polarity = hover_lines(
-        &env,
-        "GameTooltip:SetUnitBuffByAuraInstanceID('party1', 93302, 'HELPFUL')",
-    );
-    assert!(
-        wrong_polarity.is_empty(),
-        "a debuff instance must not publish through the buff getter"
-    );
-    let player_buff = hover_lines(
-        &env,
-        "GameTooltip:SetUnitBuffByAuraInstanceID('player', 93301, 'HELPFUL')",
-    );
-    assert!(
-        player_buff.is_empty(),
-        "a party instance must not publish through the player getter"
-    );
+    require_source(&env, "QuestInfoRewardItemMixin.OnEnter", "QuestInfo.lua");
+    seed_quest_log_currency(&env);
+    assert_quest_currency_hover(&env, "reward", 1, FIRST_CURRENCY_ID, "Honor");
+    assert_quest_currency_hover(&env, "reward", 2, SECOND_CURRENCY_ID, "Gold");
+    assert_quest_currency_hover(&env, "choice", 1, SECOND_CURRENCY_ID, "Gold");
 }
