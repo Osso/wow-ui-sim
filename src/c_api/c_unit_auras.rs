@@ -1,6 +1,8 @@
 //! Aura instance enumeration backed by the existing public/private aura stores.
 
-use crate::lua_api::game_data::{AuraIcon, AuraInfo};
+#[cfg(feature = "aura-containers")]
+use crate::lua_api::game_data::AuraIcon;
+use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::globals::auras::{
     GroupBuffAlert as GroupBuffVisualAlert, collect_filtered_unit_auras,
 };
