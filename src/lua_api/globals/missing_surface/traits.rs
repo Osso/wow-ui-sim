@@ -813,6 +813,7 @@ fn push_node_info(state: &mut LuaState, config_id: i32, node_id: i32) -> Val {
     info
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn trait_tree_id_for_saved(state: &LuaState, config_id: i32) -> Option<u32> {
     trait_tree_id_for_config(state, config_id)
 }
