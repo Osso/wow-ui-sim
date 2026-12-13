@@ -92,6 +92,7 @@ fn trainer_service(spell_id: u32, name: &str, sub_text: &str, cost: u64) -> Trai
         required_skill: None,
         ability_requirements: Vec::new(),
         is_profession: false,
+        category: None,
     }
 }
 

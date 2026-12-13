@@ -1,8 +1,12 @@
 //! INFERRED host-supplied class trainer rows; native evidence is pending as R88cb.
 
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_get, table_set};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_table, table_get, table_set, val_to_string,
+};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use rilua::LuaApiMut;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
@@ -17,6 +21,8 @@ pub struct TrainerState {
     pub show_available: bool,
     pub show_unavailable: bool,
     pub show_used: bool,
+    /// Forever-only host-supplied greeting; `None` publishes nil.
+    pub greeting_text: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +56,8 @@ pub struct TrainerService {
     pub required_skill: Option<TrainerSkillRequirement>,
     pub ability_requirements: Vec<TrainerAbilityRequirement>,
     pub is_profession: bool,
+    /// Forever `GetTrainerServiceInfo` sixth return; absent rows publish nil.
+    pub category: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,8 +80,261 @@ impl Default for TrainerState {
             show_available: true,
             show_unavailable: true,
             show_used: false,
+            greeting_text: None,
         }
     }
+}
+
+const TRAINER_FUNCTION: &str = "A_Admin.SetTrainerServices";
+
+/// `A_Admin.SetTrainerServices(rows)` (Forever only) replaces the
+/// host-supplied trainer rows behind the legacy trainer globals. Row
+/// fields follow the consumer reads in Blizzard_TrainerUI: `spellID`,
+/// `name` (required), `subText`, `serviceType`, `icon`, `cost`,
+/// `requiredLevel`, `category`, `isProfession`, and optional
+/// `requiredSkill` / `abilityRequirements` requirement rows. Invalid
+/// fields raise `A_Admin.SetTrainerServices: invalid <field>` before any
+/// change. Fires `TRAINER_UPDATE` only when the trainer frame is open.
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function("SetTrainerServices", set_trainer_services_fn)
+        .and_then(|b| b.set_function("SetTrainerGreetingText", set_trainer_greeting_fn))
+}
+
+fn set_trainer_services_fn(state: &mut LuaState) -> LuaResult<u32> {
+    let services = read_trainer_services(state, stack_val(state, 1))?;
+    let mut model = borrow_state_mut(state)?.trainer;
+    model.services = services;
+    model.selected_service_index = None;
+    drop(model);
+    if trainer_frame_open(state) {
+        dispatch_event_now(state, "TRAINER_UPDATE", &[])?;
+    }
+    Ok(0)
+}
+
+fn set_trainer_greeting_fn(state: &mut LuaState) -> LuaResult<u32> {
+    let greeting = match stack_val(state, 1) {
+        Val::Nil => None,
+        value @ Val::Str(_) => {
+            Some(val_to_string(state, value).ok_or_else(|| trainer_invalid("greetingText"))?)
+        }
+        _ => return Err(trainer_invalid("greetingText")),
+    };
+    borrow_state_mut(state)?.trainer.greeting_text = greeting;
+    Ok(0)
+}
+
+fn trainer_frame_open(state: &mut LuaState) -> bool {
+    let frame = LuaApiMut::get_global_val(state, "ClassTrainerFrame");
+    let Val::Table(table) = frame else {
+        return false;
+    };
+    matches!(table_get(state, frame, "IsShown"), Val::Function(_))
+        && LuaApiMut::get_global_val(state, "ClassTrainerFrame") == frame
+        && call_is_shown(state, frame, table)
+}
+
+fn call_is_shown(
+    state: &mut LuaState,
+    frame: Val,
+    _table: rilua::vm::gc::arena::GcRef<Table>,
+) -> bool {
+    let shown = table_get(state, frame, "IsShown");
+    let Val::Function(_) = shown else {
+        return false;
+    };
+    crate::lua_api::script_helpers::protected_lua_pcall_state(state, shown, &[frame])
+        .is_ok_and(|results| results.first() == Some(&Val::Bool(true)))
+}
+
+fn read_trainer_services(state: &mut LuaState, value: Val) -> LuaResult<Vec<TrainerService>> {
+    let Val::Table(array) = value else {
+        return Err(rilua::runtime_error(format!(
+            "{TRAINER_FUNCTION}: expected an array of trainer service rows"
+        )));
+    };
+    let length = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(0, |table| table.len(&state.gc.string_arena));
+    let mut services = Vec::with_capacity(length);
+    for index in 1..=length {
+        let row = state
+            .gc
+            .tables
+            .get(array)
+            .map_or(Val::Nil, |table| table.get_int(index as i64));
+        services.push(read_trainer_service(state, row)?);
+    }
+    Ok(services)
+}
+
+fn read_trainer_service(state: &mut LuaState, value: Val) -> LuaResult<TrainerService> {
+    let Val::Table(_) = value else {
+        return Err(rilua::runtime_error(format!(
+            "{TRAINER_FUNCTION}: expected a trainer service table"
+        )));
+    };
+    Ok(TrainerService {
+        spell_id: read_trainer_u32_opt(state, value, "spellID")?,
+        name: read_trainer_text_req(state, value, "name")?,
+        sub_text: read_trainer_text_opt(state, value, "subText")?,
+        service_type: read_trainer_type(state, value)?,
+        icon: read_trainer_u32_opt(state, value, "icon")?,
+        cost: read_trainer_u64_opt(state, value, "cost")?,
+        required_level: read_trainer_level_opt(state, value)?,
+        required_skill: read_trainer_skill_req(state, value)?,
+        ability_requirements: read_trainer_ability_reqs(state, value)?,
+        is_profession: read_trainer_bool(state, value, "isProfession")?,
+        category: read_trainer_category(state, value)?,
+    })
+}
+
+/// Current Forever-visible greeting; absent host state publishes nil.
+pub(crate) fn get_trainer_greeting_text(state: &mut LuaState) -> LuaResult<u32> {
+    let greeting = borrow_state(state)?.trainer.greeting_text.clone();
+    match greeting {
+        Some(text) => {
+            let value = crate::lua_api::methods::create_string(state, &text);
+            state.push(value);
+        }
+        None => state.push(Val::Nil),
+    }
+    Ok(1)
+}
+
+fn read_trainer_skill_req(
+    state: &mut LuaState,
+    row: Val,
+) -> LuaResult<Option<TrainerSkillRequirement>> {
+    match table_get(state, row, "requiredSkill") {
+        Val::Nil => Ok(None),
+        req @ Val::Table(_) => Ok(Some(TrainerSkillRequirement {
+            name: read_trainer_text_req(state, req, "name")?,
+            rank: read_trainer_u32_opt(state, req, "rank")?,
+            met: read_trainer_bool(state, req, "met")?,
+        })),
+        _ => Err(trainer_invalid("requiredSkill")),
+    }
+}
+
+fn read_trainer_ability_reqs(
+    state: &mut LuaState,
+    row: Val,
+) -> LuaResult<Vec<TrainerAbilityRequirement>> {
+    let Val::Table(array) = table_get(state, row, "abilityRequirements") else {
+        return match table_get(state, row, "abilityRequirements") {
+            Val::Nil => Ok(Vec::new()),
+            _ => Err(trainer_invalid("abilityRequirements")),
+        };
+    };
+    let length = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(0, |table| table.len(&state.gc.string_arena));
+    let mut reqs = Vec::with_capacity(length);
+    for index in 1..=length {
+        let item = state
+            .gc
+            .tables
+            .get(array)
+            .map_or(Val::Nil, |table| table.get_int(index as i64));
+        let Val::Table(_) = item else {
+            return Err(trainer_invalid("abilityRequirements"));
+        };
+        reqs.push(TrainerAbilityRequirement {
+            name: read_trainer_text_req(state, item, "name")?,
+            met: read_trainer_bool(state, item, "met")?,
+        });
+    }
+    Ok(reqs)
+}
+
+fn read_trainer_category(state: &mut LuaState, row: Val) -> LuaResult<Option<String>> {
+    match table_get(state, row, "category") {
+        Val::Nil => Ok(None),
+        value @ Val::Str(_) => {
+            let text = val_to_string(state, value).ok_or_else(|| trainer_invalid("category"))?;
+            Ok(Some(text).filter(|text| !text.is_empty()))
+        }
+        _ => Err(trainer_invalid("category")),
+    }
+}
+
+fn read_trainer_type(state: &mut LuaState, row: Val) -> LuaResult<TrainerServiceType> {
+    match table_get(state, row, "serviceType") {
+        Val::Nil => Ok(TrainerServiceType::Available),
+        value @ Val::Str(_) => match val_to_string(state, value).as_deref() {
+            Some("available") => Ok(TrainerServiceType::Available),
+            Some("unavailable") => Ok(TrainerServiceType::Unavailable),
+            Some("used") => Ok(TrainerServiceType::Used),
+            _ => Err(trainer_invalid("serviceType")),
+        },
+        _ => Err(trainer_invalid("serviceType")),
+    }
+}
+
+fn read_trainer_level_opt(state: &mut LuaState, row: Val) -> LuaResult<Option<u32>> {
+    match table_get(state, row, "requiredLevel") {
+        Val::Nil => Ok(None),
+        Val::Num(v) if v.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&v) && v >= 1.0 => {
+            Ok(Some(v as u32))
+        }
+        _ => Err(trainer_invalid("requiredLevel")),
+    }
+}
+
+fn read_trainer_text_req(state: &mut LuaState, row: Val, key: &str) -> LuaResult<String> {
+    match table_get(state, row, key) {
+        value @ Val::Str(_) => {
+            let text = val_to_string(state, value).ok_or_else(|| trainer_invalid(key))?;
+            if text.is_empty() {
+                Err(trainer_invalid(key))
+            } else {
+                Ok(text)
+            }
+        }
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+fn read_trainer_text_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<String> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(String::new()),
+        value @ Val::Str(_) => val_to_string(state, value).ok_or_else(|| trainer_invalid(key)),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+fn read_trainer_bool(state: &mut LuaState, row: Val, key: &str) -> LuaResult<bool> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(false),
+        Val::Bool(v) => Ok(v),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+fn read_trainer_u32_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u32> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(0),
+        Val::Num(v) if v.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&v) => Ok(v as u32),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+fn read_trainer_u64_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u64> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(0),
+        Val::Num(v) if v.fract() == 0.0 && (0.0..=f64::from(u64::MAX)).contains(&v) => Ok(v as u64),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+fn trainer_invalid(key: &str) -> rilua::LuaError {
+    rilua::runtime_error(format!("{TRAINER_FUNCTION}: invalid {key}"))
 }
 
 // Forever TrainerDocumentation.lua:7-44 declares these C_Trainer methods;

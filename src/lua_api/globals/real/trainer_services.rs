@@ -81,7 +81,17 @@ fn push_service_info(state: &mut LuaState, service: Option<&TrainerService>) {
     push_optional_number(state, service.required_level.map(f64::from));
     let sub_text = create_string(state, &service.sub_text);
     state.push(sub_text);
-    state.push(Val::Nil);
+    push_optional_text(state, service.category.as_deref());
+}
+
+fn push_optional_text(state: &mut LuaState, text: Option<&str>) {
+    match text {
+        Some(text) => {
+            let value = create_string(state, text);
+            state.push(value);
+        }
+        None => state.push(Val::Nil),
+    }
 }
 
 fn get_trainer_service_cost(state: &mut LuaState) -> LuaResult<u32> {
@@ -298,4 +308,18 @@ fn service_from_index(state: &LuaState, index: i32) -> LuaResult<Option<TrainerS
 
 fn push_optional_number(state: &mut LuaState, number: Option<f64>) {
     state.push(number.map_or(Val::Nil, Val::Num));
+}
+
+fn get_trainer_greeting_text_forever(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::trainer_service::get_trainer_greeting_text(state)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_greeting_global(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetTrainerGreetingText",
+        get_trainer_greeting_text_forever,
+    )
 }
