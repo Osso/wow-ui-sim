@@ -172,8 +172,11 @@ const RUN_SCRIPT_PHASE_PROBE: &str = r#"
     local table_ok, table_err = pcall(RunScript, "error(_87_tag)")
     _87_diag_preserved = (not diag_ok) and diag == expected_diag
     _87_table_preserved = (not table_ok) and table_err == _87_table
-    return _87_phase_ok and _87_bom_ran and _87_diag_preserved
-        and _87_table_preserved
+    return string.format(
+        "phase=%s bom=%s diag_ok=%s diag_eq=%s table_ok=%s table_eq=%s diag=%s expected=%s terr=%s",
+        _87_phase_ok, _87_bom_ran, not diag_ok, diag == expected_diag,
+        not table_ok, table_err == _87_table, tostring(diag),
+        tostring(expected_diag), tostring(table_err))
 "#;
 
 fn run_script_phase_probe(after_cleanup: bool) -> String {
@@ -193,10 +196,12 @@ fn assert_run_script_phase(env: &WowLuaEnv, after_cleanup: bool) {
     if after_cleanup {
         env.exec("loadstring_untainted = nil").unwrap();
     }
-    let ok: bool = env.eval(&run_script_phase_probe(after_cleanup)).unwrap();
+    let summary: String = env.eval(&run_script_phase_probe(after_cleanup)).unwrap();
     assert!(
-        ok,
-        "phase after_cleanup={after_cleanup} must preserve behavior"
+        summary.starts_with(
+            "phase=true bom=true diag_ok=true diag_eq=true table_ok=true table_eq=true"
+        ),
+        "phase after_cleanup={after_cleanup} must preserve behavior: {summary}"
     );
 }
 

@@ -51,12 +51,12 @@ fn loadstring_global(state: &mut LuaState) -> Val {
 }
 
 fn compile_chunk(state: &mut LuaState, loader: Val, source: Val) -> LuaResult<Val> {
-    let compiled = call_preserving_error(state, loader, &[source])?
-        .into_iter()
-        .next();
-    match compiled {
+    let mut results = call_preserving_error(state, loader, &[source])?.into_iter();
+    match results.next() {
         Some(chunk @ Val::Function(_)) => Ok(chunk),
-        Some(other) => Err(error_from_value(state, other)),
+        // `loadstring` reports failure as `(nil, diagnostic)`; the
+        // diagnostic is the error value, not the nil chunk.
+        Some(_) => Err(error_from_value(state, results.next().unwrap_or(Val::Nil))),
         None => Err(error_from_value(state, Val::Nil)),
     }
 }
