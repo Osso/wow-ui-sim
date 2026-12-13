@@ -119,7 +119,12 @@ fn currency_hyperlink_tooltip(
     quantity: i32,
 ) -> LuaResult<Option<Val>> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    // PTR declares GetCurrencyByID/GetHyperlink identically to Retail
+    // (TooltipInfoDocumentation.lua:221,337) and seeds currency_info below.
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         return modeled_currency_hyperlink_tooltip(state, id, quantity);
     }
     non_retail_currency_hyperlink_tooltip(state, id, quantity)

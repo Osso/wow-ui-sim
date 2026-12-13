@@ -55,6 +55,9 @@ const TOOLTIP_TEST_ADDONS: &[&str] = &[
     "Blizzard_CharacterFrame",
     "Blizzard_UIPanels_Game",
     "Blizzard_TokenUI",
+    // PTR Blizzard_ActionBar.toc declares this dependency; Retail/Forever do not.
+    #[cfg(feature = "client-ptr")]
+    "Blizzard_SpellTypeIconOverlay",
     "Blizzard_ActionBar",
 ];
 

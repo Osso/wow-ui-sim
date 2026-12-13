@@ -11,6 +11,8 @@ use crate::lua_api::methods::{borrow_state, table_set};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
 // VERIFIED R88h220: Retail and Forever declare Achievement type 12.
+// PTR declares the same GetHyperlink/GetAchievementByID surface
+// (TooltipInfoDocumentation.lua:11,337; TooltipDataHandler.lua:573).
 // Native criteria and unknown-ID publication remain UNKNOWN.
 pub(super) fn achievement(
     state: &mut LuaState,
@@ -25,7 +27,10 @@ pub(super) fn achievement(
     };
     let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
     append_line(state, tooltip, 0.0, &record.name, None);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+    ) {
         let saved_top = state.top;
         state.push(tooltip);
         let result = append_retail_achievement_rows(state, tooltip, link, &record.description);
