@@ -81,10 +81,7 @@ fn supply_npc_currency(env: &WowLuaEnv, quest_id: i32) {
             total_reward_amount: 9,
             base_reward_amount: None,
         });
-    sim.quest_currency_tooltip_results.insert(
-        (quest_id, "reward".into(), 0),
-        (QUEST_REWARD_CURRENCY_ID, 9),
-    );
+    // NPC reward hover reads the entry record written above (quest-currency-323).
 }
 
 #[test]

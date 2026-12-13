@@ -117,8 +117,10 @@ pub struct QuestLogState {
     pub quest_distances: HashMap<i32, (u32, bool)>,
     /// Known task rewards that the host makes available on preload.
     pub pending_task_rewards: HashSet<i32>,
-    /// Currency choices keyed by quest ID and one-based choice index.
+    /// Currency choices keyed by quest ID and one-based combined choice index.
     pub currency_reward_choices: HashMap<(i32, u32), QuestRewardCurrency>,
+    /// Quest-log required currencies keyed by quest ID and one-based required index.
+    pub required_currencies: HashMap<(i32, u32), QuestRewardCurrency>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
     /// Supplied quest reward XP as (total, before bonuses).

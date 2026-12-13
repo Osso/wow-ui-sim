@@ -28,10 +28,7 @@ fn ptr_map_reward_currency_button_reads_selected_tooltip_source() {
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     supply_reward(&env);
-    env.state()
-        .borrow_mut()
-        .quest_currency_tooltip_results
-        .insert((80101, "reward".into(), 0), (1166, 7));
+    // Map hover reads the entry record seeded by supply_reward (quest-currency-323).
     check_map_currency_hover(&env);
 }
 

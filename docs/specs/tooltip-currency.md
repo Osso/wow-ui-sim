@@ -9,7 +9,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 ### PTR quest-log rewards
 
-VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string selector, currency index and nullable quest ID. `Mainline/QuestInfo.lua:1293` passes the selector and index. VERIFIED in the simulator: PTR shares the Retail selected-quest lookup and amount rules for `GetQuestLogCurrency`. Native PTR parity is INFERRED. The reward panel and tooltip source rows are supplied separately. `tests/ptr_quest_currency_hover.rs` and `tests/ptr_quest_reward_currencies.rs` exercise the template and map panel. NPC currency lookup requires the active dialog to match the selected quest and pass the reward-context check. A simulator miss returns no values; native miss arity is UNKNOWN.
+VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string selector, currency index and nullable quest ID. `Mainline/QuestInfo.lua:1293` passes the selector and index. VERIFIED in the simulator: PTR shares the Retail selected-quest lookup and amount rules for `GetQuestLogCurrency`. Native PTR parity is INFERRED. The tooltip reads the same entry records as the reward panel (single source; see [quest-currency-323](quest-currency-323.md)). `tests/ptr_quest_currency_hover.rs` and `tests/ptr_quest_reward_currencies.rs` exercise the template and map panel. NPC currency lookup requires the active dialog to match the selected quest and pass the reward-context check. A simulator miss returns no values; native miss arity is UNKNOWN.
 
 ### Forever compatibility
 
@@ -21,7 +21,7 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
 ### NPC quest dialog
 
 - [x] **INFERRED from Retail for PTR and Forever:** `GetQuestCurrency(type, currencyIndex)` reads the supplied source row for the active NPC quest dialog and publishes currency data through the original QuestInfo reward button consumer.
-- [x] **INFERRED (R88h182 pending):** when the active progress dialog supplies required currencies, `GetQuestCurrency("required", index)` selects that one-based progress row, reads its currency ID and uses its displayed required amount (not a raw hundredths value). An out-of-range index cannot select a separate tooltip-only record when the progress list is supplied. The separate raw host result contract continues to apply to unsupplied source lists and other selectors. Native required-currency amount and body composition remain UNKNOWN.
+- [x] **INFERRED (R88h182 pending):** when the active progress dialog supplies required currencies, `GetQuestCurrency("required", index)` selects that one-based progress row, reads its currency ID and uses its displayed required amount (not a raw hundredths value). An out-of-range index returns no values. Reward/choice NPC selectors read the active dialog quest's entry records (quest-currency-323). Native required-currency amount and body composition remain UNKNOWN.
 - **VERIFIED source:** Retail and Forever `TooltipInfoDocumentation.lua:745` declare `GetQuestCurrency`; their selected `Mainline/QuestFrameTemplates.xml:61` calls `SetQuestCurrency(self.type, self:GetID())`, mapped by `TooltipDataHandler.lua:558`.
 
 ### Inputs and routing
@@ -30,7 +30,8 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
 - [x] `GetLootCurrency` and `GetQuestLogCurrency` divide signed quantities by 100 only when CurrencyTypes Flags_0 bit 3 is set; division truncates toward zero.
 - [x] A `currency:` hyperlink passes its optional quantity to the shared producer without that division; absent quantity is zero.
 - [x] `GetQuestLogCurrency` accepts the full `reward`, `required` and `choice` strings with ASCII case folding, converts the public index from one-based to zero-based by subtracting before truncation, and uses the selected quest only when questID is absent.
-- [x] Quest currency source results use the host input `(questID, canonical type, zero-based source index) -> (currencyID, raw quantity)`. Currency text rows, local values and preformatted display strings are also explicit inputs. The simulator does not infer source results from unrelated quest reward state.
+- [x] Quest currency tooltips read the selected quest's entry records: `currency_rewards` by reward ordinal, `currency_reward_choices` (quest-log: by currency-only ordinal in combined order; NPC dialog: by combined ordinal), and `required_currencies` by required ordinal. Currency text rows, local values and preformatted display strings remain explicit inputs.
+- [x] **VERIFIED consumer IDs** (`Mainline/QuestInfo.lua:766–806,968–978,1293`, Retail/Forever/PTR caches): reward currency buttons keep the reward-list index; choice currency buttons get a currency-only counter, overriding the combined index used for display. Only the quest-log branch reassigns IDs; the NPC branch keeps the combined index from `QuestInfo_SetUpRewardCurrency`.
 
 ### Payload and rows
 
@@ -68,8 +69,8 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
 
 ## Known gaps (current cycle)
 
-- [ ] The host supplies selected quest source results; reward and choice source lists, and required sources without explicit progress inputs, are not inferred. Resolver-miss Lua results remain UNKNOWN.
-  Classification: (c) source-list mapping and miss publication are UNKNOWN in R84. Use only the explicit progress currency records for the NPC required selector; do not infer other sources from unrelated fields.
+- [x] Quest source lists are the entry records (quest-currency-323); the former separate host result map is deleted. Resolver-miss Lua results remain UNKNOWN natively; the simulator returns no values.
+  Classification: (c) miss publication is UNKNOWN in R84. INFERRED (simulator code, `npc_quest_currency` in `src/c_api/c_tooltip_info_currency.rs`): the NPC `required` selector first reads the active progress dialog's currency rows when present; when no progress list exists it falls through to `required_currencies` on the dialog quest's entry records. Other selectors read the entry records.
 - [ ] The balance-helper formula, runtime number-format mode, locale grouping and total-row prefix selection are not modeled; tests supply explicit values or formatted text.
   Classification: (c) native-only inputs or formulas. R84 does not establish the balance formula or locale selection; no values may be invented.
 - [x] CurrencyContainer row content and amount-dependent description formatting are host-supplied. No 70688 text catalog is claimed.

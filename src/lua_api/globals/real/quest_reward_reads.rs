@@ -4,10 +4,10 @@
 //! INFERRED (R-ag10-18): empty indices or missing item identity return no values.
 
 use crate::c_api::c_tooltip_info_item_sources::{active_dialog_quest_id, quest_item_id};
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::globals::quest_surface::push_quest_reward_item;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::state::QuestRewardItem;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::Val;
@@ -24,7 +24,7 @@ fn query_quest(state: &LuaState, arg: i32) -> LuaResult<Option<i32>> {
     Ok(Option::<i32>::from_stack(state, arg)?.or(selected_quest(state)?))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn choice_rows(state: &LuaState, quest: Option<i32>) -> LuaResult<Vec<QuestRewardItem>> {
     Ok(borrow_state(state)?
         .quest_log_entries
@@ -35,16 +35,26 @@ fn choice_rows(state: &LuaState, quest: Option<i32>) -> LuaResult<Vec<QuestRewar
         .unwrap_or_default())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_num_quest_log_choices(state: &mut LuaState) -> LuaResult<u32> {
     let quest = query_quest(state, 1)?;
+    let include_currencies = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let item_count = choice_rows(state, quest)?.len();
-    let currency_index = last_currency_choice(&*borrow_state(state)?, quest);
-    state.push(Val::Num(item_count.max(currency_index) as f64));
+    // Forever QuestUtils.lua:1026 calls this one-arg form and reads each
+    // slot as an item; the combined count is only for the `(questID, true)`
+    // map call (Forever Mainline/QuestInfo.lua:633). Retail follows the same
+    // contract.
+    let count = if include_currencies {
+        let currency_index = last_currency_choice(&*borrow_state(state)?, quest);
+        item_count.max(currency_index)
+    } else {
+        item_count
+    };
+    state.push(Val::Num(count as f64));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn last_currency_choice(sim: &crate::lua_api::SimState, quest: Option<i32>) -> usize {
     sim.quest_log_entries
         .currency_reward_choices
@@ -56,7 +66,7 @@ fn last_currency_choice(sim: &crate::lua_api::SimState, quest: Option<i32>) -> u
 }
 
 // R88h240: these values are the legacy choice discriminants, not LootSlotType.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_quest_log_choice_loot_type(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let Some(quest) = query_quest(state, 2)? else {
@@ -70,7 +80,7 @@ fn get_quest_log_choice_loot_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn choice_loot_type(sim: &crate::lua_api::SimState, quest: i32, slot: u32) -> Option<f64> {
     let index = slot.checked_sub(1)? as usize;
     let log = &sim.quest_log_entries;
@@ -81,7 +91,7 @@ fn choice_loot_type(sim: &crate::lua_api::SimState, quest: i32, slot: u32) -> Op
     entry.reward_choices.get(index).map(|_| 0.0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_quest_log_choice_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = index(state, 1)? else {
         return Ok(0);
@@ -109,19 +119,44 @@ fn item_link(state: &mut LuaState, quest: Option<i32>) -> LuaResult<u32> {
     let (Some(quest), Some(index)) = (quest, index(state, 2)?) else {
         return Ok(0);
     };
-    let link = quest_item_id(state, quest, &selector, index)?
-        .and_then(crate::c_api::item_spell::item_link_for_id);
-    let Some(link) = link else { return Ok(0) };
+    let Some(item_id) = quest_item_id(state, quest, &selector, index)? else {
+        return Ok(0);
+    };
+    let Some(link) = quest_item_link(state, item_id)? else {
+        return Ok(0);
+    };
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+// Retail keeps the shared formatter (including its fixed 80:70 payload).
+// Forever newly exposes this link here, so take link_level from player
+// state instead of inventing values; request_context stays the shared
+// payload's fixed 70.
+fn quest_item_link(state: &LuaState, item_id: u32) -> LuaResult<Option<String>> {
+    if cfg!(feature = "client-wowforever") {
+        let level = borrow_state(state)?.player.level;
+        let fields = forever_link_fields(level);
+        return Ok(crate::c_api::item_spell::item_link_with_fields(
+            item_id, &fields,
+        ));
+    }
+    Ok(crate::c_api::item_spell::item_link_for_id(item_id))
+}
+
+fn forever_link_fields(level: i32) -> [i64; 18] {
+    let mut fields = [0; 18];
+    fields[7] = i64::from(level);
+    fields[8] = 70;
+    fields
 }
 
 fn get_quest_item_link(state: &mut LuaState) -> LuaResult<u32> {
     item_link(state, active_dialog_quest_id(state)?)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_quest_log_item_link(state: &mut LuaState) -> LuaResult<u32> {
     item_link(state, query_quest(state, 3)?)
 }
@@ -136,7 +171,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetQuestPortraitGiver",
         crate::c_api::c_quest_log::portrait::get_offer_portrait,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_quest_log_reward_reads(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::c_quest_offer::choices::register_legacy_reads(lua)?;
@@ -173,7 +208,7 @@ fn supply_quest_reward_xp(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_quest_log_reward_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumQuestLogChoices", get_num_quest_log_choices)?;
     LuaApiMut::register_function(lua, "GetQuestLogChoiceInfo", get_quest_log_choice_info)?;
