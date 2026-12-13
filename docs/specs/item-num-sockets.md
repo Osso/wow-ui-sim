@@ -56,7 +56,10 @@ inferred from the queried table), and the behaviour for builds 70493 and 70575, 
       VERIFIED for the selector (Q2.b, proved twice per build in 70688,
       70668 and 70707); the addend itself is data-dead because its
       `itemInfo` key dword has no writer (Q2.d), so the published value is
-      the integer `0` for every argument in these builds.
+      the integer `0` for the modelled arguments (a socketed item with
+      bonus fields, and an unknown item). The identical-conversion and
+      unknown-item publication for every other argument form are not
+      proved.
 - [x] An unresolved item publishes `0` (one non-nilable number), matching
       the declaration return and the sibling unknown-item rule.
 - [x] Retail, PTR and Forever apply the same `AllowedWhenUntainted` reader
@@ -90,6 +93,11 @@ inferred from the queried table), and the behaviour for builds 70493 and 70575, 
 - `tests/keep_models_85.rs`: `get_item_num_added_sockets_publishes_zero_for_socketed_item` and
   `get_item_num_added_sockets_publishes_zero_for_unknown_item` — the added half is `0` even for a
   socketed item with bonus fields; arity is exactly one number.
+- `tests/keep_models_85.rs`: `get_item_num_added_sockets_rejects_secret_from_tainted_execution` —
+  a bare constant-zero producer fails here: tainted execution with a secret argument raises
+  the `AllowedWhenUntainted` error, while an untainted caller reads the secret ID and gets `0`.
+  The sibling `GetItemNumSockets` secret policy is shared, so this distinguishes the Rust
+  producer from a constant `return 0` stub.
 
 ## Known gaps
 

@@ -390,10 +390,15 @@ fn test_c_texture_get_atlas_info_is_function() {
 #[test]
 fn test_c_texture_get_filename_from_file_data_id_nil() {
     let env = env();
-    let is_nil: bool = env
-        .eval("return C_Texture.GetFilenameFromFileDataID(12345) == nil")
+    // Miss contract: exactly one return, the empty string (never nil).
+    let result: (i32, String) = env
+        .eval(
+            "return select('#', C_Texture.GetFilenameFromFileDataID(12345)), \
+             C_Texture.GetFilenameFromFileDataID(12345)",
+        )
         .unwrap();
-    assert!(is_nil);
+    assert_eq!(result.0, 1);
+    assert_eq!(result.1, "");
 }
 
 #[cfg(feature = "retail-12-0-0")]

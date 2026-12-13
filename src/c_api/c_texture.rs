@@ -196,9 +196,12 @@ fn register_atlas_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaR
 /// non-nilable, so nil is excluded by contract; whether native publishes
 /// `""`, errors, or a fallback name is UNKNOWN (no decomp answer).
 fn get_filename_from_file_data_id(state: &mut LuaState) -> LuaResult<u32> {
+    // PTR TextureUtilsDocumentation.lua:91-104 also declares
+    // AllowedWhenUntainted; a denied read must raise, not publish "".
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         crate::c_api::tooltip_getter_args::allowed_when_untainted(

@@ -20,8 +20,9 @@ VERIFIED registration) plus the `C_DateAndTime` daily-reset model
 ## Evidence labels
 
 - Registration on Retail: VERIFIED (secure-publication CSV 12.1.5.70688).
-- Forever registration: INFERRED (audit gap list carries the name; no
-  pinned declaration file names it).
+- Forever registration: INFERRED (no pinned declaration file names it;
+  the Forever `api_surface` missing list does not contain it, so it was
+  never a listed Forever gap).
 - Daily-reset source identity: INFERRED. Native producer UNKNOWN; a
   batched decomp question is pending (keep-models-85 Q3).
 - Value when no reset is scheduled: UNKNOWN. The model always computes a

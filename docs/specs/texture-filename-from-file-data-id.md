@@ -14,8 +14,10 @@ No decomp answer covers this getter.
 - [x] An unknown, zero, negative, or non-numeric ID publishes the empty
       string `""`, never nil (INFERRED from the non-nilable declaration;
       the native unknown-ID result is UNKNOWN).
-- [x] Retail and Forever reject a secret argument from tainted execution
-      (`AllowedWhenUntainted` reader, shared with sibling getters).
+- [x] Retail, PTR and Forever reject a secret argument from tainted
+      execution (`AllowedWhenUntainted` reader, shared with sibling
+      getters). PTR declares the same policy at
+      `TextureUtilsDocumentation.lua:91-104`.
 - [x] Publication is every profile: the Rust getter registers with the
       atlas queries in `src/c_api/c_texture.rs`. It replaces the
       temporary nil-returning Lua default, which is deleted.
@@ -23,7 +25,7 @@ No decomp answer covers this getter.
 ## Evidence labels
 
 - Declaration shape (one number in, one non-nilable string out,
-  AllowedWhenUntainted on Retail/Forever): VERIFIED from pinned docs.
+  AllowedWhenUntainted on Retail/PTR/Forever): VERIFIED from pinned docs.
 - Bundled-subset coverage: INFERRED. IDs outside the bundled listfile
   resolve to `""` here even though native CASC data may know them;
   extending coverage is a listfile-data decision, not modeled here.

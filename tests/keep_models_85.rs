@@ -11,18 +11,36 @@
 //!    lookup. Known-ID path form is INFERRED; unknown-ID result UNKNOWN
 //!    (declaration says the string return is not nilable).
 
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// Publish a host secret number wrapping `value` as global `name`
+/// (pattern from `tests/tooltip_round7.rs`).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn publish_secret_number(env: &WowLuaEnv, name: &str, value: f64) {
+    use rilua::LuaApiMut;
+    let loader = env.loader_env();
+    let mut lua = loader.rilua_mut();
+    rilua::table_security::register_table_security(&mut lua).unwrap();
+    let secret = rilua::table_security::wrap_host_secret_number(lua.state_mut(), value);
+    lua.state_mut().push(secret);
+    lua.set_global_val(name, secret).unwrap();
+    lua.state_mut().pop();
+}
+
 // ── 1. C_Item.GetItemNumAddedSockets ───────────────────────────────────
 
 /// Strom'kar (128910) carries two fixed sockets; the added half stays 0
 /// because nothing writes the selector key in the evidenced builds (Q2.d).
+/// Registration is every profile except Wrath.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_item_num_added_sockets_publishes_zero_for_socketed_item() {
     let env = env();
@@ -44,6 +62,7 @@ fn get_item_num_added_sockets_publishes_zero_for_socketed_item() {
 
 /// Unknown items publish the integer 0, never nil and never no values (Q2,
 /// P3 unknown-item rule applied to the addend half).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_item_num_added_sockets_publishes_zero_for_unknown_item() {
     let env = env();
@@ -60,12 +79,49 @@ fn get_item_num_added_sockets_publishes_zero_for_unknown_item() {
     assert_eq!(arity, 1);
 }
 
+/// A bare constant-zero producer (`function() return 0 end`) fails here:
+/// on Retail/PTR/Forever the Rust getter applies the `AllowedWhenUntainted`
+/// reader, so tainted execution with a secret argument raises, while an
+/// untainted caller reads the secret item ID and still gets `0`. Pattern
+/// follows `tooltip_round7_item_num_sockets_checks_secret_input_without_guessing_output_policy`.
+/// Only Retail/PTR/Forever apply the `AllowedWhenUntainted` reader.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn get_item_num_added_sockets_rejects_secret_from_tainted_execution() {
+    let env = env();
+    publish_secret_number(&env, "KM85Secret", 128910.0);
+    env.exec(
+        r#"
+        local function tainted()
+            local ok, message = pcall(C_Item.GetItemNumAddedSockets, KM85Secret)
+            local has_secret_error = message:find(
+                'Secret values are only allowed during untainted execution for this argument.',
+                1, true)
+            assert(not ok and has_secret_error, tostring(message))
+            assert(C_Item.GetItemNumAddedSockets(128910) == 0, 'plain input still works')
+        end
+        debug.setobjecttaint(tainted, 'KeepModels85Probe')
+        tainted()
+        assert(C_Item.GetItemNumAddedSockets(KM85Secret) == 0, 'secure caller reads the wrapped item ID')
+        assert(issecretvalue(KM85Secret), 'do not declassify caller input')
+        "#,
+    )
+    .unwrap();
+}
+
 // ── 2. GetQuestResetTime ───────────────────────────────────────────────
 
 /// Agrees with the modeled daily reset and follows the admin schedule:
 /// default now 12:00 with reset hour 7 gives 19 h; hour 0 gives 12 h.
-/// The producer must be the Rust global, not the retired Lua fallback
-/// (embedded Lua reports source `=(string)`).
+/// The producer must be the Rust global, not the Lua fallback used on
+/// PTR and other non-Retail/Forever profiles (embedded Lua reports
+/// source `=(string)`). Gated to Retail/Forever where the Rust
+/// producer registers.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn get_quest_reset_time_matches_modeled_daily_reset() {
     let env = env();
