@@ -840,6 +840,10 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
             end
         end
         assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs')
+        local b2 = currencies[2]
+        print('DIAG alpha=', b2:GetEffectiveAlpha(), 'questLog=', tostring(QuestInfoFrame.questLog), 'type=', tostring(b2.type), 'id=', b2:GetID(), 'obj=', tostring(b2.objectType))
+        print('DIAG offerInfo=', tostring(C_QuestOffer.GetQuestRewardCurrencyInfo('choice', 2)))
+        print('DIAG getter=', tostring(C_TooltipInfo.GetQuestCurrency('choice', 2)))
         local function hover(button, currency_id, amount)
             button:OnEnter()
             local info = GameTooltip:GetPrimaryTooltipInfo()
