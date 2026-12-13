@@ -68,7 +68,7 @@ select a named target.
 The request records the effective job count. Arguments after `--` are unchanged.
 
 ```sh
-scripts/slot-build.py --slot 3 --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run
+scripts/slot-build.py --slot 3 --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run --message-format=json
 scripts/slot-build.py --status lane-build
 ```
 
