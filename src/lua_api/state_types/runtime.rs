@@ -163,27 +163,6 @@ pub struct AppFrameMetrics {
     pub session_frame_count: u64,
 }
 
-/// One event recorded by `C_AddOnProfiler.AddMeasuredCallEvent` during a
-/// measured call (AddOnProfilerCallEvent structure).
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-#[derive(Debug, Clone)]
-pub struct MeasuredCallEvent {
-    pub name: String,
-    pub allocated_bytes: u64,
-    pub deallocated_bytes: u64,
-    pub elapsed_milliseconds: f64,
-    pub elapsed_ticks: u64,
-}
-
-/// Ongoing `C_AddOnProfiler.MeasureCall` collection, if any.
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-#[derive(Debug, Clone, Default)]
-pub(crate) struct MeasuredCallState {
-    pub started: Option<std::time::Instant>,
-    pub bytes_before: u64,
-    pub events: Vec<MeasuredCallEvent>,
-}
-
 /// Message identity recorded by `C_AddOnProfiler.AddPerformanceMessageShown`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AddonPerformanceMessageKey {

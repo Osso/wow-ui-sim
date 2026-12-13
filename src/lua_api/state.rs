@@ -640,7 +640,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(feature = "client-retail")]
             inspect_transmog: Default::default(),
             equipped_outfit_locked: false,
             locked_action_slots: HashSet::new(),
@@ -943,8 +943,6 @@ macro_rules! build_empty_sim_state {
                 profile_sample_started: Some(std::time::Instant::now()),
                 ..Default::default()
             },
-            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-            measured_call: None,
             addon_performance_messages_shown: HashSet::new(),
             talents: super::talent_state::TalentState::new(),
             lua_errors: $collections.lua_errors,

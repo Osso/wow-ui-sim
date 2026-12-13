@@ -142,9 +142,19 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return Ok(builder);
     }
-    builder
-        .set_function("SetMinimumItemLevel", supply_minimum_item_level)?
-        .set_function("SetInspectedAzeritePowers", supply_azerite_powers)
+    let builder = builder.set_function("SetMinimumItemLevel", supply_minimum_item_level)?;
+    // The only reader, GetInspectAzeriteItemEmpoweredChoices, is published on
+    // Retail and WowForever only (above); do not publish the writer on other
+    // profiles.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        builder.set_function("SetInspectedAzeritePowers", supply_azerite_powers)
+    } else {
+        Ok(builder)
+    }
 }
 
 fn supply_minimum_item_level(state: &mut LuaState) -> LuaResult<u32> {

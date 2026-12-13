@@ -730,7 +730,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(feature = "client-retail")]
     pub(crate) inspect_transmog: std::collections::BTreeMap<
         String,
         Vec<crate::c_api::c_transmog_collection::ItemTransmogInfo>,
@@ -1146,8 +1146,6 @@ pub struct SimState {
     /// scope without it reject CreateFrame from tainted callers.
     pub loading_allow_untainted_creation: bool,
     pub app_frame_metrics: AppFrameMetrics,
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    pub(crate) measured_call: Option<crate::lua_api::state_types::MeasuredCallState>,
     pub addon_performance_messages_shown: HashSet<AddonPerformanceMessageKey>,
     pub talents: crate::lua_api::talent_state::TalentState,
     pub lua_errors: Vec<String>,
