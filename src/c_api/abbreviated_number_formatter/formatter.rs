@@ -16,7 +16,7 @@ struct AbbreviatedNumberFormatter {
     rows: Vec<Breakpoint>,
 }
 
-pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "CreateAbbreviatedNumberFormatter", create)?;
     table_set_rust_fn_static(
         state,
@@ -55,7 +55,7 @@ fn push_formatter(state: &mut LuaState, object: AbbreviatedNumberFormatter) -> L
 }
 
 fn default_rows(state: &mut LuaState) -> LuaResult<Vec<Breakpoint>> {
-    let getter = super::global_val(state, "GetLocale");
+    let getter = super::super::global_val(state, "GetLocale");
     let locale = call_function_state(state, getter, &[])?;
     let locale = val_to_string(state, locale)
         .ok_or_else(|| runtime_error("GetLocale must return a string"))?;
@@ -107,7 +107,7 @@ fn formatter(state: &LuaState, value: Val) -> LuaResult<&AbbreviatedNumberFormat
 
 /// Test actual host-owned identity without consulting Lua methods or metatables.
 #[cfg(feature = "retail-12-0-5")]
-pub(super) fn is_formatter(state: &LuaState, object: Val) -> bool {
+pub(crate) fn is_formatter(state: &LuaState, object: Val) -> bool {
     formatter(state, object).is_ok()
 }
 
@@ -195,7 +195,7 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 /// unproved; the documentation describes config as a cache, not an
 /// override order. The simulator reads config first; no test asserts
 /// combined-source precedence.
-pub(super) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
     let secret = is_secret_value(state, input);
     let Val::Num(number) = unwrap_secret(state, input)? else {
@@ -232,7 +232,7 @@ fn option_rows(state: &mut LuaState, options: Val) -> LuaResult<Vec<Breakpoint>>
 }
 
 /// Host-only NumericFormatter dispatch. Neither receiver nor decoded inputs reach Lua callbacks.
-pub(super) fn format_value(
+pub(crate) fn format_value(
     state: &mut LuaState,
     object: Val,
     number: f64,
@@ -265,7 +265,7 @@ fn format_rows(
     Ok((format!("{text}{suffix}"), secret || suffix_secret))
 }
 
-pub(super) fn english_defaults() -> Vec<Breakpoint> {
+fn english_defaults() -> Vec<Breakpoint> {
     [(1000.0, "k"), (1_000_000.0, "m"), (1_000_000_000.0, "b")]
         .into_iter()
         .flat_map(|(magnitude, suffix)| {
@@ -285,7 +285,7 @@ pub(super) fn english_defaults() -> Vec<Breakpoint> {
         .collect()
 }
 
-pub(super) fn render_number(number: f64, row: Option<&Breakpoint>) -> LuaResult<String> {
+fn render_number(number: f64, row: Option<&Breakpoint>) -> LuaResult<String> {
     if !number.is_finite() {
         return Err(runtime_error(
             "abbreviated formatter requires a finite number",
