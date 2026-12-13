@@ -151,7 +151,10 @@ fn mists_classic_spellbook_string_spell_token_publishes_player_spell() {
         "C_TooltipInfo.GetSpellBookItem(2, Enum.SpellBookSpellBank.Player)",
     );
     assert_eq!(title_two.as_deref(), Some("Hearthstone"));
-    assert_ne!(title_one, title_two, "distinct slots publish distinct spells");
+    assert_ne!(
+        title_one, title_two,
+        "distinct slots publish distinct spells"
+    );
     assert_eq!(
         mists_hover(&env, "GameTooltip:SetSpellBookItem(1, BOOKTYPE_SPELL)"),
         (true, 2),
