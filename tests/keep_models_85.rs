@@ -165,3 +165,37 @@ fn get_filename_from_file_data_id_resolves_bundled_paths() {
     assert_eq!(question_mark, "interface/icons/inv_misc_questionmark.blp");
     assert_eq!(unknown_kind, "string:empty");
 }
+
+/// On Retail/PTR/Forever the getter applies the `AllowedWhenUntainted`
+/// reader (PTR `TextureUtilsDocumentation.lua:91-104` declares the same
+/// policy): tainted execution with a secret argument raises instead of
+/// publishing `""`, while an untainted caller reads the secret ID.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn get_filename_from_file_data_id_rejects_secret_from_tainted_execution() {
+    let env = env();
+    publish_secret_number(&env, "KM85Secret", 136243.0);
+    env.exec(
+        r#"
+        local function tainted()
+            local ok, message = pcall(C_Texture.GetFilenameFromFileDataID, KM85Secret)
+            local has_secret_error = message:find(
+                'Secret values are only allowed during untainted execution for this argument.',
+                1, true)
+            assert(not ok and has_secret_error, tostring(message))
+            assert(C_Texture.GetFilenameFromFileDataID(136243)
+                == 'Interface/Icons/Trade_Engineering.blp', 'plain input still works')
+        end
+        debug.setobjecttaint(tainted, 'KeepModels85Probe')
+        tainted()
+        assert(C_Texture.GetFilenameFromFileDataID(KM85Secret)
+            == 'Interface/Icons/Trade_Engineering.blp', 'secure caller reads the wrapped ID')
+        assert(issecretvalue(KM85Secret), 'do not declassify caller input')
+        "#,
+    )
+    .unwrap();
+}
