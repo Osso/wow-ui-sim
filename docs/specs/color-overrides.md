@@ -1,6 +1,6 @@
-# Retail `C_ColorOverrides`
+# `C_ColorOverrides` (Retail, PTR, Forever)
 
-This spec defines the Retail `C_ColorOverrides` API and its state model. See the [color overrides system page](../wiki/systems/color-overrides.md) for the implementation and evidence boundaries.
+This spec defines the Retail `C_ColorOverrides` API and its state model. PTR registers the same modeled surface since lane `ptr-actionbar-321`: **VERIFIED (PTR pin)** `ColorOverridesDocumentation.lua` declares the full `C_ColorOverrides` surface identically to Retail, and PTR `ColorManager` consumer tests pass on the modeled namespace. **INFERRED:** PTR GlobalColor defaults reuse the Retail rows (see [C_UIColor.GetColors](c-ui-color-get-colors.md)). See the [color overrides system page](../wiki/systems/color-overrides.md) for the implementation and evidence boundaries.
 
 ## What it must do
 
@@ -33,11 +33,11 @@ This spec defines the Retail `C_ColorOverrides` API and its state model. See the
 
 ## Implementation inventory
 
-- `src/c_api/c_color_overrides.rs`: Retail API registration, active records, validation, color publication, and explicit setting save/load seams.
+- `src/c_api/c_color_overrides.rs`: Retail/PTR/Forever API registration, active records, validation, color publication, and explicit setting save/load seams.
 - `src/c_api/mod.rs`: public re-export of the save/load seams.
 - `src/c_api/c_ui_color.rs`: shared `ColorMixin` copying and packed-color channel conversion.
 - `src/lua_api/env_init/mod.rs`: ordinary-environment registration after secure snapshot creation.
-- `src/lua_api/workarounds/temporary/color_defaults.rs`: provides shared color helpers and non-Retail API defaults; it does not define Retail `C_ColorOverrides` handlers.
+- `src/lua_api/workarounds/temporary/color_defaults.rs`: provides shared color helpers and non-Retail/PTR API defaults; it does not define the modeled `C_ColorOverrides` handlers.
 
 ## Tests asserting this spec
 

@@ -228,7 +228,11 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         lua.exec(WRATH_QUEST_DIFFICULTY_DEFAULTS_LUA)?;
     }
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    // Retail and PTR use the modeled C_UIColor/C_ColorOverrides surfaces.
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+    ) {
         if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
             lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
         }
@@ -272,7 +276,13 @@ mod tests {
 
     #[test]
     fn nonretail_color_defaults_keep_their_existing_rows() {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        // Retail and PTR use the modeled surfaces; the stub rows apply only
+        // to the remaining profiles.
+        if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::Ptr
+        ) {
             return;
         }
 

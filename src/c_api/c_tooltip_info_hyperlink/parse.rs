@@ -194,7 +194,12 @@ fn parse_payload(
 
 fn achievement_link_enabled() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    // PTR TooltipInfoDocumentation.lua:337 declares GetHyperlink identically
+    // to Retail; PTR TooltipDataHandler.lua:573 consumes GetAchievementByID.
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
 }
 
 // VERIFIED R88h220: the linked record, character and completion/date determine

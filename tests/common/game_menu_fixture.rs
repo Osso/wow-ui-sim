@@ -59,6 +59,9 @@ const BLIZZARD_ADDONS: &[&str] = &[
     "Blizzard_SharedMapDataProviders",
     "Blizzard_WorldMap",
     "Blizzard_PingUI",
+    // PTR Blizzard_ActionBar.toc declares this dependency; Retail/Forever do not.
+    #[cfg(feature = "client-ptr")]
+    "Blizzard_SpellTypeIconOverlay",
     "Blizzard_ActionBar",
     "Blizzard_AutoComplete",
     "Blizzard_StaticPopup_Game",

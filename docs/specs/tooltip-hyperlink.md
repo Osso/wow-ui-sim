@@ -1,6 +1,6 @@
 # Hyperlink tooltip requests
 
-The hyperlink dispatcher follows R82/R82b, Retail 12.1.5.70688. Source lives in `src/c_api/c_tooltip_info_hyperlink.rs`; see the [tooltip investigation](../wiki/investigations/att-unit-hyperlink-tooltip.md). PTR/Forever reuse is INFERRED, not separate native proof.
+The hyperlink dispatcher follows R82/R82b, Retail 12.1.5.70688. Source lives in `src/c_api/c_tooltip_info_hyperlink.rs`; see the [tooltip investigation](../wiki/investigations/att-unit-hyperlink-tooltip.md). PTR/Forever reuse is INFERRED, not separate native proof. **VERIFIED (PTR pin, lane `ptr-actionbar-321`):** PTR `TooltipInfoDocumentation.lua` declares `GetHyperlink` (`:337`), `GetAchievementByID` (`:11`) and `GetCurrencyByID` (`:221`) identically to Retail, and PTR `TooltipDataHandler.lua:573` consumes `GetAchievementByID`; PTR therefore follows the modeled achievement-link and modeled-currency routing (no top-level `quantity`). The manual tooltip fixture must load `Blizzard_SpellTypeIconOverlay` on PTR before `Blizzard_ActionBar` (PTR `Blizzard_ActionBar.toc` `## Dep:` edge; manual `load_addon` does not auto-load dependencies), matching `tests/action_bar.rs`.
 
 ## What it must do
 
