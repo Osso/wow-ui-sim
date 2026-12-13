@@ -472,7 +472,11 @@ fn c_addon_profiler_measure_call(state: &mut LuaState) -> LuaResult<u32> {
     let started = std::time::Instant::now();
     let bytes_before = state.gc.gc_state.total_bytes as u64;
     let previous = borrow_state_mut(state)?.measured_call.take();
-    borrow_state_mut(state)?.measured_call = Some(Default::default());
+    borrow_state_mut(state)?.measured_call = Some(crate::lua_api::state_types::MeasuredCallState {
+        started: Some(started),
+        bytes_before,
+        events: Vec::new(),
+    });
     let result = call_function_state_multi(state, func, &args);
     let current = borrow_state_mut(state)?.measured_call.take();
     borrow_state_mut(state)?.measured_call = previous;
@@ -571,14 +575,20 @@ fn c_addon_profiler_add_measured_call_event(state: &mut LuaState) -> LuaResult<u
     let Some(call) = sim.measured_call.as_mut() else {
         return Ok(0);
     };
-    call.events
-        .push(crate::lua_api::state_types::MeasuredCallEvent {
-            name,
-            allocated_bytes: 0,
-            deallocated_bytes: 0,
-            elapsed_milliseconds: 0.0,
-            elapsed_ticks: 0,
-        });
+    // AddOnProfilerCallEvent fields are snapshots at record time
+    // (AddOnProfilerDocumentation.lua:169-178), not call totals.
+    let bytes_now = state.gc.gc_state.total_bytes as u64;
+    let elapsed = call
+        .started
+        .map_or(std::time::Duration::ZERO, |s| s.elapsed());
+    let event = crate::lua_api::state_types::MeasuredCallEvent {
+        name,
+        allocated_bytes: bytes_now.saturating_sub(call.bytes_before),
+        deallocated_bytes: call.bytes_before.saturating_sub(bytes_now),
+        elapsed_milliseconds: elapsed.as_secs_f64() * 1000.0,
+        elapsed_ticks: elapsed.as_nanos() as u64,
+    };
+    call.events.push(event);
     Ok(0)
 }
 

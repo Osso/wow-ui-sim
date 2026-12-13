@@ -412,32 +412,44 @@ fn read_power_ids(state: &mut LuaState, index: i32) -> LuaResult<Vec<u32>> {
             "inspected azerite powers require a table",
         ));
     };
-    let count = state
+    let count = list_table_len(state, list)?;
+    (1..=count)
+        .map(|position| read_power_id(state, list, position))
+        .collect()
+}
+
+fn list_table_len(
+    state: &LuaState,
+    list: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<usize> {
+    let table = state
+        .gc
+        .tables
+        .get(list)
+        .ok_or_else(|| rilua::runtime_error("invalid azerite power list"))?;
+    Ok(table.len(&state.gc.string_arena))
+}
+
+fn read_power_id(
+    state: &LuaState,
+    list: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    position: usize,
+) -> LuaResult<u32> {
+    let row = state
         .gc
         .tables
         .get(list)
         .ok_or_else(|| rilua::runtime_error("invalid azerite power list"))?
-        .len(&state.gc.string_arena);
-    let mut powers = Vec::with_capacity(count);
-    for position in 1..=count {
-        let row = state
-            .gc
-            .tables
-            .get(list)
-            .ok_or_else(|| rilua::runtime_error("invalid azerite power list"))?
-            .get_int(position as i64);
-        let Val::Num(value) = row else {
-            return Err(rilua::runtime_error(
-                "inspected azerite powers require numbers",
-            ));
-        };
-        let id = u32::try_from(value as i32)
-            .ok()
-            .filter(|id| *id as f64 == value)
-            .ok_or_else(|| rilua::runtime_error("inspected azerite power out of range"))?;
-        powers.push(id);
-    }
-    Ok(powers)
+        .get_int(position as i64);
+    let Val::Num(value) = row else {
+        return Err(rilua::runtime_error(
+            "inspected azerite powers require numbers",
+        ));
+    };
+    u32::try_from(value as i32)
+        .ok()
+        .filter(|id| *id as f64 == value)
+        .ok_or_else(|| rilua::runtime_error("inspected azerite power out of range"))
 }
 
 // PaperDollInfoDocumentation.lua:78. INFERRED supplied choices for the unit/slot.

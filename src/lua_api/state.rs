@@ -640,7 +640,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             inspect_transmog: Default::default(),
             equipped_outfit_locked: false,
             locked_action_slots: HashSet::new(),

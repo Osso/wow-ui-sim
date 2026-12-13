@@ -177,6 +177,8 @@ pub struct MeasuredCallEvent {
 /// Ongoing `C_AddOnProfiler.MeasureCall` collection, if any.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MeasuredCallState {
+    pub started: Option<std::time::Instant>,
+    pub bytes_before: u64,
     pub events: Vec<MeasuredCallEvent>,
 }
 

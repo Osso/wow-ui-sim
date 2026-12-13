@@ -99,7 +99,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 fn has_secret_restrictions(state: &mut LuaState) -> LuaResult<u32> {
     // Forever SecretPredicateAPIDocumentation.lua:93-100; build capability,
     // not a query of active restrictions. INFERRED: the Forever build enables
-    // the same generated-secrecy policy as Retail (WM105 \u00a72).
+    // the same generated-secrecy policy as Retail (WM105 section 2).
     state.push(Val::Bool(
         crate::c_api::unit_aura_access::GENERATED_SECRECY_POLICY_ENABLED,
     ));

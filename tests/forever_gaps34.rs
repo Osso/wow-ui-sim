@@ -2,7 +2,9 @@
 
 #[test]
 fn forever_addon_profiler_measure_call_forwards_returns_and_benchmark() {
-    crate::common::forever_game_env().exec(PROFILER_MEASURE).unwrap();
+    crate::common::forever_game_env()
+        .exec(PROFILER_MEASURE)
+        .unwrap();
 }
 
 const PROFILER_MEASURE: &str = r##"
@@ -34,6 +36,8 @@ const PROFILER_MEASURE: &str = r##"
     assert(type(results.events[1].elapsedMilliseconds) == "number")
     assert(type(results.events[1].elapsedTicks) == "number")
     assert(results.elapsedMilliseconds >= results.events[2].elapsedMilliseconds)
+    assert(results.elapsedMilliseconds >= results.events[1].elapsedMilliseconds)
+    assert(results.events[1].allocatedBytes <= results.allocatedBytes)
 
     -- A constant-results no-op producer fails the allocation-sensitive case:
     -- allocating inside the measured call moves allocatedBytes past zero.
@@ -43,6 +47,18 @@ const PROFILER_MEASURE: &str = r##"
         return keep
     end)
     assert(noisy.allocatedBytes > 0)
+
+    -- Event allocation snapshots are live too: a constant-zero per-event
+    -- producer fails once allocation precedes the recorded event.
+    local noisy_event = C_AddOnProfiler.MeasureCall(function()
+        local keep
+        for i = 1, 64 do keep = {i, tostring(i)} end
+        C_AddOnProfiler.AddMeasuredCallEvent("noisy")
+        return keep
+    end)
+    assert(noisy_event.events[1].allocatedBytes > 0)
+    assert(noisy_event.events[1].allocatedBytes <= noisy_event.allocatedBytes)
+    assert(noisy_event.elapsedMilliseconds >= noisy_event.events[1].elapsedMilliseconds)
 
     -- Non-function targets and bad event names error; errors inside the
     -- measured function propagate.
@@ -78,7 +94,9 @@ const PROFILER_MEASURE: &str = r##"
 
 #[test]
 fn forever_inspect_azerite_choices_read_supplied_map() {
-    crate::common::forever_game_env().exec(INSPECT_AZERITE).unwrap();
+    crate::common::forever_game_env()
+        .exec(INSPECT_AZERITE)
+        .unwrap();
 }
 
 const INSPECT_AZERITE: &str = r##"
@@ -100,7 +118,9 @@ const INSPECT_AZERITE: &str = r##"
 
 #[test]
 fn forever_inspect_transmog_list_reads_selected_guid() {
-    crate::common::forever_game_env().exec(INSPECT_TRANSMOG).unwrap();
+    crate::common::forever_game_env()
+        .exec(INSPECT_TRANSMOG)
+        .unwrap();
 }
 
 const INSPECT_TRANSMOG: &str = r##"
@@ -134,7 +154,10 @@ const INSPECT_TRANSMOG: &str = r##"
 
 #[test]
 fn forever_secret_restrictions_read_build_policy() {
-    wow_ui_sim::lua_api::WowLuaEnv::new().unwrap().exec(SECRET_RESTRICTIONS).unwrap();
+    wow_ui_sim::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(SECRET_RESTRICTIONS)
+        .unwrap();
 }
 
 const SECRET_RESTRICTIONS: &str = r##"
