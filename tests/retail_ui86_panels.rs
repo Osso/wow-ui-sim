@@ -228,11 +228,7 @@ fn retail86_expansion_trial_dialog_button_completes_through_original_click() {
 #[test]
 fn retail86_expansion_trial_level_up_event_reports_dialog_shown() {
     let env = load_retail_ui86_env();
-    exec_and_assert_clean(
-        &env,
-        TRIAL_SETUP_SCRIPT,
-        "trial level-change callback",
-    );
+    exec_and_assert_clean(&env, TRIAL_SETUP_SCRIPT, "trial level-change callback");
     let shown = env
         .eval::<i32>(
             "return ExpansionTrialCheckPointDialog:IsShown() and A_Admin.GetExpansionTrialDialogShownCount() or 0",
@@ -250,9 +246,5 @@ fn retail86_wardrobe_level_up_refresh_records_without_mutating_ownership() {
 #[test]
 fn retail86_wardrobe_source_camera_query_publishes_integer() {
     let env = load_retail_ui86_env();
-    exec_and_assert_clean(
-        &env,
-        WARDROBE_CAMERA_SCRIPT,
-        "by-source camera query",
-    );
+    exec_and_assert_clean(&env, WARDROBE_CAMERA_SCRIPT, "by-source camera query");
 }
