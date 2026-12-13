@@ -79,6 +79,13 @@ fn decode_i64(value: Val) -> Result<i64> {
     })
 }
 
+fn decode_u32(value: Val) -> Result<u32> {
+    decode_integer(value, |number| {
+        let int = number as u32;
+        (int as f64 == number).then_some(int)
+    })
+}
+
 // ── Scalar impls ─────────────────────────────────────────────────────────────
 
 impl FromRiluaResults for () {
@@ -147,6 +154,18 @@ impl FromRiluaResults for i64 {
 impl FromRiluaValue for i64 {
     fn from_value(_state: &LuaState, value: Val) -> Result<Self> {
         decode_i64(value)
+    }
+}
+
+impl FromRiluaResults for u32 {
+    fn from_results(_state: &LuaState, results: Vec<Val>) -> Result<Self> {
+        decode_u32(first_result(&results))
+    }
+}
+
+impl FromRiluaValue for u32 {
+    fn from_value(_state: &LuaState, value: Val) -> Result<Self> {
+        decode_u32(value)
     }
 }
 

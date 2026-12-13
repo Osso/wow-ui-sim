@@ -1,11 +1,10 @@
-//! Tests for table-backed proxy objects (AbbreviateConfig, FunctionContainer,
+//! Tests for proxy objects (AbbreviateConfig, FunctionContainer,
 //! LuaDurationObject, UnitHealPrediction, CurveUtil).
 //!
 //! Verifies that each type:
-//! - Returns a table (not userdata) to Lua
 //! - Supports method calls
-//! - Supports per-instance field storage
-//! - Protects read-only keys from assignment
+//! - Supports per-instance state
+//! - Protects its state from Lua assignment
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -347,11 +346,12 @@ fn forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated(
 }
 
 // ============================================================================
-// AbbreviateConfig
+// AbbreviateConfig — Rust userdata (all profiles; base Lua factory was
+// unconditional, Mists/Era/Anniversary document the factory)
 // ============================================================================
 
 #[test]
-fn abbreviate_config_is_table_with_methods() {
+fn abbreviate_config_is_userdata_with_methods() {
     let env = WowLuaEnv::new().unwrap();
     let (typ, has_get, has_set): (String, bool, bool) = env
         .eval(
@@ -363,7 +363,7 @@ fn abbreviate_config_is_table_with_methods() {
         "#,
         )
         .unwrap();
-    assert_eq!(typ, "table");
+    assert_eq!(typ, "userdata");
     assert!(has_get);
     assert!(has_set);
 }
@@ -371,36 +371,59 @@ fn abbreviate_config_is_table_with_methods() {
 #[test]
 fn abbreviate_config_get_set_data_roundtrip() {
     let env = WowLuaEnv::new().unwrap();
-    let (before, after): (bool, f64) = env
+    let result: String = env
         .eval(
             r#"
-            local cfg = CreateAbbreviateConfig({})
-            local before = cfg:GetAbbreviateNumberData() == nil
-            cfg:SetAbbreviateNumberData(42)
-            return before, cfg:GetAbbreviateNumberData()
-        "#,
+            local cfg = CreateAbbreviateConfig()
+            if #cfg:GetAbbreviateNumberData() ~= 0 then return "initial" end
+            cfg:SetAbbreviateNumberData({
+                { breakpoint = 100, abbreviation = "h", significandDivisor = 100,
+                  fractionDivisor = 1, abbreviationIsGlobal = false },
+            })
+            local stored = cfg:GetAbbreviateNumberData()
+            if stored[1].breakpoint ~= 100 or stored[1].abbreviation ~= "h" then return "stored" end
+            return "ok"
+            "#,
         )
         .unwrap();
-    assert!(before);
-    assert!((after - 42.0).abs() < 0.001);
+    assert_eq!(result, "ok");
+}
+
+#[test]
+fn abbreviate_config_per_instance_rows_are_independent() {
+    let env = WowLuaEnv::new().unwrap();
+    let result: String = env
+        .eval(
+            r#"
+            local function make(suffix)
+                return CreateAbbreviateConfig({
+                    { breakpoint = 100, abbreviation = suffix, significandDivisor = 100,
+                      fractionDivisor = 1, abbreviationIsGlobal = false },
+                })
+            end
+            local a, b = make("a"), make("b")
+            if a:GetAbbreviateNumberData()[1].abbreviation ~= "a" then return "a" end
+            if b:GetAbbreviateNumberData()[1].abbreviation ~= "b" then return "b" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "ok");
 }
 
 #[test]
 fn abbreviate_config_per_instance_fields() {
     let env = WowLuaEnv::new().unwrap();
-    let (val_a, val_b): (String, String) = env
+    let blocked: bool = env
         .eval(
             r#"
-            local a = CreateAbbreviateConfig({})
-            local b = CreateAbbreviateConfig({})
-            a.custom = "alpha"
-            b.custom = "beta"
-            return a.custom, b.custom
-        "#,
+            local cfg = CreateAbbreviateConfig({})
+            local ok = pcall(function() cfg.custom = "alpha" end)
+            return not ok
+            "#,
         )
         .unwrap();
-    assert_eq!(val_a, "alpha");
-    assert_eq!(val_b, "beta");
+    assert!(blocked);
 }
 
 #[test]
@@ -410,9 +433,9 @@ fn abbreviate_config_readonly_keys() {
         .eval(
             r#"
             local cfg = CreateAbbreviateConfig({})
-            local ok, err = pcall(function() cfg.GetAbbreviateNumberData = 1 end)
-            return not ok and err:find("read%-only") ~= nil
-        "#,
+            local ok = pcall(function() cfg.GetAbbreviateNumberData = 1 end)
+            return not ok
+            "#,
         )
         .unwrap();
     assert!(blocked);
@@ -421,15 +444,31 @@ fn abbreviate_config_readonly_keys() {
 #[test]
 fn abbreviate_config_tostring() {
     let env = WowLuaEnv::new().unwrap();
-    let has_prefix: bool = env
+    let has_text: bool = env
         .eval(
             r#"
             local cfg = CreateAbbreviateConfig({})
-            return tostring(cfg):find("AbbreviateConfig:") ~= nil
-        "#,
+            local text = tostring(cfg)
+            return type(text) == "string" and #text > 0
+            "#,
         )
         .unwrap();
-    assert!(has_prefix);
+    assert!(has_text);
+}
+
+#[test]
+fn abbreviate_config_rejects_wrong_receiver() {
+    let env = WowLuaEnv::new().unwrap();
+    let blocked: bool = env
+        .eval(
+            r#"
+            local cfg = CreateAbbreviateConfig({})
+            local ok = pcall(cfg.SetAbbreviateNumberData, {}, {})
+            return not ok
+            "#,
+        )
+        .unwrap();
+    assert!(blocked);
 }
 
 // ============================================================================

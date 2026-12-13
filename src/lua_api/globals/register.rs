@@ -222,6 +222,8 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::break_up_large_numbers::register_all(lua)?;
     super::real::net_stats::register_all(lua)?;
     super::real::game_clock::register_all(lua)?;
+    #[cfg(feature = "retail-12-1-5")]
+    super::real::script_bucket_limits::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::world_presence::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

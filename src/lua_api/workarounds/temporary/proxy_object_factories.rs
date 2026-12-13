@@ -69,48 +69,6 @@ then
   end
 end
 
-local __wow_proxy_object_id = 1
-
-local function __wow_next_proxy_label(prefix)
-  local label = prefix .. ":" .. tostring(__wow_proxy_object_id)
-  __wow_proxy_object_id = __wow_proxy_object_id + 1
-  return label
-end
-
-local function __wow_make_proxy_object(prefix, methods, initial_state)
-  local object = initial_state or {}
-  local label = __wow_next_proxy_label(prefix)
-  return setmetatable(object, {
-    __index = function(t, key)
-      local value = rawget(t, key)
-      if value ~= nil then
-        return value
-      end
-      return methods[key]
-    end,
-    __newindex = function(t, key, value)
-      if methods[key] ~= nil then
-        error("read-only key: " .. tostring(key), 2)
-      end
-      rawset(t, key, value)
-    end,
-    __tostring = function()
-      return label
-    end,
-  })
-end
-
-local function __wow_copy_proxy_table(source)
-  local copy = {}
-  if type(source) ~= "table" then
-    return copy
-  end
-  for key, value in pairs(source) do
-    copy[key] = value
-  end
-  return copy
-end
-
 if rawget(C_FunctionContainers, "CreateCallback") == nil then
   -- Userdata-backed C objects, mirroring retail (verified via
   -- docs/addons/TimerCallbackProbe + Interface/AddOns/FcTest): type()=="userdata",
@@ -327,25 +285,6 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
   end
 end
 
-if CreateAbbreviateConfig == nil then
-  local abbreviateMethods = {}
-
-  function abbreviateMethods:GetAbbreviateNumberData()
-    return self._abbreviateNumberData
-  end
-
-  function abbreviateMethods:SetAbbreviateNumberData(data)
-    self._abbreviateNumberData = data
-  end
-
-  function CreateAbbreviateConfig(initial)
-    local state = __wow_copy_proxy_table(initial)
-    state._abbreviateNumberData = state._abbreviateNumberData
-    return __wow_make_proxy_object("AbbreviateConfig", abbreviateMethods, state)
-  end
-end
-
-
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -382,7 +321,6 @@ mod tests {
                 if type(ProxyConvertableMixin) ~= "table" then return "convertable_mixin" end
                 if type(ProxyConvertableMixin.Init) ~= "function" then return "convertable_init" end
                 if type(ProxyConvertableMixin.ToProxy) ~= "function" then return "convertable_to_proxy" end
-                if type(CreateAbbreviateConfig) ~= "function" then return "abbreviate" end
                 if type(CreateUnitHealPredictionCalculator) ~= "function" then return "heal_prediction" end
                 local curve = C_CurveUtil.CreateCurve()
                 curve:AddPoint(0, 10)
@@ -411,9 +349,6 @@ mod tests {
                 ProxyConvertableMixin.Init(private, public, directory)
                 if directory:ToPrivate(public) ~= private then return "registered_private" end
                 if directory:ToPublic(private) ~= public then return "registered_public" end
-                local config = CreateAbbreviateConfig({})
-                config:SetAbbreviateNumberData({ value = 1 })
-                if config:GetAbbreviateNumberData().value ~= 1 then return "config" end
                 local prediction = CreateUnitHealPredictionCalculator()
                 prediction:SetDamageAbsorbClampMode(2)
                 if prediction:GetDamageAbsorbClampMode() ~= 2 then return "prediction" end

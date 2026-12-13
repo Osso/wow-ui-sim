@@ -535,7 +535,6 @@ macro_rules! build_empty_sim_state {
             major_factions_hidden: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             renown_npc_faction_id: 0,
-            #[cfg(feature = "client-wowforever")]
             reincarnation: Default::default(),
             major_faction_renown_levels: HashMap::new(),
             major_faction_renown_rewards: HashMap::new(),

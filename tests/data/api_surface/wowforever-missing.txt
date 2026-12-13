@@ -480,7 +480,6 @@ C_XMLUtil.GetTemplates # not-yet
 CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
 ConsoleEcho # not-yet
-CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet

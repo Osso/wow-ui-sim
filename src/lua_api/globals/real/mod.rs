@@ -257,6 +257,8 @@ pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod runes;
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;
 pub mod session_exit;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

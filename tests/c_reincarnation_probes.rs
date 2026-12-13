@@ -1,11 +1,16 @@
-#![cfg(not(feature = "client-wowforever"))]
-
+//! `C_Reincarnation` lifecycle probes restored with the base test
+//! shapes on every profile that had the API at base 7a83d78d65.
+//! INFERRED policy (docs/specs/reincarnation.md): scalar four-field
+//! start/getter on all profiles; second start replaces; Forever Start
+//! returns zero values with no Stop member; other profiles return
+//! booleans from Start/Stop (base Lua lifecycle).
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn reincarnation_defaults_start_and_stop_character_state() {
     let env = env();
@@ -14,11 +19,13 @@ fn reincarnation_defaults_start_and_stop_character_state() {
             r#"
             if C_Reincarnation.IsReincarnating() ~= false then return "initial-active" end
             if C_Reincarnation.GetReincarnatingCharacter() ~= nil then return "initial-character" end
-            if C_Reincarnation.StartReincarnation({ guid = "guid-1", name = "Ari" }) ~= true then return "start" end
+            if C_Reincarnation.StartReincarnation("guid-1", "Ari", "Paladin", 61) ~= true then return "start" end
             if C_Reincarnation.IsReincarnating() ~= true then return "active" end
-            local character = C_Reincarnation.GetReincarnatingCharacter()
-            if character.guid ~= "guid-1" or character.name ~= "Ari" then return "character" end
-            if C_Reincarnation.StartReincarnation({ guid = "guid-2", name = "Bee" }) ~= false then return "double-start" end
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            if guid ~= "guid-1" or name ~= "Ari" or className ~= "Paladin" or level ~= 61 then return "character" end
+            if C_Reincarnation.StartReincarnation("guid-2", "Bee", "Priest", 70) ~= false then return "double-start" end
+            local guid2 = C_Reincarnation.GetReincarnatingCharacter()
+            if guid2 ~= "guid-2" then return "replaced" end
             if C_Reincarnation.StopReincarnation() ~= true then return "stop" end
             if C_Reincarnation.IsReincarnating() ~= false then return "inactive" end
             if C_Reincarnation.GetReincarnatingCharacter() ~= nil then return "cleared" end
@@ -26,26 +33,49 @@ fn reincarnation_defaults_start_and_stop_character_state() {
             return "ok"
             "#,
         )
-        .expect("reincarnation defaults should be callable");
+        .expect("reincarnation model should be callable");
 
     assert_eq!(result, "ok");
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
-fn reincarnation_start_rejects_non_table_and_uses_default_character() {
+fn reincarnation_start_reports_first_true_second_false() {
     let env = env();
     let result: String = env
         .eval(
             r#"
-            if C_Reincarnation.StartReincarnation("bad") ~= false then return "bad" end
-            if C_Reincarnation.StartReincarnation() ~= true then return "default-start" end
-            local character = C_Reincarnation.GetReincarnatingCharacter()
-            if character.guid ~= "reincarnation-guid" then return "default-guid" end
-            if character.name ~= "Reincarnating Character" then return "default-name" end
+            if C_Reincarnation.StartReincarnation("guid-1", "Ari", "Paladin", 61) ~= true then return "first" end
+            if C_Reincarnation.StartReincarnation("guid-2", "Bee", "Priest", 70) ~= false then return "second" end
             return "ok"
             "#,
         )
-        .expect("reincarnation defaults should handle invalid/default starts");
+        .expect("reincarnation model should be callable");
+
+    assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn reincarnation_defaults_start_and_stop_character_state() {
+    let env = env();
+    let result: String = env
+        .eval(
+            r#"
+            if C_Reincarnation.IsReincarnating() ~= false then return "initial-active" end
+            if C_Reincarnation.GetReincarnatingCharacter() ~= nil then return "initial-character" end
+            if select('#', C_Reincarnation.StartReincarnation("guid-1", "Ari", "Paladin", 61)) ~= 0 then return "start-arity" end
+            if C_Reincarnation.IsReincarnating() ~= true then return "active" end
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            if guid ~= "guid-1" or name ~= "Ari" or className ~= "Paladin" or level ~= 61 then return "character" end
+            C_Reincarnation.StartReincarnation("guid-2", "Bee", "Priest", 70)
+            local guid2 = C_Reincarnation.GetReincarnatingCharacter()
+            if guid2 ~= "guid-2" then return "replaced" end
+            if rawget(C_Reincarnation, "StopReincarnation") ~= nil then return "stop-member" end
+            return "ok"
+            "#,
+        )
+        .expect("reincarnation model should be callable");
 
     assert_eq!(result, "ok");
 }

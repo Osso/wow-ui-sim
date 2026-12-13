@@ -36,6 +36,7 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     super::gamepad_action_bar_constants::register(state);
     #[cfg(feature = "client-wowforever")]
     register_forever_profile_tables(state)?;
+    super::reincarnation::register(state)?;
     Ok(())
 }
 
@@ -46,8 +47,7 @@ fn register_forever_profile_tables(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     super::forever_finite_constants::register(state);
-    super::forever_tutorial_and_names::register(state)?;
-    super::reincarnation::register(state)
+    super::forever_tutorial_and_names::register(state)
 }
 
 fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {

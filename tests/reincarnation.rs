@@ -1,11 +1,36 @@
-#![cfg(not(feature = "client-wowforever"))]
-
+//! `C_Reincarnation` lifecycle on every profile that had the API at
+//! base 7a83d78d65 (all seven): the base Lua workaround on non-Forever
+//! profiles and base Forever Rust. The restored model keeps the scalar
+//! four-field shape consumers unpack. INFERRED policy (see
+//! docs/specs/reincarnation.md): a second start replaces the active
+//! character; Forever Start returns zero values and has no Stop member;
+//! every other profile's Start returns a boolean and Stop reports
+//! whether it cleared state.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn reincarnation_defaults_to_inactive_with_no_character() {
+    let env = env();
+    let result: String = env
+        .eval(
+            r#"
+            if C_Reincarnation.IsReincarnating() ~= false then return "active" end
+            if select('#', C_Reincarnation.GetReincarnatingCharacter()) ~= 4 then return "arity" end
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            if guid ~= nil or name ~= nil or className ~= nil or level ~= nil then return "fields" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn reincarnation_defaults_to_inactive_with_no_character() {
     let env = env();
@@ -22,50 +47,70 @@ fn reincarnation_defaults_to_inactive_with_no_character() {
     assert!(character_is_nil, "no reincarnating character should be set");
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
-fn reincarnation_start_sets_default_character_state() {
+fn reincarnation_start_sets_character_fields_in_order() {
     let env = env();
-    let (started, active, has_guid, has_name): (bool, bool, bool, bool) = env
+    let result: String = env
         .eval(
             r#"
-            local started = C_Reincarnation.StartReincarnation()
-            local character = C_Reincarnation.GetReincarnatingCharacter()
-            return started,
+            local started = C_Reincarnation.StartReincarnation("guid-38", "Ari", "Paladin", 38)
+            if started ~= true then return "started" end
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            if guid ~= "guid-38" or name ~= "Ari" or className ~= "Paladin" or level ~= 38 then
+                return "fields"
+            end
+            if C_Reincarnation.IsReincarnating() ~= true then return "active" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn reincarnation_start_sets_character_fields_in_order() {
+    let env = env();
+    let (arity, active, has_guid, has_name): (u32, bool, bool, bool) = env
+        .eval(
+            r#"
+            local arity = select('#', C_Reincarnation.StartReincarnation("guid-38", "Ari", "Paladin", 38))
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            return arity,
                    C_Reincarnation.IsReincarnating(),
-                   character and type(character.guid) == "string",
-                   character and type(character.name) == "string"
+                   guid == "guid-38" and name == "Ari" and className == "Paladin" and level == 38,
+                   select('#', C_Reincarnation.GetReincarnatingCharacter()) == 4
             "#,
         )
         .unwrap();
 
-    assert!(started, "first StartReincarnation call should succeed");
+    assert_eq!(arity, 0, "Forever StartReincarnation returns zero values");
     assert!(active, "state should become active after start");
-    assert!(has_guid, "default character should include guid");
-    assert!(has_name, "default character should include name");
+    assert!(has_guid, "guid/name/class/level should round-trip in order");
+    assert!(has_name, "getter should publish four values");
 }
 
 #[test]
-fn reincarnation_start_rejects_when_already_active() {
+fn reincarnation_second_start_replaces_active_character() {
     let env = env();
-    let (first_started, second_started, selection_stable): (bool, bool, bool) = env
+    let result: String = env
         .eval(
             r#"
-            local firstStarted = C_Reincarnation.StartReincarnation({ guid = "first-guid", name = "First" })
-            local secondStarted = C_Reincarnation.StartReincarnation({ guid = "second-guid", name = "Second" })
-            local current = C_Reincarnation.GetReincarnatingCharacter()
-            return firstStarted, secondStarted, current and current.guid == "first-guid"
+            C_Reincarnation.StartReincarnation("guid-first", "First", "Mage", 11)
+            C_Reincarnation.StartReincarnation("guid-second", "Second", "Rogue", 22)
+            local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
+            if guid ~= "guid-second" or name ~= "Second" or className ~= "Rogue" or level ~= 22 then
+                return "replaced"
+            end
+            return "ok"
             "#,
         )
         .unwrap();
-
-    assert!(first_started, "first start should succeed");
-    assert!(!second_started, "second start should fail while active");
-    assert!(
-        selection_stable,
-        "failed second start should not replace active character"
-    );
+    assert_eq!(result, "ok");
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn reincarnation_stop_clears_active_state() {
     let env = env();
@@ -77,7 +122,7 @@ fn reincarnation_stop_clears_active_state() {
     ) = env
         .eval(
             r#"
-            C_Reincarnation.StartReincarnation({ guid = "stop-guid", name = "Stop" })
+            C_Reincarnation.StartReincarnation("guid-stop", "Stop", "Priest", 44)
             local stopWhenActive = C_Reincarnation.StopReincarnation()
             local activeAfterStop = C_Reincarnation.IsReincarnating()
             local characterCleared = C_Reincarnation.GetReincarnatingCharacter() == nil
@@ -102,21 +147,45 @@ fn reincarnation_stop_clears_active_state() {
     );
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
-fn reincarnation_rejects_invalid_start_inputs() {
+fn reincarnation_stop_after_second_start_reports_cleared() {
     let env = env();
-    let (started, still_inactive): (bool, bool) = env
+    let result: String = env
         .eval(
             r#"
-            local started = C_Reincarnation.StartReincarnation(function() end)
-            return started, not C_Reincarnation.IsReincarnating()
+            C_Reincarnation.StartReincarnation("guid-first", "First", "Mage", 11)
+            local second = C_Reincarnation.StartReincarnation("guid-second", "Second", "Rogue", 22)
+            if second ~= false then return "second-result" end
+            if C_Reincarnation.StopReincarnation() ~= true then return "stop" end
+            if C_Reincarnation.IsReincarnating() ~= false then return "inactive" end
+            return "ok"
             "#,
         )
         .unwrap();
+    assert_eq!(result, "ok");
+}
 
-    assert!(!started, "invalid input should fail to start reincarnation");
-    assert!(
-        still_inactive,
-        "invalid start input should not change active reincarnation state"
-    );
+#[test]
+fn reincarnation_rejects_invalid_start_inputs() {
+    let env = env();
+    let blocked: bool = env
+        .eval(
+            r#"
+            local ok = pcall(C_Reincarnation.StartReincarnation, "bad")
+            return not ok and not C_Reincarnation.IsReincarnating()
+            "#,
+        )
+        .unwrap();
+    assert!(blocked, "invalid start input should not change state");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn reincarnation_forever_has_no_stop_member() {
+    let env = env();
+    let absent: bool = env
+        .eval("return rawget(C_Reincarnation, \"StopReincarnation\") == nil")
+        .unwrap();
+    assert!(absent, "base Forever Rust registered no Stop member");
 }

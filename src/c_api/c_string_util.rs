@@ -96,8 +96,13 @@ pub fn register_c_string_util(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "numeric-rule-formatters")]
     super::numeric_rule_formatter::register(state, c_string_util_ref)?;
+    // The AbbreviateConfig model compiles on every profile (base Lua
+    // factory was unconditional; Mists/Era/Anniversary document it).
+    // The formatter factory registration stays gated to retail-12-0-5
+    // and Forever.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::abbreviated_number_formatter::register(state, c_string_util_ref)?;
+    super::abbreviated_number_formatter::register_config(state)?;
     Ok(())
 }
 
