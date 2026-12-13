@@ -184,22 +184,30 @@ fn seconds_until_weekly_reset(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED (R88df): daily resets share the supplied region's reset hour.
-fn seconds_until_daily_reset(state: &mut LuaState) -> LuaResult<u32> {
-    let (now, hour) = {
-        let sim = borrow_state(state)?;
-        (
-            unix_timestamp(sim.calendar_now),
-            i64::from(sim.weekly_reset_schedule.hour),
-        )
-    };
+fn seconds_until_daily_reset_value(now: i64, hour: i64) -> i64 {
     let day = now.div_euclid(SECONDS_PER_DAY);
     let reset = day * SECONDS_PER_DAY + hour * SECONDS_PER_HOUR;
-    let next_reset = if reset > now {
-        reset
+    if reset > now {
+        reset - now
     } else {
-        reset + SECONDS_PER_DAY
-    };
-    state.push(Val::Num((next_reset - now) as f64));
+        reset + SECONDS_PER_DAY - now
+    }
+}
+
+/// Seconds until the next daily reset under the supplied schedule.
+/// Shared by `C_DateAndTime.GetSecondsUntilDailyReset` and the legacy
+/// `GetQuestResetTime` global (INFERRED source identity; see quest reset spec).
+pub(crate) fn seconds_until_daily_reset_from_state(state: &LuaState) -> LuaResult<i64> {
+    let sim = borrow_state(state)?;
+    Ok(seconds_until_daily_reset_value(
+        unix_timestamp(sim.calendar_now),
+        i64::from(sim.weekly_reset_schedule.hour),
+    ))
+}
+
+fn seconds_until_daily_reset(state: &mut LuaState) -> LuaResult<u32> {
+    let seconds = seconds_until_daily_reset_from_state(state)?;
+    state.push(Val::Num(seconds as f64));
     Ok(1)
 }
 

@@ -179,7 +179,55 @@ fn register_atlas_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaR
         namespace,
         "GetAtlasExists",
         c_texture_get_atlas_exists,
+    )?;
+    // TextureUtilsDocumentation.lua:91-104 (Retail/Forever):
+    // GetFilenameFromFileDataID(fileDataID) -> filename (string, Nilable=false).
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetFilenameFromFileDataID",
+        get_filename_from_file_data_id,
     )
+}
+
+/// Reverse listfile lookup for a fileDataID.
+/// Known IDs publish the bundled path as stored (INFERRED path form).
+/// Unknown IDs publish the empty string: the declaration return is
+/// non-nilable, so nil is excluded by contract; whether native publishes
+/// `""`, errors, or a fallback name is UNKNOWN (no decomp answer).
+fn get_filename_from_file_data_id(state: &mut LuaState) -> LuaResult<u32> {
+    // PTR TextureUtilsDocumentation.lua:91-104 also declares
+    // AllowedWhenUntainted; a denied read must raise, not publish "".
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        crate::c_api::tooltip_getter_args::allowed_when_untainted(
+            state,
+            1,
+            "C_Texture.GetFilenameFromFileDataID",
+        )?;
+    }
+    let filename = file_data_id_argument(state, stack_val(state, 1))
+        .and_then(crate::limited_listfile::lookup_filename)
+        .unwrap_or("");
+    let value = create_string(state, filename);
+    state.push(value);
+    Ok(1)
+}
+
+fn file_data_id_argument(state: &LuaState, value: Val) -> Option<u32> {
+    let value = rilua::table_security::unwrap_secret(state, value).ok()?;
+    match value {
+        Val::Num(number)
+            if number.is_finite() && number >= 0.0 && number <= f64::from(u32::MAX) =>
+        {
+            Some(number.trunc() as u32)
+        }
+        _ => None,
+    }
 }
 
 fn register_title_icon_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {

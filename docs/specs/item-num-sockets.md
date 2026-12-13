@@ -1,9 +1,12 @@
-# C_Item.GetItemNumSockets
+# C_Item.GetItemNumSockets and C_Item.GetItemNumAddedSockets
 
 Status: implemented, matching the native count contract for the builds we hold.
 Authority: pinned declarations plus the Round 2 handler decomp
 (`/home/osso/.local/state/wow-ui-sim/handoff/pr46-49-decomp-answers.md`, Q2),
 proved in Retail 12.1.5.**70688**, PTR 12.1.7.**70668** and Forever 1.60.1.**70707**.
+The sibling `GetItemNumAddedSockets` gained its Rust registration in
+keep-models-85 from the same Q2.b evidence (selector 8, sealed-answer
+lines 215-239).
 
 ## What it must do
 
@@ -47,10 +50,31 @@ inferred from the queried table), and the behaviour for builds 70493 and 70575, 
 (`Nilable = false`) out. Retail, PTR and WowForever also declare
 `SecretArguments = "AllowedWhenUntainted"`; Mists, Era and Anniversary do not.
 
+## GetItemNumAddedSockets
+
+- [x] Publishes only the added half: the selector-8 effect-points addend.
+      VERIFIED for the selector (Q2.b, proved twice per build in 70688,
+      70668 and 70707); the addend itself is data-dead because its
+      `itemInfo` key dword has no writer (Q2.d), so the published value is
+      the integer `0` for the modelled arguments (a socketed item with
+      bonus fields, and an unknown item). The identical-conversion and
+      unknown-item publication for every other argument form are not
+      proved.
+- [x] An unresolved item publishes `0` (one non-nilable number), matching
+      the declaration return and the sibling unknown-item rule.
+- [x] Retail, PTR and Forever apply the same `AllowedWhenUntainted` reader
+      as the sibling. INFERRED: the sibling's Round 7 secret policy is
+      shared; no separate decomp answer names this getter's reader.
+- [x] Publication is every profile with a pinned declaration except Wrath,
+      alongside the sibling registration.
+- UNKNOWN: whether a future build wires a producer for the key dword;
+  then the addend must publish without a clamp (Q2.e), replacing the `0`.
+
 ## Implementation inventory
 
 - `src/c_api/item_spell/c_item.rs` — `c_item_get_item_num_sockets`, with
-  `RECORD_SOCKET_SLOTS` bounding the count to the three fixed slots.
+  `RECORD_SOCKET_SLOTS` bounding the count to the three fixed slots;
+  `c_item_get_item_num_added_sockets` publishes the data-dead addend `0`.
 
 ## Tests asserting this spec
 
@@ -66,6 +90,14 @@ inferred from the queried table), and the behaviour for builds 70493 and 70575, 
   `count == 0` for an uncached ID.
 - `tooltip_round7_item_num_sockets_checks_secret_input_without_guessing_output_policy` — rejects a
   secret selector from tainted execution and preserves the numeric result contract for ordinary input.
+- `tests/keep_models_85.rs`: `get_item_num_added_sockets_publishes_zero_for_socketed_item` and
+  `get_item_num_added_sockets_publishes_zero_for_unknown_item` — the added half is `0` even for a
+  socketed item with bonus fields; arity is exactly one number.
+- `tests/keep_models_85.rs`: `get_item_num_added_sockets_rejects_secret_from_tainted_execution` —
+  a bare constant-zero producer fails here: tainted execution with a secret argument raises
+  the `AllowedWhenUntainted` error, while an untainted caller reads the secret ID and gets `0`.
+  The sibling `GetItemNumSockets` secret policy is shared, so this distinguishes the Rust
+  producer from a constant `return 0` stub.
 
 ## Known gaps
 

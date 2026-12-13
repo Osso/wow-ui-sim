@@ -315,7 +315,6 @@ C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
 C_Item.GetItemLearnTransmogSet # not-yet
-C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniqueness # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
@@ -441,7 +440,6 @@ C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
-C_Texture.GetFilenameFromFileDataID # not-yet: temporary Lua workaround
 C_Texture.SetURLTexture # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet

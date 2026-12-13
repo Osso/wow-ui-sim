@@ -159,6 +159,14 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
             "GetItemNumSockets",
             c_item_get_item_num_sockets,
         )?;
+        // ItemDocumentation.lua:839-852 (Retail), 861-874 (Forever):
+        // GetItemNumAddedSockets(itemInfo) -> socketCount.
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "GetItemNumAddedSockets",
+            c_item_get_item_num_added_sockets,
+        )?;
     }
     // Forever ItemDocumentation.lua:262 declares the same ItemLocation query.
     if ACTIVE.shares_retail_12_api() {
@@ -857,6 +865,32 @@ fn c_item_get_item_num_sockets(state: &mut LuaState) -> LuaResult<u32> {
         })
     };
     state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+/// Added sockets only: the second half of `GetItemNumSockets`.
+///
+/// Native (`pr46-49-decomp-answers.md` Round 2 Q2.b, sealed answers lines
+/// 215-239; Retail 70688, PTR 70668 and Forever 70707 all prove selector 8)
+/// publishes the effect-points dword of the first `SpellItemEnchantment`
+/// entry whose discriminator is 8. That entry is keyed by an `itemInfo`
+/// dword that nothing writes in those builds (Q2.d: link parser, GUID
+/// converter and per-call default all leave it zero), so the addend is code-
+/// live but data-dead and this getter publishes the integer `0`. The
+/// declaration return is a non-nilable number; an unresolved item also
+/// publishes `0`, matching the sibling's unknown-item rule (P3).
+fn c_item_get_item_num_added_sockets(state: &mut LuaState) -> LuaResult<u32> {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        crate::c_api::tooltip_getter_args::allowed_when_untainted(
+            state,
+            1,
+            "C_Item.GetItemNumAddedSockets",
+        )?;
+    }
+    state.push(Val::Num(0.0));
     Ok(1)
 }
 
