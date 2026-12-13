@@ -54,8 +54,9 @@ pub struct GroupBuffSettings {
     pub hidden_spell_ids: Vec<i32>,
     /// Keyed entries forwarded by the PTR CooldownManagerLayout
     /// delegates (`{[spellID] = true | row}`). Kept apart from the
-    /// array rows so both shapes round-trip unchanged.
-    pub keyed_visual_alerts: Vec<(i32, GroupBuffAlert)>,
+    /// array rows so both shapes round-trip unchanged; the flag
+    /// records whether the value was the boolean `true`.
+    pub keyed_visual_alerts: Vec<(i32, GroupBuffAlert, bool)>,
     pub keyed_hidden_spell_ids: Vec<i32>,
 }
 

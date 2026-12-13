@@ -351,7 +351,8 @@ fn group_buff_keyed_tables_round_trip() {
     env.exec(
         r#"
         CooldownManagerLayout_SetGroupBuffVisualAlerts({ [789] = true })
-        assert(CooldownManagerLayout_GetGroupBuffVisualAlerts()[789] == true)
+        local alerts = CooldownManagerLayout_GetGroupBuffVisualAlerts()
+        assert(alerts[789] == true, "keyed alert lost: " .. tostring(alerts[789]));
         CooldownManagerLayout_SetHiddenGroupBuffs({ [987] = true })
         assert(CooldownManagerLayout_GetHiddenGroupBuffs()[987] == true)
         local layout = {}

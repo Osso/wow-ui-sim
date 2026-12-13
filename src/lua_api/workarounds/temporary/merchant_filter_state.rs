@@ -35,7 +35,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         return Ok(());
     }
-    lua.exec(MERCHANT_FILTER_STATE_LUA)
+    lua.exec(MERCHANT_FILTER_STATE_LUA)?;
+    Ok(())
 }
 
 #[cfg(test)]
