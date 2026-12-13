@@ -258,6 +258,11 @@ class SlotPruneTests(unittest.TestCase):
         self.assertEqual(self.cached_live_paths(), {Path("ptr"), Path("lane")})
         self.module.git = lambda *_: b"next\n"
         self.assertEqual(self.cached_live_paths(), {Path("lane")})
+        self.module.git = lambda *_: b"pushed\n"
+        self.assertEqual(self.cached_live_paths(), {Path("ptr"), Path("lane")})
+        verified.write_text(json.dumps({"cargo": ["cargo", "test", "--test", "client-ptr",
+                                                 "-F", "client-wrath"]}))
+        self.assertEqual(self.cached_live_paths(), {Path("wrath"), Path("lane")})
 
     def test_live_paths_reread_same_size_replacement_restored_mtime_then_removal(self):
         self.module.RACY_NS = 0

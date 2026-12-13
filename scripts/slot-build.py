@@ -124,21 +124,46 @@ def receipt_paths(receipt):
 
 
 def client_profile(cargo):
-    for arg in cargo:
+    args = iter(cargo)
+    for arg in args:
         if arg == "--":
             break
-        for feature in re.split(r"[,\s=]+", arg):
+        if arg in ("--features", "-F"):
+            value = next(args, "")
+        elif arg.startswith("--features="):
+            value = arg.partition("=")[2]
+        else:
+            continue
+        for feature in re.split(r"[,\s]+", value):
             if feature.startswith(("client-", "retail-")):
                 return feature
     return "client-retail"
 
 
-def receipt_summary(path):
-    receipt = json.loads(path.read_text())
-    if not receipt.get("finished_ns"):
-        return None
-    return [receipt.get("owner"), receipt.get("identity", {}).get("head"),
-            client_profile(receipt.get("cargo", [])), receipt_paths(receipt)]
+def protected_receipt_paths(path, owner, master, profile):
+    def read_summary():
+        receipt = json.loads(path.read_text())
+        if not receipt.get("finished_ns"):
+            return None
+        return [receipt.get("owner"), receipt.get("identity", {}).get("head"),
+                client_profile(receipt.get("cargo", [])), receipt_paths(receipt)]
+
+    summary = stat_cached("lane-receipt", path, read_summary)
+    if not summary:
+        return ()
+    lane, head, client, outputs = summary
+    if not lane and owner:
+        # Older receipts recorded ownership only in the paired request.
+        request = path.with_suffix(".request.json")
+        if request.exists():
+            lane = json.loads(request.read_text()).get("owner")
+    if (owner and lane == owner) or (head == master and client == profile):
+        if outputs is None:
+            summary[3] = read_summary()[3]
+        return summary[3]
+    # Do not retain every finished lane's path list in memory and on disk.
+    summary[3] = None
+    return ()
 
 
 def live_artifact_paths(slot):
@@ -159,19 +184,9 @@ def live_artifact_paths(slot):
         if path.name.endswith((".request.json", ".guard.json")):
             continue
         try:
-            summary = stat_cached("lane-receipt", path, lambda: receipt_summary(path))
+            paths.update(protected_receipt_paths(path, owner, master, profile))
         except (FileNotFoundError, json.JSONDecodeError):
             continue
-        if not summary:
-            continue
-        lane, head, client, outputs = summary
-        if not lane and owner:
-            # Older receipts recorded ownership only in the paired request.
-            request = path.with_suffix(".request.json")
-            if request.exists():
-                lane = json.loads(request.read_text()).get("owner")
-        if (owner and lane == owner) or (head == master and client == profile):
-            paths.update(outputs)
     return {Path(name) for name in paths}
 
 
