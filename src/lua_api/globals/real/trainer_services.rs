@@ -310,6 +310,7 @@ fn push_optional_number(state: &mut LuaState, number: Option<f64>) {
     state.push(number.map_or(Val::Nil, Val::Num));
 }
 
+#[cfg(feature = "client-wowforever")]
 fn get_trainer_greeting_text_forever(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::trainer_service::get_trainer_greeting_text(state)
 }
