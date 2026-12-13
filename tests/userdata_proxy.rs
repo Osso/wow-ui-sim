@@ -374,7 +374,7 @@ fn abbreviate_config_get_set_data_roundtrip() {
     let result: String = env
         .eval(
             r#"
-            local cfg = CreateAbbreviateConfig({})
+            local cfg = CreateAbbreviateConfig()
             if #cfg:GetAbbreviateNumberData() ~= 0 then return "initial" end
             cfg:SetAbbreviateNumberData({
                 { breakpoint = 100, abbreviation = "h", significandDivisor = 100,

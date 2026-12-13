@@ -305,7 +305,15 @@ fn push_config(state: &mut LuaState, object: AbbreviateConfig) -> LuaResult<u32>
 }
 
 fn create_config(state: &mut LuaState) -> LuaResult<u32> {
-    let rows = config::read_rows(state, stack_val(state, 1))?;
+    // Base Lua factory tolerated no argument (empty state); keep that
+    // surface so publication probes calling CreateAbbreviateConfig()
+    // still succeed. A supplied non-table still errors.
+    let input = stack_val(state, 1);
+    let rows = if matches!(input, Val::Nil) {
+        Vec::new()
+    } else {
+        config::read_rows(state, input)?
+    };
     push_config(state, AbbreviateConfig { rows })
 }
 
