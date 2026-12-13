@@ -33,39 +33,3 @@ pub(super) fn sort_breakpoints(mut rows: Vec<Breakpoint>) -> LuaResult<Vec<Break
     }
     Ok(rows)
 }
-
-pub(super) fn english_defaults() -> Vec<Breakpoint> {
-    [(1000.0, "k"), (1_000_000.0, "m"), (1_000_000_000.0, "b")]
-        .into_iter()
-        .flat_map(|(magnitude, suffix)| {
-            [
-                (magnitude, magnitude / 10.0, 10.0),
-                (magnitude * 10.0, magnitude, 1.0),
-            ]
-            .map(|(threshold, significand, fraction)| Breakpoint {
-                threshold,
-                abbreviation: suffix.to_owned(),
-                significand,
-                fraction,
-                global: false,
-                secret: false,
-            })
-        })
-        .collect()
-}
-
-pub(super) fn render_number(number: f64, row: Option<&Breakpoint>) -> LuaResult<String> {
-    if !number.is_finite() {
-        return Err(runtime_error(
-            "abbreviated formatter requires a finite number",
-        ));
-    }
-    let Some(row) = row else {
-        return Ok(number.to_string());
-    };
-    // Structure docs' 1234 -> 1.2k and 12345 -> 12k imply truncation.
-    let units = (number.abs() / row.significand).floor();
-    let rounded = units / row.fraction;
-    let signed = if number < 0.0 { -rounded } else { rounded };
-    Ok(signed.to_string())
-}
