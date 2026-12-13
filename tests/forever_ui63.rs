@@ -17,8 +17,10 @@ const SETUP: &str = r#"
     if popup then popup:GetButton2():Click() end
     function Tick() A_Admin.AdvanceTime(.6) end
     function defenseRow(label)
-        ToggleCharacter('PaperDollFrame')
-        Tick()
+        if not CharacterFrame:IsShown() then
+            ToggleCharacter('PaperDollFrame')
+            Tick()
+        end
         local box = CharacterStatsPaneScrollBox.ScrollBox
         local function seek()
             for i = 0, 10 do
