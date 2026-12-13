@@ -1468,10 +1468,6 @@ pub struct SimState {
     pub merchant_currencies: Vec<i32>,
     pub merchant_buyback_items: Vec<crate::lua_api::globals::real::merchant_buyback::BuybackItem>,
     pub loot_slots: Vec<LootSlot>,
-    /// Host-supplied battle-pet species IDs keyed by unit token (or resolved
-    /// GUID string) for `UnitBattlePetSpeciesID`; absent means unknown/not a
-    /// battle pet and the global returns nil. Empty until supplied.
-    pub battle_pet_species: HashMap<String, u32>,
     pub(crate) loot_claimed_slots: HashSet<usize>,
     pub last_loot_roll_choice: Option<i32>,
     pub auction_browse_items: Vec<u32>,

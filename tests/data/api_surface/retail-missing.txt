@@ -789,6 +789,7 @@ GetLootInfo # not-yet
 GetLootSourceInfo # not-yet
 GetMacroItem # not-yet
 GetMacroSpell # not-yet
+GetMasterLootCandidate # not-yet
 GetMaxNumCUFProfiles # not-yet
 GetMaxRewardCurrencies # not-yet
 GetMaxTalentTier # not-yet
@@ -860,6 +861,7 @@ GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
 GetWarGameTypeInfo # not-yet
 GetWebTicket # not-yet: temporary Lua workaround
+GiveMasterLoot # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
 HandleAtlasMemberCommand # not-yet
@@ -1029,6 +1031,8 @@ ToggleTris # not-yet
 TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
+UnitBattlePetSpeciesID # not-yet
+UnitHasRelicSlot # not-yet
 UnitOwnerGUID # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet

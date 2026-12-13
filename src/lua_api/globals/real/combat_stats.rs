@@ -251,25 +251,16 @@ fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-wowforever")]
 fn unit_has_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
-    // Retail/Forever: pinned ChrClasses HasRelicSlot column (Paladin,
-    // Shaman, Druid). Unknown/missing args resolve to no unit -> false.
-    // INFERRED (retail): native error shape for bad args pending decomp.
+    // Classic Vanilla class capability inference; not native-verified on Forever.
     let has_relic_slot = resolve_unit_snapshot(&sim, &unit)
-        .is_some_and(|unit| unit.is_player && class_has_relic_slot(unit.class_index));
+        .is_some_and(|unit| matches!(unit.class_index, 2 | 7 | 11));
     drop(sim);
     state.push(Val::Bool(has_relic_slot));
     Ok(1)
-}
-
-/// Pinned ChrClasses `HasRelicSlot` (Retail 70783 / Forever 70707 CSVs):
-/// only Paladin (2), Shaman (7) and Druid (11) carry the capability.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn class_has_relic_slot(class_index: i32) -> bool {
-    matches!(class_index, 2 | 7 | 11)
 }
 
 /// Wraps one explicit `CharacterStats` input; see docs/specs/explicit-stat-inputs.md.
@@ -447,7 +438,7 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("IsDualWielding", is_dual_wielding),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("IsRangedWeapon", is_ranged_weapon),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(feature = "client-wowforever")]
     ("UnitHasRelicSlot", unit_has_relic_slot),
     ("GetHitModifier", get_hit_modifier),
     ("GetSpellHitModifier", get_spell_hit_modifier),
