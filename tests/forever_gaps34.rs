@@ -39,7 +39,7 @@ const INSPECT_AZERITE_CLICK: &str = r##"
     local _, _, playerClass = UnitClass("player")
     A_Admin.EquipItem(16, 221125)
     A_Admin.SetAzeriteEmpoweredCatalog(string.format(
-        '{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%%d":[{"azeritePowerIDs":[11,22],"unlockLevel":5}]}},"powers":{"11":{"spellID":123,"specs":[{"classID":%%d,"specID":70}]},"22":{"spellID":456,"specs":[]}}}}",
+        [[{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%%d":[{"azeritePowerIDs":[11,22],"unlockLevel":5}]}},"powers":{"11":{"spellID":123,"specs":[{"classID":%%d,"specID":70}]},"22":{"spellID":456,"specs":[]}}}}]],
         playerClass, playerClass))
     assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"), "InspectUI load")
     assert(InspectFrame ~= nil and InspectMainHandSlot ~= nil, "inspect frames exist")
