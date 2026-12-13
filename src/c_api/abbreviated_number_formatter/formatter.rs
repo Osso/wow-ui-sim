@@ -300,3 +300,21 @@ pub(super) fn render_number(number: f64, row: Option<&Breakpoint>) -> LuaResult<
     let signed = if number < 0.0 { -rounded } else { rounded };
     Ok(signed.to_string())
 }
+
+fn row_suffix(state: &mut LuaState, row: &Breakpoint) -> LuaResult<(String, bool)> {
+    if !row.global {
+        return Ok((row.abbreviation.clone(), false));
+    }
+    let abbreviation = super::super::global_val(state, &row.abbreviation);
+    let secret = is_secret_value(state, abbreviation);
+    let abbreviation = unwrap_secret(state, abbreviation)?;
+    let Val::Str(_) = abbreviation else {
+        return Err(runtime_error(format!(
+            "abbreviation global {} must be a string",
+            row.abbreviation
+        )));
+    };
+    let suffix = val_to_string(state, abbreviation)
+        .ok_or_else(|| runtime_error("abbreviation global must be UTF-8"))?;
+    Ok((suffix, secret))
+}

@@ -10,10 +10,9 @@ pub(crate) use formatter::{abbreviate_number, format_value, register};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod formatter;
 
-use crate::lua_api::methods::{table_get, table_set_static, val_to_string};
+use crate::lua_api::methods::{table_get, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use model::Breakpoint;
-use rilua::table_security::{is_secret_value, unwrap_secret};
 use rilua::vm::{state::LuaState, value::Userdata};
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -112,22 +111,4 @@ fn set_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn config_rows(state: &LuaState, value: Val) -> LuaResult<Vec<Breakpoint>> {
     Ok(abbreviate_config(state, value)?.rows.clone())
-}
-
-fn row_suffix(state: &mut LuaState, row: &Breakpoint) -> LuaResult<(String, bool)> {
-    if !row.global {
-        return Ok((row.abbreviation.clone(), false));
-    }
-    let abbreviation = super::global_val(state, &row.abbreviation);
-    let secret = is_secret_value(state, abbreviation);
-    let abbreviation = unwrap_secret(state, abbreviation)?;
-    let Val::Str(_) = abbreviation else {
-        return Err(runtime_error(format!(
-            "abbreviation global {} must be a string",
-            row.abbreviation
-        )));
-    };
-    let suffix = val_to_string(state, abbreviation)
-        .ok_or_else(|| runtime_error("abbreviation global must be UTF-8"))?;
-    Ok((suffix, secret))
 }
