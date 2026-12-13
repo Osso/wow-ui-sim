@@ -25,16 +25,28 @@ title state:
   `SkillLineAttributes` table (`skillID`, `name`, … per
   SkillInfoDocumentation.lua); `skillID` and `name` are required, other
   numeric/boolean fields default to 0/false, `description` defaults to
-  empty, and invalid fields raise
-  `A_Admin.SetSkillLines: invalid <field>`. Supplied rows precede seeded
-  profession rows and override a profession with the same ID in the
-  `C_SkillInfo` projection. Fires `SKILL_LINES_CHANGED`.
+  empty, numeric fields must be finite integers in
+  [-2147483648, 2147483647], text fields must be valid UTF-8, and invalid
+  fields raise `A_Admin.SetSkillLines: invalid <field>`. Supplied rows
+  precede seeded profession rows and override a profession with the same
+  ID in the `C_SkillInfo` projection only. Fires `SKILL_LINES_CHANGED`.
+  A supplied skill override applies only to `C_SkillInfo`;
+  `GetProfessionInfo` and the trade-skill catalog
+  (`C_TradeSkillUI.GetProfessionInfoBySkillLineID`) keep their seeded
+  profession values. An override without `isAbandonable` makes the row
+  non-abandonable.
 - [x] `A_Admin.SetPlayerTitles(names)` (Forever only) replaces
   `SimState.titles` with the supplied array of strings (1-based index
-  `i` is known title `names[i-1]`), resets `current_title` to -1, and
-  fires `KNOWN_TITLES_UPDATE` and `UNIT_NAME_UPDATE("player")` so the
-  Titles pane refreshes. Both setters are documented in
-  `docs/admin-api/player-identity.md`.
+  `i` is known title `names[i-1]`). Every name must be non-empty valid
+  UTF-8; an empty name raises
+  `A_Admin.SetPlayerTitles: empty title name`, an invalid-UTF-8 name
+  raises `A_Admin.SetPlayerTitles: invalid UTF-8 title name`, and a
+  rejected call leaves the previous titles unchanged. Resets
+  `current_title` to -1, and fires `KNOWN_TITLES_UPDATE("player")`
+  (UnitDocumentation.lua:3642–3649 declares a non-nil `unitTarget`) and
+  `UNIT_NAME_UPDATE("player")` so the Titles pane refreshes. Both
+  setters are documented in `docs/admin-api/player-identity.md` and
+  listed in `docs/admin-api/README.md`.
 
 ## Tests asserting this spec
 
