@@ -647,7 +647,7 @@ macro_rules! build_empty_sim_state {
             level_link_locked_spells: HashSet::new(),
             is_active_battlefield: false,
             spell_trade_skill_links: HashMap::new(),
-            spell_id_aliases: HashMap::new(),
+            spell_id_aliases: HashMap::from([("119467".to_string(), 119467)]),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

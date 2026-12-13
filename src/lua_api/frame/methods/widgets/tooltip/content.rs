@@ -258,10 +258,6 @@ pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     let has_lines =
         populate_tooltip_from_method(state, tooltip_id, "GetSpellByID", &[spell_id], spell_id_num)?;
-    eprintln!(
-        "TT320DBG has_lines={has_lines} digit={digit_string_id:?} arg={spell_id:?} top={} base={}",
-        state.top, state.base
-    );
     if !has_lines && let Some(id) = digit_string_id {
         let retried = populate_tooltip_from_method(
             state,
