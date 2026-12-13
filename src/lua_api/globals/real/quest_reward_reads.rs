@@ -145,7 +145,7 @@ fn quest_item_link(state: &LuaState, item_id: u32) -> LuaResult<Option<String>> 
     Ok(crate::c_api::item_spell::item_link_for_id(item_id))
 }
 
-fn forever_link_fields(level: u32) -> [i64; 18] {
+fn forever_link_fields(level: i32) -> [i64; 18] {
     let mut fields = [0; 18];
     fields[7] = i64::from(level);
     fields[8] = 70;
