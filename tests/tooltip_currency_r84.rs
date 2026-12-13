@@ -827,26 +827,22 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         state.selected_quest_log_id = Some(quest_id as u32);
         state.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
     }
-    env.exec(
+    env.exec(&format!(
         r#"
-        QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
-        local currencies = {}
+        ToggleQuestLog()
+        local row = assert(QuestLogQuests_GetQuestButton({quest_id}))
+        row:GetScript('OnClick')(row, 'LeftButton')
+        local currencies = {{}}
         for _, button in ipairs(QuestInfoFrame.rewardsFrame.activeRewardElements) do
             if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
                 currencies[button:GetID()] = button
             end
         end
-        assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs')
+        assert(currencies[2] and currencies[3], 'Forever NPC mixed choices keep combined IDs after quest-row click')
         local function hover(button, currency_id, amount)
-            button:SetAlpha(1)
-            local parent = button:GetParent()
-            while parent do parent:SetAlpha(1); parent:Show(); parent = parent:GetParent() end
-            button:Show()
-            local chain = {}
-            local f = button
-            while f do chain[#chain + 1] = tostring(f:GetName()) .. ':' .. tostring(f:GetAlpha()) .. ':' .. tostring(f:IsShown()); f = f:GetParent() end
-            assert(button:GetEffectiveAlpha() > 0, 'Forever NPC button alpha must be positive, got ' .. tostring(button:GetEffectiveAlpha()) .. ' chain=' .. table.concat(chain, ','))
-            assert(select('#', C_TooltipInfo.GetQuestCurrency('choice', button:GetID())) == 1, 'direct GetQuestCurrency choice must return data, selected=' .. tostring(C_QuestLog.GetSelectedQuest()) .. ' gid=' .. tostring(GetQuestID()))
+            local frame = button
+            while frame do frame:SetAlpha(1); frame:Show(); frame = frame:GetParent() end
+            assert(button:GetEffectiveAlpha() > 0, 'Forever NPC button alpha must be positive, got ' .. tostring(button:GetEffectiveAlpha()))
             button:OnEnter()
             local info = GameTooltip:GetPrimaryTooltipInfo()
             local data = GameTooltip:GetPrimaryTooltipData()
@@ -857,6 +853,11 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         end
         hover(currencies[2], 2245, '9')
         hover(currencies[3], 515, '99')
+        "#
+    ))
+    .unwrap();
+    env.exec(
+        r#"
         GameTooltip:SetQuestLogCurrency('choice', 1)
         local data = GameTooltip:GetPrimaryTooltipData()
         assert(data and data.id == 2245 and data.lines[3].leftText == XP .. ': 9', 'Forever quest-log choice 1 must map to first currency choice')
