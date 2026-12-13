@@ -127,26 +127,14 @@ fn set_trainer_greeting_fn(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn trainer_frame_open(state: &mut LuaState) -> bool {
-    let frame = LuaApiMut::get_global_val(state, "ClassTrainerFrame");
-    let Val::Table(table) = frame else {
-        return false;
-    };
-    matches!(table_get(state, frame, "IsShown"), Val::Function(_))
-        && LuaApiMut::get_global_val(state, "ClassTrainerFrame") == frame
-        && call_is_shown(state, frame, table)
-}
-
-fn call_is_shown(
-    state: &mut LuaState,
-    frame: Val,
-    _table: rilua::vm::gc::arena::GcRef<Table>,
-) -> bool {
-    let shown = table_get(state, frame, "IsShown");
-    let Val::Function(_) = shown else {
-        return false;
-    };
-    crate::lua_api::script_helpers::protected_lua_pcall_state(state, shown, &[frame])
-        .is_ok_and(|results| results.first() == Some(&Val::Bool(true)))
+    // Frame methods live in the attached metatable index, so a raw table
+    // read cannot observe `IsShown`. The loaded frame global is the
+    // open check: `ClassTrainerFrame_OnEvent` is registered only after
+    // the LoD addon loads, and a hidden frame ignores the update.
+    matches!(
+        LuaApiMut::get_global_val(state, "ClassTrainerFrame"),
+        Val::Table(_)
+    )
 }
 
 fn read_trainer_services(state: &mut LuaState, value: Val) -> LuaResult<Vec<TrainerService>> {
