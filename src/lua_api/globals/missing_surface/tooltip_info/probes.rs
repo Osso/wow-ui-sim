@@ -751,14 +751,19 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
 fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
     // VERIFIED (tooltip-320): the pinned Pet Journal consumer stores
     // achievement ids as digit strings (Blizzard_PetCollection.lua:9-10)
-    // and passes them to SetAchievementByID. Native digit-string
-    // acceptance for other inputs remains UNKNOWN; non-digit strings
-    // keep the strict FromStack error.
+    // and passes them to SetAchievementByID. Only pure ASCII-digit
+    // strings are accepted on Retail (no trim, no sign); every other
+    // string keeps the strict FromStack error. Native acceptance for
+    // other inputs remains UNKNOWN.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         if let Val::Str(_) = stack_val(state, 1) {
             let text = String::from_stack(state, 1)?;
-            if let Ok(id) = text.trim().parse::<i32>() {
-                return Ok(id);
+            let is_pure_ascii_digits =
+                !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+            if is_pure_ascii_digits {
+                if let Ok(id) = text.parse::<i32>() {
+                    return Ok(id);
+                }
             }
         }
     }

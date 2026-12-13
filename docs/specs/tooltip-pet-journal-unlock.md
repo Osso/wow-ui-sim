@@ -16,7 +16,12 @@ for the shared payload and strict-identifier contracts.
 - [x] Retail `C_PetJournal.GetLoadout` reports slots locked until the
   player knows spell 119467 (slot 1) or has earned achievements 7433
   (slot 2) / 6566 (slot 3); the loadout plate requirement frames are
-  shown for locked slots.
+  shown for locked slots. INFERRED (tooltip-320b):
+  `SetPetLoadOutInfo` into a locked slot is rejected, because the
+  pinned consumer only shows a plate `setButton` for unlocked slots
+  (`Blizzard_PetCollection.lua:1057-1065`) and clears `petID` in the
+  locked branch (`:546-577`); assigning anyway would leave the getter
+  reporting a pet in a locked slot the plate hides.
 - [x] Retail achievements 7433 ("Newbie") and 6566 ("Just a Pup")
   exist in the summary catalog with the pinned DB2 names and
   descriptions, so `GetAchievementLink` returns a link for them.
@@ -28,8 +33,13 @@ for the shared payload and strict-identifier contracts.
   "Battle Pet Training".
 - [x] INFERRED (native): `C_TooltipInfo.GetAchievementByID(id)`
   publishes the type-12 Achievement payload shared with the
-  achievement hyperlink route (title, blank separator, description
-  last with `wrapText`), with `id` set.
+  achievement hyperlink route (title, blank separator, in-progress
+  or completion status row, blank separator, description last with
+  `wrapText`), with `id` set. An unearned id carries
+  `completed=false`, matching the hyperlink payload.
+- [x] `GetAchievementByID` accepts only pure ASCII-digit string ids
+  on Retail (no trim, no sign); padded/signed strings keep the
+  strict error (tooltip-320b).
 - [x] `GetAchievementByID` for an unknown id returns nil.
 - [x] The strict identifier policy is unchanged: unseeded numeric
   strings (e.g. `'458'`) remain misses in the spell/mount getters;
@@ -51,7 +61,8 @@ for the shared payload and strict-identifier contracts.
 ## Implementation inventory
 
 - `src/c_api/c_pet_journal/mutations.rs` — loadout lock producer
-  (slot 1: spell 119467 known; slots 2/3: achievements 7433/6566 earned).
+  (slot 1: spell 119467 known; slots 2/3: achievements 7433/6566 earned)
+  and the locked-slot assignment rejection in `set_loadout`.
 - `src/c_api/c_tooltip_info_hyperlink/catalog.rs` —
   `tooltip_for_achievement_id` / `local_player_achievement_link` build
   the by-ID achievement payload from the local player's earned state.
@@ -83,8 +94,8 @@ for the shared payload and strict-identifier contracts.
 
 - [ ] Native digit-string acceptance for `GetAchievementByID` is
   UNKNOWN; the clean-room session had not replied when this lane
-  closed. Retail acceptance is gated to the getter input only;
-  non-digit strings keep the strict error.
+  closed. Retail acceptance is gated to pure ASCII-digit strings
+  only (no trim, no sign); every other string keeps the strict error.
 - [ ] Native `GetAchievementByID` line shape is INFERRED from the
   hyperlink route (VERIFIED in-simulator); no native capture exists.
 

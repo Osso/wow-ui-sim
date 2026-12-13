@@ -29,7 +29,7 @@ fn local_player_achievement_link(
 ) -> LuaResult<super::parse::AchievementLink> {
     let (guid, completed, date) = {
         let sim = borrow_state(state)?;
-        let completed = sim.world.earned_achievements.contains(&achievement_id);
+        let earned = sim.world.earned_achievements.contains(&achievement_id);
         let date = sim
             .world
             .achievement_completion_dates
@@ -39,9 +39,13 @@ fn local_player_achievement_link(
                     .ok()
                     .map(|year| [u32::from(when.month), u32::from(when.day), year])
             });
+        // Match the hyperlink payload: an unearned achievement carries
+        // completed=Some(false), which publishes the in-progress row;
+        // a bare None omits the status row on Retail.
+        let completed = Some(earned);
         (
             crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID.to_string(),
-            completed.then_some(true),
+            completed,
             date,
         )
     };

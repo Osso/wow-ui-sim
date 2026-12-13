@@ -106,10 +106,49 @@ fn achievement_by_id_getter_publishes_achievement_payload() {
         assert(d.id == 7433, '7433 id=' .. tostring(d.id))
         assert(d.lines[1].leftText == 'Newbie', '7433 line1=' .. tostring(d.lines[1].leftText))
         assert(d.lines[2].type == Enum.TooltipDataLineType.Blank, '7433 line2 not blank')
+        -- Unearned by-ID payload matches the hyperlink route: row 3 is
+        -- the in-progress status, the description is last with wrapText.
+        assert(d.lines[3].leftText == format(ACHIEVEMENT_TOOLTIP_IN_PROGRESS, UnitName('player')), '7433 in-progress row=' .. tostring(d.lines[3] and d.lines[3].leftText))
         local last = d.lines[#d.lines]
         assert(last and last.leftText == 'Raise a pet to level 3.' and last.wrapText, '7433 description row')
+        -- Pure ASCII-digit strings are accepted (Pet Journal stores ids
+        -- as digit strings); trim/sign forms keep the strict error.
+        local byString = C_TooltipInfo.GetAchievementByID('7433')
+        assert(byString ~= nil and byString.id == 7433, 'digit-string id rejected')
+        local okPadded = pcall(C_TooltipInfo.GetAchievementByID, ' +7 ')
+        assert(not okPadded, 'padded/signed string id must be rejected')
+        local okSigned = pcall(C_TooltipInfo.GetAchievementByID, '+7433')
+        assert(not okSigned, 'signed string id must be rejected')
         local unknown = C_TooltipInfo.GetAchievementByID(999999)
         assert(unknown == nil, 'unknown achievement must stay nil')
+        "#,
+    );
+}
+
+#[test]
+fn locked_loadout_assignment_is_rejected_and_unlocked_assignment_succeeds() {
+    let env = WowLuaEnv::new().unwrap();
+    replay(
+        &env,
+        r#"
+        -- INFERRED (tooltip-320b): the pinned consumer only shows a
+        -- plate setButton for unlocked slots and clears petID when
+        -- locked, so SetPetLoadOutInfo into a locked slot is rejected.
+        local ids = C_PetJournal.GetOwnedPetIDs()
+        assert(ids and ids[1], 'no owned pet fixture')
+        local _, _, _, _, locked1 = C_PetJournal.GetPetLoadOutInfo(1)
+        assert(locked1 == true, 'slot 1 must start locked')
+        C_PetJournal.SetPetLoadOutInfo(1, ids[1])
+        local petAfterLock = C_PetJournal.GetPetLoadOutInfo(1)
+        assert(petAfterLock == nil, 'locked slot 1 accepted a pet: ' .. tostring(petAfterLock))
+        A_Admin.LearnSpell(119467); A_Admin.AdvanceTime(.3)
+        local _, _, _, _, lockedAfterLearn = C_PetJournal.GetPetLoadOutInfo(1)
+        assert(lockedAfterLearn == false, 'slot 1 must unlock after learning 119467')
+        C_PetJournal.SetPetLoadOutInfo(1, ids[1])
+        assert(C_PetJournal.GetPetLoadOutInfo(1) == ids[1], 'unlocked slot 1 rejected a pet')
+        -- The seeded digit-string identity alias resolves through the
+        -- shared spell identifier resolver (tooltip-320 side effect).
+        assert(C_Spell.GetSpellIDForSpellIdentifier('119467') == 119467, 'seeded 119467 alias missing')
         "#,
     );
 }

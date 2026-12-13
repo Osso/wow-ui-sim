@@ -263,11 +263,22 @@ fn loadout_slot(state: &LuaState) -> LuaResult<Option<usize>> {
 }
 
 // Blizzard_PetCollection.xml:571-603 consumes the cursor GUID and puts it in a one-based slot.
+// INFERRED (tooltip-320b): a locked slot rejects the assignment. The
+// pinned consumer only shows a plate's setButton for unlocked slots
+// (Blizzard_PetCollection.lua:1057-1065) and clears petID in the
+// locked branch (:546-577), so no UI path assigns into a locked slot;
+// rejecting keeps GetPetLoadOutInfo (id, locked) coherent.
 #[cfg(feature = "client-retail")]
 fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = loadout_slot(state)? else {
         return Ok(0);
     };
+    {
+        let sim = borrow_state(state)?;
+        if loadout_slot_locked(&sim, slot) {
+            return Ok(0);
+        }
+    }
     let id = String::from_stack(state, 2)?;
     let Some(pet) = owned_pet(state, &id) else {
         return Ok(0);
@@ -276,6 +287,9 @@ fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
+    if loadout_slot_locked(&sim, slot) {
+        return Ok(0);
+    }
     let loadout = &mut sim.world.pet_journal_state.loadout;
     if let Some(previous) = loadout
         .iter()
