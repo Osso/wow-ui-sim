@@ -24,7 +24,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
             3,
         );
     }
-    if ACTIVE != ClientProfile::Retail {
+    // PTR UIColorDocumentation.lua:11 declares GetColors identically to Retail.
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         return Ok(());
     }
 

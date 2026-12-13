@@ -53,7 +53,11 @@ const SET_USAGE: &str = "Usage: C_ColorOverrides.SetColorOverride(overrideType, 
 type PersistedOverride = [u8; 5];
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    // PTR ColorOverridesDocumentation.lua declares the same six functions.
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         return Ok(());
     }
 
