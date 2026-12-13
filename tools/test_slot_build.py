@@ -1474,6 +1474,23 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertEqual(receipt["changed_paths"], [])
         self.assertEqual(receipt["result"], "stale-artifacts")
 
+    def test_missing_uplifted_input_names_dep_file_in_rejection_and_receipt(self):
+        binary = self.slot / "debug/wow-sim"
+        dep = binary.with_suffix(".d")
+        missing = self.tree / "src/web_ticket.rs"
+        dep.parent.mkdir()
+        original = f"{binary}: {missing}\n"
+        dep.write_text(original)
+        mutation = f'binary = binary.replace({str(binary)!r})'
+        result, receipt = self.run_library_step("retail", mutation=mutation, executable=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        message = f"{missing} (dep-info: {dep})"
+        self.assertIn(message, result.stderr.decode())
+        self.assertIn(message, "\n".join(receipt["dep_info_errors"]))
+        self.assertEqual(dep.read_text(), original)
+        self.assertTrue(binary.exists())
+
     def test_library_rejects_missing_compiler_input_even_if_previously_absent(self):
         result, _ = self.run_library_step("retail")
         self.assertEqual(result.returncode, 0, result.stderr)
