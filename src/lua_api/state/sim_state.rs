@@ -605,6 +605,10 @@ pub struct SimState {
     /// no collected/known state is mutated. Predicate UNKNOWN.
     #[cfg(feature = "client-retail")]
     pub transmog_usable_refreshes: u32,
+    /// INFERRED (retail-ui86): recorded `GetAppearanceCameraIDBySource`
+    /// calls (permanent 3D-gap placeholder; see transmog_collection.rs).
+    #[cfg(feature = "client-retail")]
+    pub transmog_camera_calls: u32,
     /// Explicit DamageMeter snapshots; combat publication is blocked pending secrecy.
     pub damage_meter: crate::c_api::c_damage_meter::DamageMeterInput,
     /// INFERRED host-supplied history; no automatic combat events are invented.

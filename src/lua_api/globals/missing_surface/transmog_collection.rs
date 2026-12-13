@@ -593,17 +593,23 @@ fn get_appearance_camera_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "client-retail")]
-/// Permanent 3D-gap placeholder (retail-ui86): the camera ID feeds only
-/// 3D model-scene camera setup, an intentionally unsupported domain
-/// (AGENTS.md, Intentional Gaps); no camera data is modeled and no
-/// camera field is added. VERIFIED (retail-ui87 Q3): an integer is
-/// always published (never nil); unknown-source zero is INFERRED
-/// there (ui87:237-246). Known-source zero here is a simulator
-/// placeholder only — native value UNKNOWN. Equality with the plain
-/// variant is UNKNOWN and is not asserted.
+/// Permanent-workaround classification (retail-ui86): permanent 3D-gap
+/// placeholder in `lua_api/workarounds/permanent/` scope — the camera
+/// ID feeds only 3D model-scene camera setup, an intentionally
+/// unsupported domain (AGENTS.md, Intentional Gaps); no camera data
+/// is modeled. Kept inline under the Retail-gated `c_api` surface
+/// (existing pattern allows a comment reference; cf. plain
+/// `GetAppearanceCameraID` above). VERIFIED (retail-ui87 Q3): an
+/// integer is always published (never nil); unknown-source zero is
+/// INFERRED there (ui87:237-246). Known-source zero here is a
+/// simulator placeholder only — native value UNKNOWN; zero is not
+/// claimed as native behavior. Equality with the plain variant is
+/// UNKNOWN and is not asserted. Calls are recorded for test
+/// receipts (`transmog_camera_calls`).
 fn get_appearance_camera_id_by_source(state: &mut LuaState) -> LuaResult<u32> {
     let _source_id = i32::from_stack(state, 1)?;
     let _variation = Option::<i32>::from_stack(state, 2)?;
+    borrow_state_mut(state)?.transmog_camera_calls += 1;
     state.push(Val::Num(0.0));
     Ok(1)
 }

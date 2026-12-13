@@ -1384,7 +1384,8 @@ fn register_retail_ui86_probes(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function(
             "GetTransmogUsableRefreshCount",
             get_transmog_usable_refresh_count,
-        )
+        )?
+        .set_function("GetTransmogCameraCallCount", get_transmog_camera_call_count)
 }
 
 /// INFERRED host probe for `C_WowSurvey` receipts (retail-ui86).
@@ -1426,6 +1427,14 @@ fn get_expansion_trial_dialog_shown_count(state: &mut LuaState) -> LuaResult<u32
 #[cfg(feature = "client-retail")]
 fn get_transmog_usable_refresh_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.transmog_usable_refreshes;
+    state.push(Val::Num(f64::from(count)));
+    Ok(1)
+}
+
+/// INFERRED host probe for the recorded by-source camera call (retail-ui86).
+#[cfg(feature = "client-retail")]
+fn get_transmog_camera_call_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.transmog_camera_calls;
     state.push(Val::Num(f64::from(count)));
     Ok(1)
 }

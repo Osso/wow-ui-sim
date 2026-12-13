@@ -41,24 +41,30 @@ follow that answer.
   in `OnShow` at line 200; `PLAYER_LEVEL_UP` payload is `level` first,
   `UnitDocumentation.lua:3711`). VERIFIED: retained text proves only that
   a native update helper runs; the refresh predicate is UNKNOWN.
-- [x] Permanent 3D-gap placeholder: `C_TransmogCollection.GetAppearanceCameraIDBySource(sourceID, variation?)`
+- [x] Permanent-workaround placeholder (classified in
+  `src/lua_api/workarounds/permanent/` scope; kept inline under the
+  Retail-gated surface with a comment reference in
+  `transmog_collection.rs`): `C_TransmogCollection.GetAppearanceCameraIDBySource(sourceID, variation?)`
   publishes integer 0 for every source, the same as the existing plain
   `GetAppearanceCameraID`. The camera ID feeds only 3D model-scene camera
-  setup, an intentionally unsupported domain; no camera data is modeled
-  and no camera field is added. Unknown-source 0 is INFERRED from
-  retail-ui87:237-246 (an integer is always published, never nil —
-  VERIFIED no nil path). Known-source 0 is a simulator placeholder only;
-  the native value is UNKNOWN. Equality with
-  `GetAppearanceCameraID(visualID of the source)` is UNKNOWN (different
-  entry paths VERIFIED) and is not asserted. Consumers:
+  setup, an intentionally unsupported domain; no camera data is modeled.
+  An integer is always published, never nil (VERIFIED no nil path);
+  unknown-source 0 is INFERRED from retail-ui87:237-246. Zero is a
+  simulator placeholder only and is **not** claimed as native
+  behavior; the native value for known sources is UNKNOWN. Equality
+  with `GetAppearanceCameraID(visualID of the source)` is UNKNOWN
+  (different entry paths VERIFIED) and is not asserted. Consumers:
   `Blizzard_Transmog/Blizzard_TransmogTemplates.lua:1129`,
-  `Blizzard_Collections/Mainline/Blizzard_Wardrobe.lua:1060`.
+  `Blizzard_Collections/Mainline/Blizzard_Wardrobe.lua:1060` (illusion
+  branch of `WardrobeItemsCollectionMixin:UpdateItems`, reached from
+  the illusion slot button `OnClick` at lines 434-436 via
+  `SetActiveSlot`).
 
 All four surfaces are Retail-gated (`#[cfg(feature = "client-retail")]`),
 matching their secure-publication rows (context Game on the Retail 12.1.5
-manifest: flag 3, context 0). Forever/PTR/Mists/Wrath/Era/Anniversary keep
-their existing surface unchanged (0 warnings on `cargo check --lib --tests`
-for all seven profiles).
+manifest: flag 3, context 0). Forever/PTR/Mists/Wrath keep their existing
+surface unchanged (0 warnings on `cargo check --lib --tests` for the
+five gated profiles: Retail, Forever, PTR, Mists, Wrath).
 
 ## Tests asserting this spec
 
@@ -81,13 +87,19 @@ for all seven profiles).
     `PLAYER_LEVEL_UP` event with `level` first records one refresh and
     leaves ownership and knows-source unchanged).
   - `retail_ui86_panels::retail86_wardrobe_source_camera_query_publishes_integer`
-    (known and unknown sources publish an integer camera ID; the unknown
-    source is the inferred zero).
+    (original consumer path: `ToggleCollectionsJournal(5)`, then the
+    Wardrobe illusion slot button is clicked so `UpdateItems` calls
+    `GetAppearanceCameraIDBySource`; a recording wrapper and the
+    `transmog_camera_calls` counter prove the call, and each captured
+    value must be an integer (`math.floor(v) == v`, not nil). Seeded
+    inputs are the existing admin fixtures (fallback weapon appearance
+    plus its appearance row). Zero is not asserted as native behavior.)
 
 Each selector rejects a missing registration (namespace/type asserts,
 error-handler deltas, and recorded counts must move). The professions
-selector additionally rejects the previous synchronous-delivery shape by
-requiring the real close path to record its serve moment.
+selector rejects only a no-op serve: it requires the real close path to
+record its serve moment and to fire no `SURVEY_DELIVERED`; it does not
+by itself reject every synchronous-delivery shape.
 
 ## Known gaps
 
@@ -96,9 +108,9 @@ client fires `SURVEY_DELIVERED` (server reply vs client code outside the
 retained window); `TriggerSurveyServe` nil behavior; `OpenSurvey` normal-path
 return (restricted arm returns zero results VERIFIED); external
 trial-dialog action signatures/effects; usable-refresh predicate details;
-native camera-ID values for known sources (simulator 3D-gap placeholder 0;
-`GetAppearanceCameraID` already answered 0); BySource-vs-plain camera
-equality.
+native camera-ID values for known sources (simulator permanent 3D-gap
+placeholder 0, not a native claim; `GetAppearanceCameraID` already
+answered 0); BySource-vs-plain camera equality.
 
 Note: `WardrobeCollectionFrame` registers `PLAYER_LEVEL_UP` in its
 `OnShow` handler (not in XML), so the Wardrobe test shows the frame

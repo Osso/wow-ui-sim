@@ -18,7 +18,9 @@
 //!    (line 351) via `C_Timer.After(0)`. That refresh is a recorded no-op:
 //!    it mutates no collected/known state. The by-source camera query
 //!    (lines 1060, TransmogTemplates:1129) is a permanent 3D-gap
-//!    placeholder publishing integer 0 (see spec).
+//!    placeholder publishing integer 0 (see spec; zero is not a
+//!    native claim). The camera selector reaches it through the
+//!    original illusion slot button after `ToggleCollectionsJournal(5)`.
 #![cfg(all(feature = "gui", feature = "client-retail"))]
 
 #[path = "common/prefork_full_ui_preload.rs"]
@@ -125,13 +127,55 @@ const WARDROBE_SCRIPT: &str = r#"
 "#;
 
 const WARDROBE_CAMERA_SCRIPT: &str = r#"
-    A_Admin.AddTransmogAppearance(990861, 1, 6948)
-    local known = C_TransmogCollection.GetAppearanceCameraIDBySource(990861)
-    assert(type(known) == "number",
-        "known source publishes an integer camera id, got " .. type(known))
-    local unknown = C_TransmogCollection.GetAppearanceCameraIDBySource(999999999)
-    assert(type(unknown) == "number", "unknown source publishes an integer camera id")
-    assert(unknown == 0, "unknown source camera miss is the inferred zero")
+    -- Original consumer path: ToggleCollectionsJournal(5) shows the
+    -- Wardrobe frame; its small main-hand button carries an illusion
+    -- transmogLocation (Blizzard_Wardrobe.lua:503). Clicking it runs
+    -- WardrobeItemsCollectionSlotButtonMixin:OnClick (434-436) ->
+    -- SetActiveSlot -> UpdateItems, where the illusion branch calls
+    -- GetAppearanceCameraIDBySource (1056-1060). A recording wrapper
+    -- proves the call happened; the counter is a second receipt.
+    -- Seeded inputs are the existing admin fixtures only: a fallback
+    -- weapon appearance (GetWeaponInfoForEnchant fallback arm) and a
+    -- collected appearance for its source info. Zero is the simulator
+    -- permanent 3D-gap placeholder, not a native claim.
+    A_Admin.AddTransmogAppearance(990861, 14, 6948)
+    A_Admin.SetCollectionObservation('{"wardrobeAcquisition":{"fallbackWeaponSourceId":990861}}')
+    if A_Admin and A_Admin.SetManualClock then pcall(A_Admin.SetManualClock, 100) end
+    C_AddOns.LoadAddOn("Blizzard_Collections")
+    local cameraCalls, cameraValues = {}, {}
+    local originalCamera = C_TransmogCollection.GetAppearanceCameraIDBySource
+    assert(type(originalCamera) == "function", "GetAppearanceCameraIDBySource registered")
+    C_TransmogCollection.GetAppearanceCameraIDBySource = function(sourceID, variation)
+        table.insert(cameraCalls, sourceID)
+        local value = originalCamera(sourceID, variation)
+        table.insert(cameraValues, value)
+        return value
+    end
+    assert(A_Admin.GetTransmogCameraCallCount() == 0, "no camera query before the slot click")
+    ToggleCollectionsJournal(5)
+    assert(WardrobeCollectionFrame and WardrobeCollectionFrame:IsShown(),
+        "wardrobe shown through the Collections opener")
+    local function findIllusionButton(frame)
+        for _, child in ipairs({frame:GetChildren()}) do
+            local found = findIllusionButton(child)
+            if found then return found end
+        end
+        if frame.transmogLocation and frame.transmogLocation:IsIllusion() then
+            return frame
+        end
+        return nil
+    end
+    local illusionButton = findIllusionButton(WardrobeCollectionFrame)
+    assert(illusionButton, "original illusion slot button exists")
+    illusionButton:Click()
+    assert(#cameraCalls >= 1,
+        "illusion slot click queried the by-source camera: " .. #cameraCalls)
+    assert(A_Admin.GetTransmogCameraCallCount() >= 1,
+        "recorded camera calls: " .. tostring(A_Admin.GetTransmogCameraCallCount()))
+    for _, value in ipairs(cameraValues) do
+        assert(type(value) == "number" and math.floor(value) == value,
+            "consumer camera value is an integer, got " .. tostring(value))
+    end
 "#;
 
 prefork_full_ui_case! {

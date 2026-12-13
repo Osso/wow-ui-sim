@@ -531,6 +531,8 @@ macro_rules! build_empty_sim_state {
             expansion_trial_dialog_shown: 0,
             #[cfg(feature = "client-retail")]
             transmog_usable_refreshes: 0,
+            #[cfg(feature = "client-retail")]
+            transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             combat_log_history: crate::c_api::combat_log_history::CombatLogHistory::default(),
