@@ -332,6 +332,7 @@ pub mod vehicle_possession;
 #[cfg(feature = "vehicle-seats")]
 pub mod vehicle_seats;
 pub mod voice_chat_probes;
+pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;

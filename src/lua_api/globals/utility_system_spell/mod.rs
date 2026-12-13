@@ -272,6 +272,39 @@ pub fn strsplit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(count.max(1))
 }
 
+/// `strsplittable(delimiter, str [, limit])` — one table holding the
+/// `strsplit` pieces. Secure-publication CSV row INFERRED (12.1.5.70688
+/// `_G`); no pinned declaration and no Blizzard-cache consumer found.
+/// Semantics mirror the base Lua producer `{ strsplit(...) }` exactly,
+/// including the nil publish for unconvertible arguments.
+pub fn strsplittable(state: &mut LuaState) -> LuaResult<u32> {
+    let delim = val_to_string_bytes(state, stack_val(state, 1));
+    let input = val_to_string_bytes(state, stack_val(state, 2));
+    let limit = match stack_val(state, 3) {
+        Val::Num(n) if n > 0.0 => Some(n as usize),
+        _ => None,
+    };
+    let (Some(delim), Some(input)) = (delim, input) else {
+        let empty = crate::lua_api::methods::create_table(state);
+        state.push(empty);
+        return Ok(1);
+    };
+    let pieces = split_on_delimiter_set(&input, &delim, limit);
+    let table = crate::lua_api::methods::create_table(state);
+    if let Val::Table(table_ref) = table {
+        for (index, piece) in pieces.iter().enumerate() {
+            let value = Val::Str(state.gc.intern_string(piece));
+            if let Some(entries) = state.gc.tables.get_mut(table_ref) {
+                let _ =
+                    entries.raw_set(Val::Num(index as f64 + 1.0), value, &state.gc.string_arena);
+            }
+        }
+        state.gc.barrier_back(table_ref);
+    }
+    state.push(table);
+    Ok(1)
+}
+
 fn split_on_delimiter_set(input: &[u8], delim: &[u8], limit: Option<usize>) -> Vec<Vec<u8>> {
     let mut delim_lookup = [false; BYTE_LOOKUP_SIZE];
     for &byte in delim {
@@ -746,6 +779,7 @@ fn register_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "getglobal", getglobal)?;
     LuaApiMut::register_function(lua, "setglobal", setglobal)?;
     LuaApiMut::register_function(lua, "nop", nop)?;
+    LuaApiMut::register_function(lua, "strsplittable", strsplittable)?;
     if !crate::client_profile::is_active_retail_12_1_5() {
         LuaApiMut::register_function(lua, "strsplit", strsplit)?;
         LuaApiMut::register_function(lua, "strjoin", strjoin)?;

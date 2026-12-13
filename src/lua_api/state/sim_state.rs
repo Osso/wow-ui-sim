@@ -1312,6 +1312,8 @@ pub struct SimState {
     pub lfg_roles: LfgRoleSelection,
     /// Account region read by `GetCurrentRegion` and `GetCurrentRegionName`.
     pub current_region: crate::lua_api::globals::real::region::RegionInfo,
+    /// Supplied web-ticket state read by `GetWebTicket` (keep-models-87).
+    pub web_ticket: crate::lua_api::globals::real::web_ticket::WebTicketState,
     /// Supplied spirit-release timer read by `GetReleaseTimeRemaining`; `None` when alive.
     pub release_timer: Option<crate::lua_api::globals::real::release_timer::ReleaseTimer>,
     /// Supplied cannot-release effect read by `HasNoReleaseAura`.

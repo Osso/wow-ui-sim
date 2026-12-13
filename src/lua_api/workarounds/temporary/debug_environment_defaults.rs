@@ -35,19 +35,6 @@ if secretwrap == nil then
   end
 end
 
-if RunScript == nil then
-  function RunScript(script)
-    if type(script) ~= "string" then
-      return nil
-    end
-    local chunk, err = loadstring(script)
-    if not chunk then
-      error(err)
-    end
-    return chunk()
-  end
-end
-
 if debugstack == nil then
   local function debugstack_source(info)
     local source = info and info.source or nil

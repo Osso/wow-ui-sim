@@ -857,7 +857,6 @@ GetUnitEmpowerMinHoldTime # not-yet
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
 GetWarGameTypeInfo # not-yet
-GetWebTicket # not-yet: temporary Lua workaround
 GiveMasterLoot # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
@@ -951,7 +950,6 @@ ResistancePercent # not-yet
 RespondMailLockSendItem # not-yet
 RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet
-RunScript # not-yet: temporary Lua workaround
 SaveRaidProfileCopy # not-yet
 SaveView # intentionally-unsupported: 3D camera/model
 Screenshot # not-yet
@@ -1049,5 +1047,4 @@ loadstring_untainted # not-yet
 pcallwithenv # not-yet
 secretunwrap # not-yet
 setsecurehookforbidden # not-yet
-strsplittable # not-yet: temporary Lua workaround
 table.removemulti # not-yet
