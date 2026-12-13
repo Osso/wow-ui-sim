@@ -103,10 +103,11 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn set_trainer_services_fn(state: &mut LuaState) -> LuaResult<u32> {
     let services = read_trainer_services(state, stack_val(state, 1))?;
-    let mut model = borrow_state_mut(state)?.trainer;
-    model.services = services;
-    model.selected_service_index = None;
-    drop(model);
+    {
+        let mut model = &mut borrow_state_mut(state)?.trainer;
+        model.services = services;
+        model.selected_service_index = None;
+    }
     if trainer_frame_open(state) {
         dispatch_event_now(state, "TRAINER_UPDATE", &[])?;
     }
@@ -341,7 +342,7 @@ fn read_trainer_u32_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<
 fn read_trainer_u64_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u64> {
     match table_get(state, row, key) {
         Val::Nil => Ok(0),
-        Val::Num(v) if v.fract() == 0.0 && (0.0..=f64::from(u64::MAX)).contains(&v) => Ok(v as u64),
+        Val::Num(v) if v.fract() == 0.0 && v >= 0.0 && v <= 1.8446744073709552e19 => Ok(v as u64),
         _ => Err(trainer_invalid(key)),
     }
 }
