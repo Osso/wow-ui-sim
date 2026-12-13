@@ -1150,6 +1150,7 @@ pub struct SimState {
     pub talents: crate::lua_api::talent_state::TalentState,
     pub lua_errors: Vec<String>,
     /// INFERRED: configured error origin height for this Lua environment.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) error_callstack_height: Option<f64>,
     pub lua_error_records: Vec<LuaErrorRecord>,
     pub lua_error_counts: HashMap<String, usize>,
