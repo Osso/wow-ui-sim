@@ -1686,6 +1686,39 @@ class SourceFreshnessTests(unittest.TestCase):
                                      {"debug/probe": "abc"}, 0)
         self.assertEqual(json.loads(receipt.read_text())["result"], "stale-artifacts")
 
+    def test_worker_releases_attempt_certificates_before_cargo(self):
+        import weakref
+
+        class Attempt(dict):
+            pass
+
+        (self.slot / ".owner").write_text("test-owner")
+        state = self.slot / ".source-identity.json"
+        state.write_text(json.dumps({"result": "failed", "artifact_certificates": {"old": {}}}))
+        request = self.slot / "request.json"
+        request.write_text(json.dumps({
+            "slot": str(self.slot), "worktree": str(self.tree), "owner": "test-owner",
+            "unit": "retry", "receipt": str(self.slot / "retry.json"), "cargo": ["cargo"]}))
+        loads = json.loads
+        attempts = []
+
+        def track_attempt(data, **kwargs):
+            value = loads(data, **kwargs)
+            if isinstance(value, dict) and value.get("result") == "failed":
+                value = Attempt(value)
+                attempts.append(weakref.ref(value))
+            return value
+
+        def run_cargo(*args):
+            self.assertEqual(len(attempts), 1)
+            self.assertIsNone(attempts[0]())
+            return 7, []
+
+        with patch.object(json, "loads", track_attempt), patch.object(
+                self.module, "run_build_command", run_cargo):
+            self.assertEqual(self.module.execute_build(request), 7)
+        self.assertIn("src/main.rs", full_identity(self.slot)["changed_paths"])
+
     def test_worker_rebuilds_older_tree_in_same_persistent_target(self):
         import sys
         binary = self.slot / "debug/probe"

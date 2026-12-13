@@ -1392,6 +1392,7 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
     if can_retry_dylib(request, previous, attempted, roots):
         attempted = previous
     current = prepare_source(worktree, previous, attempted)
+    del attempted  # Do not retain a second certificate map while Cargo runs.
     current.update(unit=request["unit"], cargo=request["cargo"], worktree=str(worktree),
                    slot=str(slot), package_roots=roots)
     # Attempts can replace Cargo fingerprints, but cannot certify source content.
