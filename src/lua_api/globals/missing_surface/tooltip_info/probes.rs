@@ -32,7 +32,7 @@ use crate::lua_api::globals::missing_surface::item_spell::{
     current_item_upgrade_location, parse_item_guid,
 };
 use crate::lua_api::globals::spellbook_data;
-use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
+use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set, val_to_string};
 use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -597,12 +597,20 @@ pub(super) fn c_tooltip_get_tooltip_data_for_item(state: &mut LuaState) -> LuaRe
 
 pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let bank = Option::<i32>::from_stack(state, 2)?;
     // The spellbook hover passes its bank (`Blizzard_SpellBookItem.lua:489`).
-    // The simulator models only the ordered player bank; a pet-bank slot
-    // must not publish the player spell at the same index.
+    // Modern callers pass the numeric `Enum.SpellBookSpellBank`; Classic
+    // callers pass the legacy string tokens `BOOKTYPE_SPELL`/`BOOKTYPE_PET`
+    // ("spell"/"pet", `Classic/SpellBookFrame.lua:223`). Player-bank and
+    // omitted-bank behavior matches base on every profile. The simulator
+    // models only the ordered player bank; a pet-bank slot publishes the
+    // empty spell tooltip instead of the player spell at the same index.
     const PET_SPELL_BANK: i32 = 1;
-    let entry = if bank == Some(PET_SPELL_BANK) {
+    let is_pet_bank = match stack_val(state, 2) {
+        Val::Num(bank) => bank == PET_SPELL_BANK as f64,
+        Val::Str(_) => val_to_string(state, stack_val(state, 2)).as_deref() == Some("pet"),
+        _ => false,
+    };
+    let entry = if is_pet_bank {
         None
     } else {
         spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
