@@ -108,7 +108,7 @@ pub(super) fn set_spell_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
 fn set_hit_field(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     let percent = finite_input(state, name, "percentage")?;
     {
-        let mut stats = &mut borrow_state_mut(state)?.player.stats;
+        let stats = &mut borrow_state_mut(state)?.player.stats;
         match name {
             "SetHitModifier" => stats.hit_modifier = percent,
             "SetOffhandHitModifier" => stats.offhand_hit_modifier = percent,

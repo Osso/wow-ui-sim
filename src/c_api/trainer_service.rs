@@ -104,7 +104,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn set_trainer_services_fn(state: &mut LuaState) -> LuaResult<u32> {
     let services = read_trainer_services(state, stack_val(state, 1))?;
     {
-        let mut model = &mut borrow_state_mut(state)?.trainer;
+        let model = &mut borrow_state_mut(state)?.trainer;
         model.services = services;
         model.selected_service_index = None;
     }
