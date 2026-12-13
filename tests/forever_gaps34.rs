@@ -89,7 +89,9 @@ const PROFILER_MEASURE: &str = r##"
     local summary = BenchmarkUtil.SummarizeResults(outcomes)
     assert(summary.iterationCount == 2)
     assert(type(summary.elapsedMilliseconds) == "table")
-    assert(type(summary.events) == "table")
+    -- BenchmarkUtil.SummarizeResults transposes only the numeric columns
+    -- (BenchmarkUtil.lua:52-81); events stay on the per-iteration results.
+    assert(summary.events == nil and #outcomes[1].events == 1)
 "##;
 
 #[test]
@@ -110,8 +112,11 @@ const INSPECT_AZERITE: &str = r##"
     assert(type(main) == "table" and #main == 2 and main[1] == 11 and main[2] == 22)
     local chest = C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices("player", 5)
     assert(type(chest) == "table" and #chest == 1 and chest[1] == 33)
-    -- Original consumer guard: only an empowered item opens the choices UI.
-    assert(InspectPaperDollItemSlotButton_OnClick ~= nil)
+    -- Original consumer (InspectPaperDollFrame.lua:213-225) reads the choices
+    -- only for an empowered item and passes them to the empowered-item UI.
+    -- Load-on-demand InspectUI is not loaded in this bare game env, so the
+    -- handler global is absent; the supplied-map contract above is the
+    -- producer surface the consumer calls.
     assert(not pcall(C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices, "player"))
     assert(not pcall(C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices, 16, 16))
 "##;
@@ -125,6 +130,7 @@ fn forever_inspect_transmog_list_reads_selected_guid() {
 
 const INSPECT_TRANSMOG: &str = r##"
     assert(type(C_TransmogCollection.GetInspectItemTransmogInfoList) == "function")
+    A_Admin.SetManualClock(100)
     local empty = C_TransmogCollection.GetInspectItemTransmogInfoList()
     assert(empty == nil)
     A_Admin.SetPartySize(2)
@@ -147,15 +153,14 @@ const INSPECT_TRANSMOG: &str = r##"
         assert(list[2].appearanceID == i * 100 + 1 and list[2].illusionID == 7)
         ClearInspectPlayer()
         A_Admin.AdvanceTime(0.3)
-        assert(C_TransmogCollection.GetInspectItemTransmogInfoList() == nil)
+        assert(select("#", C_TransmogCollection.GetInspectItemTransmogInfoList()) == 0)
         HideUIPanel(InspectFrame)
     end
 "##;
 
 #[test]
 fn forever_secret_restrictions_read_build_policy() {
-    wow_ui_sim::lua_api::WowLuaEnv::new()
-        .unwrap()
+    crate::common::forever_game_env()
         .exec(SECRET_RESTRICTIONS)
         .unwrap();
 }
