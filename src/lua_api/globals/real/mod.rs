@@ -45,7 +45,6 @@ pub(crate) mod cursor_presentation;
 pub(crate) mod dangerous_scripts;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod death_release;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod debug_environment;
 #[cfg(feature = "client-retail")]
 pub(crate) mod difficulty_info;
@@ -335,6 +334,7 @@ pub mod vehicle_possession;
 #[cfg(feature = "vehicle-seats")]
 pub mod vehicle_seats;
 pub mod voice_chat_probes;
+pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;

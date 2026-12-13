@@ -134,6 +134,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::region::register_admin(builder)?;
+    let builder = super::real::web_ticket::register_admin(builder)?;
     let builder = crate::c_api::c_character_services::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;

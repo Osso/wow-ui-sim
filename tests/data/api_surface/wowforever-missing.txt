@@ -508,7 +508,6 @@ ReportBug # not-yet
 ReportSuggestion # not-yet
 ResistancePercent # not-yet
 RestartGx # not-yet
-RunScript # not-yet: temporary Lua workaround
 Screenshot # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet

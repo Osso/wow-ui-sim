@@ -1080,6 +1080,7 @@ macro_rules! build_empty_sim_state {
             lfd_deserter_expiration: None,
             lfg_roles: LfgRoleSelection::default(),
             current_region: Default::default(),
+            web_ticket: Default::default(),
             release_timer: None,
             no_release_aura: None,
             lfg_role_check: None,

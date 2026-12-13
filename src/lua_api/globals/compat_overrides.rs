@@ -48,12 +48,6 @@ end
 "#;
 
 const LEGACY_ALIAS_LUA: &str = r#"
-if strsplittable == nil then
-  function strsplittable(delimiter, input, limit)
-    return { strsplit(delimiter, input, limit) }
-  end
-end
-
 if string ~= nil and string.split == nil then
   function string.split(self, delimiter, limit)
     if type(self) == "string" and type(delimiter) == "string" then

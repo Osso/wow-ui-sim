@@ -100,11 +100,6 @@ if GetReleaseTimeRemaining == nil then
   end
 end
 
-if GetWebTicket == nil then
-  function GetWebTicket()
-    return nil
-  end
-end
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

@@ -29,12 +29,6 @@ ERR_QUEST_SESSION_RESULT_RESYNC = ERR_QUEST_SESSION_RESULT_RESYNC or "Resync"
 CLASS_SORT_ORDER = CLASS_SORT_ORDER or { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
 MAX_CLASSES = MAX_CLASSES or #CLASS_SORT_ORDER
 
-if strsplittable == nil then
-  function strsplittable(delimiter, input, limit)
-    return { strsplit(delimiter, input, limit) }
-  end
-end
-
 if mapvalues == nil then
   function mapvalues(fn, ...)
     local count = select("#", ...)
