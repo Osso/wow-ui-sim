@@ -140,8 +140,10 @@ fn forever_quest_special_item_hover_publishes_owned_instance() {
         A_Admin.AddBagItem(0, 5, 1728, 1)
         -- VERIFIED (private-tooltip318-20261212/answer.md:13): two owned copies
         -- publish the inventory-search result; ambiguity no longer misses.
+        -- INFERRED (native order UNKNOWN, answer.md:12-14): lowest (bag, slot).
         local directAmbig = C_TooltipInfo.GetQuestLogSpecialItem(index)
         assert(directAmbig and directAmbig.id == 1728, 'multiple owned copies publish the inventory-search result')
+        assert(directAmbig.guid == 'Item-0-4-1728', 'lowest (bag, slot) copy publishes its GUID')
         local shownAmbig, ambiguous = hover(index)
         assert(shownAmbig and ambiguous and ambiguous.id == 1728, 'hover publishes with multiple owned copies')
         A_Admin.RemoveBagItem(0, 4)
