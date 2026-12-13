@@ -120,9 +120,12 @@ fn mists_hover(env: &WowLuaEnv, call: &str) -> (bool, i64) {
 
 #[cfg(feature = "client-mists")]
 fn mists_getter_title(env: &WowLuaEnv, call: &str) -> Option<String> {
-    env.exec(&format!("local d = {call}; assert(d)"))
-        .unwrap();
-    env.eval("assert(d.lines, 'getter must publish lines'); return d.lines[1] and d.lines[1].leftText")
+    env.exec(&format!(
+        "__mists_getter = {call}; assert(__mists_getter, 'getter must return data'); \
+         assert(__mists_getter.lines, 'getter must publish lines')"
+    ))
+    .unwrap();
+    env.eval("return __mists_getter.lines[1] and __mists_getter.lines[1].leftText")
         .unwrap()
 }
 
