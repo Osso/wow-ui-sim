@@ -246,15 +246,19 @@ pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) if value > 0.0 => Some(value as u32),
         _ => None,
     };
+    // Resolve the digit-string once, before the first getter call may
+    // consume the stack value.
+    let digit_string_id = match spell_id {
+        Val::Str(_) if !rilua::table_security::is_secret_value(state, spell_id) => {
+            val_to_string(state, spell_id)
+                .and_then(|text| text.trim().parse::<u32>().ok())
+                .filter(|id| *id > 0)
+        }
+        _ => None,
+    };
     let has_lines =
         populate_tooltip_from_method(state, tooltip_id, "GetSpellByID", &[spell_id], spell_id_num)?;
-    if !has_lines
-        && let Val::Str(_) = spell_id
-        && !rilua::table_security::is_secret_value(state, spell_id)
-        && let Some(id) = val_to_string(state, spell_id)
-            .and_then(|text| text.trim().parse::<u32>().ok())
-            .filter(|id| *id > 0)
-    {
+    if !has_lines && let Some(id) = digit_string_id {
         let retried = populate_tooltip_from_method(
             state,
             tooltip_id,
