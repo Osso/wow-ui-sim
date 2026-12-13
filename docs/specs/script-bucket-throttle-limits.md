@@ -1,11 +1,11 @@
 # Script bucket throttle limits
 
-R88bn verifies the registered throttle CVars and Retail refill rule for Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator registers the values in both profiles. `GetScriptBucketThrottleLimits()` remains a PTR-only temporary mock; its zero fields are placeholders, not native limits or an indication that throttling is disabled.
+R88bn verifies the registered throttle CVars and Retail refill rule for Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator registers the values in both profiles. `GetScriptBucketThrottleLimits()` is a Rust global for the `retail-12-1-5` epoch that publishes a fresh table read from the modeled CVar storage each call (keep-models-86); the earlier zero-valued PTR mock is retired. Identity of CVar values with the returned fields is INFERRED (R88bn registration values; getter body unproved).
 
 ## What it must do
 
 - [x] Publish the getter only for the PTR API epoch; preserve earlier-retail absence.
-- [x] Return exactly one fresh table with exactly four numeric zero fields:
+- [x] Return exactly one fresh table with exactly four numeric fields read from the `luaScriptBucketThrottle*` CVars (defaults 800/500/20000/1000):
   - `luaScriptBucketThrottleMaxMsPerSecondNormal`
   - `luaScriptBucketThrottleMaxMsPerSecondRestricted`
   - `luaScriptBucketThrottleMaxMsBurstNormal`
@@ -19,14 +19,14 @@ R88bn verifies the registered throttle CVars and Retail refill rule for Retail 1
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/script_bucket_throttle_limits.rs`: fresh zero-valued mock result, gated by `retail-12-1-5`.
-- `src/lua_api/workarounds/{mod.rs,temporary/mod.rs}`: temporary bootstrap wiring.
+- `src/lua_api/globals/real/script_bucket_limits.rs`: Rust producer; fresh table from CVar storage each call, gated by `retail-12-1-5`.
 - `src/cvars.rs`: Retail and WowForever CVar defaults from R88bn.
 - `src/lua_api/execution_budget.rs` and rilua `vm/state/execution_watchdog.rs`: inferred restricted-addon bucket accounting and exhaustion error.
 
 ## Tests asserting this spec
 
-- `src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs`: exact keys, numeric zeros, arity, independent results, and profile behavior before/after bootstrap.
+- `src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs`: exact keys, registered values, arity, independent results, and profile behavior before/after bootstrap.
+- `tests/keep_models_86.rs`: defaults, CVar mutation visibility, independence, Rust-producer check.
 - `src/cvars.rs` tests: registered defaults by profile.
 - `tests/rilua_rows.rs`: exhaustion through a loaded addon event callback.
 - Focused development proof at `ec51f3a7e`: one PTR test and one retail test passed using `cargo test --lib --offline --no-default-features --features sound,gui,client-<profile> script_throttle_mock_ -- --nocapture`.

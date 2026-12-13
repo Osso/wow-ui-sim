@@ -230,8 +230,6 @@ pub(crate) mod quest_log_mixin;
 pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
-#[cfg(not(feature = "client-wowforever"))]
-pub(crate) mod reincarnation_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod reputation_state;
 pub(crate) mod restricted_actions_protected;
@@ -241,7 +239,6 @@ pub(crate) mod restricted_actions_protected;
     feature = "client-wowforever"
 )))]
 pub(crate) mod scenario_defaults;
-pub(crate) mod script_bucket_throttle_limits;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;

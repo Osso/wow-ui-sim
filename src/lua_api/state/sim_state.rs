@@ -64,7 +64,11 @@ pub struct SimState {
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-ptr"
+    ))]
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
     /// Explicit empty-default R88q host inputs; no automatic server records.
     pub store_glue: crate::c_api::store_glue_model::StoreGlueState,

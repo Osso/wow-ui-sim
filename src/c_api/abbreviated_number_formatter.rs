@@ -10,6 +10,7 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table, value::Userdata
 use rilua::{LuaResult, Val, runtime_error};
 
 const METATABLE: &str = "AbbreviatedNumberFormatter";
+const CONFIG_METATABLE: &str = "AbbreviateConfig";
 
 #[derive(Clone, Debug)]
 struct AbbreviatedNumberFormatter {
@@ -190,7 +191,8 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 /// (Retail and Forever `LocalizationDocumentation.lua:10-39`). INFERRED R88g9
 /// (native evidence pending): both format with `options.breakpointData`, else
 /// the default rows of `options.locale` or `GetLocale()` that
-/// `CreateAbbreviatedNumberFormatter` uses. `options.config` is not read.
+/// `CreateAbbreviatedNumberFormatter` uses. INFERRED (keep-models-86):
+/// `options.config` wins over both, per its documented caching purpose.
 pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
     let secret = is_secret_value(state, input);
@@ -209,6 +211,10 @@ fn option_rows(state: &mut LuaState, options: Val) -> LuaResult<Vec<Breakpoint>>
     let Val::Table(_) = options else {
         return Err(runtime_error("number abbreviation options must be a table"));
     };
+    let stored = table_get(state, options, "config");
+    if !matches!(stored, Val::Nil) {
+        return config_rows(state, stored);
+    }
     let data = table_get(state, options, "breakpointData");
     if !matches!(data, Val::Nil) {
         return config::read_rows(state, data);
@@ -255,6 +261,92 @@ fn format_rows(
     };
     let (suffix, suffix_secret) = row_suffix(state, &row)?;
     Ok((format!("{text}{suffix}"), secret || suffix_secret))
+}
+
+/// `AbbreviateConfig` userdata (AbbreviateConfigAPIDocumentation.lua):
+/// owns copied breakpoint rows behind Get/SetAbbreviateNumberData.
+/// INFERRED: rows are copied in and out; validation matches the
+/// formatter breakpoint rules and a failed set keeps previous rows.
+#[derive(Clone, Debug)]
+struct AbbreviateConfig {
+    rows: Vec<Breakpoint>,
+}
+
+pub(crate) fn register_config(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(state, state.global, "CreateAbbreviateConfig", create_config)
+}
+
+fn push_config(state: &mut LuaState, object: AbbreviateConfig) -> LuaResult<u32> {
+    let metatable = rilua::stdlib::new_metatable(state, CONFIG_METATABLE)?;
+    if table_get(state, Val::Table(metatable), "__index") == Val::Nil {
+        table_set_static(
+            state,
+            Val::Table(metatable),
+            "__index",
+            Val::Table(metatable),
+        );
+        for (name, method) in [
+            (
+                "GetAbbreviateNumberData",
+                get_abbreviate_data as rilua::RustFn,
+            ),
+            ("SetAbbreviateNumberData", set_abbreviate_data),
+        ] {
+            table_set_rust_fn_static(state, metatable, name, method)?;
+        }
+    }
+    let reference = state
+        .gc
+        .alloc_userdata(Userdata::with_metatable(Box::new(object), metatable));
+    state.push(Val::Userdata(reference));
+    Ok(1)
+}
+
+fn create_config(state: &mut LuaState) -> LuaResult<u32> {
+    let rows = config::read_rows(state, stack_val(state, 1))?;
+    push_config(state, AbbreviateConfig { rows })
+}
+
+fn abbreviate_config(state: &LuaState, value: Val) -> LuaResult<&AbbreviateConfig> {
+    let Val::Userdata(reference) = value else {
+        return Err(runtime_error("expected AbbreviateConfig"));
+    };
+    state
+        .gc
+        .userdata
+        .get(reference)
+        .and_then(|object| object.downcast_ref())
+        .ok_or_else(|| runtime_error("incompatible AbbreviateConfig receiver"))
+}
+
+fn abbreviate_config_mut(state: &mut LuaState) -> LuaResult<&mut AbbreviateConfig> {
+    let Val::Userdata(reference) = stack_val(state, 1) else {
+        return Err(runtime_error("expected AbbreviateConfig"));
+    };
+    state
+        .gc
+        .userdata
+        .get_mut(reference)
+        .and_then(|object| object.downcast_mut())
+        .ok_or_else(|| runtime_error("incompatible AbbreviateConfig receiver"))
+}
+
+fn get_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
+    let rows = abbreviate_config(state, stack_val(state, 1))?.rows.clone();
+    let result = config::write_rows(state, &rows)?;
+    state.push(result);
+    Ok(1)
+}
+
+fn set_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
+    abbreviate_config(state, stack_val(state, 1))?;
+    let rows = config::read_rows(state, stack_val(state, 2))?;
+    abbreviate_config_mut(state)?.rows = rows;
+    Ok(0)
+}
+
+pub(crate) fn config_rows(state: &LuaState, value: Val) -> LuaResult<Vec<Breakpoint>> {
+    Ok(abbreviate_config(state, value)?.rows.clone())
 }
 
 fn row_suffix(state: &mut LuaState, row: &Breakpoint) -> LuaResult<(String, bool)> {

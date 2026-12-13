@@ -98,6 +98,8 @@ pub fn register_c_string_util(state: &mut LuaState) -> LuaResult<()> {
     super::numeric_rule_formatter::register(state, c_string_util_ref)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::abbreviated_number_formatter::register(state, c_string_util_ref)?;
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    super::abbreviated_number_formatter::register_config(state)?;
     Ok(())
 }
 

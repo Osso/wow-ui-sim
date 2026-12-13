@@ -327,25 +327,6 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
   end
 end
 
-if CreateAbbreviateConfig == nil then
-  local abbreviateMethods = {}
-
-  function abbreviateMethods:GetAbbreviateNumberData()
-    return self._abbreviateNumberData
-  end
-
-  function abbreviateMethods:SetAbbreviateNumberData(data)
-    self._abbreviateNumberData = data
-  end
-
-  function CreateAbbreviateConfig(initial)
-    local state = __wow_copy_proxy_table(initial)
-    state._abbreviateNumberData = state._abbreviateNumberData
-    return __wow_make_proxy_object("AbbreviateConfig", abbreviateMethods, state)
-  end
-end
-
-
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -382,7 +363,6 @@ mod tests {
                 if type(ProxyConvertableMixin) ~= "table" then return "convertable_mixin" end
                 if type(ProxyConvertableMixin.Init) ~= "function" then return "convertable_init" end
                 if type(ProxyConvertableMixin.ToProxy) ~= "function" then return "convertable_to_proxy" end
-                if type(CreateAbbreviateConfig) ~= "function" then return "abbreviate" end
                 if type(CreateUnitHealPredictionCalculator) ~= "function" then return "heal_prediction" end
                 local curve = C_CurveUtil.CreateCurve()
                 curve:AddPoint(0, 10)
@@ -411,9 +391,6 @@ mod tests {
                 ProxyConvertableMixin.Init(private, public, directory)
                 if directory:ToPrivate(public) ~= private then return "registered_private" end
                 if directory:ToPublic(private) ~= public then return "registered_public" end
-                local config = CreateAbbreviateConfig({})
-                config:SetAbbreviateNumberData({ value = 1 })
-                if config:GetAbbreviateNumberData().value ~= 1 then return "config" end
                 local prediction = CreateUnitHealPredictionCalculator()
                 prediction:SetDamageAbsorbClampMode(2)
                 if prediction:GetDamageAbsorbClampMode() ~= 2 then return "prediction" end

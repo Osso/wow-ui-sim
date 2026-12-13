@@ -36,6 +36,8 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     super::gamepad_action_bar_constants::register(state);
     #[cfg(feature = "client-wowforever")]
     register_forever_profile_tables(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    super::reincarnation::register(state)?;
     Ok(())
 }
 

@@ -487,7 +487,6 @@ CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
 ClosestGameObjectPosition # not-yet
 ConsoleEcho # not-yet
-CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
@@ -498,7 +497,6 @@ GetFileIDFromPath # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
-GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
 Is64BitClient # not-yet
