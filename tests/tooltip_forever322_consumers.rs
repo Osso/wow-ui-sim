@@ -101,61 +101,73 @@ fn forever_spellbook_pet_bank_publish_no_player_spell() {
 /// model exists; see docs/specs/tooltip-forever-322.md Defect 1).
 /// On Mists the accessor is the native fallback (source `=[C]`), not
 /// the Lua delegate installed on Retail/Forever, and the fixture has
-/// no `GetPrimaryTooltipData`, so assertions read the classic surface
-/// (`NumLines` / `TextLeft1`). Slots 1 and 2 must publish distinct
-/// spells, so a constant producer fails.
+/// no `GetPrimaryTooltipData` and no `GameTooltipTextLeft1` widget, so
+/// the hover return + `NumLines` prove publication while the direct
+/// `C_TooltipInfo.GetSpellBookItem` lines prove the exact spell.
+/// Slots 1 and 2 must publish distinct spells (Auto Attack vs
+/// Hearthstone), so a constant producer fails.
 #[cfg(feature = "client-mists")]
-fn mists_hover_texts(env: &WowLuaEnv, call: &str) -> Vec<Option<String>> {
+fn mists_hover(env: &WowLuaEnv, call: &str) -> (bool, i64) {
     env.exec(&format!(
         "GameTooltip:Hide(); GameTooltip:ClearLines(); {call}"
     ))
     .unwrap();
-    env.eval(
-        "local texts = {}; for i = 1, GameTooltip:NumLines() do \
-         local line = _G['GameTooltipTextLeft' .. i]; \
-         texts[i] = line and line:GetText() or nil; end; return texts",
-    )
-    .unwrap()
+    env.eval("return GameTooltip:NumLines()")
+        .unwrap()
+}
+
+#[cfg(feature = "client-mists")]
+fn mists_getter_title(env: &WowLuaEnv, call: &str) -> Option<String> {
+    env.exec(&format!("local d = {call}; assert(d)"))
+        .unwrap();
+    env.eval("assert(d.lines, 'getter must publish lines'); return d.lines[1] and d.lines[1].leftText")
+        .unwrap()
 }
 
 #[cfg(feature = "client-mists")]
 #[test]
 fn mists_classic_spellbook_string_spell_token_publishes_player_spell() {
     let env = full_env();
-    let player = mists_hover_texts(
+    assert_eq!(
+        mists_hover(
+            &env,
+            "GameTooltip:SetSpellBookItem(1, Enum.SpellBookSpellBank.Player)"
+        ),
+        (true, 2),
+        "numeric player hover must publish two lines"
+    );
+    let title_one = mists_getter_title(
         &env,
-        "GameTooltip:SetSpellBookItem(1, Enum.SpellBookSpellBank.Player)",
+        "C_TooltipInfo.GetSpellBookItem(1, Enum.SpellBookSpellBank.Player)",
     );
-    assert!(
-        !player.is_empty(),
-        "numeric player bank slot 1 must publish its spell tooltip"
-    );
-    let player_two = mists_hover_texts(
+    assert_eq!(title_one.as_deref(), Some("Auto Attack"));
+    let title_two = mists_getter_title(
         &env,
-        "GameTooltip:SetSpellBookItem(2, Enum.SpellBookSpellBank.Player)",
+        "C_TooltipInfo.GetSpellBookItem(2, Enum.SpellBookSpellBank.Player)",
     );
-    assert!(
-        player_two != player,
-        "distinct player slots must publish distinct spells"
-    );
-    let string_player = mists_hover_texts(
-        &env,
-        "GameTooltip:SetSpellBookItem(1, BOOKTYPE_SPELL)",
+    assert_eq!(title_two.as_deref(), Some("Hearthstone"));
+    assert_ne!(title_one, title_two, "distinct slots publish distinct spells");
+    assert_eq!(
+        mists_hover(&env, "GameTooltip:SetSpellBookItem(1, BOOKTYPE_SPELL)"),
+        (true, 2),
+        "Classic string player hover must publish like base"
     );
     assert_eq!(
-        string_player, player,
-        "Classic string bank token must publish the player spell like base"
+        mists_getter_title(&env, "C_TooltipInfo.GetSpellBookItem(1, BOOKTYPE_SPELL)"),
+        title_one,
+        "string token must resolve the same player spell as the numeric bank"
     );
-    let string_pet =
-        mists_hover_texts(&env, "GameTooltip:SetSpellBookItem(1, BOOKTYPE_PET)");
     assert_eq!(
-        string_pet,
-        Vec::<Option<String>>::new(),
-        "pet string token must not publish the player spell from slot 1"
+        mists_hover(&env, "GameTooltip:SetSpellBookItem(1, BOOKTYPE_PET)"),
+        (false, 0),
+        "pet string token must publish no player spell"
     );
-    let numeric_pet = mists_hover_texts(
-        &env,
-        "GameTooltip:SetSpellBookItem(1, Enum.SpellBookSpellBank.Pet)",
+    assert_eq!(
+        mists_hover(
+            &env,
+            "GameTooltip:SetSpellBookItem(1, Enum.SpellBookSpellBank.Pet)"
+        ),
+        (false, 0),
+        "pet numeric token must agree with the string token"
     );
-    assert_eq!(string_pet, numeric_pet, "pet tokens must agree");
 }
