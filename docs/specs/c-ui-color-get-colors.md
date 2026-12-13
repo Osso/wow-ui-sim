@@ -1,4 +1,4 @@
-# Retail `C_UIColor.GetColors`
+# `C_UIColor.GetColors` (Retail and PTR)
 
 ## Versioned Evidence
 
@@ -36,7 +36,8 @@
 
 - **VERIFIED (active Retail UI cache and consumer test):** after normal Retail startup, `Blizzard_SharedXMLBase/Color.lua` consumes `GetColors()` and publishes catalog-backed globals and `_CODE` values in the current environment. The original-consumer test checks both `_G` and `__secureenv`.
 - **PRESERVATION:** keep hand-set Retail color globals until load order is proved before every consumer. Do not remove the values in `colors.rs` based only on `Color.lua` assigning the same names later.
-- **VERIFIED (simulator source):** use this generated catalog only on Retail. **PRESERVATION:** keep non-Retail fallback behavior unchanged until that profile's own GlobalColor rows are wired.
+- **VERIFIED (simulator source):** use this generated catalog on Retail and PTR. **PRESERVATION:** keep other non-Retail fallback behavior unchanged until that profile's own GlobalColor rows are wired.
+- **VERIFIED (PTR pin):** `UIColorDocumentation.lua:11` declares `C_UIColor.GetColors`, and the byte-identical PTR `Blizzard_SharedXMLBase/Color.lua:82` publishes `_G` `*_COLOR` globals from it. **INFERRED:** PTR exports the same Retail 12.1.5.70783 rows; no PTR GlobalColor snapshot is pinned separately. Lane `ptr-actionbar-321` ungated PTR for this reason: without it, bootstrap-synthesized white colors collided with `ERROR_COLOR` in tooltip line classification (`apower` type 41).
 
 ## Implementation Inventory
 
@@ -44,15 +45,15 @@
 - `data/db2/retail-12.1.5.70783/GlobalColor.provenance.json` — CASC, DB2, schema, copy-pair, and CSV provenance.
 - `src/bin/wow_cli/gen_global_colors.rs` — `wow-cli generate global-colors` generator and feed/dedup/order rules.
 - `crates/sim-data-profile/data/global_colors_retail.rs` — **VERIFIED (generator output):** generated 361-row Retail export under the inferred 70688-to-70783 mapping.
-- `src/c_api/c_ui_color.rs` — Retail dual-published C API implementation.
-- `src/lua_api/workarounds/temporary/color_defaults.rs` — unchanged non-Retail five-row fallback.
+- `src/c_api/c_ui_color.rs` — Retail/PTR dual-published C API implementation.
+- `src/lua_api/workarounds/temporary/color_defaults.rs` — five-row fallback for profiles other than Retail/PTR (PTR now uses the modeled namespace).
 
 ## Tests
 
 - `tests/c_ui_color_globalcolor.rs` — optional API test for dual publication, ignored arguments, fresh tables, mixin error/copy, count 361, eight literal tag/packed-ARGB sample rows from the pinned CSV with expected f32 channels, and strict tag order. It does not treat generated implementation data as its oracle or assert row IDs through the API.
 - The same file uses `prefork_full_ui_case!` to test the original `Color.lua` consumer after Retail startup in both environments.
 - `tests/ui_fix_64.rs::retail_color_loader_preserves_first_catalog_color`: preservation of the existing first-winner catalog at the stock consumer boundary. The pinned 70783 CSV has `PURE_RED_COLOR` rows 30 and 98 with different packed colors; the selected published color is row 30 (`ffcc0000`). The control is `COMPACT_UNIT_FRAME_FRIENDLY_HEALTH_COLOR` (`ff2b9305`). **INFERRED:** the matched 70688 base export has the same single conflicting name; live overrides remain UNKNOWN.
-- `src/lua_api/workarounds/temporary/color_defaults.rs` — PTR unit test verifies the existing non-Retail five-row fallback.
+- `src/lua_api/workarounds/temporary/color_defaults.rs` — unit test verifies the five-row fallback on profiles other than Retail/PTR; PTR is exempt because it uses the modeled namespace.
 - `src/bin/wow_cli/gen_global_colors.rs` — unit test for main-before-auxiliary duplicate selection, empty-tag preservation, and unsigned-byte ordering.
 
 ## Runtime Unknowns
