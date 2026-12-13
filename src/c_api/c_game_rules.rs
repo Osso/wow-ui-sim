@@ -157,7 +157,7 @@ fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> LuaResult<boo
 /// The rule is read through `key_from_id` so the name-keyed storage
 /// used outside Forever resolves too. Forever: UNKNOWN (answer:4) —
 /// callers must not borrow this helper as Forever proof.
-pub(crate) fn rule_10_active(state: &LuaState) -> LuaResult<bool> {
+pub(crate) fn rule_10_active(state: &mut LuaState) -> LuaResult<bool> {
     let Some(key) = key_from_id(state, i64::from(HARDCORE_RULE_ID)) else {
         return Ok(false);
     };
