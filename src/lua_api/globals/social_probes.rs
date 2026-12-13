@@ -11,13 +11,18 @@
 
 use crate::c_api::class_catalog;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+#[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::val_to_string;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table, table_set,
 };
-use crate::lua_bridge::{TableBuilder, stack_val};
+#[cfg(feature = "client-wowforever")]
+use crate::lua_bridge::TableBuilder;
+use crate::lua_bridge::stack_val;
+#[cfg(feature = "client-wowforever")]
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -133,10 +138,12 @@ fn get_shapeshift_form_id(state: &mut LuaState) -> LuaResult<u32> {
 /// known-title names backing `GetNumTitles`/`GetTitleName`/`IsTitleKnown`.
 /// Index `i` (1-based) is `names[i-1]`; `current_title` resets to -1 (none).
 /// Fires `KNOWN_TITLES_UPDATE` and `UNIT_NAME_UPDATE("player")`.
+#[cfg(feature = "client-wowforever")]
 pub(crate) fn register_titles_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetPlayerTitles", set_player_titles)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn set_player_titles(state: &mut LuaState) -> LuaResult<u32> {
     let names = read_title_names(state, stack_val(state, 1))?;
     {
@@ -150,6 +157,7 @@ fn set_player_titles(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn read_title_names(state: &mut LuaState, value: Val) -> LuaResult<Vec<String>> {
     let Val::Table(array) = value else {
         return Err(runtime_error(
