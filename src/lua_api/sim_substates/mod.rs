@@ -656,6 +656,10 @@ pub struct GossipPoiInfo {
     pub position: (f64, f64),
     pub atlas_name: Option<String>,
     pub texture_index: i32,
+    /// Optional explicit battle-map flag (admin argument 8). Absent
+    /// means the base admin default `false` (INFERRED); `push_poi_info`
+    /// always publishes a boolean.
+    pub in_battle_map: Option<bool>,
 }
 
 /// Torghast (Jailer's Tower) run state.  Drives

@@ -102,6 +102,10 @@ fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Base gate: only Retail and Forever publish the Rust merchant
+/// trio. Ptr keeps the Lua-local pair plus the inferred reset
+/// (`merchant_filter_state`); Mists, Wrath, Era and Anniversary
+/// keep the Lua-local pair and publish no `GetMerchantItemID`.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if cfg!(any(
         feature = "client-retail",

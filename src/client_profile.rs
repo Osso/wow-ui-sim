@@ -180,6 +180,14 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// Only Retail and Forever publish the Rust group-buff settings
+    /// model (base gates). Ptr keeps its base Lua-local storage;
+    /// Mists, Wrath, Era and Anniversary declare none of it.
+    #[cfg(feature = "aura-instance-enumeration")]
+    pub(crate) const fn registers_group_buff_settings(self) -> bool {
+        matches!(self, Self::Retail | Self::WowForever)
+    }
+
     /// Retail and Forever use the supplied C_VignetteInfo model.
     pub const fn uses_vignette_info_model(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)

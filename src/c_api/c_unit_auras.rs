@@ -1,18 +1,23 @@
 //! Aura instance enumeration backed by the existing public/private aura stores.
 
-use crate::lua_api::game_data::{AuraIcon, AuraInfo};
-use crate::lua_api::globals::auras::{
-    GroupBuffAlert as GroupBuffVisualAlert, collect_filtered_unit_auras,
-};
+#[cfg(feature = "aura-containers")]
+use crate::lua_api::game_data::AuraIcon;
+#[cfg(any(feature = "aura-instance-enumeration", feature = "aura-containers"))]
+use crate::lua_api::game_data::AuraInfo;
+use crate::lua_api::globals::auras::GroupBuffAlert as GroupBuffVisualAlert;
+#[cfg(feature = "aura-instance-enumeration")]
+use crate::lua_api::globals::auras::collect_filtered_unit_auras;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
     table_get, table_set, table_set_num,
 };
+#[cfg(feature = "aura-instance-enumeration")]
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+#[cfg(feature = "aura-instance-enumeration")]
 use std::cmp::Ordering;
 
 #[cfg(feature = "aura-instance-cancel")]
@@ -24,13 +29,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, public, "ClearBlockedAuras", clear_blocked_auras)?;
     }
     register_caster_guid(state, public)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.registers_group_buff_settings() {
         register_group_buff_settings(state, public)?;
     }
+    #[cfg(feature = "aura-instance-enumeration")]
     table_set_rust_fn_static(
         state,
         public,
@@ -181,19 +183,19 @@ fn register_group_buff_settings(
     table_set_rust_fn_static(state, public, "SetHiddenGroupBuffs", set_hidden_group_buffs)
 }
 
+fn stored_alert_rows(state: &LuaState) -> LuaResult<Vec<GroupBuffVisualAlert>> {
+    let sim = borrow_state(state)?;
+    let rows = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    {
+        sim.forever_startup.group_buff_alerts.clone()
+    } else {
+        sim.group_buff_settings.visual_alerts.clone()
+    };
+    Ok(rows)
+}
+
 fn get_group_buff_visual_alerts(state: &mut LuaState) -> LuaResult<u32> {
-    let alerts =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            borrow_state(state)?
-                .forever_startup
-                .group_buff_alerts
-                .clone()
-        } else {
-            borrow_state(state)?
-                .group_buff_settings
-                .visual_alerts
-                .clone()
-        };
+    let alerts = stored_alert_rows(state)?;
     let result = push_alert_rows(state, &alerts);
     state.push(result);
     Ok(1)
@@ -201,15 +203,19 @@ fn get_group_buff_visual_alerts(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_group_buff_visual_alerts(state: &mut LuaState) -> LuaResult<u32> {
     let alerts = read_alert_rows(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.group_buff_settings.visual_alerts = alerts.clone();
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        sim.forever_startup.group_buff_alerts = alerts.clone();
-    }
-    drop(sim);
+    store_alert_rows(state, &alerts)?;
     let payload = push_alert_rows(state, &alerts);
     dispatch_event_now(state, "GROUP_BUFF_VISUAL_ALERTS_CHANGED", &[payload])?;
     Ok(0)
+}
+
+fn store_alert_rows(state: &LuaState, alerts: &[GroupBuffVisualAlert]) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    sim.group_buff_settings.visual_alerts = alerts.to_vec();
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        sim.forever_startup.group_buff_alerts = alerts.to_vec();
+    }
+    Ok(())
 }
 
 fn get_hidden_group_buffs(state: &mut LuaState) -> LuaResult<u32> {
@@ -232,16 +238,20 @@ fn set_hidden_group_buffs(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn alert_row_table(state: &mut LuaState, alert: &GroupBuffVisualAlert) -> Val {
+    create_table_with_fields(
+        state,
+        &[
+            ("spellID", Val::Num(f64::from(alert.spell_id))),
+            ("visualValue", Val::Num(f64::from(alert.visual_value))),
+        ],
+    )
+}
+
 fn push_alert_rows(state: &mut LuaState, alerts: &[GroupBuffVisualAlert]) -> Val {
     let rows = state.gc.alloc_table(rilua::vm::table::Table::new());
     for (index, alert) in alerts.iter().enumerate() {
-        let row = create_table_with_fields(
-            state,
-            &[
-                ("spellID", Val::Num(f64::from(alert.spell_id))),
-                ("visualValue", Val::Num(f64::from(alert.visual_value))),
-            ],
-        );
+        let row = alert_row_table(state, alert);
         table_set_num(state, rows, index as f64 + 1.0, row);
     }
     Val::Table(rows)
@@ -260,16 +270,20 @@ fn push_spell_ids(state: &mut LuaState, ids: &[i32]) -> Val {
     Val::Table(rows)
 }
 
+fn read_alert_row(state: &mut LuaState, row: Val) -> LuaResult<GroupBuffVisualAlert> {
+    Ok(GroupBuffVisualAlert {
+        spell_id: number_field(state, row, "spellID")? as i32,
+        visual_value: number_field(state, row, "visualValue")? as i32,
+    })
+}
+
 fn read_alert_rows(state: &mut LuaState, index: i32) -> LuaResult<Vec<GroupBuffVisualAlert>> {
     let table = table_arg(state, index)?;
     let mut alerts = Vec::new();
     for row_index in 1.. {
         let row = array_value(state, table, row_index);
         let Val::Table(_) = row else { break };
-        alerts.push(GroupBuffVisualAlert {
-            spell_id: number_field(state, row, "spellID")? as i32,
-            visual_value: number_field(state, row, "visualValue")? as i32,
-        });
+        alerts.push(read_alert_row(state, row)?);
     }
     Ok(alerts)
 }
@@ -455,6 +469,7 @@ fn record_string(state: &mut LuaState, record: Val, key: &str) -> Option<String>
     crate::lua_api::methods::val_to_string(state, value)
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 pub(crate) fn register_sound_trigger_enum(state: &mut LuaState, enums: Val) {
     if !cfg!(any(
         feature = "retail-12-1-0",
@@ -517,6 +532,7 @@ fn read_caster_instance(state: &LuaState) -> LuaResult<(i32, bool)> {
     Ok((instance_id, secret_selector))
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn get_unit_aura_instance_ids(state: &mut LuaState) -> LuaResult<u32> {
     super::unit_aura_access::require_unit_aura_access(state, "C_UnitAuras.GetUnitAuraInstanceIDs")?;
     let unit = String::from_stack(state, 1)?;
@@ -537,6 +553,7 @@ fn get_unit_aura_instance_ids(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn validate_query_options(limit: Option<i32>, rule: i32, direction: i32) -> LuaResult<()> {
     if limit.is_some_and(|limit| limit < 0) {
         return Err(runtime_error(
@@ -551,6 +568,7 @@ fn validate_query_options(limit: Option<i32>, rule: i32, direction: i32) -> LuaR
     Ok(())
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn sort_auras(state: &LuaState, auras: &mut [AuraInfo], rule: i32) -> LuaResult<()> {
     if rule == 0 {
         return Ok(());
@@ -561,6 +579,7 @@ fn sort_auras(state: &LuaState, auras: &mut [AuraInfo], rule: i32) -> LuaResult<
 }
 
 // UnitAuraSortRule values from UnitAuraSharedDocumentation.lua.
+#[cfg(feature = "aura-instance-enumeration")]
 fn compare_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo, rule: i32) -> Ordering {
     match rule {
         1 => compare_prioritized_auras(left, right, Ordering::Equal),
@@ -577,6 +596,7 @@ fn compare_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo, rule: i32) -
     }
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn compare_prioritized_auras(left: &AuraInfo, right: &AuraInfo, secondary: Ordering) -> Ordering {
     player_priority(left)
         .cmp(&player_priority(right))
@@ -584,6 +604,7 @@ fn compare_prioritized_auras(left: &AuraInfo, right: &AuraInfo, secondary: Order
         .then_with(|| left.aura_instance_id.cmp(&right.aura_instance_id))
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn compare_defensive_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo) -> Ordering {
     is_other_player_source(sim, right)
         .cmp(&is_other_player_source(sim, left))
@@ -591,10 +612,12 @@ fn compare_defensive_auras(sim: &SimState, left: &AuraInfo, right: &AuraInfo) ->
         .then_with(|| left.aura_instance_id.cmp(&right.aura_instance_id))
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn player_priority(aura: &AuraInfo) -> (bool, bool) {
     (!aura.is_from_player_or_player_pet, !aura.can_apply_aura)
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn expiration_with_permanent_last(aura: &AuraInfo) -> f64 {
     if aura.expiration_time == 0.0 {
         f64::INFINITY
@@ -603,6 +626,7 @@ fn expiration_with_permanent_last(aura: &AuraInfo) -> f64 {
     }
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn is_other_player_source(sim: &SimState, aura: &AuraInfo) -> bool {
     if aura.is_from_player_or_player_pet {
         return false;
@@ -667,6 +691,7 @@ fn private_instance_id(state: &mut LuaState, aura: Val) -> LuaResult<i32> {
     }
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn push_instance_ids(state: &mut LuaState, ids: impl IntoIterator<Item = i32>) {
     let table = create_table(state);
     if let Val::Table(table_ref) = table {

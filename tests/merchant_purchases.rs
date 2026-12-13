@@ -99,3 +99,30 @@ fn merchant_buyback_original_labels_follow_slot_names() {
     let env = load_game_ui();
     env.exec(include_str!("fixtures/keep_models_77/buyback-names.lua")).unwrap();
 }
+
+const FILTERED_EXTENDED_COST: &str = r#"
+A_Admin.SetMoney(100000)
+A_Admin.SetMerchantItems({ 6948, 1728 })
+A_Admin.SetMerchantOfferCost(1, 1, { { 6948, 1 } })
+A_Admin.SetMerchantOfferCost(2, 99999999, { { 159, 1 } })
+A_Admin.OpenMerchant()
+SetMerchantFilter(LE_LOOT_FILTER_BOE)
+MerchantFrame.selectedTab = 1
+MerchantFrame.lastTab = 1
+MerchantFrame.page = 1
+MerchantFrame_Update()
+assert(GetMerchantNumItems() == 1 and GetMerchantItemID(1) == 1728)
+assert(MerchantItem1Name:GetText() == "Teebu's Blazing Longsword")
+assert(CanAffordMerchantItem(1) == false, "affordability follows the visible row")
+local cost = C_TooltipInfo.GetMerchantCostItem(1, 1)
+assert(cost and cost.id == 159, "cost tooltip follows the visible row")
+"#;
+
+/// Real-opener route (open, filter, hover data): with an extended
+/// cost on the second offer, the BoE filter makes raw slot 2 the
+/// visible row for affordability and the cost tooltip.
+#[test]
+fn merchant_filtered_extended_cost_follows_visible_row() {
+    let env = load_game_ui();
+    env.exec(FILTERED_EXTENDED_COST).unwrap();
+}

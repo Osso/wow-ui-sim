@@ -60,7 +60,12 @@ fn push_poi_info(state: &mut LuaState, poi: &GossipPoiInfo) -> Val {
     );
     let atlas_name = optional_string(state, poi.atlas_name.as_deref());
     table_set_static(state, info, "atlasName", atlas_name);
-    table_set_static(state, info, "inBattleMap", Val::Bool(false));
+    // INFERRED: base fabricated `inBattleMap = false` as the documented
+    // admin default; the declarations mark the field Nilable=false, so
+    // a returned record always carries a boolean (explicit 8th admin
+    // argument overrides the default).
+    let in_battle_map = poi.in_battle_map.unwrap_or(false);
+    table_set_static(state, info, "inBattleMap", Val::Bool(in_battle_map));
     let position = push_position(state, poi.position);
     table_set_static(state, info, "position", position);
     info
@@ -98,6 +103,7 @@ fn set_gossip_poi(state: &mut LuaState) -> LuaResult<u32> {
         position: (coordinate(state, 4)?, coordinate(state, 5)?),
         atlas_name: Option::<String>::from_stack(state, 6)?,
         texture_index: i32::from_stack(state, 7)?,
+        in_battle_map: Option::<bool>::from_stack(state, 8)?,
     };
     let ui_map_id = i32::from_stack(state, 1)?;
     borrow_state_mut(state)?.gossip.pois.insert(ui_map_id, poi);

@@ -1,8 +1,10 @@
 //! Temporary `C_GossipInfo` POI lookup defaults.
 //!
 //! Gossip option/quest/text state is modeled in Rust, but per-map gossip POI
-//! data is not modeled yet. Keep the nil lookup shape explicit here until a
-//! backing POI state exists.
+//! data is not modeled on profiles other than Retail and Forever. Keep the
+//! nil lookup shape explicit here until a backing POI state exists there;
+//! Retail/Forever register the Rust getters first and the rawget guard
+//! below preserves them.
 
 const GOSSIP_POI_DEFAULTS_LUA: &str = r#"
 C_GossipInfo = C_GossipInfo or __wow_namespace()

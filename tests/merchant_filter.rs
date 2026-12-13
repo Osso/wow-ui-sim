@@ -133,3 +133,62 @@ fn merchant_dropdown_filters_rendered_rows_by_boe() {
     )
     .expect("original merchant dropdown must render the selected filtered offer");
 }
+
+const RETAIL_FILTERED_HOVER_LUA: &str = r##"
+        A_Admin.SetMoney(100000)
+        A_Admin.SetMerchantItems({ 6948, 1728 })
+        A_Admin.SetMerchantOfferCost(1, 1, { { 6948, 1 } })
+        A_Admin.SetMerchantOfferCost(2, 99999999, { { 159, 1 } })
+        A_Admin.OpenMerchant()
+        MerchantFrame.FilterDropdown:GenerateMenu()
+        MerchantFrame.FilterDropdown:OpenMenu()
+        local menu = Menu.GetManager():GetOpenMenu()
+        local selected
+        for _, child in ipairs({menu:GetChildren()}) do
+            if child.fontString and child.fontString:GetText() == ITEM_BIND_ON_EQUIP then
+                selected = child
+            end
+        end
+        assert(selected, "dropdown includes the BoE filter")
+        selected:Click()
+        assert(GetMerchantNumItems() == 1 and GetMerchantItemID(1) == 1728)
+        assert(MerchantItem1Name:GetText() == "Teebu's Blazing Longsword")
+        local itemButton = MerchantItem1ItemButton
+        assert(itemButton:IsVisible() and itemButton:GetID() == 1)
+        GameTooltip:Hide()
+        GameTooltip:ClearHandlerInfo()
+        GameTooltip:ClearLines()
+        A_Admin.SetMouseOverFrame(itemButton)
+        assert(itemButton:GetScript("OnEnter"))(itemButton, true)
+        local itemData = assert(GameTooltip:GetPrimaryTooltipData())
+        assert(itemData.id == 1728, "item hover must name the visible offer")
+        assert(GameTooltip:GetLeftLine(1):GetText() == "Teebu's Blazing Longsword")
+        local costButton = MerchantItem1AltCurrencyFrameItem1
+        assert(costButton:IsShown(), "extended-cost button must be rendered")
+        assert(costButton.index == 1 and costButton.index == itemButton:GetID(),
+            "cost button index is the visible item row")
+        GameTooltip:Hide()
+        GameTooltip:ClearHandlerInfo()
+        GameTooltip:ClearLines()
+        A_Admin.SetMouseOverFrame(costButton)
+        assert(SmallDenominationTemplate_OnEnter)(costButton)
+        local costData = assert(GameTooltip:GetPrimaryTooltipData())
+        assert(costData.id == 159, "cost hover must name the visible offer cost")
+        assert(CanAffordMerchantItem(1) == false)
+        local cost = C_TooltipInfo.GetMerchantCostItem(1, 1)
+        assert(cost and cost.id == 159)
+        "##;
+
+/// Retail: after the real dropdown, the rendered item button's hover
+/// (`MerchantItemButton_OnEnter` → `GameTooltip:SetMerchantItem`) and
+/// the rendered cost button's hover
+/// (`SmallDenominationTemplate_OnEnter` →
+/// `GameTooltip:SetMerchantCostItem(self.index, self.item)`) agree on
+/// the filtered visible row: item 1728 at index 1, cost item 159.
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_filtered_hover_agrees_with_cost() {
+    let env = merchant_game_env();
+    env.exec(RETAIL_FILTERED_HOVER_LUA)
+        .expect("rendered item and cost hovers must agree on the filtered row");
+}
