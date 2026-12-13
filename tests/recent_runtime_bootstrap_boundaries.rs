@@ -436,6 +436,8 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
             "temporary unit threat workaround",
         ),
         ("function GetSendMailPrice", "Rust mail verb surface"),
+        ("function GetMerchantFilter", "temporary merchant filter state"),
+        ("function SetMerchantFilter", "temporary merchant filter state"),
         (
             "function AbbreviateNumbers",
             "temporary formatting utility workaround",
