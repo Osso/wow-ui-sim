@@ -182,7 +182,7 @@ fn namespace_documented_profile_surface() {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
     let modeled_quest = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
-    let modeled_lobby = cfg!(feature = "client-retail");
+    let modeled_lobby = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let lobby_enter_queue = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let source = PROFILE_SURFACE
         .replace("{session}", &session.to_string())
