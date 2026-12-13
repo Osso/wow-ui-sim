@@ -13,7 +13,6 @@ use crate::lua_bridge::FromStack;
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 #[cfg(feature = "client-wowforever")]
 use rilua::LuaApiMut;
-#[cfg(feature = "client-wowforever")]
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
