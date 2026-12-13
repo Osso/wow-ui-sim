@@ -238,27 +238,35 @@ pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED (tooltip-320): the pinned Pet Journal consumer passes
     // digit-string ids (Blizzard_PetCollection.lua:8,754). The direct
     // C_TooltipInfo getter keeps its strict miss policy for unseeded
-    // strings (tooltip-spell-mount-identifiers.md); normalize only the
-    // frame-method argument so display matches the numeric route.
-    // Native digit-string acceptance through this route is UNKNOWN.
+    // strings (tooltip-spell-mount-identifiers.md), including alias
+    // resolution and secret rejection for non-numeric inputs. Only when
+    // that getter resolves nothing do we retry the exact digit-string
+    // as a number for display. Native acceptance here is UNKNOWN.
     let spell_id_num = match spell_id {
         Val::Num(value) if value > 0.0 => Some(value as u32),
-        Val::Str(_) => val_to_string(state, spell_id)
-            .and_then(|text| text.trim().parse::<u32>().ok())
-            .filter(|id| *id > 0),
         _ => None,
     };
-    let display_id = spell_id_num.unwrap_or_else(|| match spell_id {
-        Val::Num(value) => value as u32,
-        _ => 0,
-    });
-    let has_lines = populate_tooltip_from_method(
-        state,
-        tooltip_id,
-        "GetSpellByID",
-        &[Val::Num(f64::from(display_id))],
-        spell_id_num,
-    )?;
+    let has_lines =
+        populate_tooltip_from_method(state, tooltip_id, "GetSpellByID", &[spell_id], spell_id_num)?;
+    if !has_lines
+        && let Val::Str(_) = spell_id
+        && !rilua::table_security::is_secret_value(state, spell_id)
+        && let Some(id) = val_to_string(state, spell_id)
+            .and_then(|text| text.trim().parse::<u32>().ok())
+            .filter(|id| *id > 0)
+    {
+        let retried = populate_tooltip_from_method(
+            state,
+            tooltip_id,
+            "GetSpellByID",
+            &[Val::Num(f64::from(id))],
+            Some(id),
+        )?;
+        if retried {
+            fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
+        }
+        return Ok(0);
+    }
     if has_lines {
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
     }
