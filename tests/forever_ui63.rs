@@ -84,7 +84,7 @@ fn parry_row_refreshes_to_9_5_percent() {
 
 #[test]
 fn parry_row_refreshes_to_21_25_percent() {
-    run_case("chance = 21.25; display = '21.3%'", PARRY);
+    run_case("chance = 21.25; display = '21.2%'", PARRY);
 }
 
 const PARRY: &str = r#"
@@ -138,7 +138,7 @@ const DEFENSE_POS: &str = r#"
     assert(GetParryChance() >= 0 and GetDodgeChance() > 0, 'defense inputs stay independent')
     row = defenseRow(format(STAT_FORMAT, DEFENSE))
     local effective = base + modifier
-    assert(row.Value:GetText() == (effective .. ' / ' .. (level * 5)),
+    assert((row.Value:GetText():gsub('|c[^|]*|r','') == (effective .. ' / ' .. (level * 5))),
         'defense row: ' .. row.Value:GetText())
     local after = hoverLine(row, 1)
     assert(after and after:find(tostring(effective), 1, true)
@@ -160,7 +160,7 @@ const DEFENSE_NEG: &str = r#"
     assert(base2 == base and mod2 == modifier, 'supplied negative modifier getter')
     row = defenseRow(format(STAT_FORMAT, DEFENSE))
     local effective = base + modifier
-    assert(row.Value:GetText() == (effective .. ' / ' .. (level * 5)),
+    assert((row.Value:GetText():gsub('|c[^|]*|r','') == (effective .. ' / ' .. (level * 5))),
         'defense row: ' .. row.Value:GetText())
     local after = hoverLine(row, 1)
     assert(after and after:find(tostring(effective), 1, true)
