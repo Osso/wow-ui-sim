@@ -687,7 +687,7 @@ pub(crate) mod c_unit_aura_slot_enumeration;
 pub(crate) mod c_unit_aura_slot_query;
 #[cfg(feature = "unit-aura-queries")]
 pub(crate) mod c_unit_aura_spell_queries;
-#[cfg(feature = "aura-instance-enumeration")]
+#[cfg(any(feature = "aura-instance-enumeration", feature = "client-mists"))]
 pub mod c_unit_auras;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod c_voice_chat_speak;

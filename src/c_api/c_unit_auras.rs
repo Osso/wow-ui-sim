@@ -1,9 +1,9 @@
 //! Aura instance enumeration backed by the existing public/private aura stores.
 
 use crate::lua_api::game_data::{AuraIcon, AuraInfo};
-use crate::lua_api::globals::auras::{
-    GroupBuffAlert as GroupBuffVisualAlert, collect_filtered_unit_auras,
-};
+use crate::lua_api::globals::auras::GroupBuffAlert as GroupBuffVisualAlert;
+#[cfg(feature = "aura-instance-enumeration")]
+use crate::lua_api::globals::auras::collect_filtered_unit_auras;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
@@ -33,6 +33,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     ) {
         register_group_buff_settings(state, public)?;
     }
+    #[cfg(feature = "aura-instance-enumeration")]
     table_set_rust_fn_static(
         state,
         public,
@@ -519,6 +520,7 @@ fn read_caster_instance(state: &LuaState) -> LuaResult<(i32, bool)> {
     Ok((instance_id, secret_selector))
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn get_unit_aura_instance_ids(state: &mut LuaState) -> LuaResult<u32> {
     super::unit_aura_access::require_unit_aura_access(state, "C_UnitAuras.GetUnitAuraInstanceIDs")?;
     let unit = String::from_stack(state, 1)?;
@@ -669,6 +671,7 @@ fn private_instance_id(state: &mut LuaState, aura: Val) -> LuaResult<i32> {
     }
 }
 
+#[cfg(feature = "aura-instance-enumeration")]
 fn push_instance_ids(state: &mut LuaState, ids: impl IntoIterator<Item = i32>) {
     let table = create_table(state);
     if let Val::Table(table_ref) = table {
