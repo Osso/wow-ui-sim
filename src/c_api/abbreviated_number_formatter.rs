@@ -10,9 +10,10 @@ pub(crate) use formatter::{abbreviate_number, format_value, register};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod formatter;
 
-use crate::lua_api::methods::{table_get, table_set_static};
+use crate::lua_api::methods::{table_get, table_set_static, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use model::Breakpoint;
+use rilua::table_security::{is_secret_value, unwrap_secret};
 use rilua::vm::{state::LuaState, value::Userdata};
 use rilua::{LuaResult, Val, runtime_error};
 
