@@ -61,6 +61,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             "ShouldUnitSpellCastingBeSecret",
             should_unit_spell_casting_be_secret,
         )?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "HasSecretRestrictions",
+            has_secret_restrictions,
+        )?;
     }
     #[cfg(feature = "aura-containers")]
     table_set_rust_fn_static(
@@ -87,6 +93,17 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         should_cooldowns_be_secret,
     )?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn has_secret_restrictions(state: &mut LuaState) -> LuaResult<u32> {
+    // Forever SecretPredicateAPIDocumentation.lua:93-100; build capability,
+    // not a query of active restrictions. INFERRED: the Forever build enables
+    // the same generated-secrecy policy as Retail (WM105 section 2).
+    state.push(Val::Bool(
+        crate::c_api::unit_aura_access::GENERATED_SECRECY_POLICY_ENABLED,
+    ));
+    Ok(1)
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

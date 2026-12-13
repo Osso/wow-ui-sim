@@ -350,7 +350,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionMa
 C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
@@ -393,7 +392,6 @@ C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
 C_Secrets.GetSpellCooldownSecrecy # not-yet
-C_Secrets.HasSecretRestrictions # not-yet
 C_Secrets.ShouldActionCooldownBeSecret # not-yet
 C_Secrets.ShouldCooldownsBeSecret # not-yet
 C_Secrets.ShouldSpellAuraBeSecret # not-yet
