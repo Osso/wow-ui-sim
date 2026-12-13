@@ -18,11 +18,13 @@ import time
 import tomllib
 
 
-TARGET_ROOT = Path("/home/osso/.cache/wow-ui-sim-targets")
-SOURCE_ROOT = Path("/home/osso/.cache/wow-ui-sim-srcmount")
+TARGET_ROOT = Path.home() / ".cache/wow-ui-sim-targets"
+SOURCE_ROOT = Path.home() / ".cache/wow-ui-sim-srcmount"
 # Slot 2 is retired (2026-10-27); slot 4 was restored on 2026-12-05 (user decision).
 SLOTS = (0, 1, 3, 4)
-CAPACITY = "/home/osso/.worktrees/logs/capacity.sh"
+CAPACITY = str(Path.home() / ".worktrees/logs/capacity.sh")
+# A launched build records its lifetime, exit status and CPU here (no user systemd manager).
+UNIT_STATE_SUFFIX = ".unit.json"
 LIBRARY_SUFFIXES = {".rlib", ".rmeta", ".so", ".a", ".dll", ".dylib"}
 # Cargo stdout/stderr is the warning-proof record; journald cannot preserve it.
 OUTPUT_FILE_SETS_KEPT = 20
@@ -418,20 +420,61 @@ def check_capacity(capacity_id):
         raise ValueError(f"capacity refused: {result.stdout.strip()}")
 
 
-def build_argv(slot, worktree, unit, cargo):
+def build_argv(slot, worktree, cargo):
     target = TARGET_ROOT / f"slot-{slot}"
-    # Incremental reuse requires this fixed BindPaths source path per target slot.
+    # Incremental reuse requires this fixed source path per target slot: a private
+    # mount namespace binds the worktree there. Memory is bounded by the project slice.
     mount = SOURCE_ROOT / f"slot-{slot}"
     return [
-        "/usr/bin/systemd-run", "--user", "--no-block", "--remain-after-exit",
-        f"--unit={unit}", "--slice=agents.slice",
-        "--property=MemoryMax=9G", "--property=MemorySwapMax=0",
-        "--property=CPUAccounting=yes",
-        "--setenv=CARGO_INCREMENTAL=0", "--setenv=RUSTC_WRAPPER=",
-        f"--setenv=CARGO_TARGET_DIR={target}",
-        f"--property=BindPaths={worktree}:{mount}",
-        f"--working-directory={mount}", "--", *cargo,
+        "/usr/bin/bwrap", "--dev-bind", "/", "/", "--bind", str(worktree), str(mount),
+        "--chdir", str(mount),
+        "--setenv", "CARGO_INCREMENTAL", "0", "--setenv", "RUSTC_WRAPPER", "",
+        "--setenv", "CARGO_TARGET_DIR", str(target), "--", *cargo,
     ]
+
+
+def launch_unit(target, unit, argv):
+    """Start argv detached from the caller; --supervise records it in the unit state file."""
+    receipts = target / "receipts"
+    receipts.mkdir(parents=True, exist_ok=True)
+    state = receipts / (unit + UNIT_STATE_SUFFIX)
+    with open(state, "x") as file:  # A unit name is used once, as with systemd units.
+        json.dump({"start_ns": time.time_ns()}, file)
+    with open(receipts / f"{unit}.unit.log", "ab") as log:
+        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--supervise", str(state),
+                          "--", *argv], stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                         start_new_session=True)
+
+
+def supervise(state, argv):
+    started = json.loads(state.read_text())["start_ns"]
+    child = subprocess.Popen(argv)
+    write_json(state, {"start_ns": started, "pid": os.getpid()})
+    # wait4 counts the CPU of every descendant Cargo waited for, like the unit's CPUUsageNSec.
+    _, status, usage = os.wait4(child.pid, 0)
+    child.returncode = os.waitstatus_to_exitcode(status)
+    write_json(state, {"start_ns": started, "pid": os.getpid(), "end_ns": time.time_ns(),
+                       "returncode": child.returncode,
+                       "cpu_ns": round((usage.ru_utime + usage.ru_stime) * 1e9)})
+    return child.returncode
+
+
+def find_unit_state(unit):
+    for slot in SLOTS:
+        path = TARGET_ROOT / f"slot-{slot}" / "receipts" / (unit + UNIT_STATE_SUFFIX)
+        if path.exists():
+            return json.loads(path.read_text())
+    raise ValueError(f"unknown unit {unit}")
+
+
+def process_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
 
 
 def git(worktree, *args):
@@ -1473,19 +1516,20 @@ def run_verified_build(slot, worktree, receipt, current, previous, request):
 
 
 def print_status(unit):
-    properties = ["SubState", "Result", "CPUUsageNSec",
-                  "ExecMainStartTimestampMonotonic", "ExecMainExitTimestampMonotonic"]
-    argv = ["/usr/bin/systemctl", "--user", "show", unit]
-    for name in properties:
-        argv.extend(["-p", name])
-    result = subprocess.run(argv, check=True, capture_output=True, text=True)
-    values = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
-    for name in properties[:3]:
-        print(f"{name}={values[name]}")
-    start = int(values[properties[3]])
-    end = int(values[properties[4]]) or time.monotonic_ns() // 1000
-    wall = f"{(end - start) / 1e6:.6f}" if start else "unavailable"
-    print(f"WallTimeSec={wall}")
+    state = find_unit_state(unit)
+    if "end_ns" in state:
+        substate, cpu = "exited", state["cpu_ns"]
+        result = "success" if state["returncode"] == 0 else "exit-code"
+    elif "pid" in state and not process_alive(state["pid"]):
+        # The supervisor died without recording an exit (e.g. its Pi session ended).
+        substate, cpu, result = "failed", "unavailable", "killed"
+    else:
+        substate, cpu, result = "running", "unavailable", "success"
+    print(f"SubState={substate}")
+    print(f"Result={result}")
+    print(f"CPUUsageNSec={cpu}")
+    end = state.get("end_ns") or time.time_ns()
+    print(f"WallTimeSec={(end - state['start_ns']) / 1e9:.6f}")
     output = find_unit_cargo_output(unit)
     summary = cargo_output_summary(output) if output is not None else None
     print(f"CargoOutput={'none' if output is None else output}")
@@ -1510,6 +1554,7 @@ def requests_json_messages(cargo):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--supervise", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--status", metavar="UNIT")
     parser.add_argument("--slot", type=int, choices=SLOTS)
     parser.add_argument("--worktree", type=Path)
@@ -1524,6 +1569,8 @@ def main(argv=None):
                         help="list pruning for --slot read-only; no owner claim required")
     parser.add_argument("cargo", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
+    if args.supervise:
+        return supervise(args.supervise, args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo)
     if args.execute:
         return execute_build(args.execute, args.slot_cap_gib, args.prune_recent_hours)
     if args.prune_dry_run:
@@ -1571,7 +1618,7 @@ def main(argv=None):
     worker = [sys.executable, str(Path(__file__).resolve()), "--execute", str(request),
               "--slot-cap-gib", str(args.slot_cap_gib),
               "--prune-recent-hours", str(args.prune_recent_hours)]
-    subprocess.run(build_argv(args.slot, worktree, args.unit, worker), check=True)
+    launch_unit(target, args.unit, build_argv(args.slot, worktree, worker))
     print(args.unit)
 
 
