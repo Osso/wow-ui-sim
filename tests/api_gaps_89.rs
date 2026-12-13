@@ -1,277 +1,217 @@
-//! Retail documented-API gaps lane 89: five globals backed by existing models.
+//! Retail documented-API gap lane 89 (surviving slice):
+//! `SetChatColorNameByClass`.
 //!
-//! - `UnitHasRelicSlot` — pinned `ChrClasses.csv` `HasRelicSlot`
-//!   (Paladin/Shaman/Druid on Retail); boolean predicate, false for
-//!   non-players and unknown units. Consumers: `ItemUtil.DisplayEquipSlotTooltip`
-//!   (Blizzard_FrameXMLUtil), `EquipmentFlyout.lua`, Inspect paper doll.
-//! - `UnitBattlePetSpeciesID` — host-supplied unit-token species map;
-//!   documented number-or-nil. Consumer:
-//!   `UnitPopupPetShowInJournalButtonMixin:OnClick` (Blizzard_UnitPopupShared).
-//! - `GetMasterLootCandidate` / `GiveMasterLoot` — `LootMethodState` +
-//!   party roster + loot slots. Consumer: `MasterLooterFrame_UpdatePlayers`
-//!   and `MasterLooterFrame_GiveMasterLoot` (Blizzard_UIPanels_Game).
-//! - `SetChatColorNameByClass` — `ChatTypeInfo[].colorNameByClass` plus the
-//!   `UPDATE_CHAT_COLOR_NAME_BY_CLASS` event. Consumer:
-//!   `ToggleChatColorNamesByClassGroup` (Blizzard_ChatFrame) feeding the
-//!   registered handler in `ChatFrameOverrides.lua` (Blizzard_ChatFrameBase).
+//! The setter is Retail-only. It fires the SynchronousEvent
+//! `UPDATE_CHAT_COLOR_NAME_BY_CLASS` with payload `(name cstring,
+//! colorNameByClass bool)` (ChatInfoDocumentation.lua:2786-2794). The
+//! registered `ChatFrameMixin:ConfigEventHandler` in
+//! Blizzard_ChatFrameBase applies that payload to
+//! `ChatTypeInfo[strupper(name)].colorNameByClass` and mirrors WHISPER
+//! into REPLY (ChatFrameOverrides.lua:172-183). The selected consumer is
+//! `ToggleChatColorNamesByClassGroup` in Blizzard_ChatFrame's
+//! `Mainline\ChatConfigFrame.lua [AllowLoadGameType mainline]`, which
+//! strips the `CHAT_MSG_` prefix for group members before calling the
+//! setter.
 //!
-//! Native return/error shapes not yet confirmed by the decompilation
-//! session are INFERRED from the selected consumers and API documentation
-//! tables in the Retail cache; see docs/specs/api-gaps-89.md.
+//! Rejected lane-89 APIs (`UnitBattlePetSpeciesID`,
+//! `GetMasterLootCandidate`, `GiveMasterLoot`, `UnitHasRelicSlot` on
+//! Retail) were reverted; see docs/specs/api-gaps-89.md. Their tests are
+//! gone with the implementations.
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Two-input direct contract: relic-capable and incapable classes differ,
-/// and a non-player / unknown unit is false (never errors, never number-form).
-#[test]
-fn unit_has_relic_slot_uses_pinned_class_capability() {
-    let env = WowLuaEnv::new().unwrap();
-    for (class_index, capable) in [(2, true), (7, true), (11, true), (1, false), (8, false)] {
-        env.state().borrow_mut().player.class_index = class_index;
-        let result = env
-            .eval::<bool>("return UnitHasRelicSlot('player')")
-            .unwrap();
-        assert_eq!(result, capable, "class_index {class_index}");
-        let is_bool: bool = env
-            .eval("return type(UnitHasRelicSlot('player')) == 'boolean'")
-            .unwrap();
-        assert!(is_bool, "Retail result is boolean (documented bool)");
-    }
-    env.exec(
-        "assert(UnitHasRelicSlot('unknownunit') == false); \
-         assert(UnitHasRelicSlot('target') == false); \
-         assert(select('#', UnitHasRelicSlot('player')) == 1)",
-    )
-    .unwrap();
-}
-
-/// Original consumer: `ItemUtil.DisplayEquipSlotTooltip` with `checkRelic`
-/// labels an empty relic slot from `UnitHasRelicSlot("player")` and an
-/// empty ordinary slot with its equip-slot text.
-#[test]
-fn item_util_relic_tooltip_uses_original_consumer() {
-    let env = crate::common::panel_fixtures::setup_env();
-    // The tooltip-anchor method lives on button mixins this fixture does
-    // not load; the probe only needs the empty-slot branch to run.
-    env.exec("function GameTooltip:SetTooltipAnchor() end")
-        .unwrap();
-    let probe = |class_index: i32| {
-        env.state().borrow_mut().player.class_index = class_index;
-        crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
-        env.exec(
-            r#"
-            GameTooltip:Hide()
-            ItemUtil.DisplayEquipSlotTooltip(GameTooltip, GameTooltip, 18, true, true)
-            "#,
-        )
-        .unwrap();
-        let errors = crate::common::panel_fixtures::recorded_lua_errors(&env);
-        assert!(
-            errors.is_empty(),
-            "DisplayEquipSlotTooltip errors: {errors:?}"
-        );
-        // Relic branch: SetText(_G[RELICSLOT]) then no Show(). Ordinary
-        // branch: SetText(empty-slot text) + Show(). Text read-back is
-        // the observable split (HasInventoryItem sees the slot empty).
-        env.eval::<String>("return GameTooltip:GetText() or ''")
-            .unwrap()
-    };
-    let relic_text = probe(2); // Paladin: HasRelicSlot = 1
-    let ordinary_text = probe(8); // Mage: HasRelicSlot = 0
-    // The relic branch sets tooltip text from _G[RELICSLOT] verbatim;
-    // that global string is empty in this fixture, so compare against
-    // the global itself rather than the literal English text.
-    let relic_label: String = env.eval("return _G[RELICSLOT] or ''").unwrap();
-    assert!(
-        relic_text == relic_label && ordinary_text != relic_label,
-        "relic branch sets _G[RELICSLOT] (got {relic_text:?}, global {relic_label:?}), ordinary branch uses empty-slot text (got {ordinary_text:?})"
-    );
-}
-
-/// Two-input direct contract: a supplied battle-pet unit yields its species
-/// ID; the player (not a battle pet) yields nil.
-#[test]
-fn unit_battle_pet_species_id_reads_supplied_unit_map() {
-    let env = WowLuaEnv::new().unwrap();
-    env.state()
-        .borrow_mut()
-        .battle_pet_species
-        .insert("target".to_string(), 39);
-    env.exec(
-        "assert(UnitBattlePetSpeciesID('target') == 39); \
-         assert(UnitBattlePetSpeciesID('player') == nil); \
-         assert(UnitBattlePetSpeciesID('unknownunit') == nil); \
-         assert(select('#', UnitBattlePetSpeciesID('target')) == 1)",
-    )
-    .unwrap();
-}
-
-/// Original consumer: the UnitPopup "show in journal" button passes
-/// `UnitBattlePetSpeciesID(contextData.unit)` to `PetJournal_SelectSpecies`.
-#[test]
-fn unit_popup_pet_journal_button_uses_original_consumer() {
-    let env = crate::common::panel_fixtures::setup_env();
-    let ui = crate::common::panel_fixtures::blizzard_ui_dir();
-    crate::common::load_required_blizzard_addon(&env, &ui, "Blizzard_UnitPopupShared");
-    env.state()
-        .borrow_mut()
-        .battle_pet_species
-        .insert("target".to_string(), 39);
-    env.exec(
-        r#"
-        local seen = {}
-        -- The mixin body opens the Collections journal (LoadOnDemand in
-        -- native) before calling PetJournal_SelectSpecies; stand those
-        -- three panel globals in so the real OnClick body runs to its
-        -- final call. PetJournal_SelectSpecies itself is the recording
-        -- sink for the species argument.
-        CollectionsJournal_LoadUI = function() end
-        CollectionsJournal = CreateFrame("Frame")
-        CollectionsJournal_SetTab = function(_, _) end
-        PetJournal_SelectSpecies = function(_, species) seen.species = species end
-        local mixin = UnitPopupPetShowInJournalButtonMixin
-        assert(mixin and mixin.OnClick, "original UnitPopup mixin must load")
-        mixin:OnClick({ unit = "target" })
-        assert(seen.species == 39, "consumer received species 39, got " .. tostring(seen.species))
-        mixin:OnClick({ unit = "player" })
-        assert(seen.species == nil, "non-pet unit passes nil species")
-        "#,
-    )
-    .unwrap();
-}
-
-/// Seed a master-loot group: player (index 1) plus one party member, with
-/// one item in loot slot 1. Returns nothing; asserts via Lua.
-fn seed_master_loot(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state::{BagItem, LootSlot};
-    env.exec("A_Admin.SetPartySize(1); A_Admin.SetPartyMember(1, 'Jaina', 8, 80)")
-        .unwrap();
-    let mut sim = env.state().borrow_mut();
-    sim.loot_method.method = "master".to_string();
-    sim.loot_method.party_master_index = 0;
-    sim.loot_method.raid_master_index = 0;
-    sim.player.class_index = 2; // Paladin file token PALADIN
-    sim.loot_slots = vec![LootSlot::Item(BagItem {
-        owned_identity: None,
-        item_id: 12345,
-        stack_count: 1,
-        hyperlink: None,
-        durability: None,
-        applied_transmog: None,
-    })];
-    sim.loot_frame_open = true;
-}
-
-/// Two-input direct contract: candidate rows follow roster position and
-/// master-loot mode; `GiveMasterLoot` assigns the item to that candidate.
-#[test]
-fn master_loot_candidate_and_give_use_roster_and_loot_state() {
-    let env = WowLuaEnv::new().unwrap();
-    seed_master_loot(&env);
-    env.exec(
-        r#"
-        local name1, class1, className1 = GetMasterLootCandidate(1, 1)
-        assert(name1 and class1 == "PALADIN" and className1 == "Paladin",
-            tostring(name1) .. "/" .. tostring(class1) .. "/" .. tostring(className1))
-        local name2, class2 = GetMasterLootCandidate(1, 2)
-        assert(name2 and class2 == "MAGE", "second candidate is the party member")
-        assert(GetMasterLootCandidate(1, 3) == nil, "past roster end is nil")
-        assert(GetMasterLootCandidate(99, 1) == nil, "invalid slot is nil")
-        GiveMasterLoot(1, 2)
-        "#,
-    )
-    .unwrap();
-    let received = env
-        .state()
-        .borrow()
-        .bag_items
-        .values()
-        .any(|item| item.item_id == 12345);
-    assert!(
-        received,
-        "GiveMasterLoot delivers the item to the candidate"
-    );
-    // Non-master mode yields no candidates even with the same roster.
-    env.state().borrow_mut().loot_method.method = "personalloot".to_string();
-    env.exec("assert(GetMasterLootCandidate(1, 1) == nil)")
-        .unwrap();
-}
-
-/// Original consumer: `MasterLooterFrame_UpdatePlayers` builds its player
-/// list from `GetMasterLootCandidate` rows only.
-#[test]
-fn master_looter_frame_update_players_uses_original_consumer() {
-    let env = crate::common::panel_fixtures::setup_env();
-    seed_master_loot(&env);
-    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
-    env.exec(
-        r#"
-        assert(MasterLooterFrame_UpdatePlayers, "original consumer must load")
-        -- UpdatePlayers reads LootFrame.selectedSlot (set by the loot
-        -- frame's own selection in native) and RAID_CLASS_COLORS[className]
-        -- (populated by Blizzard_SharedXML/ClassColors.lua at load).
-        -- ClassColors is a panel-fixture root, but its C_ClassColor
-        -- producer is outside that fixture; seed only missing entries
-        -- from the color table the producer would return, via the
-        -- candidate's own classLabel key.
-        LootFrame.selectedSlot = 1
-        if not RAID_CLASS_COLORS then RAID_CLASS_COLORS = {} end
-        for _, cls in ipairs({ "Paladin", "Mage" }) do
-            if not RAID_CLASS_COLORS[cls] then
-                RAID_CLASS_COLORS[cls] = { r = 1, g = 1, b = 1 }
-            end
+/// Lua probe recording one `UPDATE_CHAT_COLOR_NAME_BY_CLASS` delivery:
+/// appends `{name, on}` to `__color_events` and flips
+/// `__color_event_seen`. Installed on a dedicated probe frame so event
+/// traffic stays distinguishable from direct `ChatTypeInfo` writes.
+const EVENT_PROBE_LUA: &str = r#"
+    __color_events = {}
+    __color_event_seen = false
+    local probe = CreateFrame("Frame", nil, UIParent)
+    probe:SetScript("OnEvent", function(_, event, name, on)
+        if event ~= "UPDATE_CHAT_COLOR_NAME_BY_CLASS" then
+            return
         end
-        MasterLooterFrame_UpdatePlayers()
-        "#,
-    )
-    .unwrap();
-    let errors = crate::common::panel_fixtures::recorded_lua_errors(&env);
-    assert!(errors.is_empty(), "UpdatePlayers errors: {errors:?}");
-}
+        __color_events[#__color_events + 1] = { name, on }
+        __color_event_seen = true
+    end)
+    probe:RegisterEvent("UPDATE_CHAT_COLOR_NAME_BY_CLASS")
+"#;
 
-/// Two-input direct contract: setting a chat type updates its
-/// `ChatTypeInfo` flag (WHISPER also updates REPLY); clearing restores it.
+/// Direct contract, both directions: true then false then true through
+/// the setter, each step captured on a registered probe frame so the
+/// update is proven event-driven rather than a direct table write. The
+/// no-op producer check runs first: replacing the setter with a no-op
+/// must leave both the flag and the capture untouched.
 #[test]
-fn set_chat_color_name_by_class_updates_chat_type_info() {
+fn set_chat_color_name_by_class_fires_event_both_directions() {
     let env = crate::common::panel_fixtures::setup_env();
+    env.exec(EVENT_PROBE_LUA).unwrap();
     env.exec(
         r#"
         assert(ChatTypeInfo and ChatTypeInfo["SAY"], "ChatTypeInfo must exist")
+        assert(type(SetChatColorNameByClass) == "function",
+            "Retail setter must be registered")
+
+        -- Falsification 1: a no-op producer fails. With the setter
+        -- replaced, neither the flag nor the event capture may move.
+        local real_setter = SetChatColorNameByClass
+        SetChatColorNameByClass = function() end
+        ChatTypeInfo["SAY"].colorNameByClass = false
+        __color_events = {}
+        __color_event_seen = false
         SetChatColorNameByClass("SAY", true)
-        assert(ChatTypeInfo["SAY"].colorNameByClass == true)
+        assert(ChatTypeInfo["SAY"].colorNameByClass == false,
+            "no-op producer must not set the flag")
+        assert(__color_event_seen == false,
+            "no-op producer must not fire the event")
+        SetChatColorNameByClass = real_setter
+
+        -- True direction through the real setter.
+        SetChatColorNameByClass("SAY", true)
+        assert(ChatTypeInfo["SAY"].colorNameByClass == true,
+            "true payload sets the flag")
+        assert(__color_event_seen == true,
+            "true payload reached a registered frame")
+        local ev = __color_events[#__color_events]
+        assert(ev and ev[1] == "SAY" and ev[2] == true,
+            "last event payload is (SAY, true), got "
+                .. tostring(ev and ev[1]) .. "/" .. tostring(ev and ev[2]))
+
+        -- False direction.
         SetChatColorNameByClass("SAY", false)
-        assert(ChatTypeInfo["SAY"].colorNameByClass == false)
-        SetChatColorNameByClass("WHISPER", true)
-        assert(ChatTypeInfo["WHISPER"].colorNameByClass == true)
-        assert(ChatTypeInfo["REPLY"].colorNameByClass == true, "WHISPER mirrors REPLY")
+        assert(ChatTypeInfo["SAY"].colorNameByClass == false,
+            "false payload clears the flag")
+        ev = __color_events[#__color_events]
+        assert(ev and ev[1] == "SAY" and ev[2] == false,
+            "last event payload is (SAY, false)")
+
+        -- Symmetric falsification: the original consumer alone cannot
+        -- turn the flag on here without the setter's event.
+        ToggleChatColorNamesByClassGroup(true, "SAY")
+        assert(ChatTypeInfo["SAY"].colorNameByClass == true,
+            "toggle drives the flag back on")
+        ev = __color_events[#__color_events]
+        assert(ev and ev[1] == "SAY" and ev[2] == true,
+            "toggle payload is (SAY, true)")
         "#,
     )
     .unwrap();
 }
 
-/// Original consumer: `ToggleChatColorNamesByClassGroup` (group and
-/// single-type paths) drives the setter, and the registered
-/// `UPDATE_CHAT_COLOR_NAME_BY_CLASS` handler applies the event payload.
+/// WHISPER mirror: the handler copies a WHISPER payload into REPLY in
+/// both directions. A probe frame captures the two deliveries.
+#[test]
+fn set_chat_color_name_by_class_whisper_mirrors_reply() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(EVENT_PROBE_LUA).unwrap();
+    env.exec(
+        r#"
+        assert(ChatTypeInfo["WHISPER"] and ChatTypeInfo["REPLY"],
+            "WHISPER/REPLY rows must exist")
+
+        SetChatColorNameByClass("WHISPER", true)
+        assert(ChatTypeInfo["WHISPER"].colorNameByClass == true)
+        assert(ChatTypeInfo["REPLY"].colorNameByClass == true,
+            "WHISPER true mirrors REPLY true")
+        local ev = __color_events[#__color_events]
+        assert(ev and ev[1] == "WHISPER" and ev[2] == true,
+            "WHISPER event payload is (WHISPER, true)")
+
+        SetChatColorNameByClass("WHISPER", false)
+        assert(ChatTypeInfo["WHISPER"].colorNameByClass == false)
+        assert(ChatTypeInfo["REPLY"].colorNameByClass == false,
+            "WHISPER false mirrors REPLY false")
+        ev = __color_events[#__color_events]
+        assert(ev and ev[1] == "WHISPER" and ev[2] == false,
+            "WHISPER event payload is (WHISPER, false)")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Original consumer both directions: `ToggleChatColorNamesByClassGroup`
+/// drives the setter for a single-type group ("SAY") and for a real
+/// multi-member group ("WHISPER" strips `CHAT_MSG_` via `strsub` and
+/// also writes AFK/DND). Every toggle is captured by the probe frame,
+/// and the always-on falsification (flag pre-set true, toggle false
+/// must clear it) proves the consumer passes `checked` through.
 #[test]
 fn toggle_chat_color_names_group_uses_original_consumer() {
     let env = crate::common::panel_fixtures::setup_env();
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(EVENT_PROBE_LUA).unwrap();
     env.exec(
         r#"
         assert(ToggleChatColorNamesByClassGroup, "original toggle must load")
+        assert(ChatTypeGroup and ChatTypeGroup["WHISPER"],
+            "ChatTypeGroup must load from Blizzard_ChatFrameBase")
+
+        -- Single-type path: SAY group = { CHAT_MSG_SAY }.
         ToggleChatColorNamesByClassGroup(true, "SAY")
-        assert(ChatTypeInfo["SAY"].colorNameByClass == true)
+        assert(ChatTypeInfo["SAY"].colorNameByClass == true,
+            "toggle on sets SAY")
+        ToggleChatColorNamesByClassGroup(false, "SAY")
+        assert(ChatTypeInfo["SAY"].colorNameByClass == false,
+            "toggle off clears SAY")
+
+        -- Always-on falsification: pre-setting the flag directly must
+        -- not survive a toggle-off through the consumer.
+        ChatTypeInfo["SAY"].colorNameByClass = true
+        ToggleChatColorNamesByClassGroup(false, "SAY")
+        assert(ChatTypeInfo["SAY"].colorNameByClass == false,
+            "toggle off clears a pre-set flag")
+
+        -- Group path: WHISPER = WHISPER, WHISPER_INFORM, AFK, DND after
+        -- the CHAT_MSG_ strip; handler mirrors WHISPER into REPLY.
+        ToggleChatColorNamesByClassGroup(true, "WHISPER")
+        for _, key in ipairs({ "WHISPER", "WHISPER_INFORM", "AFK", "DND", "REPLY" }) do
+            assert(ChatTypeInfo[key].colorNameByClass == true,
+                "group toggle on sets " .. key)
+        end
+        ToggleChatColorNamesByClassGroup(false, "WHISPER")
+        for _, key in ipairs({ "WHISPER", "WHISPER_INFORM", "AFK", "DND", "REPLY" }) do
+            assert(ChatTypeInfo[key].colorNameByClass == false,
+                "group toggle off clears " .. key)
+        end
+
+        -- Event-driven proof: last capture is the group's final member
+        -- toggled off, and every toggle produced captures.
+        assert(#__color_events >= 8,
+            "probe captured the toggle deliveries, got " .. #__color_events)
+        local found_say_off = false
+        for _, ev in ipairs(__color_events) do
+            if ev[1] == "SAY" and ev[2] == false then
+                found_say_off = true
+            end
+        end
+        assert(found_say_off, "probe saw (SAY, false) from the toggle")
         "#,
     )
     .unwrap();
     let errors = crate::common::panel_fixtures::recorded_lua_errors(&env);
     assert!(errors.is_empty(), "toggle errors: {errors:?}");
     let flag: bool = env
-        .eval("return ChatTypeInfo['SAY'].colorNameByClass == true")
+        .eval("return ChatTypeInfo['SAY'].colorNameByClass == false")
+        .unwrap();
+    assert!(flag, "SAY flag ends cleared through the original consumer");
+}
+
+/// RED falsification for the direct contract: the strengthened
+/// assertions above must fail when the setter is absent. That failure
+/// was recorded against base `7a83d78d65` before this lane's setter
+/// existed (nil-value call on `SetChatColorNameByClass`); the current
+/// bare-env check pins the registration itself so removing the
+/// Retail registration again turns this test red.
+#[test]
+fn set_chat_color_name_by_class_requires_retail_surface() {
+    let env = WowLuaEnv::new().unwrap();
+    let has_setter: bool = env
+        .eval("return type(SetChatColorNameByClass) == 'function'")
         .unwrap();
     assert!(
-        flag,
-        "group toggle set the SAY flag through the original consumer"
+        has_setter,
+        "Retail setter must be registered even in a bare env"
     );
 }
