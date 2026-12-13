@@ -813,7 +813,7 @@ pub(crate) use patch_retired_members::mark_retail_table_util_retirement;
 mod registration;
 pub(crate) mod restricted_actions;
 
-#[cfg(feature = "aura-instance-enumeration")]
+#[cfg(any(feature = "aura-instance-enumeration", feature = "client-mists"))]
 pub(crate) use helpers::ensure_paired_table_field;
 pub(crate) use helpers::{
     ensure_enum_table, ensure_global_table, ensure_namespace, ensure_namespace_table_field,
