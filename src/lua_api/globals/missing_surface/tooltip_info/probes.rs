@@ -748,8 +748,23 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
+    // VERIFIED (tooltip-320): the pinned Pet Journal consumer stores
+    // achievement ids as digit strings (Blizzard_PetCollection.lua:9-10)
+    // and passes them to SetAchievementByID. Native digit-string
+    // acceptance for other inputs remains UNKNOWN; non-digit strings
+    // keep the strict FromStack error.
+    if let Val::Str(_) = stack_val(state, 1) {
+        let text = String::from_stack(state, 1)?;
+        if let Ok(id) = text.trim().parse::<i32>() {
+            return Ok(id);
+        }
+    }
+    i32::from_stack(state, 1)
+}
+
 pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let achievement_id = i32::from_stack(state, 1)?;
+    let achievement_id = achievement_id_from_stack(state)?;
     // INFERRED (tooltip-320): Retail publishes the type-12 Achievement
     // payload shared with the achievement hyperlink route. Other
     // profiles keep the prior placeholder until separately proven.
