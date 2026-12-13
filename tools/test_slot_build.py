@@ -1747,6 +1747,33 @@ class SourceFreshnessTests(unittest.TestCase):
             self.assertEqual(self.module.execute_build(request), 7)
         self.assertIn("src/main.rs", full_identity(self.slot)["changed_paths"])
 
+    def test_worker_prunes_after_growth_without_refusing_protected_overage(self):
+        (self.slot / ".owner").write_text("test-owner")
+        stale = self.slot / "debug/deps/libold-abc123.rlib"
+        stale.parent.mkdir(parents=True)
+        fresh = stale.with_name("libnew-def456.rlib")
+        request = self.slot / "request.json"
+        receipt = self.slot / "receipts/probe.json"
+        receipt.parent.mkdir()
+        request.write_text(json.dumps({
+            "slot": str(self.slot), "worktree": str(self.tree), "owner": "test-owner",
+            "unit": "probe", "receipt": str(receipt), "cargo": ["cargo", "test"]}))
+
+        def compile_fixture(*args):
+            stale.write_bytes(b"x" * 1024**2)
+            os.utime(stale, (1, 1))
+            fresh.write_bytes(b"y" * 1024**2)
+            return 7, []
+
+        output = io.StringIO()
+        with patch.object(self.module, "run_build_command", compile_fixture), \
+                contextlib.redirect_stderr(output):
+            self.assertEqual(self.module.execute_build(request, cap_gib=0.0001), 7)
+        self.assertFalse(stale.exists())
+        self.assertTrue(fresh.exists())
+        self.assertEqual(json.loads(receipt.read_text())["owner"], "test-owner")
+        self.assertGreater(json.loads(output.getvalue().splitlines()[-1])["over_cap_bytes"], 0)
+
     def test_worker_rebuilds_older_tree_in_same_persistent_target(self):
         import sys
         binary = self.slot / "debug/probe"
