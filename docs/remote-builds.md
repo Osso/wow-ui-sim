@@ -31,13 +31,13 @@ for general use (slot 4 was briefly retired on 2026-12-04 and restored on 2026-1
 `full-suite --target-dir` reject it. The Cargo command must pass
 `--message-format=json` before any `--`. Without it, artifact certification has no
 compiler-artifact records, so `slot-build.py` rejects the request before launch. It bind-mounts the lane
-worktree at `~/.cache/wow-ui-sim-srcmount/slot-N` inside an unprivileged
-user service, paired with target `~/.cache/wow-ui-sim-targets/slot-N` and
+worktree at `~/.cache/wow-ui-sim-srcmount/slot-N` with a nested `bwrap` bind
+inside the managed project sandbox, paired with target `~/.cache/wow-ui-sim-targets/slot-N` and
 `CARGO_INCREMENTAL=0`. Incremental compilation is off for slot builds since
 2026-12-04 (user decision): lanes deleted `debug/incremental` after every
 compile for disk reasons, so the cache cost about 4 GiB per active slot with no
 reuse. Dependencies are never built incrementally, so this affects only
-workspace crates. Keep the fixed BindPaths source path per slot; Cargo
+workspace crates. Keep the fixed bind source path per slot; Cargo
 fingerprints still depend on it.
 
 Coordinate slot ownership before launch. For new claims, the claimant writes
@@ -59,7 +59,7 @@ Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
 launcher refuses a launch while `MemAvailable` is below 12 GiB. Before admission,
 it sets three Cargo jobs for ordinary builds and honors lower job counts for
-`optional-tests`. To avoid concurrent links that hit the 9 GiB limit on Retail,
+`optional-tests`. To avoid concurrent Retail links that once hit the former 9 GiB unit limit,
 the launcher forces `-j 1` for `cargo test` with `optional-tests` (including
 `--all-features`) unless `--no-default-features` is present or the command
 selects a named `--test` or `--bin` without `--lib`. For Retail, `--lib` still
@@ -72,11 +72,17 @@ scripts/slot-build.py --slot 3 --worktree "$HOME/.worktrees/wow-ui-sim-lane" --u
 scripts/slot-build.py --status lane-build
 ```
 
-Launch prints the unit name without waiting for the build. The retained service
-runs in `agents.slice` with `MemoryMax=9G` and `MemorySwapMax=0`.
+Launch prints the unit name without waiting for the build. The build runs
+detached under a `--supervise` process in the project slice, which bounds its
+memory (there is no per-build `MemoryMax`). The supervisor writes
+`slot-N/receipts/UNIT.unit.json` (start, exit code and wait4 CPU of the build
+tree) and appends its output to `slot-N/receipts/UNIT.unit.log`. A unit name
+can be used once.
 `RUSTC_WRAPPER` is set to an empty value so Cargo configuration cannot select
-sccache instead of the incremental compiler. Status prints
-`SubState`, `Result`, `CPUUsageNSec`, and `WallTimeSec` (elapsed while running).
+sccache instead of the incremental compiler. Status reads the unit state file and prints
+`SubState` (`running`, `exited`, or `failed` when the supervisor died without
+recording an exit), `Result`, `CPUUsageNSec` (after exit), and `WallTimeSec`
+(elapsed while running).
 It also prints `CargoOutput`, `BuildFinished`, `Success`, and `Warnings`, read from
 that unit's retained Cargo stdout file (see [receipts](#source-freshness-and-receipts)).
 Use the helper from the checkout that contains it; it builds `--worktree`.
@@ -232,15 +238,12 @@ If Cargo reports `debug/libwow_ui_sim_dylib.so`, a same-named file in
 `slot-N/receipts/UNIT.cargo.jsonl` (the complete Cargo stdout) and
 `slot-N/receipts/UNIT.cargo.stderr` (the complete Cargo stderr). The receipt
 records both absolute paths as `cargo_stdout_file` and `cargo_stderr_file`. These
-files are the authoritative record when journald rate-limits
-`user@1000.service` and drops `build-finished` or `compiler-message` lines from the
-unit journal. `--status` reads them for `BuildFinished` (presence of Cargo's
+files are the authoritative record of the build output. `--status` reads them for `BuildFinished` (presence of Cargo's
 `build-finished` record), `Success` (that record's flag) and `Warnings` (count of
 `compiler-message` records whose message level is `warning`). Only the newest 20
 output pairs per slot are retained; earlier pairs are deleted after each build.
-The command arguments are passed through unchanged and Cargo stdout is still
-echoed to the unit journal; only Cargo stderr goes to the file instead of the
-journal. The worker reads visible stdout for this build's Cargo
+The command arguments are passed through unchanged and Cargo stdout is also
+echoed to the unit log; Cargo stderr goes only to its file. The worker reads visible stdout for this build's Cargo
 `compiler-artifact` records, without changing the submitted arguments. Use Cargo's
 JSON message format to expose those records. Receipts retain the records and each
 package's metadata-derived manifest-parent and path-dependency roots.
