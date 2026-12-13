@@ -155,6 +155,11 @@ fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
     })
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
@@ -179,6 +184,11 @@ fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
     }
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 const FILTER_RECORDS_LUA: &str = r##"
 local queries = {}
 
