@@ -497,6 +497,7 @@ GetFileIDFromPath # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
+GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
 Is64BitClient # not-yet

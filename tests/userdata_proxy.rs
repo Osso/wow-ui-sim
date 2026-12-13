@@ -346,10 +346,10 @@ fn forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated(
 }
 
 // ============================================================================
-// AbbreviateConfig — Rust userdata (keep-models-86)
+// AbbreviateConfig — Rust userdata (all profiles; base Lua factory was
+// unconditional, Mists/Era/Anniversary document the factory)
 // ============================================================================
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 #[test]
 fn abbreviate_config_is_userdata_with_methods() {
     let env = WowLuaEnv::new().unwrap();
@@ -368,7 +368,6 @@ fn abbreviate_config_is_userdata_with_methods() {
     assert!(has_set);
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 #[test]
 fn abbreviate_config_get_set_data_roundtrip() {
     let env = WowLuaEnv::new().unwrap();
@@ -390,7 +389,6 @@ fn abbreviate_config_get_set_data_roundtrip() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 #[test]
 fn abbreviate_config_per_instance_rows_are_independent() {
     let env = WowLuaEnv::new().unwrap();
@@ -413,7 +411,51 @@ fn abbreviate_config_per_instance_rows_are_independent() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[test]
+fn abbreviate_config_per_instance_fields() {
+    let env = WowLuaEnv::new().unwrap();
+    let blocked: bool = env
+        .eval(
+            r#"
+            local cfg = CreateAbbreviateConfig({})
+            local ok = pcall(function() cfg.custom = "alpha" end)
+            return not ok
+            "#,
+        )
+        .unwrap();
+    assert!(blocked);
+}
+
+#[test]
+fn abbreviate_config_readonly_keys() {
+    let env = WowLuaEnv::new().unwrap();
+    let blocked: bool = env
+        .eval(
+            r#"
+            local cfg = CreateAbbreviateConfig({})
+            local ok = pcall(function() cfg.GetAbbreviateNumberData = 1 end)
+            return not ok
+            "#,
+        )
+        .unwrap();
+    assert!(blocked);
+}
+
+#[test]
+fn abbreviate_config_tostring() {
+    let env = WowLuaEnv::new().unwrap();
+    let has_text: bool = env
+        .eval(
+            r#"
+            local cfg = CreateAbbreviateConfig({})
+            local text = tostring(cfg)
+            return type(text) == "string" and #text > 0
+            "#,
+        )
+        .unwrap();
+    assert!(has_text);
+}
+
 #[test]
 fn abbreviate_config_rejects_wrong_receiver() {
     let env = WowLuaEnv::new().unwrap();

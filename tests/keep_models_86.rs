@@ -1,18 +1,25 @@
-//! keep-models-86: three stub replacements with modeled contracts.
+//! keep-models-86/86b: three stub replacements with modeled contracts.
 //!
-//! 1. `C_Reincarnation` — Rust model (Retail + Forever). VERIFIED (R88ef):
-//!    `StartReincarnation(guid, name, className, level)` copies the four
-//!    fields into client state; the getter publishes GUID, name, class
-//!    name and level in that order. Inactive getter shape, second-start
-//!    stability and the Stop return are INFERRED.
+//! 1. `C_Reincarnation` — Rust model on every profile. VERIFIED (R88ef
+//!    and pinned glue consumers): `StartReincarnation(guid, name,
+//!    className, level)` copies the four fields into client state; the
+//!    getter publishes GUID, name, class name and level in that order.
+//!    INFERRED policy (docs/specs/reincarnation.md): second start
+//!    replaces; Forever Start returns zero values with no Stop member;
+//!    other profiles keep boolean Start/Stop. Inactive getter shape
+//!    and Stop return remain INFERRED.
 //! 2. `GetScriptBucketThrottleLimits` — Rust global reading the modeled
-//!    CVar storage. VERIFIED (R88bn): registered defaults 800/500/20000/1000.
-//!    Identity of CVar values with the returned fields is INFERRED.
+//!    CVar storage, published for the retail-12-1-5 epoch (Retail and
+//!    PTR). VERIFIED (R88bn): registered defaults 800/500/20000/1000 on
+//!    Retail and Forever; PTR shares the epoch and registers the same
+//!    defaults. Identity of CVar values with the returned fields is
+//!    INFERRED.
 //! 3. `CreateAbbreviateConfig` — Rust userdata holding breakpoint rows;
 //!    `options.config` feeds `AbbreviateNumbers`/`AbbreviateLargeNumbers`.
-//!    Precedence config > breakpointData > locale is INFERRED.
-
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+//!    Registered on every profile (base Lua factory was unconditional;
+//!    Mists/Era/Anniversary document it). Precedence when both
+//!    `config` and `breakpointData`/`locale` are supplied is UNKNOWN;
+//!    no test here supplies competing sources.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -45,18 +52,33 @@ fn reincarnation_round_trips_distinct_character_fields() {
     .unwrap();
 }
 
-/// A second start with different fields does not replace the active
-/// character; stop clears activity and the next start takes new fields.
+/// A second start with different fields replaces the active character
+/// (INFERRED; Forever lifecycle consumer requires replacement).
+/// Non-Forever Start returns false on the replacing start; Forever
+/// Start returns zero values. Stop (non-Forever) clears activity.
 /// Distinct inputs reject constant and no-op producers.
 #[test]
-fn reincarnation_second_start_keeps_first_until_stop() {
+fn reincarnation_second_start_replaces_active_character() {
     let env = env();
     env.exec(
         r#"
         C_Reincarnation.StartReincarnation("guid-first-10", "First", "Mage", 10)
-        C_Reincarnation.StartReincarnation("guid-second-99", "Second", "Rogue", 99)
+        local secondArity = select('#', C_Reincarnation.StartReincarnation("guid-second-99", "Second", "Rogue", 99))
         local guid, name, className, level = C_Reincarnation.GetReincarnatingCharacter()
-        assert(guid == "guid-first-10" and name == "First" and className == "Mage" and level == 10)
+        assert(guid == "guid-second-99" and name == "Second" and className == "Rogue" and level == 99)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn reincarnation_second_start_reports_false_and_stop_clears() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_Reincarnation.StartReincarnation("guid-first-10", "First", "Mage", 10) == true)
+        assert(C_Reincarnation.StartReincarnation("guid-second-99", "Second", "Rogue", 99) == false)
         assert(C_Reincarnation.StopReincarnation() == true)
         assert(C_Reincarnation.IsReincarnating() == false)
         local guid3 = C_Reincarnation.GetReincarnatingCharacter()
@@ -74,7 +96,8 @@ fn reincarnation_second_start_keeps_first_until_stop() {
 
 /// Defaults match the registered CVar values; mutating a CVar changes
 /// the next result (rejects constant and zero-mock producers); results
-/// are independent tables.
+/// are independent tables. Runs on Retail and PTR (retail-12-1-5
+/// epoch); Forever does not register the getter.
 #[test]
 #[cfg(feature = "retail-12-1-5")]
 fn script_bucket_limits_follow_cvar_storage() {
@@ -166,6 +189,28 @@ fn abbreviate_configs_are_independent_and_set_is_atomic() {
             })
         end))
         assert(AbbreviateNumbers(300, { config = alpha }) == "3a")
+        assert(not pcall(function() return CreateAbbreviateConfig("not-a-table") end))
+        "#,
+    )
+    .unwrap();
+}
+
+/// The factory exists on every profile and validates its table input;
+/// on non-epoch profiles only factory/row behavior is asserted (the
+/// `AbbreviateNumbers` globals there are the Lua fallbacks).
+#[test]
+fn abbreviate_config_factory_registers_on_every_profile() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(debug.getinfo(CreateAbbreviateConfig, "S").source ~= "=(string)",
+            "CreateAbbreviateConfig must be the Rust producer")
+        local config = CreateAbbreviateConfig({
+            { breakpoint = 100, abbreviation = "h", significandDivisor = 100,
+              fractionDivisor = 1, abbreviationIsGlobal = false },
+        })
+        assert(type(config) == "userdata")
+        assert(config:GetAbbreviateNumberData()[1].abbreviation == "h")
         assert(not pcall(function() return CreateAbbreviateConfig("not-a-table") end))
         "#,
     )

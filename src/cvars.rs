@@ -451,9 +451,12 @@ fn insert_script_bucket_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
+    // PTR shares the retail-12-1-5 epoch and publishes the throttle
+    // getter, so it needs the same registered defaults as Retail.
     if !matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         return;
@@ -930,7 +933,10 @@ mod tests {
         use crate::client_profile::{ACTIVE, ClientProfile};
 
         let storage = CVarStorage::new();
-        let expected = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+        let expected = matches!(
+            ACTIVE,
+            ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+        );
         for (name, value) in [
             ("luaScriptBucketThrottleEnabled", "1"),
             ("luaScriptBucketThrottleMaxMsPerSecondNormal", "800"),

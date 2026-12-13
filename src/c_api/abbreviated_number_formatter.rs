@@ -107,8 +107,6 @@ fn formatter(state: &LuaState, value: Val) -> LuaResult<&AbbreviatedNumberFormat
 }
 
 /// Test actual host-owned identity without consulting Lua methods or metatables.
-/// Only the Retail duration `Format*` methods dispatch on formatter identity.
-#[cfg(feature = "retail-12-0-5")]
 pub(crate) fn is_formatter(state: &LuaState, object: Val) -> bool {
     formatter(state, object).is_ok()
 }
@@ -191,8 +189,12 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 /// (Retail and Forever `LocalizationDocumentation.lua:10-39`). INFERRED R88g9
 /// (native evidence pending): both format with `options.breakpointData`, else
 /// the default rows of `options.locale` or `GetLocale()` that
-/// `CreateAbbreviatedNumberFormatter` uses. INFERRED (keep-models-86):
-/// `options.config` wins over both, per its documented caching purpose.
+/// `CreateAbbreviatedNumberFormatter` uses. UNKNOWN precedence
+/// (keep-models-86b): when `options.config` and `options.breakpointData`
+/// (or `options.locale`) are both supplied, which source wins is
+/// unproved; the documentation describes config as a cache, not an
+/// override order. The simulator reads config first; no test asserts
+/// combined-source precedence.
 pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
     let secret = is_secret_value(state, input);

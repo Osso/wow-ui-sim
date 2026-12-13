@@ -1,9 +1,14 @@
 //! Modeled limits: fresh tables read from CVar storage (R88bn defaults).
+//!
+//! The getter is published only for the retail-12-1-5 epoch (Retail and
+//! PTR). Retail and PTR register the four CVar defaults; Forever does
+//! not register the getter (see wowforever-missing.txt). The CVar
+//! registration test in src/cvars.rs must agree with this file.
 use crate::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-1-5")]
 #[test]
-fn script_throttle_mock_returns_exact_fresh_zero_tables() {
+fn script_throttle_mock_returns_exact_fresh_tables() {
     let env = WowLuaEnv::new().unwrap();
     for _ in 0..2 {
         env.exec(

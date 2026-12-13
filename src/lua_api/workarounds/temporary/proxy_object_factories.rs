@@ -69,48 +69,6 @@ then
   end
 end
 
-local __wow_proxy_object_id = 1
-
-local function __wow_next_proxy_label(prefix)
-  local label = prefix .. ":" .. tostring(__wow_proxy_object_id)
-  __wow_proxy_object_id = __wow_proxy_object_id + 1
-  return label
-end
-
-local function __wow_make_proxy_object(prefix, methods, initial_state)
-  local object = initial_state or {}
-  local label = __wow_next_proxy_label(prefix)
-  return setmetatable(object, {
-    __index = function(t, key)
-      local value = rawget(t, key)
-      if value ~= nil then
-        return value
-      end
-      return methods[key]
-    end,
-    __newindex = function(t, key, value)
-      if methods[key] ~= nil then
-        error("read-only key: " .. tostring(key), 2)
-      end
-      rawset(t, key, value)
-    end,
-    __tostring = function()
-      return label
-    end,
-  })
-end
-
-local function __wow_copy_proxy_table(source)
-  local copy = {}
-  if type(source) ~= "table" then
-    return copy
-  end
-  for key, value in pairs(source) do
-    copy[key] = value
-  end
-  return copy
-end
-
 if rawget(C_FunctionContainers, "CreateCallback") == nil then
   -- Userdata-backed C objects, mirroring retail (verified via
   -- docs/addons/TimerCallbackProbe + Interface/AddOns/FcTest): type()=="userdata",

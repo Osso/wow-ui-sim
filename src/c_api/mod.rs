@@ -133,11 +133,6 @@ pub(crate) mod quest_reward_currencies;
 pub mod quest_reward_spells;
 pub mod quest_special_item;
 pub mod recipe_rank_tooltip;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-wowforever",
-    feature = "client-ptr"
-))]
 pub(crate) mod reincarnation;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod scripted_animations;
@@ -156,7 +151,6 @@ pub(crate) mod video_window;
 pub(crate) mod vignette_info;
 pub mod who_routing;
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod abbreviated_number_formatter;
 #[cfg(feature = "retail-12-0-5")]
 pub mod action_count_info;
