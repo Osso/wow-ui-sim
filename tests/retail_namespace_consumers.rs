@@ -181,10 +181,12 @@ fn namespace_documented_profile_surface() {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
-    let modeled_quest = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
-    let modeled_lobby = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
-    let lobby_enter_queue = wow_ui_sim::client_profile::is_retail_profile()
-        || ACTIVE == ClientProfile::WowForever;
+    let modeled_quest = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    let modeled_lobby = modeled_quest;
+    let lobby_enter_queue = modeled_lobby;
     let source = PROFILE_SURFACE
         .replace("{session}", &session.to_string())
         .replace("{modern}", &modern.to_string())

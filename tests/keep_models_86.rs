@@ -199,7 +199,7 @@ fn abbreviate_config_copies_rows_and_formats_through_options() {
         assert(AbbreviateNumbers(512, { config = config }) == "5h")
         assert(AbbreviateNumbers(2500, { config = config }) == "2z")
         assert(AbbreviateNumbers(99, { config = config }) == "99")
-        config:SetAbbreviateNumberData({ { breakpoint = 10, abbreviation = "q", significandDivisor = 10, fractionDivisor = 1, abbreviationIsGlobal = false } })
+        config:SetAbbreviateNumberData({ { breakpoint = 10, abbreviation = "q", significandDivisor = 10, fractionDivisor = 1 } })
         assert(AbbreviateNumbers(512, { config = config }) == "51q")
         "#,
     )
