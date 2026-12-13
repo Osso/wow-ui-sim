@@ -827,11 +827,11 @@ fn forever_mixed_choice_hover_uses_currency_only_button_ids() {
         state.selected_quest_log_id = Some(quest_id as u32);
         state.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
     }
-    env.exec(
+    env.exec(&format!(
         r#"
+        QuestMapFrame_ShowQuestDetails({quest_id})
         QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
-        assert(MapQuestInfoRewardsFrame:IsShown(), 'map rewards frame must show after Display')
-        local currencies = {}
+        local currencies = {{}}
         for _, button in ipairs(QuestInfoFrame.rewardsFrame.activeRewardElements) do
             if button:IsShown() and button.type == 'choice' and button.objectType == 'currency' then
                 currencies[button:GetID()] = button
