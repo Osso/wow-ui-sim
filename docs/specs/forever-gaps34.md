@@ -57,8 +57,9 @@ Signatures VERIFIED from `Blizzard_APIDocumentationGenerated`: azerite
 - `forever_inspect_azerite_choices_click_expanded_item` — drives the
   original consumer: inspect self (`InspectFrame_Show("player")` →
   `INSPECT_READY`), then a real `InspectMainHandSlot:Click()` with
-  EXPANDITEM held, an empowered equipped item (`A_Admin`-equivalent player
-  inventory + `empowered_items` membership), and supplied powers. The
+  EXPANDITEM held, an empowered equipped item (equipped via
+  `A_Admin.EquipItem` in slot 16; empowered via
+  `A_Admin.SetAzeriteEmpoweredCatalog`), and supplied powers. The
   terminal `OpenAzeriteEmpoweredItemUIFromLink` arguments are captured
   and asserted (link, class, `{11, 22}`), so a constant/no-op getter
   producer fails. Self-inspection reaches the path because
