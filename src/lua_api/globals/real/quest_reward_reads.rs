@@ -38,9 +38,19 @@ fn choice_rows(state: &LuaState, quest: Option<i32>) -> LuaResult<Vec<QuestRewar
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_num_quest_log_choices(state: &mut LuaState) -> LuaResult<u32> {
     let quest = query_quest(state, 1)?;
+    let include_currencies = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let item_count = choice_rows(state, quest)?.len();
-    let currency_index = last_currency_choice(&*borrow_state(state)?, quest);
-    state.push(Val::Num(item_count.max(currency_index) as f64));
+    // Forever QuestUtils.lua:1026 calls this one-arg form and reads each
+    // slot as an item; the combined count is only for the `(questID, true)`
+    // map call (Forever Mainline/QuestInfo.lua:633). Retail follows the same
+    // contract.
+    let count = if include_currencies {
+        let currency_index = last_currency_choice(&*borrow_state(state)?, quest);
+        item_count.max(currency_index)
+    } else {
+        item_count
+    };
+    state.push(Val::Num(count as f64));
     Ok(1)
 }
 
@@ -109,8 +119,41 @@ fn item_link(state: &mut LuaState, quest: Option<i32>) -> LuaResult<u32> {
     let (Some(quest), Some(index)) = (quest, index(state, 2)?) else {
         return Ok(0);
     };
-    let link = quest_item_id(state, quest, &selector, index)?
-        .and_then(crate::c_api::item_spell::item_link_for_id);
+    let Some(item_id) = quest_item_id(state, quest, &selector, index)? else {
+        return Ok(0);
+    };
+    // Retail keeps the shared formatter (including its fixed 80:70 payload).
+    // Forever newly exposes this link here, so take link_level from player
+    // state instead of inventing values; request_context stays the shared
+    // payload's fixed 70.
+    let link = if cfg!(feature = "client-wowforever") {
+        let level = borrow_state(state)?.player.level;
+        crate::c_api::item_spell::item_link_with_fields(
+            item_id,
+            &[
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                i64::from(level),
+                70,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            ],
+        )
+    } else {
+        crate::c_api::item_spell::item_link_for_id(item_id)
+    };
     let Some(link) = link else { return Ok(0) };
     let value = create_string(state, &link);
     state.push(value);

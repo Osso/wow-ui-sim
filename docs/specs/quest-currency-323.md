@@ -71,8 +71,9 @@ reject that mapping, a constant producer, and a no-op producer.
 ## Claims
 
 - VERIFIED: consumer ID assignment (cache lines above); miss returns zero
-  values in the simulator (`unknown_getter_failure`); documentation declares
-  `MayReturnNothing` for both getters on Retail/PTR/Forever.
+  values in the simulator (`unknown_getter_failure`); consumer evidence
+  (`MayReturnNothing` in the pinned Retail/PTR/Forever caches) covers both
+  getters.
 - INFERRED: native tooltip indexing matches the button IDs the original Lua
   assigns; native required-currency record shape beyond the supplied rows.
 - UNKNOWN: native miss arity; clean-room session `623b7b8c-…` was asked
@@ -88,7 +89,12 @@ reject that mapping, a constant producer, and a no-op producer.
   `QuestMapFrame_OpenToQuestDetails`, which shows
   `detailsFrame.RewardsFrameContainer.RewardsFrame`) and hovers the real
   choice and reward buttons; the Forever test drives the real NPC opener
-  (`QuestFrame_OnEvent` `QUEST_COMPLETE`) and then the same real map opener.
+  (`C_GossipInfo.SelectActiveQuest`, readiness supplied through the
+  `quest_readiness` entry model, dispatching `QUEST_COMPLETE`) and then the
+  same real map opener. `forever_best_quality_item_reward_ignores_currency_choices`
+  asserts the one-arg/`true` `GetNumQuestLogChoices` counts and the original
+  `QuestUtils_GetBestQualityItemRewardIndex` consumer (fixed quality-3 reward
+  wins, no error) plus the player-level quest item link.
   Neither test reparents buttons or forces ancestor alpha/visibility; each
   hover asserts the button's parent, `IsVisible`, and effective alpha.
   `quest_log_currency_absent_records_return_no_values` (Retail) first
