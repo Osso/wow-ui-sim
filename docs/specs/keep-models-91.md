@@ -10,7 +10,7 @@ VERIFIED: `Blizzard_ObjectiveTracker.toc` selects the popup and quest tracker fi
 - [x] Historical Retail (`profile-retail` without `client-retail`) retains empty popup reads and does not publish `AddAutoQuestPopUp` or `RemoveAutoQuestPopUp`.
 - [x] VERIFIED (Forever): `GetTasksTable` clears and reuses an optional table, or returns a new array for nil or no argument. VERIFIED (Retail and Forever): invalid arguments raise an error. INFERRED: Retail uses the same reuse contract. Do not change task selection or publish `GetTaskInfo` on PTR.
 
-- [x] VERIFIED (Forever): `C_EncounterEvents.GetEventList` has no IDs without a source. `GetEventInfo` requires an integer, returns zero values on a miss and returns `encounterEventID`, `enabled`, `spellID`, `iconFileID`, `severity`, `icons` on a hit. INFERRED: Retail and PTR share this shape. `HasEventInfo` and override setters use the same supplied membership. Color and sound are separate queries.
+- [x] VERIFIED (Forever): `C_EncounterEvents.GetEventList` has no IDs without a source. `GetEventInfo` requires an integer, returns zero values on a miss and returns `encounterEventID`, `enabled`, `spellID`, `iconFileID`, `severity`, `icons` on a hit. INFERRED: Retail and PTR share this shape. INFERRED simulator policy: `HasEventInfo` and the color and sound setters use the same supplied record membership. Color and sound are separate queries.
 
 ## How it works
 
