@@ -76,7 +76,8 @@ const MAP_HIGHLIGHT_SETUP: &str = r#"
 
 #[cfg(feature = "client-retail")]
 fn point_at_world_map(env: &WowLuaEnv, x: f64, y: f64) {
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         local scroll = WorldMapFrame.ScrollContainer
         local child = scroll.Child
         local scale = WorldMapFrame:GetEffectiveScale() * scroll:GetCanvasScale()
@@ -86,13 +87,16 @@ fn point_at_world_map(env: &WowLuaEnv, x: f64, y: f64) {
         local normalizedX, normalizedY = WorldMapFrame:GetNormalizedCursorPosition()
         assert(math.abs(normalizedX - {x}) < .01 and math.abs(normalizedY - {y}) < .01,
             'pointer is inside the expected map region')
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
     env.fire_on_update(0.016).unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 fn assert_world_map_highlight(env: &WowLuaEnv, file: u32) {
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
         local texture = pin.HighlightTexture
         if {file} == 0 then
@@ -101,7 +105,9 @@ fn assert_world_map_highlight(env: &WowLuaEnv, file: u32) {
             assert(texture:IsVisible() and texture:GetTexture() == {file},
                 'original pin shows region file {file}; got ' .. tostring(texture:GetTexture()))
         end
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -245,7 +251,8 @@ const PROFILE_SURFACE: &str = r#"
 #[test]
 fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
-        env.exec(r#"
+        env.exec(
+            r#"
             A_Admin.SetBoostControlPopupEligible(false)
             assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
             local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
@@ -260,7 +267,9 @@ fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
             A_Admin.SetBoostControlPopupEligible(false)
             BoostTutorial:Init()
             assert(not popup:IsShown())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -268,7 +277,8 @@ fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
 #[test]
 fn original_forever_boost_tutorial_tracks_popup_eligibility() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
-        env.exec(r#"
+        env.exec(
+            r#"
             A_Admin.SetBoostControlPopupEligible(false)
             assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
             local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
@@ -280,7 +290,9 @@ fn original_forever_boost_tutorial_tracks_popup_eligibility() {
             A_Admin.SetBoostControlPopupEligible(false)
             BoostTutorial:Init()
             assert(not popup:IsShown())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -451,7 +463,8 @@ fn original_retail_callings_request_completes_with_empty_payload() {
 fn selected_callings_updater_reads_supplied_unlock_state() {
     let env = consumer_env();
     load_original(&env, "Blizzard_ObjectAPI/Mainline/CovenantCalling.lua");
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetCallingsUnlocked(false)
         C_CovenantCallings.RequestCallings()
         assert(CovenantCalling_AreCallingsUnlocked() == false)
@@ -463,7 +476,9 @@ fn selected_callings_updater_reads_supplied_unlock_state() {
         A_Admin.SetCallingsUnlocked(false)
         C_CovenantCallings.RequestCallings()
         assert(CovenantCalling_GetCompletedCount() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_no_errors(&env);
 }
 
@@ -602,7 +617,8 @@ fn original_transmog_dropdown_reads_two_weapon_sheathe_catalogs(env: &WowLuaEnv)
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn check_session_initiator(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         local dialog = CreateFrame('Frame')
         dialog:SetSize(200, 100)
         Mixin(dialog, QuestSessionStartDialogMixin)
@@ -617,7 +633,9 @@ fn check_session_initiator(env: &WowLuaEnv) {
         A_Admin.SetQuestSessionBeginDetails(nil)
         dialog:CheckButtonEnabledState()
         assert(button:IsEnabled())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -637,7 +655,8 @@ fn forever_original_quest_session_response_buttons_follow_initiator() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn check_language_eligibility(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         local editBox = DEFAULT_CHAT_FRAME.editBox
         local name, id = GetDefaultLanguage()
         local otherName, otherID = 'Orcish', 1
@@ -650,7 +669,9 @@ fn check_language_eligibility(env: &WowLuaEnv) {
         ChatFrameMenuButtonMixin:ValidateSelectedLanguage()
         assert(editBox.languageID == id and editBox.language == name)
         A_Admin.SetChatLanguageEligibility(otherID, nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
