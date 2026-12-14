@@ -349,12 +349,26 @@ fn reputation_original_frame_deselect_clears_selection_without_error() {
 fn reputation_original_frame_second_click_deselects_without_error() {
     let env = load_panel();
     open_panel(&env);
-    // VERIFIED (R,F) consumer: Retail Mainline
-    // ReputationEntryMixin:OnClick :286 passes literal 0 when the row
-    // is already selected (second click deselects). Forever Camelot
-    // :175 does the same. PTR sub-detail UNKNOWN (INFERRED identical).
     assert_eq!(panel_row(&env), "2", "first row click must select index 2");
-    assert_eq!(panel_row(&env), "0", "second row click must deselect to 0");
+    second_click_expectation(&env);
+}
+
+fn second_click_expectation(env: &WowLuaEnv) {
+    // VERIFIED (R) consumer: Retail Mainline ReputationEntryMixin:OnClick
+    // :286 passes literal 0 when the row is already selected, so a
+    // second click deselects. Forever Camelot :371 always passes
+    // factionIndex, so a second click keeps the selection; its
+    // literal-0 clears are ReselectFactionByID :175 and
+    // ClearSelectedFaction :829 (covered by the deselect selector).
+    // PTR sub-detail UNKNOWN (INFERRED Retail-identical).
+    #[cfg(feature = "client-wowforever")]
+    assert_eq!(
+        panel_row(env),
+        "2",
+        "Camelot second row click keeps the selection"
+    );
+    #[cfg(not(feature = "client-wowforever"))]
+    assert_eq!(panel_row(env), "0", "second row click must deselect to 0");
 }
 
 fn run_watch_handler(env: &WowLuaEnv, checked: bool) -> String {
