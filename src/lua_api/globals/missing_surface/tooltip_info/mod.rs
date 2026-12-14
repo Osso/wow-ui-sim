@@ -692,7 +692,9 @@ fn register_misc_content_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
                 "GetInstanceLockEncountersComplete",
                 c_tooltip_get_instance_lock_encounters_complete,
             ),
-            ("GetLFGDungeon", c_tooltip_get_lfg_dungeon),
+            // VERIFIED absent (tooltip-326): no profile declares
+            // GetLFGDungeon and no original consumer calls it; the
+            // declared reward getters live in the Round7 module.
             ("GetPetAction", c_tooltip_get_pet_action),
             ("GetShapeshift", c_tooltip_get_shapeshift),
             #[cfg(not(feature = "retail-12-0-5"))]

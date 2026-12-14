@@ -76,6 +76,50 @@ pub(super) fn set_player_parry_chance(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// INFERRED (ui65): supply the Forever melee hit-chance modifier in
+/// percentage points for `GetHitModifier()` (Camelot Hit row).
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
+    set_hit_field(state, "SetHitModifier")
+}
+
+/// INFERRED (ui65): supply the Forever off-hand hit modifier in
+/// percentage points for `GetOffhandHitModifier()`.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_offhand_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
+    set_hit_field(state, "SetOffhandHitModifier")
+}
+
+/// INFERRED (ui65): supply the Forever ranged hit modifier in
+/// percentage points for `GetRangedHitModifier()`.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_ranged_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
+    set_hit_field(state, "SetRangedHitModifier")
+}
+
+/// INFERRED (ui65): supply the Forever spell hit modifier in
+/// percentage points for `GetSpellHitModifier()`.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_spell_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
+    set_hit_field(state, "SetSpellHitModifier")
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_hit_field(state: &mut LuaState, name: &str) -> LuaResult<u32> {
+    let percent = finite_input(state, name, "percentage")?;
+    {
+        let stats = &mut borrow_state_mut(state)?.player.stats;
+        match name {
+            "SetHitModifier" => stats.hit_modifier = percent,
+            "SetOffhandHitModifier" => stats.offhand_hit_modifier = percent,
+            "SetRangedHitModifier" => stats.ranged_hit_modifier_pct = percent,
+            _ => stats.spell_hit_modifier = percent,
+        }
+    }
+    super::state_backed_queries::dispatch_event_now(state, "COMBAT_RATING_UPDATE", &[])?;
+    Ok(0)
+}
+
 /// INFERRED (ui63): supply the Forever defense-skill modifier in skill
 /// points (may be negative) for `UnitDefenseSkill(unit)`.
 #[cfg(feature = "client-wowforever")]

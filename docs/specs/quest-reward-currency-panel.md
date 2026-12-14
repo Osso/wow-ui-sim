@@ -21,6 +21,9 @@ This does not extend the Retail/Forever panel proof or `HasQuestRewardCurrencies
   label/count5 while currencyInfo retains the explicitly supplied name and amount.
 - [x] Both quest namespaces expose the same supplied record, without another store;
   nullable selected context works and absent context permits no result.
+- [x] The quest-log currency tooltip (`GetQuestLogCurrency`) reads the same
+  entry records (quest-currency-323): reward ordinal, currency-only choice
+  ordinal, required ordinal. No second tooltip store remains.
 - [x] The original rewards frame remains hidden without supplied rewards.
 
 Cached QuestInfoSystemDocumentation.lua:58-72 declares AllowedWhenUntainted,

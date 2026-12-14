@@ -6,7 +6,7 @@
 //! `QuestInfoFrame.questLog` true and `objectType == "currency"`, calls
 //! `GameTooltip:SetQuestLogCurrency(self.type, self:GetID())` (line 1293).
 //! The getter uses the selected quest when no questID is passed. Host input
-//! is only the supplied `quest_currency_tooltip_results` rows plus
+//! is only the entry `currency_rewards` records plus
 //! `currency_info` / `currency_tooltip_inputs`; the two rows use distinct
 //! currency ids, titles, and amounts so each hover must show its own row.
 #![cfg(feature = "client-ptr")]
@@ -15,7 +15,7 @@ use std::collections::HashMap;
 
 use wow_ui_sim::c_api::c_tooltip_info_currency::CurrencyTooltipInputs;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::CurrencyInfo;
+use wow_ui_sim::lua_api::state::{CurrencyInfo, QuestRewardCurrency};
 
 const QUEST_ID: i32 = 80_201;
 const FIRST_CURRENCY_ID: i32 = 90_101;
@@ -75,9 +75,32 @@ fn currency_row(id: i32, name: &str, description: &str) -> CurrencyInfo {
     }
 }
 
-fn supply_currency(env: &WowLuaEnv) {
+fn reward_row(currency_id: i32, title: &str, amount: i32) -> QuestRewardCurrency {
+    QuestRewardCurrency {
+        currency_id,
+        name: title.into(),
+        texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
+        total_reward_amount: amount,
+        base_reward_amount: None,
+    }
+}
+
+fn seed_reward_rows(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
-    sim.selected_quest_log_id = Some(QUEST_ID as u32);
+    let entry = sim
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == QUEST_ID)
+        .expect("seeded PTR quest entry");
+    entry.currency_rewards = vec![
+        reward_row(FIRST_CURRENCY_ID, FIRST.title, 999),
+        reward_row(SECOND_CURRENCY_ID, SECOND.title, 9_900),
+    ];
+}
+
+fn seed_currency_catalog(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
     sim.currency_info.insert(
         FIRST_CURRENCY_ID,
         currency_row(FIRST_CURRENCY_ID, FIRST.title, FIRST.description),
@@ -90,12 +113,19 @@ fn supply_currency(env: &WowLuaEnv) {
         .insert(FIRST_CURRENCY_ID, xp_inputs());
     sim.currency_tooltip_inputs
         .insert(SECOND_CURRENCY_ID, xp_inputs());
-    sim.quest_currency_tooltip_results
-        .insert((QUEST_ID, "reward".to_owned(), 0), (FIRST_CURRENCY_ID, 999));
-    sim.quest_currency_tooltip_results.insert(
-        (QUEST_ID, "reward".to_owned(), 1),
-        (SECOND_CURRENCY_ID, 9_900),
-    );
+}
+
+fn supply_currency(env: &WowLuaEnv) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.selected_quest_log_id = Some(QUEST_ID as u32);
+    }
+    env.exec(&format!(
+        "A_Admin.SetQuestLogEntry({QUEST_ID}, 'PTR currency hover', false)"
+    ))
+    .unwrap();
+    seed_reward_rows(env);
+    seed_currency_catalog(env);
 }
 
 fn create_hover_button(env: &WowLuaEnv) {
@@ -117,10 +147,7 @@ fn activate_button(env: &WowLuaEnv, id: u32) {
         QuestInfoFrame.questLog = true
         local button = __ptrCurrencyButton
         button:SetID({id}); button.type = 'reward'; button.objectType = 'currency'
-        button:SetAlpha(1); button:Show()
-        local parent = button:GetParent()
-        while parent do parent:SetAlpha(1); parent:Show(); parent = parent:GetParent() end
-        assert(button:GetEffectiveAlpha() > 0, 'original reward button must be active')
+        assert(button:GetParent() ~= nil and button:IsVisible() and button:GetEffectiveAlpha() > 0, 'original reward button chain must be visible with positive effective alpha')
         button:OnEnter()
         "#
     ))

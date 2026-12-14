@@ -92,6 +92,8 @@ fn trainer_service(spell_id: u32, name: &str, sub_text: &str, cost: u64) -> Trai
         required_skill: None,
         ability_requirements: Vec::new(),
         is_profession: false,
+        #[cfg(feature = "client-wowforever")]
+        category: None,
     }
 }
 
@@ -100,4 +102,24 @@ fn original_class_trainer_rows_show_supplied_services_costs_and_tooltips() {
     let env = load_trainer_env();
     env.exec(ORIGINAL_TRAINER_CONSUMER)
         .expect("original ClassTrainerFrame should display both supplied trainer services");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_trainer_category_return_stays_nil_after_shared_setter() {
+    // Retail has no A_Admin trainer setter; the shared services state is the
+    // only supply path. The sixth return must stay nil on Retail (base
+    // behavior) even with supplied rows present.
+    let env = load_trainer_env();
+    env.exec(
+        r#"
+        assert(A_Admin.SetTrainerServices == nil, 'Retail must not expose the Forever trainer setter')
+        assert(GetNumTrainerServices() == 2, 'supplied rows present: ' .. GetNumTrainerServices())
+        local _, _, _, _, _, category = GetTrainerServiceInfo(1)
+        assert(category == nil, 'Retail category return must stay nil: ' .. tostring(category))
+        local _, _, _, _, _, category2 = GetTrainerServiceInfo(2)
+        assert(category2 == nil, 'Retail second category return must stay nil')
+        "#,
+    )
+    .expect("Retail trainer category return must stay nil with supplied rows");
 }

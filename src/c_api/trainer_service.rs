@@ -1,10 +1,23 @@
 //! INFERRED host-supplied class trainer rows; native evidence is pending as R88cb.
 
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_get, table_set};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val};
+#[cfg(feature = "client-wowforever")]
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::borrow_state;
+#[cfg(feature = "client-wowforever")]
+use crate::lua_api::methods::{
+    borrow_state_mut, create_table, table_get, table_set, val_to_string,
+};
+use crate::lua_bridge::FromStack;
+#[cfg(feature = "client-wowforever")]
+use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+#[cfg(feature = "client-wowforever")]
+use rilua::LuaApiMut;
+use rilua::LuaResult;
+use rilua::Val;
+use rilua::vm::state::LuaState;
+#[cfg(feature = "client-wowforever")]
+use rilua::vm::{gc::arena::GcRef, table::Table};
 
 #[derive(Clone, Debug)]
 pub struct TrainerState {
@@ -27,6 +40,7 @@ pub enum TrainerType {
     Pet,
 }
 
+#[cfg(feature = "client-wowforever")]
 impl TrainerType {
     fn enum_value(self) -> f64 {
         match self {
@@ -50,6 +64,9 @@ pub struct TrainerService {
     pub required_skill: Option<TrainerSkillRequirement>,
     pub ability_requirements: Vec<TrainerAbilityRequirement>,
     pub is_profession: bool,
+    /// Forever `GetTrainerServiceInfo` sixth return; absent rows publish nil.
+    #[cfg(feature = "client-wowforever")]
+    pub category: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,8 +93,258 @@ impl Default for TrainerState {
     }
 }
 
+#[cfg(feature = "client-wowforever")]
+const TRAINER_FUNCTION: &str = "A_Admin.SetTrainerServices";
+
+#[cfg(feature = "client-wowforever")]
+/// `A_Admin.SetTrainerServices(rows)` (Forever only) replaces the
+/// host-supplied trainer rows behind the legacy trainer globals. Row
+/// fields follow the consumer reads in Blizzard_TrainerUI: `spellID`,
+/// `name` (required), `subText`, `serviceType`, `icon`, `cost`,
+/// `requiredLevel`, `category`, `isProfession`, and optional
+/// `requiredSkill` / `abilityRequirements` requirement rows. Invalid
+/// fields raise `A_Admin.SetTrainerServices: invalid <field>` before any
+/// change. Fires `TRAINER_UPDATE` only when the trainer frame is open.
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetTrainerServices", set_trainer_services_fn)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_trainer_services_fn(state: &mut LuaState) -> LuaResult<u32> {
+    let services = read_trainer_services(state, stack_val(state, 1))?;
+    {
+        let model = &mut borrow_state_mut(state)?.trainer;
+        model.services = services;
+        model.selected_service_index = None;
+    }
+    if trainer_frame_open(state) {
+        dispatch_event_now(state, "TRAINER_UPDATE", &[])?;
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn trainer_frame_open(state: &mut LuaState) -> bool {
+    // Frame methods live in the attached metatable index, so a raw table
+    // read cannot observe `IsShown`. The loaded frame global is the
+    // open check: `ClassTrainerFrame_OnEvent` is registered only after
+    // the LoD addon loads, and a hidden frame ignores the update.
+    matches!(
+        LuaApiMut::get_global_val(state, "ClassTrainerFrame"),
+        Val::Table(_)
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_services(state: &mut LuaState, value: Val) -> LuaResult<Vec<TrainerService>> {
+    let Val::Table(array) = value else {
+        return Err(rilua::runtime_error(format!(
+            "{TRAINER_FUNCTION}: expected an array of trainer service rows"
+        )));
+    };
+    let length = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(0, |table| table.len(&state.gc.string_arena));
+    let mut services = Vec::with_capacity(length);
+    for index in 1..=length {
+        let row = state
+            .gc
+            .tables
+            .get(array)
+            .map_or(Val::Nil, |table| table.get_int(index as i64));
+        services.push(read_trainer_service(state, row)?);
+    }
+    Ok(services)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_service(state: &mut LuaState, value: Val) -> LuaResult<TrainerService> {
+    let Val::Table(_) = value else {
+        return Err(rilua::runtime_error(format!(
+            "{TRAINER_FUNCTION}: expected a trainer service table"
+        )));
+    };
+    Ok(TrainerService {
+        spell_id: read_trainer_u32_opt(state, value, "spellID")?,
+        name: read_trainer_text_req(state, value, "name")?,
+        sub_text: read_trainer_text_opt(state, value, "subText")?,
+        service_type: read_trainer_type(state, value)?,
+        icon: read_trainer_u32_opt(state, value, "icon")?,
+        cost: read_trainer_u64_opt(state, value, "cost")?,
+        required_level: read_trainer_level_opt(state, value)?,
+        required_skill: read_trainer_skill_req(state, value)?,
+        ability_requirements: read_trainer_ability_reqs(state, value)?,
+        is_profession: read_trainer_bool(state, value, "isProfession")?,
+        category: read_trainer_category(state, value)?,
+    })
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_skill_req(
+    state: &mut LuaState,
+    row: Val,
+) -> LuaResult<Option<TrainerSkillRequirement>> {
+    match table_get(state, row, "requiredSkill") {
+        Val::Nil => Ok(None),
+        req @ Val::Table(_) => Ok(Some(TrainerSkillRequirement {
+            name: read_trainer_text_req(state, req, "name")?,
+            rank: read_trainer_u32_opt(state, req, "rank")?,
+            met: read_trainer_bool(state, req, "met")?,
+        })),
+        _ => Err(trainer_invalid("requiredSkill")),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_ability_reqs(
+    state: &mut LuaState,
+    row: Val,
+) -> LuaResult<Vec<TrainerAbilityRequirement>> {
+    let Val::Table(array) = table_get(state, row, "abilityRequirements") else {
+        return match table_get(state, row, "abilityRequirements") {
+            Val::Nil => Ok(Vec::new()),
+            _ => Err(trainer_invalid("abilityRequirements")),
+        };
+    };
+    let length = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(0, |table| table.len(&state.gc.string_arena));
+    let mut reqs = Vec::with_capacity(length);
+    for index in 1..=length {
+        reqs.push(read_trainer_ability_req(state, array, index)?);
+    }
+    Ok(reqs)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_ability_req(
+    state: &mut LuaState,
+    array: rilua::vm::gc::arena::GcRef<Table>,
+    index: usize,
+) -> LuaResult<TrainerAbilityRequirement> {
+    let Val::Table(_) = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(Val::Nil, |table| table.get_int(index as i64))
+    else {
+        return Err(trainer_invalid("abilityRequirements"));
+    };
+    let item = state
+        .gc
+        .tables
+        .get(array)
+        .map_or(Val::Nil, |table| table.get_int(index as i64));
+    Ok(TrainerAbilityRequirement {
+        name: read_trainer_text_req(state, item, "name")?,
+        met: read_trainer_bool(state, item, "met")?,
+    })
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_category(state: &mut LuaState, row: Val) -> LuaResult<Option<String>> {
+    match table_get(state, row, "category") {
+        Val::Nil => Ok(None),
+        value @ Val::Str(_) => {
+            let text = val_to_string(state, value).ok_or_else(|| trainer_invalid("category"))?;
+            if text.is_empty() {
+                Err(trainer_invalid("category"))
+            } else {
+                Ok(Some(text))
+            }
+        }
+        _ => Err(trainer_invalid("category")),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_type(state: &mut LuaState, row: Val) -> LuaResult<TrainerServiceType> {
+    match table_get(state, row, "serviceType") {
+        Val::Nil => Ok(TrainerServiceType::Available),
+        value @ Val::Str(_) => match val_to_string(state, value).as_deref() {
+            Some("available") => Ok(TrainerServiceType::Available),
+            Some("unavailable") => Ok(TrainerServiceType::Unavailable),
+            Some("used") => Ok(TrainerServiceType::Used),
+            _ => Err(trainer_invalid("serviceType")),
+        },
+        _ => Err(trainer_invalid("serviceType")),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_level_opt(state: &mut LuaState, row: Val) -> LuaResult<Option<u32>> {
+    match table_get(state, row, "requiredLevel") {
+        Val::Nil => Ok(None),
+        Val::Num(v) if v.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&v) && v >= 1.0 => {
+            Ok(Some(v as u32))
+        }
+        _ => Err(trainer_invalid("requiredLevel")),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_text_req(state: &mut LuaState, row: Val, key: &str) -> LuaResult<String> {
+    match table_get(state, row, key) {
+        value @ Val::Str(_) => {
+            let text = val_to_string(state, value).ok_or_else(|| trainer_invalid(key))?;
+            if text.is_empty() {
+                Err(trainer_invalid(key))
+            } else {
+                Ok(text)
+            }
+        }
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_text_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<String> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(String::new()),
+        value @ Val::Str(_) => val_to_string(state, value).ok_or_else(|| trainer_invalid(key)),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_bool(state: &mut LuaState, row: Val, key: &str) -> LuaResult<bool> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(false),
+        Val::Bool(v) => Ok(v),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_u32_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u32> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(0),
+        Val::Num(v) if v.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&v) => Ok(v as u32),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_trainer_u64_opt(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u64> {
+    match table_get(state, row, key) {
+        Val::Nil => Ok(0),
+        Val::Num(v) if v.fract() == 0.0 && v >= 0.0 && v <= 1.8446744073709552e19 => Ok(v as u64),
+        _ => Err(trainer_invalid(key)),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn trainer_invalid(key: &str) -> rilua::LuaError {
+    rilua::runtime_error(format!("{TRAINER_FUNCTION}: invalid {key}"))
+}
+
 // Forever TrainerDocumentation.lua:7-44 declares these C_Trainer methods;
 // TrainerConstantsDocumentation.lua:5-18 defines TrainerType values.
+#[cfg(feature = "client-wowforever")]
 pub(crate) fn register_forever_trainer_namespace(
     state: &mut LuaState,
     namespace: GcRef<Table>,
@@ -98,6 +365,7 @@ pub(crate) fn register_forever_trainer_namespace(
     )
 }
 
+#[cfg(feature = "client-wowforever")]
 fn register_trainer_type_enum(state: &mut LuaState) {
     let global = Val::Table(state.global);
     let enum_table = ensure_table_field(state, global, "Enum");
@@ -110,6 +378,7 @@ fn register_trainer_type_enum(state: &mut LuaState) {
     table_set(state, enum_table, "TrainerTypeMeta", metadata);
 }
 
+#[cfg(feature = "client-wowforever")]
 fn ensure_table_field(state: &mut LuaState, parent: Val, key: &str) -> Val {
     let existing = table_get(state, parent, key);
     if matches!(existing, Val::Table(_)) {
@@ -120,6 +389,7 @@ fn ensure_table_field(state: &mut LuaState, parent: Val, key: &str) -> Val {
     created
 }
 
+#[cfg(feature = "client-wowforever")]
 fn create_table_with_metadata(state: &mut LuaState) -> Val {
     let metadata = create_table(state);
     table_set(state, metadata, "MinValue", Val::Num(0.0));
@@ -128,18 +398,21 @@ fn create_table_with_metadata(state: &mut LuaState) -> Val {
     metadata
 }
 
+#[cfg(feature = "client-wowforever")]
 fn get_categorize_trainer_ui(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.trainer.categorize_ui;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn get_trainer_type(state: &mut LuaState) -> LuaResult<u32> {
     let trainer_type = borrow_state(state)?.trainer.trainer_type.enum_value();
     state.push(Val::Num(trainer_type));
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn set_categorize_trainer_ui(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.trainer.categorize_ui = enabled;

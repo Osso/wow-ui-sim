@@ -176,13 +176,17 @@ impl CharacterStats {
     }
 }
 
-/// Host-supplied Forever defense inputs carried across stat recomputes.
+/// Host-supplied Forever defense and hit inputs carried across recomputes.
 #[cfg(feature = "client-wowforever")]
 #[derive(Debug, Clone, Copy)]
 struct DefenseInputs {
     dodge_chance: Option<f64>,
     defense_modifier: Option<f64>,
     parry_chance: f64,
+    hit_modifier: f64,
+    offhand_hit_modifier: f64,
+    ranged_hit_modifier_pct: f64,
+    spell_hit_modifier: f64,
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -192,6 +196,10 @@ impl DefenseInputs {
             dodge_chance: stats.dodge_chance,
             defense_modifier: stats.defense_modifier,
             parry_chance: stats.parry_chance,
+            hit_modifier: stats.hit_modifier,
+            offhand_hit_modifier: stats.offhand_hit_modifier,
+            ranged_hit_modifier_pct: stats.ranged_hit_modifier_pct,
+            spell_hit_modifier: stats.spell_hit_modifier,
         }
     }
 
@@ -199,6 +207,10 @@ impl DefenseInputs {
         stats.dodge_chance = self.dodge_chance;
         stats.defense_modifier = self.defense_modifier;
         stats.parry_chance = self.parry_chance;
+        stats.hit_modifier = self.hit_modifier;
+        stats.offhand_hit_modifier = self.offhand_hit_modifier;
+        stats.ranged_hit_modifier_pct = self.ranged_hit_modifier_pct;
+        stats.spell_hit_modifier = self.spell_hit_modifier;
     }
 }
 
