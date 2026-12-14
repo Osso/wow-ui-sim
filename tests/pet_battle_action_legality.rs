@@ -1,4 +1,8 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-ptr"
+))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;

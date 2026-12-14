@@ -43,8 +43,8 @@ fn register_action_queries(
     if HAS_PET_BATTLES {
         table_set_rust_fn_static(state, namespace, "CanPetSwapIn", can_pet_swap_in)?;
         table_set_rust_fn_static(state, namespace, "IsSkipAvailable", is_skip_available)?;
-    }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        // PTR/Mists PetBattlesDocumentation omits this name, but their
+        // Shared consumer calls it unconditionally (PTR:686, Mists:694).
         table_set_rust_fn_static(
             state,
             namespace,

@@ -146,11 +146,12 @@ fn pet_battle_legality_round_trips_on_ptr_and_mists() {
     env().exec(r#"
         local swap, skip = rawget(C_PetBattles, 'CanPetSwapIn'), rawget(C_PetBattles, 'IsSkipAvailable')
         assert(swap(1) == false and skip() == false)
-        assert(rawget(C_PetBattles, 'CanActivePetSwapOut') == nil)
+        assert(rawget(C_PetBattles, 'CanActivePetSwapOut') ~= nil)
         assert(rawget(A_Admin, 'SetPetBattleDuelEligibility') == nil)
         local supply = A_Admin.SetPetBattleActionLegality
         supply(true, false, true, true, true)
         assert(swap(1) == true and swap(2) == false and swap(3) == true)
+        assert(rawget(C_PetBattles, 'CanActivePetSwapOut')() == true)
         assert(swap(4) == false and skip() == true)
         assert(not pcall(supply, false, true, false, false, 1))
         assert(swap(1) and skip())
