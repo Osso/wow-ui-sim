@@ -76,6 +76,14 @@ local function FindVisible(index)
     return VisibleFactions()[index]
 end
 
+local function RequireOneBasedIndex(index)
+    local n = tonumber(index)
+    if n == nil or n ~= n or n == 0 then
+        error("factionSortIndex 0 is invalid (Lua indexes are 1-based)")
+    end
+    return n
+end
+
 local function FindByID(factionID)
     for _, faction in ipairs(state.factions) do
         if not faction.isHeader and faction.factionID == factionID then
@@ -110,6 +118,9 @@ C_Reputation.GetSelectedFaction = function()
 end
 
 C_Reputation.SetSelectedFaction = function(index)
+    if retailNativeReputationSemantics then
+        RequireOneBasedIndex(index)
+    end
     state.selectedFaction = tonumber(index) or 0
 end
 
@@ -131,6 +142,9 @@ C_Reputation.GetWatchedFactionData = function()
 end
 
 C_Reputation.SetWatchedFactionByIndex = function(index)
+    if retailNativeReputationSemantics then
+        RequireOneBasedIndex(index)
+    end
     local faction = FindVisible(index)
     state.watchedFactionID = faction and faction.factionID or 0
 end
@@ -140,6 +154,9 @@ C_Reputation.SetWatchedFactionByID = function(factionID)
 end
 
 C_Reputation.CollapseFactionHeader = function(index)
+    if retailNativeReputationSemantics then
+        RequireOneBasedIndex(index)
+    end
     local header = FindHeader(index)
     if header then
         header.isCollapsed = true
@@ -147,9 +164,8 @@ C_Reputation.CollapseFactionHeader = function(index)
 end
 
 C_Reputation.ExpandFactionHeader = function(index)
-    if retailNativeReputationSemantics and index == 0 then
-        C_Reputation.ExpandAllFactionHeaders()
-        return
+    if retailNativeReputationSemantics then
+        RequireOneBasedIndex(index)
     end
 
     local header = FindHeader(index)
@@ -188,8 +204,12 @@ C_Reputation.AreLegacyReputationsShown = function()
     return state.showLegacy == true
 end
 
+-- VERIFIED (R, F) Q6:
 if C_Reputation.SetLegacyReputationsShown == nil then
     C_Reputation.SetLegacyReputationsShown = function(shown)
+        if retailNativeReputationSemantics and type(shown) ~= "boolean" then
+            error("Usage: C_Reputation.SetLegacyReputationsShown(showLegacyReputations)")
+        end
         state.showLegacy = shown ~= false
     end
 end
@@ -254,7 +274,14 @@ if C_Reputation.SetFactionActive == nil then
     end
 end
 
-C_Reputation.ToggleFactionAtWar = function()
+C_Reputation.ToggleFactionAtWar = function(index)
+    if retailNativeReputationSemantics then
+        RequireOneBasedIndex(index)
+    end
+    local faction = FindVisible(index)
+    if faction and not (faction.isHeader and faction.factionID == 0) then
+        faction.atWarWith = not faction.atWarWith
+    end
 end
 "#;
 
@@ -271,7 +298,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
             | crate::client_profile::ClientProfile::Anniversary
     );
     let retail_native_reputation_semantics =
-        crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+        crate::c_api::reputation_model::active() || crate::c_api::reputation_model::ptr_seeded();
     let fixture_account_wide = crate::c_api::c_reputation::fixture_account_wide_default();
     lua.exec(&format!(
         "local seedRetailReputationFixture = {seed_retail_fixture}\nlocal retailNativeReputationSemantics = {retail_native_reputation_semantics}\nlocal fixtureAccountWide = {fixture_account_wide}\n{REPUTATION_STATE_LUA}"

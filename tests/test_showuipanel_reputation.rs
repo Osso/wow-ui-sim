@@ -212,7 +212,7 @@ fn retail_reputation_filter_toggles_and_requires_legacy_visibility_argument() {
 // which does not define the Retail/Cata `CharacterFrame:RefreshDisplay` method.
 #[cfg(feature = "client-retail")]
 #[test]
-fn retail_reputation_header_consumer_expands_all_for_zero_index() {
+fn retail_reputation_header_consumer_rejects_zero_index() {
     test_timeout! {
         let env = setup_env();
         install_reputation_header_fixtures(&env);
@@ -230,15 +230,18 @@ fn retail_reputation_header_consumer_expands_all_for_zero_index() {
 
                 C_Reputation.CollapseAllFactionHeaders()
                 local collapsedCount = C_Reputation.GetNumFactions()
-                toggleCollapsed({
+                local ok = pcall(toggleCollapsed, {
                     factionIndex = 0,
                     IsCollapsed = function() return true end,
                 })
-                return tostring(collapsedCount) .. ":" .. tostring(C_Reputation.GetNumFactions())
+                return tostring(collapsedCount) .. ":" .. tostring(C_Reputation.GetNumFactions()) .. ":" .. tostring(ok)
                 "#,
             )
             .expect("Retail reputation header consumer should run");
-        assert_eq!(result, "3:11");
+        // VERIFIED (R, F) Q7: index 0 errors and expands nothing.
+        // The panel passing 0 is a reported consumer break; vendor Lua
+        // is not patched. See docs/specs/modern-reputation-host-state.md.
+        assert_eq!(result, "3:3:false");
     }
 }
 
