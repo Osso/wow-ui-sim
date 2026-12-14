@@ -193,7 +193,7 @@ fn row_by_index(state: &LuaState, index: Option<i32>) -> LuaResult<Option<Reputa
 }
 
 fn faction_by_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index(
+    let index = read_faction_sort_index_any(
         state,
         "Usage: local factionData = C_Reputation.GetFactionDataByIndex(factionSortIndex)",
     )?;
