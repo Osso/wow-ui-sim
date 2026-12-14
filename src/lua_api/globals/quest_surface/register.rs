@@ -126,6 +126,9 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
     ),
     #[cfg(feature = "client-retail")]
     ("ShowQuestOffer", show_quest_offer),
+];
+
+const POPUP_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("AddAutoQuestPopUp", add_auto_quest_popup),
     ("GetAutoQuestPopUp", get_auto_quest_popup),
     ("GetNumAutoQuestPopUps", get_num_auto_quest_popups),
@@ -303,7 +306,7 @@ pub fn register_quest_classification_handler(state: &mut LuaState) -> LuaResult<
     Ok(())
 }
 
-pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+fn register_legacy_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     for (name, func) in GLOBAL_QUEST_FUNCTIONS {
         let func = *func;
         #[cfg(feature = "client-wrath")]
@@ -316,6 +319,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         };
         LuaApiMut::register_function(lua, name, func)?;
     }
+    Ok(())
+}
+
+fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
     super::wrath_gossip::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
@@ -339,6 +346,17 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             "GetQuestGreenRange",
             super::legacy_globals::get_quest_green_range,
         )?;
+    }
+    Ok(())
+}
+
+pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    register_legacy_globals(lua)?;
+    register_classic_globals(lua)?;
+    if crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
+        for (name, func) in POPUP_GLOBALS {
+            LuaApiMut::register_function(lua, name, *func)?;
+        }
     }
     if crate::c_api::quest_objectives::ENABLED {
         for (name, func) in LIVE_QUEST_GLOBALS {

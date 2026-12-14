@@ -1,12 +1,24 @@
 #![cfg(feature = "retail-12-0-7")]
 
-use wow_ui_sim::lua_api::WowLuaEnv;
-
 #[test]
 fn warning_rgba_overrides_are_live_detached_and_environment_local() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+    let env = crate::encounter_events::fixture();
+    env.exec(OVERRIDE_PROBE)
+        .expect("warning-color producer copies live RGBA overrides");
+    let other = crate::encounter_events::fixture();
+    let id: f64 = env.eval("return FirstColorID").unwrap();
+    let empty: bool = other
+        .eval(&format!(
+            "return C_EncounterEvents.GetEventColor({id}) == nil"
+        ))
+        .unwrap();
+    assert!(
+        empty,
+        "warning overrides must not leak between environments"
+    );
+}
+
+const OVERRIDE_PROBE: &str = r#"
         local ids = C_EncounterEvents.GetEventList()
         assert(#ids >= 2, 'two concrete distinct catalog keys required')
         FirstColorID, SecondColorID = ids[1], ids[2]
@@ -38,28 +50,14 @@ fn warning_rgba_overrides_are_live_detached_and_environment_local() {
         debug.setobjecttaint(probe, 'ColorProbe')
         probe()
         assert(issecure())
-        "#,
-    )
-    .expect("existing two-argument warning-color producer copies live RGBA overrides");
-    let other = WowLuaEnv::new().unwrap();
-    let id: f64 = env.eval("return FirstColorID").unwrap();
-    let empty: bool = other
-        .eval(&format!(
-            "return C_EncounterEvents.GetEventColor({id}) == nil"
-        ))
-        .unwrap();
-    assert!(
-        empty,
-        "warning overrides must not leak between environments"
-    );
-}
+        "#;
 
 // This is the existing 12.0.7 bridge's tuple contract, not the later cached
 // ColorMixin/trigger contract. Do not promote it as current-cache conformance.
 #[cfg(not(feature = "retail-12-1-0"))]
 #[test]
 fn legacy_timeline_bridge_reflects_warning_override_alpha_changes() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::encounter_events::fixture();
     env.exec(
         r#"
         local id = C_EncounterEvents.GetEventList()[1]

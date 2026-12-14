@@ -199,13 +199,29 @@ fn test_patch_12_0_7_safe_global_bridges() {
         "#
     };
     env.exec(ping_check).unwrap();
-    env.state()
-        .borrow_mut()
-        .known_shipped_asset_ids
-        .insert(136243);
-    let result: String = env
-        .eval(
-            r#"
+    supply_bridge_inputs(&env);
+    let result: String = env.eval(SAFE_GLOBAL_BRIDGES).unwrap();
+    assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "retail-12-0-7")]
+fn supply_bridge_inputs(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    state.known_shipped_asset_ids.insert(136243);
+    state.encounter_events.insert(
+        1,
+        crate::c_api::c_encounter_events::EncounterEvent {
+            enabled: true,
+            spell_id: 19750,
+            icon_file_id: 135907,
+            severity: 0,
+            icons: 0,
+        },
+    );
+}
+
+#[cfg(feature = "retail-12-0-7")]
+const SAFE_GLOBAL_BRIDGES: &str = r#"
             local initialBNetFriends = C_BattleNet.GetNumFriends()
             if select('#', C_BattleNet.InviteFriend(64217)) ~= 0 then return "bnet-invite-arity" end
             C_BattleNet.InviteFriend(64217)
@@ -294,12 +310,7 @@ fn test_patch_12_0_7_safe_global_bridges() {
             SetSecurePendingToggleRunCallback(toggleCallback)
             if GetSecurePendingToggleRunCallback() ~= toggleCallback then return "toggle-callback" end
             return "ok"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(result, "ok");
-}
+"#;
 
 #[cfg(feature = "retail-12-0-5")]
 #[test]

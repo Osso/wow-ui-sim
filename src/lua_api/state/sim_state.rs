@@ -8,6 +8,8 @@ pub(crate) struct RegisteredLoadWith {
 }
 
 pub struct SimState {
+    pub encounter_events:
+        std::collections::BTreeMap<u32, crate::c_api::c_encounter_events::EncounterEvent>,
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,
     pub click_binding_profile: Vec<ClickBindingInfo>,

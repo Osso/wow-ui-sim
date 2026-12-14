@@ -77,7 +77,7 @@ if GetTasksTable == nil then
   end
 end"#;
 
-// Existing non-Retail/Forever empty popup domain remains outside QL-2.
+// Classic and historical Retail builds retain the empty popup domain.
 const UNMODELED_POPUPS_LUA: &str = r#"
 if GetNumAutoQuestPopUps == nil then
   function GetNumAutoQuestPopUps() return 0 end
@@ -88,7 +88,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::c_api::quest_objectives::ENABLED {
+    if !crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         lua.exec(UNMODELED_POPUPS_LUA)?;
     }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -105,7 +105,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub(crate) fn patch_loader(env: &LoaderEnv<'_>) {
-    if !crate::c_api::quest_objectives::ENABLED {
+    if !crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         let _ = env.exec(UNMODELED_POPUPS_LUA);
     }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -131,6 +131,21 @@ fn uses_cached_quest_helpers() -> bool {
 #[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
+
+    #[cfg(all(feature = "profile-retail", not(feature = "client-retail")))]
+    #[test]
+    fn historical_retail_keeps_read_only_popup_defaults() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            assert(rawget(_G, 'AddAutoQuestPopUp') == nil)
+            assert(rawget(_G, 'RemoveAutoQuestPopUp') == nil)
+            assert(GetNumAutoQuestPopUps() == 0)
+            assert(select('#', GetAutoQuestPopUp(1)) == 2)
+            "#,
+        )
+        .unwrap();
+    }
 
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     #[test]

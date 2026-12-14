@@ -695,6 +695,7 @@ macro_rules! build_empty_sim_state {
             spell_cooldown_item_sources: HashMap::new(),
             active_blocked_rolesets: Vec::new(),
             active_allowed_rolesets: Vec::new(),
+            encounter_events: Default::default(),
             quest_hub_related_quests: HashMap::new(),
             quest_hub_related_area_pois: HashMap::new(),
             neighborhood_task_reward_scales: HashMap::new(),

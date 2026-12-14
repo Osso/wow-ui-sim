@@ -1,6 +1,6 @@
 //! Modeled non-C quest dialog/popup globals; reward claim intentionally absent.
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -109,25 +109,39 @@ pub(crate) fn read_progress_portrait(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn add_auto_quest_popup(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
-    let kind = String::from_stack(state, 2)?;
-    let added = {
-        let mut sim = borrow_state_mut(state)?;
-        let active = sim
-            .quest_log_entries
-            .entries
-            .iter()
-            .any(|entry| entry.quest_id == id);
-        let popups = &mut sim.quest_log_entries.readiness.popups;
-        let valid_kind = kind == "OFFER" || kind == "COMPLETE";
-        let add = active && valid_kind && !popups.iter().any(|(quest_id, _)| *quest_id == id);
-        if add {
-            popups.push((id, kind));
-        }
-        add
+    const USAGE: &str = "Usage: AddAutoQuestPopUp(questID, type)";
+    let Val::Num(id) = stack_val(state, 1) else {
+        return Err(rilua::runtime_error(USAGE));
     };
+    let kind = match stack_val(state, 2) {
+        Val::Str(_) => String::from_stack(state, 2)?,
+        Val::Num(n) => n.to_string(),
+        _ => return Err(rilua::runtime_error(USAGE)),
+    };
+    if !matches!(kind.as_str(), "OFFER" | "COMPLETE") {
+        return Err(rilua::runtime_error(format!(
+            "AddAutoQuestPopUp: Unknown pop-up type {kind}"
+        )));
+    }
+    let added = insert_popup(state, id as i32, kind)?;
     state.push(Val::Bool(added));
     Ok(1)
+}
+
+fn insert_popup(state: &LuaState, id: i32, kind: String) -> LuaResult<bool> {
+    if id == 0 {
+        return Ok(false);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let log = &mut sim.quest_log_entries;
+    let active = log.entries.iter().any(|entry| entry.quest_id == id);
+    let popups = &mut log.readiness.popups;
+    // UNKNOWN native duplicate policy; retain the existing simulator policy.
+    if !active || popups.iter().any(|(quest_id, _)| *quest_id == id) {
+        return Ok(false);
+    }
+    popups.push((id, kind));
+    Ok(true)
 }
 
 pub(crate) fn get_num_auto_quest_popups(state: &mut LuaState) -> LuaResult<u32> {
@@ -141,31 +155,43 @@ pub(crate) fn get_num_auto_quest_popups(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(crate) fn get_auto_quest_popup(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let popup = {
-        let sim = borrow_state(state)?;
-        index
-            .checked_sub(1)
-            .and_then(|index| usize::try_from(index).ok())
-            .and_then(|index| sim.quest_log_entries.readiness.popups.get(index))
-            .cloned()
-    };
+    const READ_LIMIT: usize = 175;
+    let index = f64::from_stack(state, 1)? as usize;
+    if !(1..=READ_LIMIT).contains(&index) {
+        return Ok(0);
+    }
+    let popup = borrow_state(state)?
+        .quest_log_entries
+        .readiness
+        .popups
+        .get(index - 1)
+        .cloned();
     let Some((id, kind)) = popup else {
         return Ok(0);
     };
-    let kind = create_string(state, &kind);
+    let kind = match kind.as_str() {
+        "OFFER" | "COMPLETE" => create_string(state, &kind),
+        _ => Val::Nil,
+    };
     state.push(Val::Num(f64::from(id)));
     state.push(kind);
     Ok(2)
 }
 
 pub(crate) fn remove_auto_quest_popup(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .quest_log_entries
-        .readiness
-        .popups
-        .retain(|(quest_id, _)| *quest_id != id);
+    let mut sim = borrow_state_mut(state)?;
+    let id = match stack_val(state, 1) {
+        Val::Num(n) => Some(n as i32),
+        _ => sim
+            .selected_quest_log_id
+            .and_then(|id| i32::try_from(id).ok()),
+    };
+    if let Some(id) = id {
+        sim.quest_log_entries
+            .readiness
+            .popups
+            .retain(|(quest_id, _)| *quest_id != id);
+    }
     Ok(0)
 }
 
