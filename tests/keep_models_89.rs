@@ -252,12 +252,26 @@ fn pet_battle_legality_absent_on_wrath_era_anniversary() {
 #[test]
 fn forever_profession_bag_query_uses_supplied_classification() {
     let env = env();
+    let inventory_slot: i32 = env
+        .eval("return C_Container.ContainerIDToInventoryID(1)")
+        .unwrap();
+    // Bare env equips a default bag; clear it for a real empty slot.
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.equipped_items.remove(&inventory_slot);
+        if let Some(bag) = sim.bag_info.values_mut().find(|bag| {
+            bag.inventory_slot == Some(inventory_slot)
+        }) {
+            bag.item_id = None;
+        }
+    }
     env.exec(
         r#"
         A_Admin.SetGlobalObservations('{"professionBagItemIds":[21858]}')
         local bagID = 1
         local inventorySlot = C_Container.ContainerIDToInventoryID(bagID)
         assert(inventorySlot ~= nil)
+        assert(GetInventoryItemID("player", inventorySlot) == nil)
         local count = select('#', IsInventoryItemProfessionBag("player", inventorySlot))
         assert(count == 0, "empty slot returns no values")
         assert(select('#', IsInventoryItemProfessionBag("nonexistentunit", inventorySlot)) == 0,
