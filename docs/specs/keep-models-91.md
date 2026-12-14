@@ -7,6 +7,7 @@ VERIFIED: `Blizzard_ObjectiveTracker.toc` selects the popup and quest tracker fi
 - [x] VERIFIED (Retail and Forever): `GetNumAutoQuestPopUps` returns the current count. `GetAutoQuestPopUp` requires a numeric index, returns ID and type for a valid row, and returns zero values outside 1 through min(count, 175). INFERRED: truncate fractions.
 - [x] VERIFIED (Retail and Forever): `AddAutoQuestPopUp` accepts OFFER or COMPLETE, errors on other types and returns false for quest ID zero. VERIFIED (Retail): `RemoveAutoQuestPopUp` uses the selected quest without a numeric argument and returns no values. INFERRED: same removal on Forever.
 - [x] VERIFIED (PTR): the popup queries are published. The cached tracker calls both mutators. INFERRED: PTR uses the same contracts. Keep the existing simulator policy for active log membership and duplicates.
+- [x] Historical Retail (`profile-retail` without `client-retail`) retains empty popup reads and does not publish `AddAutoQuestPopUp` or `RemoveAutoQuestPopUp`.
 - [x] VERIFIED (Forever): `GetTasksTable` clears and reuses an optional table, or returns a new array for nil or no argument. VERIFIED (Retail and Forever): invalid arguments raise an error. INFERRED: Retail uses the same reuse contract. Do not change task selection or publish `GetTaskInfo` on PTR.
 
 - [x] VERIFIED (Forever): `C_EncounterEvents.GetEventList` has no IDs without a source. `GetEventInfo` requires an integer, returns zero values on a miss and returns `encounterEventID`, `enabled`, `spellID`, `iconFileID`, `severity`, `icons` on a hit. INFERRED: Retail and PTR share this shape. `HasEventInfo` and override setters use the same supplied membership. Color and sound are separate queries.
@@ -24,6 +25,8 @@ VERIFIED: `Blizzard_ObjectiveTracker.toc` selects the popup and quest tracker fi
 - `quest_surface/task_quest.rs`: task output arrays.
 
 ## Tests asserting this spec
+
+`src/lua_api/workarounds/temporary/quest_objective_defaults.rs`: historical Retail popup publication.
 
 `tests/keep_models_91.rs`: stock completion event, popup bounds, selection, argument errors and supplied task array identity.
 

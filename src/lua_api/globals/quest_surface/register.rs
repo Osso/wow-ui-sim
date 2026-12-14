@@ -353,7 +353,7 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_legacy_globals(lua)?;
     register_classic_globals(lua)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         for (name, func) in POPUP_GLOBALS {
             LuaApiMut::register_function(lua, name, *func)?;
         }
