@@ -85,6 +85,8 @@ fn reputation_zero_index_raises_for_all_five_writers() {
 #[test]
 fn reputation_oversize_index_sets_selection_sentinel_and_unwatches() {
     let env = load_panel();
+    // Expand the collapsed header first so row 2 is faction 899101.
+    env.exec("C_Reputation.ExpandFactionHeader(1)").unwrap();
     env.exec(
         "C_Reputation.SetSelectedFaction(2)\n\
          C_Reputation.SetWatchedFactionByIndex(2)",
