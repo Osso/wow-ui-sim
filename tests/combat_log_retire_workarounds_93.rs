@@ -41,7 +41,7 @@ const IS_LUA_CLOSURE: &str = r#"
 fn no_fabricated_state_fields_on_model_profiles() {
     let env = env();
     env.exec(
-        r#"
+        r##"
         assert(rawget(C_CombatLog, "_state") == nil,
             "public _state must not be fabricated on model profiles")
         assert(rawget(_G, "__wow_combat_log_state") == nil,
@@ -59,7 +59,7 @@ fn no_fabricated_state_fields_on_model_profiles() {
             "ApplyFilterSettings returns no values")
         assert(rawget(C_CombatLog, "_state") == nil,
             "ApplyFilterSettings must not install a read-back field")
-        "#,
+        "##,
     )
     .expect("no fabricated combat-log state fields should exist");
 }

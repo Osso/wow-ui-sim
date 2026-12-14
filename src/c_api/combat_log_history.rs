@@ -4,9 +4,7 @@
 //! Host code supplies history explicitly; the simulator invents no combat events.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, val_to_string,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
