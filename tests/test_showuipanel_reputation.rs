@@ -238,10 +238,10 @@ fn retail_reputation_header_consumer_rejects_zero_index() {
                 "#,
             )
             .expect("Retail reputation header consumer should run");
-        // VERIFIED (R, F) Q7: index 0 errors and expands nothing.
-        // The panel passing 0 is a reported consumer break; vendor Lua
-        // is not patched. See docs/specs/modern-reputation-host-state.md.
-        assert_eq!(result, "3:3:false");
+        // VERIFIED (R, F) Q7 CORRECTED: index 0 is out of range, a no-op
+        // with no error; it does not expand all. See modern-reputation-
+        // host-state.md. Name retained; expectation corrected.
+        assert_eq!(result, "3:3:true");
     }
 }
 

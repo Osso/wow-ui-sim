@@ -1,15 +1,10 @@
 //! Index-0 and at-war behavior through the original ReputationFrame.
 //!
-//! The clean-room answer (keep-models-90, Q6-Q8) is VERIFIED for Retail and
-//! Forever. PTR sub-details for index 0 and the toggle gate are UNKNOWN there,
-//! so PTR runs here as INFERRED identical behavior; see
-//! docs/specs/modern-reputation-host-state.md.
-
-// VERIFIED (R, F) Q7: Lua index 0 raises a Lua error for
-// ExpandFactionHeader, CollapseFactionHeader, SetSelectedFaction,
-// SetWatchedFactionByIndex and ToggleFactionAtWar. Lua 1 is the first row.
-// A numeric oversize index is accepted: header/toggle no-op,
-// SetSelectedFaction stores sentinel 0, SetWatchedFactionByIndex unwatches.
+//! VERIFIED (R, F) Q7 CORRECTED: Lua 0 raises no error for any of the five
+//! writers; it subtracts to an out-of-range sentinel. SetSelectedFaction(0)
+//! clears, SetWatchedFactionByIndex(0) unwatches, header/toggle(0) no-op.
+//! Errors remain for absent/non-numeric/negative/oversize/secret values.
+//! PTR sub-details are UNKNOWN; PTR runs here as INFERRED identical.
 // VERIFIED (R, F) Q8: ToggleFactionAtWar has no canToggleAtWar gate; a
 // header row with factionID 0 is a no-op; the (UNKNOWN-named) event fires
 // only on an actual change. The event name below is INFERRED.
@@ -57,38 +52,51 @@ fn eval_code(env: &WowLuaEnv, code: &str) -> Result<String, String> {
 #[test]
 fn reputation_zero_index_raises_for_all_five_writers() {
     let env = load_panel();
+    // VERIFIED (R, F) Q7 CORRECTED: Lua 0 is out of range, not an error.
+    env.exec("C_Reputation.ExpandFactionHeader(1)").unwrap();
+    env.exec("C_Reputation.SetSelectedFaction(2) C_Reputation.SetWatchedFactionByIndex(2)")
+        .unwrap();
     for (name, call) in [
-        (
-            "ExpandFactionHeader",
-            "C_Reputation.ExpandFactionHeader(0)",
-        ),
-        (
-            "CollapseFactionHeader",
-            "C_Reputation.CollapseFactionHeader(0)",
-        ),
+        ("ExpandFactionHeader", "C_Reputation.ExpandFactionHeader(0)"),
+        ("CollapseFactionHeader", "C_Reputation.CollapseFactionHeader(0)"),
         ("SetSelectedFaction", "C_Reputation.SetSelectedFaction(0)"),
         (
             "SetWatchedFactionByIndex",
             "C_Reputation.SetWatchedFactionByIndex(0)",
         ),
-        (
-            "ToggleFactionAtWar",
-            "C_Reputation.ToggleFactionAtWar(0)",
-        ),
+        ("ToggleFactionAtWar", "C_Reputation.ToggleFactionAtWar(0)"),
     ] {
         assert!(
-            eval_code(&env, call).is_err(),
-            "{name}(0) must raise a Lua error (VERIFIED R,F Q7)"
+            eval_code(&env, call).is_ok(),
+            "{name}(0) must not raise (VERIFIED R,F Q7 CORRECTED)"
         );
     }
-    // VERIFIED Q7: index 0 must not expand all headers. The collapsed
-    // header at row 1 keeps its two children hidden.
+    // Selection cleared, watch cleared, header untouched, no expand-all.
+    let selected: i32 = env.eval("return C_Reputation.GetSelectedFaction()").unwrap();
+    assert_eq!(selected, 0, "SetSelectedFaction(0) clears selection");
+    let watched_id: i32 = env
+        .eval("local d = C_Reputation.GetWatchedFactionData() return d and d.factionID or 0")
+        .unwrap();
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(watched_id, 0, "SetWatchedFactionByIndex(0) unwatches");
+    #[cfg(feature = "client-ptr")]
+    let _ = watched_id;
     let visible: i32 = env.eval("return C_Reputation.GetNumFactions()").unwrap();
-    assert_eq!(visible, 1, "index 0 must not expand all headers");
+    assert_eq!(visible, 3, "index 0 must not expand/collapse all headers");
     let collapsed: bool = env
         .eval("return C_Reputation.GetFactionDataByIndex(1).isCollapsed")
         .unwrap();
-    assert!(collapsed, "header at row 1 must stay collapsed");
+    assert!(!collapsed, "header expanded before zero calls stays expanded");
+    // Errors remain for negative, non-numeric and absent values.
+    for call in [
+        "C_Reputation.ExpandFactionHeader(-1)",
+        "C_Reputation.SetSelectedFaction(-1)",
+        "C_Reputation.SetWatchedFactionByIndex('x')",
+        "C_Reputation.ToggleFactionAtWar()",
+        "C_Reputation.CollapseFactionHeader(4294967296)",
+    ] {
+        assert!(eval_code(&env, call).is_err(), "{call} must error");
+    }
 }
 
 #[test]
@@ -113,12 +121,9 @@ fn reputation_oversize_index_sets_selection_sentinel_and_unwatches() {
 
     env.exec("C_Reputation.SetSelectedFaction(9999)").unwrap();
     let selected: i32 = env.eval("return C_Reputation.GetSelectedFaction()").unwrap();
-    // VERIFIED (R, F) Q7: oversize stores sentinel 0. The seeded PTR
-    // surface keeps the raw index; PTR oversize is UNKNOWN (Q5).
-    #[cfg(not(feature = "client-ptr"))]
+    // VERIFIED (R,F) Q7 CORRECTED: oversize stores sentinel 0 on all
+    // three profiles here (PTR seeded surface fixed to match).
     assert_eq!(selected, 0, "oversize selection stores sentinel 0");
-    #[cfg(feature = "client-ptr")]
-    assert_eq!(selected, 9999, "seeded PTR keeps the raw oversize index");
 
     env.exec("C_Reputation.SetWatchedFactionByIndex(9999)").unwrap();
     let watched: i32 = env
@@ -228,6 +233,85 @@ fn reputation_original_frame_toggle_character_shows_at_war_change() {
     assert!(notified >= 1, "toggle must notify panel observers");
     #[cfg(feature = "client-ptr")]
     let _ = notified;
+}
+
+fn open_panel(env: &WowLuaEnv) {
+    env.exec("C_Reputation.ExpandFactionHeader(1)").unwrap();
+    env.exec(
+        "ToggleCharacter('ReputationFrame') local p = assert(ReputationFrame) p:Update()",
+    )
+    .expect("open original ReputationFrame");
+}
+
+#[test]
+fn reputation_original_frame_deselect_clears_selection_without_error() {
+    let env = load_panel();
+    open_panel(&env);
+    // VERIFIED (R,F) Q7 CORRECTED via original consumers: Retail
+    // Mainline ReputationEntryMixin:OnClick :286 / ClearSelectedFaction
+    // :751 pass literal 0; Forever Camelot :175/:829 do the same.
+    // PTR Mainline :772 is INFERRED identical (PTR UNKNOWN per Q5).
+    let report: String = env
+        .eval(
+            "local panel = ReputationFrame local detail = panel.ReputationDetailFrame \
+             local row = panel.ScrollBox:FindFrameByPredicate(\
+                 function(_, d) return d.factionID == 899101 end) \
+             if not row then return 'missing_row' end row:Click('LeftButton') \
+             local sel1 = C_Reputation.GetSelectedFaction() \
+             local clearFn = detail and detail.ClearSelectedFaction \
+             local okClear = clearFn and pcall(function() clearFn(detail) end) or false \
+             local sel2 = C_Reputation.GetSelectedFaction() \
+             -- Also exercise the row deselect path (passes 0 when selected). \
+             row:Click('LeftButton') local sel3 = C_Reputation.GetSelectedFaction() \
+             return 'sel1=' .. tostring(sel1) .. ' ok=' .. tostring(okClear) \
+                 .. ' sel2=' .. tostring(sel2) .. ' sel3=' .. tostring(sel3)",
+        )
+        .expect("run original deselect consumer");
+    assert!(
+        report.contains("sel1=2") && report.contains("ok=true") && report.contains("sel2=0"),
+        "original ClearSelectedFaction(0) must clear without error: {report}"
+    );
+}
+
+#[test]
+fn reputation_original_frame_watch_uncheck_unwatches_without_error() {
+    let env = load_panel();
+    open_panel(&env);
+    // VERIFIED (R,F) consumer: Retail :832 / Forever :917 pass literal 0
+    // when the watch checkbox is unchecked. PTR :853 INFERRED identical.
+    let report: String = env
+        .eval(
+            "local panel = ReputationFrame local detail = panel.ReputationDetailFrame \
+             local row = panel.ScrollBox:FindFrameByPredicate(\
+                 function(_, d) return d.factionID == 899101 end) \
+             if not row then return 'missing_row' end row:Click('LeftButton') \
+             local box = detail.WatchFactionCheckbox box:SetChecked(true) \
+             local okCheck, errCheck = pcall(function() box:Click() end) \
+             local watched1 = C_Reputation.GetWatchedFactionData() \
+             return 'okCheck=' .. tostring(okCheck) .. ' err=' .. tostring(errCheck) \
+                 .. ' watched=' .. tostring(watched1 and watched1.factionID or 0) \
+                 .. ' checked=' .. tostring(box:GetChecked())",
+        )
+        .expect("run original watch-check consumer");
+    assert!(
+        report.contains("watched=899101"),
+        "checking watch must watch 899101 first: {report}"
+    );
+    let report2: String = env
+        .eval(
+            "local panel = ReputationFrame local box = panel.ReputationDetailFrame.WatchFactionCheckbox \
+             box:SetChecked(false) \
+             local ok, err = pcall(function() box:Click() end) \
+             local watched = C_Reputation.GetWatchedFactionData() \
+             return 'ok=' .. tostring(ok) .. ' err=' .. tostring(err) \
+                 .. ' watched=' .. tostring(watched and watched.factionID or 0) \
+                 .. ' checked=' .. tostring(box:GetChecked())",
+        )
+        .expect("run original watch-uncheck consumer");
+    assert!(
+        report2.contains("ok=true") && report2.contains("watched=0"),
+        "unchecking original watch checkbox must unwatch without error: {report2}"
+    );
 }
 
 #[test]
