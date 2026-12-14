@@ -159,11 +159,11 @@ class SlotBuildTests(unittest.TestCase):
     def test_lane_jobs_cap_caller_job_counts(self):
         self.assertEqual(
             self.module.with_lane_jobs(
-                ["cargo", "test", "-j", "1", "--lib", "--message-format=json", "--", "-j", "9"]),
+                ["cargo", "test", "-j", "5", "--lib", "--message-format=json", "--", "-j", "9"]),
             ["cargo", "test", "-j", "3", "--lib", "--message-format=json", "--", "-j", "9"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "build", "--jobs=32", "-j2", "--bin", "wow-sim"]),
-            ["cargo", "build", "-j", "3", "--bin", "wow-sim"])
+            ["cargo", "build", "-j", "2", "--bin", "wow-sim"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "build", "--jobs", "8", "--bin", "wow-sim"]),
             ["cargo", "build", "-j", "3", "--bin", "wow-sim"])
@@ -171,7 +171,7 @@ class SlotBuildTests(unittest.TestCase):
             self.module.with_lane_jobs(["cargo", "test", "--no-run"]),
             ["cargo", "test", "-j", "3", "--no-run"])
 
-    def test_lane_jobs_keep_lower_request_only_for_optional_tests(self):
+    def test_lane_jobs_keep_lower_caller_request(self):
         kept = [
             (["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run",
               "--features", "optional-tests"], "1"),
@@ -181,21 +181,17 @@ class SlotBuildTests(unittest.TestCase):
             (["cargo", "test", "--jobs=2", "--features=optional-tests", "--test=integration"], "2"),
             (["cargo", "test", "-j1", "-F", "sound optional-tests", "--no-run"], "1"),
         ]
-        raised = [
-            ["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run"],
-            ["cargo", "test", "-j", "1", "--no-default-features", "--features",
-             "sound,gui,casc,client-mists", "--no-run"],
-            ["cargo", "test", "-j", "1", "--features", "optional-tests-extra", "--no-run"],
-            ["cargo", "test", "-j", "1", "--no-run", "--", "--features", "optional-tests"],
+        kept += [
+            (["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run"], "1"),
+            (["cargo", "test", "-j", "1", "--no-default-features", "--features",
+              "sound,gui,casc,client-mists", "--no-run"], "1"),
+            (["cargo", "test", "-j", "2", "--features", "optional-tests-extra", "--no-run"], "2"),
+            (["cargo", "build", "-j1", "--bin", "wow-sim"], "1"),
         ]
         for argv, jobs in kept:
             with self.subTest(argv=argv):
                 result = self.module.with_lane_jobs(argv)
                 self.assertEqual(result[2:4], ["-j", jobs])
-        for argv in raised:
-            with self.subTest(argv=argv):
-                result = self.module.with_lane_jobs(argv)
-                self.assertEqual(result[2:4], ["-j", self.module.LANE_CARGO_JOBS])
 
     def test_retail_optional_jobs_respect_cargo_boundary(self):
         cases = [

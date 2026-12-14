@@ -367,10 +367,11 @@ def enables_optional_tests(cargo_args):
 def with_lane_jobs(cargo):
     """Set -j before `--` to the lane job count.
 
-    A lower caller request is kept only for optional-tests builds: their
-    --all-targets link exceeded the 9G cgroup at -j3 (2026-12-06; 16/47
-    oom-kills). Plain builds had 0 oom-kills in ~730 -j3 runs (2026-12-08),
-    so a lower request there only serializes rustc.
+    A lower caller request is always kept. Managed builds share one project
+    memory cap (user decision 2026-12-13) instead of a 9G cgroup per build,
+    so a lane under memory pressure must be able to serialize rustc.
+    Unrestricted optional-tests builds still run at -j1: their --all-targets
+    link exceeded the 9G cgroup at -j3 (2026-12-06; 16/47 oom-kills).
     """
     end = cargo.index("--") if "--" in cargo else len(cargo)
     kept, requested, skip = [], [], False
@@ -384,9 +385,7 @@ def with_lane_jobs(cargo):
             requested.append(arg.removeprefix("--jobs=").removeprefix("-j"))
         else:
             kept.append(arg)
-    if not enables_optional_tests(kept):
-        requested = []
-    elif kept[1:2] == ["test"] and "--no-default-features" not in kept:
+    if enables_optional_tests(kept) and kept[1:2] == ["test"] and "--no-default-features" not in kept:
         # Retail library and unrestricted optional tests hit the 9 GiB limit at -j3.
         targeted = any(arg.split("=", 1)[0] in ("--test", "--bin") for arg in kept)
         if "--lib" in kept or not targeted:
