@@ -768,13 +768,30 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn achievement_payload_enabled() -> bool {
+    // VERIFIED (tooltip-326): Retail, PTR and Forever declare this
+    // getter identically (number argument); other profiles keep the
+    // prior placeholder. On Forever/PTR this is accessor-level
+    // (TooltipDataHandler) with no selected opener: Forever loads
+    // Classic PetCollection (no SetAchievementByID caller), and the
+    // Shared opener is not selected by this fixture on PTR.
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    )
+}
+
 fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
-    // VERIFIED (tooltip-320): the pinned Pet Journal consumer stores
-    // achievement ids as digit strings (Blizzard_PetCollection.lua:9-10)
-    // and passes them to SetAchievementByID. Only pure ASCII-digit
-    // strings are accepted on Retail (no trim, no sign); every other
-    // string keeps the strict FromStack error. Native acceptance for
-    // other inputs remains UNKNOWN.
+    // VERIFIED (tooltip-320): the pinned Retail Pet Journal consumer
+    // stores achievement ids as digit strings
+    // (Blizzard_PetCollection.lua:9-10) and passes them to
+    // SetAchievementByID. Only pure ASCII-digit strings are accepted
+    // on Retail (no trim, no sign); Forever/PTR declare number and
+    // have no selected digit-string consumer, so strings keep the
+    // strict FromStack error there. Native acceptance for other
+    // inputs remains UNKNOWN.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         if let Val::Str(_) = stack_val(state, 1) {
             let text = String::from_stack(state, 1)?;
@@ -792,10 +809,8 @@ fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
 
 pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let achievement_id = achievement_id_from_stack(state)?;
-    // INFERRED (tooltip-320): Retail publishes the type-12 Achievement
-    // payload shared with the achievement hyperlink route. Other
-    // profiles keep the prior placeholder until separately proven.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    // VERIFIED (tooltip-326): declaring profiles share the type-12 payload.
+    if achievement_payload_enabled() {
         let tooltip = crate::c_api::c_tooltip_info_hyperlink::catalog::tooltip_for_achievement_id(
             state,
             achievement_id,
@@ -852,12 +867,9 @@ pub(super) fn c_tooltip_get_instance_lock_encounters_complete(
     Ok(1)
 }
 
-pub(super) fn c_tooltip_get_lfg_dungeon(state: &mut LuaState) -> LuaResult<u32> {
-    let _dungeon_id = Option::<i32>::from_stack(state, 1)?;
-    state.push(Val::Nil);
-    Ok(1)
-}
-
+// VERIFIED absent (tooltip-326): GetLFGDungeon is not declared in any
+// profile TooltipInfoDocumentation.lua and has no original consumer;
+// its former nil probe is deleted with the registration.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn c_tooltip_get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_tooltip_info_pet_action::get_pet_action(state)

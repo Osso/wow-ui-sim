@@ -20,9 +20,62 @@ pub(crate) fn tooltip_for_achievement_id(
 ) -> LuaResult<Option<Val>> {
     // INFERRED (tooltip-320): the by-ID getter publishes the local
     // player's own record, so completion/date come from modeled state
-    // rather than a linked character GUID.
+    // rather than a linked character GUID. The type-12 rows are gated
+    // to this by-ID path: the hyperlink route keeps its base profile
+    // gate, so Forever hyperlinks stay title-only and never publish
+    // the Retail status writer's fabricated completion.
     let link = local_player_achievement_link(state, achievement_id)?;
-    achievement(state, &link)
+    achievement_by_id(state, &link)
+}
+
+fn achievement_by_id(
+    state: &mut LuaState,
+    link: &super::parse::AchievementLink,
+) -> LuaResult<Option<Val>> {
+    let record = achievement_record(state, link.id)?;
+    let Some(record) = record else {
+        return Ok(None);
+    };
+    let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
+    append_line(state, tooltip, 0.0, &record.name, None);
+    if by_id_rows_enabled() {
+        append_retail_rows_to(state, tooltip, link, &record.description)?;
+    }
+    Ok(Some(tooltip))
+}
+
+fn by_id_rows_enabled() -> bool {
+    // VERIFIED (tooltip-326): by-ID payload on Retail, PTR and Forever
+    // (see probes.rs); accessor-level only on Forever/PTR.
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    )
+}
+
+fn achievement_record(
+    state: &mut LuaState,
+    id: u32,
+) -> LuaResult<Option<crate::lua_api::state::AchievementInfo>> {
+    let Ok(id) = i32::try_from(id) else {
+        return Ok(None);
+    };
+    Ok(borrow_state(state)?.achievements.get(&id).cloned())
+}
+
+fn append_retail_rows_to(
+    state: &mut LuaState,
+    tooltip: Val,
+    link: &super::parse::AchievementLink,
+    description: &str,
+) -> LuaResult<()> {
+    let saved_top = state.top;
+    state.push(tooltip);
+    let result = append_retail_achievement_rows(state, tooltip, link, description);
+    state.top = saved_top;
+    result
 }
 
 fn local_player_achievement_link(
@@ -63,11 +116,9 @@ pub(super) fn achievement(
     state: &mut LuaState,
     link: &super::parse::AchievementLink,
 ) -> LuaResult<Option<Val>> {
-    let Ok(id) = i32::try_from(link.id) else {
-        return Ok(None);
-    };
-    let record = borrow_state(state)?.achievements.get(&id).cloned();
-    let Some(record) = record else {
+    // Hyperlink route (base behavior): title only on Forever; the
+    // Retail/PTR status+description rows stay on this route only.
+    let Some(record) = achievement_record(state, link.id)? else {
         return Ok(None);
     };
     let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
@@ -76,11 +127,7 @@ pub(super) fn achievement(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
     ) {
-        let saved_top = state.top;
-        state.push(tooltip);
-        let result = append_retail_achievement_rows(state, tooltip, link, &record.description);
-        state.top = saved_top;
-        result?;
+        append_retail_rows_to(state, tooltip, link, &record.description)?;
     }
     Ok(Some(tooltip))
 }

@@ -118,52 +118,39 @@ struct KeystoneTooltipPlan {
     affix_modifier_ids: [Option<u32>; 4],
 }
 
-pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    let is_ptr = ACTIVE == ClientProfile::Ptr;
-    crate::c_api::c_tooltip_info_azerite_essence::register_essence(state, namespace)?;
-    crate::c_api::c_tooltip_info_azerite_essence::register_slot(state, namespace)?;
-    if !is_ptr {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetItemInteractionItem",
-            get_item_interaction_item,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetLFGDungeonReward",
-            get_lfg_dungeon_reward,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetLFGDungeonShortageReward",
-            get_lfg_dungeon_shortage_reward,
-        )?;
-        table_set_rust_fn_static(state, namespace, "GetPossession", get_possession)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetQuestLogSpecialItem",
-            publish_quest_log_special_item,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetQuestPartyProgress",
-            publish_quest_party_progress,
-        )?;
-        table_set_rust_fn_static(state, namespace, "GetRecipeRankInfo", get_recipe_rank_info)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetRuneforgeResultItem",
-            get_runeforge_result_item,
-        )?;
-        table_set_rust_fn_static(state, namespace, "GetSlottedKeystone", get_slotted_keystone)?;
+type GetterFn = fn(&mut LuaState) -> LuaResult<u32>;
+
+fn register_getters(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+    getters: &[(&'static str, GetterFn)],
+) -> LuaResult<()> {
+    for (name, getter) in getters {
+        table_set_rust_fn_static(state, namespace, name, *getter)?;
     }
     Ok(())
+}
+
+pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    crate::c_api::c_tooltip_info_azerite_essence::register_essence(state, namespace)?;
+    crate::c_api::c_tooltip_info_azerite_essence::register_slot(state, namespace)?;
+    register_lfg_rewards(state, namespace)?;
+    if ACTIVE == ClientProfile::Ptr {
+        return Ok(());
+    }
+    register_getters(
+        state,
+        namespace,
+        &[
+            ("GetItemInteractionItem", get_item_interaction_item),
+            ("GetPossession", get_possession),
+            ("GetQuestLogSpecialItem", publish_quest_log_special_item),
+            ("GetQuestPartyProgress", publish_quest_party_progress),
+            ("GetRecipeRankInfo", get_recipe_rank_info),
+            ("GetRuneforgeResultItem", get_runeforge_result_item),
+            ("GetSlottedKeystone", get_slotted_keystone),
+        ],
+    )
 }
 
 fn get_item_interaction_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -256,10 +243,35 @@ fn empty_item_interaction_tooltip(state: &mut LuaState) -> Val {
     tooltip
 }
 
+fn lfg_reward_profile_enabled() -> bool {
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
+}
+
+fn register_lfg_rewards(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // VERIFIED (tooltip-326): Retail, PTR and Forever docs declare both
+    // reward getters identically. Register on every declaring profile;
+    // modeled misses still return no values below.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetLFGDungeonReward",
+        get_lfg_dungeon_reward,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetLFGDungeonShortageReward",
+        get_lfg_dungeon_shortage_reward,
+    )
+}
+
 fn get_lfg_dungeon_reward(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = tooltip_getter_args::round7_signed(state, 1, LFG_REWARD_USAGE)?;
     let reward_index = tooltip_getter_args::round7_signed(state, 2, LFG_REWARD_USAGE)?;
-    if crate::client_profile::ACTIVE != ClientProfile::Retail {
+    if !lfg_reward_profile_enabled() {
         return no_values();
     }
     let Some(reward) = lfg_tooltip_reward(state, dungeon_id, reward_index, None) else {
@@ -272,7 +284,7 @@ fn get_lfg_dungeon_shortage_reward(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = tooltip_getter_args::round7_signed(state, 1, LFG_SHORTAGE_USAGE)?;
     let severity = tooltip_getter_args::round7_signed(state, 2, LFG_SHORTAGE_USAGE)?;
     let reward_index = tooltip_getter_args::round7_signed(state, 3, LFG_SHORTAGE_USAGE)?;
-    if crate::client_profile::ACTIVE != ClientProfile::Retail {
+    if !lfg_reward_profile_enabled() {
         return no_values();
     }
     let tier = severity.wrapping_sub(1) as u8;
