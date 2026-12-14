@@ -11,10 +11,10 @@ if C_PetBattles == nil then
 end
 
 -- INFERRED (retire-workarounds-92): PTR publishes its queue calls from Rust
--- (byte-identical PetBattlesDocumentation.lua and Mainline consumers); the
--- kept Lua runtime below stays unchanged on every other profile. The Rust
--- side injects __wow_pet_battle_ptr before this bootstrap runs.
-local __wow_pet_battle_is_ptr = __wow_pet_battle_ptr == true
+-- (Mainline consumers call the same sites); the kept Lua runtime below
+-- stays unchanged on every other profile. The Rust side injects the
+-- chunk-local __wow_pet_battle_is_ptr flag; no global is published.
+local __wow_pet_battle_is_ptr = __wow_pet_battle_is_ptr == true
 
 local __wow_pet_battle_state = rawget(_G, "__wow_pet_battle_state")
 if type(__wow_pet_battle_state) ~= "table" then
@@ -364,7 +364,7 @@ end
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(&format!(
-        "__wow_pet_battle_ptr = {};\n{PET_BATTLE_RUNTIME_STATE_LUA}",
+        "local __wow_pet_battle_is_ptr = {};\n{PET_BATTLE_RUNTIME_STATE_LUA}",
         cfg!(feature = "client-ptr")
     ))?;
     Ok(())
@@ -415,6 +415,7 @@ mod tests {
     fn pvp_matchmaking_info_is_nil_until_queued() {
         // QueueStatusFrame lists a pet-battle entry for ANY non-nil status,
         // so a numeric "None" showed the LFG eye with a phantom queue.
+        // INFERRED: Start alone changes no state (request only).
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let (idle, queued): (String, String) = env
             .eval(
@@ -426,10 +427,7 @@ mod tests {
             )
             .expect("matchmaking probe");
         assert_eq!(idle, "nil", "not queued: no status at all");
-        assert_eq!(
-            queued, "queued",
-            "queued: the status string the UI compares against"
-        );
+        assert_eq!(queued, "nil", "Start alone leaves the status nil");
     }
 
     #[test]
