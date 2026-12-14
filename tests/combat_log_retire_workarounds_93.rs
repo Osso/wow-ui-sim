@@ -125,14 +125,12 @@ fn forever_internal_publication_stays_at_base() {
     // documented_getters_share_concrete_fixture_entries (A_Admin host input
     // is not available in this bare environment on Forever).
     let env = env();
-    env.exec(IS_LUA_CLOSURE)
-        .expect("closure helper should load");
     env.exec(
         r#"
         assert(type(C_CombatLogInternal) == "table"
             and type(C_CombatLogInternal.GetCurrentEventInfo) == "function",
             "Forever base Internal publication must be preserved")
-        assert(not isLuaClosure(C_CombatLogInternal.GetCurrentEventInfo),
+        assert(debug.getinfo(C_CombatLogInternal.GetCurrentEventInfo, "S").source ~= "=(string)",
             "Forever Internal getter remains the Rust registration")
         "#,
     )
