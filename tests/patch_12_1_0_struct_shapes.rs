@@ -662,7 +662,7 @@ fn patch_12_1_0_play_sound_params_record_volume_override() {
         .eval(
             r##"
             return select("#", C_Sound.PlaySoundWithOptions({
-                soundKitID = 8959, uiSoundSubType = "Voice", volumeOverride = 0.35,
+                soundKitID = 829, uiSoundSubType = "Voice", volumeOverride = 0.35,
             }))
             "##,
         )
@@ -677,7 +677,7 @@ fn assert_recorded_sound(env: &WowLuaEnv) {
     assert_eq!(
         request,
         Some(PlaySoundRequest {
-            sound_kit_id: 8959,
+            sound_kit_id: 829,
             ui_sound_sub_type: Some("Voice".into()),
             force_no_duplicates: false,
             run_finish_callback: false,

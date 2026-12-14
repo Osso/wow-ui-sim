@@ -102,6 +102,11 @@ impl HeadlessPlayback {
 
 fn start_playback(sim: &mut SimState, request: &PlaySoundRequest) -> Option<u32> {
     let Some(manager) = sim.sound_manager.as_mut() else {
+        // No device: establish playback only for a kit the simulator can
+        // resolve. Unsupported kits keep the base MayReturnNothing result.
+        if !crate::sound::SUPPORTED_SOUND_KITS.contains(&request.sound_kit_id) {
+            return None;
+        }
         return sim
             .headless_playback
             .play(request.volume_override.unwrap_or(1.0));

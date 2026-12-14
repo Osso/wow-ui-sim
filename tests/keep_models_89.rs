@@ -23,7 +23,7 @@ fn sound_volume_override_round_trips_and_unknown_handle_is_zero() {
     env()
         .exec(
             r#"
-        local ok, handle = C_Sound.PlaySoundWithOptions({soundKitID = 56103, volumeOverride = 0.25})
+        local ok, handle = C_Sound.PlaySoundWithOptions({soundKitID = 829, volumeOverride = 0.25})
         assert(ok == true and type(handle) == 'number')
         local volume = rawget(C_Sound, 'GetSoundScaledVolume')
         assert(volume(handle) == 0.25 and volume(424242) == 0)
@@ -44,8 +44,8 @@ fn sound_is_playing_tracks_play_and_stop() {
     env()
         .exec(
             r#"
-        local ok, handle = C_Sound.PlaySoundWithOptions({soundKitID = 56103, volumeOverride = 0.5})
-        local _, other = C_Sound.PlaySoundWithOptions({soundKitID = 56103})
+        local ok, handle = C_Sound.PlaySoundWithOptions({soundKitID = 829, volumeOverride = 0.5})
+        local _, other = C_Sound.PlaySoundWithOptions({soundKitID = 829})
         assert(ok == true and handle ~= other)
         assert(C_Sound.IsPlaying(handle) == true)
         assert(C_Sound.GetSoundScaledVolume(handle) == 0.5)
@@ -55,7 +55,7 @@ fn sound_is_playing_tracks_play_and_stop() {
         assert(C_Sound.IsPlaying(424242) == false)
         assert(select('#', C_Sound.IsPlaying(424242)) == 1)
         assert(C_Sound.IsPlaying(other) and C_Sound.GetSoundScaledVolume(other) == 1)
-        local _, silent = C_Sound.PlaySoundWithOptions({soundKitID = 56103, volumeOverride = 0})
+        local _, silent = C_Sound.PlaySoundWithOptions({soundKitID = 829, volumeOverride = 0})
         assert(silent ~= handle and not C_Sound.IsPlaying(handle))
         assert(C_Sound.IsPlaying(silent) and C_Sound.GetSoundScaledVolume(silent) == 0)
     "#,
@@ -64,6 +64,19 @@ fn sound_is_playing_tracks_play_and_stop() {
 }
 
 // Preservation only: native mute results are UNKNOWN. Keep the base arities.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn sound_unsupported_kit_returns_no_values() {
+    env()
+        .exec(
+            r#"
+        assert(select('#', C_Sound.PlaySoundWithOptions({soundKitID = 1, volumeOverride = 0.5})) == 0)
+        assert(select('#', C_Sound.PlaySoundWithOptions({soundKitID = 424242})) == 0)
+    "#,
+        )
+        .unwrap();
+}
+
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn sound_mute_set_round_trips_distinct_files() {
@@ -89,7 +102,7 @@ fn sound_queries_reject_secret_handles_from_tainted_execution() {
     let handle: f64 = env
         .eval(
             r#"
-        local ok, handle = C_Sound.PlaySoundWithOptions({soundKitID = 56103, volumeOverride = 0.5})
+        local ok, handle = C_Sound.PlaySoundWithOptions({soundKitID = 829, volumeOverride = 0.5})
         assert(ok == true and handle ~= nil)
         SOUND_HANDLE = handle
         return handle

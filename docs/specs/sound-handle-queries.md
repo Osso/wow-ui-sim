@@ -6,7 +6,7 @@ VERIFIED (Retail, PTR and Forever `SoundDocumentation.lua`): `C_Sound.GetSoundSc
 
 - [ ] VERIFIED (Retail clean-room answer relayed to this lane): an unknown numeric handle returns `0` / `false` without error. INFERRED: PTR and Forever use the same miss policy.
 - [ ] VERIFIED (relayed answer): a missing or nonnumeric argument raises. INFERRED: use the simulator's shared untainted-argument diagnostic for denied secret handles. Plain handles still work for tainted callers.
-- [ ] INFERRED: headless `PlaySoundWithOptions` returns `true, handle` with independent playback per call. A new handle has `volumeOverride` or unit volume. Zero volume is not a stop. `StopSound` removes only the selected handle; queries then report a miss.
+- [ ] INFERRED: headless `PlaySoundWithOptions` returns `true, handle` with independent playback per call only when playback is established for a simulator-supported kit (`SUPPORTED_SOUND_KITS`, the `build_soundkit_map` keys). An unsupported kit returns no values, matching the base MayReturnNothing result. A new handle has `volumeOverride` or unit volume. Zero volume is not a stop. `StopSound` removes only the selected handle; queries then report a miss.
 - [ ] INFERRED: device playback uses the live sink volume until stop or completion. A device play failure returns no values and does not create headless playback.
 - [ ] VERIFIED (base source): Mists, Wrath, Era and Anniversary retain their existing Lua answers `1` / `false`.
 

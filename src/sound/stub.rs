@@ -1,6 +1,13 @@
 /// No-op sound manager used when the `sound` feature is disabled.
 pub struct SoundManager;
 
+/// SoundKit IDs the simulator can resolve to an audio file. Mirrors the
+/// `sound`-feature table in `real.rs`; headless playback establishes a
+/// handle only for these kits.
+pub(crate) const SUPPORTED_SOUND_KITS: &[u32] = &[
+    829, 830, 836, 839, 841, 850, 851, 856, 857, 858, 207757, 207758,
+];
+
 impl SoundManager {
     pub fn new() -> Option<Self> {
         None
