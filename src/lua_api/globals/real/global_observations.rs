@@ -323,9 +323,10 @@ fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     // Bag-kind gate: INVTYPE_BAG == 18 == 0x12 (INFERRED census kind).
-    let is_bag_kind =
-        crate::items::get_item(item_id).is_some_and(|item| item.inventory_type == 0x12);
-    if !is_bag_kind {
+    // A catalog-known non-bag item returns zero values; a catalog-unknown
+    // item is judged by the supplied classification set alone.
+    let known_kind = crate::items::get_item(item_id).map(|item| item.inventory_type);
+    if matches!(known_kind, Some(kind) if kind != 0x12) {
         return Ok(0);
     }
     let classified = borrow_state(state)?
