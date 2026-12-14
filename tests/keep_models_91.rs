@@ -63,13 +63,12 @@ fn popup_read_limit_type_errors_and_selected_removal() {
 #[test]
 fn task_array_reuses_supplied_table() {
     let env = WowLuaEnv::new().unwrap();
-    let mut sim = env.state().borrow_mut();
-    let log = &mut sim.quest_log_entries;
-    log.map_tasks = Some(vec![]);
-    log.entries.truncate(1);
-    log.entries[0].info_flags.is_task = true;
-    let id = log.entries[0].quest_id;
-    drop(sim);
+    let mut scenario = wow_ui_sim::lua_api::state::QuestScenario::default();
+    let mut row = env.state().borrow().quest_log_entries.entries[0].clone();
+    let id = row.quest_id;
+    row.info_flags.is_task = true;
+    scenario.entries.push(row);
+    env.supply_quest_scenario(scenario).unwrap();
     env.exec(&format!(
         r#"
         local t = {{false, false, extra=true}}
