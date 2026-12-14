@@ -426,8 +426,6 @@ C_SecureTransfer.TakeMailMoney # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
-C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
-C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsSpellDisabled # not-yet

@@ -135,7 +135,7 @@
 //!    `StatusBar:GetMinMaxValues() == (0, 8000)`,
 //!    `StatusBar:GetValue() == 8000` (clamped to max — the unclamped
 //!    8200 only lives on `bar.value`, the outer Lua property).
-//! 4. After clearing major faction, seeding
+//! 4. With the major faction still linked, seeding
 //!    `state.faction_paragon[2590]` with `current_value=12345`,
 //!    `threshold=10000`, `has_reward_pending=false`, and calling
 //!    `bar:Update()`: `bar.value == 12345 % 10000 == 2345`,
@@ -276,7 +276,6 @@ fn drive_major_faction_branch(env: &WowLuaEnv) {
 }
 
 fn drive_paragon_branch(env: &WowLuaEnv) {
-    remove_major_faction_seed(env);
     seed_paragon(env);
     update_bar(env);
 
@@ -300,7 +299,9 @@ fn remove_major_faction_seed(env: &WowLuaEnv) {
 
 fn seed_major_faction(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
-    state.major_factions.insert(WATCHED_FACTION_ID, watched_faction_fixture());
+    state
+        .major_factions
+        .insert(WATCHED_FACTION_ID, watched_faction_fixture());
     state.major_faction_renown_levels.insert(
         WATCHED_FACTION_ID,
         (1..=MF_RENOWN_LEVELS_MAX)
@@ -330,13 +331,22 @@ fn watched_faction_fixture() -> MajorFactionData {
         celebration_sound_kit: 0,
         renown_fanfare_sound_kit_id: 0,
         texture_kit: "councilofdornogal".to_string(),
-        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "STORM_MAJOR_FACTION_COLOR".into(), argb: 0xff428efe }),
+        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor {
+            base_tag: "STORM_MAJOR_FACTION_COLOR".into(),
+            argb: 0xff428efe,
+        }),
         ..Default::default()
     }
 }
 
 fn seed_paragon(env: &WowLuaEnv) {
-    env.state().borrow_mut().faction_paragon.insert(
+    let mut state = env.state().borrow_mut();
+    state
+        .reputation
+        .paragon
+        .qualified
+        .insert(WATCHED_FACTION_ID);
+    state.faction_paragon.insert(
         WATCHED_FACTION_ID,
         FactionParagonInfo {
             current_value: PARAGON_CURRENT,

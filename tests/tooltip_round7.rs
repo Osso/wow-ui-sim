@@ -44,11 +44,10 @@ fn item_interaction_tooltip_preserves_ptr_and_forever_boundaries() {
     use wow_ui_sim::lua_api::WowLuaEnv;
 
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().item_interaction_tooltip_input =
-        Some(ItemInteractionTooltipInput {
-            object_kind: Some(3),
-            ..Default::default()
-        });
+    env.state().borrow_mut().item_interaction_tooltip_input = Some(ItemInteractionTooltipInput {
+        object_kind: Some(3),
+        ..Default::default()
+    });
     let check = if ACTIVE == ClientProfile::Ptr {
         "assert(rawget(C_TooltipInfo, 'GetItemInteractionItem') == nil)"
     } else {

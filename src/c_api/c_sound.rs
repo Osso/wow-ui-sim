@@ -5,6 +5,8 @@ mod options;
 #[cfg(feature = "client-retail")]
 pub(crate) mod vocal_errors;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+pub(crate) use options::HeadlessPlayback;
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub use options::PlaySoundRequest;
 
 use super::helpers::ensure_namespace;
