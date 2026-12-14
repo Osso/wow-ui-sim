@@ -260,7 +260,6 @@ C_Reputation.ToggleFactionAtWar = function(index)
     end
     local faction = FindVisible(index)
     if faction and not (faction.isHeader and faction.factionID == 0)
-        and faction.canToggleAtWar ~= false
         and not (faction.atWarWith == true and (faction.currentStanding or faction.standing or 0) < -3000) then
         faction.atWarWith = not faction.atWarWith
     end
