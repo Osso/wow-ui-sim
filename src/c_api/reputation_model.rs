@@ -26,11 +26,6 @@ pub(crate) fn ptr_seeded() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
     matches!(ACTIVE, ClientProfile::Ptr)
 }
-/// Same value without the profile gate, for callers on other profiles.
-#[cfg(not(feature = "client-ptr"))]
-pub(crate) fn ptr_seeded() -> bool {
-    false
-}
 
 #[derive(Clone, Debug, Default)]
 pub struct ReputationFaction {
