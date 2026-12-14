@@ -12,8 +12,9 @@ end
 
 -- INFERRED (retire-workarounds-92): PTR publishes its queue calls from Rust
 -- (byte-identical PetBattlesDocumentation.lua and Mainline consumers); the
--- kept Lua runtime below stays unchanged on every other profile.
-local __wow_pet_battle_is_ptr = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and IsPTRBuild and IsPTRBuild()
+-- kept Lua runtime below stays unchanged on every other profile. The Rust
+-- side injects __wow_pet_battle_ptr before this bootstrap runs.
+local __wow_pet_battle_is_ptr = __wow_pet_battle_ptr == true
 
 local __wow_pet_battle_state = rawget(_G, "__wow_pet_battle_state")
 if type(__wow_pet_battle_state) ~= "table" then
@@ -362,7 +363,10 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(PET_BATTLE_RUNTIME_STATE_LUA)?;
+    lua.exec(&format!(
+        "__wow_pet_battle_ptr = {};\n{PET_BATTLE_RUNTIME_STATE_LUA}",
+        cfg!(feature = "client-ptr")
+    ))?;
     Ok(())
 }
 
