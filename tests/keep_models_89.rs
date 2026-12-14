@@ -260,6 +260,8 @@ fn forever_profession_bag_query_uses_supplied_classification() {
         assert(inventorySlot ~= nil)
         local count = select('#', IsInventoryItemProfessionBag("player", inventorySlot))
         assert(count == 0, "empty slot returns no values")
+        assert(select('#', IsInventoryItemProfessionBag("nonexistentunit", inventorySlot)) == 0,
+            "unresolvable unit returns no values")
         assert(debug.getinfo(IsInventoryItemProfessionBag, "S").source ~= "=(string)",
             "IsInventoryItemProfessionBag must be the Rust producer")
         "#,

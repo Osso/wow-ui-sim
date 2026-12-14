@@ -304,26 +304,30 @@ fn lfd_role_restrictions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+// VERIFIED (clean-room census): registered on Retail and Forever.
+// INFERRED: args (unit:string, slot:int); one boolean iff a bag is present;
+// zero values for empty slot, unresolvable unit, non-bag item, kind != 0x12.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::inventory_probes::player_equipped_item_id;
     use crate::lua_bridge::stack_val;
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    if unit != "player" {
+        return Ok(0);
+    }
     let slot = match stack_val(state, 2) {
         Val::Num(slot) if slot.is_finite() && slot.fract() == 0.0 => slot as i32,
-        _ => {
-            state.push(Val::Bool(false));
-            return Ok(1);
-        }
+        _ => return Ok(0),
     };
-    if unit != "player" {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    }
     let Some(item_id) = player_equipped_item_id(state, &unit, slot) else {
-        // Preserve the verified zero-return empty inventory slot boundary.
         return Ok(0);
     };
+    // Bag-kind gate: INVTYPE_BAG == 18 == 0x12 (INFERRED census kind).
+    let is_bag_kind =
+        crate::items::get_item(item_id).is_some_and(|item| item.inventory_type == 0x12);
+    if !is_bag_kind {
+        return Ok(0);
+    }
     let classified = borrow_state(state)?
         .global_observations
         .profession_bag_item_ids
