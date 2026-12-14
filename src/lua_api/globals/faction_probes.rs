@@ -324,6 +324,14 @@ fn reputation_get_faction_data_by_id(_state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reputation_is_faction_paragon(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::c_api::reputation_model::active() {
+        let id = required_rep_id(state, "Usage: C_Reputation.IsFactionParagon(factionID)")?;
+        let found = borrow_state(state)?
+            .faction_paragon
+            .contains_key(&i64::from(id));
+        state.push(Val::Bool(found));
+        return Ok(1);
+    }
     let is_paragon = match stack_i32(state, 1) {
         Some(id) => borrow_state(state)?
             .faction_paragon
@@ -334,7 +342,26 @@ fn reputation_is_faction_paragon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn required_rep_id(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
+    match stack_i32(state, 1) {
+        Some(id) => Ok(id),
+        None => Err(rilua::runtime_error(usage)),
+    }
+}
+
 fn reputation_is_faction_paragon_for_current_player(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::c_api::reputation_model::active() {
+        let id = required_rep_id(
+            state,
+            "Usage: C_Reputation.IsFactionParagonForCurrentPlayer(factionID)",
+        )?;
+        let active = borrow_state(state)?
+            .faction_paragon
+            .get(&i64::from(id))
+            .is_some_and(|info| !info.too_low_level_for_paragon);
+        state.push(Val::Bool(active));
+        return Ok(1);
+    }
     let is_active = match stack_i32(state, 1) {
         Some(id) => borrow_state(state)?
             .faction_paragon
@@ -376,6 +403,14 @@ fn reputation_set_watched_faction_by_id(_state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn reputation_is_major_faction(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::c_api::reputation_model::active() {
+        let id = required_rep_id(state, "Usage: C_Reputation.IsMajorFaction(factionID)")?;
+        let major = borrow_state(state)?
+            .major_factions
+            .contains_key(&i64::from(id));
+        state.push(Val::Bool(major));
+        return Ok(1);
+    }
     let is_major = match stack_i32(state, 1) {
         Some(id) => borrow_state(state)?
             .major_factions

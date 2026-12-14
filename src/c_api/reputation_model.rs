@@ -3,8 +3,9 @@
 //! Row selection/grouping is a simulator projection, not DB2 acquisition.
 
 use super::c_reputation::{
-    is_account_wide_reputation, is_faction_active, read_faction_sort_index, read_required_number,
-    set_faction_active, set_legacy_reputations_shown, set_reputation_sort_type,
+    is_account_wide_reputation, is_faction_active, read_faction_sort_index,
+    read_faction_sort_index_any, read_required_number, set_faction_active,
+    set_legacy_reputations_shown, set_reputation_sort_type,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
@@ -15,7 +16,10 @@ use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) const fn active() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
 }
 
 #[derive(Clone, Debug, Default)]
@@ -240,7 +244,7 @@ fn watched(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn select_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index(
+    let index = read_faction_sort_index_any(
         state,
         "Usage: C_Reputation.SetSelectedFaction(factionSortIndex)",
     )?;
@@ -283,7 +287,7 @@ fn watch_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn watch_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index(
+    let index = read_faction_sort_index_any(
         state,
         "Usage: C_Reputation.SetWatchedFactionByIndex(factionSortIndex)",
     )?;
@@ -338,11 +342,11 @@ fn collapse(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn expand(state: &mut LuaState) -> LuaResult<u32> {
-    let usage = "Usage: C_Reputation.ExpandFactionHeader(factionSortIndex)";
-    if read_required_number(state, usage)? == 0.0 {
-        return all_headers(state, false);
-    }
-    change_header(state, false, usage)
+    change_header(
+        state,
+        false,
+        "Usage: C_Reputation.ExpandFactionHeader(factionSortIndex)",
+    )
 }
 
 fn collapse_all(state: &mut LuaState) -> LuaResult<u32> {
@@ -364,7 +368,9 @@ fn show_legacy(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: toggle only eligible supplied faction rows and notify observers.
+// VERIFIED (R,F clean-room): sort-index toggle, no canToggleAtWar gate in
+// handler; setter gates (record-index range, standing/flags) are UNKNOWN
+// inputs not modeled here. Event name UNKNOWN; UPDATE_FACTION is INFERRED.
 fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_faction_sort_index(
         state,
@@ -374,7 +380,7 @@ fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.reputation;
         if let Some(i) = index.and_then(|i| model.position(i))
-            && model.factions[i].can_toggle_at_war
+            && model.factions[i].faction_id != 0
         {
             model.factions[i].at_war = !model.factions[i].at_war;
             true

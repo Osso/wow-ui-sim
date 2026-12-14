@@ -230,7 +230,11 @@ pub(crate) mod quest_log_mixin;
 pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 pub(crate) mod reputation_state;
 pub(crate) mod restricted_actions_protected;
 #[cfg(not(any(
