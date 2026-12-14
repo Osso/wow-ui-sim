@@ -15,7 +15,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/settings_surface_defaults.rs`: `retail` gate widened to model profiles (Retail|WowForever) for the group factory, previews, fabricated audio initializer, and seeded category constants/entries. Partial-load fallbacks (`GetCategory`, canvas registration, `OpenToCategory`, panel tree) unchanged on all profiles.
+- `src/lua_api/workarounds/temporary/settings_surface_defaults.rs`: `modelProfile` gate (Retail|WowForever, passed as `"model"`) for the group factory, previews, fabricated audio initializer, and seeded category constants/entries; `get_fallback_category` returns nil for nil input. Partial-load fallbacks (`GetCategory`, canvas registration, `OpenToCategory`, panel tree) unchanged on all profiles.
 - `tests/settings_retire_workarounds_94.rs`: new selectors (fresh-env absence on Retail/Forever = RED at base; PTR preservation passes at base).
 
 ## Tests asserting this spec
