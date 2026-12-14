@@ -69,7 +69,7 @@ pub(crate) struct GlobalObservations {
     #[cfg(feature = "client-retail")]
     lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,
     /// INFERRED R88h114: item IDs with supplied profession-bag classification.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     profession_bag_item_ids: BTreeSet<u32>,
     #[cfg(feature = "client-wowforever")]
     platform_handheld: bool,
@@ -231,8 +231,10 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Undeclared: Retail Blizzard_GroupFinder/Mainline/LFDFrame.lua:260–273.
     #[cfg(feature = "client-retail")]
     ("GetLFDRoleRestrictions", lfd_role_restrictions),
-    // Undeclared: Retail Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:90–99.
-    #[cfg(feature = "client-retail")]
+    // Undeclared: Retail/Forever ContainerFrame.lua consumer. Forever
+    // registers the same supplied classification (keep-models-89; the
+    // clean-room census verified registration on both builds).
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "IsInventoryItemProfessionBag",
         is_inventory_item_profession_bag,
@@ -302,26 +304,29 @@ fn lfd_role_restrictions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(feature = "client-retail")]
+// VERIFIED (clean-room census): registered on Retail and Forever.
+// INFERRED: args (unit:string, slot:int); one boolean iff a bag is present;
+// zero values for empty slot, unresolvable unit, non-bag item, kind != 0x12.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::inventory_probes::player_equipped_item_id;
     use crate::lua_bridge::stack_val;
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    use sim_data::item_spec_inputs::ITEMS;
+    const INVTYPE_BAG: u8 = 0x12;
+    let unit = String::from_stack(state, 1)?;
     let slot = match stack_val(state, 2) {
-        Val::Num(slot) if slot.is_finite() && slot.fract() == 0.0 => slot as i32,
-        _ => {
-            state.push(Val::Bool(false));
-            return Ok(1);
-        }
+        Val::Num(n) if f64::from(n as i32) == n => n as i32,
+        _ => return Ok(0),
     };
-    if unit != "player" {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    }
     let Some(item_id) = player_equipped_item_id(state, &unit, slot) else {
-        // Preserve the verified zero-return empty inventory slot boundary.
         return Ok(0);
     };
+    let Ok(index) = ITEMS.binary_search_by_key(&item_id, |row| row.0) else {
+        return Ok(0);
+    };
+    if ITEMS[index].3 != INVTYPE_BAG || !borrow_state(state)?.player.present {
+        return Ok(0);
+    }
     let classified = borrow_state(state)?
         .global_observations
         .profession_bag_item_ids
