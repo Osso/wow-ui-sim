@@ -121,6 +121,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             | crate::client_profile::ClientProfile::WowForever
     ) {
         let builder = builder.set_function("SetPetBattleActionLegality", set_action_legality)?;
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         let builder = builder.set_function("SetPetBattleDuelEligibility", set_duel_eligibility)?;
         Ok(builder)
     } else if matches!(
