@@ -21,21 +21,21 @@ if type(secureCombatLog) ~= "table" then
     C_CombatLogSecure = secureCombatLog
 end
 
+-- Retail/Forever: Rust owns the compatibility table (c_api/combat_log_history.rs
+-- register_state_table); this Lua fixture only creates state on other profiles.
 local state = rawget(_G, "__wow_combat_log_state")
-if type(state) ~= "table" then
+if not modelCombatLogHistory and type(state) ~= "table" then
     state = {
         filterSettings = nil,
     }
-    if not modelCombatLogHistory then
-        state.createdMessages = {}
-        state.retentionTime = 300
-        state.filteredEventsEnabled = false
-        state.messageLimit = 300
-        state.currentEntry = 0
-        state.numEntries = 0
-        state.entries = {}
-        state.currentIndex = nil
-    end
+    state.createdMessages = {}
+    state.retentionTime = 300
+    state.filteredEventsEnabled = false
+    state.messageLimit = 300
+    state.currentEntry = 0
+    state.numEntries = 0
+    state.entries = {}
+    state.currentIndex = nil
     rawset(_G, "__wow_combat_log_state", state)
 end
 
@@ -92,9 +92,13 @@ local function StoreMessage(currentState, message, red, green, blue, order)
     end
 end
 
-C_CombatLog._state = CombatLogState()
-if not useSecureCombatLog then
-    secureCombatLog._state = C_CombatLog._state
+-- On model profiles the Rust registration already installed _state (and the
+-- Forever secure alias); never overwrite it here.
+if not modelCombatLogHistory then
+    C_CombatLog._state = CombatLogState()
+    if not useSecureCombatLog then
+        secureCombatLog._state = C_CombatLog._state
+    end
 end
 
 -- Retail/PTR filter records are owned by c_api::c_combat_log.
@@ -129,13 +133,13 @@ if publishLegacyObjectMatch and rawget(C_CombatLog, "DoesObjectMatchFilter") == 
     end
 end
 
-if rawget(C_CombatLog, "GetEntryCount") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetEntryCount") == nil then
     function C_CombatLog.GetEntryCount()
         return CountEntries(CombatLogState())
     end
 end
 
-if rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
     function C_CombatLog.GetCurrentEntryInfo()
         local currentState = CombatLogState()
         if publishClassicEmptyHistory and CountEntries(currentState) == 0 then
@@ -143,7 +147,7 @@ if rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
             -- timestamp/event tuple for the original Classic refilter.
             return
         end
-        -- Preserve the old-profile scalar fixture; Retail/Forever use the Rust model.
+        -- Scalar fixture for non-model profiles; Retail/Forever use Rust.
         return currentState.currentEntry
     end
 end
@@ -172,31 +176,27 @@ local function GetCurrentEventInfo()
     return unpack(entry)
 end
 
--- Forever keeps this getter out of C_CombatLog; its Rust model registers the
--- documented Internal and Secure namespace methods before this bootstrap.
+-- Forever keeps this getter out of C_CombatLog; the Rust model registers the
+-- documented Internal and Secure namespace methods before this bootstrap
+-- (Retail Internal included since retire-workarounds-93). The Lua fixture
+-- only supplies the public getter on non-Forever legacy profiles.
 if publishLegacyCurrentEvent then
     if rawget(C_CombatLog, "GetCurrentEventInfo") == nil then
         C_CombatLog.GetCurrentEventInfo = GetCurrentEventInfo
     end
-else
-    if type(C_CombatLogInternal) ~= "table" then
-        C_CombatLogInternal = {}
-    end
-    if rawget(C_CombatLogInternal, "GetCurrentEventInfo") == nil then
-        C_CombatLogInternal.GetCurrentEventInfo = GetCurrentEventInfo
-    end
+elseif publishLegacySecureCurrentEvent then
     if rawget(secureCombatLog, "GetCurrentEventInfo") == nil then
         secureCombatLog.GetCurrentEventInfo = GetCurrentEventInfo
     end
 end
 
-if rawget(C_CombatLog, "ShouldShowCurrentEntry") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "ShouldShowCurrentEntry") == nil then
     function C_CombatLog.ShouldShowCurrentEntry()
         return CountEntries(CombatLogState()) > 0
     end
 end
 
-if rawget(C_CombatLog, "GetEntryRetentionTime") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetEntryRetentionTime") == nil then
     function C_CombatLog.GetEntryRetentionTime()
         return CombatLogState().retentionTime
     end
@@ -208,7 +208,7 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "SetEntryRetentionTime") ==
     end
 end
 
-if rawget(C_CombatLog, "AreFilteredEventsEnabled") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "AreFilteredEventsEnabled") == nil then
     function C_CombatLog.AreFilteredEventsEnabled()
         return CombatLogState().filteredEventsEnabled == true
     end
@@ -220,7 +220,7 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "SetFilteredEventsEnabled")
     end
 end
 
-if rawget(C_CombatLog, "GetMessageLimit") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetMessageLimit") == nil then
     function C_CombatLog.GetMessageLimit()
         return CombatLogState().messageLimit or 300
     end
@@ -254,6 +254,9 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "RefilterEntries") == nil t
     end
 end
 
+-- Secure history fallbacks are for non-model profiles only; Retail/Forever
+-- Rust registration already provides these members (retire-workarounds-93).
+if not modelCombatLogHistory then
 if rawget(secureCombatLog, "GetEntryCount") == nil then
     function secureCombatLog.GetEntryCount()
         return CountEntries(CombatLogState())
@@ -297,6 +300,7 @@ if rawget(secureCombatLog, "SeekToPreviousEntry") == nil then
         return true
     end
 end
+end -- not modelCombatLogHistory (secure history fallbacks)
 
 if not modelCombatLogHistory and rawget(secureCombatLog, "CreateCombatLogMessage") == nil then
     function secureCombatLog.CreateCombatLogMessage(message, red, green, blue, order)
@@ -383,6 +387,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let publish_legacy = ACTIVE != WowForever;
     let publish_globals = !model_combat_log_history;
     let classic_empty_history = matches!(ACTIVE, Era | Anniversary | Wrath);
+    // Lua secure current-event fallback: only profiles without the Rust model
+    // (PTR/Classics) still need it (retire-workarounds-93).
+    let legacy_secure_current_event = !model_combat_log_history;
     let legacy_object_match = !model_combat_log_history;
     let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr);
     let original_inbound_owner_selected = matches!(ACTIVE, Retail | Ptr | WowForever);
@@ -390,7 +397,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA)?;
     }
     let source = format!(
-        "local useSecureCombatLog = {use_secure_combat_log}\nlocal modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\n{COMBAT_LOG_STATE_LUA}"
+        "local useSecureCombatLog = {use_secure_combat_log}\nlocal modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\nlocal publishLegacySecureCurrentEvent = {legacy_secure_current_event}\n{COMBAT_LOG_STATE_LUA}"
     );
     lua.exec(&source)?;
     Ok(())

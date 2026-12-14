@@ -5,7 +5,8 @@
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, table_get, table_set, val_to_string,
+    borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
+    val_to_string,
 };
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -100,6 +101,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     ) {
         return Ok(());
     }
+    register_state_table(state)?;
     register_combat_log_namespace(state)?;
     register_secure_namespace(state)?;
     register_internal_namespace(state)?;
@@ -199,11 +201,35 @@ fn call_secure(state: &mut LuaState, handler: rilua::RustFn) -> LuaResult<u32> {
 }
 
 fn register_internal_namespace(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    // CombatLogInternalDocumentation.lua (identical Retail/Forever/PTR pins):
+    // C_CombatLogInternal.GetCurrentEventInfo, Environment = "All".
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_CombatLogInternal")?;
     table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)
+}
+
+fn register_state_table(state: &mut LuaState) -> LuaResult<()> {
+    // Simulator compatibility table formerly created by the Lua bootstrap in
+    // workarounds/temporary/combat_log_state.rs. Only filterSettings is
+    // meaningful on Retail/Forever; the slot starts absent (nil) and
+    // apply_filter_settings writes the supplied value by identity. Forever
+    // aliases the same table on the secure namespace (base behavior); the
+    // Retail secure table is left untouched (native presence UNKNOWN).
+    let shared = create_table(state);
+    table_set(state, shared, "filterSettings", Val::Nil);
+    let public = super::ensure_namespace(state, "C_CombatLog")?;
+    table_set(state, Val::Table(public), "_state", shared);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        let secure = super::ensure_namespace(state, "C_CombatLogSecure")?;
+        table_set(state, Val::Table(secure), "_state", shared);
+    }
+    Ok(())
 }
 
 fn register_history_commands(state: &mut LuaState) -> LuaResult<()> {
