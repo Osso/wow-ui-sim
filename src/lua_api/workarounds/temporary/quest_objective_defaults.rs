@@ -77,7 +77,7 @@ if GetTasksTable == nil then
   end
 end"#;
 
-// Existing non-Retail/Forever empty popup domain remains outside QL-2.
+// Classic profiles retain the empty popup domain.
 const UNMODELED_POPUPS_LUA: &str = r#"
 if GetNumAutoQuestPopUps == nil then
   function GetNumAutoQuestPopUps() return 0 end
@@ -88,7 +88,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::c_api::quest_objectives::ENABLED {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         lua.exec(UNMODELED_POPUPS_LUA)?;
     }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -105,7 +105,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub(crate) fn patch_loader(env: &LoaderEnv<'_>) {
-    if !crate::c_api::quest_objectives::ENABLED {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         let _ = env.exec(UNMODELED_POPUPS_LUA);
     }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

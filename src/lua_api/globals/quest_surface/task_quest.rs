@@ -3,7 +3,7 @@
 use crate::c_api::quest_objectives;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
@@ -278,6 +278,30 @@ fn task_info(state: &LuaState, quest_id: i32) -> LuaResult<Option<(Option<i32>, 
 }
 
 pub(crate) fn build_tasks_table(state: &mut LuaState) -> LuaResult<u32> {
+    let result = match stack_val(state, 1) {
+        Val::Nil => create_table(state),
+        table @ Val::Table(_) => table,
+        _ => return Err(rilua::runtime_error("Usage: GetTasksTable([table])")),
+    };
+    let Val::Table(reference) = result else {
+        unreachable!()
+    };
+    let ids = collect_task_ids(state)?;
+    let table = state.gc.tables.get_mut(reference).expect("live task table");
+    let strings = &state.gc.string_arena;
+    let mut cursor = Val::Nil;
+    while let Some((key, _)) = table.next(cursor, strings)? {
+        table.raw_set(key, Val::Nil, strings)?;
+        cursor = key;
+    }
+    for (index, id) in (1..).zip(ids) {
+        table.raw_set(Val::Num(f64::from(index)), Val::Num(f64::from(id)), strings)?;
+    }
+    state.push(result);
+    Ok(1)
+}
+
+fn collect_task_ids(state: &LuaState) -> LuaResult<Vec<i32>> {
     let available = read_available_world_quests(state)?;
     let mut task_ids: HashSet<i32> = available.iter().map(|quest| quest.quest_id).collect();
     let task_entries: Vec<_> = {
@@ -291,19 +315,11 @@ pub(crate) fn build_tasks_table(state: &mut LuaState) -> LuaResult<u32> {
             .filter(|quest_id| task_ids.insert(*quest_id))
             .collect()
     };
-    let task_ids = available
+    Ok(available
         .into_iter()
         .map(|quest| quest.quest_id)
-        .chain(task_entries);
-    let result = create_table(state);
-    let Val::Table(result_ref) = result else {
-        unreachable!("create_table must return a table");
-    };
-    for (index, quest_id) in (1..).zip(task_ids) {
-        set_array_value(state, result_ref, index, Val::Num(f64::from(quest_id)));
-    }
-    state.push(result);
-    Ok(1)
+        .chain(task_entries)
+        .collect())
 }
 
 pub fn build_task_quest_info(state: &mut LuaState) -> LuaResult<u32> {

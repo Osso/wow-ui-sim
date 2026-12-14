@@ -1,67 +1,33 @@
-# keep-models-91: PTR tracker globals, empty encounter-event catalog
+# Quest tracker inputs and encounter records
 
-Status: implemented simulator model. PTR publishes the Rust tracker
-globals; Retail/Forever unchanged; classic profiles keep base
-temporary Lua. `C_EncounterEvents` catalog is empty on all profiles
-(fabricated IDs removed).
-
-Authority: clean-room answer for keep-models-91 (builds Retail
-12.1.5.70688, PTR 12.1.7, Forever 1.60.1.70707; relayed copy in
-handoff evidence, source sha256 cfbf188f…dee0). Labels below match
-that answer exactly.
+VERIFIED: `Blizzard_ObjectiveTracker.toc` selects the popup and quest tracker files on Retail, Forever and PTR. `QUEST_AUTOCOMPLETE` calls `AddAutoQuestPopUp` through the original quest tracker. Evidence: keep-models-91 clean-room Q1, Q3, Q4, Q8 (Retail 70688, Forever 70707, PTR 12.1.7).
 
 ## What it must do
 
-- [x] PTR publishes Rust `GetTasksTable`, `GetTaskInfo`, popup
-      quartet (`Add/Get/GetNum/RemoveAutoQuestPopUp`),
-      `SpellCanTargetQuest`, `C_QuestHub.IsAreaPOICurrentlyRelatedToHub`,
-      `C_LFGList.CanCreateQuestGroup` — VERIFIED PTR publication;
-      handler contracts INFERRED equal to Retail/Forever.
-- [x] `GetTasksTable([table])`: optional table/nil arg reused
-      (cleared) VERIFIED (Forever; Retail same intent); other types
-      error VERIFIED; always exactly one table VERIFIED.
-- [x] `GetAutoQuestPopUp(index)`: required number VERIFIED;
-      out-of-range returns 0 values VERIFIED; fractional INFERRED
-      truncated.
-- [x] `AddAutoQuestPopUp`: 1 boolean VERIFIED; questID 0 returns
-      false VERIFIED; unknown type errors VERIFIED; duplicate-add
-      behavior UNKNOWN (model dedupes by questID; unasserted).
-- [x] `RemoveAutoQuestPopUp([questID])`: 0 values, no usage errors
-      VERIFIED (Retail). Order/compaction UNKNOWN (model retains
-      order; unasserted).
-- [x] `SpellCanTargetQuest`: VERIFIED formula over target GUID/flags;
-      pending-spell mapping INFERRED (existing model; empty = false).
-- [x] `IsAreaPOICurrentlyRelatedToHub`: required int args VERIFIED;
-      unknown IDs false VERIFIED (Retail); PTR INFERRED same.
-      Relation-test order VERIFIED (Retail); simulator keeps the
-      host-supplied relation sets (INFERRED R88h114, unchanged).
-- [x] `C_LFGList.CanCreateQuestGroup`: required int, bad arg errors
-      VERIFIED; unknown unasserted beyond false default INFERRED.
-- [x] `C_EncounterEvents.GetEventList()` empty VERIFIED shape
-      (null source gives empty list, Forever); catalog UNKNOWN —
-      no fabricated IDs. `GetEventInfo` not-found 0 values VERIFIED
-      (Forever). Color/sound setters keep the existing override
-      store gated on catalog membership (INFERRED store shape).
-- [x] Kept temporary (UNKNOWN internals): timeline demo Lua on
-      non-model profiles; QuestCache/QuestUtil helper Lua off
-      Retail/Forever; `IsFeatureAvailable/Enabled` runtime values
-      UNKNOWN (no assertion; model unchanged).
+- [x] VERIFIED (Retail and Forever): `GetNumAutoQuestPopUps` returns the current count. `GetAutoQuestPopUp` requires a numeric index, returns ID and type for a valid row, and returns zero values outside 1 through min(count, 175). INFERRED: truncate fractions.
+- [x] VERIFIED (Retail and Forever): `AddAutoQuestPopUp` accepts OFFER or COMPLETE, errors on other types and returns false for quest ID zero. VERIFIED (Retail): `RemoveAutoQuestPopUp` uses the selected quest without a numeric argument and returns no values. INFERRED: same removal on Forever.
+- [x] VERIFIED (PTR): the popup queries are published. The cached tracker calls both mutators. INFERRED: PTR uses the same contracts. Keep the existing simulator policy for active log membership and duplicates.
+- [x] VERIFIED (Forever): `GetTasksTable` clears and reuses an optional table, or returns a new array for nil or no argument. VERIFIED (Retail and Forever): invalid arguments raise an error. INFERRED: Retail uses the same reuse contract. Do not change task selection or publish `GetTaskInfo` on PTR.
 
-## Consumer evidence
+## How it works
 
-- VERIFIED (PTR cache): `BonusObjectiveTracker:LayoutContents` ->
-  `GetTasksTable` -> `AddQuest` -> `GetTaskInfo` ->
-  `SetUpQuestBlock` -> `QuestUtil.CanCreateQuestGroup` /
-  `QuestShowsItemByIndex`; `AutoQuestPopupTrackerMixin` ->
-  popup quartet; `WorldQuestDataProvider`/`WorldMapActionButton`
-  -> `SpellCanTargetQuest`; `QuestOfferDataProvider` ->
-  `IsAreaPOICurrentlyRelatedToHub`; `LFGListInfoDocumentation`
-  -> `CanCreateQuestGroup`.
-- VERIFIED (base): PTR had Lua `{}` tasks, Lua 0/nil popups, Lua
-  false spell/hub queries; classic profiles keep that surface.
+- [Event dispatch](../event-system.md)
+- [Quest readiness](quest-readiness-dialog.md)
+
+## Implementation inventory
+
+- `quest_surface/register.rs` and `temporary/quest_objective_defaults.rs`: popup publication and classic defaults.
+- `real/quest_dialog.rs`: popup inputs and reads.
+- `quest_surface/task_quest.rs`: task output arrays.
 
 ## Tests asserting this spec
 
-`tests/keep_models_91.rs`: PTR producer/task-reuse/popup/error,
-bonus-tracker opener; Retail/Forever preservation; classic base
-preservation; empty encounter catalog (all profiles).
+`tests/keep_models_91.rs`: stock completion event, popup bounds, selection, argument errors and supplied task array identity.
+
+## Known gaps (current cycle)
+
+- [ ] UNKNOWN: duplicate-add behavior, add capacity, removal order and task filter meanings. Keep existing policies.
+
+## Out of scope
+
+UNKNOWN: native QuestUtil internals, target-spell mapping and timeline feature values. Do not replace Blizzard Lua or change those producers.
