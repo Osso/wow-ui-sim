@@ -84,12 +84,15 @@ mod tests {
             )
             .expect("profession bag fallback probe should run");
 
-        let expected_returns =
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-                0
-            } else {
-                1
-            };
+        let expected_returns = if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            0
+        } else {
+            1
+        };
         assert_eq!(result, ("function".to_string(), expected_returns));
     }
 

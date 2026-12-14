@@ -153,8 +153,14 @@ mod tests {
                 if Sound_GameSystem_GetNumOutputDrivers() ~= 1 then return "game_output_count" end
                 if type(C_CombatAudioAlert) ~= "table" then return "combat_audio_alert" end
                 if type(C_Sound) ~= "table" then return "sound_namespace" end
-                if C_Sound.GetSoundScaledVolume() ~= 1 then return "sound_volume" end
-                if C_Sound.IsPlaying() ~= false then return "sound_playing" end
+                local modeled = debug.getinfo(C_Sound.GetSoundScaledVolume, "S").source ~= "=(string)"
+                if modeled then
+                    if C_Sound.GetSoundScaledVolume(424242) ~= 0 then return "sound_volume" end
+                    if C_Sound.IsPlaying(424242) ~= false then return "sound_playing" end
+                else
+                    if C_Sound.GetSoundScaledVolume() ~= 1 then return "sound_volume" end
+                    if C_Sound.IsPlaying() ~= false then return "sound_playing" end
+                end
                 if MuteSoundFile(123) ~= true then return "mute" end
                 if UnmuteSoundFile(123) ~= true then return "unmute" end
                 C_Sound.PlayItemSound(1)

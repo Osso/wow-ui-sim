@@ -98,6 +98,11 @@ fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaResult<u32> 
     Ok(0)
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn read_handle(state: &LuaState, api: &str) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     match value {
@@ -108,6 +113,11 @@ fn read_handle(state: &LuaState, api: &str) -> LuaResult<u32> {
     }
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn scaled_volume(state: &mut LuaState) -> LuaResult<u32> {
     let handle = read_handle(state, "C_Sound.GetSoundScaledVolume")?;
     let volume = borrow_state(state)?
@@ -118,6 +128,11 @@ fn scaled_volume(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn is_playing(state: &mut LuaState) -> LuaResult<u32> {
     let handle = read_handle(state, "C_Sound.IsPlaying")?;
     let playing = borrow_state(state)?
