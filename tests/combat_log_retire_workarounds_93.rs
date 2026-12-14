@@ -121,10 +121,11 @@ fn no_lua_fallback_definitions_remain_on_model_profiles() {
 #[test]
 fn forever_internal_publication_stays_at_base() {
     let env = env();
-    env.exec(&format!(
+    env.exec(IS_LUA_CLOSURE)
+        .expect("closure helper should load");
+    env.exec(
         r#"
-        {IS_LUA_CLOSURE}
-        A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {{"SPELL_HEAL", 19750, 275}}}})
+        A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {"SPELL_HEAL", 19750, 275}})
         assert(type(C_CombatLogInternal) == "table"
             and type(C_CombatLogInternal.GetCurrentEventInfo) == "function",
             "Forever base Internal publication must be preserved")
@@ -133,8 +134,8 @@ fn forever_internal_publication_stays_at_base() {
         local event, spell, amount = C_CombatLogInternal.GetCurrentEventInfo()
         assert(event == "SPELL_HEAL" and spell == 19750 and amount == 275,
             "Forever Internal getter must return the newest host entry")
-        "#
-    ))
+        "#,
+    )
     .expect("Forever Internal base publication should be preserved");
 }
 
