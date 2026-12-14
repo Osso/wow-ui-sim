@@ -21,15 +21,24 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const HEADER_ROW: &str = "{factionID=0,name='HeaderRow',reaction=4,currentReactionThreshold=0,nextReactionThreshold=0,currentStanding=0,isHeader=true,isCollapsed=true}";
+const ALPHA_ROW: &str = "{factionID=899101,name='Fixture Alpha',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,canToggleAtWar=false}";
+const BETA_ROW: &str = "{factionID=899102,name='Fixture Beta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,canToggleAtWar=true}";
+
 fn load_panel() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(
-        "A_Admin.SetReputationFactions({\
-            {factionID=0,name='HeaderRow',reaction=4,currentReactionThreshold=0,nextReactionThreshold=0,currentStanding=0,isHeader=true,isCollapsed=true},\
-            {factionID=899101,name='Fixture Alpha',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,canToggleAtWar=false},\
-            {factionID=899102,name='Fixture Beta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,canToggleAtWar=true},\
-        })",
-    )
+    // PTR keeps the seeded Lua surface (no host-fed model), so seed the
+    // same rows through __wow_reputation_state there. Retail and Forever
+    // use A_Admin.SetReputationFactions.
+    #[cfg(feature = "client-ptr")]
+    env.exec(&format!(
+        "__wow_reputation_state.factions = {{{HEADER_ROW},{ALPHA_ROW},{BETA_ROW}}}"
+    ))
+    .expect("seed PTR reputation rows");
+    #[cfg(not(feature = "client-ptr"))]
+    env.exec(&format!(
+        "A_Admin.SetReputationFactions({{{HEADER_ROW},{ALPHA_ROW},{BETA_ROW}}})"
+    ))
     .expect("supply reputation rows");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
@@ -147,10 +156,15 @@ fn reputation_toggle_at_war_ignores_can_toggle_gate() {
 fn reputation_original_frame_toggle_character_shows_at_war_change() {
     let env = load_panel();
     // The detail checkbox is only enabled when canToggleAtWar is true
-    // (display gate in the panel). Flip the display flag through the
-    // host model so the click reaches OnClick; the C_Reputation gate
-    // removal itself is covered by the selector above.
-    env.state().borrow_mut().reputation.factions[1].can_toggle_at_war = true;
+    // (display gate in the panel). Flip the display flag so the click
+    // reaches OnClick; the C_Reputation gate removal itself is covered
+    // by the selector above.
+    env.exec("__wow_reputation_state.factions[2].canToggleAtWar = true")
+        .unwrap_or(());
+    #[cfg(not(feature = "client-ptr"))]
+    {
+        env.state().borrow_mut().reputation.factions[1].can_toggle_at_war = true;
+    }
     env.exec("C_Reputation.ExpandFactionHeader(1)")
         .expect("expand fixture header");
     env.exec(
