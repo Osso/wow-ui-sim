@@ -120,21 +120,6 @@ pub(crate) fn is_account_wide_reputation(state: &mut LuaState) -> LuaResult<u32>
 // VERIFIED (R88f.A.80-A.81): the API index is one-based; native subtracts one
 // before signed-integer truncation. The seeded Lua list remains one-based.
 pub(super) fn read_faction_sort_index(state: &mut LuaState, usage: &str) -> LuaResult<Option<i32>> {
-    read_faction_sort_index_checked(state, usage, true)
-}
-
-pub(crate) fn read_faction_sort_index_any(
-    state: &mut LuaState,
-    usage: &str,
-) -> LuaResult<Option<i32>> {
-    read_faction_sort_index_checked(state, usage, false)
-}
-
-fn read_faction_sort_index_checked(
-    state: &mut LuaState,
-    usage: &str,
-    reject_zero: bool,
-) -> LuaResult<Option<i32>> {
     let index = read_required_number(state, usage)?;
     if index < 0.0 || index > f64::from(u32::MAX) {
         return Err(runtime_error(format!(
@@ -145,10 +130,8 @@ fn read_faction_sort_index_checked(
     if !index.is_finite() {
         return Err(runtime_error(usage));
     }
+
     let internal_index = (index - 1.0).trunc();
-    if reject_zero && internal_index < 0.0 {
-        return Err(runtime_error(usage));
-    }
     if internal_index < 0.0 || internal_index > f64::from(i32::MAX) {
         return Ok(None);
     }
@@ -178,7 +161,7 @@ fn has_valid_activity_reputation_index(state: &mut LuaState, row: Val) -> bool {
 // and packet submission are not modeled in this seeded-state surface.
 pub(crate) fn is_faction_active(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local isActive = C_Reputation.IsFactionActive(factionSortIndex)";
-    let index = read_faction_sort_index_any(state, USAGE)?;
+    let index = read_faction_sort_index(state, USAGE)?;
     if super::reputation_model::active() {
         let active = host_faction_active(state, index)?;
         state.push(Val::Bool(active));
@@ -246,9 +229,6 @@ pub(crate) fn set_legacy_reputations_shown(state: &mut LuaState) -> LuaResult<u3
         return Err(runtime_error(USAGE));
     }
 
-    if super::reputation_model::active() && !matches!(value, Val::Bool(_)) {
-        return Err(runtime_error(USAGE));
-    }
     let show_legacy = !matches!(value, Val::Bool(false));
     if super::reputation_model::active() {
         borrow_state_mut(state)?.reputation.show_legacy = show_legacy;
@@ -303,12 +283,7 @@ fn set_legacy_sort_type(state: &mut LuaState, sort_type: i32) {
     );
 }
 
-// VERIFIED (R,F clean-room): bad/missing arg errors; known record returns
-// exactly 6 values; non-paragon/unknown/missing returns 0 values.
 pub(crate) fn get_faction_paragon_info(state: &mut LuaState) -> LuaResult<u32> {
-    if super::reputation_model::active() {
-        return get_paragon_info_strict(state);
-    }
     let Val::Num(faction_id) = stack_val(state, 1) else {
         return Ok(0);
     };
@@ -319,33 +294,17 @@ pub(crate) fn get_faction_paragon_info(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    push_paragon_info(state, &info);
-    Ok(5)
-}
-
-fn get_paragon_info_strict(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_required_number(
-        state,
-        "Usage: C_Reputation.GetFactionParagonInfo(factionID)",
-    )? as i32;
-    let Some(info) = borrow_state(state)?
-        .faction_paragon
-        .get(&i64::from(id))
-        .cloned()
-    else {
-        return Ok(0);
-    };
-    push_paragon_info(state, &info);
-    state.push(Val::Num(info.paragon_storage_level as f64));
-    Ok(6)
-}
-
-fn push_paragon_info(state: &mut LuaState, info: &FactionParagonInfo) {
     state.push(Val::Num(info.current_value as f64));
     state.push(Val::Num(info.threshold as f64));
     state.push(Val::Num(info.reward_quest_id as f64));
     state.push(Val::Bool(info.has_reward_pending));
     state.push(Val::Bool(info.too_low_level_for_paragon));
+    if cfg!(feature = "retail-12-0-0") {
+        state.push(Val::Num(info.paragon_storage_level as f64));
+        Ok(6)
+    } else {
+        Ok(5)
+    }
 }
 
 fn host_faction_active(state: &LuaState, index: Option<i32>) -> LuaResult<bool> {
