@@ -4,13 +4,16 @@
 //! and Blizzard_StaticPopup_Game Mainline StaticPopupSpecial.xml
 //! (`PetBattleQueueReadyFrame` OnUpdate gating on `CanAcceptQueuedPVPMatch`).
 
+use crate::common;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn loaded_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
-    env.state().borrow_mut().addon_base_paths =
-        vec![wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("Blizzard UI cache")];
+    env.state().borrow_mut().addon_base_paths = vec![common::blizzard_ui_dir()];
+    common::supply_empty_forever_spellbook_outfits(&env);
+    common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
     env.exec(
         "assert(C_AddOns.LoadAddOn('Blizzard_PetBattleUI')); \
          assert(C_AddOns.LoadAddOn('Blizzard_QueueStatusFrame')); \
