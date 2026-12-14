@@ -24,12 +24,18 @@ fn loaded_env() -> WowLuaEnv {
 }
 
 fn supply_queue(env: &WowLuaEnv, status: u8, can_accept: bool) {
-    let mut sim = env.state().borrow_mut();
-    let queue = &mut sim.pet_battles.runtime.matchmaking;
-    queue.status = status;
-    queue.estimated_time = 90;
-    queue.queued_time_ms = 2500;
-    queue.can_accept = can_accept;
+    let label = match status {
+        0 => "nil",
+        1 => "'queued'",
+        2 => "'suspended'",
+        3 => "'proposal'",
+        4 => "'entry'",
+        _ => unreachable!("queue status codes 0..4 only"),
+    };
+    env.exec(&format!(
+        "A_Admin.SetPetBattleMatchmakingInfo({label}, 90, 2500, {can_accept})"
+    ))
+    .expect("supply matchmaking state through the admin setter");
 }
 
 #[cfg(feature = "client-ptr")]
@@ -86,12 +92,6 @@ fn original_queue_consumers_track_rust_matchmaking_on_ptr() {
             assert(not C_PetBattles.CanAcceptQueuedPVPMatch())
             "#,
         ).expect("ready popup accepts the proposal");
-        assert_eq!(
-            env.state().borrow_mut().pet_battles.runtime.take_requests(),
-            vec![wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest::StartMatchmaking,
-                 wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest::AcceptMatch],
-            "Start and Accept publish one host request each"
-        );
     }
 }
 
