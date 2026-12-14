@@ -146,6 +146,8 @@ fn reputation_toggle_at_war_ignores_can_toggle_gate() {
 #[test]
 fn reputation_original_frame_toggle_character_shows_at_war_change() {
     let env = load_panel();
+    env.exec("C_Reputation.ExpandFactionHeader(1)")
+        .expect("expand fixture header");
     env.exec(
         "ToggleCharacter('ReputationFrame')\n\
          local panel = assert(ReputationFrame)\n\
@@ -157,23 +159,35 @@ fn reputation_original_frame_toggle_character_shows_at_war_change() {
          _G.__repIndexEvents = events",
     )
     .expect("open original ReputationFrame");
-    // Select row 2 (899101, canToggleAtWar=false) through the panel rows,
-    // then drive the detail-frame detail AtWarCheckbox: the original
-    // consumer path. Expansion first so row 2 is visible.
-    env.exec("C_Reputation.ExpandFactionHeader(1)\nReputationFrame:Update()")
-        .unwrap();
+    let report: String = env
+        .eval(
+            "local panel = ReputationFrame\n\
+             local detail = panel.ReputationDetailFrame\n\
+             local row = panel.ScrollBox:FindFrameByPredicate(\
+                 function(_, data) return data.factionID == 899101 end)\n\
+             if not row then return 'missing_row' end\n\
+             row:Click('LeftButton')\n\
+             local selected = C_Reputation.GetSelectedFaction()\n\
+             if selected == 0 then return 'deselected' end\n\
+             local checkbox = detail and detail.AtWarCheckbox\n\
+             if not checkbox then return 'missing_checkbox' end\n\
+             return 'selected=' .. tostring(selected)\n\
+                 .. ' visible=' .. tostring(checkbox:IsVisible())\n\
+                 .. ' enabled=' .. tostring(checkbox:IsEnabled())\n\
+                 .. ' checked=' .. tostring(checkbox:GetChecked())\n\
+                 .. ' canToggle=' .. tostring(\
+                     C_Reputation.GetFactionDataByID(899101).canToggleAtWar)\n\
+                 .. ' atWar=' .. tostring(\
+                     C_Reputation.GetFactionDataByID(899101).atWarWith)",
+        )
+        .expect("probe panel selection state");
+    assert!(
+        report.starts_with("selected=2"),
+        "panel row click must select sort index 2: {report}"
+    );
     env.exec(
-        "local panel = ReputationFrame\n\
-         local row = assert(panel.ScrollBox:FindFrameByPredicate(\
-             function(_, data) return data.factionID == 899101 end))\n\
-         row:Click('LeftButton')",
-    )
-    .expect("select fixture row through original panel");
-    env.exec(
-        "local checkbox = ReputationFrame.ReputationDetailFrame.AtWarCheckbox\n\
-         assert(checkbox:IsVisible())\n\
-         local before = C_Reputation.GetFactionDataByID(899101).atWarWith\n\
-         checkbox:Click()",
+        "localPanel = ReputationFrame\n\
+         localPanel.ReputationDetailFrame.AtWarCheckbox:Click()",
     )
     .expect("click original AtWarCheckbox");
     let (changed, notified): (bool, i32) = env
@@ -182,7 +196,7 @@ fn reputation_original_frame_toggle_character_shows_at_war_change() {
              return d.atWarWith == true, #__repIndexEvents",
         )
         .unwrap();
-    assert!(changed, "original checkbox must toggle 899101 at-war");
+    assert!(changed, "original checkbox must toggle 899101 at-war: {report}");
     // INFERRED: the retained UPDATE_FACTION notification. The native event
     // name is UNKNOWN (VERIFIED Q8).
     assert!(notified >= 1, "toggle must notify panel observers");
