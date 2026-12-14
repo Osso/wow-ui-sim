@@ -1,8 +1,13 @@
 //! Device catalogs exposed to the legacy sound settings functions.
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::{FromStack, TableBuilder};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use rilua::RustFn;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -24,6 +29,7 @@ impl Default for SoundDrivers {
     }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const QUERIES: &[(&str, RustFn)] = &[
     ("Sound_GameSystem_GetNumOutputDrivers", game_output_count),
     (
@@ -47,6 +53,7 @@ const QUERIES: &[(&str, RustFn)] = &[
     ),
 ];
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
@@ -128,10 +135,12 @@ fn restart_sound_system(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetLegacySoundDrivers", supply)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let drivers: SoundDrivers = serde_json::from_str(&json)
@@ -140,14 +149,17 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 type DriverList = fn(&SoundDrivers) -> &[String];
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn push_count(state: &mut LuaState, list: DriverList) -> LuaResult<u32> {
     let count = list(&borrow_state(state)?.legacy_sound_drivers).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn push_name(state: &mut LuaState, list: DriverList) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let name = {
@@ -161,27 +173,35 @@ fn push_name(state: &mut LuaState, list: DriverList) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn game_output_count(state: &mut LuaState) -> LuaResult<u32> {
     push_count(state, |drivers| &drivers.game_output)
 }
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn game_output_name(state: &mut LuaState) -> LuaResult<u32> {
     push_name(state, |drivers| &drivers.game_output)
 }
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn game_input_count(state: &mut LuaState) -> LuaResult<u32> {
     push_count(state, |drivers| &drivers.game_input)
 }
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn game_input_name(state: &mut LuaState) -> LuaResult<u32> {
     push_name(state, |drivers| &drivers.game_input)
 }
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn chat_output_count(state: &mut LuaState) -> LuaResult<u32> {
     push_count(state, |drivers| &drivers.chat_output)
 }
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn chat_output_name(state: &mut LuaState) -> LuaResult<u32> {
     push_name(state, |drivers| &drivers.chat_output)
 }
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn chat_input_count(state: &mut LuaState) -> LuaResult<u32> {
     push_count(state, |drivers| &drivers.chat_input)
 }
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn chat_input_name(state: &mut LuaState) -> LuaResult<u32> {
     push_name(state, |drivers| &drivers.chat_input)
 }
