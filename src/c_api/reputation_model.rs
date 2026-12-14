@@ -21,9 +21,15 @@ pub(crate) const fn active() -> bool {
 
 /// PTR declares the same modern handlers (INFERRED identical per Q5) but
 /// keeps the seeded Lua surface, so the strict writer checks live there.
+#[cfg(feature = "client-ptr")]
 pub(crate) fn ptr_seeded() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
     matches!(ACTIVE, ClientProfile::Ptr)
+}
+/// Same value without the profile gate, for callers on other profiles.
+#[cfg(not(feature = "client-ptr"))]
+pub(crate) fn ptr_seeded() -> bool {
+    false
 }
 
 #[derive(Clone, Debug, Default)]
