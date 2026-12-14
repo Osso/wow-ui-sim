@@ -21,7 +21,9 @@ pub(crate) const fn active() -> bool {
 
 /// PTR declares the same modern handlers (INFERRED identical per Q5) but
 /// keeps the seeded Lua surface, so the strict writer checks live there.
-#[cfg(feature = "client-ptr")]
+/// The seeded-Lua caller also compiles on Retail/Forever, where this is
+/// unused, hence the allow.
+#[allow(dead_code)]
 pub(crate) fn ptr_seeded() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
     matches!(ACTIVE, ClientProfile::Ptr)
