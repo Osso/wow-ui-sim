@@ -76,10 +76,13 @@ local function FindVisible(index)
     return VisibleFactions()[index]
 end
 
-local function RequireOneBasedIndex(index)
+-- VERIFIED (R, F) Q7 CORRECTED: Lua 0 subtracts to an out-of-range
+-- sentinel and raises no error; only absent/non-numeric/negative/
+-- oversize/secret values error. Writers map the sentinel per function.
+local function RequireWriterIndex(index, usage)
     local n = tonumber(index)
-    if n == nil or n ~= n or n == 0 then
-        error("factionSortIndex 0 is invalid (Lua indexes are 1-based)")
+    if n == nil or n ~= n or n < 0 or n > 4294967295 then
+        error(usage or "outside of expected range 0 to 4294967295")
     end
     return n
 end
@@ -119,9 +122,9 @@ end
 
 C_Reputation.SetSelectedFaction = function(index)
     if retailNativeReputationSemantics then
-        RequireOneBasedIndex(index)
+        RequireWriterIndex(index)
     end
-    state.selectedFaction = tonumber(index) or 0
+    state.selectedFaction = FindVisible(index) and tonumber(index) or 0
 end
 
 C_Reputation.GetWatchedFactionData = function()
@@ -143,7 +146,7 @@ end
 
 C_Reputation.SetWatchedFactionByIndex = function(index)
     if retailNativeReputationSemantics then
-        RequireOneBasedIndex(index)
+        RequireWriterIndex(index)
     end
     local faction = FindVisible(index)
     state.watchedFactionID = faction and faction.factionID or 0
@@ -155,7 +158,7 @@ end
 
 C_Reputation.CollapseFactionHeader = function(index)
     if retailNativeReputationSemantics then
-        RequireOneBasedIndex(index)
+        RequireWriterIndex(index)
     end
     local header = FindHeader(index)
     if header then
@@ -165,7 +168,7 @@ end
 
 C_Reputation.ExpandFactionHeader = function(index)
     if retailNativeReputationSemantics then
-        RequireOneBasedIndex(index)
+        RequireWriterIndex(index)
     end
 
     local header = FindHeader(index)
@@ -252,7 +255,7 @@ end
 
 C_Reputation.ToggleFactionAtWar = function(index)
     if retailNativeReputationSemantics then
-        RequireOneBasedIndex(index)
+        RequireWriterIndex(index)
     end
     local faction = FindVisible(index)
     if faction and not (faction.isHeader and faction.factionID == 0) then

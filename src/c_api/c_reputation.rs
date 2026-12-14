@@ -141,10 +141,15 @@ pub(super) fn read_faction_sort_index(state: &mut LuaState, usage: &str) -> LuaR
     Ok(Some(internal_index as i32))
 }
 
-// VERIFIED (R, F) Q7/Q8: the five index writers reject Lua 0. Getters keep
-// the permissive reader: GetFactionDataByIndex(0) is the panel's
-// nothing-selected lookup and returns nil, not an error.
-pub(super) fn read_faction_sort_index_strict(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
+// VERIFIED (R, F) Q7 CORRECTED: Lua 0 is not rejected; the reader
+// subtracts 1 unconditionally, so 0 becomes an out-of-range sentinel
+// (None here). Writers map that to clear-selection, unwatch, or no-op.
+// Errors remain for absent, non-numeric, negative, >u32::MAX, non-finite,
+// and secret values. Getters keep the permissive reader above.
+pub(super) fn read_faction_sort_index_writer(
+    state: &mut LuaState,
+    usage: &str,
+) -> LuaResult<Option<i32>> {
     let index = read_required_number(state, usage)?;
     if index < 0.0 || index > f64::from(u32::MAX) {
         return Err(runtime_error(format!(
@@ -155,12 +160,11 @@ pub(super) fn read_faction_sort_index_strict(state: &mut LuaState, usage: &str) 
     if !index.is_finite() {
         return Err(runtime_error(usage));
     }
-    if index == 0.0 {
-        return Err(runtime_error(format!(
-            "{usage}: factionSortIndex 0 is invalid (Lua indexes are 1-based)"
-        )));
+    let internal_index = (index - 1.0).trunc();
+    if internal_index < 0.0 || internal_index > f64::from(i32::MAX) {
+        return Ok(None);
     }
-    Ok((index - 1.0).trunc() as i32)
+    Ok(Some(internal_index as i32))
 }
 
 fn reputation_faction_at_index(state: &mut LuaState, index: i32) -> Val {

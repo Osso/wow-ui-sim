@@ -4,7 +4,7 @@
 
 use super::c_reputation::{
     is_account_wide_reputation, is_faction_active, read_faction_sort_index,
-    read_faction_sort_index_strict, read_required_number, set_faction_active,
+    read_faction_sort_index_writer, read_required_number, set_faction_active,
     set_legacy_reputations_shown, set_reputation_sort_type,
 };
 use crate::lua_api::methods::{
@@ -256,11 +256,14 @@ fn watched(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn select_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index_strict(
+    let index = read_faction_sort_index_writer(
         state,
         "Usage: C_Reputation.SetSelectedFaction(factionSortIndex)",
     )?;
-    let id = row_by_index(state, Some(index))?.map(|row| row.faction_id);
+    let id = match index {
+        Some(index) => row_by_index(state, Some(index))?.map(|row| row.faction_id),
+        None => None,
+    };
     borrow_state_mut(state)?.reputation.selected_faction_id = id;
     Ok(0)
 }
@@ -299,11 +302,14 @@ fn watch_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn watch_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index_strict(
+    let index = read_faction_sort_index_writer(
         state,
         "Usage: C_Reputation.SetWatchedFactionByIndex(factionSortIndex)",
     )?;
-    let id = row_by_index(state, Some(index))?.map(|row| row.faction_id);
+    let id = match index {
+        Some(index) => row_by_index(state, Some(index))?.map(|row| row.faction_id),
+        None => None,
+    };
     assign_watched(state, id)
 }
 
@@ -320,11 +326,11 @@ fn all_headers(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
 }
 
 fn change_header(state: &mut LuaState, collapsed: bool, usage: &str) -> LuaResult<u32> {
-    let index = read_faction_sort_index_strict(state, usage)?;
+    let index = read_faction_sort_index_writer(state, usage)?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.reputation;
-        if let Some(i) = model.position(index)
+        if let Some(i) = index.and_then(|index| model.position(index))
             && model.factions[i].is_header
             && model.factions[i].is_collapsed != collapsed
         {
@@ -385,14 +391,14 @@ fn show_legacy(state: &mut LuaState) -> LuaResult<u32> {
 // gaps: this model holds no such state. The retained notification is
 // INFERRED; the native event name is UNKNOWN.
 fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index_strict(
+    let index = read_faction_sort_index_writer(
         state,
         "Usage: C_Reputation.ToggleFactionAtWar(factionSortIndex)",
     )?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.reputation;
-        if let Some(i) = model.position(index)
+        if let Some(i) = index.and_then(|index| model.position(index))
             && !(model.factions[i].is_header && model.factions[i].faction_id == 0)
         {
             model.factions[i].at_war = !model.factions[i].at_war;
