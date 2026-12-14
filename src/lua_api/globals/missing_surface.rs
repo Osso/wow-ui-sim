@@ -454,6 +454,8 @@ fn stop_sound(state: &mut LuaState) -> LuaResult<u32> {
     let handle = u32::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     sim.last_stopped_sound_handle = Some(handle);
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    sim.headless_playback.stop(handle);
     if let Some(manager) = sim.sound_manager.as_mut() {
         manager.stop_sound(handle);
     }
