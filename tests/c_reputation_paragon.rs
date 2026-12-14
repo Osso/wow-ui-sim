@@ -45,16 +45,7 @@ fn is_faction_paragon_reads_state_table() {
 #[test]
 fn is_faction_paragon_for_current_player_uses_qualification() {
     let env = WowLuaEnv::new().expect("env");
-    env.state()
-        .borrow_mut()
-        .reputation
-        .paragon
-        .qualified
-        .insert(2507);
-    env.state()
-        .borrow_mut()
-        .faction_paragon
-        .insert(2507, sample_paragon());
+    supply_qualified_reward(&env, sample_paragon());
     let active: bool = env
         .eval("return C_Reputation.IsFactionParagonForCurrentPlayer(2507)")
         .unwrap();
@@ -100,11 +91,12 @@ fn get_faction_paragon_info_has_profile_specific_arity() {
     let count: i32 = env
         .eval("return select('#', C_Reputation.GetFactionParagonInfo(2507))")
         .unwrap();
-    let six = cfg!(any(
-        feature = "retail-12-0-0",
-        feature = "client-wowforever"
-    ));
-    assert_eq!(count, if six { 6 } else { 5 });
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let expected = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => 6,
+        _ => 5,
+    };
+    assert_eq!(count, expected);
 }
 
 #[test]
@@ -191,18 +183,19 @@ fn get_faction_paragon_info_reflects_pending_reward() {
     assert!(pending);
 }
 
+fn supply_qualified_reward(env: &WowLuaEnv, info: FactionParagonInfo) {
+    let mut sim = env.state().borrow_mut();
+    sim.major_factions.entry(2507).or_default().faction_id = 2507;
+    sim.reputation.paragon.qualified.insert(2507);
+    sim.faction_paragon.insert(2507, info);
+}
+
 fn supply_pending_overflow(env: &WowLuaEnv) {
     let mut info = sample_paragon();
     info.has_reward_pending = true;
     info.current_value = 13_000;
     info.threshold = 10_000;
-    env.state().borrow_mut().faction_paragon.insert(2507, info);
-    env.state()
-        .borrow_mut()
-        .reputation
-        .paragon
-        .qualified
-        .insert(2507);
+    supply_qualified_reward(env, info);
 }
 
 #[test]

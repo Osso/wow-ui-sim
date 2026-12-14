@@ -9,11 +9,10 @@ use wow_ui_sim::lua_api::{FactionParagonInfo, WowLuaEnv};
 fn supply_rewards(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
     sim.major_factions.entry(2590).or_default().faction_id = 2590;
-    sim.major_factions.remove(&72);
     sim.major_factions.remove(&47);
-    sim.reputation.paragon.qualified.insert(72);
+    sim.reputation.paragon.qualified.insert(2590);
     sim.faction_paragon.insert(
-        72,
+        2590,
         FactionParagonInfo {
             current_value: 12500,
             threshold: 10000,
@@ -42,7 +41,7 @@ fn original_panel_displays_pending_paragon_reward() {
                 return {factionID=id, name=name, description=name, reaction=8,
                     currentReactionThreshold=42000, nextReactionThreshold=43000, currentStanding=42500}
             end
-            supply({row(72,'Stormwind'), row(47,'Ironforge')})
+            supply({row(2590,'Council of Dornogal'), row(47,'Ironforge')})
         "#].join("\n")).unwrap();
     env.exec(include_str!("fixtures/reputation/paragon.lua"))
         .unwrap();
@@ -52,21 +51,22 @@ fn original_panel_displays_pending_paragon_reward() {
 fn check_catalog_without_reward(env: &WowLuaEnv) {
     {
         let mut sim = env.state().borrow_mut();
-        sim.reputation.paragon.catalog.insert(72);
-        sim.reputation.paragon.qualified.remove(&72);
+        sim.reputation.paragon.catalog.insert(2590);
+        sim.reputation.paragon.qualified.remove(&2590);
     }
     env.exec(
         r#"
-        assert(not C_Reputation.IsFactionParagonForCurrentPlayer(72))
-        assert(select('#', C_Reputation.GetFactionParagonInfo(72)) == 6)
+        assert(C_Reputation.IsMajorFaction(2590))
+        assert(not C_Reputation.IsFactionParagonForCurrentPlayer(2590))
+        assert(select('#', C_Reputation.GetFactionParagonInfo(2590)) == 6)
     "#,
     )
     .unwrap();
-    env.state().borrow_mut().faction_paragon.remove(&72);
+    env.state().borrow_mut().faction_paragon.remove(&2590);
     env.exec(
         r#"
-        assert(C_Reputation.IsFactionParagon(72))
-        assert(select('#', C_Reputation.GetFactionParagonInfo(72)) == 0)
+        assert(C_Reputation.IsFactionParagon(2590))
+        assert(select('#', C_Reputation.GetFactionParagonInfo(2590)) == 0)
     "#,
     )
     .unwrap();
