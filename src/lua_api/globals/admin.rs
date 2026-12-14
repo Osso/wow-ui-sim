@@ -714,16 +714,19 @@ fn register_player_progression(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetEquippedItemGUID", set_equipped_item_guid)?
         .set_function("SetPlayerBlockChance", set_player_block_chance)?;
     #[cfg(feature = "client-wowforever")]
-    let b = b
-        .set_function("SetPlayerDodgeChance", set_player_dodge_chance)?
+    let b = register_forever_player_stats(b)?;
+    Ok(b)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_player_stats(b: TableBuilder) -> LuaResult<TableBuilder> {
+    b.set_function("SetPlayerDodgeChance", set_player_dodge_chance)?
         .set_function("SetPlayerParryChance", set_player_parry_chance)?
         .set_function("SetPlayerDefenseModifier", set_player_defense_modifier)?
         .set_function("SetHitModifier", set_hit_modifier)?
         .set_function("SetOffhandHitModifier", set_offhand_hit_modifier)?
         .set_function("SetRangedHitModifier", set_ranged_hit_modifier)?
-        .set_function("SetSpellHitModifier", set_spell_hit_modifier)?;
-    #[cfg(feature = "client-wowforever")]
-    let b = b
+        .set_function("SetSpellHitModifier", set_spell_hit_modifier)?
         .set_function(
             "SetPetCombatStats",
             super::real::pet_stats::set_pet_combat_stats,
@@ -731,8 +734,7 @@ fn register_player_progression(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function(
             "SetHasEarnedTalentPoint",
             crate::c_api::c_spec::set_has_earned_talent_point,
-        )?;
-    Ok(b)
+        )
 }
 
 fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
