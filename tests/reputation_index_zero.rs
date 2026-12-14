@@ -113,7 +113,12 @@ fn reputation_oversize_index_sets_selection_sentinel_and_unwatches() {
 
     env.exec("C_Reputation.SetSelectedFaction(9999)").unwrap();
     let selected: i32 = env.eval("return C_Reputation.GetSelectedFaction()").unwrap();
+    // VERIFIED (R, F) Q7: oversize stores sentinel 0. The seeded PTR
+    // surface keeps the raw index; PTR oversize is UNKNOWN (Q5).
+    #[cfg(not(feature = "client-ptr"))]
     assert_eq!(selected, 0, "oversize selection stores sentinel 0");
+    #[cfg(feature = "client-ptr")]
+    assert_eq!(selected, 9999, "seeded PTR keeps the raw oversize index");
 
     env.exec("C_Reputation.SetWatchedFactionByIndex(9999)").unwrap();
     let watched: i32 = env
