@@ -535,8 +535,6 @@ C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
 C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
-C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
-C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
 C_SpectatingUI.LeaveSpectateMode # not-yet
@@ -899,7 +897,6 @@ LootMoneyNotify # not-yet
 MouseOverrideCinematicDisable # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
-MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
 OfferPetition # not-yet
@@ -978,7 +975,6 @@ SetupFullscreenScale # not-yet
 SortBGList # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
-Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
 SpellCanTargetGarrisonFollower # not-yet
 SpellCanTargetGarrisonFollowerAbility # not-yet
 SpellCanTargetGarrisonMission # not-yet
@@ -1016,7 +1012,6 @@ UnitHasRelicSlot # not-yet
 UnitOwnerGUID # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet
-UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
 UpdateWarGamesList # not-yet
 UseWorldMapActionButtonSpellOnQuest # not-yet

@@ -54,6 +54,16 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_legacy_sound_file_globals(lua)
 }
 
+/// Legacy file mute/restart globals for PTR, whose driver catalog stays
+/// on the temporary Lua defaults (this module's `register_all` is
+/// Retail/Forever-only). Publication matches the `C_Sound` queries.
+pub(crate) fn register_ptr_sound_file_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Ptr {
+        return Ok(());
+    }
+    register_legacy_sound_file_globals(lua)
+}
+
 /// Legacy file mute/restart globals. Publication is Retail/PTR/Forever;
 /// other profiles keep the temporary Lua defaults.
 fn register_legacy_sound_file_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -74,23 +84,42 @@ fn register_legacy_sound_file_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     )
 }
 
-fn read_file_id(state: &LuaState) -> LuaResult<u32> {
+/// Mute key: numeric fileDataIDs key the set; a path string is accepted
+/// (VERIFIED legacy argument forms) without inventing a numeric ID.
+fn read_file_key(state: &LuaState) -> LuaResult<MutedFileKey> {
     match crate::lua_bridge::stack_val(state, 1) {
-        Val::Num(value) if value.is_finite() && value >= 0.0 => Ok(value as u32),
-        _ => Err(runtime_error("expected a fileDataID number")),
+        Val::Num(value) if value.is_finite() && value >= 0.0 => Ok(MutedFileKey::Id(value as u32)),
+        Val::Str(_) => Ok(MutedFileKey::Path),
+        _ => Err(runtime_error("expected a fileDataID number or path string")),
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum MutedFileKey {
+    Id(u32),
+    Path,
+}
+
 fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    let file_id = read_file_id(state)?;
-    borrow_state_mut(state)?.muted_sound_files.insert(file_id);
+    let key = read_file_key(state)?;
+    match key {
+        MutedFileKey::Id(file_id) => {
+            borrow_state_mut(state)?.muted_sound_files.insert(file_id);
+        }
+        MutedFileKey::Path => {}
+    }
     state.push(Val::Bool(true));
     Ok(1)
 }
 
 fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    let file_id = read_file_id(state)?;
-    borrow_state_mut(state)?.muted_sound_files.remove(&file_id);
+    let key = read_file_key(state)?;
+    match key {
+        MutedFileKey::Id(file_id) => {
+            borrow_state_mut(state)?.muted_sound_files.remove(&file_id);
+        }
+        MutedFileKey::Path => {}
+    }
     state.push(Val::Bool(true));
     Ok(1)
 }

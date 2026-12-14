@@ -12,6 +12,11 @@ if type(C_Sound) ~= "table" then
 end
 "#;
 
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 const SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA: &str = r#"
 if MuteSoundFile == nil then
     function MuteSoundFile()
@@ -33,6 +38,19 @@ if rawget(C_Sound, "IsPlaying") == nil then
         return false
     end
 end
+if Sound_GameSystem_RestartSoundSystem == nil then
+    function Sound_GameSystem_RestartSoundSystem() end
+end
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA: &str = "";
+
+const SOUND_DRIVER_CATALOG_DEFAULTS_LUA: &str = r#"
 if rawget(C_Sound, "PlaySoundFile") == nil then
     function C_Sound.PlaySoundFile() end
 end
@@ -80,9 +98,6 @@ if Sound_ChatSystem_GetInputDriverNameByIndex == nil then
         return nil
     end
 end
-if Sound_GameSystem_RestartSoundSystem == nil then
-    function Sound_GameSystem_RestartSoundSystem() end
-end
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -110,6 +125,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SOUND_DRIVER_DEFAULTS_BEFORE_SPEAK_TEXT_LUA)?;
     lua.exec(COMBAT_AUDIO_SPEAK_TEXT_DEFAULT_LUA)?;
     lua.exec(SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA)?;
+    lua.exec(SOUND_DRIVER_CATALOG_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(LEGACY_ITEM_SOUND_DEFAULT)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

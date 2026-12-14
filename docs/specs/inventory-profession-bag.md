@@ -1,6 +1,6 @@
 # Equipped profession-bag classification
 
-Retail's selected `Blizzard_UIPanels_Game_Mainline.toc:37` loads `Mainline/ContainerFrame.lua:90–99`. Its original filter-menu policy queries `IsInventoryItemProfessionBag("player", inventorySlot)` before offering a bag filter menu. Forever's cache carries the same Mainline `ContainerFrame.lua` consumer (plus `Vanilla/BankFrame.lua` tooltip use), so the query is runtime-selected there too. R88h114 found no generated declaration or native occupied-slot classification criteria; no Forever declaration lists the function either, VERIFIED by cache search at keep-models-89.
+Retail's selected `Blizzard_UIPanels_Game_Mainline.toc:37` loads `Mainline/ContainerFrame.lua:90–99`. Its original filter-menu policy queries `IsInventoryItemProfessionBag("player", inventorySlot)` before offering a bag filter menu. Forever's cache carries the same Mainline `ContainerFrame.lua` consumer (plus `Vanilla/BankFrame.lua` tooltip use), so the query is runtime-selected there too. VERIFIED (clean-room census): the function is registered on Forever and Retail; its `(unit, slot)` arguments are INFERRED, it returns one boolean, and zero values on failure (INFERRED). R88h114 found no generated declaration or native occupied-slot classification criteria.
 
 ## What it must do
 
@@ -17,8 +17,8 @@ Retail's selected `Blizzard_UIPanels_Game_Mainline.toc:37` loads `Mainline/Conta
 ## Tests asserting this spec
 
 - `tests/empty_profession_bag_filter_consumer.rs` — selected original filter-menu policy and prior empty-slot return boundary.
-- `tests/keep_models_89.rs` — Forever supplied classification, zero-return empty slot and filter-menu agreement; Rust-producer checks on Forever (`INFERRED` publication: the same Mainline consumer is selected on Forever, and the Retail producer's supplied model is shared).
+- `tests/keep_models_89.rs` — Forever supplied classification, zero-return empty slot and filter-menu agreement; Rust-producer checks on Forever (registration VERIFIED by the clean-room census; argument/result shapes INFERRED as above).
 
 ## Known gaps
 
-- [ ] Native category criteria and non-player behavior are unverified. Retail publishes from Rust; Forever now shares that producer with the supplied set (INFERRED). PTR, Mists, Wrath, Era and Anniversary keep the base Lua `false` default.
+- [ ] Native category criteria and non-player behavior are unverified. Retail and Forever publish from Rust with the supplied set (registration VERIFIED). PTR, Mists, Wrath, Era and Anniversary keep the base Lua `false` default.

@@ -69,7 +69,7 @@ pub(crate) struct GlobalObservations {
     #[cfg(feature = "client-retail")]
     lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,
     /// INFERRED R88h114: item IDs with supplied profession-bag classification.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     profession_bag_item_ids: BTreeSet<u32>,
     #[cfg(feature = "client-wowforever")]
     platform_handheld: bool,
@@ -231,8 +231,10 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Undeclared: Retail Blizzard_GroupFinder/Mainline/LFDFrame.lua:260–273.
     #[cfg(feature = "client-retail")]
     ("GetLFDRoleRestrictions", lfd_role_restrictions),
-    // Undeclared: Retail Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:90–99.
-    #[cfg(feature = "client-retail")]
+    // Undeclared: Retail/Forever ContainerFrame.lua consumer. Forever
+    // registers the same supplied classification (keep-models-89; the
+    // clean-room census verified registration on both builds).
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "IsInventoryItemProfessionBag",
         is_inventory_item_profession_bag,
@@ -302,7 +304,7 @@ fn lfd_role_restrictions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::inventory_probes::player_equipped_item_id;
     use crate::lua_bridge::stack_val;

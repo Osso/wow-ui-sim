@@ -4,8 +4,8 @@
 
 - `C_Sound.GetSoundScaledVolume(soundHandle)` returns one non-nilable number: the volume override recorded for that playing handle, or `0` when no override was recorded. `C_Sound.IsPlaying(soundHandle)` returns one non-nilable boolean: whether the handle is currently playing. Both declarations are `AllowedWhenUntainted` (Retail, PTR and Forever `SoundDocumentation.lua`); a tainted secret handle argument raises instead of publishing a value. An untainted caller may pass a wrapped handle and reads the same modeled values.
 - Playback through `C_Sound.PlaySoundWithOptions` records its `volumeOverride` (default `1` when absent) against the returned handle and marks the handle playing. `StopSound(handle)` clears the handle: afterwards `IsPlaying` is false and the scaled volume reads `0`.
-- UNKNOWN (native miss policy): what an unknown or finished handle publishes natively. INFERRED here: `0` for volume and `false` for playing, matching the base simulator's neutral answers with no invented default beyond the empty model.
-- `MuteSoundFile(fileID)` / `UnmuteSoundFile(fileID)` maintain a muted-file set and each returns `true` (INFERRED: base Lua contract preserved; no generated declaration was found). `Sound_GameSystem_RestartSoundSystem()` returns no values (base Lua contract, INFERRED).
+- VERIFIED (clean-room census, Retail; INFERRED same on Forever): a valid numeric unknown handle returns `0` / `false` with no error. A missing or non-numeric argument raises (VERIFIED). The representation of a finished handle is UNKNOWN; here a stopped handle reads volume `0` and not playing.
+- `MuteSoundFile(fileID)` / `UnmuteSoundFile(fileID)` maintain a muted-file set keyed by numeric fileDataID. Legacy globals in both builds (VERIFIED); they take one argument, a fileDataID number or a path string (VERIFIED), so a string argument is accepted without inventing a numeric ID. Return values are UNKNOWN; base arity is kept: each returns `true`. Parsing and invalid-input errors are INFERRED (non-number/non-string raises). `Sound_GameSystem_RestartSoundSystem()` returns no values (base Lua contract, INFERRED).
 - The legacy driver catalog (`Sound_GameSystem_GetNumOutputDrivers` and siblings) stays in `globals::real::sound_drivers` with its supplied-device model; this lane does not change it.
 
 ## Publication
@@ -21,6 +21,6 @@
 
 ## Open questions
 
-- Native unknown/finished-handle policy for both queries (UNKNOWN; clean-room query pending at implementation time).
-- Native return values of `MuteSoundFile`/`UnmuteSoundFile` (UNKNOWN).
+- Representation of a finished handle (UNKNOWN).
+- Native return values of `MuteSoundFile`/`UnmuteSoundFile` (UNKNOWN; base `true` kept).
 - Whether a handle's scaled volume survives `StopSound` natively (UNKNOWN; here it clears with the handle).

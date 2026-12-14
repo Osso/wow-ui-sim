@@ -21,8 +21,8 @@ if GetInventoryItemsForSlot == nil then
 end
 "#;
 
-// Retail publishes the supplied item classification from Rust.
-#[cfg(not(feature = "client-retail"))]
+// Retail and Forever publish the supplied item classification from Rust.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const INVENTORY_QUERY_DEFAULTS_LUA: &str = r#"
 if IsInventoryItemProfessionBag == nil then
     function IsInventoryItemProfessionBag(_unit, _slot)
@@ -39,7 +39,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(not(feature = "retail-12-0-0"))]
     lua.exec(LEGACY_RELIC_QUERY_LUA)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(INVENTORY_QUERY_DEFAULTS_LUA)?;
     let _ = lua;
     Ok(())
