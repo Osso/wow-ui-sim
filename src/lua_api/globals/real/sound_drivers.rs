@@ -1,7 +1,9 @@
 //! Device catalogs exposed to the legacy sound settings functions.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::borrow_state_mut;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::methods::create_string;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::{FromStack, TableBuilder};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -9,6 +11,7 @@ use rilua::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct SoundDrivers {
@@ -18,6 +21,7 @@ pub(crate) struct SoundDrivers {
     chat_input: Vec<String>,
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 impl Default for SoundDrivers {
     fn default() -> Self {
         Self {
