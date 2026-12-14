@@ -42,9 +42,14 @@ fn load_panel() -> WowLuaEnv {
 }
 
 fn eval_code(env: &WowLuaEnv, code: &str) -> Result<String, String> {
-    match env.eval(&format!("local ok, err = pcall(function() {code} end)\nreturn ok, err")) {
-        Ok((true, _)) => Ok("ok".to_owned()),
-        Ok((false, err)) => Err(err),
+    // pcall returns (true) with no second value for void writers; encode
+    // the flag as a string so the typed eval does not see a nil second.
+    let probe = format!(
+        "local ok, err = pcall(function() {code} end) return ok and 'ok' or tostring(err)"
+    );
+    match env.eval::<String>(&probe) {
+        Ok(result) if result == "ok" => Ok("ok".to_owned()),
+        Ok(result) => Err(result),
         Err(err) => Err(err.to_string()),
     }
 }
@@ -237,10 +242,19 @@ fn reputation_original_frame_toggle_character_shows_at_war_change() {
 
 fn open_panel(env: &WowLuaEnv) {
     env.exec("C_Reputation.ExpandFactionHeader(1)").unwrap();
-    env.exec(
-        "ToggleCharacter('ReputationFrame') local p = assert(ReputationFrame) p:Update()",
+    env.exec("ToggleCharacter('ReputationFrame')\nlocal p = assert(ReputationFrame)\np:Update()")
+        .expect("open original ReputationFrame");
+}
+
+fn panel_row(env: &WowLuaEnv) -> String {
+    env.eval(
+        "local panel = ReputationFrame\n\
+         local row = panel.ScrollBox:FindFrameByPredicate(function(_, d) return d.factionID == 899101 end)\n\
+         if not row then return 'missing_row' end\n\
+         row:Click('LeftButton')\n\
+         return tostring(C_Reputation.GetSelectedFaction())",
     )
-    .expect("open original ReputationFrame");
+    .expect("click original reputation row")
 }
 
 #[test]
@@ -251,24 +265,18 @@ fn reputation_original_frame_deselect_clears_selection_without_error() {
     // Mainline ReputationEntryMixin:OnClick :286 / ClearSelectedFaction
     // :751 pass literal 0; Forever Camelot :175/:829 do the same.
     // PTR Mainline :772 is INFERRED identical (PTR UNKNOWN per Q5).
+    let selected = panel_row(&env);
+    assert_eq!(selected, "2", "row click must select sort index 2");
     let report: String = env
         .eval(
-            "local panel = ReputationFrame local detail = panel.ReputationDetailFrame \
-             local row = panel.ScrollBox:FindFrameByPredicate(\
-                 function(_, d) return d.factionID == 899101 end) \
-             if not row then return 'missing_row' end row:Click('LeftButton') \
-             local sel1 = C_Reputation.GetSelectedFaction() \
-             local clearFn = detail and detail.ClearSelectedFaction \
-             local okClear = clearFn and pcall(function() clearFn(detail) end) or false \
-             local sel2 = C_Reputation.GetSelectedFaction() \
-             -- Also exercise the row deselect path (passes 0 when selected). \
-             row:Click('LeftButton') local sel3 = C_Reputation.GetSelectedFaction() \
-             return 'sel1=' .. tostring(sel1) .. ' ok=' .. tostring(okClear) \
-                 .. ' sel2=' .. tostring(sel2) .. ' sel3=' .. tostring(sel3)",
+            "local detail = ReputationFrame.ReputationDetailFrame\n\
+             local okClear = false\n\
+             if detail.ClearSelectedFaction then okClear = pcall(function() detail:ClearSelectedFaction() end) end\n\
+             return 'ok=' .. tostring(okClear) .. ' sel=' .. tostring(C_Reputation.GetSelectedFaction())",
         )
-        .expect("run original deselect consumer");
+        .expect("run original ClearSelectedFaction");
     assert!(
-        report.contains("sel1=2") && report.contains("ok=true") && report.contains("sel2=0"),
+        report.contains("ok=true") && report.contains("sel=0"),
         "original ClearSelectedFaction(0) must clear without error: {report}"
     );
 }
@@ -279,38 +287,35 @@ fn reputation_original_frame_watch_uncheck_unwatches_without_error() {
     open_panel(&env);
     // VERIFIED (R,F) consumer: Retail :832 / Forever :917 pass literal 0
     // when the watch checkbox is unchecked. PTR :853 INFERRED identical.
-    let report: String = env
+    // Drive the writer through the mixin Click handler directly: a
+    // synthetic CheckBox:Click toggles GetChecked, so preset it instead.
+    let selected = panel_row(&env);
+    assert_eq!(selected, "2", "row click must select sort index 2");
+    let checked: String = env
         .eval(
-            "local panel = ReputationFrame local detail = panel.ReputationDetailFrame \
-             local row = panel.ScrollBox:FindFrameByPredicate(\
-                 function(_, d) return d.factionID == 899101 end) \
-             if not row then return 'missing_row' end row:Click('LeftButton') \
-             local box = detail.WatchFactionCheckbox box:SetChecked(true) \
-             local okCheck, errCheck = pcall(function() box:Click() end) \
-             local watched1 = C_Reputation.GetWatchedFactionData() \
-             return 'okCheck=' .. tostring(okCheck) .. ' err=' .. tostring(errCheck) \
-                 .. ' watched=' .. tostring(watched1 and watched1.factionID or 0) \
-                 .. ' checked=' .. tostring(box:GetChecked())",
+            "local box = ReputationFrame.ReputationDetailFrame.WatchFactionCheckbox\n\
+             box:SetChecked(true)\n\
+             local ok, err = pcall(ReputationDetailWatchFactionCheckboxMixin.OnClick, box)\n\
+             local w = C_Reputation.GetWatchedFactionData()\n\
+             return 'ok=' .. tostring(ok) .. ' err=' .. tostring(err) .. ' watched=' .. tostring(w and w.factionID or 0)",
         )
-        .expect("run original watch-check consumer");
+        .expect("run original watch-check handler");
     assert!(
-        report.contains("watched=899101"),
-        "checking watch must watch 899101 first: {report}"
+        checked.contains("ok=true") && checked.contains("watched=899101"),
+        "original watch handler must watch 899101: {checked}"
     );
-    let report2: String = env
+    let unchecked: String = env
         .eval(
-            "local panel = ReputationFrame local box = panel.ReputationDetailFrame.WatchFactionCheckbox \
-             box:SetChecked(false) \
-             local ok, err = pcall(function() box:Click() end) \
-             local watched = C_Reputation.GetWatchedFactionData() \
-             return 'ok=' .. tostring(ok) .. ' err=' .. tostring(err) \
-                 .. ' watched=' .. tostring(watched and watched.factionID or 0) \
-                 .. ' checked=' .. tostring(box:GetChecked())",
+            "local box = ReputationFrame.ReputationDetailFrame.WatchFactionCheckbox\n\
+             box:SetChecked(false)\n\
+             local ok, err = pcall(ReputationDetailWatchFactionCheckboxMixin.OnClick, box)\n\
+             local w = C_Reputation.GetWatchedFactionData()\n\
+             return 'ok=' .. tostring(ok) .. ' err=' .. tostring(err) .. ' watched=' .. tostring(w and w.factionID or 0)",
         )
-        .expect("run original watch-uncheck consumer");
+        .expect("run original watch-uncheck handler");
     assert!(
-        report2.contains("ok=true") && report2.contains("watched=0"),
-        "unchecking original watch checkbox must unwatch without error: {report2}"
+        unchecked.contains("ok=true") && unchecked.contains("watched=0"),
+        "unchecking original watch must unwatch without error: {unchecked}"
     );
 }
 
