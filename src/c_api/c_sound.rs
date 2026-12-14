@@ -104,7 +104,11 @@ fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaResult<u32> 
     feature = "client-wowforever"
 ))]
 fn read_handle(state: &LuaState, api: &str) -> LuaResult<u32> {
-    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1)).map_err(|_| {
+        rilua::runtime_error(format!(
+            "{api}. Secret values are only allowed during untainted execution for this argument."
+        ))
+    })?;
     match value {
         Val::Num(value) if value.is_finite() && value >= 0.0 => Ok(value as u32),
         _ => Err(rilua::runtime_error(format!(
