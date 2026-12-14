@@ -667,7 +667,12 @@ fn patch_12_1_0_play_sound_params_record_volume_override() {
             "##,
         )
         .expect("play with volume override");
-    assert_eq!(returned, 0, "headless playback returns nothing");
+    assert_eq!(returned, 2, "headless playback returns success and handle");
+    assert_recorded_sound(&env);
+    check_sound_options(&env);
+}
+
+fn assert_recorded_sound(env: &WowLuaEnv) {
     let request = env.state().borrow().last_sound_request.clone();
     assert_eq!(
         request,
@@ -680,7 +685,9 @@ fn patch_12_1_0_play_sound_params_record_volume_override() {
             volume_override: Some(0.35),
         })
     );
+}
 
+fn check_sound_options(env: &WowLuaEnv) {
     env.exec("C_Sound.PlaySoundWithOptions({ soundKitID = 12867, forceNoDuplicates = true })")
         .expect("play without override");
     let request = env.state().borrow().last_sound_request.clone().unwrap();

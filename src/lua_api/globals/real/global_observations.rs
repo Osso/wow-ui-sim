@@ -311,29 +311,26 @@ fn lfd_role_restrictions(state: &mut LuaState) -> LuaResult<u32> {
 fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::inventory_probes::player_equipped_item_id;
     use crate::lua_bridge::stack_val;
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    if unit != "player" {
-        return Ok(0);
-    }
+    use sim_data::item_spec_inputs::ITEMS;
+    const INVTYPE_BAG: u8 = 0x12;
+    let unit = String::from_stack(state, 1)?;
     let slot = match stack_val(state, 2) {
-        Val::Num(slot) if slot.is_finite() && slot.fract() == 0.0 => slot as i32,
+        Val::Num(n) if f64::from(n as i32) == n => n as i32,
         _ => return Ok(0),
     };
     let Some(item_id) = player_equipped_item_id(state, &unit, slot) else {
         return Ok(0);
     };
-    // Bag-kind gate: INVTYPE_BAG == 18 == 0x12 (INFERRED census kind).
-    // One boolean iff the item is bag-kind: catalog-known inventory_type
-    // 0x12, or membership in the supplied profession-bag set (which
-    // asserts bag-kind for catalog-unknown items). Otherwise zero values.
+    let Ok(index) = ITEMS.binary_search_by_key(&item_id, |row| row.0) else {
+        return Ok(0);
+    };
+    if ITEMS[index].3 != INVTYPE_BAG || !borrow_state(state)?.player.present {
+        return Ok(0);
+    }
     let classified = borrow_state(state)?
         .global_observations
         .profession_bag_item_ids
         .contains(&item_id);
-    let known_kind = crate::items::get_item(item_id).map(|item| item.inventory_type);
-    if known_kind != Some(0x12) && !classified {
-        return Ok(0);
-    }
     state.push(Val::Bool(classified));
     Ok(1)
 }

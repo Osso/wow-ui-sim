@@ -1,8 +1,9 @@
 //! `C_Sound.PlaySoundWithOptions`: the parsed `PlaySoundParams` request is
 //! recorded on simulator state and forwarded to the audio sink when one exists.
 
-use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::{ensure_namespace, read_untainted_value};
 use crate::lua_api::methods::{borrow_state_mut, table_get, val_to_string};
+use crate::lua_api::{SimState, methods::borrow_state};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -22,6 +23,8 @@ pub struct PlaySoundRequest {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Sound")?;
+    table_set_rust_fn_static(state, namespace, "GetSoundScaledVolume", scaled_volume)?;
+    table_set_rust_fn_static(state, namespace, "IsPlaying", is_playing)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -78,65 +81,78 @@ fn read_request(state: &mut LuaState, params: Val) -> LuaResult<PlaySoundRequest
     })
 }
 
-/// Record modeled playback for a fresh handle (or an idle synthetic one).
-/// Handles stay modeled when no audio sink produced them natively.
-fn record_handle(
-    sim: &mut crate::lua_api::SimState,
-    handle: Option<u32>,
-    volume: f64,
-) -> Option<u32> {
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    {
-        let id = handle.unwrap_or_else(|| next_synthetic_handle(sim));
-        sim.sound_handles.insert(id, (volume, true));
-        Some(id)
+// INFERRED: with no device, playback lasts until an explicit StopSound.
+#[derive(Default)]
+pub(crate) struct HeadlessPlayback {
+    last_handle: u32,
+    volumes: std::collections::HashMap<u32, f64>,
+}
+
+impl HeadlessPlayback {
+    fn play(&mut self, volume: f64) -> Option<u32> {
+        self.last_handle = self.last_handle.checked_add(1)?;
+        self.volumes.insert(self.last_handle, volume);
+        Some(self.last_handle)
     }
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
-    {
-        let _ = (sim, volume);
-        handle
+
+    pub(crate) fn stop(&mut self, handle: u32) {
+        self.volumes.remove(&handle);
     }
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-fn next_synthetic_handle(sim: &crate::lua_api::SimState) -> u32 {
-    sim.sound_handles.keys().max().map_or(1, |max| max + 1)
+fn start_playback(sim: &mut SimState, request: &PlaySoundRequest) -> Option<u32> {
+    let Some(manager) = sim.sound_manager.as_mut() else {
+        return sim
+            .headless_playback
+            .play(request.volume_override.unwrap_or(1.0));
+    };
+    let handle = manager.play_sound(request.sound_kit_id)?;
+    if let Some(volume) = request.volume_override {
+        manager.set_volume(handle, volume as f32);
+    }
+    Some(handle)
 }
 
 fn play_sound_with_options(state: &mut LuaState) -> LuaResult<u32> {
     let params = stack_val(state, 1);
     let request = read_request(state, params)?;
-    let volume = request.volume_override.unwrap_or(1.0);
     let mut sim = borrow_state_mut(state)?;
     sim.last_sound_kit_requested = Some(request.sound_kit_id);
-    let handle = sim.sound_manager.as_mut().and_then(|manager| {
-        let handle = manager.play_sound(request.sound_kit_id)?;
-        if let Some(volume) = request.volume_override {
-            manager.set_volume(handle, volume as f32);
-        }
-        Some(handle)
-    });
+    let handle = start_playback(&mut sim, &request);
     sim.last_sound_request = Some(request);
-    let recorded = record_handle(&mut sim, handle, volume);
     drop(sim);
-    // Base behavior (no sink, no result) is kept off the modeled profiles;
-    // there the recorded handle publishes as (true, handle).
-    let Some(handle) = recorded.or(handle) else {
-        return Ok(0);
-    };
+    let Some(handle) = handle else { return Ok(0) };
     state.push(Val::Bool(true));
     state.push(Val::Num(f64::from(handle)));
     Ok(2)
+}
+
+fn playing_volume(state: &LuaState, api: &str) -> LuaResult<Option<f64>> {
+    let (value, _) = read_untainted_value(state, 1, api, "Expected a numeric sound handle")?;
+    let Val::Num(number) = value else {
+        return Err(runtime_error(format!(
+            "{api} expects a numeric sound handle"
+        )));
+    };
+    let handle = number as u32;
+    if f64::from(handle) != number {
+        return Ok(None);
+    }
+    let sim = borrow_state(state)?;
+    Ok(match &sim.sound_manager {
+        Some(manager) => manager.playing_volume(handle).map(f64::from),
+        None => sim.headless_playback.volumes.get(&handle).copied(),
+    })
+}
+
+fn scaled_volume(state: &mut LuaState) -> LuaResult<u32> {
+    let volume = playing_volume(state, "C_Sound.GetSoundScaledVolume")?;
+    state.push(Val::Num(volume.unwrap_or(0.0)));
+    Ok(1)
+}
+
+fn is_playing(state: &mut LuaState) -> LuaResult<u32> {
+    let volume = playing_volume(state, "C_Sound.IsPlaying")?;
+    state.push(Val::Bool(volume.is_some()));
+    Ok(1)
 }

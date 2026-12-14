@@ -12,11 +12,6 @@ if type(C_Sound) ~= "table" then
 end
 "#;
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
 const SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA: &str = r#"
 if MuteSoundFile == nil then
     function MuteSoundFile()
@@ -28,29 +23,6 @@ if UnmuteSoundFile == nil then
         return true
     end
 end
-if rawget(C_Sound, "GetSoundScaledVolume") == nil then
-    function C_Sound.GetSoundScaledVolume()
-        return 1
-    end
-end
-if rawget(C_Sound, "IsPlaying") == nil then
-    function C_Sound.IsPlaying()
-        return false
-    end
-end
-if Sound_GameSystem_RestartSoundSystem == nil then
-    function Sound_GameSystem_RestartSoundSystem() end
-end
-"#;
-
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-const SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA: &str = "";
-
-const SOUND_DRIVER_CATALOG_DEFAULTS_LUA: &str = r#"
 if rawget(C_Sound, "PlaySoundFile") == nil then
     function C_Sound.PlaySoundFile() end
 end
@@ -98,6 +70,9 @@ if Sound_ChatSystem_GetInputDriverNameByIndex == nil then
         return nil
     end
 end
+if Sound_GameSystem_RestartSoundSystem == nil then
+    function Sound_GameSystem_RestartSoundSystem() end
+end
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -121,11 +96,22 @@ if rawget(C_Sound, "PlayItemSound") == nil then
 end
 "#;
 
+#[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
+const LEGACY_HANDLE_QUERIES: &str = r#"
+if rawget(C_Sound, "GetSoundScaledVolume") == nil then
+    function C_Sound.GetSoundScaledVolume() return 1 end
+end
+if rawget(C_Sound, "IsPlaying") == nil then
+    function C_Sound.IsPlaying() return false end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SOUND_DRIVER_DEFAULTS_BEFORE_SPEAK_TEXT_LUA)?;
     lua.exec(COMBAT_AUDIO_SPEAK_TEXT_DEFAULT_LUA)?;
     lua.exec(SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA)?;
-    lua.exec(SOUND_DRIVER_CATALOG_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
+    lua.exec(LEGACY_HANDLE_QUERIES)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(LEGACY_ITEM_SOUND_DEFAULT)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -147,20 +133,28 @@ mod tests {
     fn installs_silent_sound_driver_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
+        let volume: f64 = env
+            .eval("return C_Sound.GetSoundScaledVolume(424242)")
+            .unwrap();
+        let modeled = cfg!(any(
+            feature = "retail-12-1-0",
+            feature = "client-wowforever"
+        ));
+        assert_eq!(volume, if modeled { 0.0 } else { 1.0 });
+        assert!(
+            !env.eval::<bool>("return C_Sound.IsPlaying(424242)")
+                .unwrap()
+        );
         let result: String = env
-            .eval(
-                r#"
+            .eval(DRIVER_PROBE)
+            .expect("sound defaults should be callable");
+        assert_eq!(result, "ok");
+    }
+
+    const DRIVER_PROBE: &str = r#"
                 if Sound_GameSystem_GetNumOutputDrivers() ~= 1 then return "game_output_count" end
                 if type(C_CombatAudioAlert) ~= "table" then return "combat_audio_alert" end
                 if type(C_Sound) ~= "table" then return "sound_namespace" end
-                local modeled = debug.getinfo(C_Sound.GetSoundScaledVolume, "S").source ~= "=(string)"
-                if modeled then
-                    if C_Sound.GetSoundScaledVolume(424242) ~= 0 then return "sound_volume" end
-                    if C_Sound.IsPlaying(424242) ~= false then return "sound_playing" end
-                else
-                    if C_Sound.GetSoundScaledVolume() ~= 1 then return "sound_volume" end
-                    if C_Sound.IsPlaying() ~= false then return "sound_playing" end
-                end
                 if MuteSoundFile(123) ~= true then return "mute" end
                 if UnmuteSoundFile(123) ~= true then return "unmute" end
                 C_Sound.PlayItemSound(1)
@@ -177,12 +171,7 @@ mod tests {
                 if Sound_ChatSystem_GetInputDriverNameByIndex(0) ~= "Silent Voice Input Device" then return "chat_input_name" end
                 Sound_GameSystem_RestartSoundSystem()
                 return "ok"
-                "#,
-            )
-            .expect("sound defaults should be callable");
-
-        assert_eq!(result, "ok");
-    }
+                "#;
 
     const EXISTING_SOUND_MEMBERS: &str = r#"
             C_CombatAudioAlert = { Existing = true }

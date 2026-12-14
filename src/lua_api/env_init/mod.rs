@@ -194,7 +194,6 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
-    super::globals::real::sound_drivers::register_ptr_sound_file_globals(lua)?;
     super::globals::real::console_presentation::register(lua)?;
     super::globals::real::heal_prediction::register(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

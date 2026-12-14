@@ -64,11 +64,16 @@ impl SoundManager {
         }
     }
 
-    /// Check if a sound handle is still playing.
-    pub fn is_playing(&self, handle: u32) -> bool {
+    pub fn playing_volume(&self, handle: u32) -> Option<f32> {
         self.active_sounds
             .get(&handle)
-            .is_some_and(|sink| !sink.empty())
+            .filter(|sink| !sink.empty())
+            .map(Sink::volume)
+    }
+
+    /// Check if a sound handle is still playing.
+    pub fn is_playing(&self, handle: u32) -> bool {
+        self.playing_volume(handle).is_some()
     }
 
     /// Remove finished sinks to free resources.

@@ -1078,21 +1078,8 @@ pub struct SimState {
     pub cooldown_viewer_availability: crate::c_api::c_cooldown_viewer::CooldownViewerAvailability,
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub last_sound_request: Option<crate::c_api::c_sound::PlaySoundRequest>,
-    /// Per-handle modeled playback for `C_Sound` handle queries:
-    /// (scaled volume, playing). Handles absent here are unknown.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    pub sound_handles: HashMap<u32, (f64, bool)>,
-    /// File IDs muted through the legacy `MuteSoundFile` global.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    pub muted_sound_files: std::collections::HashSet<u32>,
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    pub(crate) headless_playback: crate::c_api::c_sound::HeadlessPlayback,
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,

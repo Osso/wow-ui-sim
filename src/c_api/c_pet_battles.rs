@@ -1,22 +1,9 @@
 //! State-backed `C_PetBattles` identity and pet-type probes.
 
 use crate::c_api::ensure_namespace;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
-use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::{FromStack, IntoStack, table_set_rust_fn_static};
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
-use crate::lua_bridge::{TableBuilder, stack_val};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_bridge::{FromStack, IntoStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -30,21 +17,20 @@ pub(crate) fn register_c_pet_battles_surface(state: &mut LuaState) -> LuaResult<
     register_action_queries(state, namespace)
 }
 
+const HAS_PET_BATTLES: bool = matches!(
+    ACTIVE,
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists | ClientProfile::WowForever
+);
+
 fn register_pet_catalog(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Mists
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if HAS_PET_BATTLES {
         table_set_rust_fn_static(state, namespace, "GetIcon", get_icon)?;
         table_set_rust_fn_static(state, namespace, "GetName", get_name)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
+    if ACTIVE == ClientProfile::Mists {
         table_set_rust_fn_static(state, namespace, "GetDisplayID", get_display_id)?;
     }
     Ok(())
@@ -54,23 +40,11 @@ fn register_action_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // Retail/Forever registered all three at base. PTR/Mists gain the two
-    // getters their PetBattleUI consumer calls (keep-models-89); swap-out
-    // stays Retail/Forever-only inside base publication.
-    let retail_forever = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    );
-    let ptr_mists = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr | crate::client_profile::ClientProfile::Mists
-    );
-    if retail_forever || ptr_mists {
+    if HAS_PET_BATTLES {
         table_set_rust_fn_static(state, namespace, "CanPetSwapIn", can_pet_swap_in)?;
         table_set_rust_fn_static(state, namespace, "IsSkipAvailable", is_skip_available)?;
     }
-    if retail_forever {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(
             state,
             namespace,
@@ -108,38 +82,16 @@ fn is_skip_available(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        let builder = builder.set_function("SetPetBattleActionLegality", set_action_legality)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-        let builder = builder.set_function("SetPetBattleDuelEligibility", set_duel_eligibility)?;
-        Ok(builder)
-    } else if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr | crate::client_profile::ClientProfile::Mists
-    ) {
-        builder.set_function("SetPetBattleActionLegality", set_action_legality)
-    } else {
-        Ok(builder)
+    if !HAS_PET_BATTLES {
+        return Ok(builder);
     }
+    let builder = builder.set_function("SetPetBattleActionLegality", set_action_legality)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = builder.set_function("SetPetBattleDuelEligibility", set_duel_eligibility)?;
+    Ok(builder)
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
 fn set_action_legality(state: &mut LuaState) -> LuaResult<u32> {
     let legality = [
         bool_arg(state, 1)?,
@@ -155,12 +107,6 @@ fn set_action_legality(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
 fn bool_arg(state: &LuaState, index: i32) -> LuaResult<bool> {
     match stack_val(state, index) {
         Val::Bool(value) => Ok(value),

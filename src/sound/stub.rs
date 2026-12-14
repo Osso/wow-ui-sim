@@ -18,6 +18,10 @@ impl SoundManager {
 
     pub fn set_volume(&mut self, _handle: u32, _volume: f32) {}
 
+    pub fn playing_volume(&self, _handle: u32) -> Option<f32> {
+        None
+    }
+
     pub fn is_playing(&self, _handle: u32) -> bool {
         false
     }

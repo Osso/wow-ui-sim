@@ -434,8 +434,6 @@ fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result
 fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::pet_battle_runtime_state::apply_bootstrap(lua)?;
-    // Pet-battle action legality is the Rust model on Retail/PTR/Mists/
-    // Forever (keep-models-89); no Lua fallback remains.
     temporary::settings_surface_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(
         feature = "client-wrath",
