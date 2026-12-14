@@ -17,8 +17,8 @@ fn tooltip_round7_registration_matches_native_profile_evidence() {
         ("GetAzeriteEssence", modern),
         ("GetAzeriteEssenceSlot", modern),
         ("GetItemInteractionItem", all_getters),
-        ("GetLFGDungeonReward", all_getters),
-        ("GetLFGDungeonShortageReward", all_getters),
+        ("GetLFGDungeonReward", modern),
+        ("GetLFGDungeonShortageReward", modern),
         ("GetPossession", all_getters),
         ("GetQuestLogSpecialItem", all_getters),
         ("GetQuestPartyProgress", all_getters),
@@ -66,14 +66,14 @@ tooltip_selection_getters_fixture! {
         local cases = {
             {'GetAzeriteEssence', {1}, 'essenceID [, rank]', 1, 2, {1}},
             {'GetAzeriteEssenceSlot', {0}, 'slot', 1, 1, {1}},
+            {'GetLFGDungeonReward', {1, 0}, 'dungeonID, lootIndex', 2, 2, {1, 2}},
+            {
+                'GetLFGDungeonShortageReward', {1, 0, 0},
+                'dungeonID, shortageSeverity, lootIndex', 3, 3, {1, 2, 3},
+            },
         }
         if R7AllGetters then
             for _, case in ipairs({
-                {'GetLFGDungeonReward', {1, 0}, 'dungeonID, lootIndex', 2, 2, {1, 2}},
-                {
-                    'GetLFGDungeonShortageReward', {1, 0, 0},
-                    'dungeonID, shortageSeverity, lootIndex', 3, 3, {1, 2, 3},
-                },
                 {'GetPossession', {0}, 'slot', 1, 1, {1}},
                 {'GetQuestLogSpecialItem', {1}, 'questIndex', 1, 1, {1}},
                 {'GetQuestPartyProgress', {1}, 'questID [, omitTitle, ignoreActivePlayer]', 1, 3, {1}},

@@ -4,7 +4,7 @@ The Round 7 `C_TooltipInfo` getters use native argument readers and tooltip buil
 
 ## What it must do
 
-- [x] Publish all eleven getters on Retail 12.1.5 (70688) and Forever 1.60.1 (70707); publish only `GetAzeriteEssence` and `GetAzeriteEssenceSlot` on PTR 12.1.7 (70668), as established in Round 7.
+- [x] Publish all eleven getters on Retail 12.1.5 (70688) and Forever 1.60.1 (70707); publish `GetAzeriteEssence`, `GetAzeriteEssenceSlot`, `GetLFGDungeonReward` and `GetLFGDungeonShortageReward` on PTR 12.1.7 (70668), per the [pinned PTR declarations](tooltip-326.md#defect-2--getlfgdungeonreward--getlfgdungeonshortagereward-returned-nothing-on-foreverptr).
 - [x] Use each getter's exact usage string, signed/unsigned conversion, optional argument, slot, GUID, table and secret-argument rules from Round 7. The slot tests cover the verified rejection of slot 4. **UNKNOWN (native):** behavior for wide signed slot inputs that may be affected by the simulator's `u8` cast is not established; tests do not assert wide-value aliasing for inputs such as 256 or -256.
 - [x] Retail `GetAzeriteEssence` requires the essence record and exact selected-rank and rank-one records. It does not use a lower rank as a fallback; an explicit rank bypasses current-player rank lookup, and rank zero selects rank one (R88n.1/R88n.2).
 - [x] Without an explicit rank, `GetAzeriteEssence` and `GetAzeriteEssenceSlot` use current player rank data. A present rank-list miss supplies zero before rank-one selection. Missing player or player essence state returns zero Lua values (R88n.1/R88n.2).
@@ -33,7 +33,7 @@ The Round 7 `C_TooltipInfo` getters use native argument readers and tooltip buil
 - [x] **VERIFIED (Retail 12.1.5.70688, R88s.s1; simulator):** for a present table, parse `equipmentSlotIndex` first. A numeric-like value selects equipment form even when bag fields exist. Otherwise require numeric-like `bagID` and `slotIndex`. Numeric values and strings must be finite and in the signed 32-bit range before truncation toward zero; the native location checks subtract one with 32-bit wraparound. ItemLocation mixin identity is not required.
 - [x] **VERIFIED (Retail 12.1.5.70688, R88s.s1; simulator tests):** bag ID 0 resolves the backpack; IDs 1–16 resolve available containers; -1 is invalid; -2/-3 map public slots 1–5 to equipment entries 101–105; IDs -4 through -2147483647 map positive public slots directly to player inventory; IDs 6–11 map public slots 1–5 to container entries 101–105; other carried-bag slots keep their numbering. `i32::MIN` resolves to a rejected bag index. The simulator shares this R88s reader with `C_ItemUpgrade`; that cross-API reuse is simulator policy, not separate native proof.
 - [x] **SIMULATOR UNKNOWN INPUT POLICY:** bag ID 0 requires both `BagInfo.num_slots` and explicit `R88sInventoryInputs.inventory_count`; equipment and direct player-inventory forms require the count; special equipment slots require supplied availability when inventory mode is active. Missing required values remain UNKNOWN and reject. No count or mode default is inferred, and the unrelated `purchase_inputs.inventory_count` is not reused.
-- [x] Retail LFG reward getters read only ready, host-supplied reward groups keyed by dungeon ID and type; ordinary entries and shortage tiers use their selected indexes, and empty or unready input does not fabricate rewards.
+- [x] Retail, PTR and Forever LFG reward getters read only ready, host-supplied reward groups keyed by dungeon ID and type; ordinary entries and shortage tiers use their selected indexes, and empty or unready input does not fabricate rewards.
 - [x] Use each LFG entry's currency discriminator to select the shared currency or item tooltip builder, not the numeric ID range.
 - [x] On Retail 12.1.5 (70688), `GetRecipeRankInfo` follows supplied parent records to the base recipe, follows successor records whose spells exist, and publishes top-level TooltipData type 17 with the requested recipe ID (R88n.4).
 - [x] The supplied rank qualitatively selects normal versus disabled description color (VERIFIED, R88n.4). The selector's concrete rank-1/rank-2 boundary is INFERRED coverage; exact color globals, RGB packing, rank numbering, and text-row wrapping are also INFERRED simulator policy.
@@ -114,7 +114,7 @@ The Round 7 `C_TooltipInfo` getters use native argument readers and tooltip buil
 - `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — empty-by-default Round 7 host inputs.
 - `src/c_api/c_challenge_mode.rs` and `src/c_api/c_challenge_mode/inferred.rs` — Retail selected-GUID predicate, `GetSlottedKeystoneInfo`, supplied power-level modifiers, modeled `SlotKeystone`/`RemoveKeystone` state writers, the keystone item-info admin input, empty-default tooltip input, and isolated inferred cursor projections.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs` — shared TooltipData row appender and item-quality color mapping.
-- `src/lua_api/state_types/lfg_rewards.rs` and `src/lua_api/state/sim_state.rs` — empty-by-default host input for Retail LFG reward groups.
+- `src/lua_api/state_types/lfg_rewards.rs` and `src/lua_api/state/sim_state.rs` — empty-by-default host input for Retail, PTR and Forever LFG reward groups.
 
 ## Tests asserting this spec
 

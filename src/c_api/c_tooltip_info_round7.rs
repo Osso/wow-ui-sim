@@ -118,42 +118,39 @@ struct KeystoneTooltipPlan {
     affix_modifier_ids: [Option<u32>; 4],
 }
 
+type GetterFn = fn(&mut LuaState) -> LuaResult<u32>;
+
+fn register_getters(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+    getters: &[(&'static str, GetterFn)],
+) -> LuaResult<()> {
+    for (name, getter) in getters {
+        table_set_rust_fn_static(state, namespace, name, *getter)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    let is_ptr = ACTIVE == ClientProfile::Ptr;
     crate::c_api::c_tooltip_info_azerite_essence::register_essence(state, namespace)?;
     crate::c_api::c_tooltip_info_azerite_essence::register_slot(state, namespace)?;
     register_lfg_rewards(state, namespace)?;
-    if !is_ptr {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetItemInteractionItem",
-            get_item_interaction_item,
-        )?;
-
-        table_set_rust_fn_static(state, namespace, "GetPossession", get_possession)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetQuestLogSpecialItem",
-            publish_quest_log_special_item,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetQuestPartyProgress",
-            publish_quest_party_progress,
-        )?;
-        table_set_rust_fn_static(state, namespace, "GetRecipeRankInfo", get_recipe_rank_info)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetRuneforgeResultItem",
-            get_runeforge_result_item,
-        )?;
-        table_set_rust_fn_static(state, namespace, "GetSlottedKeystone", get_slotted_keystone)?;
+    if ACTIVE == ClientProfile::Ptr {
+        return Ok(());
     }
-    Ok(())
+    register_getters(
+        state,
+        namespace,
+        &[
+            ("GetItemInteractionItem", get_item_interaction_item),
+            ("GetPossession", get_possession),
+            ("GetQuestLogSpecialItem", publish_quest_log_special_item),
+            ("GetQuestPartyProgress", publish_quest_party_progress),
+            ("GetRecipeRankInfo", get_recipe_rank_info),
+            ("GetRuneforgeResultItem", get_runeforge_result_item),
+            ("GetSlottedKeystone", get_slotted_keystone),
+        ],
+    )
 }
 
 fn get_item_interaction_item(state: &mut LuaState) -> LuaResult<u32> {

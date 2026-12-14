@@ -3,7 +3,8 @@
 Base `origin/master` `2fa4542b95`. Three tooltip defects not covered by
 recent lanes (`tooltip-forever-317`, `tooltip-forever-322`, tooltip-324).
 Each fix is backed by modeled state; no fallback or invented default is
-added. No getter is added; one undeclared getter registration is removed.
+added. PTR gains two declared registrations. All three profiles lose
+one undeclared registration.
 
 ## Defect 1 — `GetAchievementByID` published the wrong payload on Forever/PTR
 
@@ -52,17 +53,16 @@ added. No getter is added; one undeclared getter registration is removed.
 ## Defect 2 — `GetLFGDungeonReward` / `GetLFGDungeonShortageReward` returned nothing on Forever/PTR
 
 - VERIFIED (docs): all three profiles declare both getters
-  (Retail `TooltipInfoDocumentation.lua` dungeonID/lootIndex and
-  dungeonID/shortageSeverity/lootIndex blocks).
+  (`TooltipInfoDocumentation.lua`, PTR lines 503 and 520).
 - VERIFIED (consumer): Retail/PTR
   `Blizzard_GroupFinder/Shared/LFGFrame.lua`
   `LFGDungeonReadyDialogReward_OnEnter` calls
   `GameTooltip:SetLFGDungeonReward` / `SetLFGDungeonShortageReward`;
   the XML shortage button does the same. `TooltipDataHandler.lua:549-550`
   maps both accessors in every cache.
-- VERIFIED (base): Round7 registration skipped PTR entirely (`is_ptr`
-  gate) and both getters returned no values unless ACTIVE == Retail,
-  so a hover with modeled reward state published nothing.
+- VERIFIED (base): PTR skipped both LFG registrations but kept the two
+  Azerite getters. Forever registered both LFG getters but returned no
+  values even with ready rewards.
 - Fix: `register_lfg_rewards` registers both getters on every
   declaring profile; `lfg_reward_profile_enabled` admits Retail, PTR
   and Forever. Modeled misses (unready input, unknown dungeon, bad
@@ -107,22 +107,29 @@ added. No getter is added; one undeclared getter registration is removed.
   — distinct item rewards at indexes 1/2 and shortage tiers 1/3
   through the original `LFGDungeonReadyDialogReward_OnEnter` opener
   (accessor on Forever, see selection note), plus miss no-values
-  controls. RED on Forever/PTR at base (no values); GREEN at head.
+  controls. RED on Forever/PTR at the first ordinary reward (no tooltip
+  data); GREEN at head. The base failure does not test shortage tiers.
 - `undeclared_lfg_dungeon_getter_is_absent` — `GetLFGDungeon` nil while
   the declared reward getters stay functions. RED at base on all
   profiles; GREEN at head.
 
-RED evidence (proper): final test file copied onto base `2fa4542b95`
-source (tests only), built per profile, each run bound to its test
-binary sha256 (`red-<profile>-binary.sha256`); logs
-(`red-<profile>-<selector>.log`) in handoff `tooltip-326c/`. Exact
-outcomes at base: Retail — achievement, LFG and hyperlink tests
-pass (base already publishes the numeric by-ID payload, LFG
-rewards and Retail digit-string parse on Retail), absence fails;
-Forever — achievement fails at the getter (`type=1`, not TOC
-selection), LFG fails, absence fails, hyperlink passes (base
-title-only, regression guard); PTR — achievement fails at the
-getter (`type=1`), LFG fails, absence fails, hyperlink passes.
+VERIFIED (simulator, handoff `tooltip-326e/final/`): RED uses base
+`2fa4542b95` with only `tests/tooltip_326_consumers.rs` and
+`tests/tooltip_round7.rs` from the lane. GREEN uses the lane commit.
+Each exact run records the integration executable SHA-256 and the
+resolved `libwow_ui_sim_dylib.so` path and SHA-256 against its slot
+receipt. The executable hash alone does not identify the simulator.
+
+| Profile | Base: achievement / hyperlink / rewards / absence | Lane |
+| --- | --- | --- |
+| Retail | pass / pass / pass / fail | all four pass |
+| Forever | `type=1` / pass / no tooltip data / fail | all four pass |
+| PTR | `type=1` / pass / no tooltip data / fail | all four pass |
+
+The Round 7 registration test fails on base PTR at `GetLFGDungeonReward`.
+At head it checks both LFG registrations. The shared argument, range,
+secret and miss tests also cover both getters on PTR.
+
 Forever/PTR digit-string off-Retail error asserts run only at
 head: the base achievement test fails earlier at the type assert,
 so no base RED is claimed for the digit-string policy alone.
