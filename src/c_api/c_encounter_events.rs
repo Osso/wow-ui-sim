@@ -4,7 +4,8 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-/// VERIFIED Forever Q8: the map key supplies encounterEventID.
+/// VERIFIED Forever Q8: these fields plus encounterEventID form the result.
+/// The simulator stores encounterEventID as the map key.
 #[derive(Debug, Clone, Copy)]
 pub struct EncounterEvent {
     pub enabled: bool,
@@ -49,7 +50,7 @@ fn has_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn info(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
+    let id = i64::from_stack(state, 1)?;
     let Ok(id) = u32::try_from(id) else {
         return Ok(0);
     };
