@@ -18,6 +18,14 @@ use rilua::vm::state::LuaState;
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Sound")?;
     table_set_rust_fn_static(state, namespace, "PlaySound", play_sound)?;
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        // Retail/PTR/Forever SoundDocumentation.lua declares both queries.
+        table_set_rust_fn_static(state, namespace, "GetSoundScaledVolume", scaled_volume)?;
+        table_set_rust_fn_static(state, namespace, "IsPlaying", is_playing)?;
+    }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "PlayItemSound", play_item_sound)?;
     }
@@ -88,6 +96,36 @@ fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaResult<u32> 
         let _ = manager.play_sound(sound_kit_id);
     }
     Ok(0)
+}
+
+fn read_handle(state: &LuaState, api: &str) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    match value {
+        Val::Num(value) if value.is_finite() && value >= 0.0 => Ok(value as u32),
+        _ => Err(rilua::runtime_error(format!(
+            "{api} expects a numeric sound handle"
+        ))),
+    }
+}
+
+fn scaled_volume(state: &mut LuaState) -> LuaResult<u32> {
+    let handle = read_handle(state, "C_Sound.GetSoundScaledVolume")?;
+    let volume = borrow_state(state)?
+        .sound_handles
+        .get(&handle)
+        .map_or(0.0, |(volume, _)| *volume);
+    state.push(Val::Num(volume));
+    Ok(1)
+}
+
+fn is_playing(state: &mut LuaState) -> LuaResult<u32> {
+    let handle = read_handle(state, "C_Sound.IsPlaying")?;
+    let playing = borrow_state(state)?
+        .sound_handles
+        .get(&handle)
+        .is_some_and(|(_, playing)| *playing);
+    state.push(Val::Bool(playing));
+    Ok(1)
 }
 
 // INFERRED from the original error consumer and the existing simulator sound gates.

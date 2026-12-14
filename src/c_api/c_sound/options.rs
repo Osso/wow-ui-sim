@@ -78,9 +78,47 @@ fn read_request(state: &mut LuaState, params: Val) -> LuaResult<PlaySoundRequest
     })
 }
 
+/// Record modeled playback for a fresh handle (or an idle synthetic one).
+/// Handles stay modeled when no audio sink produced them natively.
+fn record_handle(
+    sim: &mut crate::lua_api::SimState,
+    handle: Option<u32>,
+    volume: f64,
+) -> Option<u32> {
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    {
+        let id = handle.unwrap_or_else(|| next_synthetic_handle(sim));
+        sim.sound_handles.insert(id, (volume, true));
+        Some(id)
+    }
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
+    {
+        let _ = (sim, volume);
+        handle
+    }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn next_synthetic_handle(sim: &crate::lua_api::SimState) -> u32 {
+    sim.sound_handles.keys().max().map_or(1, |max| max + 1)
+}
+
 fn play_sound_with_options(state: &mut LuaState) -> LuaResult<u32> {
     let params = stack_val(state, 1);
     let request = read_request(state, params)?;
+    let volume = request.volume_override.unwrap_or(1.0);
     let mut sim = borrow_state_mut(state)?;
     sim.last_sound_kit_requested = Some(request.sound_kit_id);
     let handle = sim.sound_manager.as_mut().and_then(|manager| {
@@ -91,10 +129,11 @@ fn play_sound_with_options(state: &mut LuaState) -> LuaResult<u32> {
         Some(handle)
     });
     sim.last_sound_request = Some(request);
+    let recorded = record_handle(&mut sim, handle, volume);
     drop(sim);
-    // MayReturnNothing: like the PlaySound global, nothing is returned when
-    // no audio sink produced a handle (INFERRED for the headless simulator).
-    let Some(handle) = handle else {
+    // Base behavior (no sink, no result) is kept off the modeled profiles;
+    // there the recorded handle publishes as (true, handle).
+    let Some(handle) = recorded.or(handle) else {
         return Ok(0);
     };
     state.push(Val::Bool(true));

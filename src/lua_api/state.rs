@@ -872,6 +872,18 @@ macro_rules! build_empty_sim_state {
             encounter_warning_settings: Default::default(),
             #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
             last_sound_request: None,
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever"
+            ))]
+            sound_handles: $runtime.sound_handles,
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever"
+            ))]
+            muted_sound_files: $runtime.muted_sound_files,
             last_sound_file_requested: $runtime.last_sound_file_requested,
             last_stopped_sound_handle: $runtime.last_stopped_sound_handle,
             combat_audio_speaker_speed: 0.0,
@@ -1804,6 +1816,18 @@ struct EmptyRuntimeState {
     #[cfg(feature = "client-mists")]
     mists_combat_audio_alert_state_gate: bool,
     last_sound_kit_requested: Option<u32>,
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    sound_handles: HashMap<u32, (f64, bool)>,
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    muted_sound_files: HashSet<u32>,
     last_sound_file_requested: Option<String>,
     last_stopped_sound_handle: Option<u32>,
     last_launched_url: Option<String>,
@@ -1872,6 +1896,18 @@ macro_rules! build_empty_runtime_state {
             #[cfg(feature = "client-mists")]
             mists_combat_audio_alert_state_gate: true,
             last_sound_kit_requested: None,
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever"
+            ))]
+            sound_handles: HashMap::new(),
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever"
+            ))]
+            muted_sound_files: HashSet::new(),
             last_sound_file_requested: None,
             last_stopped_sound_handle: None,
             last_launched_url: None,
