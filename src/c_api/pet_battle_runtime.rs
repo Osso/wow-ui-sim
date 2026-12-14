@@ -3,7 +3,7 @@ use super::pet_battle_runtime_model::{PetBattleRequest, PetBattleRuntime};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::pet_battle_runtime_queries::register_queries(state)?;
@@ -27,7 +27,10 @@ fn register_core_commands(
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     for (name, function) in [
-        ("UseAbility", use_ability),
+        (
+            "UseAbility",
+            use_ability as fn(&mut LuaState) -> LuaResult<u32>,
+        ),
         ("ChangePet", change_pet),
         ("UseTrap", use_trap),
         ("SkipTurn", skip_turn),
