@@ -3,22 +3,23 @@
 ## What it must do
 
 - [ ] On PTR, publish the four PvP queue calls from the Rust pet-battle runtime instead of the temporary Lua state: `GetPVPMatchmakingInfo`, `CanAcceptQueuedPVPMatch`, `StartPVPMatchmaking`, `AcceptQueuedPVPMatch`.
-- [ ] VERIFIED (Retail, clean-room): `GetPVPMatchmakingInfo` always returns 3 values. Idle publishes `nil` as the first value. The meanings and units of the second and third values are UNKNOWN; do not model their units.
+- [ ] VERIFIED (Retail, clean-room): idle publishes `nil` as the first of 3 values. INFERRED (clean-room): `GetPVPMatchmakingInfo` always returns 3 values. The meanings and units of the second and third values are UNKNOWN; do not model their units.
 - [ ] VERIFIED (consumer strings): states publish `"queued"`, `"suspended"`, `"proposal"`, `"entry"` as the first value.
 - [ ] INFERRED (clean-room): `StartPVPMatchmaking()` alone does not change queue state. It records a host request only; it is not an acknowledgement.
 - [ ] VERIFIED (clean-room): only proposal (state 3) transitions on accept, to entry (state 4). INFERRED: accept elsewhere does nothing and raises no error.
-- [ ] On PTR, do not publish the fabricated `C_PetBattles.GetPetInfoByPetID` or `C_PetBattles._state`. VERIFIED (Retail): `GetPetInfoByPetID` belongs to `C_PetJournal` only; `_state` is not native. No Blizzard consumer in the retail, ptr, or wowforever caches reads either name on `C_PetBattles`.
-- [ ] INFERRED: PTR parity with Retail rests on PTR's own declarations and consumers. PTR `PetBattlesDocumentation.lua` is byte-identical to Retail (sha256 prefix `f6330871830504cc`, 1688 bytes), and the PTR QueueStatusFrame Mainline, StaticPopupSpecial mainline, and PetCollection XML consumers are present with the same call sites. Native PTR return parity itself is UNKNOWN.
+- [ ] On PTR, do not publish the fabricated `C_PetBattles.GetPetInfoByPetID` or `C_PetBattles._state`. VERIFIED (Retail): `GetPetInfoByPetID` belongs to `C_PetJournal` only. INFERRED: `_state` is not a native member (no such member was found). No Blizzard consumer in the retail, ptr, or wowforever caches reads either name on `C_PetBattles`.
+- [ ] INFERRED: PTR parity with Retail rests on PTR's own consumers only. The PTR API documentation declares none of the four queue calls, so consumers support PTR publication and native return parity is INFERRED. Native PTR return parity itself is UNKNOWN.
 - [ ] Keep publication equal to base on every other profile. Retail and Forever already publish these calls from Rust. Mists, Wrath, Era, and Anniversary keep the temporary Lua runtime unchanged.
 
 ## How it works
 
-- The Rust state is `PetBattleState.runtime.matchmaking` in `src/c_api/pet_battle_runtime_model.rs`, registered by `src/c_api/pet_battle_runtime.rs`. The admin setter `A_Admin.SetPetBattleMatchmakingInfo` supplies host state in tests.
+- The Rust state is `PetBattleState.runtime.matchmaking` in `src/c_api/pet_battle_runtime_model.rs`. On Retail and Forever it is registered by `src/c_api/pet_battle_runtime.rs`; on PTR by `src/c_api/pet_battle_queue.rs` through `src/lua_api/globals/missing_surface.rs`. The admin setter `A_Admin.SetPetBattleMatchmakingInfo` supplies host state in tests.
 - The temporary Lua file `src/lua_api/workarounds/temporary/pet_battle_runtime_state.rs` keeps all other items on PTR and the whole runtime on Mists, Wrath, Era, and Anniversary.
 
 ## Implementation inventory
 
-- `src/c_api/pet_battle_runtime.rs` — shared queue registrations for Retail, PTR, and Forever.
+- `src/c_api/pet_battle_queue.rs` — shared queue registrations for Retail, PTR, and Forever.
+- `src/c_api/pet_battle_runtime.rs` — Retail/Forever registration that delegates the queue calls to `pet_battle_queue`.
 - `src/lua_api/workarounds/temporary/pet_battle_runtime_state.rs` — PTR-skip of the retired queue block and fabricated members.
 - `tests/pet_battle_queue_ptr_consumers.rs` — PTR original-consumer selectors.
 
@@ -31,7 +32,7 @@
 ## Known gaps (current cycle)
 
 - [ ] UNKNOWN: native meanings and units of the second and third `GetPVPMatchmakingInfo` returns.
-- [ ] UNKNOWN: PTR native parity for queue returns; INFERRED from PTR documentation and consumers only.
+- [ ] UNKNOWN: PTR native parity for queue returns; INFERRED from PTR consumers only.
 - [ ] UNKNOWN: `CanAcceptQueuedPVPMatch` final return count; INFERRED boolean read-only guard.
 - [ ] UNKNOWN: `GetXP` required-XP value for an absent pet; unchanged by this lane.
 - [ ] UNKNOWN: `GetPetInfoByPetID` publication on PTR/Forever `C_PetBattles`; VERIFIED absent on Retail only.
