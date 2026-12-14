@@ -31,8 +31,14 @@ sums the four hit modifiers with the matching combat-rating bonuses.
 **VERIFIED:** Camelot `EventRouting.lua` registers `TRAINER_SHOW` to
 `GameEvent.HandleTrainerShow`, which loads the trainer UI and shows
 the panel. Native trainer-row derivation, event order on open, and
-hit-modifier units remain **UNKNOWN** (clean-room query sent; parent
-confirmed no native evidence). Units, the
+hit-modifier units remain **UNKNOWN**. Clean-room answer
+`private-forever-ui65/answer.md` (sha256 `454af196…7ea`, 2026-12-14):
+**VERIFIED** the four hit getters return the raw stored float with no
+scaling, and the offhand/ranged getters return 0 with no player;
+units, no-gear default and change events are **UNKNOWN** natively.
+**VERIFIED** `GetTrainerServiceInfo` is 1-based and can return six
+values; the 6th is **INFERRED** a string-or-nil label, and whether it
+is a category is **UNKNOWN**. Units, the
 `TRAINER_UPDATE`-only-when-loaded dispatch, and
 `COMBAT_RATING_UPDATE` for hit are **INFERRED** simulator policy
 following the ui63 defense-input precedent and the consumer's event
