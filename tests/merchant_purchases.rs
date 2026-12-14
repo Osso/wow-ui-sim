@@ -77,18 +77,25 @@ fn merchant_title_follows_interaction_npc() {
     let env = load_game_ui();
     env.state().borrow_mut().populate_shipped_scenario();
     for (id, display, name) in [(168608, 7383, "Harggan"), (154998, 34108, "Isashi")] {
-        env.state().borrow_mut().merchant_npc = Some(
-            wow_ui_sim::lua_api::state::MerchantNpcIdentity {
-                name: name.into(), creature_id: id, display_id: display,
-            },
-        );
+        env.state().borrow_mut().merchant_npc =
+            Some(wow_ui_sim::lua_api::state::MerchantNpcIdentity {
+                name: name.into(),
+                creature_id: id,
+                display_id: display,
+            });
         env.exec("A_Admin.OpenMerchant()").unwrap();
-        let (shown, title): (bool, String) = env.eval(r#"
+        let (shown, title): (bool, String) = env
+            .eval(
+                r#"
             return MerchantFrame:IsShown(), MerchantFrame.TitleContainer.TitleText:GetText()
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
         assert!(shown);
         assert_eq!(title, name);
-        let (exists, guid): (bool, String) = env.eval("return UnitExists('npc'), UnitGUID('npc')").unwrap();
+        let (exists, guid): (bool, String) = env
+            .eval("return UnitExists('npc'), UnitGUID('npc')")
+            .unwrap();
         assert!(exists);
         assert!(guid.contains(&format!("-{id}-")));
     }
@@ -97,7 +104,8 @@ fn merchant_title_follows_interaction_npc() {
 #[test]
 fn merchant_buyback_original_labels_follow_slot_names() {
     let env = load_game_ui();
-    env.exec(include_str!("fixtures/keep_models_77/buyback-names.lua")).unwrap();
+    env.exec(include_str!("fixtures/keep_models_77/buyback-names.lua"))
+        .unwrap();
 }
 
 const FILTERED_EXTENDED_COST: &str = r#"

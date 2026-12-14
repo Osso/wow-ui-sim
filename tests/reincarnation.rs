@@ -12,7 +12,13 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(any(feature = "client-ptr", feature = "client-mists", feature = "client-era", feature = "client-anniversary", feature = "client-wrath"))]
+#[cfg(any(
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+))]
 #[test]
 fn reincarnation_defaults_to_inactive_with_no_character() {
     let env = env();
