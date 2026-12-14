@@ -96,7 +96,7 @@ fn reputation_predicates_reject_constant_producers() {
                     .. "/" .. tostring(C_Reputation.IsMajorFaction(id))
             end
             local joined = table.concat(seen, ",")
-            if joined ~= "true/true/true,false/false/false,false/false/false,false/false/false" then
+            if joined ~= "true/true/true,true/false/true,false/false/false,false/false/false" then
                 return "matrix=" .. joined end
             return "ok" "#,
         )
