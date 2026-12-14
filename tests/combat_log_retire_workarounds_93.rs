@@ -4,17 +4,23 @@
     feature = "client-ptr"
 ))]
 
-//! retire-workarounds-93: Retail/Forever combat-log `_state` and Internal
-//! publication moves from the temporary Lua bootstrap to the Rust model in
+//! retire-workarounds-93: on Retail/Forever the temporary Lua bootstrap no
+//! longer fabricates `_state`/`filterSettings`, the `__wow_combat_log_state`
+//! global, or dead history fallbacks behind the Rust model in
 //! `src/c_api/combat_log_history.rs`. See
 //! docs/specs/combat-log-retire-workarounds-93.md.
 //!
-//! The original consumer is Blizzard_CombatLogProcessor (selected for
-//! mainline); host history is supplied through A_Admin.SetCombatLogEntries,
-//! the same host input the existing processor tests use. Each RED selector
-//! below fails on base 664d87013b (Retail Internal member absent; Lua
-//! fallback definitions still present on Retail/Forever) and passes at the
-//! lane head. PTR keeps base publication: no Internal table is added there.
+//! Clean-room labels (Retail 70688 / Forever 70707): no native
+//! `_state`/`filterSettings` field exists (VERIFIED-negative); no native
+//! `C_CombatLogInternal` table exists (VERIFIED-negative) so its publication
+//! stays exactly at base (Forever Rust only, never widened to Retail);
+//! public and secure `GetCurrentEventInfo` are the same native function
+//! (VERIFIED) with zero returns for tainted callers (VERIFIED); empty and
+//! success arity are UNKNOWN and are not asserted here.
+//!
+//! RED on base 664d87013b: `rawget(C_CombatLog, "_state")` is a table, the
+//! Forever secure alias exists, and `__wow_combat_log_state` exists. PTR is
+//! a preservation selector (Lua fixture unchanged) and passes at base.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -32,61 +38,50 @@ const IS_LUA_CLOSURE: &str = r#"
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn retail_internal_getter_shares_host_entries_and_empty_is_one_nil() {
+fn no_fabricated_state_fields_on_model_profiles() {
     let env = env();
-    env.exec(&format!(
+    env.exec(
         r#"
-        {IS_LUA_CLOSURE}
-        assert(type(C_CombatLogInternal) == "table", "Internal namespace missing")
-        assert(type(C_CombatLogInternal.GetCurrentEventInfo) == "function",
-            "Internal getter missing")
-        assert(not isLuaClosure(C_CombatLogInternal.GetCurrentEventInfo),
-            "Internal getter must be the Rust model, not a Lua fallback closure")
-        assert(select("#", C_CombatLogInternal.GetCurrentEventInfo()) == 1
-            and C_CombatLogInternal.GetCurrentEventInfo() == nil,
-            "empty Internal current-event must be one nil")
-        A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {"SPELL_HEAL", 19750, 275}})
-        local event, spell, amount = C_CombatLogInternal.GetCurrentEventInfo()
-        assert(event == "SPELL_HEAL" and spell == 19750 and amount == 275,
-            "Internal getter must return the newest host entry")
-        local secure = __secureenv and __secureenv.C_CombatLogSecure or C_CombatLogSecure
-        local seven = secure.GetCurrentEventInfo()
-        assert(seven == "SPELL_HEAL", "secure getter must share the same cursor entry")
-        C_CombatLog.ClearEntries()
-        assert(C_CombatLogInternal.GetCurrentEventInfo() == nil,
-            "cleared Internal getter must return nil")
-        "#
-    ))
-    .expect("Internal getter contract should hold");
+        assert(rawget(C_CombatLog, "_state") == nil,
+            "public _state must not be fabricated on model profiles")
+        assert(rawget(_G, "__wow_combat_log_state") == nil,
+            "Lua fixture state global must not exist on model profiles")
+        if __secureenv and __secureenv.C_CombatLogSecure then
+            assert(rawget(__secureenv.C_CombatLogSecure, "_state") == nil,
+                "secure _state must not be fabricated")
+        else
+            assert(rawget(C_CombatLogSecure, "_state") == nil,
+                "Forever secure _state must not be fabricated")
+        end
+        local settings = { lane93 = true }
+        C_CombatLog.ApplyFilterSettings(settings)
+        assert(select("#", C_CombatLog.ApplyFilterSettings(settings)) == 0,
+            "ApplyFilterSettings returns no values")
+        assert(rawget(C_CombatLog, "_state") == nil,
+            "ApplyFilterSettings must not install a read-back field")
+        "#,
+    )
+    .expect("no fabricated combat-log state fields should exist");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn state_table_is_rust_owned_with_forever_secure_alias_only() {
+fn public_and_secure_current_event_are_one_function() {
     let env = env();
-    env.exec(&format!(
+    env.exec(
         r#"
-        {IS_LUA_CLOSURE}
-        assert(type(C_CombatLog._state) == "table", "_state table missing")
-        assert(C_CombatLog._state.filterSettings == nil, "filterSettings starts absent")
-        assert(rawget(_G, "__wow_combat_log_state") == nil,
-            "Lua fixture state global must not be created on model profiles")
-        local settings = {{ lane93 = true }}
-        C_CombatLog.ApplyFilterSettings(settings)
-        assert(C_CombatLog._state.filterSettings == settings,
-            "ApplyFilterSettings must retain the supplied table by identity")
-        if __secureenv and __secureenv.C_CombatLogSecure then
-            assert(rawget(__secureenv.C_CombatLogSecure, "_state") == nil,
-                "Retail secure _state must not be fabricated")
-        else
-            assert(C_CombatLogSecure._state == C_CombatLog._state,
-                "Forever secure _state must alias the public table")
-            assert(C_CombatLogSecure._state.filterSettings == settings,
-                "Forever secure alias must observe the applied settings")
+        A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {"SPELL_HEAL", 19750, 275}})
+        local secure = __secureenv and __secureenv.C_CombatLogSecure or C_CombatLogSecure
+        local seven = secure.GetCurrentEventInfo()
+        assert(seven == "SPELL_HEAL", "secure getter must return the newest host entry")
+        if C_CombatLog.GetCurrentEventInfo ~= nil then
+            local eight = C_CombatLog.GetCurrentEventInfo()
+            assert(eight == seven,
+                "public and secure current-event getters must agree on the same entry")
         end
-        "#
-    ))
-    .expect("_state ownership contract should hold");
+        "#,
+    )
+    .expect("current-event getters should agree on host entries");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -120,6 +115,27 @@ fn no_lua_fallback_definitions_remain_on_model_profiles() {
         "#
     ))
     .expect("model-profile publication should be Rust-only for retired fallbacks");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_internal_publication_stays_at_base() {
+    let env = env();
+    env.exec(&format!(
+        r#"
+        {IS_LUA_CLOSURE}
+        A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {"SPELL_HEAL", 19750, 275}})
+        assert(type(C_CombatLogInternal) == "table"
+            and type(C_CombatLogInternal.GetCurrentEventInfo) == "function",
+            "Forever base Internal publication must be preserved")
+        assert(not isLuaClosure(C_CombatLogInternal.GetCurrentEventInfo),
+            "Forever Internal getter remains the Rust registration")
+        local event, spell, amount = C_CombatLogInternal.GetCurrentEventInfo()
+        assert(event == "SPELL_HEAL" and spell == 19750 and amount == 275,
+            "Forever Internal getter must return the newest host entry")
+        "#
+    ))
+    .expect("Forever Internal base publication should be preserved");
 }
 
 #[cfg(feature = "client-ptr")]

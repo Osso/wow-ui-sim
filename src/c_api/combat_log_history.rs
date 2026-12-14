@@ -5,8 +5,7 @@
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
-    val_to_string,
+    borrow_state, borrow_state_mut, create_string, val_to_string,
 };
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -44,7 +43,6 @@ pub struct CombatLogHistory {
     pub current_entry: i64,
     pub retention_time: f64,
     pub filtered_events_enabled: bool,
-    pub filter_settings: Option<Val>,
     pub message_limit: i64,
     pub created_messages: std::collections::VecDeque<CombatLogMessage>,
 }
@@ -57,7 +55,6 @@ impl Default for CombatLogHistory {
             current_entry: 0,
             retention_time: 300.0,
             filtered_events_enabled: false,
-            filter_settings: None,
             message_limit: 300,
             created_messages: std::collections::VecDeque::new(),
         }
@@ -101,7 +98,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     ) {
         return Ok(());
     }
-    register_state_table(state)?;
     register_combat_log_namespace(state)?;
     register_secure_namespace(state)?;
     register_internal_namespace(state)?;
@@ -201,35 +197,14 @@ fn call_secure(state: &mut LuaState, handler: rilua::RustFn) -> LuaResult<u32> {
 }
 
 fn register_internal_namespace(state: &mut LuaState) -> LuaResult<()> {
-    // CombatLogInternalDocumentation.lua (identical Retail/Forever/PTR pins):
-    // C_CombatLogInternal.GetCurrentEventInfo, Environment = "All".
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    // VERIFIED-negative (clean-room, Retail 70688/Forever 70707): the native
+    // client has no C_CombatLogInternal table (documentation-only namespace).
+    // Keep the existing Forever publication exactly as at base; do not widen.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_CombatLogInternal")?;
     table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)
-}
-
-fn register_state_table(state: &mut LuaState) -> LuaResult<()> {
-    // Simulator compatibility table formerly created by the Lua bootstrap in
-    // workarounds/temporary/combat_log_state.rs. Only filterSettings is
-    // meaningful on Retail/Forever; the slot starts absent (nil) and
-    // apply_filter_settings writes the supplied value by identity. Forever
-    // aliases the same table on the secure namespace (base behavior); the
-    // Retail secure table is left untouched (native presence UNKNOWN).
-    let shared = create_table(state);
-    table_set(state, shared, "filterSettings", Val::Nil);
-    let public = super::ensure_namespace(state, "C_CombatLog")?;
-    table_set(state, Val::Table(public), "_state", shared);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        let secure = super::ensure_namespace(state, "C_CombatLogSecure")?;
-        table_set(state, Val::Table(secure), "_state", shared);
-    }
-    Ok(())
 }
 
 fn register_history_commands(state: &mut LuaState) -> LuaResult<()> {
@@ -487,12 +462,10 @@ fn read_combat_log_message(state: &LuaState, order: i32) -> LuaResult<CombatLogM
 }
 
 fn apply_filter_settings(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED-negative (clean-room): no Lua getter reads the settings back,
+    // and no `_state`/`filterSettings` Lua field exists natively. Whether a
+    // second call replaces or accumulates is UNKNOWN; retain nothing.
     let settings = Val::from_stack(state, 1)?;
-    let namespace = super::ensure_namespace(state, "C_CombatLog")?;
-    let history = table_get(state, Val::Table(namespace), "_state");
-    // Keep the opaque settings rooted in Lua while the model retains the handle.
-    table_set(state, history, "filterSettings", settings);
-    borrow_state_mut(state)?.combat_log_history.filter_settings = Some(settings);
     dispatch_event_now(state, "COMBAT_LOG_APPLY_FILTER_SETTINGS", &[settings])?;
     Ok(0)
 }

@@ -147,6 +147,11 @@ fn assert_empty_refilter_completed(env: &WowLuaEnv) {
 }
 
 fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
+    // VERIFIED-negative (clean-room 70688/70707): the settings value cannot be
+    // read back from Lua (no getter, no _state/filterSettings field), and
+    // replace-vs-accumulate on a second call is UNKNOWN. Assert only that
+    // ApplyFilterSettings ran without error through the Rust registration
+    // and left no fabricated Lua field behind.
     env.exec(
         r#"
         local settings = {
@@ -160,15 +165,11 @@ fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
             },
         }
         C_CombatLog.ApplyFilterSettings(settings)
-        assert(C_CombatLog._state.filterSettings == settings)
+        assert(rawget(C_CombatLog, "_state") == nil,
+            "no _state field may be fabricated on model profiles")
         "#,
     )
-    .expect("original processor should retain supplied filter settings");
-    let settings: rilua::Val = env
-        .eval("return C_CombatLog._state.filterSettings")
-        .expect("filter settings value should remain readable");
-    let stored = env.state().borrow().combat_log_history.filter_settings;
-    assert_eq!(stored, Some(settings));
+    .expect("original processor should accept supplied filter settings");
 }
 
 fn supply_host_history_and_refilter(env: &WowLuaEnv) {

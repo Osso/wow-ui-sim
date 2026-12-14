@@ -73,6 +73,7 @@ C_CombatLog.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
+C_CombatLogInternal.GetCurrentEventInfo # not-yet
 C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
 C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
 C_CombatLogSecure.CreateCombatLogMessage # not-yet: native secure environment only

@@ -21,8 +21,9 @@ if type(secureCombatLog) ~= "table" then
     C_CombatLogSecure = secureCombatLog
 end
 
--- Retail/Forever: Rust owns the compatibility table (c_api/combat_log_history.rs
--- register_state_table); this Lua fixture only creates state on other profiles.
+-- Retail/Forever: no Lua-visible _state/filterSettings field exists natively
+-- (VERIFIED-negative, clean-room 70688/70707); the Lua fixture table below is
+-- created only on non-model profiles. Model profiles keep no such field.
 local state = rawget(_G, "__wow_combat_log_state")
 if not modelCombatLogHistory and type(state) ~= "table" then
     state = {
@@ -92,8 +93,8 @@ local function StoreMessage(currentState, message, red, green, blue, order)
     end
 end
 
--- On model profiles the Rust registration already installed _state (and the
--- Forever secure alias); never overwrite it here.
+-- VERIFIED-negative (clean-room): no _state field on either namespace
+-- natively. Non-model profiles keep the fixture alias; model profiles get none.
 if not modelCombatLogHistory then
     C_CombatLog._state = CombatLogState()
     if not useSecureCombatLog then
@@ -177,9 +178,11 @@ local function GetCurrentEventInfo()
 end
 
 -- Forever keeps this getter out of C_CombatLog; the Rust model registers the
--- documented Internal and Secure namespace methods before this bootstrap
--- (Retail Internal included since retire-workarounds-93). The Lua fixture
--- only supplies the public getter on non-Forever legacy profiles.
+-- secure namespace method before this bootstrap. VERIFIED (clean-room):
+-- public and secure GetCurrentEventInfo are the same native function, and no
+-- native C_CombatLogInternal table exists. Internal publication stays at
+-- base (Forever Rust only); the Lua fixture only supplies the public getter
+-- on non-Forever legacy profiles.
 if publishLegacyCurrentEvent then
     if rawget(C_CombatLog, "GetCurrentEventInfo") == nil then
         C_CombatLog.GetCurrentEventInfo = GetCurrentEventInfo
