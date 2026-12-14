@@ -146,6 +146,11 @@ fn reputation_toggle_at_war_ignores_can_toggle_gate() {
 #[test]
 fn reputation_original_frame_toggle_character_shows_at_war_change() {
     let env = load_panel();
+    // The detail checkbox is only enabled when canToggleAtWar is true
+    // (display gate in the panel). Flip the display flag through the
+    // host model so the click reaches OnClick; the C_Reputation gate
+    // removal itself is covered by the selector above.
+    env.state().borrow_mut().reputation.factions[1].can_toggle_at_war = true;
     env.exec("C_Reputation.ExpandFactionHeader(1)")
         .expect("expand fixture header");
     env.exec(
