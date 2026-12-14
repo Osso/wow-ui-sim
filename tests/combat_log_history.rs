@@ -147,11 +147,11 @@ fn assert_empty_refilter_completed(env: &WowLuaEnv) {
 }
 
 fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
-    // VERIFIED-negative (clean-room 70688/70707): the settings value cannot be
-    // read back from Lua (no getter, no _state/filterSettings field), and
-    // replace-vs-accumulate on a second call is UNKNOWN. Assert only that
-    // ApplyFilterSettings ran without error through the Rust registration
-    // and left no fabricated Lua field behind.
+    // Delivery check through the original consumer: Rust ApplyFilterSettings
+    // dispatches COMBAT_LOG_APPLY_FILTER_SETTINGS and the loaded processor
+    // stores the payload on self. No native getter is invented, no
+    // repeat-call rule is asserted (replace-vs-accumulate is UNKNOWN), and
+    // the simulator retains nothing in Rust or Lua state.
     env.exec(
         r#"
         local settings = {
@@ -164,12 +164,18 @@ fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
                 },
             },
         }
+        local processor = assert(rawget(__secureenv, "CombatLogProcessor"),
+            "loaded original processor must be present")
+        assert(processor:GetFilterSettings() == nil,
+            "processor must start without filter settings")
         C_CombatLog.ApplyFilterSettings(settings)
+        assert(processor:GetFilterSettings() == settings,
+            "processor must store settings delivered by ApplyFilterSettings")
         assert(rawget(C_CombatLog, "_state") == nil,
             "no _state field may be fabricated on model profiles")
         "#,
     )
-    .expect("original processor should accept supplied filter settings");
+    .expect("ApplyFilterSettings must deliver settings to the original processor");
 }
 
 fn supply_host_history_and_refilter(env: &WowLuaEnv) {
