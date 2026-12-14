@@ -4,6 +4,7 @@ pub struct SoundManager;
 /// SoundKit IDs the simulator can resolve to an audio file. Mirrors the
 /// `sound`-feature table in `real.rs`; headless playback establishes a
 /// handle only for these kits.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) const SUPPORTED_SOUND_KITS: &[u32] = &[
     829, 830, 836, 839, 841, 850, 851, 856, 857, 858, 207757, 207758,
 ];

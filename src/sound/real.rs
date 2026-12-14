@@ -120,6 +120,7 @@ fn ensure_sound_cached(fdid: u32, out_path: &Path) -> Option<PathBuf> {
 /// SoundKit IDs the simulator can resolve to an audio file. Headless
 /// playback establishes a handle only for these kits; any other kit
 /// keeps the base MayReturnNothing result (no values).
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) const SUPPORTED_SOUND_KITS: &[u32] = &[
     829,    // IG_SPELLBOOK_OPEN
     830,    // IG_SPELLBOOK_CLOSE
@@ -155,8 +156,11 @@ fn build_soundkit_map() -> HashMap<u32, u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{SUPPORTED_SOUND_KITS, build_soundkit_map};
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    use super::SUPPORTED_SOUND_KITS;
+    use super::build_soundkit_map;
 
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     #[test]
     fn supported_kits_match_playback_map_keys() {
         let mut keys: Vec<u32> = build_soundkit_map().into_keys().collect();

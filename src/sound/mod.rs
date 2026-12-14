@@ -8,7 +8,10 @@
 #[cfg(feature = "sound")]
 mod real;
 
-#[cfg(feature = "sound")]
+#[cfg(all(
+    feature = "sound",
+    any(feature = "retail-12-1-0", feature = "client-wowforever")
+))]
 pub(crate) use real::SUPPORTED_SOUND_KITS;
 #[cfg(feature = "sound")]
 pub use real::SoundManager;
@@ -16,7 +19,10 @@ pub use real::SoundManager;
 #[cfg(not(feature = "sound"))]
 mod stub;
 
-#[cfg(not(feature = "sound"))]
+#[cfg(all(
+    not(feature = "sound"),
+    any(feature = "retail-12-1-0", feature = "client-wowforever")
+))]
 pub(crate) use stub::SUPPORTED_SOUND_KITS;
 #[cfg(not(feature = "sound"))]
 pub use stub::SoundManager;
