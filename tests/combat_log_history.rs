@@ -147,11 +147,10 @@ fn assert_empty_refilter_completed(env: &WowLuaEnv) {
 }
 
 fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
-    // Delivery check through the original consumer: Rust ApplyFilterSettings
-    // dispatches COMBAT_LOG_APPLY_FILTER_SETTINGS and the loaded processor
-    // stores the payload on self. No native getter is invented, no
-    // repeat-call rule is asserted (replace-vs-accumulate is UNKNOWN), and
-    // the simulator retains nothing in Rust or Lua state.
+    // Delivery via the original consumer: Rust ApplyFilterSettings dispatches
+    // COMBAT_LOG_APPLY_FILTER_SETTINGS; the loaded processor stores it on self.
+    // No native getter invented, no repeat-call rule asserted (UNKNOWN).
+    // The simulator retains nothing in Rust or Lua state.
     env.exec(
         r#"
         local settings = {
