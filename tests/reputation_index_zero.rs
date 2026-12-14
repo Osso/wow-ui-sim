@@ -389,10 +389,10 @@ fn assert_watch_report(report: &str, expected: &str) {
     );
 }
 
-fn assert_unwatch_sends_one_event(env: &WowLuaEnv, before: i32) {
+fn assert_unwatch_sends_one_event(_env: &WowLuaEnv, before: i32) {
     #[cfg(not(feature = "client-ptr"))]
     assert_eq!(
-        faction_event_count(env) - before,
+        faction_event_count(_env) - before,
         1,
         "unwatch from a watched state must send exactly one INFERRED UPDATE_FACTION"
     );
@@ -400,10 +400,10 @@ fn assert_unwatch_sends_one_event(env: &WowLuaEnv, before: i32) {
     let _ = before;
 }
 
-fn assert_repeated_unwatch_sends_no_event(env: &WowLuaEnv, before: i32) {
+fn assert_repeated_unwatch_sends_no_event(_env: &WowLuaEnv, before: i32) {
     #[cfg(not(feature = "client-ptr"))]
     assert_eq!(
-        faction_event_count(env),
+        faction_event_count(_env),
         before,
         "unwatch when already unwatched must send no event"
     );
