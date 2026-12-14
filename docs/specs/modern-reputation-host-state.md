@@ -14,8 +14,7 @@ compatibility data only on profiles outside this change.
 `Blizzard_APIDocumentationGenerated/ReputationInfoDocumentation.lua`, including
 `FactionData` at line 341, define the native namespace and fields. Adjacent
 Retail 12.1.5.70688 evidence R88f.A.58–A.74 supplies checked index/ID conversion,
-typed row-or-nil boundaries, selected/watched ID routing, and the zero-index
-expand case. R88f.A.80–A.81 supplies activity argument/index constraints. These
+typed row-or-nil boundaries, and selected/watched ID routing. R88f.A.80–A.81 supplies activity argument/index constraints. These
 answers do not establish native Forever internals or every Retail producer.
 
 **INFERRED simulator mapping:** the host supplies `SimState.reputation` rows
@@ -51,6 +50,12 @@ and grouping algorithm above are INFERRED local behavior, not a native
 packet or list-order claim.
 
 **VERIFIED (R88h236):** Camelot `ReputationFrame.lua:914–923` sends the selected sort index on check and zero on clear. `StatusTrackingManagerOverrides.lua:2–4` registers `UPDATE_FACTION`; `Shared/StatusTrackingManager.lua:17–29,339–344` refreshes the existing bar before choosing which bars to show. **INFERRED simulator contract:** A changed Forever watch ID, by index or by ID, notifies that listener after updating state. Setting the same ID remains a no-op. Native watch event timing is **UNKNOWN**. The original checkbox and HUD tests in `tests/forever_visible_ui_15.rs` cover both switch directions, repeated ID and clear.
+
+**VERIFIED (R, F) index and at-war rules (clean-room Q6–Q8):** Lua index 0 raises a Lua error for `ExpandFactionHeader`, `CollapseFactionHeader`, `SetSelectedFaction`, `SetWatchedFactionByIndex` and `ToggleFactionAtWar`; Lua 1 is the first visible row`. A numeric oversize index is accepted: header and toggle calls are no-ops, `SetSelectedFaction` stores sentinel 0, and `SetWatchedFactionByIndex` unwatches. There is no "index 0 = all"; `ExpandAllFactionHeaders` and `CollapseAllFactionHeaders` are the separate all-header functions. `GetSelectedFaction` returns 0 when nothing is selected; that is the only meaning of 0. `ToggleFactionAtWar` takes a 1-based sort index, maps to that row's factionID, is a no-op for a header row with factionID 0, and returns nothing. It has **no `canToggleAtWar` gate**; `canToggleAtWar` is display state only. The native setter gates that depend on standing below −3000, player flag 0x80000, and companion bit 0x10 are **not modeled** and remain gaps; the simulator model holds no such state. The change event fires only when the bit actually changes; its name is **UNKNOWN**. The retained `UPDATE_FACTION` notification is **INFERRED**. `SetLegacyReputationsShown` with a missing or non-bool argument raises a Lua error (**VERIFIED (R, F) Q6**).
+
+**INFERRED (PTR):** PTR has the same handlers and is identical to Retail for Q6–Q8. **UNKNOWN:** PTR sub-details for the legacy filter, index 0, and the toggle gate.
+
+**VERIFIED consumer break (reported, not patched in vendor code):** the original Retail, PTR and Forever `ReputationFrame.lua` pass literal `0` to `SetSelectedFaction` on deselect/clear (`ReputationEntryMixin:OnClick`, `ClearSelectedFaction`, Forever `ReselectFactionByID`) and to `SetWatchedFactionByIndex` on uncheck (`ReputationDetailWatchFactionCheckboxMixin:OnClick`). With the verified index-0 error those panel paths now raise a Lua error instead of silently clearing selection/watch. No vendor Lua is changed; the break is recorded here and in the lane report.
 
 **UNKNOWN:** authoritative faction acquisition, locale and Faction/Group DB2
 relations, native nested/inactive/collapsed list ordering, player/account
