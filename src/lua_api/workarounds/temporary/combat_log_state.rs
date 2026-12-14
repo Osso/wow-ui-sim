@@ -187,10 +187,6 @@ if publishLegacyCurrentEvent then
     if rawget(C_CombatLog, "GetCurrentEventInfo") == nil then
         C_CombatLog.GetCurrentEventInfo = GetCurrentEventInfo
     end
-elseif publishLegacySecureCurrentEvent then
-    if rawget(secureCombatLog, "GetCurrentEventInfo") == nil then
-        secureCombatLog.GetCurrentEventInfo = GetCurrentEventInfo
-    end
 end
 
 if not modelCombatLogHistory and rawget(C_CombatLog, "ShouldShowCurrentEntry") == nil then
@@ -390,9 +386,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let publish_legacy = ACTIVE != WowForever;
     let publish_globals = !model_combat_log_history;
     let classic_empty_history = matches!(ACTIVE, Era | Anniversary | Wrath);
-    // Lua secure current-event fallback: only profiles without the Rust model
-    // (PTR/Classics) still need it (retire-workarounds-93).
-    let legacy_secure_current_event = !model_combat_log_history;
     let legacy_object_match = !model_combat_log_history;
     let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr);
     let original_inbound_owner_selected = matches!(ACTIVE, Retail | Ptr | WowForever);
@@ -400,7 +393,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA)?;
     }
     let source = format!(
-        "local useSecureCombatLog = {use_secure_combat_log}\nlocal modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\nlocal publishLegacySecureCurrentEvent = {legacy_secure_current_event}\n{COMBAT_LOG_STATE_LUA}"
+        "local useSecureCombatLog = {use_secure_combat_log}\nlocal modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\n{COMBAT_LOG_STATE_LUA}"
     );
     lua.exec(&source)?;
     Ok(())

@@ -121,9 +121,11 @@ fn no_lua_fallback_definitions_remain_on_model_profiles() {
 #[test]
 fn forever_internal_publication_stays_at_base() {
     // Base Forever publication only: the Rust Internal table/getter exist and
-    // are not Lua closures. Entry-sharing is covered by
-    // documented_getters_share_concrete_fixture_entries (A_Admin host input
-    // is not available in this bare environment on Forever).
+    // are not Lua closures. Entry-sharing through A_Admin host input is
+    // already asserted in a bare environment by
+    // public_and_secure_current_event_are_one_function and by
+    // documented_getters_share_concrete_fixture_entries; this selector only
+    // pins the Internal publication shape.
     let env = env();
     env.exec(
         r#"
