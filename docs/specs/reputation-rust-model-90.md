@@ -14,12 +14,14 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_reputation.rs` — faction classification and reward queries.
+- `src/c_api/c_reputation.rs` — **INFERRED** host mapping: a supplied paragon record or reward establishes capability. The host supplies the result of the linked player query separately. A major faction entry represents the major link, independent of unlock state.
+- `src/c_api/reputation_model.rs`, `reputation_admin.rs` — **INFERRED** list replacement leaves classification and qualification intact.
 - `src/lua_api/globals/faction_probes.rs` — namespace registration.
 
 ## Tests asserting this spec
 
 - `tests/keep_models_90.rs` and `tests/fixtures/reputation/paragon.lua` — original panel and API contract.
+- `tests/c_reputation_paragon.rs` — [storage level and result types](faction-paragon-storage-level.md).
 
 ## Known gaps (current cycle)
 
@@ -27,4 +29,4 @@
 
 ## Out of scope
 
-**UNKNOWN:** native record acquisition and server reward preloading. No list, selection, filter or at-war changes.
+**UNKNOWN:** native record acquisition and server reward preloading. **VERIFIED:** the native qualification check requires a field-9 link and player progress; this contract accepts its observed outcome, not DB2 records or thresholds. No list, selection, filter or at-war changes.

@@ -16,6 +16,7 @@
 //! - `GetWatchedFactionInfo()`       → legacy status-bar tuple for the
 //!   currently watched faction, or nil when no faction is watched.
 
+use crate::c_api::c_reputation;
 use crate::event::Event;
 use crate::lua_api::globals::reputation_data;
 use crate::lua_api::methods::{
@@ -263,14 +264,14 @@ fn set_reputation_entry_flags(
 
 const REPUTATION_METHODS: &[(&str, RustFn)] = &[
     ("GetFactionDataByID", reputation_get_faction_data_by_id),
-    ("IsFactionParagon", reputation_is_faction_paragon),
+    ("IsFactionParagon", c_reputation::is_faction_paragon),
     (
         "IsFactionParagonForCurrentPlayer",
-        reputation_is_faction_paragon_for_current_player,
+        c_reputation::is_faction_paragon_for_current_player,
     ),
     (
         "GetFactionParagonInfo",
-        crate::c_api::c_reputation::get_faction_paragon_info,
+        c_reputation::get_faction_paragon_info,
     ),
     ("GetNumFactions", reputation_get_num_factions),
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -280,7 +281,7 @@ const REPUTATION_METHODS: &[(&str, RustFn)] = &[
         "SetWatchedFactionByID",
         reputation_set_watched_faction_by_id,
     ),
-    ("IsMajorFaction", reputation_is_major_faction),
+    ("IsMajorFaction", c_reputation::is_major_faction),
     (
         "IsAccountWideReputation",
         reputation_is_account_wide_reputation,
@@ -323,29 +324,6 @@ fn reputation_get_faction_data_by_id(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn reputation_is_faction_paragon(state: &mut LuaState) -> LuaResult<u32> {
-    let is_paragon = match stack_i32(state, 1) {
-        Some(id) => borrow_state(state)?
-            .faction_paragon
-            .contains_key(&(id as i64)),
-        None => false,
-    };
-    state.push(Val::Bool(is_paragon));
-    Ok(1)
-}
-
-fn reputation_is_faction_paragon_for_current_player(state: &mut LuaState) -> LuaResult<u32> {
-    let is_active = match stack_i32(state, 1) {
-        Some(id) => borrow_state(state)?
-            .faction_paragon
-            .get(&(id as i64))
-            .is_some_and(|info| !info.too_low_level_for_paragon),
-        None => false,
-    };
-    state.push(Val::Bool(is_active));
-    Ok(1)
-}
-
 fn reputation_get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(reputation_data::num_factions() as f64));
     Ok(1)
@@ -373,17 +351,6 @@ fn reputation_get_watched_faction_data(state: &mut LuaState) -> LuaResult<u32> {
 
 fn reputation_set_watched_faction_by_id(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
-}
-
-fn reputation_is_major_faction(state: &mut LuaState) -> LuaResult<u32> {
-    let is_major = match stack_i32(state, 1) {
-        Some(id) => borrow_state(state)?
-            .major_factions
-            .contains_key(&(id as i64)),
-        None => false,
-    };
-    state.push(Val::Bool(is_major));
-    Ok(1)
 }
 
 fn reputation_is_account_wide_reputation(state: &mut LuaState) -> LuaResult<u32> {

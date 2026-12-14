@@ -50,6 +50,8 @@ pub struct ReputationModel {
     pub watched_faction_id: Option<i32>,
     pub sort_type: i32,
     pub show_legacy: bool,
+    /// INFERRED: host observations independent of the visible faction list.
+    pub paragon: super::c_reputation::ParagonState,
 }
 
 impl Default for ReputationModel {
@@ -62,6 +64,7 @@ impl Default for ReputationModel {
             sort_type: 0,
             // Preserve the existing simulator preference, not native evidence.
             show_legacy: true,
+            paragon: Default::default(),
         }
     }
 }
@@ -201,7 +204,7 @@ fn faction_by_index(state: &mut LuaState) -> LuaResult<u32> {
     push_row(state, row)
 }
 
-fn required_id(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
+pub(super) fn required_id(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
     let num = read_required_number(state, usage)?;
     if num < f64::from(i32::MIN) || num > f64::from(i32::MAX) {
         return Err(runtime_error(format!(

@@ -43,8 +43,14 @@ fn is_faction_paragon_reads_state_table() {
 }
 
 #[test]
-fn is_faction_paragon_for_current_player_requires_eligible_level() {
+fn is_faction_paragon_for_current_player_uses_qualification() {
     let env = WowLuaEnv::new().expect("env");
+    env.state()
+        .borrow_mut()
+        .reputation
+        .paragon
+        .qualified
+        .insert(2507);
     env.state()
         .borrow_mut()
         .faction_paragon
@@ -94,7 +100,11 @@ fn get_faction_paragon_info_has_profile_specific_arity() {
     let count: i32 = env
         .eval("return select('#', C_Reputation.GetFactionParagonInfo(2507))")
         .unwrap();
-    assert_eq!(count, if cfg!(feature = "retail-12-0-0") { 6 } else { 5 });
+    let six = cfg!(any(
+        feature = "retail-12-0-0",
+        feature = "client-wowforever"
+    ));
+    assert_eq!(count, if six { 6 } else { 5 });
 }
 
 #[test]
@@ -120,10 +130,8 @@ fn get_faction_paragon_info_preserves_first_five_values() {
     assert!(!too_low);
 }
 
-#[cfg(feature = "retail-12-0-0")]
-#[test]
-fn get_faction_paragon_info_storage_updates_are_faction_local() {
-    let env = WowLuaEnv::new().expect("env");
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn supply_storage_rows(env: &WowLuaEnv) {
     let mut second = sample_paragon();
     second.paragon_storage_level = 7;
     second.current_value = 12_500;
@@ -135,6 +143,13 @@ fn get_faction_paragon_info_storage_updates_are_faction_local() {
         sim.faction_paragon.insert(2507, sample_paragon());
         sim.faction_paragon.insert(2511, second);
     }
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[test]
+fn get_faction_paragon_info_storage_updates_are_faction_local() {
+    let env = WowLuaEnv::new().expect("env");
+    supply_storage_rows(&env);
     env.exec(
         r#"
         function CheckParagon(id, current, pending, tooLow, storage)
@@ -148,18 +163,19 @@ fn get_faction_paragon_info_storage_updates_are_faction_local() {
             assert(type(values[6]) == 'number' and values[6] == storage)
         end
         CheckParagon(2507, 7500, false, false, 3)
-        CheckParagon(2507, 7500, false, false, 3)
         CheckParagon(2511, 12500, true, true, 7)
         assert(select('#', C_Reputation.GetFactionParagonInfo(9999)) == 0)
         "#,
-    ).unwrap();
-    env.state().borrow_mut().faction_paragon.get_mut(&2507).unwrap().paragon_storage_level = 9;
-    env.exec(
-        r#"
-        CheckParagon(2507, 7500, false, false, 9)
-        CheckParagon(2511, 12500, true, true, 7)
-        "#,
-    ).unwrap();
+    )
+    .unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.faction_paragon
+        .get_mut(&2507)
+        .unwrap()
+        .paragon_storage_level = 9;
+    drop(sim);
+    env.exec("CheckParagon(2507, 7500, false, false, 9); CheckParagon(2511, 12500, true, true, 7)")
+        .unwrap();
 }
 
 #[test]
@@ -175,14 +191,24 @@ fn get_faction_paragon_info_reflects_pending_reward() {
     assert!(pending);
 }
 
-#[test]
-fn reputation_bar_paragon_branch_uses_pending_overflow() {
-    let env = WowLuaEnv::new().expect("env");
+fn supply_pending_overflow(env: &WowLuaEnv) {
     let mut info = sample_paragon();
     info.has_reward_pending = true;
     info.current_value = 13_000;
     info.threshold = 10_000;
     env.state().borrow_mut().faction_paragon.insert(2507, info);
+    env.state()
+        .borrow_mut()
+        .reputation
+        .paragon
+        .qualified
+        .insert(2507);
+}
+
+#[test]
+fn reputation_bar_paragon_branch_uses_pending_overflow() {
+    let env = WowLuaEnv::new().expect("env");
+    supply_pending_overflow(&env);
     env.exec(
         r#"
         local function paragonOverlay(factionID)

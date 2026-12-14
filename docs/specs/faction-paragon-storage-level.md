@@ -8,7 +8,7 @@
 - [x] Preserve numeric types for returns 1–3 and 6 and boolean types for returns 4–5; preserve existing first-five values.
 - [x] Return the explicitly seeded integer storage level, including nonzero values; reflect updates independently per faction without deriving storage from current reputation.
 - [x] Return zero values for an unknown faction.
-- [x] Profiles without the retail 12.0.0 API epoch retain exactly five values.
+- [x] **VERIFIED:** Forever also returns six values ([query contract](reputation-rust-model-90.md)); the four Classic profiles retain five.
 
 ## How it works
 

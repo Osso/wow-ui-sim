@@ -97,6 +97,11 @@ fn seed_paragon(env: &WowLuaEnv) {
         reaction: 6,
         ..Default::default()
     }];
+    state
+        .reputation
+        .paragon
+        .qualified
+        .insert(WATCHED_FACTION_ID);
     state.faction_paragon.insert(
         WATCHED_FACTION_ID,
         FactionParagonInfo {

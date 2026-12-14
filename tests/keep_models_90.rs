@@ -11,6 +11,7 @@ fn supply_rewards(env: &WowLuaEnv) {
     sim.major_factions.entry(2590).or_default().faction_id = 2590;
     sim.major_factions.remove(&72);
     sim.major_factions.remove(&47);
+    sim.reputation.paragon.qualified.insert(72);
     sim.faction_paragon.insert(
         72,
         FactionParagonInfo {
@@ -45,4 +46,28 @@ fn original_panel_displays_pending_paragon_reward() {
         "#].join("\n")).unwrap();
     env.exec(include_str!("fixtures/reputation/paragon.lua"))
         .unwrap();
+    check_catalog_without_reward(&env);
+}
+
+fn check_catalog_without_reward(env: &WowLuaEnv) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.reputation.paragon.catalog.insert(72);
+        sim.reputation.paragon.qualified.remove(&72);
+    }
+    env.exec(
+        r#"
+        assert(not C_Reputation.IsFactionParagonForCurrentPlayer(72))
+        assert(select('#', C_Reputation.GetFactionParagonInfo(72)) == 6)
+    "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().faction_paragon.remove(&72);
+    env.exec(
+        r#"
+        assert(C_Reputation.IsFactionParagon(72))
+        assert(select('#', C_Reputation.GetFactionParagonInfo(72)) == 0)
+    "#,
+    )
+    .unwrap();
 }

@@ -1,5 +1,8 @@
 //! State-backed paragon reputation queries.
 
+use std::collections::HashSet;
+
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, table_get_static, table_set_static,
 };
@@ -283,15 +286,76 @@ fn set_legacy_sort_type(state: &mut LuaState, sort_type: i32) {
     );
 }
 
+/// INFERRED: IDs with a supplied reward already identify paragon factions.
+/// A catalog record may also exist without player reward data. Qualification
+/// is the observed result of the player progress check, not a reward flag.
+#[derive(Debug, Default)]
+pub struct ParagonState {
+    pub catalog: HashSet<i64>,
+    pub qualified: HashSet<i64>,
+}
+
+fn query_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<i64>> {
+    if ACTIVE.shares_retail_12_api() {
+        let id = super::reputation_model::required_id(state, usage)?;
+        return Ok((id != 0).then_some(i64::from(id)));
+    }
+    Ok(match stack_val(state, 1) {
+        Val::Num(id) => Some(i64::from(id as i32)),
+        _ => None,
+    })
+}
+
+pub(crate) fn is_faction_paragon(state: &mut LuaState) -> LuaResult<u32> {
+    let id = query_id(state, "Usage: C_Reputation.IsFactionParagon(factionID)")?;
+    let found = {
+        let sim = borrow_state(state)?;
+        id.is_some_and(|id| {
+            sim.faction_paragon.contains_key(&id)
+                || (ACTIVE.shares_retail_12_api() && sim.reputation.paragon.catalog.contains(&id))
+        })
+    };
+    state.push(Val::Bool(found));
+    Ok(1)
+}
+
+pub(crate) fn is_faction_paragon_for_current_player(state: &mut LuaState) -> LuaResult<u32> {
+    let id = query_id(
+        state,
+        "Usage: C_Reputation.IsFactionParagonForCurrentPlayer(factionID)",
+    )?;
+    let qualified = {
+        let sim = borrow_state(state)?;
+        if ACTIVE.shares_retail_12_api() {
+            id.is_some_and(|id| sim.reputation.paragon.qualified.contains(&id))
+        } else {
+            id.and_then(|id| sim.faction_paragon.get(&id))
+                .is_some_and(|info| !info.too_low_level_for_paragon)
+        }
+    };
+    state.push(Val::Bool(qualified));
+    Ok(1)
+}
+
+pub(crate) fn is_major_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let id = query_id(state, "Usage: C_Reputation.IsMajorFaction(factionID)")?;
+    let major = {
+        let sim = borrow_state(state)?;
+        id.is_some_and(|id| sim.major_factions.contains_key(&id))
+    };
+    state.push(Val::Bool(major));
+    Ok(1)
+}
+
 pub(crate) fn get_faction_paragon_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Num(faction_id) = stack_val(state, 1) else {
+    let Some(id) = query_id(
+        state,
+        "Usage: C_Reputation.GetFactionParagonInfo(factionID)",
+    )?
+    else {
         return Ok(0);
     };
-    let Some(info) = borrow_state(state)?
-        .faction_paragon
-        .get(&(faction_id as i32 as i64))
-        .cloned()
-    else {
+    let Some(info) = borrow_state(state)?.faction_paragon.get(&id).cloned() else {
         return Ok(0);
     };
     state.push(Val::Num(info.current_value as f64));
@@ -299,7 +363,7 @@ pub(crate) fn get_faction_paragon_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(info.reward_quest_id as f64));
     state.push(Val::Bool(info.has_reward_pending));
     state.push(Val::Bool(info.too_low_level_for_paragon));
-    if cfg!(feature = "retail-12-0-0") {
+    if ACTIVE.shares_retail_12_api() {
         state.push(Val::Num(info.paragon_storage_level as f64));
         Ok(6)
     } else {

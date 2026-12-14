@@ -67,14 +67,10 @@ fn replace_model(
     let selected = model
         .selected_faction_id
         .filter(|id| rows.iter().any(|row| row.faction_id == *id));
-    *model = ReputationModel {
-        selected_faction_id: selected,
-        watched_faction_id: supplied.watched,
-        sort_type: model.sort_type,
-        show_legacy: model.show_legacy,
-        factions: supplied.rows,
-        guild,
-    };
+    model.selected_faction_id = selected;
+    model.watched_faction_id = supplied.watched;
+    model.factions = supplied.rows;
+    model.guild = guild;
 }
 
 fn read_rows(state: &mut LuaState, value: Val) -> LuaResult<SuppliedRows> {
