@@ -124,7 +124,7 @@ fn forever_internal_publication_stays_at_base() {
     env.exec(&format!(
         r#"
         {IS_LUA_CLOSURE}
-        A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {"SPELL_HEAL", 19750, 275}})
+        A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {{"SPELL_HEAL", 19750, 275}}}})
         assert(type(C_CombatLogInternal) == "table"
             and type(C_CombatLogInternal.GetCurrentEventInfo) == "function",
             "Forever base Internal publication must be preserved")
