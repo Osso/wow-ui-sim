@@ -1,22 +1,24 @@
-# Forever trainer services, greeting, and hit modifiers (ui65)
+# Forever trainer services and hit modifiers (ui65)
 
-Three original Forever panels could not display supplied host data
+Two original Forever panels could not display supplied host data
 because the simulator exposed no host setter for the underlying state:
 
-1. **Class trainer** — `ClassTrainerFrame` (`Blizzard_TrainerUI`,
-   bootstrap `ClassTrainerFrame_LoadUI` + `ShowUIPanel`) lists rows from
-   `GetNumTrainerServices()` / `GetTrainerServiceInfo(i)` and refreshes
-   on `TRAINER_UPDATE`. `TrainerState.services` starts empty and had no
-   Lua setter, so a supplied trainer could never populate the panel.
-2. **Trainer greeting** — `GetTrainerGreetingText()` was nil on Forever
-   (the legacy global exists only in the Mists/Retail trainer surfaces
-   that Forever does not register), so the greeting read failed.
-3. **Character Hit chance** — Camelot `PaperDollFrame_SetHitChance`
+1. **Class trainer** — `ClassTrainerFrame` (`Blizzard_TrainerUI`)
+   lists rows from `GetNumTrainerServices()` /
+   `GetTrainerServiceInfo(i)` and refreshes on `TRAINER_UPDATE`.
+   `TrainerState.services` starts empty and had no Lua setter, so a
+   supplied trainer could never populate the panel. The panel opens
+   through `TRAINER_SHOW`: Camelot `EventRouting.lua` maps it to
+   `GameEvent.HandleTrainerShow` (`ClassTrainerFrame_LoadUI()` +
+   `ShowUIPanel(ClassTrainerFrame)`).
+2. **Character Hit chance** — Camelot `PaperDollFrame_SetHitChance`
    sums `GetCombatRatingBonus(CR_HIT_*)` with
    `GetHitModifier()` / `GetOffhandHitModifier()` /
    `GetRangedHitModifier()` / `GetSpellHitModifier()`. The four
    modifier fields exist on `CharacterStats` but had no Forever Lua
    host setter, so a supplied modifier could never reach the Hit row.
+
+Reputation was dropped from this lane and is out of scope here.
 
 **VERIFIED consumer:** `ClassTrainerFrame_Update` reads
 `GetTrainerServiceInfo` six returns `(name, serviceType, texture,
@@ -26,12 +28,15 @@ reqLevel, subText, category)` at `Blizzard_TrainerUI.lua:469`;
 registers for `TRAINER_UPDATE` at `:142` and rebuilds on that event at
 `:280-287`. **VERIFIED:** Camelot `PaperDollFrameStats.lua:519-554`
 sums the four hit modifiers with the matching combat-rating bonuses.
-Native trainer-row derivation, event order on open, and hit-modifier
-units remain **UNKNOWN** (clean-room query sent; parent confirmed no
-native evidence). Units, the `TRAINER_UPDATE`-only-when-loaded
-dispatch, and `COMBAT_RATING_UPDATE` for hit are **INFERRED**
-simulator policy following the ui63 defense-input precedent and the
-consumer's event registration.
+**VERIFIED:** Camelot `EventRouting.lua` registers `TRAINER_SHOW` to
+`GameEvent.HandleTrainerShow`, which loads the trainer UI and shows
+the panel. Native trainer-row derivation, event order on open, and
+hit-modifier units remain **UNKNOWN** (clean-room query sent; parent
+confirmed no native evidence). Units, the
+`TRAINER_UPDATE`-only-when-loaded dispatch, and
+`COMBAT_RATING_UPDATE` for hit are **INFERRED** simulator policy
+following the ui63 defense-input precedent and the consumer's event
+registration.
 
 ## What it must do
 
@@ -44,18 +49,19 @@ consumer's event registration.
   ≥ 1; `category` is an optional non-empty string grouped by the
   original panel; optional `requiredSkill` (`name`, `rank`, `met`)
   and `abilityRequirements` (`name`, `met` rows) feed the requirement
-  getters; `isProfession` defaults to false. Invalid fields raise
-  `A_Admin.SetTrainerServices: invalid <field>` before any change.
-  Fires `TRAINER_UPDATE` only when the trainer frame global is loaded
-  (the LoD bootstrap has registered its handler); a closed panel
-  picks the rows up on open via `OnShow` → `ClassTrainerFrame_Update`.
-- [x] `GetTrainerServiceInfo(i)` returns the sixth `category` value:
-  the supplied category, or nil when the row supplies none. All other
+  getters; `isProfession` defaults to false. Invalid fields (including
+  an empty or non-string `category`) raise
+  `A_Admin.SetTrainerServices: invalid <field>` before any change:
+  rows stay unchanged after a failed call. Fires `TRAINER_UPDATE`
+  only when the trainer frame global is loaded (the LoD bootstrap has
+  registered its handler); a closed panel picks the rows up on open
+  via `OnShow` → `ClassTrainerFrame_Update`.
+- [x] `GetTrainerServiceInfo(i)` returns the sixth `category` value
+  on Forever only: the supplied category, or nil when the row
+  supplies none. On Retail and every non-Forever profile the sixth
+  return stays nil (base behavior) even with supplied rows present;
+  the `category` field itself is `client-wowforever`-gated. All other
   returns are unchanged.
-- [x] `A_Admin.SetTrainerGreetingText(text)` (Forever only) supplies
-  the greeting; `nil` clears it. `GetTrainerGreetingText()` (Forever
-  only) returns the supplied text, or nil with no supplied text. No
-  greeting is fabricated.
 - [x] `A_Admin.SetHitModifier(percent)`,
   `SetOffhandHitModifier(percent)`, `SetRangedHitModifier(percent)`,
   and `SetSpellHitModifier(percent)` (Forever only) supply the four
@@ -66,10 +72,10 @@ consumer's event registration.
   `DefenseInputs`).
 - [x] Scope: setters, state fields, and producer overrides are
   `client-wowforever`-gated. Retail, PTR, Mists, and Wrath keep their
-  existing producers and surfaces.
+  existing producers and surfaces byte-identical to base for trainer
+  behavior.
 - [x] No fabrication: absent host state changes no output. Trainer
-  services stay empty, the greeting stays nil, and hit modifiers stay
-  zero until supplied.
+  services stay empty and hit modifiers stay zero until supplied.
 
 ## How it works
 
@@ -81,12 +87,11 @@ consumer's event registration.
 ## Implementation inventory
 
 - `src/c_api/trainer_service.rs` — Forever `register_admin`
-  (`SetTrainerServices` / `SetTrainerGreetingText`), row readers,
-  `category` on `TrainerService`, `greeting_text` on `TrainerState`,
-  `get_trainer_greeting_text`.
+  (`SetTrainerServices`), row readers, and the Forever-only
+  `category` field on `TrainerService`.
 - `src/lua_api/globals/real/trainer_services.rs` — sixth
-  `GetTrainerServiceInfo` return and Forever `GetTrainerGreetingText`
-  registration.
+  `GetTrainerServiceInfo` return: supplied category on Forever,
+  unconditional nil off Forever.
 - `src/lua_api/globals/admin_equipment.rs` — four hit-modifier
   setters sharing `set_hit_field`.
 - `src/lua_api/state_types/character_world.rs` — hit inputs carried
@@ -100,33 +105,36 @@ consumer's event registration.
 - `tests/forever_ui65.rs` —
   `supplied_trainer_services_show_in_class_trainer_frame`,
   `supplied_trainer_services_second_case`,
-  `supplied_trainer_greeting_reads_back`,
+  `invalid_trainer_category_does_not_mutate_rows`,
   `hit_row_refreshes_to_supplied_modifier`,
-  `hit_modifiers_are_independent_and_survive_equip`. Two supplied
-  values per defect through `ClassTrainerFrame_LoadUI` +
-  `ShowUIPanel(ClassTrainerFrame)` visible rows and
-  `ToggleCharacter('PaperDollFrame')` Hit row + hover.
-- RED at base `4d3fd4be76`: all five cases failed with
-  `trainer setter must exist on Forever`,
-  `GetTrainerGreetingText must exist on Forever`, and
-  `melee/offhand hit setter must exist on Forever` after the panels
-  opened. GREEN at head: all five pass on Forever.
+  `hit_modifiers_are_independent_and_survive_equip`. Supply rows
+  first, then fire `TRAINER_SHOW` (handled by Camelot
+  `EventRouting.lua` → `HandleTrainerShow`) and assert visible rows;
+  replacement and invalid-category cases follow through the same
+  setter. Hit cases use `ToggleCharacter('PaperDollFrame')` Hit row
+  + hover.
+- `tests/trainer_service_tooltip.rs` —
+  `original_class_trainer_rows_show_supplied_services_costs_and_tooltips`
+  (Retail + Forever) and
+  `retail_trainer_category_return_stays_nil_after_shared_setter`
+  (Retail regression: sixth return stays nil with supplied rows).
+- RED at base `4d3fd4be76` is bound per run to the final test-file
+  sha256 and the binary sha256 in the handoff evidence; each Forever
+  selector failed at its setter-existence assert. GREEN at head: all
+  five pass on Forever.
 
 ## Known gaps
 
 - [ ] **UNKNOWN:** native trainer service derivation, native
   `TRAINER_UPDATE`/`TRAINER_SHOW` order on open, native
   `GetTrainerServiceInfo` category semantics when categories are
-  disabled, native hit-modifier units and refresh event, and native
-  greeting derivation. The dispatch and units above are **INFERRED**
-  simulator policy.
+  disabled, and native hit-modifier units and refresh event. The
+  dispatch and units above are **INFERRED** simulator policy.
 
 ## Out of scope
 
-Retail/PTR/Mists/Wrath producer changes; new Forever API publication
-(`GetTrainerGreetingText` is published by the Retail secure-publication
-table and read by the selected trainer consumer; Forever declares no
-`_G` trainer greeting in its documentation set, so registration is
-gated to the Forever trainer globals path and audited against the
-Forever allowlist); `OpenTrainer` publication (not declared by
-Forever documentation); default trainer rows.
+Retail/PTR/Mists/Wrath producer changes; `GetTrainerGreetingText` /
+`SetTrainerGreetingText` (no consumer in the cached Forever manifest;
+removed from this lane); new Forever API publication beyond the
+trainer setter and hit setters above; `OpenTrainer` publication (not
+declared by Forever documentation); default trainer rows; reputation.

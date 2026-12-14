@@ -81,9 +81,20 @@ fn push_service_info(state: &mut LuaState, service: Option<&TrainerService>) {
     push_optional_number(state, service.required_level.map(f64::from));
     let sub_text = create_string(state, &service.sub_text);
     state.push(sub_text);
+    push_service_category(state, service);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn push_service_category(state: &mut LuaState, service: &TrainerService) {
     push_optional_text(state, service.category.as_deref());
 }
 
+#[cfg(not(feature = "client-wowforever"))]
+fn push_service_category(state: &mut LuaState, _service: &TrainerService) {
+    state.push(Val::Nil);
+}
+
+#[cfg(feature = "client-wowforever")]
 fn push_optional_text(state: &mut LuaState, text: Option<&str>) {
     match text {
         Some(text) => {
@@ -308,19 +319,4 @@ fn service_from_index(state: &LuaState, index: i32) -> LuaResult<Option<TrainerS
 
 fn push_optional_number(state: &mut LuaState, number: Option<f64>) {
     state.push(number.map_or(Val::Nil, Val::Num));
-}
-
-#[cfg(feature = "client-wowforever")]
-fn get_trainer_greeting_text_forever(state: &mut LuaState) -> LuaResult<u32> {
-    crate::c_api::trainer_service::get_trainer_greeting_text(state)
-}
-
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn register_greeting_global(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "GetTrainerGreetingText",
-        get_trainer_greeting_text_forever,
-    )
 }

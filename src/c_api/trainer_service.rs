@@ -30,8 +30,6 @@ pub struct TrainerState {
     pub show_available: bool,
     pub show_unavailable: bool,
     pub show_used: bool,
-    /// Forever-only host-supplied greeting; `None` publishes nil.
-    pub greeting_text: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +65,7 @@ pub struct TrainerService {
     pub ability_requirements: Vec<TrainerAbilityRequirement>,
     pub is_profession: bool,
     /// Forever `GetTrainerServiceInfo` sixth return; absent rows publish nil.
+    #[cfg(feature = "client-wowforever")]
     pub category: Option<String>,
 }
 
@@ -90,7 +89,6 @@ impl Default for TrainerState {
             show_available: true,
             show_unavailable: true,
             show_used: false,
-            greeting_text: None,
         }
     }
 }
@@ -108,9 +106,7 @@ const TRAINER_FUNCTION: &str = "A_Admin.SetTrainerServices";
 /// fields raise `A_Admin.SetTrainerServices: invalid <field>` before any
 /// change. Fires `TRAINER_UPDATE` only when the trainer frame is open.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
-        .set_function("SetTrainerServices", set_trainer_services_fn)
-        .and_then(|b| b.set_function("SetTrainerGreetingText", set_trainer_greeting_fn))
+    builder.set_function("SetTrainerServices", set_trainer_services_fn)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -124,19 +120,6 @@ fn set_trainer_services_fn(state: &mut LuaState) -> LuaResult<u32> {
     if trainer_frame_open(state) {
         dispatch_event_now(state, "TRAINER_UPDATE", &[])?;
     }
-    Ok(0)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn set_trainer_greeting_fn(state: &mut LuaState) -> LuaResult<u32> {
-    let greeting = match stack_val(state, 1) {
-        Val::Nil => None,
-        value @ Val::Str(_) => {
-            Some(val_to_string(state, value).ok_or_else(|| trainer_invalid("greetingText"))?)
-        }
-        _ => return Err(trainer_invalid("greetingText")),
-    };
-    borrow_state_mut(state)?.trainer.greeting_text = greeting;
     Ok(0)
 }
 
@@ -196,20 +179,6 @@ fn read_trainer_service(state: &mut LuaState, value: Val) -> LuaResult<TrainerSe
         is_profession: read_trainer_bool(state, value, "isProfession")?,
         category: read_trainer_category(state, value)?,
     })
-}
-
-#[cfg(feature = "client-wowforever")]
-/// Current Forever-visible greeting; absent host state publishes nil.
-pub(crate) fn get_trainer_greeting_text(state: &mut LuaState) -> LuaResult<u32> {
-    let greeting = borrow_state(state)?.trainer.greeting_text.clone();
-    match greeting {
-        Some(text) => {
-            let value = crate::lua_api::methods::create_string(state, &text);
-            state.push(value);
-        }
-        None => state.push(Val::Nil),
-    }
-    Ok(1)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -282,7 +251,11 @@ fn read_trainer_category(state: &mut LuaState, row: Val) -> LuaResult<Option<Str
         Val::Nil => Ok(None),
         value @ Val::Str(_) => {
             let text = val_to_string(state, value).ok_or_else(|| trainer_invalid("category"))?;
-            Ok(Some(text).filter(|text| !text.is_empty()))
+            if text.is_empty() {
+                Err(trainer_invalid("category"))
+            } else {
+                Ok(Some(text))
+            }
         }
         _ => Err(trainer_invalid("category")),
     }

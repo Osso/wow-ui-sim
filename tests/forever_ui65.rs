@@ -11,6 +11,17 @@ fn run_case(before: &str, route: &str) {
     env.exec(route).unwrap();
 }
 
+fn open_trainer_case(before: &str, supply: &str, route: &str) {
+    let env: WowLuaEnv = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.exec(SETUP).unwrap();
+    env.exec(before).unwrap();
+    env.exec(supply).unwrap();
+    env.fire_event("TRAINER_SHOW").unwrap();
+    env.exec(route).unwrap();
+}
+
 const SETUP: &str = r#"
     A_Admin.SetManualClock(100)
     local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
@@ -62,19 +73,18 @@ const TRAINER_BEFORE: &str = r#"
     assert(GetNumTrainerServices() == 0, 'initial trainer services must be empty: ' .. GetNumTrainerServices())
     local name, stype, icon, req, sub, cat = GetTrainerServiceInfo(1)
     assert(name == nil and stype == nil, 'no initial trainer row')
-    assert(GetTrainerGreetingText == nil or GetTrainerGreetingText() == nil or GetTrainerGreetingText() == '',
-        'no initial trainer greeting')
 "#;
 
-const TRAINER_ROUTE: &str = r#"
+const TRAINER_SUPPLY: &str = r#"
     A_Admin.SetTrainerServices({
         {spellID = 19750, name = 'Supplied Trainer Alpha', subText = 'Rank I', serviceType = 'available', icon = 134400, cost = 1234, category = 'Destruction'},
         {spellID = 642, name = 'Supplied Trainer Beta', subText = 'Rank II', serviceType = 'available', icon = 134400, cost = 5678},
     })
-    ClassTrainerFrame_LoadUI()
-    ShowUIPanel(ClassTrainerFrame)
+"#;
+
+const TRAINER_ROUTE: &str = r#"
     Tick()
-    assert(ClassTrainerFrame:IsShown(), 'ClassTrainerFrame must open')
+    assert(ClassTrainerFrame:IsShown(), 'ClassTrainerFrame must open via TRAINER_SHOW')
     assert(GetNumTrainerServices() == 2, 'num services: ' .. GetNumTrainerServices())
     local aName, aType, aIcon, aReq, aSub, aCat = GetTrainerServiceInfo(1)
     assert(aName == 'Supplied Trainer Alpha' and aType == 'available' and aSub == 'Rank I' and aCat == 'Destruction',
@@ -98,15 +108,16 @@ const TRAINER_ROUTE: &str = r#"
     assert(#rows2 == 1 and rows2[1] == 'Replacement Frost', 'replacement visible rows: ' .. table.concat(rows2, '|'))
 "#;
 
-const TRAINER_ROUTE2: &str = r#"
+const TRAINER_SUPPLY2: &str = r#"
     A_Admin.SetTrainerServices({
         {spellID = 116, name = 'Replacement Frost', serviceType = 'available', cost = 42},
         {spellID = 133, name = 'Replacement Fire', serviceType = 'unavailable', cost = 99, requiredLevel = 10, subText = 'Rank I'},
     })
-    ClassTrainerFrame_LoadUI()
-    ShowUIPanel(ClassTrainerFrame)
+"#;
+
+const TRAINER_ROUTE2: &str = r#"
     Tick()
-    assert(ClassTrainerFrame:IsShown(), 'ClassTrainerFrame must open')
+    assert(ClassTrainerFrame:IsShown(), 'ClassTrainerFrame must open via TRAINER_SHOW')
     assert(GetNumTrainerServices() == 2, 'num services: ' .. GetNumTrainerServices())
     local uName, uType, uIcon, uReq = GetTrainerServiceInfo(2)
     assert(uName == 'Replacement Fire' and uType == 'unavailable' and uReq == 10, 'unavailable row info')
@@ -129,32 +140,43 @@ const TRAINER_ROUTE2: &str = r#"
 
 #[test]
 fn supplied_trainer_services_show_in_class_trainer_frame() {
-    run_case(TRAINER_BEFORE, TRAINER_ROUTE);
+    open_trainer_case(TRAINER_BEFORE, TRAINER_SUPPLY, TRAINER_ROUTE);
 }
 
 #[test]
 fn supplied_trainer_services_second_case() {
-    run_case(TRAINER_BEFORE, TRAINER_ROUTE2);
+    open_trainer_case(TRAINER_BEFORE, TRAINER_SUPPLY2, TRAINER_ROUTE2);
 }
-
-// ── Trainer greeting ────────────────────────────────────────────────────────
-
-const GREETING_ROUTE: &str = r#"
-    assert(GetTrainerGreetingText ~= nil, 'GetTrainerGreetingText must exist on Forever')
-    local before = GetTrainerGreetingText()
-    assert(before == nil or before == '', 'initial greeting must be empty: ' .. tostring(before))
-    assert(A_Admin.SetTrainerGreetingText ~= nil, 'greeting setter must exist on Forever')
-    A_Admin.SetTrainerGreetingText('Train well, traveler.')
-    Tick()
-    assert(GetTrainerGreetingText() == 'Train well, traveler.', 'supplied greeting: ' .. tostring(GetTrainerGreetingText()))
-    A_Admin.SetTrainerGreetingText('Second greeting.')
-    assert(GetTrainerGreetingText() == 'Second greeting.', 'replacement greeting')
-"#;
 
 #[test]
-fn supplied_trainer_greeting_reads_back() {
-    run_case("", GREETING_ROUTE);
+fn invalid_trainer_category_does_not_mutate_rows() {
+    run_case(
+        TRAINER_BEFORE,
+        r#"
+    A_Admin.SetTrainerServices({
+        {spellID = 19750, name = 'Supplied Trainer Alpha', subText = 'Rank I', serviceType = 'available', icon = 134400, cost = 1234, category = 'Destruction'},
+        {spellID = 642, name = 'Supplied Trainer Beta', subText = 'Rank II', serviceType = 'available', icon = 134400, cost = 5678},
+    })
+    assert(GetNumTrainerServices() == 2, 'seeded rows: ' .. GetNumTrainerServices())
+    local okEmpty, errEmpty = pcall(A_Admin.SetTrainerServices, {
+        {spellID = 116, name = 'Must Not Appear', serviceType = 'available', cost = 1, category = ''},
+    })
+    assert(not okEmpty, 'empty category must error: ' .. tostring(errEmpty))
+    assert(GetNumTrainerServices() == 2, 'rows unchanged after empty-category failure: ' .. GetNumTrainerServices())
+    local firstName = GetTrainerServiceInfo(1)
+    assert(firstName == 'Supplied Trainer Alpha', 'first row unchanged: ' .. tostring(firstName))
+    local okType, errType = pcall(A_Admin.SetTrainerServices, {
+        {spellID = 116, name = 'Must Not Appear', serviceType = 'available', cost = 1, category = 7},
+    })
+    assert(not okType, 'non-string category must error: ' .. tostring(errType))
+    assert(GetNumTrainerServices() == 2, 'rows unchanged after bad-category-type failure: ' .. GetNumTrainerServices())
+    local stillFirst = GetTrainerServiceInfo(1)
+    assert(stillFirst == 'Supplied Trainer Alpha', 'first row still unchanged: ' .. tostring(stillFirst))
+    "#,
+    );
 }
+
+// (Trainer greeting removed: no Forever consumer in the cached manifest.)
 
 // ── Hit chance ──────────────────────────────────────────────────────────────
 
