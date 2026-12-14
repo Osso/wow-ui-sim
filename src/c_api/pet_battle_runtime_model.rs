@@ -1,4 +1,4 @@
-//! Explicit host inputs for the Retail/Forever pet-battle UI projection.
+//! Explicit host inputs for the Retail/PTR/Forever pet-battle UI projection.
 //! INFERRED model boundary; empty data is not a generated battle or server reply.
 use std::collections::{BTreeMap, HashMap};
 

@@ -19,7 +19,11 @@ fn seed_sample_pet_battle(env: &WowLuaEnv) {
     seed_runtime_inputs(&mut sim.pet_battles.runtime);
     drop(sim);
     env.exec("A_Admin.SetPetBattleState(1)").unwrap();
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     env.exec("C_PetBattles._state.isWildBattle = true").unwrap();
 }
 
@@ -206,7 +210,11 @@ fn pet_battles_seeded_pet_state_and_abilities_are_exposed() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn pet_battles_actions_and_queue_state_are_mutable() {
     let env = env();

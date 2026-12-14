@@ -1047,8 +1047,19 @@ fn register_token_texture_xml_tables(state: &mut LuaState) -> LuaResult<()> {
 
 pub mod lfg_reward_writer;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 pub mod pet_battle_runtime_model;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+pub(crate) mod pet_battle_queue;
 
 #[cfg(feature = "client-retail")]
 mod pet_battle_effects;

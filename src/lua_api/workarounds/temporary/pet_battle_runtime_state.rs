@@ -10,6 +10,11 @@ if C_PetBattles == nil then
   C_PetBattles = __wow_namespace()
 end
 
+-- INFERRED (retire-workarounds-92): PTR publishes its queue calls from Rust
+-- (byte-identical PetBattlesDocumentation.lua and Mainline consumers); the
+-- kept Lua runtime below stays unchanged on every other profile.
+local __wow_pet_battle_is_ptr = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and IsPTRBuild and IsPTRBuild()
+
 local __wow_pet_battle_state = rawget(_G, "__wow_pet_battle_state")
 if type(__wow_pet_battle_state) ~= "table" then
   __wow_pet_battle_state = {
@@ -170,7 +175,9 @@ local function __wow_pet_battle_get_ability(owner, petIndex, abilityIndex)
   return pet and pet.abilities and pet.abilities[abilityIndex] or nil
 end
 
-C_PetBattles._state = __wow_pet_battle_state
+if not __wow_pet_battle_is_ptr then
+  C_PetBattles._state = __wow_pet_battle_state
+end
 
 local function __wow_pet_battle_install_default(name, fn)
   if rawget(C_PetBattles, name) == nil then
@@ -181,8 +188,10 @@ end
 __wow_pet_battle_install_default("GetAllEffectNames", function()
 end)
 
-__wow_pet_battle_install_default("GetPetInfoByPetID", function(_petID)
-end)
+if not __wow_pet_battle_is_ptr then
+  __wow_pet_battle_install_default("GetPetInfoByPetID", function(_petID)
+  end)
+end
 
 __wow_pet_battle_install_default("IsTrapAvailable", function()
   return false, 0
@@ -284,6 +293,7 @@ C_PetBattles.GetAllStates = function(parserEnv)
 end
 -- The client returns nothing while not queued (QueueStatusFrame lists a
 -- pet-battle entry for any non-nil status) and a status string otherwise.
+if not __wow_pet_battle_is_ptr then
 C_PetBattles.GetPVPMatchmakingInfo = function()
   local status = __wow_pet_battle_state.queueStatus
   local matchmaking = Enum.PetBattleQueueStatus and Enum.PetBattleQueueStatus.Matchmaking or 1
@@ -308,6 +318,7 @@ end
 C_PetBattles.AcceptQueuedPVPMatch = function()
   __wow_pet_battle_state.queueStatus = Enum.PetBattleQueueStatus and Enum.PetBattleQueueStatus.MatchAccepted or 2
   __wow_pet_battle_state.canAcceptQueuedPVPMatch = false
+end
 end
 C_PetBattles.GetSelectedAction = function()
   return __wow_pet_battle_state.selectedActionType, __wow_pet_battle_state.selectedActionIndex
