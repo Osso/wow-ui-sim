@@ -770,7 +770,11 @@ pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 fn achievement_payload_enabled() -> bool {
     // VERIFIED (tooltip-326): Retail, PTR and Forever declare this
-    // getter identically; other profiles keep the prior placeholder.
+    // getter identically (number argument); other profiles keep the
+    // prior placeholder. On Forever/PTR this is accessor-level
+    // (TooltipDataHandler) with no selected opener: Forever loads
+    // Classic PetCollection (no SetAchievementByID caller), and the
+    // Shared opener is not selected by this fixture on PTR.
     matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -780,15 +784,15 @@ fn achievement_payload_enabled() -> bool {
 }
 
 fn achievement_id_from_stack(state: &mut LuaState) -> LuaResult<i32> {
-    // VERIFIED (tooltip-320): the pinned Pet Journal consumer stores
-    // achievement ids as digit strings (Blizzard_PetCollection.lua:9-10)
-    // and passes them to SetAchievementByID. Only pure ASCII-digit
-    // strings are accepted on Retail, Forever and PTR (no trim, no
-    // sign) -- all three declare the same getter and share the
-    // byte-identical PetCollection consumer; every other string keeps
-    // the strict FromStack error. Native acceptance for other inputs
-    // remains UNKNOWN.
-    if achievement_payload_enabled() {
+    // VERIFIED (tooltip-320): the pinned Retail Pet Journal consumer
+    // stores achievement ids as digit strings
+    // (Blizzard_PetCollection.lua:9-10) and passes them to
+    // SetAchievementByID. Only pure ASCII-digit strings are accepted
+    // on Retail (no trim, no sign); Forever/PTR declare number and
+    // have no selected digit-string consumer, so strings keep the
+    // strict FromStack error there. Native acceptance for other
+    // inputs remains UNKNOWN.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         if let Val::Str(_) = stack_val(state, 1) {
             let text = String::from_stack(state, 1)?;
             let is_pure_ascii_digits =

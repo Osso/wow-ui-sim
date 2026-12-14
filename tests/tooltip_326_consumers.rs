@@ -1,9 +1,12 @@
 //! Tooltip lane 326: three defects on Retail/Forever/PTR hover paths.
 //!
-//! 1. `GetAchievementByID` on Forever/PTR published a spell-type
-//!    name-only payload; the pinned Pet Journal requirement hover
-//!    (`Blizzard_PetCollection.lua:750-753`) reaches it through
-//!    `GameTooltip:SetAchievementByID` (`TooltipDataHandler.lua:573`).
+//! 1. `GetAchievementByID` by-ID payload on Retail/PTR/Forever (number).
+//!    Retail opener: Pet Journal (`Shared/Blizzard_PetCollection.lua`
+//!    :750-753 via `TooltipDataHandler.lua:573`; digit-string ids).
+//!    Forever/PTR: accessor-level only, no selected opener here
+//!    (Forever loads Classic PetCollection). Forever achievement
+//!    hyperlinks stay title-only (base) and must not fabricate
+//!    completion — see `forever_hyperlink_*` regression below.
 //! 2. `GetLFGDungeonReward` / `GetLFGDungeonShortageReward` returned no
 //!    values on Forever/PTR; the original GroupFinder hover
 //!    (`LFGDungeonReadyDialogReward_OnEnter`, `LFGFrame.lua`) reaches
@@ -83,6 +86,23 @@ fn assert_achievement_hover(env: &WowLuaEnv, id: i32, title: &str, desc: &str) {
     .unwrap();
 }
 
+fn assert_string_id_policy(env: &WowLuaEnv, is_retail: bool) {
+    // Retail only: digit-string resolves; Forever/PTR declare number.
+    if is_retail {
+        env.exec(&format!(
+            "local d = C_TooltipInfo.GetAchievementByID('{ACH_ONE}'); \
+             assert(d and d.id == {ACH_ONE}, 'digit-string id must resolve')"
+        ))
+        .unwrap();
+    } else {
+        env.exec(&format!(
+            "local ok = pcall(C_TooltipInfo.GetAchievementByID, '{ACH_ONE}'); \
+             assert(not ok, 'digit-string id must error off Retail')"
+        ))
+        .unwrap();
+    }
+}
+
 #[test]
 fn achievement_by_id_publishes_achievement_payload_on_all_declaring_profiles() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
@@ -94,13 +114,48 @@ fn achievement_by_id_publishes_achievement_payload_on_all_declaring_profiles() {
     seed_achievements(&env);
     assert_achievement_hover(&env, ACH_ONE, "Alpha Pup", "Raise the alpha pup.");
     assert_achievement_hover(&env, ACH_TWO, "Beta Pup", "Raise the beta pup.");
-    // String id (Pet Journal stores digit strings) resolves; unknown id stays nil.
-    env.exec(&format!(
-        "local byString = C_TooltipInfo.GetAchievementByID('{ACH_ONE}'); \
-         assert(byString and byString.id == {ACH_ONE}, 'digit-string id must resolve'); \
-         assert(C_TooltipInfo.GetAchievementByID(999999) == nil, 'unknown id must stay nil')"
-    ))
+    let is_retail =
+        wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail;
+    assert_string_id_policy(&env, is_retail);
+    env.exec("assert(C_TooltipInfo.GetAchievementByID(999999) == nil)")
+        .unwrap();
+}
+
+fn assert_hyperlink_rows(env: &WowLuaEnv, is_forever: bool) {
+    if is_forever {
+        env.exec(
+            "local d = C_TooltipInfo.GetHyperlink(GetAchievementLink(776)); \
+             assert(#d.lines == 1, 'Forever hyperlink must stay title-only')",
+        )
+        .unwrap();
+    } else {
+        env.exec(
+            "local d = C_TooltipInfo.GetHyperlink(GetAchievementLink(776)); \
+             local f = false; for _, l in ipairs(d.lines) do f = f or l.leftText == 'Raise the future pup.'; end; \
+             assert(f, 'non-Forever hyperlink keeps description row')",
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn forever_hyperlink_achievement_does_not_fabricate_completion() {
+    // Blocker 1: Forever hyperlinks title-only; no fabricated completion.
+    let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+    let mut ach = achievement("Future Pup", "Raise the future pup.");
+    ach.achievement_id = 776;
+    env.state().borrow_mut().achievements.insert(776, ach);
+    env.exec(
+        "A_Admin.SetAchievementEarned(776, false); \
+         local link = GetAchievementLink(776); assert(link); \
+         local d = C_TooltipInfo.GetHyperlink(link); \
+         assert(d and d.type == Enum.TooltipDataType.Achievement); \
+         assert(d.lines[1].leftText == 'Future Pup')",
+    )
     .unwrap();
+    let is_forever =
+        wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::WowForever;
+    assert_hyperlink_rows(&env, is_forever);
 }
 
 fn group_finder_env() -> WowLuaEnv {
@@ -134,6 +189,15 @@ fn reward_item(id: u32) -> LfgTooltipReward {
         quantity: 1,
         is_currency: false,
     }
+}
+
+fn assert_no_values(env: &WowLuaEnv) {
+    // Misses stay no-values (modeled empty input publishes nothing).
+    env.exec(&format!(
+        "assert(select('#', C_TooltipInfo.GetLFGDungeonReward({DUNGEON_ID}, 9)) == 0, 'miss must return no values'); \
+         assert(select('#', C_TooltipInfo.GetLFGDungeonShortageReward({DUNGEON_ID}, 4, 1)) == 0, 'bad tier must return no values')"
+    ))
+    .unwrap();
 }
 
 fn seed_lfg_group(env: &WowLuaEnv) {
@@ -208,23 +272,39 @@ fn assert_lfg_hover(
     .unwrap();
 }
 
+fn assert_group_finder_loaded(env: &WowLuaEnv) {
+    env.exec(
+        "assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'), 'GroupFinder must be loaded'); \
+         local source = debug.getinfo(LFGDungeonReadyDialogReward_OnEnter, 'S').source:gsub('\\\\', '/'); \
+         assert(source:find('Blizzard_GroupFinder/Shared/LFGFrame.lua', 1, true), source)",
+    )
+    .unwrap();
+}
+
+fn assert_rewards(env: &WowLuaEnv, is_forever: bool) {
+    if is_forever {
+        assert_accessor_hover(env, 1, "GetLFGDungeonReward", 6948);
+        assert_accessor_hover(env, 2, "GetLFGDungeonReward", 159);
+        assert_accessor_shortage(env, 1, 1, "GetLFGDungeonShortageReward", 6948);
+        assert_accessor_shortage(env, 3, 1, "GetLFGDungeonShortageReward", 159);
+    } else {
+        assert_lfg_hover(env, "reward", 1, 0, "GetLFGDungeonReward", 6948);
+        assert_lfg_hover(env, "reward", 2, 0, "GetLFGDungeonReward", 159);
+        assert_lfg_hover(env, "shortage", 1, 1, "GetLFGDungeonShortageReward", 6948);
+        assert_lfg_hover(env, "shortage", 1, 3, "GetLFGDungeonShortageReward", 159);
+    }
+}
+
 #[test]
 fn lfg_reward_consumers_publish_supplied_rewards_on_all_declaring_profiles() {
     let env = group_finder_env();
     let is_forever =
         wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::WowForever;
     if !is_forever {
-        env.exec(
-            "assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'), 'GroupFinder must be loaded'); \
-             local source = debug.getinfo(LFGDungeonReadyDialogReward_OnEnter, 'S').source:gsub('\\\\', '/'); \
-             assert(source:find('Blizzard_GroupFinder/Shared/LFGFrame.lua', 1, true), source)",
-        )
-        .unwrap();
+        assert_group_finder_loaded(&env);
     }
-    env.exec(
-        "assert(GameTooltip.GetPrimaryTooltipInfo ~= nil, 'TooltipDataHandler must be loaded')",
-    )
-    .unwrap();
+    env.exec("assert(GameTooltip.GetPrimaryTooltipInfo ~= nil)")
+        .unwrap();
     require_source(
         &env,
         "GameTooltip.SetLFGDungeonReward",
@@ -236,23 +316,8 @@ fn lfg_reward_consumers_publish_supplied_rewards_on_all_declaring_profiles() {
         "TooltipDataHandler.lua",
     );
     seed_lfg_group(&env);
-    if is_forever {
-        assert_accessor_hover(&env, 1, "GetLFGDungeonReward", 6948);
-        assert_accessor_hover(&env, 2, "GetLFGDungeonReward", 159);
-        assert_accessor_shortage(&env, 1, 1, "GetLFGDungeonShortageReward", 6948);
-        assert_accessor_shortage(&env, 3, 1, "GetLFGDungeonShortageReward", 159);
-    } else {
-        assert_lfg_hover(&env, "reward", 1, 0, "GetLFGDungeonReward", 6948);
-        assert_lfg_hover(&env, "reward", 2, 0, "GetLFGDungeonReward", 159);
-        assert_lfg_hover(&env, "shortage", 1, 1, "GetLFGDungeonShortageReward", 6948);
-        assert_lfg_hover(&env, "shortage", 1, 3, "GetLFGDungeonShortageReward", 159);
-    }
-    // Misses stay no-values (modeled empty input publishes nothing).
-    env.exec(&format!(
-        "assert(select('#', C_TooltipInfo.GetLFGDungeonReward({DUNGEON_ID}, 9)) == 0, 'miss must return no values'); \
-         assert(select('#', C_TooltipInfo.GetLFGDungeonShortageReward({DUNGEON_ID}, 4, 1)) == 0, 'bad tier must return no values')"
-    ))
-    .unwrap();
+    assert_rewards(&env, is_forever);
+    assert_no_values(&env);
 }
 
 #[test]

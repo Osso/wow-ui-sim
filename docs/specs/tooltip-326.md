@@ -8,24 +8,44 @@ added. No getter is added; one undeclared getter registration is removed.
 ## Defect 1 — `GetAchievementByID` published the wrong payload on Forever/PTR
 
 - VERIFIED (caches): Retail, PTR and Forever
-  `TooltipInfoDocumentation.lua:11` declare `GetAchievementByID`
-  identically, and `TooltipDataHandler.lua:573` maps
-  `SetAchievementByID` to it in all three caches (byte-identical file).
-- VERIFIED (consumer): Forever and Retail
-  `Blizzard_PetCollection.lua:750-753`
+  `TooltipInfoDocumentation.lua:11` declare `GetAchievementByID` with a
+  `number` argument (`achievementID`, `Nilable = false`), and
+  `TooltipDataHandler.lua:573` maps `SetAchievementByID` to it in all
+  three caches (byte-identical file, sha256 prefix `a6d45718804b`).
+- VERIFIED (consumer, Retail only): Retail
+  `Shared/Blizzard_PetCollection.lua:750-753`
   `PetJournalRequirement_ShowRequirementToolTip` calls
   `GameTooltip:SetAchievementByID(self.achievementID)`, with digit-string
   ids stored at `:9-10` (`"7433"`, `"6566"`).
+- VERIFIED (selection): Forever loads Classic PetCollection, not Shared.
+  `Blizzard_Collections.toc` (forever/ptr caches) lines read
+  `Classic\Blizzard_PetCollection.lua [AllowLoadGameType wrath, cata, camelot]`
+  and `Shared\Blizzard_PetCollection.lua [AllowLoadGameType mists, mainline] [ExcludeLoadGameType camelot]`.
+  Forever active game types are `camelot, mainline`
+  (`src/toc/mod.rs::active_game_types`), so the Shared opener (and its
+  digit-string ids) is excluded on Forever; the Classic file has no
+  `SetAchievementByID` caller. On PTR (`mainline, standard`) the Shared
+  line is TOC-allowed, but this lane's fixture does not load
+  Blizzard_Collections, so no PTR opener is proven here. The remaining
+  Forever/PTR by-ID payload is therefore accessor-level
+  (`TooltipDataHandler` dispatch) with no selected opener claimed,
+  unless a runtime-selected opener is separately proven.
 - VERIFIED (base): the probe gated the type-12 payload to Retail only;
   Forever/PTR published a spell-type tooltip with only the achievement
-  name (type 1, one line). `catalog::achievement` already states
-  "Retail and Forever declare Achievement type 12" but appended the
-  status/description rows only on Retail|Ptr.
-- Fix: `c_tooltip_get_achievement_by_id` and
-  `achievement_id_from_stack` use the type-12 catalog payload and the
-  pure-ASCII-digit string parse on Retail, PTR and Forever;
-  `catalog::achievement` appends the rows on all three. Unknown ids
-  still return nil; non-digit strings keep the strict error.
+  name (type 1, one line). The hyperlink route `catalog::achievement`
+  appended status/description rows only on Retail|Ptr (title-only on
+  Forever).
+- Fix: `c_tooltip_get_achievement_by_id` uses the type-12 catalog
+  payload on Retail, PTR and Forever (numeric path only);
+  `achievement_id_from_stack` keeps the pure-ASCII-digit string parse
+  on Retail only and the strict error elsewhere (no selected consumer
+  passes strings on Forever/PTR; all three declaration sets say
+  `number`). The type-12 row change is limited to the by-ID path
+  (`catalog::achievement_by_id`): `catalog::achievement` (hyperlink
+  route) keeps its base Retail|Ptr gate, so Forever achievement
+  hyperlinks stay title-only and never publish the Retail status
+  writer's fabricated completion (local GUID + fixed 1/1/15/2025 from
+  `GetAchievementLink` on non-Retail). Unknown ids still return nil.
 - UNKNOWN (native): exact `GetAchievementByID` line shape still follows
   the hyperlink route by inference (tooltip-320); no native capture.
 
@@ -71,8 +91,17 @@ added. No getter is added; one undeclared getter registration is removed.
 
 - `achievement_by_id_publishes_achievement_payload_on_all_declaring_profiles`
   — two distinct seeded achievement records (name, description, type,
-  id), digit-string id, unknown-id nil. RED on Forever/PTR at base
-  (type 1, name only); GREEN at head.
+  id) through `GameTooltip:SetAchievementByID`, unknown-id nil, and the
+  string policy (digit-string resolves on Retail only; errors on
+  Forever/PTR). RED on Forever/PTR at base (type 1, name only);
+  GREEN at head.
+- `forever_hyperlink_achievement_does_not_fabricate_completion`
+  (blocker-1 regression) — `GetHyperlink(GetAchievementLink(776))`
+  after `SetAchievementEarned(776,false)` must stay title-only on
+  Forever (no fabricated completed row); non-Forever keeps the
+  description row. RED on Forever at the pre-fix head `fa2920a103`;
+  GREEN at final head. (Base `2fa4542b95` already passes Forever
+  title-only, so this is a regression guard, not a base RED.)
 - `lfg_reward_consumers_publish_supplied_rewards_on_all_declaring_profiles`
   — distinct item rewards at indexes 1/2 and shortage tiers 1/3
   through the original `LFGDungeonReadyDialogReward_OnEnter` opener
@@ -82,5 +111,10 @@ added. No getter is added; one undeclared getter registration is removed.
   the declared reward getters stay functions. RED at base on all
   profiles; GREEN at head.
 
-RED was recorded on the base build before the fix (Retail control:
-achievement and LFG pass, absence fails; Forever: all three fail).
+RED evidence (proper): final test file copied onto base `2fa4542b95`
+source (tests only), built per profile, each run bound to its test
+binary sha256; logs in the handoff. Retail control: achievement + LFG
+pass, absence + digit-string policy fail as expected at base (base
+already resolves numeric by-ID on Retail; the Retail digit-string
+assert passes, the off-Retail error assert is not exercised). Forever
+RED fails at the getter (type 1 payload), not at TOC selection.
