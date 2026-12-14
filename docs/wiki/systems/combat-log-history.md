@@ -4,10 +4,10 @@ This page records the Retail/Forever simulator history model. The public contrac
 
 ## Current model
 
-- **VERIFIED (simulator source):** `SimState.combat_log_history` owns records, cursor, current-entry index, retention time, filtered-event enablement, message limit and an optional `rilua::Val` handle for filter settings on Retail and WoW Forever. The Lua compatibility table also keeps the same filter-settings value for existing script consumers.
+- **VERIFIED (simulator source):** `SimState.combat_log_history` owns records, cursor, current-entry index, retention time, filtered-event enablement and message limit on Retail and WoW Forever. The filter-settings payload is not retained by the simulator: no Rust handle and no Lua compatibility-table slot (the `__wow_combat_log_state` global and `_state`/`filterSettings` fields are not created on model profiles).
 - **INFERRED (simulator mapping):** each environment starts with empty history, retention time `300`, message limit `300`, filtered events disabled and current-entry index `0`.
 - **INFERRED (host input):** the host supplies an ordered vector of primitive event values. The simulator does not synthesize combat events.
-- **INFERRED (fixture parity):** `ApplyFilterSettings` retains the supplied table value by identity in the compatibility state and Rust model. It does not prove native settings semantics.
+- **INFERRED (fixture parity):** `ApplyFilterSettings` dispatches the supplied table to the processor, which stores it on `self`; the simulator does not retain it. It does not prove native settings semantics.
 - **INFERRED (fixture parity):** a Forever empty secure current-entry or either profile’s empty current-event query returns one `nil`; VERIFIED (R88h169), Retail secure current-entry returns zero values when there is no current entry; empty newest/previous seeks return `false`; `ShouldShowCurrentEntry` returns `false` when no records exist.
 - **VERIFIED (R88h206, Retail 70688):** default secure count and seeks honor a usable filter list, and a failed seek can clear the cursor. Previous seek starts at the current record and selects the second eligible record. The simulator uses its inferred matcher for count and seek. The final native Lua sentinel is UNKNOWN; the simulator keeps its existing Boolean result.
 - **INFERRED (consumer test setup):** the original Blizzard_CombatLogProcessor consumes the supplied values newest-to-oldest. The test replaces only its message formatter so the record traversal does not depend on unrelated spell/text catalogs.
