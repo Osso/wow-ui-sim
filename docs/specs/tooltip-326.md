@@ -99,9 +99,10 @@ added. No getter is added; one undeclared getter registration is removed.
   (blocker-1 regression) — `GetHyperlink(GetAchievementLink(776))`
   after `SetAchievementEarned(776,false)` must stay title-only on
   Forever (no fabricated completed row); non-Forever keeps the
-  description row. RED on Forever at the pre-fix head `fa2920a103`;
-  GREEN at final head. (Base `2fa4542b95` already passes Forever
-  title-only, so this is a regression guard, not a base RED.)
+  description row. Regression guard, not a base RED: base
+  `2fa4542b95` already keeps Forever hyperlinks title-only
+  (`catalog::achievement` Retail|Ptr gate), so this test passes at
+  base on Forever/PTR/Retail. GREEN at final head.
 - `lfg_reward_consumers_publish_supplied_rewards_on_all_declaring_profiles`
   — distinct item rewards at indexes 1/2 and shortage tiers 1/3
   through the original `LFGDungeonReadyDialogReward_OnEnter` opener
@@ -113,8 +114,15 @@ added. No getter is added; one undeclared getter registration is removed.
 
 RED evidence (proper): final test file copied onto base `2fa4542b95`
 source (tests only), built per profile, each run bound to its test
-binary sha256; logs in the handoff. Retail control: achievement + LFG
-pass, absence + digit-string policy fail as expected at base (base
-already resolves numeric by-ID on Retail; the Retail digit-string
-assert passes, the off-Retail error assert is not exercised). Forever
-RED fails at the getter (type 1 payload), not at TOC selection.
+binary sha256 (`red-<profile>-binary.sha256`); logs
+(`red-<profile>-<selector>.log`) in handoff `tooltip-326c/`. Exact
+outcomes at base: Retail — achievement, LFG and hyperlink tests
+pass (base already publishes the numeric by-ID payload, LFG
+rewards and Retail digit-string parse on Retail), absence fails;
+Forever — achievement fails at the getter (`type=1`, not TOC
+selection), LFG fails, absence fails, hyperlink passes (base
+title-only, regression guard); PTR — achievement fails at the
+getter (`type=1`), LFG fails, absence fails, hyperlink passes.
+Forever/PTR digit-string off-Retail error asserts run only at
+head: the base achievement test fails earlier at the type assert,
+so no base RED is claimed for the digit-string policy alone.
