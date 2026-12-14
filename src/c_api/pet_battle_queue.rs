@@ -27,12 +27,26 @@ fn register_queue(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
 
 fn matchmaking_info(state: &mut LuaState) -> LuaResult<u32> {
     let queue = borrow_state(state)?.pet_battles.runtime.matchmaking.clone();
+    // VERIFIED idle arity: three values. PTR idle invents no numbers;
+    // PTR queued passes host values unchanged (units UNKNOWN).
+    if queue.status == 0
+        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
+    {
+        state.push(Val::Nil);
+        state.push(Val::Nil);
+        state.push(Val::Nil);
+        return Ok(3);
+    }
     match publish_status(state, queue.status)? {
         Some(status) => state.push(status),
         None => state.push(Val::Nil),
     }
     state.push(Val::Num(f64::from(queue.estimated_time)));
-    state.push(Val::Num(f64::from(queue.queued_time_ms) * 0.001));
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
+        state.push(Val::Num(f64::from(queue.queued_time_ms)));
+    } else {
+        state.push(Val::Num(f64::from(queue.queued_time_ms) * 0.001));
+    }
     Ok(3)
 }
 
