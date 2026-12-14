@@ -216,30 +216,6 @@ if not retailNativeReputationSemantics then
     end
 end
 
-if C_Reputation.IsFactionParagonForCurrentPlayer == nil then
-    C_Reputation.IsFactionParagonForCurrentPlayer = function()
-        return false
-    end
-end
-
-if C_Reputation.IsFactionParagon == nil then
-    C_Reputation.IsFactionParagon = function()
-        return false
-    end
-end
-
-if C_Reputation.IsMajorFaction == nil then
-    C_Reputation.IsMajorFaction = function()
-        return false
-    end
-end
-
-if C_Reputation.GetFactionParagonInfo == nil then
-    C_Reputation.GetFactionParagonInfo = function()
-        return nil
-    end
-end
-
 C_Reputation.RequestFactionParagonPreloadRewardData = function()
 end
 
