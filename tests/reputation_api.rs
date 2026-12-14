@@ -315,6 +315,35 @@ fn test_legacy_marker_on_classic_factions() {
     );
 }
 
+fn classic_toggle_snapshot(env: &WowLuaEnv) -> String {
+    env.eval(
+        "local d = C_Reputation.GetFactionDataByIndex(2)\n\
+         return tostring(d and d.factionID) .. ':' .. tostring(d and d.atWarWith)",
+    )
+    .expect("read seeded faction row 2")
+}
+
+// Classic profiles keep the seeded toggle as a silent no-op (master
+// behaviour). The modern writer mutation in reputation_state.rs is
+// gated to retail-native semantics only; publication here must equal
+// master on Mists, Wrath, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+#[test]
+fn test_classic_toggle_faction_at_war_leaves_faction_unchanged() {
+    let env = env();
+    let before = classic_toggle_snapshot(&env);
+    env.exec("C_Reputation.ToggleFactionAtWar(2)").expect("toggle");
+    assert_eq!(
+        classic_toggle_snapshot(&env),
+        before,
+        "classic ToggleFactionAtWar(2) must leave the seeded faction unchanged"
+    );
+}
+
 #[test]
 fn test_reputation_sort_type_enum_values() {
     let env = env();

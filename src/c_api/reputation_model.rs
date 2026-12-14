@@ -288,8 +288,11 @@ fn assign_watched(state: &mut LuaState, id: Option<i32>) -> LuaResult<u32> {
         let watched = id.filter(|&id| id > 0 && model.faction(id).is_some());
         std::mem::replace(&mut model.watched_faction_id, watched) != watched
     };
-    // INFERRED R88h236: notify the original manager of an effective watch change.
-    notify_faction_change(state, changed && cfg!(feature = "client-wowforever"));
+    // INFERRED: notify UPDATE_FACTION listeners of an effective watch
+    // change on the model profiles. Retail ReputationFrame.lua:82,132
+    // and StatusTrackingManagerOverrides.lua both listen for it; the
+    // native watch event name is UNKNOWN (VERIFIED Q7 CORRECTED).
+    notify_faction_change(state, changed);
     Ok(0)
 }
 
@@ -387,8 +390,9 @@ fn show_legacy(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED (R, F) Q8: no canToggleAtWar gate. A header row with
-// factionID 0 is a no-op. Standing/player/companion setter gates are
-// gaps: this model holds no such state. The retained notification is
+// factionID 0 is a no-op. Clearing at-war is blocked when standing is
+// below -3000; the player-flag and companion setter gates are gaps:
+// this model holds no such state. The retained notification is
 // INFERRED; the native event name is UNKNOWN.
 fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_faction_sort_index_writer(
@@ -398,13 +402,15 @@ fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.reputation;
-        if let Some(i) = index.and_then(|index| model.position(index))
-            && !(model.factions[i].is_header && model.factions[i].faction_id == 0)
-        {
-            model.factions[i].at_war = !model.factions[i].at_war;
-            true
-        } else {
-            false
+        match index.and_then(|index| model.position(index)) {
+            Some(i)
+                if !(model.factions[i].is_header && model.factions[i].faction_id == 0)
+                    && !(model.factions[i].at_war && model.factions[i].standing < -3000) =>
+            {
+                model.factions[i].at_war = !model.factions[i].at_war;
+                true
+            }
+            _ => false,
         }
     };
     notify_faction_change(state, changed);

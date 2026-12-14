@@ -128,7 +128,7 @@ C_Reputation.SetSelectedFaction = function(index)
 end
 
 C_Reputation.GetWatchedFactionData = function()
-    local faction = FindByID(state.watchedFactionID) or FindVisible(1)
+    local faction = FindByID(state.watchedFactionID)
     if faction == nil then
         return nil
     end
@@ -232,11 +232,9 @@ C_Reputation.GetGuildFactionData = function()
     })
 end
 
-if not retailNativeReputationSemantics then
-    C_Reputation.IsAccountWideReputation = function(factionID)
-        local faction = FindByID(tonumber(factionID) or 0)
-        return faction ~= nil and faction.isAccountWide == true
-    end
+C_Reputation.IsAccountWideReputation = function(factionID)
+    local faction = FindByID(tonumber(factionID) or 0)
+    return faction ~= nil and faction.isAccountWide == true
 end
 
 C_Reputation.RequestFactionParagonPreloadRewardData = function()
@@ -257,8 +255,13 @@ C_Reputation.ToggleFactionAtWar = function(index)
     if retailNativeReputationSemantics then
         RequireWriterIndex(index)
     end
+    if not retailNativeReputationSemantics then
+        return
+    end
     local faction = FindVisible(index)
-    if faction and not (faction.isHeader and faction.factionID == 0) then
+    if faction and not (faction.isHeader and faction.factionID == 0)
+        and faction.canToggleAtWar ~= false
+        and not (faction.atWarWith == true and (faction.currentStanding or faction.standing or 0) < -3000) then
         faction.atWarWith = not faction.atWarWith
     end
 end
