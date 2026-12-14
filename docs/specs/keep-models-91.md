@@ -9,6 +9,8 @@ VERIFIED: `Blizzard_ObjectiveTracker.toc` selects the popup and quest tracker fi
 - [x] VERIFIED (PTR): the popup queries are published. The cached tracker calls both mutators. INFERRED: PTR uses the same contracts. Keep the existing simulator policy for active log membership and duplicates.
 - [x] VERIFIED (Forever): `GetTasksTable` clears and reuses an optional table, or returns a new array for nil or no argument. VERIFIED (Retail and Forever): invalid arguments raise an error. INFERRED: Retail uses the same reuse contract. Do not change task selection or publish `GetTaskInfo` on PTR.
 
+- [x] VERIFIED (Forever): `C_EncounterEvents.GetEventList` has no IDs without a source. `GetEventInfo` requires an integer, returns zero values on a miss and returns `encounterEventID`, `enabled`, `spellID`, `iconFileID`, `severity`, `icons` on a hit. INFERRED: Retail and PTR share this shape. `HasEventInfo` and override setters use the same supplied membership. Color and sound are separate queries.
+
 ## How it works
 
 - [Event dispatch](../event-system.md)
@@ -16,6 +18,7 @@ VERIFIED: `Blizzard_ObjectiveTracker.toc` selects the popup and quest tracker fi
 
 ## Implementation inventory
 
+- `src/c_api/c_encounter_events.rs`, `SimState.encounter_events`: host records, empty by default. Existing API names stay published; the obsolete Lua seed and duplicate definitions are removed.
 - `quest_surface/register.rs` and `temporary/quest_objective_defaults.rs`: popup publication and classic defaults.
 - `real/quest_dialog.rs`: popup inputs and reads.
 - `quest_surface/task_quest.rs`: task output arrays.
@@ -24,7 +27,11 @@ VERIFIED: `Blizzard_ObjectiveTracker.toc` selects the popup and quest tracker fi
 
 `tests/keep_models_91.rs`: stock completion event, popup bounds, selection, argument errors and supplied task array identity.
 
+`tests/encounter_events.rs`, `tests/encounter_event_sound_no_error.rs` and `tests/p1207_b16_colors.rs`: explicit test inputs for catalog reads and existing overrides. VERIFIED: the seven caches contain no direct `C_EncounterEvents.*` calls, so this is API proof only.
+
 ## Known gaps (current cycle)
+
+- [ ] UNKNOWN: native encounter IDs, order, per-ID customization values and caller preconditions. No static catalog is shipped.
 
 - [ ] UNKNOWN: duplicate-add behavior, add capacity, removal order and task filter meanings. Keep existing policies.
 

@@ -278,6 +278,7 @@ pub mod c_dye_color;
 #[cfg(feature = "client-wowforever")]
 mod c_edit_mode;
 pub(crate) mod c_edit_mode_cache;
+pub mod c_encounter_events;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_map;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]

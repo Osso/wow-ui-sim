@@ -1,12 +1,7 @@
-//! `C_EncounterEvents` probe surface backed by a small mutable state table.
-//!
-//! Tests only need a stable encounter-event catalog plus color/sound override
-//! round-tripping. The real client exposes a larger encounter-event system,
-//! but this surface keeps the same shape for the functions currently covered
-//! by the bucket tests.
-
+//! Legacy color and sound overrides for supplied encounter records.
 use super::ensure_namespace;
-use crate::lua_api::methods::{create_table, table_get, table_set, table_set_num, val_to_string};
+use crate::c_api::c_encounter_events;
+use crate::lua_api::methods::{create_table, table_get, table_set, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -15,17 +10,14 @@ const STATE_KEY: &str = "_state";
 const COLORS_KEY: &str = "colors";
 const SOUNDS_KEY: &str = "sounds";
 const NEXT_HANDLE_KEY: &str = "nextSoundHandle";
-const EVENT_IDS: &[u32] = &[1, 2, 3];
 
 pub(super) fn register_encounter_events_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_EncounterEvents")?;
     register_encounter_timeline_surface(state)?;
     ensure_encounter_events_state(state);
     table_set_rust_fn_static(state, ns, "GetEventColor", get_event_color)?;
-    table_set_rust_fn_static(state, ns, "GetEventInfo", get_event_info)?;
-    table_set_rust_fn_static(state, ns, "GetEventList", get_event_list)?;
+    c_encounter_events::register(state)?;
     table_set_rust_fn_static(state, ns, "GetEventSound", get_event_sound)?;
-    table_set_rust_fn_static(state, ns, "HasEventInfo", has_event_info)?;
     table_set_rust_fn_static(state, ns, "PlayEventSound", play_event_sound)?;
     table_set_rust_fn_static(state, ns, "SetEventColor", set_event_color)?;
     table_set_rust_fn_static(state, ns, "SetEventSound", set_event_sound)?;
@@ -72,43 +64,6 @@ fn color_component(state: &mut LuaState, color: Val, key: &str) -> Val {
     }
 }
 
-fn get_event_list(state: &mut LuaState) -> LuaResult<u32> {
-    let list = create_table(state);
-    let Val::Table(list_ref) = list else {
-        unreachable!("create_table must return a table");
-    };
-    for (index, event_id) in EVENT_IDS.iter().copied().enumerate() {
-        table_set_num(
-            state,
-            list_ref,
-            (index + 1) as f64,
-            Val::Num(event_id as f64),
-        );
-    }
-    state.push(list);
-    Ok(1)
-}
-
-fn get_event_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(event_id) = parse_event_id(stack_val(state, 1), state) else {
-        return Ok(0);
-    };
-    if !is_known_event_id(event_id) {
-        return Ok(0);
-    }
-
-    let info = create_table(state);
-    table_set(state, info, "encounterEventID", Val::Num(event_id as f64));
-    if let Some(color) = copy_event_color(state, event_id) {
-        table_set(state, info, "color", color);
-    }
-    if let Some(sound) = copy_event_sound(state, event_id, 0) {
-        table_set(state, info, "sound", sound);
-    }
-    state.push(info);
-    Ok(1)
-}
-
 fn get_event_color(state: &mut LuaState) -> LuaResult<u32> {
     let Some(event_id) = parse_event_id(stack_val(state, 1), state) else {
         return Ok(0);
@@ -126,7 +81,7 @@ fn set_event_color(state: &mut LuaState) -> LuaResult<u32> {
     let Some(event_id) = parse_event_id(stack_val(state, 1), state) else {
         return Ok(0);
     };
-    if !is_known_event_id(event_id) {
+    if !c_encounter_events::contains(state, event_id)? {
         return Ok(0);
     }
 
@@ -167,7 +122,7 @@ fn set_event_sound(state: &mut LuaState) -> LuaResult<u32> {
     let Some(trigger) = parse_trigger(stack_val(state, 2), state) else {
         return Ok(0);
     };
-    if !is_known_event_id(event_id) {
+    if !c_encounter_events::contains(state, event_id)? {
         return Ok(0);
     }
 
@@ -178,19 +133,25 @@ fn set_event_sound(state: &mut LuaState) -> LuaResult<u32> {
     };
     let event_state = ensure_encounter_events_state(state);
     let sounds = table_get(state, event_state, SOUNDS_KEY);
-    let trigger_table = match get_num_key(state, sounds, event_id as f64) {
+    let trigger_table = ensure_trigger_table(state, sounds, event_id);
+    set_num_key(
+        state,
+        trigger_table,
+        trigger as f64,
+        sound.unwrap_or(Val::Nil),
+    );
+    Ok(0)
+}
+
+fn ensure_trigger_table(state: &mut LuaState, sounds: Val, event_id: u32) -> Val {
+    match get_num_key(state, sounds, event_id as f64) {
         table @ Val::Table(_) => table,
         _ => {
             let trigger_table = create_table(state);
             set_num_key(state, sounds, event_id as f64, trigger_table);
             trigger_table
         }
-    };
-    match sound {
-        Some(sound_table) => set_num_key(state, trigger_table, trigger as f64, sound_table),
-        None => set_num_key(state, trigger_table, trigger as f64, Val::Nil),
     }
-    Ok(0)
 }
 
 fn play_event_sound(state: &mut LuaState) -> LuaResult<u32> {
@@ -216,15 +177,6 @@ fn play_event_sound(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num((next_handle + 1) as f64),
     );
     state.push(Val::Num(next_handle as f64));
-    Ok(1)
-}
-
-fn has_event_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(event_id) = parse_event_id(stack_val(state, 1), state) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    state.push(Val::Bool(is_known_event_id(event_id)));
     Ok(1)
 }
 
@@ -341,8 +293,4 @@ fn parse_nonnegative_i32(value: Val, state: &mut LuaState) -> Option<i32> {
             .filter(|number| *number >= 0),
         _ => None,
     }
-}
-
-fn is_known_event_id(event_id: u32) -> bool {
-    EVENT_IDS.contains(&event_id)
 }

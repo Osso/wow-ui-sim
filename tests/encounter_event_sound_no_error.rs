@@ -3,7 +3,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn fixture_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("encounter sound environment");
+    let env = crate::encounter_events::fixture();
     env.exec(
         r#"
         assert(C_EncounterEvents.HasEventInfo(1))
