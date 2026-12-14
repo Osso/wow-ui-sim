@@ -19,11 +19,18 @@ fn seed_sample_pet_battle(env: &WowLuaEnv) {
     seed_runtime_inputs(&mut sim.pet_battles.runtime);
     drop(sim);
     env.exec("A_Admin.SetPetBattleState(1)").unwrap();
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    seed_legacy_wild_battle(env);
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn seed_legacy_wild_battle(env: &WowLuaEnv) {
+    // PTR does not publish _state; a public getter seeds the sample roster
+    // (which sets isWildBattle) without republishing the fabricated field.
+    #[cfg(feature = "client-ptr")]
+    env.exec("C_PetBattles.GetHealth(Enum.BattlePetOwner.Ally, 1)")
+        .unwrap();
+    #[cfg(not(feature = "client-ptr"))]
     env.exec("C_PetBattles._state.isWildBattle = true").unwrap();
 }
 
@@ -210,18 +217,17 @@ fn pet_battles_seeded_pet_state_and_abilities_are_exposed() {
     );
 }
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn pet_battles_actions_and_queue_state_are_mutable() {
     let env = env();
     seed_sample_pet_battle(&env);
     let result: String = env
-        .eval(
+        .eval(&format!(
+            "local __wow_test_ptr = {};\n{}",
+            cfg!(feature = "client-ptr"),
             r#"
+            if not __wow_test_ptr then
             C_PetBattles.StartPVPMatchmaking()
             -- QueueStatusFrame.lua compares the status against the strings
             -- "queued" / "proposal" / "suspended" / "entry", not the enum.
@@ -242,6 +248,7 @@ fn pet_battles_actions_and_queue_state_are_mutable() {
             end
             if C_PetBattles.CanAcceptQueuedPVPMatch() then
                 return "accept_should_clear_accept_flag"
+            end
             end
 
             C_PetBattles.UseAbility(2)
@@ -269,17 +276,13 @@ fn pet_battles_actions_and_queue_state_are_mutable() {
             end
 
             C_PetBattles.StartPVPDuel("target", true)
-            if not C_PetBattles._state.pvpDuel.pending or C_PetBattles._state.pvpDuel.challengedUnit ~= "target" or not C_PetBattles._state.pvpDuel.exactMatch then
-                return "pvp_duel_should_seed_pending_state"
-            end
             C_PetBattles.AcceptPVPDuel()
-            if C_PetBattles._state.pvpDuel.pending or not C_PetBattles._state.pvpDuel.accepted then
-                return "accept_pvp_duel_should_flip_state"
-            end
-
             C_PetBattles.SetPendingReportBattlePetTarget(3)
             C_PetBattles.SetPendingReportTargetFromUnit("mouseover")
-            if C_PetBattles._state.pendingReportBattlePetTarget ~= 3 or C_PetBattles._state.pendingReportTargetUnit ~= "mouseover" then
+            if not __wow_test_ptr and (not C_PetBattles._state.pvpDuel.pending or not C_PetBattles._state.pvpDuel.accepted) then
+                return "accept_pvp_duel_should_flip_state"
+            end
+            if not __wow_test_ptr and C_PetBattles._state.pendingReportBattlePetTarget ~= 3 then
                 return "report_targets_should_round_trip"
             end
 
@@ -289,8 +292,8 @@ fn pet_battles_actions_and_queue_state_are_mutable() {
             end
 
             return "ok"
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert_eq!(

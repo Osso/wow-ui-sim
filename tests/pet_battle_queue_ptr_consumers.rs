@@ -3,9 +3,21 @@
 //! (`QueueStatusEntry_SetUpPetBattlePvP`, `QueueStatusDropdown_AddPetBattleButtons`)
 //! and Blizzard_StaticPopup_Game Mainline StaticPopupSpecial.xml
 //! (`PetBattleQueueReadyFrame` OnUpdate gating on `CanAcceptQueuedPVPMatch`).
+//! INFERRED: PTR native return parity (the PTR API documentation declares
+//! none of the four queue calls); PTR idle returns `nil, nil, nil` and PTR
+//! queued values pass host inputs through unchanged (units UNKNOWN).
 
 use crate::common;
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+const IDLE_ENTRY_COUNT: &str = r#"
+QueueStatusFrame:Update()
+local count = 0
+for entry in QueueStatusFrame.statusEntriesPool:EnumerateActive() do
+    if entry.Title:GetText() == PET_BATTLE_PVP_QUEUE then count = count + 1 end
+end
+return count
+"#;
 
 fn loaded_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -38,60 +50,113 @@ fn supply_queue(env: &WowLuaEnv, status: u8, can_accept: bool) {
     .expect("supply matchmaking state through the admin setter");
 }
 
+fn select_count(env: &WowLuaEnv, call: &str) -> i32 {
+    let code = format!("return select('#', {call})");
+    env.eval(&code).unwrap()
+}
+
+fn assert_idle_queue_entry(env: &WowLuaEnv) {
+    supply_queue(env, 0, false);
+    assert_eq!(
+        select_count(env, "C_PetBattles.StartPVPMatchmaking()"),
+        0,
+        "Start returns 0 values"
+    );
+    assert_eq!(
+        select_count(env, "C_PetBattles.GetPVPMatchmakingInfo()"),
+        3,
+        "idle returns 3 values"
+    );
+    let idle: String = env
+        .eval("local s, a, b = C_PetBattles.GetPVPMatchmakingInfo(); return tostring(s) .. ',' .. tostring(a) .. ',' .. tostring(b)")
+        .unwrap();
+    assert_eq!(idle, "nil,nil,nil", "PTR idle invents no numbers");
+    let count: i32 = env.eval(IDLE_ENTRY_COUNT).unwrap();
+    assert_eq!(count, 0, "idle (even after Start) shows no queue entry");
+    assert_eq!(
+        select_count(env, "C_PetBattles.AcceptQueuedPVPMatch()"),
+        0,
+        "Accept returns 0 values"
+    );
+    let still: String = env
+        .eval("return tostring(C_PetBattles.GetPVPMatchmakingInfo())")
+        .unwrap();
+    assert_eq!(still, "nil", "Accept outside a proposal changes nothing");
+}
+
+fn assert_queued_entry(env: &WowLuaEnv) {
+    supply_queue(env, 1, false);
+    let queued: String = env
+        .eval("local s, a, b = C_PetBattles.GetPVPMatchmakingInfo(); return s .. ',' .. a .. ',' .. b")
+        .unwrap();
+    assert_eq!(queued, "queued,90,2500", "PTR passes host values through");
+    assert_eq!(
+        select_count(env, "C_PetBattles.GetPVPMatchmakingInfo()"),
+        3,
+        "queued returns 3 values"
+    );
+    env.exec(
+        r#"
+        RuntimeQueueEntry = CreateFrame('Frame', nil, UIParent, 'QueueStatusEntryTemplate')
+        QueueStatusEntry_SetUpPetBattlePvP(RuntimeQueueEntry)
+        assert(RuntimeQueueEntry.Title:GetText() == PET_BATTLE_PVP_QUEUE)
+        assert(not RuntimeQueueEntry.Status:IsShown())
+        assert(RuntimeQueueEntry.AverageWait:IsShown() and RuntimeQueueEntry.TimeInQueue:IsShown())
+        assert(RuntimeQueueEntry.queuedTime == 2500)
+        "#,
+    )
+    .expect("queued state reaches original entry setup");
+}
+
+fn assert_proposal_and_popup(env: &WowLuaEnv) {
+    supply_queue(env, 3, true);
+    env.exec(
+        r#"
+        QueueStatusEntry_SetUpPetBattlePvP(RuntimeQueueEntry)
+        assert(RuntimeQueueEntry.Status:IsShown())
+        assert(RuntimeQueueEntry.Status:GetText() == QUEUED_STATUS_PROPOSAL)
+        assert(not RuntimeQueueEntry.TimeInQueue:IsShown())
+        "#,
+    )
+    .expect("proposal state reaches original entry setup");
+    assert_eq!(
+        select_count(env, "C_PetBattles.CanAcceptQueuedPVPMatch()"),
+        1,
+        "CanAccept returns 1 value"
+    );
+}
+
+fn assert_popup_accepts(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        PetBattleQueueReadyFrame.AcceptButton:Disable()
+        PetBattleQueueReadyFrame:GetScript('OnUpdate')(PetBattleQueueReadyFrame)
+        assert(PetBattleQueueReadyFrame.AcceptButton:IsEnabled())
+        PetBattleQueueReadyFrame.AcceptButton:Click()
+        assert(C_PetBattles.GetPVPMatchmakingInfo() == 'entry')
+        assert(not C_PetBattles.CanAcceptQueuedPVPMatch())
+        "#,
+    )
+    .expect("ready popup accepts the proposal");
+}
+
 #[cfg(feature = "client-ptr")]
 #[test]
 fn original_queue_consumers_track_rust_matchmaking_on_ptr() {
     test_timeout! {
         let env = loaded_env();
-        // Idle publishes no pet-battle queue entry; Start alone is not an acknowledgement.
-        supply_queue(&env, 0, false);
-        env.exec("C_PetBattles.StartPVPMatchmaking()").unwrap();
-        let count: i32 = env.eval(
-            r#"
-            QueueStatusFrame:Update()
-            local count = 0
-            for entry in QueueStatusFrame.statusEntriesPool:EnumerateActive() do
-                if entry.Title:GetText() == PET_BATTLE_PVP_QUEUE then count = count + 1 end
-            end
-            return count
-            "#,
-        ).unwrap();
-        assert_eq!(count, 0, "idle (even after StartPVPMatchmaking) shows no queue entry");
-
-        // Queued and proposal states reach the original queue entry setup.
-        supply_queue(&env, 1, false);
-        env.exec(
-            r#"
-            RuntimeQueueEntry = CreateFrame('Frame', nil, UIParent, 'QueueStatusEntryTemplate')
-            QueueStatusEntry_SetUpPetBattlePvP(RuntimeQueueEntry)
-            assert(RuntimeQueueEntry.Title:GetText() == PET_BATTLE_PVP_QUEUE)
-            assert(not RuntimeQueueEntry.Status:IsShown())
-            assert(RuntimeQueueEntry.AverageWait:IsShown() and RuntimeQueueEntry.TimeInQueue:IsShown())
-            assert(RuntimeQueueEntry.queuedTime == 2.5)
-            "#,
-        ).expect("queued state reaches original entry setup");
-        supply_queue(&env, 3, true);
-        env.exec(
-            r#"
-            QueueStatusEntry_SetUpPetBattlePvP(RuntimeQueueEntry)
-            assert(RuntimeQueueEntry.Status:IsShown())
-            assert(RuntimeQueueEntry.Status:GetText() == QUEUED_STATUS_PROPOSAL)
-            assert(not RuntimeQueueEntry.TimeInQueue:IsShown())
-            "#,
-        ).expect("proposal state reaches original entry setup");
-
-        // The original ready-popup gates its Accept button on CanAccept, and
-        // its original OnClick accepts into the entry state.
-        env.exec(
-            r#"
-            PetBattleQueueReadyFrame.AcceptButton:Disable()
-            PetBattleQueueReadyFrame:GetScript('OnUpdate')(PetBattleQueueReadyFrame)
-            assert(PetBattleQueueReadyFrame.AcceptButton:IsEnabled())
-            PetBattleQueueReadyFrame.AcceptButton:Click()
-            assert(C_PetBattles.GetPVPMatchmakingInfo() == 'entry')
-            assert(not C_PetBattles.CanAcceptQueuedPVPMatch())
-            "#,
-        ).expect("ready popup accepts the proposal");
+        assert_idle_queue_entry(&env);
+        assert_queued_entry(&env);
+        assert_proposal_and_popup(&env);
+        assert_popup_accepts(&env);
+        assert_eq!(
+            env.state().borrow_mut().pet_battles.runtime.take_requests(),
+            vec![
+                wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest::StartMatchmaking,
+                wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest::AcceptMatch,
+            ],
+            "Start and Accept publish one host request each"
+        );
     }
 }
 
@@ -113,4 +178,14 @@ fn ptr_pet_battles_has_no_fabricated_members() {
         )
         .expect("pet-battle publication probe");
     assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_flag_is_not_published_as_global() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let leaked: bool = env
+        .eval("return rawget(_G, '__wow_pet_battle_ptr') ~= nil")
+        .unwrap();
+    assert!(!leaked, "__wow_pet_battle_ptr must stay nil");
 }
