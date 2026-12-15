@@ -141,6 +141,32 @@ pub(super) fn read_faction_sort_index(state: &mut LuaState, usage: &str) -> LuaR
     Ok(Some(internal_index as i32))
 }
 
+// VERIFIED (R, F) Q7 CORRECTED: Lua 0 is not rejected; the reader
+// subtracts 1 unconditionally, so 0 becomes an out-of-range sentinel
+// (None here). Writers map that to clear-selection, unwatch, or no-op.
+// Errors remain for absent, non-numeric, negative, >u32::MAX, non-finite,
+// and secret values. Getters keep the permissive reader above.
+pub(super) fn read_faction_sort_index_writer(
+    state: &mut LuaState,
+    usage: &str,
+) -> LuaResult<Option<i32>> {
+    let index = read_required_number(state, usage)?;
+    if index < 0.0 || index > f64::from(u32::MAX) {
+        return Err(runtime_error(format!(
+            "outside of expected range 0 to {}",
+            u32::MAX
+        )));
+    }
+    if !index.is_finite() {
+        return Err(runtime_error(usage));
+    }
+    let internal_index = (index - 1.0).trunc();
+    if internal_index < 0.0 || internal_index > f64::from(i32::MAX) {
+        return Ok(None);
+    }
+    Ok(Some(internal_index as i32))
+}
+
 fn reputation_faction_at_index(state: &mut LuaState, index: i32) -> Val {
     let Some(row_index) = index.checked_add(1) else {
         return Val::Nil;
@@ -223,8 +249,9 @@ fn set_legacy_faction_activity(
     Ok(0)
 }
 
-// VERIFIED (Retail 12.1.5.70688, R88f.A.72): nil is required-argument
-// failure; non-nil ordinary values use Lua truthiness after secret access checks.
+// VERIFIED (R, F) Q6: a missing or non-bool argument raises a Lua error.
+// INFERRED (PTR): identical handler. Other profiles keep the seeded
+// truthiness behavior.
 pub(crate) fn set_legacy_reputations_shown(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Reputation.SetLegacyReputationsShown(showLegacyReputations)";
     let value = read_allowed_argument(state, stack_val(state, 1), USAGE)?;
@@ -232,7 +259,11 @@ pub(crate) fn set_legacy_reputations_shown(state: &mut LuaState) -> LuaResult<u3
         return Err(runtime_error(USAGE));
     }
 
-    let show_legacy = !matches!(value, Val::Bool(false));
+    let show_legacy = match value {
+        Val::Bool(show) => show,
+        _ if super::reputation_model::active() => return Err(runtime_error(USAGE)),
+        _ => true,
+    };
     if super::reputation_model::active() {
         borrow_state_mut(state)?.reputation.show_legacy = show_legacy;
         return Ok(0);
