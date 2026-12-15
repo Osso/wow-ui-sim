@@ -480,7 +480,6 @@ C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no m
 C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
-C_Macro.SetMacroExecuteLineCallback # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PetBattles.GetDisplayID # not-yet
