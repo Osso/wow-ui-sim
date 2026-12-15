@@ -247,25 +247,10 @@ impl WowLuaEnv {
 
     /// Select which UI surface should be loaded.
     pub fn set_screen_mode(&self, screen_kind: ScreenKind) {
-        let previous_kind = self.state.borrow().screen_kind;
         self.state.borrow_mut().set_screen_kind(screen_kind);
-        if self.db2_global_string_crossing(previous_kind, screen_kind) {
-            self.republish_db2_global_strings(screen_kind);
-        }
+        self.republish_db2_global_strings(screen_kind);
         self.update_screen_mode_workarounds(screen_kind);
         self.update_screen_mode_registrations(screen_kind);
-    }
-
-    fn db2_global_string_crossing(
-        &self,
-        previous_kind: ScreenKind,
-        screen_kind: ScreenKind,
-    ) -> bool {
-        let mut lua = self.lua.borrow_mut();
-        let applied_is_glue =
-            crate::lua_api::globals::strings::applied_global_string_mask_is_glue(&mut lua)
-                .unwrap_or_else(|| previous_kind.is_glue());
-        applied_is_glue != screen_kind.is_glue()
     }
 
     fn republish_db2_global_strings(&self, screen_kind: ScreenKind) {

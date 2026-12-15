@@ -31,14 +31,13 @@ fn prewarm_hot_literal_registry(lua: &mut rilua::Lua) {
 ///
 /// This native registrar owns the split-module wiring so `env_init` can use
 /// one entry point for the current global surface again.
-pub fn register_globals(lua: &mut rilua::Lua, _state: Rc<RefCell<SimState>>) -> crate::Result<()> {
-    let screen_kind = _state.borrow().screen_kind;
-    register_globals_for_screen(lua, _state, screen_kind)
+pub fn register_globals(lua: &mut rilua::Lua, state: Rc<RefCell<SimState>>) -> crate::Result<()> {
+    let screen_kind = state.borrow().screen_kind;
+    register_globals_for_screen(lua, screen_kind)
 }
 
 pub fn register_globals_for_screen(
     lua: &mut rilua::Lua,
-    _state: Rc<RefCell<SimState>>,
     screen_kind: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
     // Bootstrap allocates monotonically — frames/globals/metatables/bytecode
