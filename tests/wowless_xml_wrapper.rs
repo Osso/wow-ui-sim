@@ -228,6 +228,9 @@ const PARAM_VALUE_ASSERT: &str = r#"
 #[test]
 fn xml_wrapper_fast_path_binds_handler_parameter_not_global() {
     load_and_assert("W13ParamValue", PARAM_VALUE_XML, PARAM_VALUE_ASSERT);
+    let parent_body = PARAM_VALUE_XML.replace("self.seen", "self:GetParent().seen");
+    let parent_check = PARAM_VALUE_ASSERT.replace("F.seen", "F:GetParent().seen");
+    load_and_assert("W13ParentValue", &parent_body, &parent_check);
 }
 
 const LOCAL_COPY_XML: &str = r#"<Ui>
