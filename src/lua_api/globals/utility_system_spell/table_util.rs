@@ -1,5 +1,6 @@
 //! C_TableUtil and tInvert implementations.
 
+use crate::c_api::read_untainted_signed32_argument;
 use crate::lua_api::methods::table_get_static;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -100,16 +101,14 @@ pub fn table_util_find_indexed_mismatch(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-/// table.create(arrayCapacity, hashCapacity?) — return an empty preallocated table.
+/// table.create(arraySizeHint [, nodeSizeHint]) — return an empty preallocated table.
 pub fn table_create(state: &mut LuaState) -> LuaResult<u32> {
-    let array_hint = stack_val(state, 1);
-    if matches!(array_hint, Val::Nil) {
-        return Err(rilua::runtime_error(
-            "bad argument #1 to 'create' (number expected, got nil)",
-        ));
-    }
-    let array_capacity = table_capacity(array_hint);
-    let hash_capacity = table_capacity(stack_val(state, 2));
+    let array_capacity = read_table_capacity(state, 1)?;
+    let hash_capacity = if stack_val(state, 2).is_nil() {
+        0
+    } else {
+        read_table_capacity(state, 2)?
+    };
     let table_ref = state
         .gc
         .alloc_table(Table::with_sizes(array_capacity, hash_capacity));
@@ -117,14 +116,10 @@ pub fn table_create(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn table_capacity(value: Val) -> usize {
-    let Val::Num(capacity) = value else {
-        return 0;
-    };
-    if !capacity.is_finite() || capacity <= 0.0 {
-        return 0;
-    }
-    capacity.floor() as usize
+fn read_table_capacity(state: &LuaState, index: i32) -> LuaResult<usize> {
+    const USAGE: &str = "Usage: local table = table.create(arraySizeHint [, nodeSizeHint])";
+    let hint = read_untainted_signed32_argument(state, index, "?", USAGE)?;
+    Ok(hint.max(0) as usize)
 }
 
 /// table.count(tbl) — count total entries and array-index entries.

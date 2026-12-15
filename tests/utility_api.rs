@@ -259,6 +259,43 @@ fn test_table_wipe_alias() {
 }
 
 #[test]
+fn test_table_create_reports_invalid_hints_by_position() {
+    let env = env();
+    env.exec(
+        r#"
+        local usage = 'Usage: local table = table.create(arraySizeHint [, nodeSizeHint])'
+        local range = 'outside of expected range -2147483648 to 2147483647 - ' .. usage
+        local function rejects(index, reason, ...)
+            local ok, err = pcall(table.create, ...)
+            local expected = "bad argument #" .. index .. " to '?' (" .. reason .. ")"
+            assert(not ok and err == expected, tostring(err))
+        end
+        rejects(1, usage)
+        rejects(1, usage, nil, 1)
+        local nan = math.huge - math.huge
+        for _, invalid in ipairs({{}, 'x', math.huge, nan, -2147483649, '2147483648'}) do
+            rejects(1, range, invalid, 1)
+            rejects(2, range, 1, invalid)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn test_table_create_accepts_signed_minimum_numeric_strings_and_nil_node_hint() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(next(table.create(-2147483648, -2147483648)) == nil)
+        assert(next(table.create(1, nil)) == nil)
+        assert(next(table.create('2', '3')) == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn test_table_create_returns_empty_mutable_tables_for_capacity_variants() {
     let env = env();
     let result: String = env
