@@ -40,7 +40,7 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
             return Ok(false);
         };
         (
-            frame.layout_rect.is_none(),
+            frame.layout_rect.is_none() || frame.rect_needs_resolution,
             sim.widgets.is_rect_dirty(id),
             frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1),
         )

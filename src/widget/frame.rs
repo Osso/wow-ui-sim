@@ -67,6 +67,8 @@ pub struct Frame {
     pub layout_rect: Option<crate::LayoutRect>,
     /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
     pub rect_valid: bool,
+    /// Geometry must be resolved again, even when only a dependency was queued.
+    pub rect_needs_resolution: bool,
     /// The last anchor resolution was invalidated before its target could be used.
     pub anchor_invalidated: bool,
     /// Size last reported to OnSizeChanged, in frame units (starts at 0x0).

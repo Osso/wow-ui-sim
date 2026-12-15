@@ -223,6 +223,7 @@ pub(super) fn clear_all_points(state: &mut LuaState) -> LuaResult<u32> {
             if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
                 frame.clear_all_points();
             }
+            sim.widgets.invalidate_rect_chain(id);
             sim.widgets.mark_anchor_rect_dirty(id);
         }
         sim.widgets.request_anchor_propagation(id, false);

@@ -86,6 +86,27 @@ fn scale_and_anchor_removal_invalidate_resolved_dependents() {
 }
 
 #[test]
+fn rejected_geometry_inputs_leave_cached_rect_valid() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame('Frame')
+        f:SetSize(100, 100)
+        f:SetPoint('CENTER')
+        assert(f:GetRect())
+        f:SetHeight(0/0)
+        f:SetWidth(0/0)
+        f:SetSize(0/0, 100)
+        f:SetScale(0/0)
+        f:SetScale(2^-23)
+        assert(f:GetWidth(true) == 100 and f:GetHeight(true) == 100)
+        assert(f:GetScale() == 1 and f:IsRectValid())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn c_namespaces_are_plain_tables() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
