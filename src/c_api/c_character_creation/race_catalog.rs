@@ -401,22 +401,20 @@ fn catalog_race_row(
     abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
 ) -> Option<Val> {
     let text = catalog().races.get(&race_id)?;
-    Some(create_table_with_fields(
-        state,
-        &[
-            ("raceID", Val::Num(race_id as f64)),
-            ("name", create_string(state, display_name(text, female))),
-            ("fileName", create_string(state, &text.file_name)),
-            (
-                "loreDescription",
-                create_string(state, &text.lore_description),
-            ),
-            (
-                "racialAbilities",
-                build_sequence(state, abilities, publish_racial_trait),
-            ),
-        ],
-    ))
+    let fields = [
+        ("raceID", Val::Num(race_id as f64)),
+        ("name", create_string(state, display_name(text, female))),
+        ("fileName", create_string(state, &text.file_name)),
+        (
+            "loreDescription",
+            create_string(state, &text.lore_description),
+        ),
+        (
+            "racialAbilities",
+            build_sequence(state, abilities, publish_racial_trait),
+        ),
+    ];
+    Some(create_table_with_fields(state, &fields))
 }
 
 pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
