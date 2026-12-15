@@ -88,12 +88,7 @@ fn run_tick_body(
     timings.finalize_metrics = started.elapsed();
     let started = Instant::now();
     let gc_budget = gc_budget_after_tick(state, gc_bytes_before_tick);
-    if let Err(error) = LuaApiMut::gc_step(state, gc_budget) {
-        // A failed step may leave gc_threshold at usize::MAX; restart
-        // before propagating so later auto-GC still triggers.
-        LuaApiMut::gc_restart(state);
-        return Err(crate::Error::Lua(error));
-    }
+    LuaApiMut::gc_step(state, gc_budget)?;
     timings.gc_step = started.elapsed();
     super::editbox_update::flush_state_at_host_boundary(state)?;
     timings.total = total_started.elapsed();

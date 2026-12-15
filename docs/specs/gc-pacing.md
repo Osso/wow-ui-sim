@@ -31,6 +31,9 @@ scales with the allocation incurred in that tick. How it works lives in
 
 ## Known gaps (current cycle)
 
+- The 4,096 KiB bound covers only the tested workload; it is not a
+  general heap guarantee (adversarial stepmul/finalizer workloads can
+  still outpace the per-tick step).
 - Tick latency: the pacing cost per tick has no current measurement; do
   not claim one from historical startup measurements.
 
