@@ -180,7 +180,10 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     super::c_voice_chat_volume::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     register_retirement_successors(state)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     register_addon_chat_senders(state)?;
+    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+    register_addon_chat_senders()?;
     #[cfg(feature = "client-retail")]
     super::c_talking_head::register(state)?;
     #[cfg(feature = "client-wowforever")]
@@ -217,7 +220,9 @@ fn register_mists_combat_audio_alerts(
     Ok(())
 }
 
-fn register_addon_chat_senders(state: &mut LuaState) -> LuaResult<()> {
+fn register_addon_chat_senders(
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))] state: &mut LuaState,
+) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::addon_messages::register_chat(state)?;
     #[cfg(feature = "retail-12-0-0")]
