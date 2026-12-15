@@ -39,14 +39,14 @@ fn source_location_identifies_the_outer_lua_call_site() {
 }
 
 #[test]
-fn call_height_excludes_native_protected_call_frames() {
+fn call_height_includes_native_protected_call_frames() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local base = GetCallstackHeight()
         local function nested() local n = GetCallstackHeight(); return n end
         local ok, height = pcall(nested)
-        assert(ok and height == base + 1, tostring(height)..' vs '..base)
+        assert(ok and height == base + 2, tostring(height)..' vs '..base)
     "#,
     )
     .unwrap();
