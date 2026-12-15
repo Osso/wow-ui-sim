@@ -13,7 +13,7 @@ profiles keep the legacy synthetic-name behavior unchanged.
 - [x] `parentKey`, `parentArray`, text, anchors, and texture animations keep attaching to the same created child.
 - [x] An ancestor-derived alias such as `$parentIcon` on an unnamed owner never replaces its explicit `parentKey="Icon"` binding.
 - [x] No name-prefix filtering and no after-the-fact global deletion; the synthetic name is never created.
-- [x] A nil-named template wrapper parent forwards parent-key publication to its parent, matching the legacy `__tpl_` wrapper path.
+- [x] A nil-named template wrapper parent forwards parent-key publication to its parent, matching the legacy `__tpl_` wrapper path. Layer keys and arrays must not cross a Lua-created anonymous template root to reach a named ancestor.
 
 ## How it works
 
