@@ -6,6 +6,16 @@ fn env() -> WowLuaEnv {
 
 fn result_of(code: &str) -> Result<String, String> {
     let env = env();
+    env.state().borrow_mut().party_group_active = true;
+    env.exec(code).map_err(|error| error.to_string())?;
+    Ok("ok".to_string())
+}
+
+fn lockdown_result_of(code: &str) -> Result<String, String> {
+    let env = env();
+    env.state().borrow_mut().party_group_active = true;
+    env.state().borrow_mut().spectating = true;
+    env.state().borrow_mut().outgoing_addon_chat_restricted = true;
     env.exec(code).map_err(|error| error.to_string())?;
     Ok("ok".to_string())
 }
@@ -50,6 +60,19 @@ fn commentator_send_addon_message_logged_publishes_at_interface_gate() {
         assert(type(C_Commentator.SendAddonMessageLogged) == "function")
         assert(C_Commentator.SendAddonMessageLogged("CDSyncTR", "1,2,3", "PARTY") == 0)
         assert(not pcall(C_Commentator.SendAddonMessageLogged, nil, "data"))
+        "#,
+    );
+    assert_eq!(result, Ok("ok".to_string()));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn commentator_send_addon_message_lockdown_gate_returns_11() {
+    let result = lockdown_result_of(
+        r#"
+        assert(C_Commentator.SendAddonMessage("ACE", "data", "PARTY") == 11)
+        assert(C_Commentator.SendAddonMessage("", "data", "PARTY") == 11)
+        assert(not pcall(C_Commentator.SendAddonMessage, nil, "data"))
         "#,
     );
     assert_eq!(result, Ok("ok".to_string()));
