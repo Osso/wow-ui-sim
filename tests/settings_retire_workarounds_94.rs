@@ -12,9 +12,10 @@
 //! Fresh-env selectors are RED on base 664d87013b (partial load): Forever has a
 //! stub `GetOrCreateSettingsGroup` and noop previews; Retail and Forever both
 //! have seeded `INTERFACE_CATEGORY_ID`/`AUDIO_CATEGORY_ID` = 1/2. Full-startup
-//! selectors first repeat the fresh-env absence (so each fails at base or
-//! under a restored fabrication), then assert the shipped producer's output
-//! through the normal opener. PTR is a preservation selector (passes at base).
+//! selectors other than ping first repeat the fresh-env absence (so they fail
+//! at base or under a restored fabrication), then assert the shipped
+//! producer's output through the normal opener. The ping selector checks the
+//! shipped initializer only and passes on Forever at base. PTR is a preservation selector (passes at base).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
