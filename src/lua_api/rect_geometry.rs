@@ -34,8 +34,8 @@ use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
 
 fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> LuaResult<bool> {
-    let mut sim = borrow_state_mut(state)?;
     let (layout_missing, is_dirty, is_root) = {
+        let sim = borrow_state(state)?;
         let Some(frame) = sim.widgets.get(id) else {
             return Ok(false);
         };
@@ -49,7 +49,7 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
     if !needs_resolve && !force && !is_root {
         return Ok(false);
     }
-
+    let mut sim = borrow_state_mut(state)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() && (needs_resolve || force) {
         sim.resolve_queried_layout(id);
     } else if is_dirty {
@@ -138,6 +138,28 @@ fn resolve_anchor_targets(
         }
     }
     Ok(target_changed || frame_changed)
+}
+
+/// Bounds and hit queries consume the stored rect even when it is invalid.
+/// A reverse anchor can be invalidated without being a queued layout root.
+pub(crate) fn refresh_cached_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let pending = {
+        let sim = borrow_state(state)?;
+        sim.widgets.is_rect_dirty(id)
+            || sim
+                .widgets
+                .get(id)
+                .is_some_and(|frame| frame.rect_needs_resolution)
+    };
+    if !pending {
+        return Ok(());
+    }
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        resolve_anchor_targets(state, id, &mut FxHashSet::default())?;
+    } else {
+        borrow_state_mut(state)?.resolve_rect_if_dirty(id);
+    }
+    Ok(())
 }
 
 /// Resolve the frame and dirty anchor targets before reading cached validity.

@@ -36,6 +36,57 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
 }
 
 #[test]
+fn clean_geometry_query_allows_an_existing_shared_view() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f=CreateFrame('Frame', 'CachedProbe', nil)
+        f:SetPoint('CENTER')
+        f:SetSize(100,20)
+        assert(f:GetWidth()==100)
+    "#,
+    )
+    .unwrap();
+    let view = env.state().borrow();
+    assert_eq!(
+        env.eval::<f64>("return CachedProbe:GetWidth()").unwrap(),
+        100.0
+    );
+    drop(view);
+}
+
+#[test]
+fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().mouse_position = Some((150.0, 10.0));
+    env.exec(
+        r#"
+        local function sibling() return CreateFrame('Frame', nil, UIParent) end
+        local probe = sibling()
+        probe:SetSize(10,10)
+        probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 150,0)
+        assert(probe:GetWidth() == 10)
+        for _, query in ipairs({'GetBoundsRect','IsMouseOver','Intersects'}) do
+            local a,b,c = sibling(),sibling(),sibling()
+            a:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
+            a:SetSize(100,20)
+            b:SetAllPoints(a)
+            c:SetAllPoints(b)
+            c:EnableMouse(true)
+            assert(c:GetWidth() == 100)
+            a:SetWidth(200)
+            assert(a:GetWidth() == 200 and not c:IsRectValid())
+            if query == 'GetBoundsRect' then
+                assert(select(3,c:GetBoundsRect()) == 200)
+            elseif query == 'IsMouseOver' then assert(c:IsMouseOver())
+            else assert(c:Intersects(probe)) end
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

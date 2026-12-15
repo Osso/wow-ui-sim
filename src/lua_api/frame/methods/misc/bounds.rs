@@ -28,9 +28,7 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
 
 pub fn get_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if borrow_state(state)?.widgets.is_rect_dirty(id) {
-        borrow_state_mut(state)?.resolve_rect_if_dirty(id);
-    }
+    crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
     let (left, bottom, width, height) = read_bounds_rect(state, id)?;
     (left, bottom, width, height).into_stack(state)
 }
