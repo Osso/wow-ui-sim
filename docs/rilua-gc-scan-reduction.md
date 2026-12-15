@@ -32,6 +32,21 @@ Rilua exposes the Rust API directly — `state.gc_stop()`, `state.gc_restart()`,
 
 - **Bootstrap allocates monotonically.** Frames never deleted, globals stay around, bytecode constants retained. Almost nothing becomes garbage during startup. Stopping GC = stopping the *scan*, not stopping *cleanup*. Memory cost is near zero.
 - **Tick allocations are small.** Per-tick churn is event objects + temporary closures. Easily handled by one bounded `gc_step` at end-of-tick.
+
+> **Correction (steady state):** the fixed 1024-unit end-of-tick step premise
+> fails when per-tick allocation exceeds it. With `gc_stop` suppressing
+> allocation-driven auto stepping, a cycle that cannot finish keeps growing
+> the heap linearly (measured 44,656 → 559,141 KiB in 285 s in the Wowless
+> suite; forced full collections returned it to ~25 MiB — live data, not a
+> leak). The end-of-tick budget is now paced from the tick's allocation
+> delta only (`total_bytes` delta scaled by `gc_stepmul`, floor 1024):
+> outstanding `gc_debt` must not be added, because `gc_step` already
+> charges it once and re-adding it every tick would re-charge the same
+> debt on successive ticks while it drains at 1024 bytes per partial
+> call. Step multiplier 0 is honored as unlimited work until the cycle
+> completes (`i64::MAX / 2`, as in rilua itself), not replaced by a
+> fallback constant. The in-tick stop and its measured gain stay; see
+> `docs/specs/gc-pacing.md`.
 - **Kills `barrier_back` overhead.** PLAN.md notes the barrier short-circuits when `phase != Propagate`, but stopping GC makes that 100% guaranteed during bootstrap.
 - **Cache locality.** One contiguous GC cycle is friendlier than many small interleaved slices.
 
@@ -46,7 +61,7 @@ gc_stop → bootstrap → full_gc → freeze_table(_G) → freeze_table(__secure
 ### Phases
 
 - [x] Phase -1a — Wow-sim: at start of `register_globals`, call `state.gc_stop()`. After bootstrap + addon loads, call `state.full_gc()` then `state.gc_restart()`. (landed 651334c1)
-- [x] Phase -1b — Wow-sim: in the OnUpdate dispatch loop, wrap each tick — `gc_stop` at entry, `gc_step(budget)` at exit. Starting budget 1024 (one `GCSTEPSIZE`). (landed 0376da7b)
+- [x] Phase -1b — Wow-sim: in the OnUpdate dispatch loop, wrap each tick — `gc_stop` at entry, `gc_step(budget)` at exit. Starting budget 1024 (one `GCSTEPSIZE`). (landed 0376da7b; the budget formula above supersedes the fixed 1024)
 - [x] Phase -1c — Measure wall time before/after. See "Measured results" below.
 
 ### Measured results (2026-04-17)

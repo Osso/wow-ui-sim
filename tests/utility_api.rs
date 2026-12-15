@@ -259,35 +259,84 @@ fn test_table_wipe_alias() {
 }
 
 #[test]
+fn test_table_create_reports_invalid_hints_by_position() {
+    let env = env();
+    env.exec(
+        r#"
+        local usage = 'Usage: local table = table.create(arraySizeHint [, nodeSizeHint])'
+        local range = 'outside of expected range -2147483648 to 2147483647 - ' .. usage
+        local function rejects(index, reason, ...)
+            local ok, err = pcall(table.create, ...)
+            assert(not ok and type(err) == 'string', tostring(err))
+            local pattern = 'bad argument #' .. index .. ' to .- %((.*)%)$'
+            assert(err:match(pattern) == reason, err)
+        end
+        rejects(1, usage)
+        rejects(1, usage, nil)
+        rejects(1, usage, nil, 2)
+        rejects(1, usage, nil, 2^31)
+        local nan = math.huge - math.huge
+        local invalid = {nan, math.huge, -math.huge, 2^31, {}, false, 'x', '1e999',
+                         -2147483649, '2147483648', -2147483648.5, 2147483647.5}
+        for _, value in ipairs(invalid) do
+            rejects(1, range, value, 1)
+            rejects(2, range, 1, value)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn test_table_create_accepts_in_range_hints_in_either_position() {
+    use rilua::{LuaApi, Val};
+
+    let env = env();
+    for (args, array, nodes) in [
+        ("2^31 - 1, 2^31 - 1", 1_048_576, 1_048_576),
+        ("2^30, 2^30", 1_048_576, 1_048_576),
+        ("-2^31, -2^31", 0, 0),
+        ("1.9, 1.9", 1, 1),
+        ("-1.9, -1.9", 0, 0),
+        ("'2', '2'", 2, 2),
+        ("3", 3, 0),
+        ("3, 2", 3, 2),
+        ("0, 0", 0, 0),
+        ("1, nil", 1, 0),
+        ("0, 3", 0, 4),
+    ] {
+        let code = format!("local t = table.create({args}); assert(next(t) == nil); return t");
+        let Val::Table(reference) = env.eval::<Val>(&code).unwrap() else {
+            panic!("table.create({args}) did not return a table");
+        };
+        let lua = env.lua();
+        let table = lua.state().gc.tables.get(reference).unwrap();
+        let sizes = (table.array_len(), table.hash_size());
+        assert_eq!(sizes, (array, nodes), "table.create({args})");
+    }
+}
+
+#[test]
 fn test_table_create_returns_empty_mutable_tables_for_capacity_variants() {
     let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            if pcall(table.create) then
-                return "missing-array-hint-accepted"
-            end
-            local tables = {
-                table.create(0),
-                table.create(3),
-                table.create(0, 4),
-                table.create(3, 4),
-            }
-            for index, value in ipairs(tables) do
-                if type(value) ~= "table" or next(value) ~= nil then
-                    return "initial:" .. index
-                end
-                value[3] = "array"
-                value.key = "hash"
-                if value[3] ~= "array" or value.key ~= "hash" then
-                    return "mutation:" .. index
-                end
-            end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok");
+    env.exec(
+        r#"
+        local function check(...)
+            assert(select('#', ...) == 1)
+            local value = ...
+            assert(type(value) == 'table' and next(value) == nil)
+            value[3] = 'array'
+            value.key = 'hash'
+            assert(value[3] == 'array' and value.key == 'hash')
+        end
+        check(table.create(0, 0))
+        check(table.create(3))
+        check(table.create(1, nil))
+        check(table.create(0, 4))
+        check(table.create(3, 2))
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================
