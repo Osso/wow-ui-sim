@@ -106,7 +106,7 @@ assert(beforePoint == afterPoint,
 local saved = CLOCK_TICKER_Y_OVERRIDE
 CLOCK_TICKER_Y_OVERRIDE = 2
 TimeManagerClockButton_OnLoad(button)
-local _, _, _, writtenY = TimeManagerClockTicker:GetPoint(1)
+local _, _, _, _, writtenY = TimeManagerClockTicker:GetPoint(1)
 assert(writtenY == 2,
     "written override must re-set the clock ticker y-offset to 2")
 CLOCK_TICKER_Y_OVERRIDE = saved

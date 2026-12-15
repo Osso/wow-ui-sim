@@ -537,19 +537,25 @@ fn unit_is_human_player_matches_simulated_player_tokens() {
 #[test]
 fn startup_color_and_event_toast_globals_are_seeded() {
     let env = env();
-    let (override_is_false, color_type, a): (bool, String, f64) = env
+    let (override_matches_profile, color_type, a): (bool, String, f64) = env
         .eval(
             r#"
             local _, _, _, a = POWERBAR_PREDICTION_COLOR_FURY:GetRGBA()
-            return EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false,
+            local overrideMatchesProfile = false
+            if rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil then
+                overrideMatchesProfile = true
+            elseif EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false then
+                overrideMatchesProfile = true
+            end
+            return overrideMatchesProfile,
                    type(POWERBAR_PREDICTION_COLOR_FURY),
                    a
             "#,
         )
         .unwrap();
     assert!(
-        override_is_false,
-        "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE should default false so optional-offset lookups stay falsy"
+        override_matches_profile,
+        "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE must be absent on model profiles and false elsewhere"
     );
     assert_eq!(color_type, "table");
     assert_eq!(a, 1.0);

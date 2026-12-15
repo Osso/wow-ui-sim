@@ -461,6 +461,8 @@ return "ok"
     #[test]
     fn preserves_existing_members() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
+        expected_override(&env, "TOAST_OVERRIDE");
+        expected_override(&env, "CLOCK_OVERRIDE");
         env.exec(
             r#"
             function IsPlayerInWorld() return false end
