@@ -538,11 +538,12 @@ fn seed_record_index_rows(env: &WowLuaEnv) {
 fn reputation_toggle_record_index_outside_0_999_noops() {
     // INFERRED mapping: host reputationIndex to native record index.
     // VERIFIED Q8: record index outside 0..999 blocks the setter change.
+    // Seed after startup load (as load_panel does): startup reseeds rows.
     let env = WowLuaEnv::new().expect("Lua environment");
-    seed_record_index_rows(&env);
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
+    seed_record_index_rows(&env);
     register_update_faction_counter(&env);
     let before = faction_event_count(&env);
     // Row 3 is internal position 2, so the position-0 gate cannot pass this.
@@ -566,13 +567,24 @@ fn assert_record_index_in_range_toggles(env: &WowLuaEnv, row: i32, faction_id: i
 
 #[test]
 fn reputation_toggle_record_index_in_range_toggles() {
+    // Seed after startup load (as load_panel does): startup reseeds rows.
     let env = WowLuaEnv::new().expect("Lua environment");
-    seed_record_index_rows(&env);
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
+    seed_record_index_rows(&env);
     register_update_faction_counter(&env);
     assert_record_index_in_range_toggles(&env, 2, 899202, 999);
+}
+
+#[test]
+fn reputation_toggle_record_index_5_toggles() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.set_screen_size(1024.0, 768.0);
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    seed_record_index_rows(&env);
+    register_update_faction_counter(&env);
     assert_record_index_in_range_toggles(&env, 4, 899203, 5);
 }
 
