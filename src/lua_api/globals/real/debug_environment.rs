@@ -14,6 +14,7 @@ use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetCallstackHeight", get_callstack_height)?;
+    LuaApiMut::register_function(lua, "GetSourceLocation", get_source_location)?;
     // Retail and Forever FrameScriptDocumentation.lua:189–195, 480–487.
     LuaApiMut::register_function(lua, "GetErrorCallstackHeight", read_error_callstack_height)?;
     LuaApiMut::register_function(lua, "SetErrorCallstackHeight", set_error_callstack_height)
@@ -95,7 +96,34 @@ fn error_message(state: &LuaState, error_value: Val) -> String {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(state.ci as f64));
+    let height = state.call_stack[..state.ci]
+        .iter()
+        .filter(|caller| caller.is_lua)
+        .count();
+    state.push(Val::Num(height as f64));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
+    // W7: inspect level two directly, without walking past native frames.
+    // FrameScriptDocumentation.lua declares that the result can be absent.
+    let Some(frame) = state.call_stack[..state.ci].iter().rev().nth(1) else {
+        return Ok(0);
+    };
+    let Val::Function(function) = state.stack_get(frame.func) else {
+        return Ok(0);
+    };
+    let Some(rilua::vm::closure::Closure::Lua(closure)) = state.gc.closures.get(function) else {
+        return Ok(0);
+    };
+    let proto = &closure.proto;
+    let Some(line) = proto.line_info.get(frame.saved_pc.saturating_sub(1)) else {
+        return Ok(0);
+    };
+    let location = format!("{}:{line}", proto.short_source);
+    let result = state.gc.intern_string(location.as_bytes());
+    state.push(Val::Str(result));
     Ok(1)
 }
 
