@@ -46,7 +46,7 @@
 - `src/bin/wow_cli/gen_global_colors.rs` — `wow-cli generate global-colors` generator and feed/dedup/order rules.
 - `crates/sim-data-profile/data/global_colors_retail.rs` — **VERIFIED (generator output):** generated 361-row Retail export under the inferred 70688-to-70783 mapping.
 - `src/c_api/c_ui_color.rs` — Retail/PTR dual-published C API implementation.
-- `src/lua_api/workarounds/temporary/color_defaults.rs` — five-row fallback for profiles other than Retail/PTR (PTR now uses the modeled namespace).
+- `src/lua_api/workarounds/temporary/color_defaults.rs` — five-row fallback kept for Mists/Era/Anniversary/Wrath. **VERIFIED (clean-room Q1):** Mists `GetColors` exists natively with the Retail shape from its runtime GlobalColor DB2, but the repo has no Mists GlobalColor snapshot, so the guessed rows stay as a recorded gap. Era/Anniversary are UNKNOWN and keep base behaviour.
 
 ## Tests
 
