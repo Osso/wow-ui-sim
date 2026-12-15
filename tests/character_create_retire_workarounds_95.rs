@@ -213,32 +213,41 @@ const FOREVER_SET_RACE_LUA: &str = r#"
     assert(button:GetChecked() == (selected == 3))
 "#;
 
-const GET_POPUP_TEXT_LUA: &str = r#"
-    local popupCalls = 0
-    local originalGetRaceIDFromName = C_CharacterCreation.GetRaceIDFromName
-    local originalGetRaceDataByID = C_CharacterCreation.GetRaceDataByID
-    assert(type(originalGetRaceIDFromName) == "function")
-    assert(type(originalGetRaceDataByID) == "function")
-    C_CharacterCreation.GetRaceIDFromName = function(fileName)
-        local raceID = originalGetRaceIDFromName(fileName)
-        if raceID ~= 0 then popupCalls = popupCalls + 1 end
-        return raceID
-    end
-    C_CharacterCreation.GetRaceDataByID = function(raceID)
-        local race = originalGetRaceDataByID(raceID)
-        if race ~= nil then popupCalls = popupCalls + 1 end
-        return race
-    end
-    GetCharacterGUID = function(_) return "Player-1-00000001" end
-    GetBasicCharacterInfo = function(_)
-        return { raceFilename = "BloodElf", genderID = 0 }
-    end
+// VERIFIED (vendor cache, both profiles): the heritage-armor popup
+// opener is disabled. `CharacterSelectBlockBase:ShouldShowPopup()`
+// returns false (body commented out) and both CharacterSelect callers
+// gate GetPopupText behind it, so no reachable original action calls
+// GetPopupText. This check documents the disabled path; it does not
+// claim opener coverage.
+const DISABLED_POPUP_PATH_LUA: &str = r#"
     local block = { charid = 1 }
     setmetatable(block, { __index = CharacterSelectBlockBase })
-    local text = block:GetPopupText()
-    assert(popupCalls == 2, "GetPopupText must call GetRaceIDFromName and GetRaceDataByID")
-    assert(type(text) == "string" and text:find("Blood Elf", 1, true) ~= nil,
-        "GetPopupText must format the Rust Blood Elf race name")
+    assert(block:ShouldShowPopup() == false,
+        "heritage popup opener must stay disabled (ShouldShowPopup false)")
+"#;
+
+// VERIFIED (vendor cache): SelectOtherRaceAvailable() reads the FIRST
+// GetFactionForRace return and compares it to "Alliance"/"Horde", then
+// calls RaceAndClassFrame:SetCharacterRace(1 or 2) which runs
+// UpdateState. Starting from the opposite faction makes the expected
+// selection a visible change a no-op faction lookup cannot produce.
+const SELECT_OTHER_RACE_LUA: &str = r#"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    C_CharacterCreation.SetSelectedRace(2)
+    frame:UpdateState()
+    assert(C_CharacterCreation.GetSelectedRace() == 2)
+    assert(frame.selectedRaceData.raceID == 2)
+    SelectOtherRaceAvailable()
+    assert(C_CharacterCreation.GetSelectedRace() == 1,
+        "Horde selection must switch to Human via SelectOtherRaceAvailable")
+    frame:UpdateState()
+    assert(frame.selectedRaceData.raceID == 1,
+        "UpdateState must republish the switched Human race row")
+    SelectOtherRaceAvailable()
+    assert(C_CharacterCreation.GetSelectedRace() == 2,
+        "Alliance selection must switch to Orc via SelectOtherRaceAvailable")
+    frame:UpdateState()
+    assert(frame.selectedRaceData.raceID == 2)
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -263,8 +272,10 @@ fn original_consumers_read_rust_race_rows() {
     #[cfg(feature = "client-wowforever")]
     env.exec(FOREVER_SET_RACE_LUA)
         .expect("original Forever Camelot SetRace should store the Rust race row");
-    env.exec(GET_POPUP_TEXT_LUA)
-        .expect("original GetPopupText should read Rust race rows");
+    env.exec(SELECT_OTHER_RACE_LUA)
+        .expect("SelectOtherRaceAvailable must switch the selected race visibly");
+    env.exec(DISABLED_POPUP_PATH_LUA)
+        .expect("heritage popup path must stay disabled");
 }
 
 #[cfg(feature = "client-ptr")]
