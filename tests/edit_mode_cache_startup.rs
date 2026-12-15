@@ -147,8 +147,12 @@ fn truncated_account_cache_does_not_fabricate_layouts() {
 fn truncated_account_cache_warns_during_default_startup() {
     test_timeout! {
         let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
-        let header = text.split_whitespace().take(38).collect::<Vec<_>>();
-        for keep in [38usize, 120] {
+        // VERIFIED (Q2): token0=version 2, token1=36 setting values, so
+        // the first layout header starts at token 38 (9 Ultrawide 52).
+        // Prefixes below cut inside that layout; the 38-token settings-only
+        // prefix declares no layout rows and must not warn.
+        let header = text.split_whitespace().take(120).collect::<Vec<_>>();
+        for keep in [39usize, 120] {
             let temp = tempfile::tempdir().expect("isolated cache");
             let wtf = temp.path().join("WTF");
             let account = wtf.join("Account/TestAccount");

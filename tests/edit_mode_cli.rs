@@ -10,7 +10,7 @@ fn no_saved_vars_still_loads_edit_mode_cache() {
     std::fs::write(
         account_path.join("edit-mode-cache-account.txt"),
         concat!(
-            "1 0 ",
+            "2 0 ",
             "1 Hidden 1 ",
             "15 0 0 4 4 UIParent 0.0 0.0 -1 #",
             "\0"
