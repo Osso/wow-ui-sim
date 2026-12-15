@@ -229,3 +229,49 @@ const PARAM_VALUE_ASSERT: &str = r#"
 fn xml_wrapper_fast_path_binds_handler_parameter_not_global() {
     load_and_assert("W13ParamValue", PARAM_VALUE_XML, PARAM_VALUE_ASSERT);
 }
+
+const LOCAL_COPY_XML: &str = r#"<Ui>
+  <Script>W13Copy = 99</Script>
+  <Frame name="T" virtual="true">
+    <Scripts><OnAttributeChanged>local W13Copy = value; self.seen = W13Copy</OnAttributeChanged></Scripts>
+  </Frame>
+  <Frame name="F" parent="UIParent" inherits="T"/>
+</Ui>"#;
+
+const LOCAL_COPY_ASSERT: &str = r#"
+    F:SetAttribute("flavor", 7)
+    assert(F.seen == 7, "fast path read global W13Copy: " .. tostring(F.seen))
+"#;
+
+/// Reviewer repro (5): a local declared in one sequence part and read in
+/// a later part must bind the local, not the global of the same name.
+#[test]
+fn xml_wrapper_fast_path_binds_earlier_local_not_global() {
+    load_and_assert("W13LocalCopy", LOCAL_COPY_XML, LOCAL_COPY_ASSERT);
+}
+
+const WRAP_ERROR_XML: &str = r#"<Ui>
+  <Script>
+    Log = {}
+    seterrorhandler(function(msg) table.insert(Log, msg) end)
+  </Script>
+  <Frame name="T" virtual="true">
+    <Scripts><OnLoad>end, error("wrap boom")-- owner = self</OnLoad></Scripts>
+  </Frame>
+  <Frame name="F" parent="UIParent" inherits="T"/>
+  <Script>table.insert(Log, "after")</Script>
+</Ui>"#;
+
+const WRAP_ERROR_ASSERT: &str = r#"
+    assert(Log[#Log] == "after", "loading must continue past wrap error")
+    assert(#Log == 2, "expected one reported wrap error, got " .. #Log)
+    assert(string.find(Log[1], "wrap boom", 1, true), "wrap error not reported: " .. tostring(Log[1]))
+    assert(F:GetScript("OnLoad") == nil, "failed wrap must not install a handler")
+"#;
+
+/// Reviewer repro (6): immediate evaluation in the fast template path
+/// is protected; the error is reported and loading continues.
+#[test]
+fn xml_wrapper_fast_path_wrap_error_is_reported_not_raised() {
+    load_and_assert("W13WrapError", WRAP_ERROR_XML, WRAP_ERROR_ASSERT);
+}

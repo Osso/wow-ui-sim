@@ -559,7 +559,12 @@ fn parse_parameter_assignment<'a>(
     handler_name: &'static str,
     stmt: &'a str,
 ) -> Option<FastHandlerRef<'a>> {
-    let (_, raw_value) = stmt.split_once('=')?;
+    let (target, raw_value) = stmt.split_once('=')?;
+    // A local declaration or a comment containing `=` is not a field assignment.
+    // Let the complete chunk bind locals and evaluate trailing expressions.
+    if !is_fast_handler_path(target.trim()) {
+        return None;
+    }
     let raw_value = raw_value.trim();
     is_handler_parameter(handler_name, raw_value).then_some(FastHandlerRef::InlineMethod {
         handler_name,
