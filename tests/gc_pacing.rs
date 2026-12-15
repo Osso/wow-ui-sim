@@ -91,6 +91,9 @@ fn gc_restarts_after_onupdate_mode_error() {
         "garbage window too small: baseline {baseline} KiB, bloated {bloated} KiB"
     );
     env.exec("GcErrorFrame.__onUpdateMode = 4").unwrap();
+    // The blocks are reachable, so drop them; ticks alone (no further
+    // allocations) must then collect them once auto-GC is running again.
+    env.exec("GcErrorGarbage = {}").unwrap();
     fire_ticks(&env, 240);
     let after: f64 = heap_kib(&env);
     assert!(
