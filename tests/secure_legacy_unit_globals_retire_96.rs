@@ -35,10 +35,7 @@ fn full_startup_env() -> WowLuaEnv {
     let env = env();
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
-    wow_ui_sim::startup::fire_startup_events_for_screen(
-        &env,
-        wow_ui_sim::screen::ScreenKind::Game,
-    );
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env
 }
 
