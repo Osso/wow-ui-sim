@@ -472,7 +472,7 @@ fn valid_combined_index(index: f64, custom_count: usize, presets: f64) -> bool {
     index >= 0.0 && index.fract() == 0.0 && index < presets + custom_count as f64
 }
 
-fn preset_count_for(state: &LuaState) -> f64 {
+fn preset_count_for(state: &mut LuaState) -> f64 {
     enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues").unwrap_or(2.0)
 }
 
@@ -638,7 +638,7 @@ fn decode_account_cache(text: Option<&str>) -> ParsedCache {
             missing_layouts: true,
         };
     }
-    if version > 2 {
+    if version > 2.0 {
         return empty_cache();
     }
     let (layouts, truncated) = read_all_layouts(&mut reader, version);
