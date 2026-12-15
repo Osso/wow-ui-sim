@@ -469,11 +469,7 @@ pub(super) fn apply_texture_animations_xml(
     let Some(anims) = &texture.animations else {
         return;
     };
-    let mut anim_code = format!(
-        "{}local frame = {}\n",
-        super::helpers::evaluate_prelude(),
-        lua_global_ref(tex_name)
-    );
+    let mut anim_code = format!("local frame = {}\n", lua_global_ref(tex_name));
     for anim_group_xml in &anims.animations {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
@@ -483,5 +479,7 @@ pub(super) fn apply_texture_animations_xml(
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    env.exec_with_evaluate(&anim_code).ok();
+    if let Err(error) = env.exec_with_args(&anim_code, &[]) {
+        eprintln!("[AnimSetup] texture {tex_name}: {error}");
+    }
 }

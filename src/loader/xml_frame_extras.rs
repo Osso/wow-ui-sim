@@ -31,11 +31,12 @@ pub(crate) fn apply_animation_groups(
 
 /// Generate and execute Lua code for a set of animation groups on a frame.
 fn exec_animation_groups(env: &LoaderEnv<'_>, anims: &crate::xml::AnimationsXml, frame_id: u64) {
-    let header = format!(
-        "\n            local frame = {}\n            ",
+    let mut anim_code = format!(
+        r#"
+            local frame = {}
+            "#,
         lua_frame_ref_by_id(frame_id)
     );
-    let mut anim_code = format!("{}{header}", super::helpers::evaluate_prelude());
     for anim_group_xml in &anims.animations {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
@@ -45,7 +46,7 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, anims: &crate::xml::AnimationsXml,
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    if let Err(e) = env.exec_with_evaluate(&anim_code) {
+    if let Err(e) = env.exec_with_args(&anim_code, &[]) {
         eprintln!("[AnimSetup] error: {}", e);
     }
 }

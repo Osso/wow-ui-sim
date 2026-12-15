@@ -413,9 +413,7 @@ pub fn create_fontstring_from_xml_with_ref(
     let fs_name = resolve_child_name(fontstring.name.as_deref(), parent_name, "__fs_");
     let resolved_text = resolve_fontstring_text(fontstring.text.as_deref());
     let mut args = XmlLuaArgs::default();
-    args.seed_xml_wrapper_evaluate();
-    let mut lua_code = String::from(super::helpers::evaluate_prelude());
-    lua_code.push_str(&build_fontstring_lua(
+    let lua_code = build_fontstring_lua(
         fontstring,
         parent_ref_name,
         parent_name,
@@ -424,7 +422,7 @@ pub fn create_fontstring_from_xml_with_ref(
         &fs_name,
         &resolved_text,
         &mut args,
-    ));
+    );
 
     env.exec_with_args(&lua_code, &args.values).map_err(|e| {
         LoadError::Lua(format!(

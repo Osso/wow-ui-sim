@@ -671,17 +671,6 @@ fn build_inline_handler_expr(
     ))
 }
 
-/// Lua prelude binding the evaluate helper as a local for host chunks
-/// running under a scoped fenv (which has only `unpack`). Empty on
-/// non-native profiles, where generated chunks never call it.
-pub(crate) fn evaluate_prelude() -> &'static str {
-    if uses_native_xml_wrapper_text() {
-        "local __wow_evaluate_xml_wrapper = (...)[1]\n"
-    } else {
-        ""
-    }
-}
-
 pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);

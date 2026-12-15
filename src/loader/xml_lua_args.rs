@@ -9,15 +9,6 @@ pub(super) struct XmlLuaArgs {
 }
 
 impl XmlLuaArgs {
-    /// Seed the XML-wrapper evaluate slot so script-bearing chunks bind
-    /// it as a local (scoped fenvs have no `debug`). No-op on non-native
-    /// profiles, where the prelude is empty and no slot is needed.
-    pub fn seed_xml_wrapper_evaluate(&mut self) {
-        if crate::loader::helpers::uses_native_xml_wrapper_text() {
-            self.values.push(GeneratedChunkArg::XmlWrapperEvaluate);
-        }
-    }
-
     fn positional_count(&self) -> usize {
         self.values
             .iter()

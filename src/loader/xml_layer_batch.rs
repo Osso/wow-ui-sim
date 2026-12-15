@@ -464,13 +464,10 @@ pub fn create_layer_children_batched_with_name_parent(
     name_parent: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    let mut args = XmlLuaArgs::default();
-    args.seed_xml_wrapper_evaluate();
     let mut batch = LayerBatch {
-        code: String::from(super::helpers::evaluate_prelude()),
-        args,
+        code: String::with_capacity(4096),
+        args: XmlLuaArgs::default(),
     };
-    batch.code.reserve(4096);
     let mut attachments: Vec<ParentKeyAttachment> = Vec::new();
     let mut text_syncs: Vec<TextSync> = Vec::new();
     let mut anim_entries: Vec<AnimEntry<'_>> = Vec::new();

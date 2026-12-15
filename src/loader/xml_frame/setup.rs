@@ -145,8 +145,7 @@ fn build_slow_creation_chunk(setup: &SetupFrame<'_>, timing: &mut LoadTiming) ->
     }
     let started = Instant::now();
     let parent_ref_expr = lua_frame_ref_by_id(setup.parent_id);
-    let mut source = String::from(crate::loader::helpers::evaluate_prelude());
-    source.push_str(&build_frame_lua_code(
+    let mut source = build_frame_lua_code(
         setup.widget_type,
         setup.name,
         setup.explicit_parent,
@@ -154,7 +153,7 @@ fn build_slow_creation_chunk(setup: &SetupFrame<'_>, timing: &mut LoadTiming) ->
         setup.frame,
         setup.parent,
         &parent_ref_expr,
-    ));
+    );
     source.push_str("\nreturn frame");
     timing.frame_code_build_time += started.elapsed();
     Some(source)
@@ -267,7 +266,7 @@ fn execute_frame_creation_lua(
     source: &str,
 ) -> Result<u64, LoadError> {
     let results = env
-        .exec_with_result_and_evaluate(source)
+        .exec_with_result(source)
         .map_err(|error| LoadError::Lua(format!("Failed to create frame {name}: {error}")))?;
     let Some(frame) = results.into_iter().next() else {
         return Err(LoadError::Lua(format!(

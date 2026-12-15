@@ -100,33 +100,19 @@ pub(super) fn build_fast_handler(
     handler_ref: FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
     if let FastHandlerRef::InlineMethod { handler_name, body } = handler_ref {
-        return build_inline_method_handler(state, handler_name, body).map(Some);
+        let source = crate::loader::helpers::inline_wrapper_source(handler_name, body);
+        let builder = load_template(state, &source, "template-inline-method")?;
+        return crate::lua_api::methods::call_function_state(
+            state,
+            Val::Function(builder.gc_ref()),
+            &[],
+        )
+        .map(Some);
     }
     if let Some(result) = try_family_dispatchers(state, &handler_ref)? {
         return Ok(result);
     }
     build_terminal_fast_handler(state, handler_ref)
-}
-
-/// Fast-path inline body: compile the native wrapper in the caller's
-/// scoped environment and protected-evaluate it once. The evaluate
-/// helper arrives as the first chunk argument (locals only; the scoped
-/// fenv has no `debug`), so this never looks up any global.
-fn build_inline_method_handler(
-    state: &mut LuaState,
-    handler_name: &str,
-    body: &str,
-) -> LuaResult<Val> {
-    let source = crate::loader::helpers::inline_wrapper_source(handler_name, body);
-    let prefixed = format!("{}{source}", crate::loader::helpers::evaluate_prelude());
-    let builder = load_template(state, &prefixed, "template-inline-method")?;
-    let evaluate =
-        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[evaluate],
-    )
 }
 
 /// Try each family dispatcher in turn; return `Some(outer)` on first

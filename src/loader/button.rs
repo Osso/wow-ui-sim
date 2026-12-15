@@ -297,20 +297,17 @@ fn apply_button_texture_lua(
     button_ref_name: &str,
     button_name: &str,
 ) -> Result<(), LoadError> {
-    let mut lua_code = String::from(super::helpers::evaluate_prelude());
-    lua_code.push_str(
-        &texture_slots
-            .iter()
-            .filter_map(|(method, _, tex)| {
-                tex.as_ref().map(|texture| {
-                    generate_button_texture_code(button_name, button_ref_name, method, texture)
-                })
+    let lua_code: String = texture_slots
+        .iter()
+        .filter_map(|(method, _, tex)| {
+            tex.as_ref().map(|texture| {
+                generate_button_texture_code(button_name, button_ref_name, method, texture)
             })
-            .collect::<String>(),
-    );
+        })
+        .collect();
 
     if !lua_code.is_empty() {
-        env.exec_with_evaluate(&lua_code).map_err(|e| {
+        env.exec_with_args(&lua_code, &[]).map_err(|e| {
             LoadError::Lua(format!(
                 "Failed to apply button textures to {}: {}",
                 button_name, e
