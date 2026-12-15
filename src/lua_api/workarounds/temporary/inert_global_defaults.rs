@@ -60,27 +60,11 @@ end
 "#;
 
 const INERT_GLOBAL_DEFAULTS_LUA: &str = r#"
-if GetCurrentRegionName == nil then
-    function GetCurrentRegionName() return "US" end
-end
-if UnitExists == nil then
-    function UnitExists(unit)
-        return unit == "player"
-    end
-end
-EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = false
-CLOCK_TICKER_Y_OVERRIDE = CLOCK_TICKER_Y_OVERRIDE or false
-
-C_SocialRestrictions = C_SocialRestrictions or __wow_namespace()
-if rawget(C_SocialRestrictions, "IsChatDisabled") == nil then
-    -- INFERRED: other profiles have no modeled chat-disabled input.
-    function C_SocialRestrictions.IsChatDisabled() return false end
-end
-
 C_Commentator = C_Commentator or __wow_namespace()
-if rawget(C_Commentator, "IsSpectating") == nil then
-    function C_Commentator.IsSpectating() return false end
-end
+C_SocialRestrictions = C_SocialRestrictions or __wow_namespace()
+C_FriendList = C_FriendList or __wow_namespace()
+C_GuildBank = C_GuildBank or __wow_namespace()
+
 if rawget(C_Commentator, "SendAddonMessage") == nil then
     function C_Commentator.SendAddonMessage(_prefix, _message, _channel)
         return Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success or 0
@@ -94,9 +78,41 @@ if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120005
     end
 end
 
-C_GuildBank = C_GuildBank or __wow_namespace()
+if ACCOUNT_BINDINGS == nil then ACCOUNT_BINDINGS = 1 end
+if CHARACTER_BINDINGS == nil then CHARACTER_BINDINGS = 2 end
+if CHARACTERBINDINGS == nil then CHARACTERBINDINGS = CHARACTER_BINDINGS end
 
-C_FriendList = C_FriendList or __wow_namespace()
+if BNGetFriendInfo == nil then
+    function BNGetFriendInfo() return nil end
+end
+"#;
+
+// Guarded compatibility defaults for profiles without the modeled Rust
+// producers. Retail and WowForever register modeled producers for every item
+// below in register_globals, which runs before this bootstrap, so the guards
+// never fire there; keep the stubs on older profiles at base values.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const GUARDED_GLOBAL_DEFAULTS_LUA: &str = r#"
+EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = false
+CLOCK_TICKER_Y_OVERRIDE = CLOCK_TICKER_Y_OVERRIDE or false
+
+if GetCurrentRegionName == nil then
+    function GetCurrentRegionName() return "US" end
+end
+if UnitExists == nil then
+    function UnitExists(unit)
+        return unit == "player"
+    end
+end
+
+if rawget(C_SocialRestrictions, "IsChatDisabled") == nil then
+    -- INFERRED: other profiles have no modeled chat-disabled input.
+    function C_SocialRestrictions.IsChatDisabled() return false end
+end
+
+if rawget(C_Commentator, "IsSpectating") == nil then
+    function C_Commentator.IsSpectating() return false end
+end
 if rawget(C_FriendList, "GetNumFriends") == nil then
     function C_FriendList.GetNumFriends() return 0 end
 end
@@ -110,18 +126,12 @@ if rawget(C_FriendList, "GetIgnoreName") == nil then
     function C_FriendList.GetIgnoreName() return nil end
 end
 
-if ACCOUNT_BINDINGS == nil then ACCOUNT_BINDINGS = 1 end
-if CHARACTER_BINDINGS == nil then CHARACTER_BINDINGS = 2 end
-if CHARACTERBINDINGS == nil then CHARACTERBINDINGS = CHARACTER_BINDINGS end
 if IsOnTournamentRealm == nil then
     function IsOnTournamentRealm()
         return false
     end
 end
 
-if BNGetFriendInfo == nil then
-    function BNGetFriendInfo() return nil end
-end
 "#;
 
 // The modern cursor presentation model owns these globals on Retail, PTR and
@@ -268,6 +278,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(DISPLAY_CHANNEL_DEFAULTS_LUA)?;
     lua.exec(INERT_GLOBAL_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(GUARDED_GLOBAL_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(ARTIFACT_EQUIPPED_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(GUILD_FACTION_DEFAULT_LUA)?;
@@ -324,8 +336,12 @@ if IsActiveBattlefieldArena() ~= false then return "battlefield_arena" end
 if IsPVPTimerRunning() ~= false then return "pvp_timer" end
 if HasArtifactEquipped() ~= false then return "artifact" end
 if UnitExists("player") ~= true or UnitExists("target") ~= false then return "unit" end
-if EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE ~= false then return "toast_offset" end
-if CLOCK_TICKER_Y_OVERRIDE ~= false then return "clock_ticker" end
+if EXPECTED_TOAST_OVERRIDE == "absent" then
+    if rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") ~= nil then return "toast_offset" end
+elseif EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE ~= false then return "toast_offset" end
+if EXPECTED_CLOCK_OVERRIDE == "absent" then
+    if rawget(_G, "CLOCK_TICKER_Y_OVERRIDE") ~= nil then return "clock_ticker" end
+elseif CLOCK_TICKER_Y_OVERRIDE ~= false then return "clock_ticker" end
 if C_SocialRestrictions.IsChatDisabled() ~= false then return "social" end
 if C_Commentator.IsSpectating() ~= false then return "spectating" end
 if C_Commentator.SendAddonMessage("A", "B", "WHISPER") ~= Enum.SendAddonMessageResult.Success then return "send" end
@@ -351,7 +367,23 @@ if GetNumArenaOpponentSpecs() ~= 0 then return "arena_specs" end
 return "ok"
 "#;
 
+    fn expected_override(env: &WowLuaEnv, name: &str) {
+        let value = if cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        )) {
+            "absent"
+        } else {
+            "false"
+        };
+        let assignment = format!("EXPECTED_{name} = \"{value}\"");
+        env.exec(&assignment)
+            .expect("override expectation should be set");
+    }
+
     fn configure_expected_defaults(env: &WowLuaEnv) {
+        expected_override(&env, "TOAST_OVERRIDE");
+        expected_override(&env, "CLOCK_OVERRIDE");
         let expected_guild_faction = if cfg!(any(
             feature = "client-retail",
             feature = "client-wowforever"
@@ -487,7 +519,9 @@ return "ok"
                 if type(ClearCursorHoveredItem) ~= "function" then return "missing_cursor_hover_default" end
                 if GetNumGuildPerks() ~= 0 then return "bad_guild_perks_default" end
                 if GetNumArenaOpponentSpecs() ~= 3 then return "overwrote_arena_specs" end
-                if EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE ~= false then return "toast_offset_overwrite" end
+                if EXPECTED_TOAST_OVERRIDE == "absent" then
+                    if rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") ~= true then return "toast_offset_overwrite" end
+                elseif EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE ~= false then return "toast_offset_overwrite" end
                 if CLOCK_TICKER_Y_OVERRIDE ~= true then return "overwrote_clock_ticker" end
                 return "ok"
                 "#,
