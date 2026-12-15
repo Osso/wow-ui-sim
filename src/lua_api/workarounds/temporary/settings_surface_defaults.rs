@@ -6,6 +6,7 @@
 
 const SETTINGS_SURFACE_DEFAULTS_LUA: &str = r#"
 local retail = ...
+local modelProfile = retail == "model"
 local function settings_surface_noop()
 end
 
@@ -92,7 +93,7 @@ Settings = Settings or settings_surface_namespace({
             Disconnect = settings_surface_noop,
         }
     end,
-    GetOrCreateSettingsGroup = not retail and function()
+    GetOrCreateSettingsGroup = not modelProfile and function()
         return settings_surface_namespace({
             AddInitializer = settings_surface_noop,
             AddSetting = settings_surface_noop,
@@ -169,7 +170,7 @@ do
             end
             rawset(header, "Title", title)
         end
-        if not retail then
+        if not modelProfile then
             ensure_settings_preview(settingsPanel, "AccessibilityFontPreview")
             ensure_settings_preview(settingsPanel, "QuestTextPreview")
         end
@@ -195,17 +196,24 @@ do
         return category
     end
 
-    local interfaceCategory = ensure_category(1, "Interface")
-    local audioCategory = ensure_category(2, "Audio")
-    if rawget(Settings, "INTERFACE_CATEGORY_ID") == nil then
-        rawset(Settings, "INTERFACE_CATEGORY_ID", interfaceCategory:GetID())
-    end
-    if rawget(Settings, "AUDIO_CATEGORY_ID") == nil then
-        rawset(Settings, "AUDIO_CATEGORY_ID", audioCategory:GetID())
+    local interfaceCategory = nil
+    local audioCategory = nil
+    if not modelProfile then
+        interfaceCategory = ensure_category(1, "Interface")
+        audioCategory = ensure_category(2, "Audio")
+        if rawget(Settings, "INTERFACE_CATEGORY_ID") == nil then
+            rawset(Settings, "INTERFACE_CATEGORY_ID", interfaceCategory:GetID())
+        end
+        if rawget(Settings, "AUDIO_CATEGORY_ID") == nil then
+            rawset(Settings, "AUDIO_CATEGORY_ID", audioCategory:GetID())
+        end
     end
 
     local function get_fallback_category(id)
         id = tonumber(id)
+        if id == nil then
+            return nil
+        end
         if categories[id] == nil then
             if id == rawget(Settings, "INTERFACE_CATEGORY_ID") then
                 return ensure_category(id, "Interface")
@@ -311,8 +319,11 @@ do
             function Settings.RegisterAddOnCategory(category) return category end
         end
 
-        local audioLayout = ensure_layout(audioCategory)
-        if #audioLayout:GetInitializers() == 0 then
+        local audioLayout = nil
+        if audioCategory ~= nil then
+            audioLayout = ensure_layout(audioCategory)
+        end
+        if audioLayout ~= nil and #audioLayout:GetInitializers() == 0 then
             local setting = {
                 GetVariable = function() return "Sound_OutputDriverIndex" end,
             }
@@ -329,7 +340,9 @@ do
             table.insert(audioLayout:GetInitializers(), initializer)
         end
 
-        ensure_layout(interfaceCategory)
+        if interfaceCategory ~= nil then
+            ensure_layout(interfaceCategory)
+        end
 
         if rawget(Settings, "OpenToCategory") == nil then
             function Settings.OpenToCategory(categoryID)
@@ -379,8 +392,8 @@ end
 fn profile_source() -> std::borrow::Cow<'static, str> {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
-    if ACTIVE == ClientProfile::Retail {
-        format!("local function patch(...)\n{SETTINGS_SURFACE_DEFAULTS_LUA}\nend\npatch(true)")
+    if ACTIVE == ClientProfile::Retail || ACTIVE == ClientProfile::WowForever {
+        format!("local function patch(...)\n{SETTINGS_SURFACE_DEFAULTS_LUA}\nend\npatch(\"model\")")
             .into()
     } else {
         SETTINGS_SURFACE_DEFAULTS_LUA.into()
@@ -405,48 +418,50 @@ mod tests {
         super::apply_bootstrap(&mut lua).expect("Settings surface defaults should apply");
     }
 
+    fn minimal_settings_probe(env: &WowLuaEnv) -> (String, String, String, String, String) {
+        env.eval(
+            r#"
+            local groupFactory = rawget(Settings, "GetOrCreateSettingsGroup")
+            local group = groupFactory and groupFactory() or {}
+            local interface = Settings.GetCategory(Settings.INTERFACE_CATEGORY_ID)
+            local audio = Settings.GetCategory(Settings.AUDIO_CATEGORY_ID)
+            return type(Settings),
+                   type(group.AddInitializer),
+                   type(group.GetValue),
+                   interface and interface:GetName() or "<nil>",
+                   audio and audio:GetName() or "<nil>"
+            "#,
+        )
+        .expect("Settings default probe should run")
+    }
+
+    fn expected_minimal_settings(model: bool) -> (String, String, String, String, String) {
+        let group_method = if model { "nil" } else { "function" }.to_string();
+        let category = |name: &str| if model { "<nil>" } else { name }.to_string();
+        (
+            "table".to_string(),
+            group_method.clone(),
+            group_method,
+            category("Interface"),
+            category("Audio"),
+        )
+    }
+
     #[test]
     fn installs_minimal_settings_categories_and_scopes_the_legacy_group_factory() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-
-        let result: (String, String, String, String, String, String) = env
-            .eval(
-                r#"
-                local groupFactory = rawget(Settings, "GetOrCreateSettingsGroup")
-                local group = groupFactory and groupFactory() or {}
-                local interface = Settings.GetCategory(Settings.INTERFACE_CATEGORY_ID)
-                local audio = Settings.GetCategory(Settings.AUDIO_CATEGORY_ID)
-                return type(Settings),
-                       type(group.AddInitializer),
-                       type(group.GetValue),
-                       interface:GetName(),
-                       audio:GetName(),
-                       type(InterfaceOptions_AddCategory)
-                "#,
-            )
-            .expect("Settings default probe should run");
-
+        let model = cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        ));
         assert_eq!(
-            result,
-            (
-                "table".to_string(),
-                if cfg!(feature = "client-retail") {
-                    "nil"
-                } else {
-                    "function"
-                }
-                .to_string(),
-                if cfg!(feature = "client-retail") {
-                    "nil"
-                } else {
-                    "function"
-                }
-                .to_string(),
-                "Interface".to_string(),
-                "Audio".to_string(),
-                "function".to_string()
-            )
+            minimal_settings_probe(&env),
+            expected_minimal_settings(model)
         );
+        let options_type: String = env
+            .eval(r#"return type(InterfaceOptions_AddCategory)"#)
+            .expect("InterfaceOptions probe should run");
+        assert_eq!(options_type, "function");
     }
 
     #[test]
