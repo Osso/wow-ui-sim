@@ -506,3 +506,101 @@ fn reputation_legacy_shown_rejects_non_bool() {
         .unwrap();
     assert!(shown);
 }
+
+fn at_war_by_id(env: &WowLuaEnv, faction_id: i32) -> bool {
+    env.eval(&format!(
+        "return C_Reputation.GetFactionDataByID({faction_id}).atWarWith == true"
+    ))
+    .unwrap()
+}
+
+fn assert_event_delta(env: &WowLuaEnv, before: i32, expected: i32, msg: &str) {
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(faction_event_count(env) - before, expected, "{msg}");
+    #[cfg(feature = "client-ptr")]
+    let _ = (env, before, expected, msg);
+}
+
+fn seed_record_index_rows(env: &WowLuaEnv) {
+    // INFERRED: host reputationIndex represents the native record index.
+    let rows = "{{factionID=899201,name='Fixture Delta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=1000},\
+{ factionID=899202,name='Fixture Epsilon',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=999},\
+{factionID=899203,name='Fixture Zeta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=5}}";
+    #[cfg(feature = "client-ptr")]
+    env.exec(&format!("__wow_reputation_state.factions = {rows}"))
+        .expect("seed PTR record-index rows");
+    #[cfg(not(feature = "client-ptr"))]
+    env.exec(&format!("A_Admin.SetReputationFactions({rows})"))
+        .expect("supply record-index rows");
+}
+
+#[test]
+fn reputation_toggle_record_index_outside_0_999_noops() {
+    // INFERRED mapping: host reputationIndex to native record index.
+    // VERIFIED Q8: record index outside 0..999 blocks the setter change.
+    let env = WowLuaEnv::new().expect("Lua environment");
+    seed_record_index_rows(&env);
+    env.set_screen_size(1024.0, 768.0);
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    register_update_faction_counter(&env);
+    let before = faction_event_count(&env);
+    // Row 3 is internal position 2, so the position-0 gate cannot pass this.
+    env.exec("C_Reputation.ToggleFactionAtWar(3)").unwrap();
+    assert!(
+        !at_war_by_id(&env, 899201),
+        "record index 1000 must not toggle at-war"
+    );
+    assert_event_delta(&env, before, 0, "record index 1000 must send no event");
+}
+
+fn assert_record_index_in_range_toggles(env: &WowLuaEnv, row: i32, faction_id: i32, record: i32) {
+    let before = faction_event_count(env);
+    env.exec(&format!("C_Reputation.ToggleFactionAtWar({row})")).unwrap();
+    assert!(
+        at_war_by_id(env, faction_id),
+        "record index {record} must toggle at-war"
+    );
+    assert_event_delta(env, before, 1, "in-range toggle must send one event");
+}
+
+#[test]
+fn reputation_toggle_record_index_in_range_toggles() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    seed_record_index_rows(&env);
+    env.set_screen_size(1024.0, 768.0);
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    register_update_faction_counter(&env);
+    assert_record_index_in_range_toggles(&env, 2, 899202, 999);
+    assert_record_index_in_range_toggles(&env, 4, 899203, 5);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn reputation_toggle_first_sort_position_noops_stormwind() {
+    // VERIFIED Q8 (cleanroom lines 75-89): internal sort position 0
+    // blocks the setter. Retail shipped scenario puts Stormwind first
+    // with no header, so Lua 1 maps to internal 0 and must not change.
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.set_screen_size(1024.0, 768.0);
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    assert_eq!(
+        env.eval::<i32>("return C_Reputation.GetFactionDataByIndex(1).factionID")
+            .unwrap(),
+        72,
+        "shipped Retail scenario must put Stormwind first"
+    );
+    register_update_faction_counter(&env);
+    let before = faction_event_count(&env);
+    let was_at_war = at_war_by_id(&env, 72);
+    env.exec("C_Reputation.ToggleFactionAtWar(1)").unwrap();
+    assert_eq!(
+        at_war_by_id(&env, 72),
+        was_at_war,
+        "sort position 0 must leave Stormwind at-war unchanged"
+    );
+    assert_event_delta(&env, before, 0, "sort position 0 must send no event");
+}

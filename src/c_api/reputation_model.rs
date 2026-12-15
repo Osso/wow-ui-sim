@@ -389,10 +389,14 @@ fn show_legacy(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// VERIFIED (R, F) Q8: no canToggleAtWar gate. A header row with
-// factionID 0 is a no-op. Clearing at-war is blocked when standing is
-// below -3000; the player-flag and companion setter gates are gaps:
-// this model holds no such state. The retained notification is
+// VERIFIED (R, F) Q8 (cleanroom lines 75-89): no canToggleAtWar gate.
+// A header row with factionID 0 is a no-op. The setter also blocks a
+// faction at internal sort position 0 (Lua 1; Lua 0 maps to an
+// out-of-range sentinel under Q7). Clearing at-war is blocked when
+// standing is below -3000; the player-flag and companion setter gates
+// are gaps: this model holds no such state. INFERRED: the host row's
+// reputationIndex is the native record index, and a record index
+// outside 0..999 blocks the change. The retained notification is
 // INFERRED; the native event name is UNKNOWN.
 fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_faction_sort_index_writer(
@@ -404,8 +408,12 @@ fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
         let model = &mut sim.reputation;
         match index.and_then(|index| model.position(index)) {
             Some(i)
-                if !(model.factions[i].is_header && model.factions[i].faction_id == 0)
-                    && !(model.factions[i].at_war && model.factions[i].standing < -3000) =>
+                if index != Some(0)
+                    && !(model.factions[i].is_header && model.factions[i].faction_id == 0)
+                    && !(model.factions[i].at_war && model.factions[i].standing < -3000)
+                    && !model.factions[i]
+                        .reputation_index
+                        .is_some_and(|record| record > 999) =>
             {
                 model.factions[i].at_war = !model.factions[i].at_war;
                 true
