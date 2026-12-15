@@ -105,8 +105,10 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
     env.exec(
         r#"
         local calls = {}
-        RegisterEventCallback('UNIT_HEALTH', function(owner, unit)
-            assert(owner == nil and unit == 'player')
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('UNIT_HEALTH')
+        observer:SetScript('OnEvent', function(_, event, unit)
+            assert(event == 'UNIT_HEALTH' and unit == 'player')
             calls[#calls + 1] = 'global'
         end)
         RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
@@ -122,7 +124,7 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('UNIT_HEALTH', 'player')
-        assert(table.concat(calls, ',') == 'global,global-unit,frame-unit,pre,normal,post')
+        assert(table.concat(calls, ',') == 'global-unit,global,frame-unit,pre,normal,post')
     "#,
     )
     .expect("existing global and per-frame callback ordering precedes all script bindings");

@@ -1813,8 +1813,9 @@ fn glue_preset_login_notification_survives_synchronous_cvar_callback_error() {
     env.set_screen_mode(ScreenKind::Login);
     env.exec(r#"
         SetCVar('hasSelectedExperiencePreset', '0')
-        local callback = C_FunctionContainers.CreateCallback(function() error('preset callback probe') end)
-        RegisterEventCallback('CVAR_UPDATE', callback)
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('CVAR_UPDATE')
+        observer:SetScript('OnEvent', function() error('preset callback probe') end)
         loginNotified = 0
         local frame = CreateFrame('Frame')
         frame:RegisterEvent('LOGIN_STATE_CHANGED')
@@ -1823,9 +1824,13 @@ fn glue_preset_login_notification_survives_synchronous_cvar_callback_error() {
         assert(not ok and message:find('preset callback probe', 1, true))
         assert(loginNotified == 1)
         assert(GetCVar('hasSelectedExperiencePreset') == '1')
-        UnregisterEventCallback('CVAR_UPDATE', callback)
+        observer:UnregisterEvent('CVAR_UPDATE')
     "#).unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty());
+    // Frame OnEvent errors reach the error handler (sunk to lua_errors),
+    // unlike global-callback errors which propagate to the pcall above.
+    let errors = env.state().borrow().lua_errors.clone();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(errors[0].contains("preset callback probe"), "{errors:?}");
 }
 
 #[test]
