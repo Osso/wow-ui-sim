@@ -518,11 +518,7 @@ mod identity_tests;
 fn configure_startup_state(
     args: &Args,
     env: &WowLuaEnv,
-) -> wow_ui_sim::Result<(
-    Option<SavedVariablesManager>,
-    Option<SavedVariablesManager>,
-    Option<String>,
-)> {
+) -> wow_ui_sim::Result<(Option<SavedVariablesManager>, Option<SavedVariablesManager>)> {
     // Pause GC across addon loading — addons allocate monotonically
     // (closures + frame tables + registry entries stay live), and we'd
     // rather walk them once in a final full_gc than mark them on every
