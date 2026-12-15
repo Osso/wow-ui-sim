@@ -26103,9 +26103,9 @@ mod tests {
     fn test_flags_cover_every_string_key() {
         assert_eq!(
             GLOBAL_STRING_FLAGS.len(),
-            super::super::GLOBAL_STRINGS.len()
+            crate::global_strings::GLOBAL_STRINGS.len()
         );
-        for name in super::super::GLOBAL_STRINGS.keys() {
+        for name in crate::global_strings::GLOBAL_STRINGS.keys() {
             assert!(GLOBAL_STRING_FLAGS.contains_key(name), "{name}");
         }
     }

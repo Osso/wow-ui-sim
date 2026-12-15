@@ -4,7 +4,7 @@ pub mod string_data;
 
 use crate::client_profile::{ACTIVE_RETAIL_API_EPOCH, RetailApiEpoch};
 use crate::loader::helpers::resolve_lua_escapes;
-use crate::lua_api::methods::{create_string, table_get, table_set};
+use crate::lua_api::methods::{create_string, registry_get, registry_set, table_get, table_set};
 use rilua::LuaApiMut;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -16,10 +16,12 @@ enum ExistingGlobalPolicy {
 }
 
 const GAME_GLOBAL_STRING_MASK: u8 = 1;
+#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
 const GLUE_GLOBAL_STRING_MASK: u8 = 2;
+const APPLIED_GLOBAL_STRING_MASK_KEY: &str = "__wow_global_string_mask";
 
 pub fn register_all_ui_strings(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let screen_kind = current_screen_kind(lua.state());
+    let screen_kind = current_screen_kind(lua.state_mut());
     register_ui_strings(lua, ExistingGlobalPolicy::Replace, screen_kind)
 }
 
@@ -31,7 +33,7 @@ pub fn register_all_ui_strings_for_screen(
 }
 
 pub fn restore_missing_ui_strings(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let screen_kind = current_screen_kind(lua.state());
+    let screen_kind = current_screen_kind(lua.state_mut());
     register_ui_strings(lua, ExistingGlobalPolicy::Preserve, screen_kind)
 }
 
@@ -57,7 +59,39 @@ pub fn republish_db2_global_strings_for_screen(
         screen_kind,
         ExistingGlobalPolicy::Replace,
     );
+    record_applied_global_string_mask(state, screen_kind);
     Ok(())
+}
+
+/// The mask last published into this Lua state, or `None` until DB2
+/// publication runs. Bootstrap screen and `SimState.screen_kind` can
+/// disagree after `new_for_screen`, so crossings compare against this.
+pub fn applied_global_string_mask_is_glue(lua: &mut rilua::Lua) -> Option<bool> {
+    let state = lua.state_mut();
+    match registry_get(state, APPLIED_GLOBAL_STRING_MASK_KEY) {
+        Val::Num(mask) => Some(mask_to_is_glue(mask as u8)),
+        _ => None,
+    }
+}
+
+fn record_applied_global_string_mask(state: &mut LuaState, screen_kind: crate::screen::ScreenKind) {
+    registry_set(
+        state,
+        APPLIED_GLOBAL_STRING_MASK_KEY,
+        Val::Num(f64::from(global_string_mask(screen_kind))),
+    );
+}
+
+fn mask_to_is_glue(mask: u8) -> bool {
+    #[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
+    {
+        mask == GLUE_GLOBAL_STRING_MASK
+    }
+    #[cfg(not(all(feature = "retail-12-1-5", not(feature = "client-ptr"))))]
+    {
+        let _ = mask;
+        false
+    }
 }
 
 fn register_ui_strings(
@@ -75,10 +109,11 @@ fn register_ui_strings(
         } else {
             None
         };
-    register_global_strings(state, global, secure_global, existing_policy, screen_kind);
+    publish_db2_global_strings(state, global, secure_global, screen_kind, existing_policy);
+    record_applied_global_string_mask(state, screen_kind);
     register_integer_constants(state, global, secure_global, existing_policy);
     register_float_constants(state, global, existing_policy);
-    register_string_constants(state, global, existing_policy);
+    register_string_constants(state, global, existing_policy, screen_kind);
     Ok(())
 }
 
@@ -92,12 +127,19 @@ fn retail_db2_masks_active() -> bool {
     crate::client_profile::is_active_retail_12_1_5()
 }
 
+#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
 fn global_string_mask(screen_kind: crate::screen::ScreenKind) -> u8 {
     if screen_kind.is_glue() {
         GLUE_GLOBAL_STRING_MASK
     } else {
         GAME_GLOBAL_STRING_MASK
     }
+}
+
+#[cfg(not(all(feature = "retail-12-1-5", not(feature = "client-ptr"))))]
+fn global_string_mask(screen_kind: crate::screen::ScreenKind) -> u8 {
+    let _ = screen_kind;
+    GAME_GLOBAL_STRING_MASK
 }
 
 fn db2_row_visible(name: &str, screen_kind: crate::screen::ScreenKind) -> bool {
@@ -107,7 +149,7 @@ fn db2_row_visible(name: &str, screen_kind: crate::screen::ScreenKind) -> bool {
     #[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
     {
         let flags = sim_data_profile::global_string_flags_retail::get_global_string_flags(name)
-            .unwrap_or(0);
+            .expect("Retail GlobalStrings flags must cover every DB2 row");
         flags & global_string_mask(screen_kind) != 0
     }
     #[cfg(not(all(feature = "retail-12-1-5", not(feature = "client-ptr"))))]
@@ -117,14 +159,21 @@ fn db2_row_visible(name: &str, screen_kind: crate::screen::ScreenKind) -> bool {
     }
 }
 
-fn register_global_strings(
-    state: &mut LuaState,
-    global: Val,
-    secure_global: Option<Val>,
-    existing_policy: ExistingGlobalPolicy,
-    screen_kind: crate::screen::ScreenKind,
-) {
-    publish_db2_global_strings(state, global, secure_global, screen_kind, existing_policy);
+/// Under the active Retail masks, string constants that duplicate DB2 rows
+/// must not bypass the screen mask: DB2 publication owns those names.
+fn string_constant_excluded_by_db2_mask(name: &str) -> bool {
+    if !retail_db2_masks_active() {
+        return false;
+    }
+    #[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
+    {
+        crate::global_strings::GLOBAL_STRINGS.contains_key(name)
+    }
+    #[cfg(not(all(feature = "retail-12-1-5", not(feature = "client-ptr"))))]
+    {
+        let _ = name;
+        false
+    }
 }
 
 fn publish_db2_global_strings(
@@ -217,9 +266,13 @@ fn register_string_constants(
     state: &mut LuaState,
     global: Val,
     existing_policy: ExistingGlobalPolicy,
+    screen_kind: crate::screen::ScreenKind,
 ) {
     for defs in STRING_DEFS {
         for &(name, value) in defs.iter() {
+            if string_constant_excluded_by_db2_mask(name) {
+                continue;
+            }
             if should_set_global(state, global, name, existing_policy) {
                 let resolved = resolve_lua_escapes(value);
                 let lua_value = create_string(state, &resolved);
@@ -227,6 +280,7 @@ fn register_string_constants(
             }
         }
     }
+    let _ = screen_kind;
 }
 
 fn should_set_global(
@@ -276,10 +330,8 @@ fn should_register_int_constant(name: &str, epoch: RetailApiEpoch) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        register_all_ui_strings, register_all_ui_strings_for_screen,
-        republish_db2_global_strings_for_screen, restore_missing_ui_strings,
-    };
+    use super::{register_all_ui_strings, restore_missing_ui_strings};
+    use crate::lua_api::WowLuaEnv;
     use crate::screen::ScreenKind;
 
     #[test]
@@ -359,15 +411,29 @@ mod tests {
             .unwrap();
     }
 
+    /// VERIFIED (Retail 12.1.5): Game bootstrap publishes Game-masked DB2
+    /// rows to both environments; a real screen-mode crossing to Login
+    /// republishes Glue rows only. Ordinary LOGINEXPLORATIONTEXT (Flags
+    /// includes 2) stays; Game-only HOUSING_SETTINGS_LABEL (Flags 1, also a
+    /// string constant) must stay absent after Glue restore, not leak back
+    /// through register_string_constants.
     #[test]
     fn retail_game_glue_masks_filter_both_environments_and_republish_on_crossing() {
         if !crate::client_profile::is_active_retail_12_1_5() {
             return;
         }
-        let mut lua = rilua::Lua::new().unwrap();
-        crate::lua_api::globals::security::create_secure_environment(&mut lua).unwrap();
-        register_all_ui_strings_for_screen(&mut lua, ScreenKind::Game).unwrap();
-        lua.exec(
+        let env = WowLuaEnv::new_for_screen(ScreenKind::Game).unwrap();
+        assert_game_mask(&env);
+        env.exec("UnrelatedSentinel = 'keep-me'").unwrap();
+        env.set_screen_mode(ScreenKind::Login);
+        assert_glue_mask_after_crossing(&env);
+        delete_glue_visible_rows(&env);
+        env.restore_post_cleanup_globals();
+        assert_glue_restore_does_not_leak_game_only_rows(&env);
+    }
+
+    fn assert_game_mask(env: &WowLuaEnv) {
+        env.exec(
             r#"
             assert(rawget(_G, 'BACKPACK_TOOLTIP') == 'Backpack')
             assert(rawget(__secureenv, 'BACKPACK_TOOLTIP') == 'Backpack')
@@ -378,12 +444,15 @@ mod tests {
             assert(rawget(_G, 'RAID_TARGET_1') == 'Star')
             assert(rawget(__secureenv, 'RAID_TARGET_1') == 'Star')
             assert(rawget(_G, 'CHARACTER_CREATE_ACCEPT') == nil)
-            UnrelatedSentinel = 'keep-me'
+            assert(rawget(_G, 'HOUSING_SETTINGS_LABEL') == 'Housing')
+            assert(rawget(_G, 'LOGINEXPLORATIONTEXT') ~= nil)
         "#,
         )
         .unwrap();
-        republish_db2_global_strings_for_screen(&mut lua, ScreenKind::Login).unwrap();
-        lua.exec(
+    }
+
+    fn assert_glue_mask_after_crossing(env: &WowLuaEnv) {
+        env.exec(
             r#"
             assert(rawget(_G, 'BACKPACK_TOOLTIP') == nil)
             assert(rawget(__secureenv, 'BACKPACK_TOOLTIP') == nil)
@@ -393,35 +462,55 @@ mod tests {
             assert(rawget(__secureenv, 'RAID_TARGET_1') == 'Star')
             assert(rawget(_G, 'CHARACTER_CREATE_ACCEPT') == 'Accept')
             assert(rawget(_G, 'CRITERIA_TREE_OPERATOR_COMPLETE') == nil)
+            assert(rawget(_G, 'HOUSING_SETTINGS_LABEL') == nil)
+            assert(rawget(_G, 'LOGINEXPLORATIONTEXT') ~= nil)
             assert(rawget(_G, 'UnrelatedSentinel') == 'keep-me')
-        "#,
-        )
-        .unwrap();
-        lua.exec("BACKPACK_TOOLTIP = nil; ABILITY_INFO_BLOODELF1 = nil")
-            .unwrap();
-        restore_missing_ui_strings(&mut lua).unwrap();
-        lua.exec(
-            r#"
-            assert(rawget(_G, 'BACKPACK_TOOLTIP') == nil)
-            assert(rawget(_G, 'ABILITY_INFO_BLOODELF1') == '- Enchanting skill increased.')
         "#,
         )
         .unwrap();
     }
 
+    fn delete_glue_visible_rows(env: &WowLuaEnv) {
+        env.exec(
+            "BACKPACK_TOOLTIP = nil; ABILITY_INFO_BLOODELF1 = nil; ".to_owned()
+                + "HOUSING_SETTINGS_LABEL = nil; LOGINEXPLORATIONTEXT = nil",
+        )
+        .unwrap();
+    }
+
+    fn assert_glue_restore_does_not_leak_game_only_rows(env: &WowLuaEnv) {
+        env.exec(
+            r#"
+            assert(rawget(_G, 'BACKPACK_TOOLTIP') == nil)
+            assert(rawget(_G, 'ABILITY_INFO_BLOODELF1') == '- Enchanting skill increased.')
+            assert(rawget(_G, 'HOUSING_SETTINGS_LABEL') == nil)
+            assert(rawget(_G, 'LOGINEXPLORATIONTEXT') ~= nil)
+        "#,
+        )
+        .unwrap();
+    }
+
+    /// `new_for_screen(Login)` prepares Glue globals while `SimState`
+    /// still starts at Game, so the first `set_screen_mode(Game)` must
+    /// republish Game rows even though the stored kind never changed.
     #[test]
-    fn retail_default_registration_uses_game_mask_without_state() {
+    fn retail_first_game_mode_after_glue_bootstrap_republishes_game_rows() {
         if !crate::client_profile::is_active_retail_12_1_5() {
             return;
         }
-        let mut lua = rilua::Lua::new().unwrap();
-        crate::lua_api::globals::security::create_secure_environment(&mut lua).unwrap();
-        register_all_ui_strings(&mut lua).unwrap();
-        lua.exec(
+        let env = WowLuaEnv::new_for_screen(ScreenKind::Login).unwrap();
+        assert_glue_bootstrap_mask(&env);
+        env.set_screen_mode(ScreenKind::Game);
+        assert_game_mask(&env);
+    }
+
+    fn assert_glue_bootstrap_mask(env: &WowLuaEnv) {
+        env.exec(
             r#"
-            assert(rawget(_G, 'BACKPACK_TOOLTIP') == 'Backpack')
-            assert(rawget(_G, 'ABILITY_INFO_BLOODELF1') == nil)
-            assert(rawget(_G, 'DISCORD_GUILD_LINKED_CHANNEL') == 'Channel: %s')
+            assert(rawget(_G, 'BACKPACK_TOOLTIP') == nil)
+            assert(rawget(_G, 'ABILITY_INFO_BLOODELF1') == '- Enchanting skill increased.')
+            assert(rawget(_G, 'HOUSING_SETTINGS_LABEL') == nil)
+            assert(rawget(_G, 'LOGINEXPLORATIONTEXT') ~= nil)
         "#,
         )
         .unwrap();
