@@ -267,13 +267,8 @@ fn geometry_getter_uses_clean_cached_anchor_target() {
 #[test]
 fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
     let env = env();
-    let (cached_validity, fallback_width, fallback_height, invalid_validity): (
-        bool,
-        f64,
-        f64,
-        bool,
-    ) = env
-        .eval(
+    let (cached_validity, width, height, after_query) = env
+        .eval::<(bool, f64, f64, bool)>(
             r##"
                 local target = CreateFrame("Frame", "CachedValidityTarget", UIParent)
                 target:SetSize(30, 20)
@@ -296,8 +291,8 @@ fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
         cached_validity,
         !wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api()
     );
-    assert_eq!((fallback_width, fallback_height), (10.0, 12.0));
-    assert!(!invalid_validity);
+    assert_eq!((width, height), (10.0, 12.0));
+    assert!(!after_query);
 }
 
 #[test]
