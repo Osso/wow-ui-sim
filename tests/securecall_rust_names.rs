@@ -5,6 +5,31 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[test]
+fn secure_calls_report_callback_errors_without_unwinding_the_caller() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local messages = {}
+        local previous = geterrorhandler()
+        seterrorhandler(function(message) messages[#messages+1] = message end)
+        for index, call in ipairs({securecallfunction, securecall}) do
+            call(error, 'reported ' .. index, 0)
+            assert(messages[index]:find('reported ' .. index,1,true))
+            local function results() return 'ok', nil, 9 end
+            assert(select('#',call(results)) == 3)
+            local a,b,c = call(results)
+            assert(a == 'ok' and b == nil and c == 9)
+        end
+        seterrorhandler(function() error('handler error',0) end)
+        securecallfunction(error, 'callback error', 0)
+        seterrorhandler(previous)
+        assert(#messages == 2)
+    "#,
+    )
+    .unwrap();
+}
+
 const NAMED_AND_DIRECT_CALLS: &str = r#"
     assert(securecall("tostring", 42) == "42")
     assert(securecall("type", {}) == "table")
