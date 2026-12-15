@@ -100,17 +100,35 @@ assert(type(Settings.INTERFACE_CATEGORY_ID) == "number",
     "shipped Interface.lua must assign INTERFACE_CATEGORY_ID")
 assert(type(Settings.AUDIO_CATEGORY_ID) == "number",
     "shipped Audio.lua must assign AUDIO_CATEGORY_ID")
-assert(Settings.INTERFACE_CATEGORY_ID ~= Settings.AUDIO_CATEGORY_ID,
-    "shipped category IDs must be distinct runtime allocations")
-assert(Settings.GetCategory(Settings.INTERFACE_CATEGORY_ID) ~= nil,
-    "shipped Interface category must resolve by its runtime ID")
-assert(Settings.GetCategory(Settings.AUDIO_CATEGORY_ID) ~= nil,
-    "shipped Audio category must resolve by its runtime ID")
-Settings.OpenToCategory(Settings.INTERFACE_CATEGORY_ID)
+local function findByName(want)
+    local walk
+    walk = function(cat)
+        if cat:GetName() == want then return cat end
+        for _, sub in ipairs(cat.subcategories or {}) do
+            local hit = walk(sub)
+            if hit then return hit end
+        end
+    end
+    for _, tbl in ipairs(SettingsPanel:GetCategoryList().groups) do
+        for _, cat in ipairs(tbl.categories or {}) do
+            local hit = walk(cat)
+            if hit then return hit end
+        end
+    end
+end
+local interfaceCat = findByName(INTERFACE_LABEL)
+local audioCat = findByName(AUDIO_LABEL)
+assert(interfaceCat and audioCat,
+    "category list must hold the shipped Interface/Audio label categories")
+assert(Settings.INTERFACE_CATEGORY_ID == interfaceCat:GetID(),
+    "INTERFACE_CATEGORY_ID must equal the Interface label category ID")
+assert(Settings.AUDIO_CATEGORY_ID == audioCat:GetID(),
+    "AUDIO_CATEGORY_ID must equal the Audio label category ID")
+Settings.OpenToCategory(interfaceCat:GetID())
 assert(SettingsPanel:IsShown(), "normal opener must show the panel")
 local current = SettingsPanel:GetCurrentCategory()
-assert(current and current:GetID() == Settings.INTERFACE_CATEGORY_ID,
-    "normal opener must select the shipped Interface category")
+assert(current and current:GetID() == interfaceCat:GetID(),
+    "normal opener must select the independently found Interface category")
 "#;
 
 const SHIPPED_AUDIO_DROPDOWN_OPTIONS: &str = r#"
@@ -134,13 +152,21 @@ assert(outputInitializer,
 local getOptions = outputInitializer:GetOptions()
 assert(type(getOptions) == "function",
     "shipped output dropdown must expose a live options function")
-local options = getOptions()
-assert(type(options) == "table" and #options >= 1,
-    "live output dropdown must return at least one option")
-for _, option in ipairs(options) do
-    assert(option.value ~= nil and option.label ~= nil,
-        "live output options must carry value and label")
+assert(A_Admin and type(A_Admin.SetLegacySoundDrivers) == "function",
+    "supported sound driver catalog input must exist")
+local function optionsAre(want)
+    local options = getOptions()
+    assert(type(options) == "table" and #options == #want,
+        "live output dropdown must reflect the supplied catalog size")
+    for i, label in ipairs(want) do
+        assert(options[i].value == i - 1 and options[i].label == label,
+            "live output dropdown must reflect the supplied catalog labels")
+    end
 end
+A_Admin.SetLegacySoundDrivers('{"gameOutput":["Retire94Speakers","Retire94Headphones"],"gameInput":["Retire94Mic"],"chatOutput":["Retire94Voice"],"chatInput":["Retire94VoiceMic"]}')
+optionsAre({"Retire94Speakers", "Retire94Headphones"})
+A_Admin.SetLegacySoundDrivers('{"gameOutput":["Retire94USB"],"gameInput":["Retire94Cam"],"chatOutput":["Retire94Mon"],"chatInput":["Retire94Line"]}')
+optionsAre({"Retire94USB"})
 "#;
 
 const SHIPPED_GROUP_FACTORY: &str = r#"
@@ -156,15 +182,15 @@ assert(before[SETTING_GROUP_SYSTEM] ~= nil
     and before[SETTING_GROUP_ACCESSIBILITY] ~= nil
     and before[SETTING_GROUP_GAMEPLAY] ~= nil,
     "shipped Groups.lua must already create the game groups")
-local idempotent = Settings.GetOrCreateSettingsGroup(
-    SETTING_GROUP_SYSTEM, before[SETTING_GROUP_SYSTEM])
-assert(idempotent == nil, "shipped group factory returns zero values")
+assert(select('#', Settings.GetOrCreateSettingsGroup(
+    SETTING_GROUP_SYSTEM, before[SETTING_GROUP_SYSTEM])) == 0,
+    "shipped group factory returns zero values")
 assert(before[SETTING_GROUP_SYSTEM] == 3
     and before[SETTING_GROUP_ACCESSIBILITY] == 2
     and before[SETTING_GROUP_GAMEPLAY] == 1,
     "in-game shipped group orders must match Groups.lua")
-local created = Settings.GetOrCreateSettingsGroup("Retire94ProbeGroup", 7)
-assert(created == nil,
+assert(select('#', Settings.GetOrCreateSettingsGroup(
+    "Retire94ProbeGroup", 7)) == 0,
     "shipped group factory returns zero values for a new group")
 local found = false
 for _, group in ipairs(SettingsPanel:GetCategoryList().groups) do
@@ -208,6 +234,20 @@ assert(fontPreview:GetValue() == TextSizeManager:GetSettingValue(),
     "font preview accessor must read the shipped text-size setting")
 assert(questPreview:GetValue() == GetCVarNumberOrDefault("questTextContrast"),
     "quest preview accessor must read the shipped contrast setting")
+assert(fontPreview:GetObjectType() == "Frame"
+    and questPreview:GetObjectType() == "Frame",
+    "shipped preview XML must create real frames, not plain tables")
+assert(fontPreview:GetParent() == SettingsPanel
+    and questPreview:GetParent() == SettingsPanel,
+    "shipped preview XML frames must be parented to SettingsPanel")
+assert(fontPreview.TitleText:GetObjectType() == "FontString"
+    and questPreview.TitleText:GetObjectType() == "FontString",
+    "shipped preview XML must create TitleText font strings")
+assert(fontPreview.BodyText:GetObjectType() == "FontString"
+    and questPreview.BodyText:GetObjectType() == "FontString",
+    "shipped preview XML must create BodyText font strings")
+assert(questPreview.Background:GetObjectType() == "Texture",
+    "shipped quest preview XML must create the Background texture")
 "#;
 
 const SHIPPED_PING_INITIALIZER: &str = r#"
