@@ -284,8 +284,12 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     );
-    let retail_native_reputation_semantics =
-        crate::c_api::reputation_model::active() || crate::c_api::reputation_model::ptr_seeded();
+    // PTR declares the same modern handlers (INFERRED identical per Q5) but
+    // keeps the seeded Lua surface, so the strict writer checks live there.
+    let retail_native_reputation_semantics = matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+    );
     let fixture_account_wide = crate::c_api::c_reputation::fixture_account_wide_default();
     lua.exec(&format!(
         "local seedRetailReputationFixture = {seed_retail_fixture}\nlocal retailNativeReputationSemantics = {retail_native_reputation_semantics}\nlocal fixtureAccountWide = {fixture_account_wide}\n{REPUTATION_STATE_LUA}"

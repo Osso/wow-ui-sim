@@ -19,16 +19,6 @@ pub(crate) const fn active() -> bool {
     matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
 }
 
-/// PTR declares the same modern handlers (INFERRED identical per Q5) but
-/// keeps the seeded Lua surface, so the strict writer checks live there.
-/// The seeded-Lua caller also compiles on Retail/Forever, where this is
-/// unused, hence the allow.
-#[allow(dead_code)]
-pub(crate) fn ptr_seeded() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Ptr)
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct ReputationFaction {
     pub faction_id: i32,
