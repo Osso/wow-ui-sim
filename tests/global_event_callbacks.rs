@@ -348,8 +348,8 @@ fn global_event_callback_unknown_and_bad_arg_errors() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
+        local callback = function() end
         local function check(suffix)
-            local callback = function() end
             local function expectError(expected, fn, ...)
                 local ok, message = pcall(fn, ...)
                 assert(not ok, 'expected error: ' .. expected)
@@ -368,7 +368,6 @@ fn global_event_callback_unknown_and_bad_arg_errors() {
         local function fromAddon() check('\nLua Taint: CallbackProbe') end
         debug.setobjecttaint(fromAddon, 'CallbackProbe')
         fromAddon()
-        local callback = function() end
         assert(pcall(UnregisterEventCallback, {}, callback) == false,
             'unregister arg1 must be string or number')
         "#,
