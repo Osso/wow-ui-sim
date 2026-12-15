@@ -45,7 +45,8 @@ fn assert_race_rows(env: &WowLuaEnv) {
 fn race_lookups_are_rust_backed_on_model_profiles() {
     let env = env();
     assert_race_rows(&env);
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r##"
         {IS_LUA_CLOSURE}
         local api = C_CharacterCreation
         for _, name in ipairs({{"GetAvailableRaces", "GetRaceDataByID",
@@ -64,8 +65,9 @@ fn race_lookups_are_rust_backed_on_model_profiles() {
         assert(select("#", api.SetModelAlpha(0.5)) == 0 and api.GetModelAlpha() == 0.5)
         api.SetModelAlpha(2.5) assert(api.GetModelAlpha() == 0)
         api.SetModelAlpha(0 / 0) assert(api.GetModelAlpha() == 0)
-    "#))
-        .expect("race lookups should be Rust-backed with modelled rows");
+    "##
+    ))
+    .expect("race lookups should be Rust-backed with modelled rows");
 }
 
 fn load_character_create() -> WowLuaEnv {
