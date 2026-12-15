@@ -9,12 +9,17 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 const COMMENT_XML: &str = r#"<Ui>
   <Script>Log = {}</Script>
+  <Frame name="W13DockFrame">
+    <Scripts><OnLoad>Dock = self -- margin
+    </OnLoad></Scripts>
+  </Frame>
   <Frame name="W13CommentFrame">
     <Scripts><OnLoad>end, table.insert(Log, "wrapped")--</OnLoad></Scripts>
   </Frame>
 </Ui>"#;
 
 const COMMENT_ASSERT: &str = r#"
+    assert(Dock == W13DockFrame and Dock ~= nil, "source newline lost")
     assert(#Log == 1 and Log[1] == "wrapped", "immediate evaluation missing")
     local h = W13CommentFrame:GetScript("OnLoad")
     assert(type(h) == "function", "handler not installed")

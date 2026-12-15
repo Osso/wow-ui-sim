@@ -15,6 +15,7 @@ architecture.
 
 ### Native wrapper text (Retail, Forever)
 - [ ] Inline bodies compile as the single-line text `return function(<args>) <body> end` with no newline before the trailing ` end`.
+- [ ] Preserve a newline already in the source after a line comment. `GeneralDockManager` in `Mainline/FloatingChatFrame.xml` depends on this distinction.
 - [ ] `end, expr--` closes the function and comments out the suffix. The chunk evaluates `expr` and returns the function as its first result.
 
 ### Per-handler argument lists

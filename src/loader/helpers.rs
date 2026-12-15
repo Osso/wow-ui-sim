@@ -651,8 +651,8 @@ fn build_inline_handler_expr(
     handler_name: &str,
     script: &crate::xml::ScriptBodyXml,
 ) -> Option<String> {
-    let body = script.body.as_deref()?.trim();
-    if body.is_empty() {
+    let body = script.body.as_deref()?;
+    if body.trim().is_empty() {
         return None;
     }
     if uses_native_xml_wrapper_text() {
@@ -660,6 +660,7 @@ fn build_inline_handler_expr(
         let source = inline_wrapper_source(handler_name, body);
         return Some(format!("{helper}(\"{}\")", escape_lua_string(&source)));
     }
+    let body = body.trim();
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);
     Some(format!(
