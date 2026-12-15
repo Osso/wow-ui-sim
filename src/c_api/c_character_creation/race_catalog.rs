@@ -332,8 +332,9 @@ fn race_row_fields(
         ("enabled", Val::Bool(true)),
         ("disabledReason", Val::Num(disabled_reason_default())),
         ("uiDisplayOrder", Val::Num(roster.race_id as f64)),
-        // INFERRED: no starting-level column in our exports; default 0.
-        ("startingLevel", Val::Num(0.0)),
+        // `startingLevel` is UNKNOWN: no sourced column in the profile
+        // exports, and base a05aed0517 did not publish the field. Omitted
+        // here to match base; see the lane spec. Do not invent a value.
         // INFERRED: display name equals the internal name offline.
         ("factionName", create_string(state, roster.faction)),
         ("factionInternalName", create_string(state, roster.faction)),
@@ -371,17 +372,51 @@ pub(super) fn publish_available_races(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// VERIFIED (Q2, 70688/70707): `GetRaceDataByID` does not apply the
+// selectable-list eligibility filter, so every catalog race resolves.
+// Roster races publish the full modelled row; other catalog races keep
+// the sparse fallback shape base a05aed0517 published for them
+// (`find_race` in character_create_defaults.rs:103-115): raceID, name,
+// fileName, loreDescription and racialAbilities only. Unknown IDs keep
+// the verified exactly-one-nil miss.
 pub(super) fn publish_race_data_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i64::from_stack(state, 1)?;
-    let Some(roster) = roster_row(race_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
     let female = selected_female(state)?;
     let abilities = abilities_for(state, race_id)?;
-    let row = publish_race_row(state, roster, female, &abilities);
+    let row = match roster_row(race_id) {
+        Some(roster) => publish_race_row(state, roster, female, &abilities),
+        None => match catalog_race_row(state, race_id, female, &abilities) {
+            Some(row) => row,
+            None => Val::Nil,
+        },
+    };
     state.push(row);
     Ok(1)
+}
+
+fn catalog_race_row(
+    state: &mut LuaState,
+    race_id: i64,
+    female: bool,
+    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
+) -> Option<Val> {
+    let text = catalog().races.get(&race_id)?;
+    Some(create_table_with_fields(
+        state,
+        &[
+            ("raceID", Val::Num(race_id as f64)),
+            ("name", create_string(state, display_name(text, female))),
+            ("fileName", create_string(state, &text.file_name)),
+            (
+                "loreDescription",
+                create_string(state, &text.lore_description),
+            ),
+            (
+                "racialAbilities",
+                build_sequence(state, abilities, publish_racial_trait),
+            ),
+        ],
+    ))
 }
 
 pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
@@ -389,11 +424,17 @@ pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED (70688/70707): unknown IDs push zero values. Success
     // returns (display name, internal name); the display name is
     // INFERRED to equal the internal name in the offline roster.
-    let Some(roster) = roster_row(race_id) else {
-        return Ok(0);
+    // VERIFIED base a05aed0517 fallback for catalog races outside the
+    // offline roster: `find_race` rows carry no faction field, so the
+    // Lua lookup fell back to "Alliance". Roster factions come from the
+    // former offline rows. Display name INFERRED equal to internal.
+    let faction = match roster_row(race_id) {
+        Some(roster) => roster.faction,
+        None if catalog().races.contains_key(&race_id) => "Alliance",
+        None => return Ok(0),
     };
-    let name = create_string(state, roster.faction);
-    let internal = create_string(state, roster.faction);
+    let name = create_string(state, faction);
+    let internal = create_string(state, faction);
     state.push(name);
     state.push(internal);
     Ok(2)
@@ -405,11 +446,9 @@ pub(super) fn publish_name_for_race(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED (70688/70707): returns (raceName, clientFileString),
     // sex-sensitive; a miss routes to the error helper (effect UNKNOWN),
     // modelled here as zero returns.
-    let Some(text) = catalog()
-        .races
-        .get(&race_id)
-        .filter(|_| roster_row(race_id).is_some())
-    else {
+    // Full catalog, like `GetRaceDataByID` (Q2): base a05aed0517
+    // resolved names through the same `find_race` catalog fallback.
+    let Some(text) = catalog().races.get(&race_id) else {
         return Ok(0);
     };
     let name = create_string(state, display_name(text, female));
@@ -423,13 +462,18 @@ pub(super) fn publish_race_id_from_name(state: &mut LuaState) -> LuaResult<u32> 
     let wanted = String::from_stack(state, 1)?;
     // VERIFIED (70688/70707): ASCII case-insensitive match on the
     // client file string; a miss returns exactly one numeric 0.
-    let found = ROSTER.iter().find(|roster| {
+    // Full catalog (Q5 matches the ChrRaces client file string), in
+    // ascending race-ID order so duplicate file strings resolve to the
+    // lowest ID deterministically. Miss returns exactly one numeric 0.
+    let mut ids: Vec<i64> = catalog().races.keys().copied().collect();
+    ids.sort_unstable();
+    let found = ids.iter().find(|&&race_id| {
         catalog()
             .races
-            .get(&roster.race_id)
+            .get(&race_id)
             .is_some_and(|row| row.file_name.eq_ignore_ascii_case(&wanted))
     });
-    state.push(Val::Num(found.map_or(0.0, |row| row.race_id as f64)));
+    state.push(Val::Num(found.map_or(0.0, |race_id| *race_id as f64)));
     Ok(1)
 }
 

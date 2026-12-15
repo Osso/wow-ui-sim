@@ -36,8 +36,8 @@ publisher order (clean-room Q1, Retail 70688 / Forever 70707): `raceID`,
 `isNeutralRace`, `hasHeritageArmor` (false; no heritage gate modelled),
 `enabled` (true), `disabledReason` (VERIFIED computed default 8 Retail /
 9 Forever; meanings UNKNOWN), `uiDisplayOrder` (= raceID, the VERIFIED
-fallback), `startingLevel` (INFERRED 0; no column in our exports),
-`factionName` (INFERRED equal to the internal name), `factionInternalName`,
+fallback), `factionName` (INFERRED equal to the internal name),
+`factionInternalName`,
 `racialAbilities` (fresh merged rows; VERIFIED always-table), and
 `createScreenIconAtlas`. Rows are fresh per call (VERIFIED); list order is
 the offline roster order (VERIFIED native order is DB2 cursor order,
@@ -48,13 +48,36 @@ case-insensitively and returns 0 on a miss (VERIFIED). `SetModelAlpha`
 clamps to [0,1] with NaN/out-of-range becoming 0 and `GetModelAlpha`
 reads the stored value back (VERIFIED); both return the verified arities.
 
+`startingLevel` is UNKNOWN: no sourced column exists in the profile
+exports under `data/character-creation/`, and base `a05aed0517` did not
+publish the field, so the Rust publisher omits it to match base. No
+value is invented.
+
 The default offline roster preserves the former temporary workaround's
 24 race IDs and roster fields (INFERRED: simulator offline scenario, not a
 native availability claim); `name`/`fileName`/`loreDescription` come from
 the profile JSON catalogs under `data/character-creation/` (VERIFIED
-exports). `GetRaceDataByID` miss returns one nil (VERIFIED). `GetNameForRace` miss
-routes to the native error helper with UNKNOWN observable effect;
-modelled as zero returns and not asserted beyond that choice.
+exports). `GetAvailableRaces` publishes only the 24 selectable roster
+rows. `GetRaceDataByID`, `GetNameForRace` and `GetFactionForRace` use
+the full profile catalog (59 Retail / 58 WowForever IDs): VERIFIED (Q2)
+that `GetRaceDataByID` does not apply the list's eligibility filter.
+Catalog races outside the roster keep the sparse fallback row base
+published for them (`raceID`, `name`, `fileName`, `loreDescription`,
+`racialAbilities`; faction falls back to "Alliance"), matching base
+`find_race` in `character_create_defaults.rs`. `GetRaceDataByID` miss
+returns one nil (VERIFIED). `GetNameForRace` miss routes to the native
+error helper with UNKNOWN observable effect; modelled as zero returns
+and not asserted beyond that choice. `GetRaceIDFromName` matches the
+full catalog in ascending race-ID order (VERIFIED ASCII
+case-insensitive file-string match; duplicate file strings resolve to
+the lowest ID as a simulator choice).
+
+`GetModelAlpha` and `GetRaceIDFromName` are Glue-only (VERIFIED Retail
+secure-publication CSV rows 695 and 699); they are absent in Game and
+registered only on Glue screens. WowForever Game publication for both
+is UNKNOWN, so they stay absent in Game there too (base behaviour).
+`SetModelAlpha` remains unconditionally registered (base publication).
+Screen transitions Game -> Glue -> Game set and clear both members.
 
 On Retail and WowForever the temporary Lua definitions of these five
 members are removed; on every other profile the temporary Lua fallback
