@@ -52,7 +52,10 @@ fn gc_pacing_bounds_heap_under_per_tick_garbage() {
 
 const ERROR_WORKLOAD: &str = r#"
         GcErrorFrame = CreateFrame("Frame")
-        GcErrorFrame:SetScript("OnUpdate", function() end)
+        GcErrorFrame:SetScript("OnUpdate", function()
+            local s = ""
+            for i = 1, 64 do s = s .. i end
+        end)
         GcErrorGarbage = {}
         GcErrorSeq = 0
         function MakeGarbage()
@@ -91,8 +94,10 @@ fn gc_restarts_after_onupdate_mode_error() {
         "garbage window too small: baseline {baseline} KiB, bloated {bloated} KiB"
     );
     env.exec("GcErrorFrame.__onUpdateMode = 4").unwrap();
-    // The blocks are reachable, so drop them; ticks alone (no further
-    // allocations) must then collect them once auto-GC is running again.
+    // The blocks are reachable, so drop them; ticks alone (no forced
+    // collection) must then reclaim them once auto-GC is running again.
+    // The handler allocates a little per tick, so VM gc_check
+    // checkpoints fire throughout the window.
     env.exec("GcErrorGarbage = {}").unwrap();
     fire_ticks(&env, 240);
     let after: f64 = heap_kib(&env);
