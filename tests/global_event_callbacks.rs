@@ -90,8 +90,8 @@ fn unit_event_callback_container_unit_removal_and_return_arities() {
             elseif unit == 'target' then targetCalls = targetCalls + 1
             else error('unexpected unit') end
         end)
-        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 0)
-        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'target')) == 0)
+        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 1)
+        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'target')) == 1)
         "#,
     )
     .unwrap();
@@ -333,6 +333,46 @@ fn global_event_callback_return_arities() {
         "#,
     )
     .expect("global callback return contract");
+}
+
+#[test]
+fn global_event_callback_unknown_and_bad_arg_errors() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        local function expectError(expected, fn, ...)
+            local ok, message = pcall(fn, ...)
+            assert(not ok, 'expected error: ' .. expected)
+            assert(message == expected, 'got: ' .. tostring(message))
+        end
+        expectError('RegisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
+            RegisterEventCallback, 'NOPE_XYZ', callback)
+        expectError('RegisterUnitEventCallback Attempt to register unknown event "NOPE_XYZ"',
+            RegisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
+        expectError('UnregisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
+            UnregisterEventCallback, 'NOPE_XYZ', callback)
+        expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "NOPE_XYZ"',
+            UnregisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
+        assert(pcall(UnregisterEventCallback, {}, callback) == false,
+            'unregister arg1 must be string or number')
+        "#,
+    )
+    .expect("native unknown-event error texts");
+}
+
+#[test]
+fn global_event_callback_duplicate_registration_returns_false() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true)
+        assert(select('#', RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 1)
+        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == false)
+        "#,
+    )
+    .expect("duplicate registration returns one false");
 }
 
 #[test]

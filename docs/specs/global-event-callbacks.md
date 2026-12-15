@@ -15,7 +15,9 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 - [x] Preserve container identity, cancellation and registry-only GC survival; invoke existing container `Invoke(nil, ...payload)` behavior.
 - [ ] Preserve existing frame listeners and unit-callback APIs.
 
-Insertion order, idempotent duplicate registration, nonempty string/function-or-modeled-container validation, accepted registration returning `true`, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error are explicit simulator policies, not verified native behavior. Errors propagate with event context. Native consumers in pinned `Blizzard_SharedXMLBase/Event.lua` establish the nil-owner callback convention.
+Insertion order, idempotent storage on duplicate, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error are explicit simulator policies, not verified native behavior. Duplicate registration now returns `false` (INFERRED, 1 result); first registration returns `true` (VERIFIED). Errors propagate with event context. Native consumers in pinned `Blizzard_SharedXMLBase/Event.lua` establish the nil-owner callback convention.
+
+VERIFIED (cleanroom-answer-9, Retail 70688 / Forever 70707): the four globals are native C functions; `*Global` names are absent natively and undefined in pinned retail/wowforever caches (rg `CallbackGlobal` = 0) — do not add them (Wowless `generated.lua` `*Global` labels call the ordinary globals). Unknown-event texts: `RegisterEventCallback Attempt to register unknown event "%s"`, unit variant likewise, `UnregisterEventCallback Attempt to register unknown event "%s"`, `UnregisterUnitEventCallback Attempt to unregister unknown event "%s"`; unregister arg1 must be string or number. Returns: no handle, at most one boolean; pinned docs declare one `registered` bool for Register, no returns for Unregister; error paths return 0 results. Eligibility beyond known events is INFERRED parity (pinned 12.0.0 register marks 6 `callback: true`; CLASS_TALENTS/MINIMAP_PING entries follow frame-method/pinned-consumer parity), not a verified native list. Whether registerable non-callback events (e.g. `UNIT_SPELLCAST_SUCCEEDED`) are natively eligible: UNKNOWN.
 
 ## How it works
 
@@ -31,7 +33,7 @@ Insertion order, idempotent duplicate registration, nonempty string/function-or-
 
 ## Tests asserting this spec
 
-`tests/global_event_callbacks.rs`: ordinary lifecycle through both dispatch boundaries, arity and environment isolation. Tests `2d43011c2` reached RED 0/4. Container regressions `55cec0a97` load actual cached `Event.lua`: targeted RED 5/8; correction `2ff787d41` passes 8/8 focused tests. Independent proof `/tmp/verify-global-event-callbacks-corrected-ledger.json` passes 8/8 on retail 12.0.0/12.0.5/12.0.7 (12.0.0 exact-byte reuse), plus fmt/check/default binary build and startup `[]`; the original two startup errors are gone. Metadata proof `/tmp/verify-global-event-callback-metadata-ledger.json` at `cf15e178e` records two credits, 118 renewals, 28 additions, 15,098 fresh hashes, zero stale hashes, six bindings, validator exit 0 and 3,410 matching rows. Totals **2348 / 1060 / 2**; snapshot **1,086 / 282**.
+`tests/global_event_callbacks.rs`: ordinary lifecycle through both dispatch boundaries, arity and environment isolation. Tests `2d43011c2` reached RED 0/4. W25 RED-on-base by construction (no builds in-lane): unknown-event/bad-arg test (base accepted any nonempty string), duplicate-returns-false test (base always true), unit-register arity 0→1. Container regressions `55cec0a97` load actual cached `Event.lua`: targeted RED 5/8; correction `2ff787d41` passes 8/8 focused tests. Independent proof `/tmp/verify-global-event-callbacks-corrected-ledger.json` passes 8/8 on retail 12.0.0/12.0.5/12.0.7 (12.0.0 exact-byte reuse), plus fmt/check/default binary build and startup `[]`; the original two startup errors are gone. Metadata proof `/tmp/verify-global-event-callback-metadata-ledger.json` at `cf15e178e` records two credits, 118 renewals, 28 additions, 15,098 fresh hashes, zero stale hashes, six bindings, validator exit 0 and 3,410 matching rows. Totals **2348 / 1060 / 2**; snapshot **1,086 / 282**.
 
 ## Known gaps (current cycle)
 
@@ -39,4 +41,4 @@ Insertion order, idempotent duplicate registration, nonempty string/function-or-
 
 ## Out of scope
 
-Native duplicate/order/error/validation behavior, callback eligibility and restricted events, secret/taint enforcement, unit callback variants and full-LoD behavior remain unverified. No changes to frame listener storage or VM semantics.
+Native order, callback eligibility beyond known events, restricted events, secret/taint enforcement, and full-LoD behavior remain unverified (supplementary cleanroom ask pending). No changes to frame listener storage or VM semantics.

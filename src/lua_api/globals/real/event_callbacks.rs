@@ -1,7 +1,14 @@
 //! Environment-local ordinary global event callbacks.
 //!
-//! INFERRED "R88g9 (native evidence pending)": Retail/Forever globals use the
-//! existing environment-local callback registry and event dispatcher.
+//! VERIFIED (cleanroom-answer-9, Retail 70688 / Forever 70707): the four
+//! globals are native C functions (Register also as frame methods; the
+//! `*Global` names are absent — do not add them). Unknown events raise
+//! `RegisterEventCallback Attempt to register unknown event "%s"` (unit
+//! variant likewise; `UnregisterEventCallback` keeps the "register" wording,
+//! `UnregisterUnitEventCallback` says "unregister"). At most one boolean is
+//! returned, true on success; error paths return 0 results. INFERRED:
+//! duplicate registration returns false with 1 result. Eligibility beyond
+//! known/registerable events is not established (see specs).
 
 use crate::lua_api::methods::{
     create_table, registry_get, registry_table_or_create, table_get, table_set, val_to_string,
@@ -34,17 +41,28 @@ pub(crate) fn container_invoker(state: &mut LuaState, callback: Val) -> Option<V
     matches!(invoke, Val::Function(_)).then_some(invoke)
 }
 
-fn arguments(state: &mut LuaState) -> LuaResult<(String, Val)> {
-    let event = stack_val(state, 1);
+fn event_name(state: &mut LuaState) -> LuaResult<String> {
+    // VERIFIED: arg1 must be a string or a number (Unregister); register
+    // takes cstring. Numbers stringify via val_to_string as unknown events.
+    match stack_val(state, 1) {
+        Val::Str(_) | Val::Num(_) => {}
+        _ => return Err(runtime_error("event name must be a string or number")),
+    }
+    Ok(val_to_string(state, stack_val(state, 1)).unwrap_or_default())
+}
+
+fn ensure_known_event(event: &str, message: &str) -> LuaResult<()> {
+    if crate::event::is_valid_event(event) || crate::event::is_callback_event(event) {
+        Ok(())
+    } else {
+        Err(runtime_error(format!("{message} \"{event}\"")))
+    }
+}
+
+fn arguments(state: &mut LuaState, message: &str) -> LuaResult<(String, Val)> {
+    let event = event_name(state)?;
+    ensure_known_event(&event, message)?;
     let callback = stack_val(state, 2);
-    // Simulator policy: nonempty events; functions or modeled containers only.
-    if !matches!(event, Val::Str(_)) {
-        return Err(runtime_error("event name must be a string"));
-    }
-    let event = val_to_string(state, event).unwrap_or_default();
-    if event.is_empty() {
-        return Err(runtime_error("event name must not be empty"));
-    }
     if !matches!(callback, Val::Function(_)) && container_invoker(state, callback).is_none() {
         return Err(runtime_error(
             "event callback must be a function or FunctionContainer",
@@ -78,62 +96,85 @@ fn append(state: &mut LuaState, list: Val, index: usize, callback: Val) -> LuaRe
     Ok(())
 }
 
+fn rebuild_callbacks(
+    state: &mut LuaState,
+    old: Val,
+    replacement: Val,
+    callback: Val,
+    add: bool,
+) -> LuaResult<bool> {
+    let (mut destination, mut found, mut source) = (1usize, false, 1usize);
+    loop {
+        let existing = callback_at(state, old, source);
+        if matches!(existing, Val::Nil) {
+            break;
+        }
+        source += 1;
+        let same = existing == callback;
+        found |= same;
+        if add || !same {
+            append(state, replacement, destination, existing)?;
+            destination += 1;
+        }
+    }
+    // Simulator policy: duplicate registration is idempotent; insertion order wins.
+    if add && !found {
+        append(state, replacement, destination, callback)?;
+    }
+    Ok(found)
+}
+
 fn replace_callbacks(
     state: &mut LuaState,
     registry: Val,
     key: &str,
     callback: Val,
     add: bool,
-) -> LuaResult<()> {
+) -> LuaResult<bool> {
     let old = table_get(state, registry, key);
     let replacement = create_table(state);
     let saved_top = state.top;
     state.push(replacement);
-    let result = (|| {
-        let mut destination = 1;
-        let mut found = false;
-        let mut source = 1;
-        loop {
-            let existing = callback_at(state, old, source);
-            if matches!(existing, Val::Nil) {
-                break;
-            }
-            source += 1;
-            let same = existing == callback;
-            found |= same;
-            if add || !same {
-                append(state, replacement, destination, existing)?;
-                destination += 1;
-            }
-        }
-        // Simulator policy: duplicate registration is idempotent; insertion order wins.
-        if add && !found {
-            append(state, replacement, destination, callback)?;
-        }
-        table_set(state, registry, key, replacement);
-        Ok(())
-    })();
+    let result = rebuild_callbacks(state, old, replacement, callback, add);
     state.top = saved_top;
-    result
+    let found = result?;
+    table_set(state, registry, key, replacement);
+    Ok(found)
 }
 
 pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
-    let (event, callback) = arguments(state)?;
+    let (event, callback) = arguments(
+        state,
+        "RegisterEventCallback Attempt to register unknown event",
+    )?;
     let registry = registry_table_or_create(state, REGISTRY_KEY);
-    replace_callbacks(state, registry, &event, callback, true)?;
-    state.push(Val::Bool(true));
-    Ok(1)
+    let existed = replace_callbacks(state, registry, &event, callback, true)?;
+    push_register_result(state, existed)
 }
 
 pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
-    let (event, callback) = arguments(state)?;
+    let (event, callback) = arguments(
+        state,
+        "UnregisterEventCallback Attempt to register unknown event",
+    )?;
     let registry = registry_table_or_create(state, REGISTRY_KEY);
     replace_callbacks(state, registry, &event, callback, false)?;
     Ok(0)
 }
 
+fn push_register_result(state: &mut LuaState, existed: bool) -> LuaResult<u32> {
+    // VERIFIED: at most one boolean, true on success. INFERRED: duplicate → false.
+    state.push(Val::Bool(!existed));
+    Ok(1)
+}
+
 fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
-    let (event, callback) = arguments(state)?;
+    let message = if add {
+        "RegisterUnitEventCallback Attempt to register unknown event"
+    } else {
+        "UnregisterUnitEventCallback Attempt to unregister unknown event"
+    };
+    let (event, callback) = arguments(state, message)?;
     let unit = stack_val(state, 3);
     // Simulator policy: one nonempty unit token, without aliases or lists.
     if !matches!(unit, Val::Str(_)) {
@@ -149,8 +190,12 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
         units = create_table(state);
         table_set(state, registry, &event, units);
     }
-    replace_callbacks(state, units, &unit, callback, add)?;
-    Ok(0)
+    let existed = replace_callbacks(state, units, &unit, callback, add)?;
+    if add {
+        push_register_result(state, existed)
+    } else {
+        Ok(0)
+    }
 }
 
 pub fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {

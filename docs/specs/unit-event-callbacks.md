@@ -4,7 +4,8 @@
 
 ## What it must do
 
-- [x] Register and unregister with zero return values, matching the pinned global declarations (not the frame-method boolean contract).
+- [x] Register returns one boolean (`true` on success, `false` on duplicate — INFERRED; VERIFIED at most one boolean, no handle); unregister returns zero values, matching pinned global declarations (no Unregister returns; not the frame-method contract).
+- [x] VERIFIED unknown-event texts: `RegisterUnitEventCallback Attempt to register unknown event "%s"` / `UnregisterUnitEventCallback Attempt to unregister unknown event "%s"` (cleanroom-answer-9).
 - [x] Invoke registered functions or modeled FunctionContainers with `nil, ...payload` when the first event argument matches the registered unit token.
 - [x] Deliver through both environment firing and synchronous Lua/model dispatch.
 - [x] Preserve other callback identities and other unit registrations when removing one registration.
@@ -34,4 +35,4 @@ No further modeled-cycle gaps.
 
 ## Out of scope
 
-Native aliases, list matching, duplicate/order/error/validation semantics, restricted event eligibility, secrecy/taint and full-LoD behavior. No frame listener or VM changes.
+Native aliases/list matching (pinned docs declare variadic `units` for the method form; global form declares one `unit` — modeled as one token), restricted event eligibility, secrecy/taint and full-LoD behavior. No frame listener or VM changes.
