@@ -2,62 +2,15 @@
 //!
 //! Retail `C_UIColor.GetColors` is implemented in `c_api` from GlobalColor DB2.
 
+// CreateColor is modeled in Rust (font_strings_collection::colors).
+// VERIFIED (clean-room Q5): no native global exists; Blizzard
+// SharedXMLBase/Color.lua overwrites the modeled factory at addon load.
+//
+// The Lua conversions below remain only for profiles without the modeled
+// Rust surface (PTR keeps base: its ConvertHSVToRGB head diverges, Q4/Q7;
+// Era/Anniversary/Wrath are UNKNOWN/base). Retail, Forever and Mists use
+// `c_api::color_conversions` (degrees, Q4) and `c_api::pvp_match_type`.
 const COLOR_DEFAULTS_LUA: &str = r#"
-local function __wow_make_color(r, g, b, a)
-  local color = {
-    r = r,
-    g = g,
-    b = b,
-    a = a or 1,
-  }
-
-  function color:GetRGB()
-    return self.r, self.g, self.b
-  end
-
-  function color:GetRGBA()
-    return self.r, self.g, self.b, self.a
-  end
-
-  local function channel_byte(value)
-    return math.floor((value or 0) * 255 + 0.5)
-  end
-
-  function color:GetRGBAsBytes()
-    return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b)
-  end
-
-  function color:GetRGBAAsBytes()
-    return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b), channel_byte(self.a or 1)
-  end
-
-  function color:GenerateHexColor()
-    return C_ColorUtil.GenerateTextColorCode(self)
-  end
-
-  function color:GenerateHexColorNoAlpha()
-    return string.format("%02X%02X%02X", self:GetRGBAsBytes())
-  end
-
-  function color:GenerateHexColorMarkup()
-    return "|c" .. self:GenerateHexColor()
-  end
-
-  function color:WrapTextInColorCode(text)
-    return self:GenerateHexColorMarkup() .. tostring(text or "") .. "|r"
-  end
-
-  return color
-end
-
--- INFERRED: early bootstrap callers use CreateColor before SharedXMLBase/Color.lua loads.
--- Wrath has no cached SharedXMLBase/Color.lua provider.
-if CreateColor == nil then
-  function CreateColor(r, g, b, a)
-    return __wow_make_color(r, g, b, a)
-  end
-end
-
 local function __wow_color_merge_namespace(existing, defaults)
   local namespace = type(existing) == "table" and existing or {}
   for key, value in pairs(defaults or {}) do
@@ -154,10 +107,14 @@ C_PvP = __wow_color_merge_namespace(C_PvP, {
 
 /// Retail 12.0.5+ and Forever publish the modeled
 /// `c_api::c_pvp_crowd_control::GetArenaCrowdControlInfo`.
+/// VERIFIED (clean-room Q3): with no crowd control the native function
+/// returns zero values; `nil` and `(nil, 0, 0)` are refuted. The bare
+/// return below matches that arity on every profile lacking the model
+/// (Mists has no itemID input model, so its active-CC arity stays base).
 const ARENA_CROWD_CONTROL_DEFAULT_LUA: &str = r#"
 if C_PvP ~= nil and rawget(C_PvP, "GetArenaCrowdControlInfo") == nil then
   C_PvP.GetArenaCrowdControlInfo = function(_unit)
-    return nil, 0, 0
+    return
   end
 end
 "#;
@@ -169,24 +126,10 @@ fn has_modeled_arena_crowd_control() -> bool {
     ))
 }
 
-// INFERRED: Wrath has no cached FrameXMLBase constants provider.
-const WRATH_QUEST_DIFFICULTY_DEFAULTS_LUA: &str = r#"
-QuestDifficultyColors = {
-  trivial = { r = 0.50, g = 0.50, b = 0.50 },
-  standard = { r = 0.25, g = 0.75, b = 0.25 },
-  difficult = { r = 1.00, g = 1.00, b = 0.00 },
-  verydifficult = { r = 1.00, g = 0.50, b = 0.25 },
-  impossible = { r = 1.00, g = 0.10, b = 0.10 },
-}
-QuestDifficultyHighlightColors = {
-  trivial = { r = 0.70, g = 0.70, b = 0.70 },
-  standard = { r = 0.43, g = 0.93, b = 0.43 },
-  difficult = { r = 1.00, g = 1.00, b = 0.10 },
-  verydifficult = { r = 1.00, g = 0.75, b = 0.44 },
-  impossible = { r = 1.00, g = 0.40, b = 0.40 },
-}
-"#;
-
+// VERIFIED (clean-room Q6): QuestDifficultyColors/HighlightColors are
+// pure-Lua globals from each profile's own Blizzard Lua; the simulator
+// must not define them. Wrath's cache Constants.lua defines the colors
+// table (no highlight table) — nothing is installed here.
 const NON_RETAIL_COLOR_DEFAULTS_LUA: &str = r#"
 local namespace = type(C_UIColor) == "table" and C_UIColor or {}
 if rawget(namespace, "GetColors") == nil then
@@ -220,23 +163,47 @@ end
 C_ColorOverrides = colorOverrides
 "#;
 
+fn lua_color_fallback_profiles() -> bool {
+    // Modeled conversions + predicates: Retail, Forever, Mists. All other
+    // profiles keep the Lua fallback payloads (PTR base, Era/Anniversary/
+    // Wrath UNKNOWN per clean-room Q1-Q7).
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+            | crate::client_profile::ClientProfile::Wrath
+    )
+}
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(COLOR_DEFAULTS_LUA)?;
+    if lua_color_fallback_profiles() {
+        lua.exec(COLOR_DEFAULTS_LUA)?;
+    }
     if !has_modeled_arena_crowd_control() {
         lua.exec(ARENA_CROWD_CONTROL_DEFAULT_LUA)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        lua.exec(WRATH_QUEST_DIFFICULTY_DEFAULTS_LUA)?;
-    }
     // Retail and PTR use the modeled C_UIColor/C_ColorOverrides surfaces.
+    // Forever's modeled C_ColorOverrides replaced the Lua stub wholesale;
+    // the stub is no longer installed there. Mists has no native
+    // C_ColorOverrides namespace at all (VERIFIED, Q2), so no stub either.
+    // Era/Anniversary/Wrath keep base behaviour (UNKNOWN, Q2).
     if !matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
     ) {
-        if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-            lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
-        }
         lua.exec(NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA)?;
+    }
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
     }
     Ok(())
 }
@@ -276,12 +243,14 @@ mod tests {
 
     #[test]
     fn nonretail_color_defaults_keep_their_existing_rows() {
-        // Retail and PTR use the modeled surfaces; the stub rows apply only
-        // to the remaining profiles.
+        // Kept item: classic-family GetColors rows stay base (no Mists
+        // GlobalColor data in repo, Q1). The C_ColorOverrides stub remains
+        // only where its native shape is UNKNOWN (Era/Anniversary/Wrath).
         if matches!(
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Retail
                 | crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::WowForever
         ) {
             return;
         }
@@ -293,14 +262,18 @@ mod tests {
                 local colors = C_UIColor.GetColors()
                 local found = {}
                 for _, entry in ipairs(colors) do found[entry.baseTag] = true end
+                local overrides_ok = true
+                if rawget(_G, "C_ColorOverrides") ~= nil then
+                    overrides_ok = type(rawget(C_ColorOverrides, "GetColorOverrideInfo")) == "function"
+                        and type(rawget(C_ColorOverrides, "GetColorForQuality")) == "function"
+                end
                 return #colors == 5
                     and found.HIGHLIGHT_FONT_COLOR
                     and found.PLAYER_FACTION_COLOR_HORDE
                     and found.PLAYER_FACTION_COLOR_ALLIANCE
                     and found.NORMAL_FONT_COLOR
                     and found.TRADESKILL_EXPERIENCE_COLOR
-                    and type(rawget(C_ColorOverrides, "GetColorOverrideInfo")) == "function"
-                    and type(rawget(C_ColorOverrides, "GetColorForQuality")) == "function"
+                    and overrides_ok
                 "#,
             )
             .expect("non-Retail color fallback probe should run");
@@ -308,7 +281,11 @@ mod tests {
         assert!(preserves_fallback);
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )))]
     #[test]
     fn patch_12_0_0_color_util_conversions_and_wrapping() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -381,26 +358,14 @@ mod tests {
     #[test]
     fn installs_pvp_defaults_without_replacing_state_backed_methods() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        // Modeled profiles return nothing for a unit without a supplied spell;
-        // the fallback keeps `nil, 0, 0`.
-        let count = if super::has_modeled_arena_crowd_control() {
-            0
-        } else {
-            3
-        };
-        env.exec(&format!("CC_RESULT_COUNT = {count}"))
-            .expect("set expected result count");
-
+        // VERIFIED (Q3): no-CC returns zero values on modeled and fallback
+        // profiles alike.
         let result: String = env
             .eval(
                 r##"
                 if C_PvP.IsInBrawl() ~= false then return "brawl" end
                 if C_PvP.IsSoloShuffle() ~= false then return "shuffle" end
-                if select("#", C_PvP.GetArenaCrowdControlInfo("player")) ~= CC_RESULT_COUNT then
-                    return "cc"
-                end
-                local spellID, startTime, duration = C_PvP.GetArenaCrowdControlInfo("player")
-                if CC_RESULT_COUNT == 3 and (spellID ~= nil or startTime ~= 0 or duration ~= 0) then
+                if select("#", C_PvP.GetArenaCrowdControlInfo("player")) ~= 0 then
                     return "cc"
                 end
                 C_PvP.SetLocklistMap(566)
