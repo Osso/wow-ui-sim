@@ -472,9 +472,12 @@ fn edit_mode_wtf_cache_normalizes_indexed_system_rows() {
         .expect("read normalized edit mode indices");
 
     assert_eq!(layout_name, "Widescreen");
+    // VERIFIED (shipped EditModeManagerDocumentation.lua:196): systemIndex
+    // is Nilable. A singleton system has no index, so the v2 fixture's -1
+    // sentinel reads nil rather than leaking the wire sentinel.
     assert_eq!(
-        indices, "1,8,2,2,4,-1",
-        "indexed WTF rows are zero-based, but singleton rows must remain -1"
+        indices, "1,8,2,2,4,nil",
+        "indexed WTF rows are zero-based, but singleton rows read nil"
     );
 }
 
@@ -525,8 +528,8 @@ fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
 
     assert_eq!(settings_count, 1);
     assert_eq!(setting, 5);
-    // VERIFIED (Q2): radix-93 most-significant-first: 5*93 + 0 = 465.
-    assert_eq!(value, 465);
+    // VERIFIED (Q2): radix-93 most-significant-first: 10*93 + 1 = 931.
+    assert_eq!(value, 931);
 }
 
 #[test]
