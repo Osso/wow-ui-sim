@@ -109,6 +109,7 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     let ns = ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
     table_set_rust_fn_static(state, ns, "GetCreateBackgroundModel", background_model)?;
+    register_race_lookups(state, ns)?;
     register_creation_selection(state, ns)?;
     #[cfg(feature = "client-retail")]
     register_template_catalog(state, ns)?;
@@ -133,6 +134,21 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
         "GetValidRacesForClass",
         get_valid_races_for_class,
     )?;
+    Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_race_lookups(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    let lookups: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 5] = [
+        ("GetAvailableRaces", race_catalog::publish_available_races),
+        ("GetRaceDataByID", race_catalog::publish_race_data_by_id),
+        ("GetFactionForRace", race_catalog::publish_faction_for_race),
+        ("GetNameForRace", race_catalog::publish_name_for_race),
+        ("GetRaceIDFromName", race_catalog::publish_race_id_from_name),
+    ];
+    for (name, lookup) in lookups {
+        table_set_rust_fn_static(state, ns, name, lookup)?;
+    }
     Ok(())
 }
 

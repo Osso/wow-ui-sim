@@ -7,7 +7,9 @@ use rilua::{LuaResult, Val, vm::state::LuaState};
 use serde::Deserialize;
 
 use crate::c_api::c_allied_races::build_sequence;
-use crate::lua_api::methods::{borrow_state, create_string, create_table_with_fields};
+use crate::lua_api::methods::{
+    borrow_state, create_string, create_table, create_table_with_fields, table_set_num,
+};
 use crate::lua_bridge::FromStack;
 
 use super::{CreationRacialAbilities, CreationRacialAbility, is_female_creation_sex};
@@ -18,7 +20,7 @@ struct RaceCatalog {
     abilities: HashMap<i64, Vec<CreationRacialAbility>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct RaceText {
     name: String,
     female_name: String,
@@ -45,12 +47,7 @@ pub(super) fn publish_race_text(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let name = if female && !row.female_name.is_empty() {
-        &row.female_name
-    } else {
-        &row.name
-    };
-    let name = create_string(state, name);
+    let name = create_string(state, display_name(row, female));
     let file_name = create_string(state, &row.file_name);
     let lore = create_string(state, &row.lore_description);
     state.push(name);
@@ -59,8 +56,26 @@ pub(super) fn publish_race_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+fn display_name(row: &RaceText, female: bool) -> &str {
+    if female && !row.female_name.is_empty() {
+        &row.female_name
+    } else {
+        &row.name
+    }
+}
+
 pub(super) fn publish_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i64::from_stack(state, 1)?;
+    let abilities = abilities_for(state, race_id)?;
+    let rows = build_sequence(state, &abilities, publish_racial_trait);
+    state.push(rows);
+    Ok(1)
+}
+
+fn abilities_for(
+    state: &mut LuaState,
+    race_id: i64,
+) -> LuaResult<Vec<crate::lua_api::state::AlliedRaceRacialAbility>> {
     let supplied = borrow_state(state)?
         .character_create_racial_abilities
         .get(&race_id)
@@ -79,8 +94,301 @@ pub(super) fn publish_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
             "character creation racial trait icon must be a signed 32-bit number",
         ));
     }
-    let rows = build_sequence(state, &abilities, publish_racial_trait);
-    state.push(rows);
+    Ok(abilities)
+}
+
+/// Offline roster fields preserved from the former temporary Lua rows
+/// (INFERRED simulator scenario, not a native availability claim).
+/// Name, file name, lore and abilities come from the profile JSON catalog.
+struct RaceRosterRow {
+    race_id: i64,
+    faction: &'static str,
+    neutral: bool,
+    allied: bool,
+    atlas: &'static str,
+}
+
+const ROSTER: &[RaceRosterRow] = &[
+    RaceRosterRow {
+        race_id: 1,
+        faction: "Alliance",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-humans",
+    },
+    RaceRosterRow {
+        race_id: 2,
+        faction: "Horde",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-orcs",
+    },
+    RaceRosterRow {
+        race_id: 3,
+        faction: "Alliance",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-dwarves",
+    },
+    RaceRosterRow {
+        race_id: 4,
+        faction: "Alliance",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-nightelves",
+    },
+    RaceRosterRow {
+        race_id: 5,
+        faction: "Horde",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-undead",
+    },
+    RaceRosterRow {
+        race_id: 6,
+        faction: "Horde",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-tauren",
+    },
+    RaceRosterRow {
+        race_id: 7,
+        faction: "Alliance",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-gnomes",
+    },
+    RaceRosterRow {
+        race_id: 8,
+        faction: "Horde",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-trolls",
+    },
+    RaceRosterRow {
+        race_id: 9,
+        faction: "Horde",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-goblins",
+    },
+    RaceRosterRow {
+        race_id: 10,
+        faction: "Horde",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-bloodelf",
+    },
+    RaceRosterRow {
+        race_id: 11,
+        faction: "Alliance",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-draenei",
+    },
+    RaceRosterRow {
+        race_id: 22,
+        faction: "Alliance",
+        neutral: false,
+        allied: false,
+        atlas: "charactercreate-worgen",
+    },
+    RaceRosterRow {
+        race_id: 24,
+        faction: "Neutral",
+        neutral: true,
+        allied: false,
+        atlas: "charactercreate-pandaren",
+    },
+    RaceRosterRow {
+        race_id: 27,
+        faction: "Horde",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-nightborne",
+    },
+    RaceRosterRow {
+        race_id: 28,
+        faction: "Horde",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-highmountain",
+    },
+    RaceRosterRow {
+        race_id: 29,
+        faction: "Alliance",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-voidelf",
+    },
+    RaceRosterRow {
+        race_id: 30,
+        faction: "Alliance",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-lightforged",
+    },
+    RaceRosterRow {
+        race_id: 31,
+        faction: "Horde",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-zandalari",
+    },
+    RaceRosterRow {
+        race_id: 32,
+        faction: "Alliance",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-kultiran",
+    },
+    RaceRosterRow {
+        race_id: 34,
+        faction: "Alliance",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-darkirondwarf",
+    },
+    RaceRosterRow {
+        race_id: 35,
+        faction: "Horde",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-vulpera",
+    },
+    RaceRosterRow {
+        race_id: 36,
+        faction: "Horde",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-maghar",
+    },
+    RaceRosterRow {
+        race_id: 37,
+        faction: "Alliance",
+        neutral: false,
+        allied: true,
+        atlas: "charactercreate-mechagnome",
+    },
+    RaceRosterRow {
+        race_id: 52,
+        faction: "Neutral",
+        neutral: true,
+        allied: false,
+        atlas: "charactercreate-dracthyr",
+    },
+];
+
+fn roster_row(race_id: i64) -> Option<&'static RaceRosterRow> {
+    ROSTER.iter().find(|row| row.race_id == race_id)
+}
+
+fn selected_female(state: &mut LuaState) -> LuaResult<bool> {
+    Ok(is_female_creation_sex(
+        borrow_state(state)?.character_create_selected_sex,
+    ))
+}
+
+fn race_row_fields(
+    state: &mut LuaState,
+    roster: &RaceRosterRow,
+    female: bool,
+    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
+) -> Vec<(&'static str, Val)> {
+    let empty = RaceText::default();
+    let text = catalog().races.get(&roster.race_id).unwrap_or(&empty);
+    vec![
+        ("raceID", Val::Num(roster.race_id as f64)),
+        ("name", create_string(state, display_name(text, female))),
+        ("fileName", create_string(state, &text.file_name)),
+        ("factionInternalName", create_string(state, roster.faction)),
+        ("isNeutralRace", Val::Bool(roster.neutral)),
+        ("isAlliedRace", Val::Bool(roster.allied)),
+        ("enabled", Val::Bool(true)),
+        ("disabledReason", Val::Nil),
+        ("createScreenIconAtlas", create_string(state, roster.atlas)),
+        (
+            "loreDescription",
+            create_string(state, &text.lore_description),
+        ),
+        (
+            "racialAbilities",
+            build_sequence(state, abilities, publish_racial_trait),
+        ),
+    ]
+}
+
+fn publish_race_row(
+    state: &mut LuaState,
+    roster: &RaceRosterRow,
+    female: bool,
+    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
+) -> Val {
+    let fields = race_row_fields(state, roster, female, abilities);
+    create_table_with_fields(state, &fields)
+}
+
+pub(super) fn publish_available_races(state: &mut LuaState) -> LuaResult<u32> {
+    let female = selected_female(state)?;
+    let list = create_table(state);
+    let Val::Table(list_ref) = list else {
+        unreachable!()
+    };
+    for (index, roster) in ROSTER.iter().enumerate() {
+        let abilities = abilities_for(state, roster.race_id)?;
+        let row = publish_race_row(state, roster, female, &abilities);
+        table_set_num(state, list_ref, (index + 1) as f64, row);
+    }
+    state.push(list);
+    Ok(1)
+}
+
+pub(super) fn publish_race_data_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let race_id = i64::from_stack(state, 1)?;
+    let Some(roster) = roster_row(race_id) else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let female = selected_female(state)?;
+    let abilities = abilities_for(state, race_id)?;
+    let row = publish_race_row(state, roster, female, &abilities);
+    state.push(row);
+    Ok(1)
+}
+
+pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
+    let race_id = i64::from_stack(state, 1)?;
+    // INFERRED: preserve the former temporary fallback for unknown IDs.
+    let faction = roster_row(race_id).map_or("Alliance", |row| row.faction);
+    let faction = create_string(state, faction);
+    state.push(faction);
+    Ok(1)
+}
+
+pub(super) fn publish_name_for_race(state: &mut LuaState) -> LuaResult<u32> {
+    let race_id = i64::from_stack(state, 1)?;
+    let female = selected_female(state)?;
+    // INFERRED: preserve the former temporary fallback for unknown IDs.
+    let name = catalog()
+        .races
+        .get(&race_id)
+        .filter(|_| roster_row(race_id).is_some())
+        .map_or("Human", |row| display_name(row, female));
+    let name = create_string(state, name);
+    state.push(name);
+    Ok(1)
+}
+
+pub(super) fn publish_race_id_from_name(state: &mut LuaState) -> LuaResult<u32> {
+    let wanted = String::from_stack(state, 1)?;
+    let found = ROSTER.iter().find(|roster| {
+        catalog()
+            .races
+            .get(&roster.race_id)
+            .is_some_and(|row| row.file_name == wanted)
+    });
+    // INFERRED: a miss publishes nil, matching the race-data miss path.
+    state.push(found.map_or(Val::Nil, |row| Val::Num(row.race_id as f64)));
     Ok(1)
 }
 

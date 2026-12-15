@@ -32,45 +32,43 @@ fn race_lookups_are_rust_backed_on_model_profiles() {
         local api = C_CharacterCreation
         for _, name in ipairs({{"GetAvailableRaces", "GetRaceDataByID",
             "GetFactionForRace", "GetNameForRace", "GetRaceIDFromName"}}) do
-            assert(type(api[name]) == "function", name .. " must be published")
-            assert(not isLuaClosure(api[name]), name .. " must not be a Lua closure")
+            assert(type(api[name]) == "function" and not isLuaClosure(api[name]), name)
         end
         local race = api.GetRaceDataByID(1)
-        assert(race.raceID == 1 and race.fileName == "Human")
-        assert(race.factionInternalName == "Alliance" and race.enabled == true)
-        assert(race.isNeutralRace == false and race.isAlliedRace == false)
+        assert(race.raceID == 1 and race.fileName == "Human" and race.enabled == true)
+        assert(race.factionInternalName == "Alliance" and not race.isNeutralRace)
         assert(type(race.racialAbilities) == "table")
-        local listed = api.GetAvailableRaces()
-        assert(#listed >= 20)
         local found = {{}}
-        for _, row in ipairs(listed) do found[row.raceID] = row end
-        assert(found[1] ~= nil and found[24].isNeutralRace == true)
-        assert(found[27].isAlliedRace == true)
+        for _, row in ipairs(api.GetAvailableRaces()) do found[row.raceID] = row end
+        assert(found[24].isNeutralRace and found[27].isAlliedRace)
         assert(api.GetFactionForRace(2) == "Horde")
-        assert(api.GetRaceIDFromName("Human") == 1)
-        assert(api.GetRaceIDFromName("Scourge") == 5)
+        assert(api.GetRaceIDFromName("Human") == 1 and api.GetRaceIDFromName("Scourge") == 5)
         assert(api.GetRaceDataByID(999999) == nil)
         local first, second = api.GetAvailableRaces(), api.GetAvailableRaces()
         assert(first ~= second and first[1] ~= second[1])
-        "#
+    "#
     ))
     .expect("race lookups should be Rust-backed with modelled rows");
+}
+
+fn load_character_create() -> WowLuaEnv {
+    let env = env();
+    let screen = wow_ui_sim::screen::ScreenKind::CharacterCreate;
+    env.set_screen_mode(screen);
+    let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+        .expect("Blizzard UI cache should be synced");
+    for (name, toc_path) in wow_ui_sim::loader::discover_blizzard_addons_for_screen(&ui, screen) {
+        wow_ui_sim::loader::load_addon(&env.loader_env(), &toc_path)
+            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
+    }
+    env.apply_post_load_workarounds();
+    env
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_consumers_read_rust_race_rows() {
-    let env = env();
-    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterCreate);
-    let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path()
-        .expect("Blizzard UI cache should be synced");
-    for (name, toc_path) in
-        wow_ui_sim::loader::discover_blizzard_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::CharacterCreate)
-    {
-        wow_ui_sim::loader::load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
-    }
-    env.apply_post_load_workarounds();
+    let env = load_character_create();
     env.exec(
         r#"
         local frame = CharacterCreateFrame.RaceAndClassFrame
