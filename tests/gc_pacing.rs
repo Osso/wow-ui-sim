@@ -54,10 +54,12 @@ const ERROR_WORKLOAD: &str = r#"
         GcErrorFrame = CreateFrame("Frame")
         GcErrorFrame:SetScript("OnUpdate", function() end)
         GcErrorGarbage = {}
+        GcErrorSeq = 0
         function MakeGarbage()
             local t = {}
             for i = 1, 512 do
-                t[i] = string.rep("x", 1024)
+                GcErrorSeq = GcErrorSeq + 1
+                t[i] = tostring(GcErrorSeq) .. string.rep("x", 1024)
             end
             return t
         end
