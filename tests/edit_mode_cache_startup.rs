@@ -20,7 +20,7 @@ mod bounded_process;
 const ACCOUNT_CACHE: &[u8] =
     include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
 const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
-const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 4 2 0\0";
+const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 2 4 0\0";
 
 fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_cache: &[u8]) {
     let wtf = root.join("WTF");
