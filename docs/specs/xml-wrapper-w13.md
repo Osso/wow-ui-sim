@@ -28,6 +28,10 @@ architecture.
 - [ ] Errors during immediate evaluation are reported through the script-error handler and never abort loading.
 - [ ] The ordinary install leaves a callable handler whose body is the text before the injected `end`.
 
+### Fast template path (Retail, Forever)
+- [ ] A body split into fast sequence parts must keep locals declared in one part visible to later parts: `local W13Copy = value; self.seen = W13Copy` in `OnAttributeChanged` stores the attribute value (7 for `SetAttribute("flavor", 7)`), never the global of the same name (99).
+- [ ] Immediate evaluation from the fast template path is protected: `end, error("wrap boom")-- owner = self` in `OnLoad` reports through the configured error handler, installs no handler, and loading continues instead of escaping `CreateFrame`.
+
 ### Preserved profiles
 - [ ] PTR and legacy profiles (Wrath, Mists, Era, Anniversary) keep the previous generic multi-line wrapper verbatim.
 - [ ] Intrinsic and ordinary inline handlers use the same protected wrapper. Method and function references retain their existing binding behavior.
@@ -41,12 +45,13 @@ architecture.
 - `src/loader/helpers.rs` — native wrapper text, per-handler params, immediate-evaluation emission in generated XML code.
 - [ ] `src/lua_api/globals/loader_script_bindings.rs` — protected compile+call in the caller's environment. The evaluate helper is held in the registry under `__wow_uisim_evaluate_xml_wrapper` (never published as a global); host chunks receive it as a local argument from Rust (`evaluate_xml_wrapper_value`), so addon, secure, and scoped environments need no private global and never resolve `debug` in their fenv. Evaluation uses the protected call that closes failed-call upvalues before error reporting.
 - `src/loader/helpers.rs` — native wrapper text, per-handler params, immediate-evaluation emission; `method` wins over `function` when both are declared (a redeclared `method="Ping" function=""` keeps the method binding on slow and fast paths).
-- `src/lua_api/globals/create_frame/template_chain/parser.rs` — a single assignment whose right-hand side is a bare handler-parameter name routes to the compiled inline wrapper instead of the fast-literal/global table.
-- `src/lua_api/globals/create_frame/template_chain/builders.rs` — shared template wrapper construction.
+- `src/lua_api/globals/create_frame/template_chain/parser.rs` — a single assignment whose right-hand side is a bare handler-parameter name routes to the compiled inline wrapper instead of the fast-literal/global table; a sequence part referencing a local declared by an earlier part routes to the compiled inline wrapper instead of split fast variants (native profiles only).
+- `src/lua_api/globals/create_frame/template_chain/builders.rs` — shared template wrapper construction; the inline wrapper is protected-called on native profiles (errors reported, no handler installed) and propagates errors on other profiles, mirroring `evaluate_xml_wrapper_global`.
+- `src/lua_api/globals/create_frame/template_chain/assignment_builders.rs` — unchanged: literal/global assignment builders keep resolving globals; the parser chooses the compiled wrapper whenever a local or handler parameter shadows a global name.
 
 ## Tests asserting this spec
 
-- `tests/wowless_xml_wrapper.rs` — comment termination, per-stage immediate evaluation, protected errors, per-handler args, scoped-environment inline bodies, method-precall redeclaration, failed-evaluation upvalue closing, fast-path parameter binding (Retail/Forever only).
+- `tests/wowless_xml_wrapper.rs` — comment termination, per-stage immediate evaluation, protected errors, per-handler args, scoped-environment inline bodies, method-precall redeclaration, failed-evaluation upvalue closing, fast-path parameter binding, fast-path earlier-local binding, fast-path protected wrap errors (Retail/Forever only).
 
 ## Known gaps (current cycle)
 

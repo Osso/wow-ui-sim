@@ -22,9 +22,10 @@ use self::builder_method_family::build_method_family_handler;
 use self::register_handler_builders::{
     build_register_for_clicks_handler, build_register_for_drag_handler,
 };
-use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{create_string, val_to_string};
 use crate::lua_api::script_helpers::{
-    ScriptBinding, get_script, remove_script, set_script, set_script_binding,
+    ScriptBinding, call_error_handler_state, get_script, protected_call_state, remove_script,
+    remove_script_binding, set_script, set_script_binding,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -100,7 +101,25 @@ pub(super) fn build_fast_handler(
     handler_ref: FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
     if let FastHandlerRef::InlineMethod { handler_name, body } = handler_ref {
-        let source = crate::loader::helpers::inline_wrapper_source(handler_name, body);
+        return build_inline_method_handler(state, handler_name, body);
+    }
+    if let Some(result) = try_family_dispatchers(state, &handler_ref)? {
+        return Ok(result);
+    }
+    build_terminal_fast_handler(state, handler_ref)
+}
+
+/// Compile and call the inline wrapper chunk. On native profiles the
+/// evaluation is protected (W13): errors are reported through the
+/// script-error handler and yield no handler, mirroring
+/// `evaluate_xml_wrapper_global`. Other profiles keep propagating.
+fn build_inline_method_handler(
+    state: &mut LuaState,
+    handler_name: &'static str,
+    body: &str,
+) -> LuaResult<Option<Val>> {
+    let source = crate::loader::helpers::inline_wrapper_source(handler_name, body);
+    if !crate::loader::helpers::uses_native_xml_wrapper_text() {
         let builder = load_template(state, &source, "template-inline-method")?;
         return crate::lua_api::methods::call_function_state(
             state,
@@ -109,10 +128,23 @@ pub(super) fn build_fast_handler(
         )
         .map(Some);
     }
-    if let Some(result) = try_family_dispatchers(state, &handler_ref)? {
-        return Ok(result);
+    match evaluate_inline_wrapper(state, &source) {
+        Ok(handler) => Ok(handler),
+        Err(message) => {
+            call_error_handler_state(state, &message);
+            Ok(None)
+        }
     }
-    build_terminal_fast_handler(state, handler_ref)
+}
+
+fn evaluate_inline_wrapper(state: &mut LuaState, source: &str) -> Result<Option<Val>, String> {
+    let builder = load_template(state, source, "template-inline-method")
+        .map_err(|error| error.to_string())?;
+    let results =
+        protected_call_state(state, Val::Function(builder.gc_ref()), &[]).map_err(|error| {
+            val_to_string(state, error).unwrap_or_else(|| "XML wrapper failed".to_string())
+        })?;
+    Ok(results.into_iter().next())
 }
 
 /// Try each family dispatcher in turn; return `Some(outer)` on first
@@ -537,8 +569,11 @@ fn install_set_handler(
         remove_script(state, frame_id, handler_name);
         return Ok(());
     }
+    let is_inline = matches!(handler_ref, FastHandlerRef::InlineMethod { .. });
     if let Some(handler) = build_fast_handler(state, handler_ref)? {
         set_script(state, frame_id, handler_name, handler);
+    } else if is_inline && crate::loader::helpers::uses_native_xml_wrapper_text() {
+        remove_script(state, frame_id, handler_name);
     }
     Ok(())
 }
@@ -564,8 +599,11 @@ fn install_intrinsic_handler(
         );
         return Ok(());
     }
+    let is_inline = matches!(handler_ref, FastHandlerRef::InlineMethod { .. });
     if let Some(handler) = build_fast_handler(state, handler_ref)? {
         set_script_binding(state, frame_id, handler_name, binding, handler);
+    } else if is_inline && crate::loader::helpers::uses_native_xml_wrapper_text() {
+        remove_script_binding(state, frame_id, handler_name, binding);
     }
     Ok(())
 }
