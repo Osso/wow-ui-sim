@@ -8,7 +8,27 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// Incremental collector work units, not simulation time.
-const ON_UPDATE_GC_BUDGET: i64 = 1024;
+const ON_UPDATE_GC_BUDGET_MIN: i64 = 1024;
+
+/// End-of-tick budget paced from this tick's allocation delta only:
+/// outstanding `gc_debt` is charged once by `gc_step` itself, so adding
+/// it here would re-charge the same debt on successive ticks. Step
+/// multiplier 0 means unlimited work until the cycle completes, exactly
+/// as rilua's `gc_auto_step_budget` treats it.
+fn on_update_gc_budget(allocated_this_tick: i64, gc_stepmul: u32) -> i64 {
+    let stepmul = i64::from(gc_stepmul);
+    if stepmul == 0 {
+        return i64::MAX / 2;
+    }
+    let proportional = allocated_this_tick.saturating_mul(stepmul) / 100;
+    ON_UPDATE_GC_BUDGET_MIN.max(proportional)
+}
+
+fn gc_budget_after_tick(state: &LuaState, before_bytes: usize) -> i64 {
+    let gc = &state.gc.gc_state;
+    let allocated = (gc.total_bytes as i64 - before_bytes as i64).max(0);
+    on_update_gc_budget(allocated, gc.gc_stepmul)
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct OnUpdateStageTimings {
@@ -40,6 +60,22 @@ pub(crate) fn fire_state(
     publish_host_deadlines(state)?;
     let total_started = Instant::now();
     LuaApiMut::gc_stop(state);
+    let gc_bytes_before_tick = state.gc.gc_state.total_bytes;
+    let result = run_tick_body(state, elapsed, gc_bytes_before_tick, total_started);
+    if result.is_err() {
+        // gc_stop leaves gc_threshold at usize::MAX; a failed tick never
+        // reaches gc_step, so restart explicitly or auto-GC stays off.
+        LuaApiMut::gc_restart(state);
+    }
+    result
+}
+
+fn run_tick_body(
+    state: &mut LuaState,
+    elapsed: f64,
+    gc_bytes_before_tick: usize,
+    total_started: Instant,
+) -> crate::Result<OnUpdateStageTimings> {
     begin_tick(state, elapsed)?;
     let frame_ids = on_update_frame_ids(state)?;
     let mut timings = dispatch_tick_handlers(state, &frame_ids, elapsed)?;
@@ -51,7 +87,8 @@ pub(crate) fn fire_state(
     super::env_runtime::finalize_frame_metrics_state(state, elapsed * 1000.0);
     timings.finalize_metrics = started.elapsed();
     let started = Instant::now();
-    LuaApiMut::gc_step(state, ON_UPDATE_GC_BUDGET)?;
+    let gc_budget = gc_budget_after_tick(state, gc_bytes_before_tick);
+    LuaApiMut::gc_step(state, gc_budget)?;
     timings.gc_step = started.elapsed();
     super::editbox_update::flush_state_at_host_boundary(state)?;
     timings.total = total_started.elapsed();

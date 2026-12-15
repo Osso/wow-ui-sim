@@ -1,12 +1,27 @@
-//! Bounded table counting and required creation-hint contracts.
+//! Bounded table counting and creation-hint contracts.
 
 use crate::lua_api::WowLuaEnv;
 
 #[test]
-fn table_create_requires_array_hint() {
+fn table_create_requires_the_array_hint() {
     let env = WowLuaEnv::new().unwrap();
-    let succeeds: bool = env.eval("return pcall(table.create)").unwrap();
-    assert!(!succeeds);
+    env.exec(
+        r#"
+        local usage = 'Usage: local table = table.create(arraySizeHint [, nodeSizeHint])'
+        local function create(...)
+            table.create(...)
+        end
+        local function check(...)
+            local ok, err = pcall(create, ...)
+            assert(not ok and type(err) == 'string', tostring(err))
+            assert(err:match('bad argument #1 to .- %((.*)%)$') == usage, err)
+        end
+        check()
+        check(nil)
+        check(nil, 2)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -14,11 +29,14 @@ fn table_create_valid_hints_return_empty_tables() {
     let env = WowLuaEnv::new().unwrap();
     env.eval::<()>(
         r#"
-        for _, hints in ipairs({{4}, {4, 2}}) do
-            local value = table.create(unpack(hints))
-            assert(type(value) == 'table')
-            assert(next(value) == nil)
+        local function check(value)
+            assert(type(value) == 'table' and next(value) == nil)
         end
+        check(table.create(3))
+        check(table.create(3, 2))
+        check(table.create(0, 0))
+        check(table.create(1, nil))
+        assert(table.create(0) ~= table.create(0))
     "#,
     )
     .unwrap();

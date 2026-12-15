@@ -1,5 +1,6 @@
 //! C_TableUtil and tInvert implementations.
 
+use crate::c_api::read_untainted_signed32;
 use crate::lua_api::methods::table_get_static;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -100,16 +101,10 @@ pub fn table_util_find_indexed_mismatch(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-/// table.create(arrayCapacity, hashCapacity?) — return an empty preallocated table.
+/// table.create(arraySizeHint [, nodeSizeHint]) — return an empty preallocated table.
 pub fn table_create(state: &mut LuaState) -> LuaResult<u32> {
-    let array_hint = stack_val(state, 1);
-    if matches!(array_hint, Val::Nil) {
-        return Err(rilua::runtime_error(
-            "bad argument #1 to 'create' (number expected, got nil)",
-        ));
-    }
-    let array_capacity = table_capacity(array_hint);
-    let hash_capacity = table_capacity(stack_val(state, 2));
+    let array_capacity = read_table_capacity(state, 1)?;
+    let hash_capacity = read_table_capacity(state, 2)?;
     let table_ref = state
         .gc
         .alloc_table(Table::with_sizes(array_capacity, hash_capacity));
@@ -117,14 +112,35 @@ pub fn table_create(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn table_capacity(value: Val) -> usize {
-    let Val::Num(capacity) = value else {
-        return 0;
-    };
-    if !capacity.is_finite() || capacity <= 0.0 {
-        return 0;
+fn read_table_capacity(state: &LuaState, index: i32) -> LuaResult<usize> {
+    const USAGE: &str = "Usage: local table = table.create(arraySizeHint [, nodeSizeHint])";
+    const MAX_HINT: i32 = 1_048_576;
+
+    if index == 2 && stack_val(state, index).is_nil() {
+        return Ok(0);
     }
-    capacity.floor() as usize
+    let hint = read_untainted_signed32(state, index, USAGE)
+        .map_err(|reason| table_create_error(state, index as usize, &reason))?;
+    Ok(hint.clamp(0, MAX_HINT) as usize)
+}
+
+fn table_create_error(state: &LuaState, index: usize, reason: &str) -> LuaError {
+    let error = rilua::stdlib::arg_error(state, index, reason);
+    // arg_error resolves the name but does not add the direct Lua caller's location.
+    let Some(caller) = state.call_stack[..state.ci].last() else {
+        return error;
+    };
+    let Val::Function(function) = state.stack_get(caller.func) else {
+        return error;
+    };
+    let Some(rilua::vm::closure::Closure::Lua(closure)) = state.gc.closures.get(function) else {
+        return error;
+    };
+    let proto = &closure.proto;
+    let Some(line) = proto.line_info.get(caller.saved_pc.saturating_sub(1)) else {
+        return error;
+    };
+    rilua::runtime_error(format!("{}:{line}: {error}", proto.short_source))
 }
 
 /// table.count(tbl) — count total entries and array-index entries.

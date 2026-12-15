@@ -24,22 +24,35 @@ pub(crate) fn bad_argument(index: i32, function: &str, reason: &str) -> rilua::L
     rilua::runtime_error(format!("bad argument #{index} to '{function}' ({reason})"))
 }
 
+#[cfg(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub(crate) fn read_untainted_value(
     state: &LuaState,
     index: i32,
     function: &str,
     usage: &str,
 ) -> LuaResult<(Val, bool)> {
+    require_untainted_value(state, index, usage)
+        .map_err(|reason| bad_argument(index, function, &reason))
+}
+
+fn require_untainted_value(
+    state: &LuaState,
+    index: i32,
+    usage: &str,
+) -> Result<(Val, bool), String> {
     let original = crate::lua_bridge::stack_val(state, index);
-    if matches!(original, Val::Nil) {
-        return Err(bad_argument(index, function, usage));
+    if original.is_nil() {
+        return Err(usage.to_owned());
     }
     let marked = rilua::table_security::is_secret_value(state, original);
     let value = rilua::table_security::unwrap_secret(state, original).map_err(|_| {
-        let denied = format!(
+        format!(
             "{usage}. Secret values are only allowed during untainted execution for this argument."
-        );
-        bad_argument(index, function, &denied)
+        )
     })?;
     Ok((value, marked))
 }
@@ -52,7 +65,17 @@ pub(crate) fn read_untainted_signed32_argument(
     function: &str,
     usage: &str,
 ) -> LuaResult<i32> {
-    let (value, marked) = read_untainted_value(state, index, function, usage)?;
+    read_untainted_signed32(state, index, usage)
+        .map_err(|reason| bad_argument(index, function, &reason))
+}
+
+/// Return only the detail so Lua callers can resolve the call site on failure.
+pub(crate) fn read_untainted_signed32(
+    state: &LuaState,
+    index: i32,
+    usage: &str,
+) -> Result<i32, String> {
+    let (value, marked) = require_untainted_value(state, index, usage)?;
     let number = match value {
         Val::Num(number) => Some(number),
         Val::Str(reference) if !marked => state
@@ -62,19 +85,17 @@ pub(crate) fn read_untainted_signed32_argument(
             .and_then(|string| parse_numeric_string(string.data())),
         _ => None,
     };
-    let in_range = |number: &f64| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(number);
-    let range_error = || {
-        let range = format!(
-            "outside of expected range {} to {} - {usage}",
-            i32::MIN,
-            i32::MAX
-        );
-        bad_argument(index, function, &range)
-    };
+    let range = f64::from(i32::MIN)..=f64::from(i32::MAX);
     number
-        .filter(in_range)
-        .map(|number| number.trunc() as i32)
-        .ok_or_else(range_error)
+        .filter(|value| range.contains(value))
+        .map(|value| value.trunc() as i32)
+        .ok_or_else(|| {
+            format!(
+                "outside of expected range {} to {} - {usage}",
+                i32::MIN,
+                i32::MAX
+            )
+        })
 }
 
 /// Required Lua string, or a number converted with Lua's `%.14g` rule.
