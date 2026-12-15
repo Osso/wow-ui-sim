@@ -62,7 +62,8 @@ fn register_bootstrap_globals(
 ) -> crate::Result<()> {
     prewarm_hot_literal_registry(lua);
     register_bootstrap_time_globals(lua)?;
-    register_bootstrap_runtime_globals(lua, screen_kind)?;
+    register_bootstrap_client_globals(lua, screen_kind)?;
+    register_bootstrap_runtime_globals(lua)?;
     #[cfg(feature = "retail-12-0-5")]
     register_bootstrap_unit_aura_apis(lua)?;
     register_bootstrap_shared_apis(lua)?;
@@ -87,7 +88,7 @@ fn register_bootstrap_time_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn register_bootstrap_runtime_globals(
+fn register_bootstrap_client_globals(
     lua: &mut rilua::Lua,
     screen_kind: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
@@ -108,6 +109,10 @@ fn register_bootstrap_runtime_globals(
     super::real::spell_confirmation_prompts::register_query(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::chat_type_index::register_all(lua)?;
+    Ok(())
+}
+
+fn register_bootstrap_runtime_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::security::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::camera_fov_defaults::register_all(lua)?;
