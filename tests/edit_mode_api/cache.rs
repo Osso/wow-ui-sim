@@ -267,7 +267,7 @@ fn edit_mode_cache_keeps_complete_layout_before_truncated_record() {
     std::fs::create_dir_all(&character_path).expect("create WTF dirs");
     std::fs::write(
         account_path.join("edit-mode-cache-account.txt"),
-        "2 0 4 Matt 1 8 -1 1 6 6 UIParent 35 145 -1 ## 3 New 0 1",
+        "2 0 4 Matt 1 8 -1 1 6 6 UIParent 35 145 -1 ## 3 New 1",
     )
     .expect("write truncated account edit mode cache");
     std::fs::write(
