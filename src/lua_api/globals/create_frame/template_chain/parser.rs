@@ -40,12 +40,6 @@ pub(super) fn parse_inline_fast_handler<'a>(
     if let Some(handler) = parse_pre_split_special_handler(stmt) {
         return Some(handler);
     }
-    if uses_native_xml_wrapper_text() && sequence_references_earlier_local_stmt(stmt) {
-        return Some(FastHandlerRef::InlineMethod {
-            handler_name,
-            body: stmt,
-        });
-    }
     if let Some(sequence) = parse_inline_sequence(handler_name, stmt) {
         return Some(sequence);
     }
@@ -281,129 +275,6 @@ fn parse_assignment_family<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
         .or_else(|| parse_inline_nested_global_pair_table_assignment(stmt))
         .or_else(|| parse_inline_nested_assignment(stmt))
         .or_else(|| parse_inline_parent_assignment(stmt))
-}
-
-fn uses_native_xml_wrapper_text() -> bool {
-    crate::loader::helpers::uses_native_xml_wrapper_text()
-}
-
-/// True when a split part references a bare identifier declared as a
-/// local by an earlier part. Such handlers cannot be split into
-/// independent fast variants: the local would be dropped and the
-/// reference would resolve in globals instead.
-fn sequence_references_earlier_local_stmt(stmt: &str) -> bool {
-    let parts = split_inline_sequence_parts(stmt);
-    let mut declared: Vec<&str> = Vec::new();
-    for part in &parts {
-        if references_declared_local(part, &declared) {
-            return true;
-        }
-        declared.extend(declared_locals(part));
-    }
-    false
-}
-
-fn declared_locals(part: &str) -> Vec<&str> {
-    let names = part
-        .trim()
-        .strip_prefix("local ")
-        .and_then(|rest| rest.split('=').next())
-        .or_else(|| {
-            part.trim()
-                .strip_prefix("local ")
-                .and_then(|rest| rest.split_whitespace().next())
-        });
-    match names {
-        Some(names) => names
-            .split(',')
-            .map(str::trim)
-            .filter(|name| is_fast_identifier(name))
-            .collect(),
-        None => Vec::new(),
-    }
-}
-
-fn references_declared_local(part: &str, declared: &[&str]) -> bool {
-    if declared.is_empty() {
-        return false;
-    }
-    let identifiers = bare_identifiers(part);
-    identifiers.iter().any(|name| declared.contains(name))
-}
-
-/// Bare identifiers in `part`: string/comment text, field names after
-/// `.`, and method names after `:` are not value references.
-fn bare_identifiers(part: &str) -> Vec<&str> {
-    let mut identifiers = Vec::new();
-    let bytes = part.as_bytes();
-    let mut index = 0;
-    while index < bytes.len() {
-        index = skip_string_or_comment(part, index);
-        if index >= bytes.len() {
-            break;
-        }
-        let ch = bytes[index] as char;
-        if !(ch.is_ascii_alphabetic() || ch == '_') {
-            index += 1;
-            continue;
-        }
-        let end = identifier_end(bytes, index);
-        let name = &part[index..end];
-        if name != "local" && !is_field_or_method_name(bytes, index) {
-            identifiers.push(name);
-        }
-        index = end;
-    }
-    identifiers
-}
-
-fn identifier_end(bytes: &[u8], start: usize) -> usize {
-    let mut end = start + 1;
-    while end < bytes.len() {
-        let ch = bytes[end] as char;
-        if !(ch.is_ascii_alphanumeric() || ch == '_') {
-            break;
-        }
-        end += 1;
-    }
-    end
-}
-
-fn is_field_or_method_name(bytes: &[u8], start: usize) -> bool {
-    let mut prev = start;
-    while prev > 0 && (bytes[prev - 1] as char).is_whitespace() {
-        prev -= 1;
-    }
-    prev > 0 && matches!(bytes[prev - 1], b'.' | b':')
-}
-
-fn skip_string_or_comment(part: &str, start: usize) -> usize {
-    let bytes = part.as_bytes();
-    match bytes[start] {
-        b'"' | b'\'' => skip_quoted_string(bytes, start),
-        b'-' if bytes.get(start + 1) == Some(&b'-') => skip_line_comment(bytes, start),
-        _ => start,
-    }
-}
-
-fn skip_quoted_string(bytes: &[u8], start: usize) -> usize {
-    let quote = bytes[start];
-    let mut index = start + 1;
-    while index < bytes.len() {
-        match bytes[index] {
-            b'\\' => index += 2,
-            byte if byte == quote => return index + 1,
-            _ => index += 1,
-        }
-    }
-    bytes.len()
-}
-
-fn skip_line_comment(bytes: &[u8], start: usize) -> usize {
-    match bytes.iter().skip(start).position(|&byte| byte == b'\n') {
-        Some(offset) => start + offset,
-        None => bytes.len(),
-    }
 }
 
 fn parse_inline_sequence<'a>(
@@ -688,7 +559,12 @@ fn parse_parameter_assignment<'a>(
     handler_name: &'static str,
     stmt: &'a str,
 ) -> Option<FastHandlerRef<'a>> {
-    let (_, raw_value) = stmt.split_once('=')?;
+    let (target, raw_value) = stmt.split_once('=')?;
+    // A local declaration or a comment containing `=` is not a field assignment.
+    // Let the complete chunk bind locals and evaluate trailing expressions.
+    if !is_fast_handler_path(target.trim()) {
+        return None;
+    }
     let raw_value = raw_value.trim();
     is_handler_parameter(handler_name, raw_value).then_some(FastHandlerRef::InlineMethod {
         handler_name,
