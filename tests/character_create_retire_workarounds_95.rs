@@ -4,7 +4,7 @@
     feature = "client-ptr"
 ))]
 
-//! retire-workarounds-95: on Retail/Forever the five race lookups and
+//! retire-workarounds-95: on Retail/Forever the race lookups and
 //! model-alpha pair are Rust functions in `c_character_creation`, not
 //! temporary Lua closures. See
 //! docs/specs/character-create-retire-workarounds-95.md. PTR keeps the
@@ -27,10 +27,12 @@ const RACE_ROWS_LUA: &str = r#"
     local race = C_CharacterCreation.GetRaceDataByID(1)
     assert(race.raceID == 1 and race.fileName == "Human" and race.enabled == true)
     assert(race.factionInternalName == "Alliance" and not race.isNeutralRace)
+    assert(race.startingLevel == nil, "startingLevel must stay absent (UNKNOWN, base parity)")
     assert(type(race.racialAbilities) == "table" and race.alternateFormRaceData == nil)
     local found = {}
     for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do found[row.raceID] = row end
     assert(found[24].isNeutralRace and found[27].isAlliedRace)
+    assert(#C_CharacterCreation.GetAvailableRaces() == 24, "selectable list stays the 24-row roster")
     local first, second = C_CharacterCreation.GetAvailableRaces(), C_CharacterCreation.GetAvailableRaces()
     assert(first ~= second and first[1] ~= second[1])
 "#;
@@ -40,34 +42,117 @@ fn assert_race_rows(env: &WowLuaEnv) {
         .expect("race rows should publish modelled fields");
 }
 
+/// Full-catalog lookups (blocker 1): `GetRaceDataByID`, `GetNameForRace`
+/// and `GetFactionForRace` resolve catalog races outside the selectable
+/// roster, matching base a05aed0517. Arguments are (raceID, name,
+/// fileName) from the profile JSON catalog (VERIFIED exports).
+fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &str) {
+    env.exec(&format!(
+        r#"
+        local api = C_CharacterCreation
+        local race = api.GetRaceDataByID({race_id})
+        assert(race ~= nil and race.raceID == {race_id}, "catalog race row must resolve")
+        assert(race.name == "{name}" and race.fileName == "{file_name}")
+        assert(type(race.racialAbilities) == "table")
+        local rname, rfile = api.GetNameForRace({race_id})
+        assert(rname == "{name}" and rfile == "{file_name}",
+            "GetNameForRace must use the full catalog")
+        local _, finternal = api.GetFactionForRace({race_id})
+        assert(finternal ~= nil, "GetFactionForRace must use the full catalog")
+        local available = false
+        for _, row in ipairs(api.GetAvailableRaces()) do
+            if row.raceID == {race_id} then available = true end
+        end
+        assert(not available, "catalog race must stay out of the selectable list")
+        "#
+    ))
+    .expect("full-catalog race lookups should resolve");
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-#[test]
-fn race_lookups_are_rust_backed_on_model_profiles() {
-    let env = env();
-    assert_race_rows(&env);
+fn assert_game_race_surface(env: &WowLuaEnv) {
     env.exec(&format!(
         r##"
         {IS_LUA_CLOSURE}
         local api = C_CharacterCreation
+        -- Game surface: the four unconditional lookups plus SetModelAlpha
+        -- are Rust functions. GetRaceIDFromName and GetModelAlpha are
+        -- Glue-only (VERIFIED Retail CSV) and absent in Game until the
+        -- screen switches to Glue below.
         for _, name in ipairs({{"GetAvailableRaces", "GetRaceDataByID",
-            "GetFactionForRace", "GetNameForRace", "GetRaceIDFromName",
-            "SetModelAlpha", "GetModelAlpha"}}) do
+            "GetFactionForRace", "GetNameForRace", "SetModelAlpha"}}) do
             assert(type(api[name]) == "function" and not isLuaClosure(api[name]), name)
         end
+        assert(api.GetRaceIDFromName == nil and api.GetModelAlpha == nil,
+            "Glue-only lookups must be absent in Game")
         local _, finternal = api.GetFactionForRace(2)
         assert(finternal == "Horde" and select("#", api.GetFactionForRace(2)) == 2)
         assert(select("#", api.GetFactionForRace(999999)) == 0)
         local rname, rfile = api.GetNameForRace(5)
         assert(rname == "Undead" and rfile == "Scourge")
+        assert(select("#", api.GetRaceDataByID(999999)) == 1
+            and api.GetRaceDataByID(999999) == nil)
+        assert(select("#", api.SetModelAlpha(0.5)) == 0)
+    "##
+    ))
+    .expect("race lookups should be Rust-backed with modelled rows");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_glue_race_surface(env: &WowLuaEnv) {
+    env.exec(&format!(
+        r##"
+        {IS_LUA_CLOSURE}
+        local api = C_CharacterCreation
+        for _, name in ipairs({{"GetRaceIDFromName", "GetModelAlpha"}}) do
+            assert(type(api[name]) == "function" and not isLuaClosure(api[name]), name)
+        end
         assert(api.GetRaceIDFromName("human") == 1 and api.GetRaceIDFromName("SCOURGE") == 5)
         assert(api.GetRaceIDFromName("NoSuchRace") == 0)
-        assert(api.GetRaceDataByID(999999) == nil)
-        assert(select("#", api.SetModelAlpha(0.5)) == 0 and api.GetModelAlpha() == 0.5)
+        assert(api.GetModelAlpha() == 0.5)
         api.SetModelAlpha(2.5) assert(api.GetModelAlpha() == 0)
         api.SetModelAlpha(0 / 0) assert(api.GetModelAlpha() == 0)
     "##
     ))
-    .expect("race lookups should be Rust-backed with modelled rows");
+    .expect("Glue-only lookups should be Rust-backed on Glue screens");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_glue_lookups_absent_in_game(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local api = C_CharacterCreation
+        assert(api.GetRaceIDFromName == nil and api.GetModelAlpha == nil,
+            "Glue-only lookups must be absent again in Game")
+        "#,
+    )
+    .expect("Glue-only lookups should be absent after returning to Game");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn race_lookups_are_rust_backed_on_model_profiles() {
+    let env = env();
+    assert_race_rows(&env);
+    assert_game_race_surface(&env);
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterCreate);
+    assert_glue_race_surface(&env);
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
+    assert_glue_lookups_absent_in_game(&env);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_catalog_race_84_resolves_outside_selectable_list() {
+    let env = env();
+    assert_catalog_race(&env, 84, "Earthen", "EarthenDwarf");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_catalog_race_95_resolves_outside_selectable_list() {
+    let env = env();
+    assert_catalog_race(&env, 95, "High Order Skyborne", "Skyborne");
 }
 
 fn load_character_create() -> WowLuaEnv {
@@ -81,8 +166,80 @@ fn load_character_create() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
     env.apply_post_load_workarounds();
+    wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }
+
+#[cfg(feature = "client-retail")]
+const RETAIL_SET_RACE_LUA: &str = r#"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    local button
+    for candidate in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateAllianceButtonTemplate") do
+        if candidate.raceData ~= nil and candidate.raceData.raceID == 3 then
+            button = candidate
+            break
+        end
+    end
+    assert(button ~= nil, "original Retail race button for Dwarf must exist")
+    assert(debug.getinfo(button.SetRace, "S").source:find("Blizzard_CharacterCreate.lua", 1, true),
+        "SetRace must be the original Retail mixin")
+    local race = C_CharacterCreation.GetRaceDataByID(3)
+    assert(race ~= nil and race.raceID == 3)
+    button:SetRace(race, C_CharacterCreation.GetSelectedRace(), "Alliance", 1)
+    assert(button.raceData.raceID == 3)
+    assert(button.RaceName.Text:GetText() == race.name,
+        "Retail SetRace must display the Rust race name")
+    assert(button.RaceName.Text:GetText() == "Dwarf")
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_SET_RACE_LUA: &str = r#"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    local button
+    for candidate in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateAllianceButtonTemplate") do
+        if candidate.raceData ~= nil and candidate.raceData.raceID == 3 then
+            button = candidate
+            break
+        end
+    end
+    assert(button ~= nil, "original Forever race button for Dwarf must exist")
+    assert(debug.getinfo(button.SetRace, "S").source:find("Blizzard_CharacterCreate.lua", 1, true),
+        "SetRace must be the original Camelot mixin")
+    local race = C_CharacterCreation.GetRaceDataByID(3)
+    assert(race ~= nil and race.raceID == 3)
+    local selected = C_CharacterCreation.GetSelectedRace()
+    button:SetRace(race, selected, "Alliance", 1)
+    assert(button.raceData.raceID == 3)
+    assert(button:GetChecked() == (selected == 3))
+"#;
+
+const GET_POPUP_TEXT_LUA: &str = r#"
+    local popupCalls = 0
+    local originalGetRaceIDFromName = C_CharacterCreation.GetRaceIDFromName
+    local originalGetRaceDataByID = C_CharacterCreation.GetRaceDataByID
+    assert(type(originalGetRaceIDFromName) == "function")
+    assert(type(originalGetRaceDataByID) == "function")
+    C_CharacterCreation.GetRaceIDFromName = function(fileName)
+        local raceID = originalGetRaceIDFromName(fileName)
+        if raceID ~= 0 then popupCalls = popupCalls + 1 end
+        return raceID
+    end
+    C_CharacterCreation.GetRaceDataByID = function(raceID)
+        local race = originalGetRaceDataByID(raceID)
+        if race ~= nil then popupCalls = popupCalls + 1 end
+        return race
+    end
+    GetCharacterGUID = function(_) return "Player-1-00000001" end
+    GetBasicCharacterInfo = function(_)
+        return { raceFilename = "BloodElf", genderID = 0 }
+    end
+    local block = { charid = 1 }
+    setmetatable(block, { __index = CharacterSelectBlockBase })
+    local text = block:GetPopupText()
+    assert(popupCalls == 2, "GetPopupText must call GetRaceIDFromName and GetRaceDataByID")
+    assert(type(text) == "string" and text:find("Blood Elf", 1, true) ~= nil,
+        "GetPopupText must format the Rust Blood Elf race name")
+"#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
@@ -97,14 +254,17 @@ fn original_consumers_read_rust_race_rows() {
         SelectOtherRaceAvailable()
         assert(C_CharacterCreation.GetSelectedRace() == 1
             or C_CharacterCreation.GetSelectedRace() == 2)
-        local popup = CharacterSelectBlockBase.GetPopupText
-        assert(type(popup) == "function")
-        local race = C_CharacterCreation.GetRaceDataByID(
-            C_CharacterCreation.GetRaceIDFromName("BloodElf"))
-        assert(race.raceID == 10 and race.factionInternalName == "Horde")
         "#,
     )
     .expect("original consumers should read Rust race rows after full startup");
+    #[cfg(feature = "client-retail")]
+    env.exec(RETAIL_SET_RACE_LUA)
+        .expect("original Retail SetRace should display the Rust race row");
+    #[cfg(feature = "client-wowforever")]
+    env.exec(FOREVER_SET_RACE_LUA)
+        .expect("original Forever Camelot SetRace should store the Rust race row");
+    env.exec(GET_POPUP_TEXT_LUA)
+        .expect("original GetPopupText should read Rust race rows");
 }
 
 #[cfg(feature = "client-ptr")]
