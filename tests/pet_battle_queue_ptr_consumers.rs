@@ -8,6 +8,7 @@
 //! queued values pass host inputs through unchanged (units UNKNOWN).
 
 use crate::common;
+#[cfg(feature = "client-ptr")]
 use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -61,6 +62,7 @@ fn assert_start_records_request(env: &WowLuaEnv) {
         !env.state().borrow().pet_battles.is_matchmaking,
         "no matchmaking request recorded yet"
     );
+    #[cfg(feature = "client-ptr")]
     assert_eq!(
         env.state().borrow().pet_battles.runtime.requests,
         Vec::<PetBattleRequest>::new(),
@@ -75,6 +77,7 @@ fn assert_start_records_request(env: &WowLuaEnv) {
         env.state().borrow().pet_battles.is_matchmaking,
         "Start records a host request (no-op Start must fail here)"
     );
+    #[cfg(feature = "client-ptr")]
     assert_eq!(
         env.state().borrow().pet_battles.runtime.requests,
         vec![PetBattleRequest::StartMatchmaking],
@@ -168,9 +171,11 @@ fn assert_popup_accepts(env: &WowLuaEnv) {
     .expect("ready popup accepts the proposal");
     let click_count: i32 = env.eval("return PopupAcceptResultCount").unwrap();
     assert_eq!(click_count, 0, "popup-click Accept returns 0 values");
+    #[cfg(feature = "client-ptr")]
     assert_accept_request_recorded(env);
 }
 
+#[cfg(feature = "client-ptr")]
 fn assert_accept_request_recorded(env: &WowLuaEnv) {
     assert_eq!(
         env.state().borrow().pet_battles.runtime.requests,
