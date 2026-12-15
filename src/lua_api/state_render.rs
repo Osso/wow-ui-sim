@@ -551,9 +551,37 @@ impl SimState {
         }
     }
 
-    /// Force layout resolution for a single frame, clearing its rect_dirty flag.
-    /// Called by GetSize/GetWidth/GetHeight and rect query methods so dirty
-    /// geometry resolves before those getters return.
+    /// A modern geometry getter commits just its target. Leave dependent
+    /// rectangles for their own queries or the regular layout pass (W3).
+    pub(crate) fn resolve_queried_layout(&mut self, id: u64) {
+        let mut cache = crate::layout::LayoutCache::default();
+        let layout = crate::layout::compute_frame_rect_cached(
+            &self.widgets,
+            id,
+            self.screen_width,
+            self.screen_height,
+            &mut cache,
+        );
+        let Some(frame) = self.widgets.get(id) else {
+            return;
+        };
+        let changed =
+            frame.layout_rect != Some(layout.rect) || frame.rect_valid != layout.rect_valid;
+        if changed {
+            self.widgets.invalidate_rect_chain(id);
+            self.widgets.mark_anchor_dependents_rect_dirty(id);
+            self.queue_hit_grid_layout_changes(id);
+        }
+        self.widgets.store_resolved_layout(id, layout);
+        if cache.resolution_settled(id) {
+            self.widgets.clear_rect_dirty(id);
+        }
+        if changed {
+            self.widgets.queue_child_layout(id);
+        }
+    }
+
+    /// Resolve the dirty subtree for legacy getters and render queries.
     ///
     /// Fast path: when `id` is directly in `rect_dirty_ids` (common during
     /// loading — SetPoint marks dirty, then GetRect resolves), skips the

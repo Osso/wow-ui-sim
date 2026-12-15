@@ -113,6 +113,9 @@ pub fn set_size(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let (width, secret_width) = read_size_input(state, 2)?;
     let (height, secret_height) = read_size_input(state, 3)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() && (width.is_nan() || height.is_nan()) {
+        return Ok(0);
+    }
     if !can_change_protected_state_for(state, id) {
         emit_addon_action_blocked(state, id, "SetSize");
         return Ok(0);
@@ -231,6 +234,9 @@ pub fn set_fixed_size(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let (width, secret_width) = read_size_input(state, 2)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() && width.is_nan() {
+        return Ok(0);
+    }
     if !can_change_protected_state_for(state, id) {
         emit_addon_action_blocked(state, id, "SetWidth");
         return Ok(0);
@@ -243,27 +249,32 @@ pub fn set_width(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_width = secret_width;
     }
-    if current.width == width {
-        if current.width_is_text_auto {
-            clear_auto_width_flag(&mut sim, id);
-        }
-        drop(sim);
-        refresh_auto_text_width_after_zero_width(state, id);
-        return Ok(0);
+    let changed = current.width != width;
+    if changed {
+        apply_explicit_width(&mut sim, id, width);
+    } else if current.width_is_text_auto {
+        clear_auto_width_flag(&mut sim, id);
     }
-
-    apply_explicit_width(&mut sim, id, width);
     drop(sim);
+    finish_width_change(state, id, changed)
+}
+
+fn finish_width_change(state: &mut LuaState, id: u64, changed: bool) -> LuaResult<u32> {
     refresh_auto_text_width_after_zero_width(state, id);
-    mark_nearest_layout_parent_dirty(state, id);
-    refresh_auto_text_height_after_width_change(state, id);
-    super::super::widgets::refresh_scroll_frames_for_resized_frame(state, id)?;
+    if changed {
+        mark_nearest_layout_parent_dirty(state, id);
+        refresh_auto_text_height_after_width_change(state, id);
+        super::super::widgets::refresh_scroll_frames_for_resized_frame(state, id)?;
+    }
     Ok(0)
 }
 
 pub fn set_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let (height, secret_height) = read_size_input(state, 2)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() && height.is_nan() {
+        return Ok(0);
+    }
     if !can_change_protected_state_for(state, id) {
         emit_addon_action_blocked(state, id, "SetHeight");
         return Ok(0);
@@ -285,9 +296,7 @@ pub fn set_height(state: &mut LuaState) -> LuaResult<u32> {
 
     apply_explicit_height(&mut sim, id, height);
     drop(sim);
-    refresh_auto_text_height_after_width_change(state, id);
-    mark_nearest_layout_parent_dirty(state, id);
-    super::super::widgets::refresh_scroll_frames_for_resized_frame(state, id)?;
+    finish_explicit_resize(state, id)?;
     Ok(0)
 }
 

@@ -7,6 +7,8 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [x] On Retail, resolve a dirty direct anchor target before the dependent position query.
 - [ ] For both Retail 12.1.5.70688 and PTR 12.1.7.70668, use a dirty target's rectangle only after resolution, when anchor-invalidated is clear and cached rectangle-valid is set. A clean target skips its own layout resolution and the invalidated-flag check, but still requires cached validity.
 - [x] `IsRectValid()` reads the cached rectangle-valid flag. It does not resolve layout.
+- [x] VERIFIED (W1 Retail 70688): a size or scale change or `ClearAllPoints()` immediately clears cached validity on the frame, its children and reverse anchor dependents, transitively, regardless of visibility. Equal sizes and NaN do not invalidate. VERIFIED (Forever 70707): size and scale changes invalidate the frame and its children. INFERRED: apply the shared rule to Forever anchor dependents and PTR. The public `SetPoint()` invalidation gate remains UNKNOWN.
+- [x] VERIFIED (W3 Retail): a getter resolves the invalidated frame synchronously, not its dependents. An explicit getter on a dependent resolves its dirty targets first. UNKNOWN (W2): whether a zero-delay timer runs before the layout drain. Preserve existing tick order.
 - [x] `GetWidth()`, `GetHeight()` and `GetSize()` use the queried frame's stored dimensions when its resolved rectangle is invalid.
 - [x] `SetSize()` writes the same stored width and height values as the corresponding `SetWidth()` and `SetHeight()` calls.
 - [ ] Keep render and hit-test geometry eligibility unchanged.
@@ -28,6 +30,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 
 ## Tests asserting this spec
 
+- `tests/wowless_pass.rs`: synchronous hidden-frame resize, transitive dependencies, scale changes and anchor removal.
 - `tests/rect_geometry.rs`: invalid-size fallback, cached validity, dirty and clean target queries, resolved dimensions, setter equivalence, and the inferred empty FontString policy.
 - `tests/ui_fix_7_panels.rs`: original Delves picker background position and texture selection from two supplied widget sets.
 - `src/loader/tests/layout_anchoring.rs`: public-Lua cached validity before and after a geometry query.

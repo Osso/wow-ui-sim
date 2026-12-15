@@ -34,13 +34,13 @@ use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
 
 fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
     let (layout_missing, is_dirty, is_root) = {
-        let sim = borrow_state(state)?;
         let Some(frame) = sim.widgets.get(id) else {
             return Ok(false);
         };
         (
-            frame.layout_rect.is_none(),
+            frame.layout_rect.is_none() || frame.rect_needs_resolution,
             sim.widgets.is_rect_dirty(id),
             frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1),
         )
@@ -50,8 +50,9 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
         return Ok(false);
     }
 
-    let mut sim = borrow_state_mut(state)?;
-    if is_dirty {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() && (needs_resolve || force) {
+        sim.resolve_queried_layout(id);
+    } else if is_dirty {
         sim.resolve_rect_if_dirty(id);
     } else if layout_missing || force {
         sim.invalidate_layout(id);
