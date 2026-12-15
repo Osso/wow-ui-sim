@@ -38,7 +38,11 @@ const UTILITY_GLOBALS: &str = r#"
         assert(GetErrorCallstackHeight() == 0)
     end
     assert(type(GetNumArenaOpponentSpecs) == 'function' and GetNumArenaOpponentSpecs() == 0)
-    assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function' and Kiosk.IsEnabled() == false)
+    assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function')
+    -- Retail/Forever: inactive gate returns 0 values (W11).
+    -- Legacy/PTR inert defaults return false.
+    local isEnabledCount = select('#', Kiosk.IsEnabled())
+    assert(Kiosk.IsEnabled() == false or isEnabledCount == 0)
 "#;
 
 #[cfg(feature = "retail-12-0-7")]

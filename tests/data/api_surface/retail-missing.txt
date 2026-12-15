@@ -882,14 +882,6 @@ ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
-Kiosk.EnableGodMode # not-yet
-Kiosk.GetCharacterTemplateSetIndex # not-yet
-Kiosk.IsExpired # not-yet
-Kiosk.IsHousingResetPending # not-yet
-Kiosk.IsInLobby # not-yet
-Kiosk.RequestHousingReset # not-yet
-Kiosk.ShutdownSession # not-yet
-Kiosk.StartSession # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet

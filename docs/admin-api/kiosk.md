@@ -1,6 +1,6 @@
 # Kiosk session input (A_Admin)
 
-`A_Admin.SetKioskSession(session)` supplies kiosk-session state to Retail and WoW Forever scenarios. This is a simulator-only setter. **INFERRED (R88fd (native evidence pending)):** no supplied session means kiosk mode and competitive mode are disabled, and `Kiosk.GetKioskLoginInfo()` returns no values.
+`A_Admin.SetKioskSession(session)` supplies kiosk-session state to Retail and WoW Forever scenarios. This is a simulator-only setter. **VERIFIED (W11, cleanroom-answer-3; Retail 70688 / Forever 70707):** no supplied session means the kiosk gate is inactive, so every gated `Kiosk` method — including `IsEnabled` and `IsCompetitiveModeEnabled` — returns 0 values, and `Kiosk.GetKioskLoginInfo()` returns no values. Gated methods publish exactly per build (Retail: `GetCharacterTemplateSetIndex`; Forever: `GetCharacterTemplateSetID`, `GetSessionDuration`, `GetSecondsRemaining`, `IsSessionTimed`, `IsSessionActive`, `ShouldDeleteAllCharacters`); see `docs/specs/kiosk-session.md`.
 
 ```lua
 A_Admin.SetKioskSession({
@@ -12,7 +12,7 @@ A_Admin.SetKioskSession({
 })
 ```
 
-- `enabled` and `competitive` are required Booleans. They supply `Kiosk.IsEnabled()` and `Kiosk.IsCompetitiveModeEnabled()`.
+- `enabled` and `competitive` are required Booleans. While `enabled` is true they supply one boolean each from `Kiosk.IsEnabled()` and `Kiosk.IsCompetitiveModeEnabled()`; while false both queries return 0 values (the W11 inactive gate). The native state byte (0 lobby, 1 session-active, 2 expired) is not modeled.
 - `accountName`, `password`, and `realmAddress` are optional strings. Supply all three or omit all three. When supplied, `Kiosk.GetKioskLoginInfo()` returns the three values in that order.
 - Each call replaces the current kiosk-session input. `enabled = false` does not imply that other session fields are absent.
 
