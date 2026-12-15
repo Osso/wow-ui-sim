@@ -5,18 +5,18 @@ local classicCombat, forever, vanilla, modeledStoreGlue, modeledStoreCatalog,
   modeledStoreVas, retirePveFrameBridge, retireGlueOwnerDefaults,
   retireMapCanvasScrollContainer, retireFogOfWarPinRepair, plainNamespaces = ...
 local strictNamespaces = {}
-if not plainNamespaces and classicCombat then
+if classicCombat then
   strictNamespaces.C_CombatText = true
   strictNamespaces.C_SpellActivationOverlay = true
 end
-if not plainNamespaces and forever then
+if forever then
   strictNamespaces.C_PlayerChoice = true
   strictNamespaces.C_RecentAllies = true
   strictNamespaces.C_PlayerMentorship = true
   strictNamespaces.C_SocialUI = true
   strictNamespaces.C_Flyout = true
 end
-if not plainNamespaces and vanilla then
+if vanilla then
   strictNamespaces.C_LootHistory = true
   strictNamespaces.C_ProductChoice = true
   strictNamespaces.C_Engraving = true
@@ -27,7 +27,9 @@ for name in pairs(strictNamespaces) do
     namespace = {}
     rawset(_G, name, namespace)
   end
-  rawset(namespace, "__wow_strict_namespace", true)
+  if not plainNamespaces then
+    rawset(namespace, "__wow_strict_namespace", true)
+  end
 end
 
 local function __wow_noop()
