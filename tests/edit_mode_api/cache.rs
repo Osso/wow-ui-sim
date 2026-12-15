@@ -47,7 +47,8 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
                 },
             },
         })
-        C_EditMode.SetActiveLayout(4)
+        C_EditMode.SetActiveLayout(2)
+        C_EditMode.SetActiveLayout(9)
         "#,
     )
     .expect("save edit mode layout state");
@@ -66,7 +67,9 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
         )
         .expect("read saved edit mode layout state");
 
-    assert_eq!(active, 4);
+    // VERIFIED (Q10): 2 selects the only custom layout; 9 is out of
+    // range for one saved layout and must be a silent no-op.
+    assert_eq!(active, 2);
     assert_eq!(count, 1);
     assert_eq!(name, "Custom");
     assert_eq!(offset_x, 42);
@@ -183,8 +186,8 @@ fn edit_mode_layout_api_loads_wtf_cache_files() {
         "VERIFIED (Q5): ids without a seed default to 0"
     );
     assert_eq!(
-        show_grid_default, 0,
-        "VERIFIED (Q5): ShowGrid (id 0) seeds 0"
+        show_grid_default, 1,
+        "cache-supplied ShowGrid value wins over the 0 seed (VERIFIED Q5 merge)"
     );
     assert_eq!(
         settings_expanded_default, 1,
