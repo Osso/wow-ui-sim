@@ -96,11 +96,7 @@ fn error_message(state: &LuaState, error_value: Val) -> String {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_callstack_height(state: &mut LuaState) -> LuaResult<u32> {
-    let height = state.call_stack[..state.ci]
-        .iter()
-        .filter(|caller| caller.is_lua)
-        .count();
-    state.push(Val::Num(height as f64));
+    state.push(Val::Num(state.ci as f64));
     Ok(1)
 }
 
@@ -114,14 +110,17 @@ fn get_source_location(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Function(function) = state.stack_get(frame.func) else {
         return Ok(0);
     };
-    let Some(rilua::vm::closure::Closure::Lua(closure)) = state.gc.closures.get(function) else {
-        return Ok(0);
+    let location = match state.gc.closures.get(function) {
+        Some(rilua::vm::closure::Closure::Lua(closure)) => {
+            let proto = &closure.proto;
+            let line = proto.line_info.get(frame.saved_pc.saturating_sub(1));
+            let line = line.map_or(-1, |&n| i64::from(n));
+            format!("{}:{line}", proto.short_source)
+        }
+        // INFERRED W16: use the C frame's debug short source and line.
+        Some(_) => "[C]:-1".to_owned(),
+        None => return Ok(0),
     };
-    let proto = &closure.proto;
-    let Some(line) = proto.line_info.get(frame.saved_pc.saturating_sub(1)) else {
-        return Ok(0);
-    };
-    let location = format!("{}:{line}", proto.short_source);
     let result = state.gc.intern_string(location.as_bytes());
     state.push(Val::Str(result));
     Ok(1)

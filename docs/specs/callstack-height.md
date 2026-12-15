@@ -1,6 +1,6 @@
 # Callstack height
 
-VERIFIED (W7, Retail 70688 and Forever 70707): `GetCallstackHeight` counts Lua frames and excludes the current native call. Global `GetSourceLocation()` reports `short_src:line` at stack level two.
+INFERRED (W16, Retail 70688 and Forever 70707): `GetCallstackHeight` counts both Lua and native frames but excludes the current native call. Global `GetSourceLocation()` reports `short_src:line` at stack level two.
 
 ## What it must do
 
@@ -25,7 +25,7 @@ VERIFIED (W7, Retail 70688 and Forever 70707): `GetCallstackHeight` counts Lua f
 
 ## Known gaps (current cycle)
 
-- [ ] INFERRED: `GetSourceLocation()` returns no values when the requested frame has no Lua source location (`FrameScriptDocumentation.lua` specifies `MayReturnNothing`). UNKNOWN: exact stack tail formatting and native handler wrapper depth.
+- [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. INFERRED: native frames produce `[C]:-1`. UNKNOWN: exact stack tail formatting and native handler wrapper depth.
 
 ## Out of scope
 
