@@ -110,6 +110,7 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
     table_set_rust_fn_static(state, ns, "GetCreateBackgroundModel", background_model)?;
     register_race_lookups(state, ns)?;
+    register_model_alpha(state, ns)?;
     register_creation_selection(state, ns)?;
     #[cfg(feature = "client-retail")]
     register_template_catalog(state, ns)?;
@@ -393,6 +394,34 @@ fn set_creation_sex(state: &mut LuaState) -> LuaResult<u32> {
 fn background_model(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?.character_create_background_model;
     state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_model_alpha(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "SetModelAlpha", set_model_alpha)?;
+    table_set_rust_fn_static(state, ns, "GetModelAlpha", get_model_alpha)
+}
+
+// VERIFIED (70688/70707): one float arg, clamp to [0,1] with
+// NaN/out-of-range becoming 0, store, zero returns, read back via getter.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let value = f64::from_stack(state, 1)?;
+    let stored = if value.is_nan() || !(0.0..=1.0).contains(&value) {
+        0.0
+    } else {
+        value as f32
+    };
+    borrow_state_mut(state)?.character_create_model_alpha = stored;
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
+    let alpha = borrow_state(state)?.character_create_model_alpha;
+    state.push(Val::Num(f64::from(alpha)));
     Ok(1)
 }
 

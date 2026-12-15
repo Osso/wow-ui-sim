@@ -1727,6 +1727,8 @@ pub struct SimState {
         HashMap<i64, Vec<crate::c_api::c_character_creation::ClassRaceInput>>,
     /// Supplied default background model ID for character creation.
     pub character_create_background_model: u32,
+    /// Model alpha stored by C_CharacterCreation.SetModelAlpha (VERIFIED clamp+readback).
+    pub character_create_model_alpha: f32,
     /// Ordered host-supplied template names and descriptions.
     pub character_create_templates: Vec<(String, String)>,
     /// Host-supplied current and mandatory template selections in Glue.

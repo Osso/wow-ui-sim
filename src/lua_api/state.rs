@@ -1399,6 +1399,7 @@ macro_rules! build_empty_sim_state {
             character_create_timerunning_season: None,
             character_create_valid_races: Default::default(),
             character_create_background_model: 0,
+            character_create_model_alpha: 0.0,
             character_create_templates: Vec::new(),
             character_create_using_template: false,
             character_create_forcing_template: false,
