@@ -211,7 +211,6 @@ C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
-C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
@@ -591,7 +590,6 @@ C_StoreSecure.RequestRealmGuildMasterInfo # not-yet
 C_StoreSecure.SetDisconnectOnLogout # not-yet
 C_StoreSecure.SetVASProductReady # not-yet
 C_StoreSecure.ValidateBnetTransfer # not-yet
-C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -632,8 +630,6 @@ C_UnitAurasPrivate.SetPrivateAuraAnchorAddedCallback # not-yet
 C_UnitAurasPrivate.SetPrivateAuraAnchorRemovedCallback # not-yet
 C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback # not-yet
 C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
-C_UserFeedback.SubmitBug # not-yet
-C_UserFeedback.SubmitSuggestion # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
 C_VoiceChat.CreateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
@@ -659,7 +655,6 @@ C_WowTokenSecure.GetBalanceRedemptionInfo # not-yet
 C_WowTokenSecure.GetRemainingGameTime # not-yet
 C_WowTokenSecure.GetValidRedemptionTypes # not-yet
 C_WowTokenSecure.SetBalanceAmountString # not-yet
-C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CallCompanion # not-yet
 CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model

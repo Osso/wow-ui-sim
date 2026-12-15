@@ -174,9 +174,6 @@ C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
-C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
-C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
-C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
@@ -430,7 +427,6 @@ C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -452,8 +448,6 @@ C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_UserFeedback.SubmitBug # not-yet
-C_UserFeedback.SubmitSuggestion # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
 C_VoiceChat.CreateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
@@ -470,9 +464,6 @@ C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_WowSurvey.OpenSurvey # not-yet
-C_WowSurvey.TriggerSurveyServe # not-yet
-C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
