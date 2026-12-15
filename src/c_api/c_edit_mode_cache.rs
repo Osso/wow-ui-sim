@@ -273,7 +273,7 @@ fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {
 /// Host-side cache entry point (VERIFIED Q1: no native Lua `__LoadCache`).
 /// Account first (defaults seeded, cache overwrites), then character slots
 /// select the active layout. Returns true when declared layouts are missing.
-pub(crate) fn load_caches(
+pub fn load_caches(
     state: &mut LuaState,
     account_cache: Option<&str>,
     character_cache: Option<&str>,

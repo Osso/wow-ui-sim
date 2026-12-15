@@ -242,7 +242,6 @@ fn original_edit_mode_consumer_switches_to_saved_layout_after_startup() {
         import_cache(
             &env,
             temp.path(),
-            None,
             ACCOUNT_CACHE,
             MISALIGNED_CHARACTER_CACHE,
         );
