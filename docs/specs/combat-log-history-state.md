@@ -10,7 +10,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 - [ ] Default seeks apply the selected event filters. `ignoreFilter` traverses all records. VERIFIED (Retail 70688, R88h206): the previous seek scans from the current record and selects the second eligible record. Exhaustion clears the cursor. UNKNOWN: final native Lua sentinel at exhaustion; the simulator keeps its existing Boolean result.
 - [ ] VERIFIED (Retail 70688, R88h206): secure `GetEntryCount` counts the filtered records when a filter is active; `ignoreFilter=true` counts all records. The original quick filters use the count to report refilter progress.
 - [ ] INFERRED (simulator restriction policy, R88h206): on Retail, secure members are not available in `_G`. A tainted caller holding an alias cannot read or change history through these members. The simulator reports the refusal through its existing forbidden-action reporter. UNKNOWN: exact native refusal behavior.
-- [x] Keep retention time, message limit, filtered-event enablement, current-entry state and the filter-settings value isolated per simulator environment. Preserve filter-settings table identity through `ApplyFilterSettings`. Defaults `300`, `300`, `false` and `0` are **INFERRED** from the previous fixture.
+- [x] Keep retention time, message limit, filtered-event enablement and current-entry state isolated per simulator environment. `ApplyFilterSettings` does not retain the supplied value in the simulator (no Rust handle, no Lua `_state`/`filterSettings` field); it dispatches the payload to the processor, which stores it on `self` (see Clear and refilter commands). Defaults `300`, `300`, `false` and `0` are **INFERRED** from the previous fixture.
 - [x] Run the selected original Blizzard_CombatLogProcessor against empty history and at least two distinct host records on Retail and Forever.
 - [x] Keep other profiles on their existing compatibility shims.
 
@@ -35,7 +35,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 ## Implementation inventory
 
-- `src/c_api/combat_log_history.rs`: Rust-owned Retail/Forever history records, cursor, settings, opaque filter-settings handle and C API publication.
+- `src/c_api/combat_log_history.rs`: Rust-owned Retail/Forever history records, cursor, and C API publication. `apply_filter_settings` retains nothing; it dispatches `COMBAT_LOG_APPLY_FILTER_SETTINGS` with the supplied value.
 - `src/lua_api/globals/missing_surface.rs`: registers the model during the runtime-surface bootstrap.
 - `src/lua_api/state/sim_state.rs`: per-environment history ownership.
 - `src/lua_api/workarounds/temporary/combat_log_state.rs`: non-history compatibility helpers and other-profile shims.
@@ -43,7 +43,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 ## Tests asserting this spec
 
-`tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history` covers empty result shapes, filter-settings identity in the Rust model, and two distinct host records through the selected original processor's refilter path. `original_processor_respects_distinct_message_limits` also verifies the emitted text, color and order. Exact Retail and Forever results are recorded in the lane report.
+`tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history` covers empty result shapes, delivery of supplied filter settings to the loaded original processor (`__secureenv.CombatLogProcessor:GetFilterSettings()` returns the supplied table after `C_CombatLog.ApplyFilterSettings`), and two distinct host records through the selected original processor's refilter path. `original_processor_respects_distinct_message_limits` also verifies the emitted text, color and order. Exact Retail and Forever results are recorded in the lane report.
 
 - `tests/visible_ui_17_combat_log.rs`: Original My Actions and What Happened to Me controls show different rows exactly once.
 

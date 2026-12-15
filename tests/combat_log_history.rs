@@ -147,6 +147,10 @@ fn assert_empty_refilter_completed(env: &WowLuaEnv) {
 }
 
 fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
+    // Delivery via the original consumer: Rust ApplyFilterSettings dispatches
+    // COMBAT_LOG_APPLY_FILTER_SETTINGS; the loaded processor stores it on self.
+    // No native getter invented, no repeat-call rule asserted (UNKNOWN).
+    // The simulator retains nothing in Rust or Lua state.
     env.exec(
         r#"
         local settings = {
@@ -159,16 +163,18 @@ fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
                 },
             },
         }
+        local processor = assert(rawget(__secureenv, "CombatLogProcessor"),
+            "loaded original processor must be present")
+        assert(processor:GetFilterSettings() == nil,
+            "processor must start without filter settings")
         C_CombatLog.ApplyFilterSettings(settings)
-        assert(C_CombatLog._state.filterSettings == settings)
+        assert(processor:GetFilterSettings() == settings,
+            "processor must store settings delivered by ApplyFilterSettings")
+        assert(rawget(C_CombatLog, "_state") == nil,
+            "no _state field may be fabricated on model profiles")
         "#,
     )
-    .expect("original processor should retain supplied filter settings");
-    let settings: rilua::Val = env
-        .eval("return C_CombatLog._state.filterSettings")
-        .expect("filter settings value should remain readable");
-    let stored = env.state().borrow().combat_log_history.filter_settings;
-    assert_eq!(stored, Some(settings));
+    .expect("ApplyFilterSettings must deliver settings to the original processor");
 }
 
 fn supply_host_history_and_refilter(env: &WowLuaEnv) {

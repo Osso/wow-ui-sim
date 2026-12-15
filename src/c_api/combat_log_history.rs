@@ -4,9 +4,7 @@
 //! Host code supplies history explicitly; the simulator invents no combat events.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, table_get, table_set, val_to_string,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
@@ -43,7 +41,6 @@ pub struct CombatLogHistory {
     pub current_entry: i64,
     pub retention_time: f64,
     pub filtered_events_enabled: bool,
-    pub filter_settings: Option<Val>,
     pub message_limit: i64,
     pub created_messages: std::collections::VecDeque<CombatLogMessage>,
 }
@@ -56,7 +53,6 @@ impl Default for CombatLogHistory {
             current_entry: 0,
             retention_time: 300.0,
             filtered_events_enabled: false,
-            filter_settings: None,
             message_limit: 300,
             created_messages: std::collections::VecDeque::new(),
         }
@@ -199,6 +195,9 @@ fn call_secure(state: &mut LuaState, handler: rilua::RustFn) -> LuaResult<u32> {
 }
 
 fn register_internal_namespace(state: &mut LuaState) -> LuaResult<()> {
+    // VERIFIED-negative (clean-room, Retail 70688/Forever 70707): the native
+    // client has no C_CombatLogInternal table (documentation-only namespace).
+    // Keep the existing Forever publication exactly as at base; do not widen.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         return Ok(());
     }
@@ -461,12 +460,10 @@ fn read_combat_log_message(state: &LuaState, order: i32) -> LuaResult<CombatLogM
 }
 
 fn apply_filter_settings(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED-negative (clean-room): no Lua getter reads the settings back,
+    // and no `_state`/`filterSettings` Lua field exists natively. Whether a
+    // second call replaces or accumulates is UNKNOWN; retain nothing.
     let settings = Val::from_stack(state, 1)?;
-    let namespace = super::ensure_namespace(state, "C_CombatLog")?;
-    let history = table_get(state, Val::Table(namespace), "_state");
-    // Keep the opaque settings rooted in Lua while the model retains the handle.
-    table_set(state, history, "filterSettings", settings);
-    borrow_state_mut(state)?.combat_log_history.filter_settings = Some(settings);
     dispatch_event_now(state, "COMBAT_LOG_APPLY_FILTER_SETTINGS", &[settings])?;
     Ok(0)
 }

@@ -21,21 +21,22 @@ if type(secureCombatLog) ~= "table" then
     C_CombatLogSecure = secureCombatLog
 end
 
+-- Retail/Forever: no Lua-visible _state/filterSettings field exists natively
+-- (VERIFIED-negative, clean-room 70688/70707); the Lua fixture table below is
+-- created only on non-model profiles. Model profiles keep no such field.
 local state = rawget(_G, "__wow_combat_log_state")
-if type(state) ~= "table" then
+if not modelCombatLogHistory and type(state) ~= "table" then
     state = {
         filterSettings = nil,
     }
-    if not modelCombatLogHistory then
-        state.createdMessages = {}
-        state.retentionTime = 300
-        state.filteredEventsEnabled = false
-        state.messageLimit = 300
-        state.currentEntry = 0
-        state.numEntries = 0
-        state.entries = {}
-        state.currentIndex = nil
-    end
+    state.createdMessages = {}
+    state.retentionTime = 300
+    state.filteredEventsEnabled = false
+    state.messageLimit = 300
+    state.currentEntry = 0
+    state.numEntries = 0
+    state.entries = {}
+    state.currentIndex = nil
     rawset(_G, "__wow_combat_log_state", state)
 end
 
@@ -92,9 +93,13 @@ local function StoreMessage(currentState, message, red, green, blue, order)
     end
 end
 
-C_CombatLog._state = CombatLogState()
-if not useSecureCombatLog then
-    secureCombatLog._state = C_CombatLog._state
+-- VERIFIED-negative (clean-room): no _state field on either namespace
+-- natively. Non-model profiles keep the fixture alias; model profiles get none.
+if not modelCombatLogHistory then
+    C_CombatLog._state = CombatLogState()
+    if not useSecureCombatLog then
+        secureCombatLog._state = C_CombatLog._state
+    end
 end
 
 -- Retail/PTR filter records are owned by c_api::c_combat_log.
@@ -129,13 +134,13 @@ if publishLegacyObjectMatch and rawget(C_CombatLog, "DoesObjectMatchFilter") == 
     end
 end
 
-if rawget(C_CombatLog, "GetEntryCount") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetEntryCount") == nil then
     function C_CombatLog.GetEntryCount()
         return CountEntries(CombatLogState())
     end
 end
 
-if rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
     function C_CombatLog.GetCurrentEntryInfo()
         local currentState = CombatLogState()
         if publishClassicEmptyHistory and CountEntries(currentState) == 0 then
@@ -143,7 +148,7 @@ if rawget(C_CombatLog, "GetCurrentEntryInfo") == nil then
             -- timestamp/event tuple for the original Classic refilter.
             return
         end
-        -- Preserve the old-profile scalar fixture; Retail/Forever use the Rust model.
+        -- Scalar fixture for non-model profiles; Retail/Forever use Rust.
         return currentState.currentEntry
     end
 end
@@ -172,31 +177,25 @@ local function GetCurrentEventInfo()
     return unpack(entry)
 end
 
--- Forever keeps this getter out of C_CombatLog; its Rust model registers the
--- documented Internal and Secure namespace methods before this bootstrap.
+-- Forever keeps this getter out of C_CombatLog; the Rust model registers the
+-- secure namespace method before this bootstrap. VERIFIED (clean-room):
+-- public and secure GetCurrentEventInfo are the same native function, and no
+-- native C_CombatLogInternal table exists. Internal publication stays at
+-- base (Forever Rust only); the Lua fixture only supplies the public getter
+-- on non-Forever legacy profiles.
 if publishLegacyCurrentEvent then
     if rawget(C_CombatLog, "GetCurrentEventInfo") == nil then
         C_CombatLog.GetCurrentEventInfo = GetCurrentEventInfo
     end
-else
-    if type(C_CombatLogInternal) ~= "table" then
-        C_CombatLogInternal = {}
-    end
-    if rawget(C_CombatLogInternal, "GetCurrentEventInfo") == nil then
-        C_CombatLogInternal.GetCurrentEventInfo = GetCurrentEventInfo
-    end
-    if rawget(secureCombatLog, "GetCurrentEventInfo") == nil then
-        secureCombatLog.GetCurrentEventInfo = GetCurrentEventInfo
-    end
 end
 
-if rawget(C_CombatLog, "ShouldShowCurrentEntry") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "ShouldShowCurrentEntry") == nil then
     function C_CombatLog.ShouldShowCurrentEntry()
         return CountEntries(CombatLogState()) > 0
     end
 end
 
-if rawget(C_CombatLog, "GetEntryRetentionTime") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetEntryRetentionTime") == nil then
     function C_CombatLog.GetEntryRetentionTime()
         return CombatLogState().retentionTime
     end
@@ -208,7 +207,7 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "SetEntryRetentionTime") ==
     end
 end
 
-if rawget(C_CombatLog, "AreFilteredEventsEnabled") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "AreFilteredEventsEnabled") == nil then
     function C_CombatLog.AreFilteredEventsEnabled()
         return CombatLogState().filteredEventsEnabled == true
     end
@@ -220,7 +219,7 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "SetFilteredEventsEnabled")
     end
 end
 
-if rawget(C_CombatLog, "GetMessageLimit") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "GetMessageLimit") == nil then
     function C_CombatLog.GetMessageLimit()
         return CombatLogState().messageLimit or 300
     end
@@ -254,6 +253,9 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "RefilterEntries") == nil t
     end
 end
 
+-- Secure history fallbacks are for non-model profiles only; Retail/Forever
+-- Rust registration already provides these members (retire-workarounds-93).
+if not modelCombatLogHistory then
 if rawget(secureCombatLog, "GetEntryCount") == nil then
     function secureCombatLog.GetEntryCount()
         return CountEntries(CombatLogState())
@@ -297,6 +299,7 @@ if rawget(secureCombatLog, "SeekToPreviousEntry") == nil then
         return true
     end
 end
+end -- not modelCombatLogHistory (secure history fallbacks)
 
 if not modelCombatLogHistory and rawget(secureCombatLog, "CreateCombatLogMessage") == nil then
     function secureCombatLog.CreateCombatLogMessage(message, red, green, blue, order)
