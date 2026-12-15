@@ -284,25 +284,30 @@ const DISABLED_POPUP_PATH_LUA: &str = r#"
 "#;
 
 // VERIFIED (vendor cache): SelectOtherRaceAvailable() reads the FIRST
-// GetFactionForRace return and compares it to "Alliance"/"Horde", then
-// calls RaceAndClassFrame:SetCharacterRace(1 or 2) which runs
-// UpdateState. Starting from the opposite faction makes the expected
-// selection a visible change a no-op faction lookup cannot produce.
+// GetFactionForRace return; "Alliance" -> SetCharacterRace(HUMAN=1),
+// "Horde" -> SetCharacterRace(ORC=2). SetCharacterRace only calls
+// SetSelectedRace when the frame's selectedRaceID differs, so a visible
+// change requires a NON-default race of the current faction: start at
+// Dwarf (3, Alliance) and expect Human (1); the Horde leg then starts
+// from Human (1 ~= 2) and expects Orc (2). A no-op faction lookup
+// cannot produce either switch (probe-verified 95c). Upstream 95b
+// asserted selected==1-or-2 after the call, which the initial Human
+// default (state.rs:1393) satisfied without any switch.
 const SELECT_OTHER_RACE_LUA: &str = r#"
     local frame = CharacterCreateFrame.RaceAndClassFrame
-    C_CharacterCreation.SetSelectedRace(2)
+    C_CharacterCreation.SetSelectedRace(3)
     frame:UpdateState()
-    assert(C_CharacterCreation.GetSelectedRace() == 2)
-    assert(frame.selectedRaceData.raceID == 2)
+    assert(C_CharacterCreation.GetSelectedRace() == 3)
+    assert(frame.selectedRaceData.raceID == 3)
     SelectOtherRaceAvailable()
     assert(C_CharacterCreation.GetSelectedRace() == 1,
-        "Horde selection must switch to Human via SelectOtherRaceAvailable")
+        "non-default Alliance race must switch to Human via SelectOtherRaceAvailable")
     frame:UpdateState()
     assert(frame.selectedRaceData.raceID == 1,
         "UpdateState must republish the switched Human race row")
     SelectOtherRaceAvailable()
     assert(C_CharacterCreation.GetSelectedRace() == 2,
-        "Alliance selection must switch to Orc via SelectOtherRaceAvailable")
+        "Human selection must switch to Orc via SelectOtherRaceAvailable")
     frame:UpdateState()
     assert(frame.selectedRaceData.raceID == 2)
 "#;
@@ -317,9 +322,6 @@ fn original_consumers_read_rust_race_rows() {
         frame:UpdateState()
         assert(frame.selectedRaceData.raceID == C_CharacterCreation.GetSelectedRace())
         assert(frame.selectedRaceData.factionInternalName ~= nil)
-        SelectOtherRaceAvailable()
-        assert(C_CharacterCreation.GetSelectedRace() == 1
-            or C_CharacterCreation.GetSelectedRace() == 2)
         "#,
     )
     .expect("original consumers should read Rust race rows after full startup");
