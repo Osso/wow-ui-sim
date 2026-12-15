@@ -5,9 +5,10 @@ use super::helpers::{
     escape_lua_string, generate_scripts_code_for_target, get_size_values, lua_table_field_ref,
     resolve_child_name, resolve_lua_escapes,
 };
-use super::xml_lua_args::XmlLuaArgs;
+use super::xml_lua_args::{XmlLuaArgs, anonymous_regions_suppressed};
 use crate::lua_api::LoaderEnv;
 use crate::xml::{FontStringXml, get_font_string_template};
+use rilua::Val;
 use std::collections::HashSet;
 
 /// Resolve a text key through the global strings table.
@@ -146,13 +147,22 @@ pub(super) fn sync_fontstring_text_to_rust(env: &LoaderEnv<'_>, fs_name: &str, t
     }
 }
 
+pub(super) fn sync_fontstring_text_by_id(env: &LoaderEnv<'_>, frame_id: u64, text: &str) {
+    let state = env.state();
+    let mut state_ref = state.borrow_mut();
+    if let Some(frame) = state_ref.widgets.get_mut_visual(frame_id) {
+        frame.text_stripped = Some(crate::render::strip_wow_markup(text));
+        frame.text = Some(text.to_string());
+    }
+}
+
 /// Generate the CreateFontString call and draw layer setup.
 fn build_fontstring_create_code(
     fontstring: &crate::xml::FontStringXml,
     parent_ref_name: &str,
     draw_layer: &str,
     sub_level: i32,
-    fs_name: &str,
+    fs_name: Option<&str>,
     args: &mut XmlLuaArgs,
 ) -> String {
     let inherits = fontstring.inherits.as_deref().unwrap_or("");
@@ -164,7 +174,7 @@ fn build_fontstring_create_code(
         "#,
         args.bind_frame_ref(parent_ref_name),
         create_font_string,
-        args.bind_string(fs_name),
+        args.bind_name_or_nil(fs_name),
         escape_lua_string(draw_layer),
         if inherits.is_empty() {
             "nil".to_string()
@@ -375,26 +385,65 @@ pub(super) fn build_fontstring_lua(
     subst_parent_name: &str,
     draw_layer: &str,
     sub_level: i32,
-    fs_name: &str,
+    fs_name: Option<&str>,
     resolved_text: &Option<String>,
     args: &mut XmlLuaArgs,
 ) -> String {
+    build_fontstring_lua_staged(
+        &FontstringBuild {
+            fontstring,
+            parent_ref_name,
+            subst_parent_name,
+            draw_layer,
+            sub_level,
+            fs_name,
+            resolved_text,
+            new_index: None,
+        },
+        args,
+    )
+}
+
+pub(super) struct FontstringBuild<'a> {
+    pub fontstring: &'a crate::xml::FontStringXml,
+    pub parent_ref_name: &'a str,
+    pub subst_parent_name: &'a str,
+    pub draw_layer: &'a str,
+    pub sub_level: i32,
+    pub fs_name: Option<&'a str>,
+    pub resolved_text: &'a Option<String>,
+    pub new_index: Option<usize>,
+}
+
+pub(super) fn build_fontstring_lua_staged(
+    build: &FontstringBuild<'_>,
+    args: &mut XmlLuaArgs,
+) -> String {
     let mut code = build_fontstring_create_code(
-        fontstring,
-        parent_ref_name,
-        draw_layer,
-        sub_level,
-        fs_name,
+        build.fontstring,
+        build.parent_ref_name,
+        build.draw_layer,
+        build.sub_level,
+        build.fs_name,
         args,
     );
-    code.push_str(&generate_fontstring_mixin_code(fontstring));
+    code.push_str(&generate_fontstring_mixin_code(build.fontstring));
     code.push_str(&build_fontstring_extra_code(
-        fontstring,
-        subst_parent_name,
-        resolved_text,
+        build.fontstring,
+        build.subst_parent_name,
+        build.resolved_text,
         args,
     ));
+    append_fontstring_stage(&mut code, build.new_index);
     code
+}
+
+fn append_fontstring_stage(code: &mut String, new_index: Option<usize>) {
+    if let Some(index) = new_index {
+        code.push_str(&format!(
+            "\n        __anonymous_xml_regions[{index}] = fs\n        "
+        ));
+    }
 }
 
 /// Create a fontstring from XML definition.
@@ -409,35 +458,244 @@ pub fn create_fontstring_from_xml_with_ref(
     if fontstring.is_virtual == Some(true) {
         return Ok(());
     }
-
-    let fs_name = resolve_child_name(fontstring.name.as_deref(), parent_name, "__fs_");
-    let resolved_text = resolve_fontstring_text(fontstring.text.as_deref());
-    let mut args = XmlLuaArgs::default();
-    let lua_code = build_fontstring_lua(
+    let input = DirectFontstringInput {
         fontstring,
-        parent_ref_name,
         parent_name,
+        parent_ref_name,
         draw_layer,
         sub_level,
+    };
+    create_direct_fontstring(env, &input)
+}
+
+struct DirectFontstringInput<'a> {
+    fontstring: &'a crate::xml::FontStringXml,
+    parent_name: &'a str,
+    parent_ref_name: &'a str,
+    draw_layer: &'a str,
+    sub_level: i32,
+}
+
+fn create_direct_fontstring(
+    env: &LoaderEnv<'_>,
+    input: &DirectFontstringInput<'_>,
+) -> Result<(), LoadError> {
+    let fontstring = input.fontstring;
+    let prepared = prepare_direct_fontstring(input);
+    if prepared.suppress {
+        return create_suppressed_fontstring(
+            env,
+            fontstring,
+            input.parent_name,
+            &prepared.lua_code,
+            &prepared.args.values,
+            &prepared.resolved_text,
+        );
+    }
+    finish_named_fontstring(
+        env,
+        fontstring,
+        input.parent_name,
+        &prepared.lua_code,
+        &prepared.args.values,
+        &prepared.fs_name,
+        &prepared.resolved_text,
+    )
+}
+
+struct PreparedDirectFontstring {
+    fs_name: String,
+    resolved_text: Option<String>,
+    suppress: bool,
+    lua_code: String,
+    args: XmlLuaArgs,
+}
+
+fn prepare_direct_fontstring(input: &DirectFontstringInput<'_>) -> PreparedDirectFontstring {
+    let fontstring = input.fontstring;
+    let fs_name = resolve_child_name(fontstring.name.as_deref(), input.parent_name, "__fs_");
+    let resolved_text = resolve_fontstring_text(fontstring.text.as_deref());
+    let suppress = fontstring.name.is_none() && anonymous_regions_suppressed();
+    let mut args = XmlLuaArgs::default();
+    let lua_code = direct_fontstring_code(
+        fontstring,
+        input.parent_ref_name,
+        input.parent_name,
+        input.draw_layer,
+        input.sub_level,
         &fs_name,
+        suppress,
         &resolved_text,
         &mut args,
     );
+    PreparedDirectFontstring {
+        fs_name,
+        resolved_text,
+        suppress,
+        lua_code,
+        args,
+    }
+}
 
-    env.exec_with_args(&lua_code, &args.values).map_err(|e| {
+fn finish_named_fontstring(
+    env: &LoaderEnv<'_>,
+    fontstring: &crate::xml::FontStringXml,
+    parent_name: &str,
+    lua_code: &str,
+    args: &[crate::lua_api::loader_env::GeneratedChunkArg],
+    fs_name: &str,
+    resolved_text: &Option<String>,
+) -> Result<(), LoadError> {
+    exec_named_fontstring(
+        env,
+        lua_code,
+        args,
+        fs_name,
+        parent_name,
+        fontstring.parent_key.as_deref(),
+    )?;
+    sync_fontstring_child_to_rilua(env, parent_name, fs_name, fontstring.parent_key.as_deref())?;
+    if let Some(text) = resolved_text {
+        sync_fontstring_text_to_rust(env, fs_name, text);
+    }
+    Ok(())
+}
+
+fn direct_fontstring_code(
+    fontstring: &crate::xml::FontStringXml,
+    parent_ref_name: &str,
+    parent_name: &str,
+    draw_layer: &str,
+    sub_level: i32,
+    fs_name: &str,
+    suppress: bool,
+    resolved_text: &Option<String>,
+    args: &mut XmlLuaArgs,
+) -> String {
+    let create_name = if suppress { None } else { Some(fs_name) };
+    let new_index = suppress.then_some(1);
+    let build = FontstringBuild {
+        fontstring,
+        parent_ref_name,
+        subst_parent_name: parent_name,
+        draw_layer,
+        sub_level,
+        fs_name: create_name,
+        resolved_text,
+        new_index,
+    };
+    let code = build_fontstring_lua_staged(&build, args);
+    if suppress {
+        format!("local __anonymous_xml_regions = {{}}\n{code}\nreturn __anonymous_xml_regions")
+    } else {
+        code
+    }
+}
+
+fn exec_named_fontstring(
+    env: &LoaderEnv<'_>,
+    code: &str,
+    args: &[crate::lua_api::loader_env::GeneratedChunkArg],
+    fs_name: &str,
+    parent_name: &str,
+    _parent_key: Option<&str>,
+) -> Result<(), LoadError> {
+    env.exec_with_args(code, args).map_err(|e| {
         LoadError::Lua(format!(
             "Failed to create fontstring {} on {}: {}",
             fs_name, parent_name, e
         ))
-    })?;
+    })
+}
 
-    sync_fontstring_child_to_rilua(env, parent_name, &fs_name, fontstring.parent_key.as_deref())?;
-
-    if let Some(text) = &resolved_text {
-        sync_fontstring_text_to_rust(env, &fs_name, text);
+fn create_suppressed_fontstring(
+    env: &LoaderEnv<'_>,
+    fontstring: &crate::xml::FontStringXml,
+    parent_name: &str,
+    lua_code: &str,
+    args: &[crate::lua_api::loader_env::GeneratedChunkArg],
+    resolved_text: &Option<String>,
+) -> Result<(), LoadError> {
+    let created_id = exec_fontstring_created(env, lua_code, args, parent_name)?;
+    sync_fontstring_child_by_id(
+        env,
+        parent_name,
+        created_id,
+        fontstring.parent_key.as_deref(),
+    )?;
+    if let Some(text) = resolved_text {
+        sync_fontstring_text_by_id(env, created_id, text);
     }
-
     Ok(())
+}
+
+fn exec_fontstring_created(
+    env: &LoaderEnv<'_>,
+    code: &str,
+    args: &[crate::lua_api::loader_env::GeneratedChunkArg],
+    parent_name: &str,
+) -> Result<u64, LoadError> {
+    let results = env.exec_generated_with_args(code, args).map_err(|e| {
+        LoadError::Lua(format!(
+            "Failed to create fontstring on {}: {}",
+            parent_name, e
+        ))
+    })?;
+    let staged = results
+        .iter()
+        .rev()
+        .find(|value| matches!(value, Val::Table(_)));
+    let Some(&staged) = staged else {
+        return Err(LoadError::Lua(format!(
+            "fontstring on {} returned no handle",
+            parent_name
+        )));
+    };
+    env.with_state(|state| extract_staged_child_id(state, staged, parent_name))
+}
+
+fn extract_staged_child_id(
+    state: &mut rilua::vm::state::LuaState,
+    staged: Val,
+    parent_name: &str,
+) -> Result<u64, LoadError> {
+    let Val::Table(table_ref) = staged else {
+        return Err(LoadError::Lua(format!(
+            "fontstring on {} returned a non-frame handle",
+            parent_name
+        )));
+    };
+    let handle = state
+        .gc
+        .tables
+        .get(table_ref)
+        .map(|table| table.get_int(1))
+        .unwrap_or(Val::Nil);
+    crate::lua_api::methods::extract_frame_id(state, handle).ok_or_else(|| {
+        LoadError::Lua(format!(
+            "fontstring on {} returned a non-frame handle",
+            parent_name
+        ))
+    })
+}
+
+fn sync_fontstring_child_by_id(
+    env: &LoaderEnv<'_>,
+    parent_name: &str,
+    child_id: u64,
+    parent_key: Option<&str>,
+) -> Result<(), LoadError> {
+    let Some(parent_key) = parent_key else {
+        return Ok(());
+    };
+    let Some(parent_id) = env.state().borrow().widgets.get_id_by_name(parent_name) else {
+        return Ok(());
+    };
+    env.with_state(|state| {
+        crate::lua_api::globals::template::assign_parent_key(state, parent_id, parent_key, child_id)
+            .map_err(|e| crate::Error::Other(e.to_string()))
+    })
+    .map_err(|e| LoadError::Lua(e.to_string()))
 }
 
 fn sync_fontstring_child_to_rilua(
