@@ -800,15 +800,14 @@ pub(crate) mod c_tts_settings;
 mod helpers;
 mod secure_publication;
 mod secure_publication_data;
-pub(crate) use helpers::parse_numeric_string;
-#[cfg(feature = "client-ptr")]
+#[cfg(any(feature = "client-retail", feature = "retail-12-0-5"))]
 pub(crate) use helpers::read_untainted_signed32_argument;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use helpers::{allocate_lua_value_from_json, bad_argument};
+pub(crate) use helpers::{parse_numeric_string, read_untainted_signed32};
 #[cfg(feature = "client-retail")]
 pub(crate) use helpers::{
-    read_untainted_signed32_argument, read_untainted_string_argument,
-    read_untainted_truthy_argument, read_untainted_value,
+    read_untainted_string_argument, read_untainted_truthy_argument, read_untainted_value,
 };
 #[cfg(feature = "retail-12-0-0")]
 mod patch_retired_members;
@@ -837,7 +836,8 @@ pub(crate) use registration::{
 pub(crate) use secure_publication::{
     prepare_verified_string_library_copy, publish_verified_secure_namespace_members,
     register_global_function_from_r88y, register_global_function_if_missing_from_r88y,
-    register_namespace_function_from_r88y, verified_r88y_flag,
+    register_namespace_function_from_r88y, separate_flag3_destination_function_object,
+    verified_r88y_flag,
 };
 
 use rilua::LuaResult;
