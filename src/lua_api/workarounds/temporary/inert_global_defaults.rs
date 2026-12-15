@@ -496,7 +496,6 @@ return "ok"
         assert_eq!(result, "ok");
     }
 
-    #[test]
     fn install_preservation_fixture(env: &WowLuaEnv) {
         env.exec(PRESERVATION_FIXTURE_LUA)
             .expect("fixture should install existing members");
