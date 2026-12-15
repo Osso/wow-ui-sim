@@ -52,8 +52,18 @@ pub(crate) fn read_untainted_signed32_argument(
     function: &str,
     usage: &str,
 ) -> LuaResult<i32> {
+    let number = read_untainted_number(state, index, function, usage)?;
+    validate_signed32_argument(number, index, function, usage)
+}
+
+pub(crate) fn read_untainted_number(
+    state: &LuaState,
+    index: i32,
+    function: &str,
+    usage: &str,
+) -> LuaResult<Option<f64>> {
     let (value, marked) = read_untainted_value(state, index, function, usage)?;
-    let number = match value {
+    Ok(match value {
         Val::Num(number) => Some(number),
         Val::Str(reference) if !marked => state
             .gc
@@ -61,7 +71,15 @@ pub(crate) fn read_untainted_signed32_argument(
             .get(reference)
             .and_then(|string| parse_numeric_string(string.data())),
         _ => None,
-    };
+    })
+}
+
+pub(crate) fn validate_signed32_argument(
+    number: Option<f64>,
+    index: i32,
+    function: &str,
+    usage: &str,
+) -> LuaResult<i32> {
     let in_range = |number: &f64| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(number);
     let range_error = || {
         let range = format!(

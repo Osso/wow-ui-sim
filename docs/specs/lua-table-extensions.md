@@ -9,10 +9,18 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 - [x] `table.keys` and `values` return arrays containing every key or value; result order is unspecified.
 - [x] `table.removeunordered` replaces an indexed array value with the last value and shortens the array; omitted index selects the last value.
 - [x] `table.removevalue` removes equal values from the array portion and returns the removal count.
-- [ ] `table.create(arraySizeHint [, nodeSizeHint])` requires the first hint. An omitted or nil second hint defaults to zero. Validate both hints before allocating table storage. Reject nonnumeric, nonfinite and out-of-range values with the argument number and usage.
-- [ ] Accept numbers and ordinary numeric strings in `[-2147483648, 2147483647]` before truncating toward zero. Preallocate positive capacities and use zero for negative hints. Return a new, empty, writable table.
 - [ ] `getcountinfo` is documented but not startup-required by the current PTR 12.1.5 `TableUtil.lua` aliases.
 - `table.freeze` and `isfrozen` have a separate [freezing contract](table-freeze.md), including earlier-retail API presence and PTR return arity.
+
+### `table.create`
+
+Source: Retail UI Decompilation session `623b7b8c-22b8-437c-8327-b9ed1c76b728`, clean-room answer `cleanroom-table-create.md` for Retail 12.1.5.70688 and Forever 1.60.1.70707. Native evidence takes precedence over the Wowless fixture. Labels describe native evidence, not simulator test results.
+
+- [ ] **VERIFIED:** Process the array hint first, then the node hint. Either omitted or `nil` hint means zero, including the first. Reject a present nonnumber. **INFERRED:** Accept ordinary numeric strings and retain the existing range error for nonnumeric inputs.
+- [ ] **VERIFIED:** Reject NaN and either infinity with `must be a finite number` before checking the range. Reject values outside the inclusive signed range with `outside of expected range -2147483648 to 2147483647` before truncation.
+- [ ] **VERIFIED:** Truncate each valid number toward zero, then clamp it to `[0, 1048576]`. Thus `-2^31` becomes zero, `2^30` and `2^31 - 1` become `1048576`, and `2^31` is an error.
+- [ ] **VERIFIED:** After both hints pass, preallocate the array slots and round a positive node capacity up to a power of two. Return one fresh, empty, writable table.
+- [ ] **VERIFIED:** Join detail and usage with ` - `. **INFERRED:** Preserve the prefix and full composition `bad argument #N to '?' (<detail> - Usage: local table = table.create(arraySizeHint [, nodeSizeHint]))`.
 
 ## How it works
 
@@ -30,12 +38,12 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 
 - `patch-tests/patch_12_1/table_extensions.rs`
 - `tests/wowless_table_create.rs` — rejects `2^31` in either position.
-- `tests/utility_api.rs` — missing and nil hints, range and type errors, and writable tables.
+- `tests/utility_api.rs` — both hint positions, validation order, signed bounds, fractions, numeric strings, and writable tables.
+- `src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs` — empty tables with omitted and explicit hints.
 - `tests/wowforever_table.rs` — real Forever `TableUtil.lua` aliases and consumer mutations, plus earlier-profile exclusion. All eight exposed helpers are published by Forever 1.60.1.69913 `LuaTableExtensionsDocumentation.lua`; no native-conformance claim.
 
 ## Known gaps (current cycle)
 
-- [ ] **VERIFIED:** Retail and Forever `LuaTableExtensionsDocumentation.lua` specify numeric hints and a zero node default. Both Wowless fixtures specify `int32` and allow nil for the node hint. **UNVERIFIED:** native coercion, negative hints, exact error text and allocation limits. The simulator preserves zero capacity for negative hints; the signed range is not a memory budget.
 - [ ] Full native table extension surface remains unmodeled outside startup-required functions.
 
 ## Out of scope

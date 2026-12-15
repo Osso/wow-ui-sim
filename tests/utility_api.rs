@@ -270,11 +270,14 @@ fn test_table_create_reports_invalid_hints_by_position() {
             local expected = "bad argument #" .. index .. " to '?' (" .. reason .. ")"
             assert(not ok and err == expected, tostring(err))
         end
-        rejects(1, usage)
-        rejects(1, usage, nil, 1)
+        local finite = 'must be a finite number - ' .. usage
         local nan = math.huge - math.huge
-        for _, invalid in ipairs({{}, 'x', math.huge, nan, -2147483649, '2147483648'}) do
-            rejects(1, range, invalid, 1)
+        for _, invalid in ipairs({math.huge, -math.huge, nan, '1e999'}) do
+            rejects(1, finite, invalid, 2^31)
+            rejects(2, finite, nil, invalid)
+        end
+        for _, invalid in ipairs({{}, 'x', -2147483649, '2147483648', -2147483648.5, 2147483647.5}) do
+            rejects(1, range, invalid, nan)
             rejects(2, range, 1, invalid)
         end
         "#,
@@ -283,13 +286,14 @@ fn test_table_create_reports_invalid_hints_by_position() {
 }
 
 #[test]
-fn test_table_create_accepts_signed_minimum_numeric_strings_and_nil_node_hint() {
+fn test_table_create_accepts_in_range_hints_in_either_position() {
     let env = env();
     env.exec(
         r#"
-        assert(next(table.create(-2147483648, -2147483648)) == nil)
-        assert(next(table.create(1, nil)) == nil)
-        assert(next(table.create('2', '3')) == nil)
+        for _, hint in ipairs({2^31 - 1, 2^30, -2^31, 1.9, -1.9, '2'}) do
+            assert(next(table.create(hint)) == nil)
+            assert(next(table.create(nil, hint)) == nil)
+        end
         "#,
     )
     .unwrap();
@@ -298,33 +302,26 @@ fn test_table_create_accepts_signed_minimum_numeric_strings_and_nil_node_hint() 
 #[test]
 fn test_table_create_returns_empty_mutable_tables_for_capacity_variants() {
     let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            if pcall(table.create) then
-                return "missing-array-hint-accepted"
-            end
-            local tables = {
-                table.create(0),
-                table.create(3),
-                table.create(0, 4),
-                table.create(3, 4),
-            }
-            for index, value in ipairs(tables) do
-                if type(value) ~= "table" or next(value) ~= nil then
-                    return "initial:" .. index
-                end
-                value[3] = "array"
-                value.key = "hash"
-                if value[3] ~= "array" or value.key ~= "hash" then
-                    return "mutation:" .. index
-                end
-            end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok");
+    env.exec(
+        r#"
+        local function check(...)
+            assert(select('#', ...) == 1)
+            local value = ...
+            assert(type(value) == 'table' and next(value) == nil)
+            value[3] = 'array'
+            value.key = 'hash'
+            assert(value[3] == 'array' and value.key == 'hash')
+        end
+        check(table.create())
+        check(table.create(nil, nil))
+        check(table.create(0))
+        check(table.create(3))
+        check(table.create(1, nil))
+        check(table.create(0, 4))
+        check(table.create(3, 4))
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================

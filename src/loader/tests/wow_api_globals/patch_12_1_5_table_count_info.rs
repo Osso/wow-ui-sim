@@ -1,12 +1,18 @@
-//! Bounded table counting and required creation-hint contracts.
+//! Bounded table counting and optional creation-hint contracts.
 
 use crate::lua_api::WowLuaEnv;
 
 #[test]
-fn table_create_requires_array_hint() {
+fn table_create_defaults_missing_hints_to_zero() {
     let env = WowLuaEnv::new().unwrap();
-    let succeeds: bool = env.eval("return pcall(table.create)").unwrap();
-    assert!(!succeeds);
+    env.exec(
+        r#"
+        local empty = table.create()
+        assert(type(empty) == 'table' and next(empty) == nil)
+        assert(next(table.create(nil, 2)) == nil)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

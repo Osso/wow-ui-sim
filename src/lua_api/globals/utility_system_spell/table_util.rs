@@ -1,6 +1,6 @@
 //! C_TableUtil and tInvert implementations.
 
-use crate::c_api::read_untainted_signed32_argument;
+use crate::c_api::{bad_argument, read_untainted_number, validate_signed32_argument};
 use crate::lua_api::methods::table_get_static;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -101,14 +101,10 @@ pub fn table_util_find_indexed_mismatch(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-/// table.create(arraySizeHint [, nodeSizeHint]) — return an empty preallocated table.
+/// table.create([arraySizeHint [, nodeSizeHint]]) — return an empty preallocated table.
 pub fn table_create(state: &mut LuaState) -> LuaResult<u32> {
     let array_capacity = read_table_capacity(state, 1)?;
-    let hash_capacity = if stack_val(state, 2).is_nil() {
-        0
-    } else {
-        read_table_capacity(state, 2)?
-    };
+    let hash_capacity = read_table_capacity(state, 2)?;
     let table_ref = state
         .gc
         .alloc_table(Table::with_sizes(array_capacity, hash_capacity));
@@ -118,8 +114,18 @@ pub fn table_create(state: &mut LuaState) -> LuaResult<u32> {
 
 fn read_table_capacity(state: &LuaState, index: i32) -> LuaResult<usize> {
     const USAGE: &str = "Usage: local table = table.create(arraySizeHint [, nodeSizeHint])";
-    let hint = read_untainted_signed32_argument(state, index, "?", USAGE)?;
-    Ok(hint.max(0) as usize)
+    const MAX_HINT: i32 = 1_048_576;
+
+    if stack_val(state, index).is_nil() {
+        return Ok(0);
+    }
+    let number = read_untainted_number(state, index, "?", USAGE)?;
+    if number.is_some_and(|value| !value.is_finite()) {
+        let reason = format!("must be a finite number - {USAGE}");
+        return Err(bad_argument(index, "?", &reason));
+    }
+    let hint = validate_signed32_argument(number, index, "?", USAGE)?;
+    Ok(hint.clamp(0, MAX_HINT) as usize)
 }
 
 /// table.count(tbl) — count total entries and array-index entries.
