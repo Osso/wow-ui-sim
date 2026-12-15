@@ -32,13 +32,22 @@ fn prewarm_hot_literal_registry(lua: &mut rilua::Lua) {
 /// This native registrar owns the split-module wiring so `env_init` can use
 /// one entry point for the current global surface again.
 pub fn register_globals(lua: &mut rilua::Lua, _state: Rc<RefCell<SimState>>) -> crate::Result<()> {
+    let screen_kind = _state.borrow().screen_kind;
+    register_globals_for_screen(lua, _state, screen_kind)
+}
+
+pub fn register_globals_for_screen(
+    lua: &mut rilua::Lua,
+    _state: Rc<RefCell<SimState>>,
+    screen_kind: crate::screen::ScreenKind,
+) -> crate::Result<()> {
     // Bootstrap allocates monotonically — frames/globals/metatables/bytecode
     // stay live through startup. Pause the collector so the mark phase
     // doesn't walk the growing `_G` and frame trees on every threshold
     // trigger. Caller must match with full_gc() + gc_restart() once
     // bootstrap (and, in the binary, addon loading) completes.
     lua.gc_stop();
-    register_bootstrap_globals(lua)?;
+    register_bootstrap_globals(lua, screen_kind)?;
     register_frame_globals(lua)?;
     register_tail_globals(lua)?;
     // Keep the old debug/test alias available. The cache itself must remain
@@ -48,10 +57,13 @@ pub fn register_globals(lua: &mut rilua::Lua, _state: Rc<RefCell<SimState>>) -> 
     Ok(())
 }
 
-fn register_bootstrap_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+fn register_bootstrap_globals(
+    lua: &mut rilua::Lua,
+    screen_kind: crate::screen::ScreenKind,
+) -> crate::Result<()> {
     prewarm_hot_literal_registry(lua);
     register_bootstrap_time_globals(lua)?;
-    register_bootstrap_runtime_globals(lua)?;
+    register_bootstrap_runtime_globals(lua, screen_kind)?;
     #[cfg(feature = "retail-12-0-5")]
     register_bootstrap_unit_aura_apis(lua)?;
     register_bootstrap_shared_apis(lua)?;
@@ -76,8 +88,11 @@ fn register_bootstrap_time_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn register_bootstrap_runtime_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    super::strings::register_all_ui_strings(lua)?;
+fn register_bootstrap_runtime_globals(
+    lua: &mut rilua::Lua,
+    screen_kind: crate::screen::ScreenKind,
+) -> crate::Result<()> {
+    super::strings::register_all_ui_strings_for_screen(lua, screen_kind)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
