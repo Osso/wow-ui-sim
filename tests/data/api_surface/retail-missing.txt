@@ -820,7 +820,6 @@ GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
-GetSourceLocation # not-yet
 GetSpecializationSpells # not-yet
 GetSpecsForSpell # not-yet
 GetSpellBaseCooldown # not-yet

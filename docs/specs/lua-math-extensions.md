@@ -5,6 +5,7 @@ Retail 12.1.5 adds native functions to the Lua `math` table. The simulator expos
 ## What it must do
 
 - [x] Under `retail-12-1-5` or `client-wowforever`, publish `math.clamp`, `isfinite`, `isinf`, `isnan`, `lerp`, `normalize`, `remap`, `round`, `saturate`, `sign`, and `wrap`.
+- [x] VERIFIED (W6, Retail 70688 and Forever 70707): `clamp` accepts only numbers, including infinities and NaN. Missing arguments and numeric strings cause an indexed argument error. Inverted bounds return the maximum. UNKNOWN: exact expected-type wording and NaN comparison order.
 - [x] `round` rounds halfway values away from zero at positive or negative decimal places.
 - [x] `wrap` uses `[minimum, maximum)` and returns `minimum` when endpoints are equal.
 - [ ] Do not publish these extensions to earlier API epochs.
@@ -20,6 +21,7 @@ Retail 12.1.5 adds native functions to the Lua `math` table. The simulator expos
 
 ## Tests asserting this spec
 
+- `tests/wowless_debug_math.rs` — strict arguments, inverted bounds and nonfinite numbers.
 - `patch-tests/patch_12_1/math_extensions.rs` — PTR numeric behavior.
 - `tests/wowforever_math.rs` — real Forever `MathUtil.lua` aliases and consumers, all eleven documented primitives, and earlier-profile exclusion. Source: Forever 1.60.1.69913 `LuaMathExtensionsDocumentation.lua`. This proves simulator behavior, not native conformance.
 
