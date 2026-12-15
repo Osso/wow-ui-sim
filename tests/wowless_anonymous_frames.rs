@@ -4,9 +4,15 @@ use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const XML: &str = r#"<Ui>
+  <Frame name="RowT" virtual="true"><Frames>
+    <Frame name="$parentBefore" parentKey="Before"><Anchors><Anchor point="CENTER" relativeTo="$parentTarget"/></Anchors></Frame>
+    <Frame name="$parentTarget" parentKey="Target"/>
+    <Frame name="$parentAfter" parentKey="After"><Anchors><Anchor point="CENTER" relativeTo="$parentTarget"/></Anchors></Frame>
+  </Frames></Frame>
   <Frame name="NamedHost" parent="UIParent">
     <Frames>
       <Frame parentKey="Direct"/>
+      <Frame parentKey="Row" inherits="RowT"/>
       <Button parentKey="B"><NormalTexture parentKey="Icon"/></Button>
       <SimpleHTML parentKey="Help"><FontString inherits="GameFontNormal"/><Scripts><OnLoad>self.loaded=true</OnLoad></Scripts></SimpleHTML>
       <Frame parentKey="Scripted"><Scripts><OnLoad>self.loaded = 7</OnLoad></Scripts></Frame>
@@ -37,6 +43,9 @@ fn assert_anonymous_substitution(env: &WowLuaEnv) {
         assert(NamedHostLabel:GetParent() == child and NamedHostMark:GetParent() == child)
         local root = CreateFrame('Frame',nil,nil,'AnonymousHost')
         assert(TopLabel:GetParent() == root and TopMark:GetParent() == root)
+        local row = NamedHost.Row
+        assert(row.Target and select(2,row.Before:GetPoint()) == row.Target)
+        assert(select(2,row.After:GetPoint()) == row.Target)
     "#,
     )
     .unwrap();
