@@ -747,7 +747,6 @@ GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildMemberRecipes # not-yet
@@ -935,7 +934,6 @@ SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
 SendSubscriptionInterstitialResponse # not-yet
-SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
