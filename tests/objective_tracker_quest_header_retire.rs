@@ -4,7 +4,7 @@
 //! `self.AddAnim:Restart()` (`Blizzard_ObjectiveTrackerModule.lua:779-781`).
 //! The retired workaround stopped that animation and forced terminal alphas.
 //! These selectors drive the real XML-created header through its normal
-//! opener (`PlayAddAnimation` / `EndLayout`) and the post-event hook.
+//! opener (`PlayAddAnimation`, as `EndLayout` calls it) and the post-event hook.
 #![cfg(all(
     any(
         feature = "client-retail",
@@ -118,11 +118,11 @@ fn collapsed_header_animation_survives_post_event_on_modern_profiles() {
 fn settled_header_surface_after_animation_clock_preservation() {
     let env = tracker_env();
     populate_module(&env);
-    env.exec(
-        "QuestObjectiveTracker.Header:PlayAddAnimation(); \
-         QuestObjectiveTracker:EndLayout()",
-    )
-    .unwrap();
+    // Q6: normal opener only. Direct EndLayout needs a container
+    // (parentContainer), which the addon-closure fixture does not create;
+    // shipped EndLayout reaches PlayAddAnimation the same way (Module.lua:211).
+    env.exec("QuestObjectiveTracker.Header:PlayAddAnimation()")
+        .unwrap();
     wow_ui_sim::startup::settle_startup_animation_groups(&env);
     let (text, bg, shine, glow, minimize) = read_settled_surface(&env);
     assert_eq!(text, "Quests", "header text from TRACKER_HEADER_QUESTS");
