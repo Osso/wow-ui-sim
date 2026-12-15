@@ -28,8 +28,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 /// VERIFIED (cleanroom-answer-3, W10; Retail 70688): `StartTokenSell(guid)`
 /// is registered natively with a GUID-tag gate and a server-packet effect.
-/// The GUID tag and success return count are UNKNOWN. Offline registration
-/// does not send a sale request or report success.
+/// W19: invalid GUID kinds push nothing when no error is pending. The sell
+/// frame passes C_Item.GetItemGUID; INFERRED: map tag 0x15 to simulator item
+/// GUIDs. Record a request only, not a successful auction or price quote.
 fn register_retail_token_sell(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_WowTokenUI")?;
     table_set_rust_fn_static(state, namespace, "StartTokenSell", start_token_sell)?;
@@ -37,7 +38,12 @@ fn register_retail_token_sell(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn start_token_sell(state: &mut LuaState) -> LuaResult<u32> {
-    let _guid = String::from_stack(state, 1)?;
+    let guid = String::from_stack(state, 1)?;
+    if crate::c_api::item_spell::parse_item_guid(&guid).is_some() {
+        crate::lua_api::methods::borrow_state_mut(state)?
+            .wow_token
+            .sale_request = Some(guid);
+    }
     Ok(0)
 }
 

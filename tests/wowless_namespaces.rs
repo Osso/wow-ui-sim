@@ -15,6 +15,21 @@ fn unavailable_match_returns_one_empty_table() {
     .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn token_sale_only_submits_item_guids() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(select('#', C_WowTokenUI.StartTokenSell('Player-1-100')) == 0)")
+        .unwrap();
+    assert!(env.state().borrow().wow_token.sale_request.is_none());
+    env.exec("C_WowTokenUI.StartTokenSell('Item-0-2-122270')")
+        .unwrap();
+    assert_eq!(
+        env.state().borrow().wow_token.sale_request.as_deref(),
+        Some("Item-0-2-122270")
+    );
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_event_namespaces_and_survey_dialog_methods_are_published() {

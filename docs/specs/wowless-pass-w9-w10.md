@@ -20,8 +20,7 @@ baseline entry intact. PTR and legacy profiles are unchanged.
   when restricted; success effects UNKNOWN).
 - [x] Retail `C_WowTokenUI.StartTokenSell(guid)`: published on Retail only
   (VERIFIED registration + GUID-tag gate + packet effect). Success effect
-  and returns UNKNOWN; no GUID validation is modeled and the call returns
-  0 values. Forever does not publish it.
+  and returns UNKNOWN. VERIFIED (W19): the gate checks GUID kind 0x15. INFERRED: accept the item GUID format supplied by `WoWTokenSellFrameMixin:GetSellToken` via `C_Item.GetItemGUID`, record the request and return no values. Reject other kinds without submission. No pending server errors or auction completion are modeled.
 - [x] `C_DuelInfo` stays absent on both builds (VERIFIED absent).
 
 ## How it works
@@ -36,7 +35,7 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 
 ## Tests asserting this spec
 
-- `tests/wowless_namespaces.rs` — event table publication, unavailable match details and survey/trial calls.
+- `tests/wowless_namespaces.rs` — event table publication, unavailable match details, token request kind and survey/trial calls.
 
 ## Known gaps (unmodeled, baseline entries kept)
 
