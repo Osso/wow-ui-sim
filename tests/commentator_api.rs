@@ -31,9 +31,9 @@ fn commentator_send_addon_message_rejects_by_body_semantics() {
         assert(not pcall(C_Commentator.SendAddonMessage, "ACE", nil))
         assert(not pcall(C_Commentator.SendAddonMessage))
         assert(C_Commentator.SendAddonMessage("", "data", "PARTY") == 1)
-        assert(
-            C_Commentator.SendAddonMessage("ACE", string.rep("x", 256), "PARTY") == 2
-        )
+        assert(C_Commentator.SendAddonMessage(string.rep("p", 16), "data") == 1)
+        assert(C_Commentator.SendAddonMessage("ACE", "") == 2)
+        assert(C_Commentator.SendAddonMessage(123, 456) == 0)
         "#,
     );
     assert_eq!(result, Ok("ok".to_string()));
