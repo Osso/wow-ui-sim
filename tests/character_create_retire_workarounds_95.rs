@@ -284,16 +284,17 @@ const DISABLED_POPUP_PATH_LUA: &str = r#"
 "#;
 
 // VERIFIED (vendor cache): SelectOtherRaceAvailable() reads the FIRST
-// GetFactionForRace return; "Alliance" -> SetCharacterRace(HUMAN=1),
-// "Horde" -> SetCharacterRace(ORC=2). SetCharacterRace only calls
-// SetSelectedRace when the frame's selectedRaceID differs, so a visible
-// change requires a NON-default race of the current faction: start at
-// Dwarf (3, Alliance) and expect Human (1); the Horde leg then starts
-// from Human (1 ~= 2) and expects Orc (2). A no-op faction lookup
-// cannot produce either switch (probe-verified 95c). Upstream 95b
-// asserted selected==1-or-2 after the call, which the initial Human
-// default (state.rs:1393) satisfied without any switch.
-const SELECT_OTHER_RACE_LUA: &str = r#"
+// GetFactionForRace return and selects the DEFAULT race of the CURRENT
+// faction: "Alliance" -> SetCharacterRace(HUMAN=1), "Horde" ->
+// SetCharacterRace(ORC=2); it is not a faction toggler. SetCharacterRace
+// only calls SetSelectedRace when the frame's selectedRaceID differs,
+// so each leg starts from a NON-default race of that faction and expects
+// the default: Dwarf (3, Alliance) -> Human (1); Troll (8, Horde) ->
+// Orc (2). A no-op faction lookup cannot produce either switch
+// (probe-verified 95c). Upstream 95b asserted selected==1-or-2 after the
+// call, which the initial Human default (state.rs:1393) satisfied
+// without any switch.
+const SELECT_OTHER_RACE_LUA: &str = r##"
     local frame = CharacterCreateFrame.RaceAndClassFrame
     C_CharacterCreation.SetSelectedRace(3)
     frame:UpdateState()
@@ -305,12 +306,16 @@ const SELECT_OTHER_RACE_LUA: &str = r#"
     frame:UpdateState()
     assert(frame.selectedRaceData.raceID == 1,
         "UpdateState must republish the switched Human race row")
+    C_CharacterCreation.SetSelectedRace(8)
+    frame:UpdateState()
+    assert(C_CharacterCreation.GetSelectedRace() == 8)
+    assert(frame.selectedRaceData.raceID == 8)
     SelectOtherRaceAvailable()
     assert(C_CharacterCreation.GetSelectedRace() == 2,
-        "Human selection must switch to Orc via SelectOtherRaceAvailable")
+        "non-default Horde race must switch to Orc via SelectOtherRaceAvailable")
     frame:UpdateState()
     assert(frame.selectedRaceData.raceID == 2)
-"#;
+"##;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
