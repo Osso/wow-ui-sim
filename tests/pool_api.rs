@@ -2,7 +2,9 @@
 //! CreateFramePoolCollection (edge pool pattern).
 //!
 //! These pool functions are defined in Blizzard's Lua code (Pools.lua in
-//! Blizzard_SharedXMLBase), so the tests need that addon loaded.
+//! Blizzard_SharedXMLBase), so the tests need that addon loaded. Wrath ships
+//! no Pools.lua provider (and no consumer), so provider-backed tests are
+//! gated `not(client-wrath)`; only the bare-env line tests run there.
 
 use crate::common;
 
@@ -24,6 +26,7 @@ fn bare_env() -> WowLuaEnv {
 // CreateFramePool
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_create_frame_pool() {
     let env = env();
@@ -36,6 +39,7 @@ fn test_create_frame_pool() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_acquire() {
     let env = env();
@@ -49,6 +53,7 @@ fn test_frame_pool_acquire() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_acquire_returns_different_frames() {
     let env = env();
@@ -65,6 +70,7 @@ fn test_frame_pool_acquire_returns_different_frames() {
     assert!(different, "Two acquires should return different frames");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_get_num_active() {
     let env = env();
@@ -81,6 +87,7 @@ fn test_frame_pool_get_num_active() {
     assert_eq!(count, 2);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_release_moves_to_inactive() {
     let env = env();
@@ -100,6 +107,7 @@ fn test_frame_pool_release_moves_to_inactive() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_release_all() {
     let env = env();
@@ -118,6 +126,7 @@ fn test_frame_pool_release_all() {
     assert_eq!(count, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_reuses_released() {
     let env = env();
@@ -134,6 +143,7 @@ fn test_frame_pool_reuses_released() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_enumerate_active() {
     let env = env();
@@ -158,6 +168,7 @@ fn test_frame_pool_enumerate_active() {
 // CreateTexturePool
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_create_texture_pool() {
     let env = env();
@@ -171,6 +182,7 @@ fn test_create_texture_pool() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_texture_pool_acquire() {
     let env = env();
@@ -188,6 +200,7 @@ fn test_texture_pool_acquire() {
     assert_eq!(active_count, 1, "Acquire should track one active texture");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_texture_pool_release_all() {
     let env = env();
@@ -207,6 +220,7 @@ fn test_texture_pool_release_all() {
 // CreateObjectPool
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_create_object_pool() {
     let env = env();
@@ -222,6 +236,7 @@ fn test_create_object_pool() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_object_pool_acquire_calls_creator() {
     let env = env();
@@ -244,6 +259,7 @@ fn test_object_pool_acquire_calls_creator() {
     assert_eq!(val, 1);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_object_pool_get_num_active() {
     let env = env();
@@ -263,6 +279,7 @@ fn test_object_pool_get_num_active() {
     assert_eq!(count, 2);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_object_pool_release_all_no_error() {
     let env = env();
@@ -281,6 +298,7 @@ fn test_object_pool_release_all_no_error() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_object_pool_enumerate_active_stub() {
     let env = env();
@@ -305,6 +323,7 @@ fn test_object_pool_enumerate_active_stub() {
 // CreateFramePoolCollection (used by talent edge pool)
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_create_frame_pool_collection() {
     let env = env();
@@ -317,6 +336,7 @@ fn test_create_frame_pool_collection() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_get_or_create_pool() {
     let env = env();
@@ -330,6 +350,7 @@ fn test_frame_pool_collection_get_or_create_pool() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_returns_proxy_surface() {
     let env = env();
@@ -359,6 +380,7 @@ fn test_frame_pool_collection_returns_proxy_surface() {
 /// secure load; the loader runs dependencies in the secure table when a
 /// `UseSecureEnvironment` addon loads. Blizzard_CommunitiesSecure.toc:2-3
 /// declares that mode and `RequiredDep: Blizzard_SharedXML`.
+#[cfg(not(feature = "client-wrath"))]
 fn load_secure_shared_xml_consumer(env: &WowLuaEnv) {
     if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
         let ui = crate::common::blizzard_ui_dir();
@@ -366,6 +388,7 @@ fn load_secure_shared_xml_consumer(env: &WowLuaEnv) {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 const SECURE_COLLECTION_PROXY_PROBE: &str = r#"
     local secureenv = rawget(_G, "__secureenv")
     assert(type(secureenv) == "table", "secureenv should be installed")
@@ -376,6 +399,7 @@ const SECURE_COLLECTION_PROXY_PROBE: &str = r#"
     assert(type(secureColl.GetPool) == "function", "Secure collection proxy should expose GetPool")
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_acquire_from_pool() {
     let env = env();
@@ -391,6 +415,7 @@ fn test_frame_pool_collection_acquire_from_pool() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_get_num_active() {
     let env = env();
@@ -408,6 +433,7 @@ fn test_frame_pool_collection_get_num_active() {
     assert_eq!(count, 2);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_enumerate_active() {
     let env = env();
@@ -430,6 +456,7 @@ fn test_frame_pool_collection_enumerate_active() {
     assert_eq!(count, 3);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_release_all() {
     let env = env();
@@ -448,6 +475,7 @@ fn test_frame_pool_collection_release_all() {
     assert_eq!(count, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_release_single() {
     let env = env();
@@ -466,6 +494,7 @@ fn test_frame_pool_collection_release_single() {
     assert_eq!(count, 1);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_frame_pool_collection_multiple_templates() {
     let env = env();
@@ -538,6 +567,7 @@ fn test_edge_pool_acquire_with_line_children() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_edge_pool_collection_acquire_release_cycle() {
     // Full edge pool lifecycle: create collection, acquire edges, release, re-acquire
@@ -574,6 +604,7 @@ fn test_edge_pool_collection_acquire_release_cycle() {
     assert_eq!(final_count, 1);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_edge_pool_enumerate_after_partial_release() {
     let env = env();

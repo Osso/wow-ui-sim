@@ -78,3 +78,18 @@ provider model. Evidence is in the retire-workarounds-99 handoff (not tracked).
   proxies, collection keying) — owned by Blizzard Lua, not modelled here.
 - `startup.rs` party-frame force-show: it reads the shipped pool after load
   and no-ops when absent; left unchanged.
+
+## Rework 99b (stale test callers)
+
+- [x] `tests/global_frames.rs::test_party_member_frame_pool_absent` (PTR,
+  Wrath, Mists, Era, Anniversary) asserts the bare `PartyMemberFramePool`
+  global is absent in a fresh env; the deleted seed is not restored.
+- [x] `tests/pool_api.rs` provider-backed tests (frame/texture/object pools,
+  collections, edge-pool collection cycles) are gated
+  `not(feature = "client-wrath")`. Wrath fixture loads no SharedXMLBase
+  provider and Wrath has no consumer. Independent bare-env line tests keep
+  running on Wrath.
+- [x] Other `buttonPool` / pool callers use full-UI or SharedXMLBase-loaded
+  fixtures on profiles that ship the provider, or the Wrath named-button
+  branch (`tests/game_menu.rs`); guarded simulator reads (`startup.rs`,
+  `debug_helpers.rs`) no-op when absent. None restored an invented global.
