@@ -3,8 +3,11 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
-fn retail_macro_line_callback_precedes_native_dispatch_even_on_error() {
-    WowLuaEnv::new().unwrap().exec(r#"
+fn retail_macro_line_callback_dispatches_once_and_continues_after_errors() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
         local calls = {}
         TargetUnit = function(name) table.insert(calls, name) end
         local set = C_Macro.SetMacroExecuteLineCallback
@@ -17,9 +20,11 @@ fn retail_macro_line_callback_precedes_native_dispatch_even_on_error() {
         local ok,err = pcall(set,nil)
         assert(not ok and err:find('Usage: C_Macro.SetMacroExecuteLineCallback(callback)',1,true))
         collectgarbage('collect')
-        C_Macro.RunMacroText('/target player\n# comment\n/target focus')
-        assert(table.concat(calls,',') == '1:/target player,player,1:# comment,1:/target focus,focus')
-    "#).unwrap();
+        C_Macro.RunMacroText('/target player\n# comment\n\n-ignored\n/target focus')
+        assert(table.concat(calls,',') == '1:/target player,1:/target focus')
+    "#,
+        )
+        .unwrap();
 }
 
 prefork_full_ui_case! {
@@ -31,6 +36,13 @@ fn retail_original_macro_manager_routes_to_a_private_edit_box(env: &WowLuaEnv) {
         SlashCmdList.W24PROBE = function(msg, editBox) message, owner = msg, editBox end
         C_Macro.RunMacroText('/w24probe sample')
         assert(message == 'sample' and owner and owner ~= DEFAULT_CHAT_FRAME.editBox)
+        local outfits = C_TransmogOutfitInfo
+        local id = outfits.AddNewOutfit('Raid',135771)
+        outfits.ClearOutfit()
+        C_Macro.RunMacroText('/outfit 1')
+        assert(outfits.GetActiveOutfitID() == id, 'a single command must not toggle twice')
+        C_Macro.RunMacroText('/outfit 1')
+        assert(outfits.GetActiveOutfitID() == 0)
     "#).unwrap();
 }
 }

@@ -97,19 +97,22 @@ pub(crate) mod line_callback {
         Ok(0)
     }
 
-    pub(crate) fn replaces_dispatch(state: &mut LuaState, line: &str) -> LuaResult<bool> {
+    pub(crate) fn dispatch_if_installed(state: &mut LuaState, line: &str) -> LuaResult<bool> {
         let callback = registry_get(state, KEY);
         if matches!(callback, Val::Nil) {
             return Ok(false);
         }
+        if cfg!(feature = "client-retail") && (line.is_empty() || line.starts_with(['#', '-'])) {
+            return Ok(true);
+        }
         let value = create_string(state, line);
         if cfg!(feature = "client-wowforever") {
             call_function_state(state, callback, &[value])?;
-            return Ok(true);
+        } else {
+            // W27: the installed handler is the entire line dispatch, even when it fails.
+            let _ = crate::lua_api::script_helpers::protected_call_state(state, callback, &[value]);
         }
-        // W24: Retail discards both callback results and errors before native dispatch.
-        let _ = crate::lua_api::script_helpers::protected_call_state(state, callback, &[value]);
-        Ok(false)
+        Ok(true)
     }
 }
 
