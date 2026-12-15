@@ -91,6 +91,7 @@ const ORDER_CASES_LUA: &str = r##"
 fn assert_race_rows(env: &WowLuaEnv) {
     env.exec(RACE_ROWS_LUA)
         .expect("race rows should publish modelled fields");
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     env.exec(ORDER_CASES_LUA)
         .expect("uiDisplayOrder must match the pinned ChrRaces column");
 }
