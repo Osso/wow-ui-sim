@@ -1,17 +1,9 @@
 //! Environment-local ordinary global event callbacks.
 //!
-//! VERIFIED (cleanroom-answer-9, Retail 70688 / Forever 70707): the four
-//! globals are native C functions (Register also as frame methods; the
-//! `*Global` names are absent — do not add them). Unknown events raise
-//! `RegisterEventCallback Attempt to register unknown event "%s"` (unit
-//! variant likewise; `UnregisterEventCallback` keeps the "register" wording,
-//! `UnregisterUnitEventCallback` says "unregister"). At most one boolean is
-//! returned, true on success; error paths return 0 results. INFERRED:
-//! duplicate registration returns false with 1 result. W26 eligibility:
-//! plain form reuses the frame 11-event selector (`is_callback_event`,
-//! membership INFERRED); restricted members return false (VERIFIED code 3);
-//! unit form keeps registerable events plus INFERRED UNIT_HEALTH.
+//! W25–26: Retail and Forever share frame eligibility. Existing restriction
+//! flags control the return value, not the independently modeled delivery.
 
+use crate::event::valid_events::{STRICT_CALLBACKS, callback_eligible};
 use crate::lua_api::methods::{
     create_table, registry_get, registry_table_or_create, table_get, table_set, val_to_string,
 };
@@ -43,34 +35,25 @@ pub(crate) fn container_invoker(state: &mut LuaState, callback: Val) -> Option<V
     matches!(invoke, Val::Function(_)).then_some(invoke)
 }
 
-fn event_name(state: &mut LuaState) -> LuaResult<String> {
-    // VERIFIED: arg1 must be a string or a number (Unregister); register
-    // takes cstring. Numbers stringify via val_to_string as unknown events.
-    match stack_val(state, 1) {
-        Val::Str(_) | Val::Num(_) => {}
-        _ => return Err(runtime_error("event name must be a string or number")),
+fn event_name(state: &LuaState, message: &str, unit: bool) -> LuaResult<String> {
+    let value = stack_val(state, 1);
+    if !STRICT_CALLBACKS {
+        let name = val_to_string(state, value)
+            .ok_or_else(|| runtime_error("event name must be a string"))?;
+        if name.is_empty() {
+            return Err(runtime_error("event name must not be empty"));
+        }
+        return Ok(name);
     }
-    Ok(val_to_string(state, stack_val(state, 1)).unwrap_or_default())
-}
-
-/// W26 eligibility, VERIFIED: one fixed 11-hash set gates the plain form
-/// (same gate as the frame method form); per-event membership and the unit
-/// form's extra single-hash gate are INFERRED/UNKNOWN. Plain non-members
-/// (e.g. PLAYER_ENTERING_WORLD, UNIT_HEALTH) raise the unknown-event error;
-/// restricted members (e.g. MINIMAP_PING) return false as one result.
-/// INFERRED unit gate: known event or UNIT_HEALTH; other registerable unit
-/// events keep prior behavior (unknown).
-fn ensure_eligible(event: &str, message: &str, unit_form: bool) -> LuaResult<()> {
-    let eligible = if unit_form {
-        crate::event::is_valid_event(event) || event == "UNIT_HEALTH"
-    } else {
-        crate::event::is_callback_event(event)
+    let original = match value {
+        Val::Num(number) => number.to_string(),
+        _ => val_to_string(state, value).unwrap_or_default(),
     };
-    if eligible {
-        Ok(())
-    } else {
-        Err(runtime_error(format!("{message} \"{event}\"")))
+    let key = original.to_ascii_uppercase();
+    if !callback_eligible(&key, unit) {
+        return Err(runtime_error(format!("{message} \"{original}\"")));
     }
+    Ok(key)
 }
 
 fn checked_callback(state: &mut LuaState) -> LuaResult<Val> {
@@ -84,19 +67,26 @@ fn checked_callback(state: &mut LuaState) -> LuaResult<Val> {
 }
 
 fn arguments(state: &mut LuaState, message: &str, unit_form: bool) -> LuaResult<(String, Val)> {
-    let event = event_name(state)?;
-    ensure_eligible(&event, message, unit_form)?;
-    Ok((event, checked_callback(state)?))
+    Ok((
+        event_name(state, message, unit_form)?,
+        checked_callback(state)?,
+    ))
 }
 
-fn push_registration(state: &mut LuaState, existed: bool, event: &str) -> LuaResult<u32> {
-    // VERIFIED code 3: restricted returns false. Registration is stored first
-    // (frame-method precedent): restricted combat-log callbacks still deliver.
-    if crate::event::is_restricted_event(event) {
-        state.push(Val::Bool(false));
-        return Ok(1);
+fn push_result(
+    state: &mut LuaState,
+    event: &str,
+    changed: bool,
+    legacy_register: bool,
+) -> LuaResult<u32> {
+    if !STRICT_CALLBACKS && !legacy_register {
+        return Ok(0);
     }
-    push_register_result(state, existed)
+    // Duplicate adds and missing removals leave the stored list unchanged (INFERRED false).
+    state.push(Val::Bool(
+        !STRICT_CALLBACKS || (changed && !crate::event::is_restricted_event(event)),
+    ));
+    Ok(1)
 }
 
 fn callback_at(state: &LuaState, list: Val, index: usize) -> Val {
@@ -164,20 +154,22 @@ fn replace_callbacks(
     let saved_top = state.top;
     state.push(replacement);
     let result = rebuild_callbacks(state, old, replacement, callback, add);
+    if result.is_ok() {
+        table_set(state, registry, key, replacement);
+    }
     state.top = saved_top;
-    let found = result?;
-    table_set(state, registry, key, replacement);
-    Ok(found)
+    result
 }
 
 pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     let (event, callback) = arguments(
         state,
         "RegisterEventCallback Attempt to register unknown event",
+        false,
     )?;
     let registry = registry_table_or_create(state, REGISTRY_KEY);
     let existed = replace_callbacks(state, registry, &event, callback, true)?;
-    push_registration(state, existed, &event)
+    push_result(state, &event, !existed, true)
 }
 
 pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -188,20 +180,7 @@ pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     let registry = registry_table_or_create(state, REGISTRY_KEY);
     let existed = replace_callbacks(state, registry, &event, callback, false)?;
-    push_unregister_result(state, existed)
-}
-
-fn push_unregister_result(state: &mut LuaState, existed: bool) -> LuaResult<u32> {
-    // INFERRED (main W25 ruling): unregister returns one boolean — true when
-    // a registration was removed, false when missing. Cleanroom UNKNOWN.
-    state.push(Val::Bool(existed));
-    Ok(1)
-}
-
-fn push_register_result(state: &mut LuaState, existed: bool) -> LuaResult<u32> {
-    // VERIFIED: at most one boolean, true on success. INFERRED: duplicate → false.
-    state.push(Val::Bool(!existed));
-    Ok(1)
+    push_result(state, &event, existed, false)
 }
 
 fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
@@ -227,11 +206,7 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
         table_set(state, registry, &event, units);
     }
     let existed = replace_callbacks(state, units, &unit, callback, add)?;
-    if add {
-        push_registration(state, existed, &event)
-    } else {
-        push_unregister_result(state, existed)
-    }
+    push_result(state, &event, add != existed, false)
 }
 
 pub fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {

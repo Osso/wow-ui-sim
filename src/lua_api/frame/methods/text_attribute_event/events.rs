@@ -165,19 +165,42 @@ pub(super) fn is_event_registered(state: &mut LuaState) -> LuaResult<u32> {
 fn frame_has_registered_event(frame: &crate::widget::Frame, event: &str) -> bool {
     frame.registered_events.contains(event)
 }
+fn callback_name(state: &LuaState, unit: bool) -> LuaResult<Option<String>> {
+    use crate::event::valid_events::{STRICT_CALLBACKS, callback_eligible};
+    let value = stack_val(state, 2);
+    let original = match value {
+        Val::Num(number) if STRICT_CALLBACKS => number.to_string(),
+        _ => match val_to_string(state, value) {
+            Some(name) => name,
+            None if !STRICT_CALLBACKS => return Ok(None),
+            None => String::new(),
+        },
+    };
+    let name = if STRICT_CALLBACKS {
+        original.to_ascii_uppercase()
+    } else {
+        original.clone()
+    };
+    if (unit && !STRICT_CALLBACKS) || callback_eligible(&name, unit) {
+        return Ok(Some(name));
+    }
+    let method = if unit {
+        "RegisterUnitEventCallback"
+    } else {
+        "RegisterEventCallback"
+    };
+    Err(runtime_error(format!(
+        "Frame:{method}(): Attempt to register unknown event \"{original}\""
+    )))
+}
+
 pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
-    let Some(event) = val_to_string(state, stack_val(state, 2)) else {
+    let Some(event) = callback_name(state, false)? else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    if !crate::event::is_callback_event(&event) {
-        return Err(runtime_error(format!(
-            "Frame:RegisterEventCallback(): Attempt to register unknown event \"{}\"",
-            event
-        )));
-    }
     let callback = stack_val(state, 3);
     if !matches!(callback, Val::Function(_)) {
         state.push(Val::Bool(false));
@@ -195,7 +218,7 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
-    let Some(event) = val_to_string(state, stack_val(state, 2)) else {
+    let Some(event) = callback_name(state, true)? else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
