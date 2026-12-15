@@ -166,8 +166,11 @@ fn register_interaction_store_voice(state: &mut LuaState) -> LuaResult<()> {
     super::store_public_eligibility::register(state)?;
     super::c_shared_character_services::register(state)?;
     super::c_trophy::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::c_end_of_match_ui::register_event_only_forever_tables(state)?;
+    #[cfg(feature = "client-wowforever")]
+    {
+        super::ensure_namespace(state, "C_TalkingHead")?;
+        super::ensure_namespace(state, "C_Trophy")?;
+    }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::c_end_of_match_ui::register(state)?;
     super::c_voice_chat_login::register(state)?;

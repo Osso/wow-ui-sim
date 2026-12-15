@@ -26,7 +26,7 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 
 ## How it works
 
-- `src/c_api/c_end_of_match_ui.rs` — EndOfMatch query + Forever empty tables.
+- `src/c_api/c_end_of_match_ui.rs` — EndOfMatch query.
 - `src/c_api/c_wow_survey.rs`, `src/c_api/c_expansion_trial.rs` — existing
   receipt models, now also registered on Forever.
 - `src/c_api/c_wow_token_ui.rs` — Retail-only `StartTokenSell`; PTR/Forever
@@ -36,8 +36,7 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 
 ## Tests asserting this spec
 
-- `tests/wowless_namespaces.rs` — publication, empty-table, preserved-receipt
-  and Retail-only token contracts.
+- `tests/wowless_namespaces.rs` — event table publication, unavailable match details and survey/trial calls.
 
 ## Known gaps (unmodeled, baseline entries kept)
 
