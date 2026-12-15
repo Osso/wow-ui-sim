@@ -105,31 +105,8 @@ do
         end
         return copy
     end
-    -- Shared per-class method table (W5): every binding exposes the same
-    -- function values, so assigning to a method name can never remove or
-    -- replace one. Per-instance configuration lives in the weak state table.
     local methods = {}
-    local function binding_index(binding, key)
-        local method = methods[key]
-        if method ~= nil then return method end
-        local state = bindings[binding]
-        if scalarFields[key] then return readSetting(state.settings, key) end
-        return state.configuration[key]
-    end
-    local function binding_newindex(binding, key, value)
-        if methods[key] ~= nil then
-            -- INFERRED: use the same assignment error as LuaDurationObject.
-            error("Attempted to assign to read-only key " .. key, 2)
-        end
-        local state = bindings[binding]
-        if scalarFields[key] then
-            writeSetting(state.settings, key, value)
-        else
-            state.configuration[key] = value
-        end
-        if scheduledFields[key] then state.schedule.dirty = true end
-    end
-    local function register_binding(binding, duration, fontString)
+    local function create_duration_text_binding(duration, fontString)
         local configuration = {
             -- INFERRED: nil default configuration follows later reset declaration.
             duration = duration,
@@ -141,22 +118,32 @@ do
             textFormatComponents = nil,
             clock = create_duration_clock(0),
         }
-        local state = {
-            configuration = configuration,
-            settings = createSettings(),
-            schedule = {dirty = true, elapsed = 0},
-        }
-        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
-        bindings[binding] = state
-    end
-    local prototype = newproxy(true)
-    local metatable = getmetatable(prototype)
-    metatable.__index = binding_index
-    metatable.__newindex = binding_newindex
-    local function create_duration_text_binding(duration, fontString)
         -- Native handles survive securecopy(options); configuration tables do not.
-        local binding = newproxy(prototype)
-        register_binding(binding, duration, fontString)
+        local binding = newproxy(true)
+        local metatable = getmetatable(binding)
+        -- Weak keys do not break cycles through values in Lua 5.1. Keep all
+        -- arbitrary references on the handle, not in its scheduler entry.
+        local settings = createSettings()
+        local schedule = {dirty = true, elapsed = 0, settings = settings}
+        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
+        metatable.__index = function(_, key)
+            if methods[key] then return methods[key] end
+            if scalarFields[key] then return readSetting(settings, key) end
+            return configuration[key]
+        end
+        metatable.__newindex = function(_, key, value)
+            if methods[key] then
+                -- INFERRED: same message as LuaDurationObject.
+                error("Attempted to assign to read-only key " .. key, 2)
+            end
+            if scalarFields[key] then
+                writeSetting(settings, key, value)
+            else
+                configuration[key] = value
+            end
+            if scheduledFields[key] then schedule.dirty = true end
+        end
+        bindings[binding] = schedule
         return binding
     end
     function methods:Assign(other)
@@ -390,8 +377,8 @@ do
         end
     end
     return function(elapsed)
-        for binding, state in nextBinding, bindings do
-            local ok, errorValue = protectedCall(update_binding, binding, state.schedule, elapsed)
+        for binding, schedule in nextBinding, bindings do
+            local ok, errorValue = protectedCall(update_binding, binding, schedule, elapsed)
             if not ok then reportUpdateError(errorValue) end
         end
     end
