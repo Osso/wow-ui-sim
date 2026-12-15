@@ -4,8 +4,18 @@ use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const XML: &str = r#"<Ui>
+  <Button name="MovedButton" parent="UIParent">
+    <ButtonText><Scripts><OnLoad>self:SetParent(nil)</OnLoad></Scripts></ButtonText>
+  </Button>
+  <Frame name="RegionTemplate" virtual="true"><Layers><Layer level="ARTWORK">
+    <Texture name="$parentIcon"/>
+    <Texture parentKey="Glow"><Anchors><Anchor point="CENTER" relativeKey="$parent.Icon"/></Anchors></Texture>
+  </Layer></Layers></Frame>
   <Frame name="Regions" parent="UIParent">
+    <Frames><Frame parentKey="Child" inherits="RegionTemplate"/></Frames>
     <Layers><Layer level="ARTWORK">
+      <FontString name="KeepFS" parentKey="Keep" text="keep"/>
+      <FontString name="OtherFS" text="other"><Scripts><OnLoad>self[0] = self:GetParent().Keep[0]</OnLoad></Scripts></FontString>
       <Texture parentKey="Flash">
         <Animations><AnimationGroup parentKey="Pulse"><Alpha/></AnimationGroup></Animations>
       </Texture>
@@ -29,7 +39,11 @@ fn anonymous_layer_regions_attach_without_leaking_global_names() {
     load_addon(&env.loader_env(), &toc).unwrap();
     env.exec(
         r#"
+        assert(KeepFS:GetText() == 'keep')
+        assert(MovedButton.Text ~= nil)
         local frame = Regions
+        assert(frame.Child.Icon and frame.Child.Icon == RegionsIcon)
+        assert(select(2,frame.Child.Glow:GetPoint()) == RegionsIcon)
         assert(frame.Label:GetText() == 'Caption')
         assert(#frame.Pieces == 1)
         local _, anchor = frame.Pieces[1]:GetPoint()

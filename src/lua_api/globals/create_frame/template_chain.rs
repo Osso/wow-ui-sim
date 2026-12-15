@@ -96,16 +96,11 @@ fn apply_runtime_template_chain_impl(
     fire_on_load: bool,
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
-    let Some(inherits) = inherits.filter(|value| !value.trim().is_empty()) else {
-        apply_runtime_template_overrides(state, frame_id, overrides)?;
-        return Ok(());
-    };
+    let inherits = inherits.unwrap_or("");
     let chain = crate::xml::get_template_chain(inherits);
     if chain.is_empty() {
-        apply_runtime_template_overrides(state, frame_id, overrides)?;
-        return Ok(());
+        return apply_runtime_template_overrides(state, frame_id, overrides);
     }
-
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
@@ -113,7 +108,6 @@ fn apply_runtime_template_chain_impl(
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     create_runtime_template_child_frames(state, &state_rc, frame_id, &frame_name, &chain)?;
-
     finalize_template_frame(
         state,
         &state_rc,

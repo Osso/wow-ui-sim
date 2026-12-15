@@ -418,8 +418,9 @@ pub fn create_fontstring_from_xml_with_ref(
         &mut args,
     );
     code.push_str("\nreturn fs");
+    let owner = XmlLuaArgs::owner_id(env, parent_ref_name)?;
     let child_id = create_fontstring_handle(env, &code, &args, parent_name)?;
-    sync_fontstring_child_to_rilua(env, child_id, fontstring, text.as_deref())
+    sync_fontstring_child_to_rilua(env, owner, child_id, fontstring, text.as_deref())
 }
 
 fn create_fontstring_handle(
@@ -434,13 +435,14 @@ fn create_fontstring_handle(
     env.with_state(|state| {
         results
             .first()
-            .and_then(|&value| crate::lua_api::methods::extract_frame_id(state, value))
+            .and_then(|&value| crate::lua_api::methods::native_frame_id_from_val(state, value))
             .ok_or_else(|| LoadError::Lua(format!("missing fontstring on {parent}")))
     })
 }
 
 fn sync_fontstring_child_to_rilua(
     env: &LoaderEnv<'_>,
+    parent_id: u64,
     child_id: u64,
     fontstring: &FontStringXml,
     text: Option<&str>,
@@ -451,13 +453,6 @@ fn sync_fontstring_child_to_rilua(
     let Some(key) = fontstring.parent_key.as_deref() else {
         return Ok(());
     };
-    let parent_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get(child_id)
-        .and_then(|frame| frame.parent_id)
-        .ok_or_else(|| LoadError::Lua(format!("missing parent for fontstring {child_id}")))?;
     env.with_state(|state| {
         crate::lua_api::globals::template::assign_parent_key(state, parent_id, key, child_id)
             .map_err(|error| LoadError::Lua(error.to_string()))

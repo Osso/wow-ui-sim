@@ -83,9 +83,9 @@ impl<'a> LayerBatch<'a> {
             (1..=self.children.len())
                 .map(|index| {
                     let handle = regions.get_int(index as i64);
-                    crate::lua_api::methods::extract_frame_id(state, handle).ok_or_else(|| {
-                        LoadError::Lua(format!("missing region {index} on {parent}"))
-                    })
+                    crate::lua_api::methods::native_frame_id_from_val(state, handle).ok_or_else(
+                        || LoadError::Lua(format!("missing region {index} on {parent}")),
+                    )
                 })
                 .collect()
         })
@@ -193,19 +193,10 @@ fn append_single_fontstring(
 
 fn attach_region(
     state: &mut rilua::vm::state::LuaState,
-    parent: Option<u64>,
+    parent_id: u64,
     child_id: u64,
     child: &LayerChild<'_>,
 ) -> Result<(), LoadError> {
-    let parent_id = match parent {
-        Some(id) => id,
-        None => crate::lua_api::methods::borrow_state(state)
-            .map_err(|error| LoadError::Lua(error.to_string()))?
-            .widgets
-            .get(child_id)
-            .and_then(|child| child.parent_id)
-            .ok_or_else(|| LoadError::Lua(format!("missing parent for layer child {child_id}")))?,
-    };
     if let Some(key) = child.parent_key.as_deref() {
         attach_parent_key(state, parent_id, key, child_id)?;
     }
@@ -359,8 +350,8 @@ pub fn create_layer_children_batched_with_name_parent(
     if batch.children.is_empty() {
         return Ok(());
     }
+    let parent = attachment_parent(env, frame, parent_ref_name, name_parent)?;
     let ids = batch.create_regions(env, parent_name)?;
-    let parent = attachment_parent(env, frame, parent_name, name_parent);
     env.with_state(|state| {
         for (child, &id) in batch.children.iter().zip(&ids) {
             if child.parent_key.is_some() || child.parent_array.is_some() {
@@ -376,14 +367,15 @@ pub fn create_layer_children_batched_with_name_parent(
 fn attachment_parent(
     env: &LoaderEnv<'_>,
     frame: &xml::FrameXml,
-    parent_name: &str,
+    reference: &str,
     name_parent: &str,
-) -> Option<u64> {
-    let sim = env.state().borrow();
-    if frame.name.is_none() && frame.parent_key.is_none() && frame.parent_array.is_none() {
-        if let Some(id) = sim.widgets.get_id_by_name(name_parent) {
-            return Some(id);
-        }
+) -> Result<u64, LoadError> {
+    if frame.name.is_none()
+        && frame.parent_key.is_none()
+        && frame.parent_array.is_none()
+        && let Some(id) = env.state().borrow().widgets.get_id_by_name(name_parent)
+    {
+        return Ok(id);
     }
-    sim.widgets.get_id_by_name(parent_name)
+    XmlLuaArgs::owner_id(env, reference)
 }

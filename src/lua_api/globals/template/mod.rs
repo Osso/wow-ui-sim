@@ -62,7 +62,19 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
         let Some(parent) = sim.widgets.get(parent_id) else {
             return Ok(());
         };
-        collect_direct_child_key_repairs(&sim.widgets, parent)
+        let ancestor = (parent.name.is_none() && crate::loader::helpers::private_xml_children())
+            .then(|| {
+                crate::lua_api::globals::create_frame::apply_parent_sub(
+                    "$parent",
+                    parent.parent_id,
+                    &sim,
+                )
+            });
+        collect_direct_child_key_repairs(
+            &sim.widgets,
+            parent,
+            parent.name.as_deref().or(ancestor.as_deref()),
+        )
     };
 
     for (key, child_id) in repairs {
@@ -75,6 +87,7 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
 fn collect_direct_child_key_repairs(
     widgets: &crate::widget::WidgetRegistry,
     parent: &crate::widget::Frame,
+    name: Option<&str>,
 ) -> Vec<(String, u64)> {
     // Later XML declarations override inherited children with the same key.
     // Keep the last declaration, but apply repairs in original child order.
@@ -85,7 +98,7 @@ fn collect_direct_child_key_repairs(
         .rev()
         .filter_map(|child_id| {
             let child = widgets.get(*child_id)?;
-            let key = direct_child_key(parent, child)?;
+            let key = direct_child_key(name, child)?;
             if !seen.insert(key.clone()) || parent.children_keys.get(&key) == Some(child_id) {
                 return None;
             }
@@ -96,13 +109,9 @@ fn collect_direct_child_key_repairs(
     repairs
 }
 
-fn direct_child_key(parent: &crate::widget::Frame, child: &crate::widget::Frame) -> Option<String> {
+fn direct_child_key(name: Option<&str>, child: &crate::widget::Frame) -> Option<String> {
     child.parent_key.clone().or_else(|| {
-        infer_parent_key_from_child_name(
-            parent.name.as_deref(),
-            child.name.as_deref(),
-            child.widget_type,
-        )
+        infer_parent_key_from_child_name(name, child.name.as_deref(), child.widget_type)
     })
 }
 

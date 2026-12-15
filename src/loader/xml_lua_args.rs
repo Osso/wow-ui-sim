@@ -31,11 +31,21 @@ impl XmlLuaArgs {
         "(...).__createFontString".to_string()
     }
 
+    fn frame_id(name: &str) -> Option<u64> {
+        name.strip_prefix("__frame_")?.parse().ok()
+    }
+
+    pub fn owner_id(
+        env: &crate::lua_api::LoaderEnv<'_>,
+        reference: &str,
+    ) -> Result<u64, super::LoadError> {
+        Self::frame_id(reference)
+            .or_else(|| env.state().borrow().widgets.get_id_by_name(reference))
+            .ok_or_else(|| super::LoadError::Lua(format!("missing layer owner {reference}")))
+    }
+
     pub fn bind_frame_ref(&mut self, name: &str) -> String {
-        if let Some(id) = name
-            .strip_prefix("__frame_")
-            .and_then(|suffix| suffix.parse::<u64>().ok())
-        {
+        if let Some(id) = Self::frame_id(name) {
             self.values.push(GeneratedChunkArg::Number(id as f64));
             let index = self.positional_count();
             return format!("debug.getregistry().__rilua_frame_refs[(...)[{index}]]");
