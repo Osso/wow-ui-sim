@@ -94,14 +94,15 @@ fn photo_sharing_service_members_never_progress_the_flow() {
 
 #[test]
 fn unmodeled_cinematic_and_commentator_globals_return_documented_shapes() {
-    env()
-        .exec(
-            r#"
+    let env = env();
+    env.state().borrow_mut().party_group_active = true;
+    env.exec(
+        r#"
             assert(select('#', GetCurrentCinematicSummary()) == 1)
             assert(GetCurrentCinematicSummary() == nil)
             local result = C_Commentator.SendAddonMessageLogged('Prefix', 'message', 'PARTY')
             assert(result == Enum.SendAddonMessageResult.Success)
             "#,
-        )
-        .expect("temporary workarounds keep the documented result types");
+    )
+    .expect("temporary workarounds keep the documented result types");
 }
