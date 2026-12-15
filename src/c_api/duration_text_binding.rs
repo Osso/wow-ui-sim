@@ -109,23 +109,19 @@ do
     -- function values, so assigning to a method name can never remove or
     -- replace one. Per-instance configuration lives in the weak state table.
     local methods = {}
-    local instances = setmetatable({}, {__mode = "k"})
-    local function instance_state(binding)
-        return instances[binding]
-    end
     local function binding_index(binding, key)
         local method = methods[key]
         if method ~= nil then return method end
-        local state = instances[binding]
-        if state == nil then return nil end
+        local state = bindings[binding]
         if scalarFields[key] then return readSetting(state.settings, key) end
         return state.configuration[key]
     end
     local function binding_newindex(binding, key, value)
         if methods[key] ~= nil then
-            error("DurationTextBinding method is read-only: " .. tostring(key), 2)
+            -- INFERRED: use the same assignment error as LuaDurationObject.
+            error("Attempted to assign to read-only key " .. key, 2)
         end
-        local state = instances[binding]
+        local state = bindings[binding]
         if scalarFields[key] then
             writeSetting(state.settings, key, value)
         else
@@ -151,15 +147,15 @@ do
             schedule = {dirty = true, elapsed = 0},
         }
         if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
-        instances[binding] = state
-        bindings[binding] = state.schedule
+        bindings[binding] = state
     end
+    local prototype = newproxy(true)
+    local metatable = getmetatable(prototype)
+    metatable.__index = binding_index
+    metatable.__newindex = binding_newindex
     local function create_duration_text_binding(duration, fontString)
         -- Native handles survive securecopy(options); configuration tables do not.
-        local binding = newproxy(true)
-        local metatable = getmetatable(binding)
-        metatable.__index = binding_index
-        metatable.__newindex = binding_newindex
+        local binding = newproxy(prototype)
         register_binding(binding, duration, fontString)
         return binding
     end
@@ -226,7 +222,7 @@ do
                 return protect_text(self.expiredText, secret)
             end
             if not can_format(self) then return protect_text("", secret) end
-            local value = sampleRemaining(instance_state(self).settings, duration)
+            local value = sampleRemaining(bindings[self].settings, duration)
             if secret then value = wrapSecretOutput(value) end
             local text = self.formatter and self.formatter:FormatNumber(value) or value
             local decodedText = text
@@ -249,7 +245,7 @@ do
             -- INFERRED: zero-duration text takes precedence over expiration text.
             if durationIsZero(duration) then return protect_text(self.zeroDurationText, secret) end
             if durationHasExpired(duration) and has_text(self.expiredText) then return protect_text(self.expiredText, secret) end
-            local value = sampleRemaining(instance_state(self).settings, duration)
+            local value = sampleRemaining(bindings[self].settings, duration)
             -- INFERRED: sampled secret timing is handed to the formatter as a VM secret.
             if secret then value = wrapSecretOutput(value) end
             local text = self.formatter:FormatNumber(value)
@@ -394,8 +390,8 @@ do
         end
     end
     return function(elapsed)
-        for binding, schedule in nextBinding, bindings do
-            local ok, errorValue = protectedCall(update_binding, binding, schedule, elapsed)
+        for binding, state in nextBinding, bindings do
+            local ok, errorValue = protectedCall(update_binding, binding, state.schedule, elapsed)
             if not ok then reportUpdateError(errorValue) end
         end
     end
