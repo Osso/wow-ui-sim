@@ -36,6 +36,26 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
 }
 
 #[test]
+fn clean_geometry_query_allows_an_existing_shared_view() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f=CreateFrame('Frame', 'CachedProbe', nil)
+        f:SetPoint('CENTER')
+        f:SetSize(100,20)
+        assert(f:GetWidth()==100)
+    "#,
+    )
+    .unwrap();
+    let view = env.state().borrow();
+    assert_eq!(
+        env.eval::<f64>("return CachedProbe:GetWidth()").unwrap(),
+        100.0
+    );
+    drop(view);
+}
+
+#[test]
 fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().mouse_position = Some((150.0, 10.0));
