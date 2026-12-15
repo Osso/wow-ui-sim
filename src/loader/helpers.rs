@@ -601,7 +601,7 @@ fn legacy_handler_params(handler_name: &str) -> &'static str {
 fn native_handler_params(handler_name: &str) -> &'static str {
     match handler_name {
         "OnAttributeChanged" => "self, name, value",
-        "OnSizeChanged" => "self, newWidth, newHeight",
+        "OnSizeChanged" => "self, w, h",
         _ => legacy_handler_params(handler_name),
     }
 }

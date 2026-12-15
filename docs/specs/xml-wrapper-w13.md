@@ -18,8 +18,8 @@ architecture.
 - [ ] `end, expr--` closes the function and comments out the suffix. The chunk evaluates `expr` and returns the function as its first result.
 
 ### Per-handler argument lists
-- [ ] `OnAttributeChanged` exposes `self, name, value`; `OnSizeChanged` exposes `self, newWidth, newHeight`; `OnEvent` exposes `self, event, ...`.
-- [ ] The three verified signatures declare real parameters. Other signatures retain their current argument and vararg contracts pending native confirmation.
+- [ ] `OnAttributeChanged` exposes `self, name, value`; `OnSizeChanged` exposes `self, w, h` (W18 supersedes W13); `OnEvent` exposes `self, event, ...`.
+- [ ] The three signatures declare real parameters (VERIFIED templates, INFERRED name mapping). Other signatures retain their current argument and vararg contracts pending native confirmation.
 
 ### Immediate protected evaluation
 - [ ] The formatted wrapper is protected-called in the same invocation that installs it; extra results are discarded.
