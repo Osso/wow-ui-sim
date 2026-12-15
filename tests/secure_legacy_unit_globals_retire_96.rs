@@ -14,7 +14,7 @@
 //! assertion fails. Retail never routed the six through the legacy copy (the
 //! getters were excluded and the setters were PTR-only compatibility), so the
 //! Retail runs are preservation and pass at base. PTR is a preservation
-//! selector (same-object setters, no secure getters) and passes at base.
+//! selector: its `_G` snapshot gives all six the same object, at base and head.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -135,24 +135,14 @@ fn full_startup_original_consumers_read_live_secure_six() {
 #[test]
 fn ptr_publication_stays_equal_to_base() {
     let env = env();
-    env.exec(
-        r#"
-        for _, name in ipairs({
-            "UnitGetAvailableRoles", "UnitHasIncomingResurrection",
-            "UnitHasLFGDeserter", "UnitHasLFGRandomCooldown",
-        }) do
-            assert(type(rawget(_G, name)) == "function",
-                name .. " must stay registered in ordinary _G on PTR")
-            assert(rawget(__secureenv, name) == nil,
-                name .. " must have no secure copy on PTR, as at base")
-        end
-        for _, name in ipairs({ "UnitSetRole", "UnitSetRoleEnum" }) do
+    let probe = r#"
+        for _, name in ipairs({ __SIX__ }) do
             assert(type(rawget(_G, name)) == "function",
                 name .. " must stay registered in ordinary _G on PTR")
             assert(rawequal(rawget(_G, name), rawget(__secureenv, name)),
                 name .. " secure copy must stay the same object on PTR, as at base")
         end
-        "#,
-    )
-    .expect("PTR publication must stay equal to base");
+    "#;
+    env.exec(&probe.replace("__SIX__", SIX_CSV))
+        .expect("PTR publication must stay equal to base");
 }
