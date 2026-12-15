@@ -8,8 +8,13 @@ scales with the allocation incurred in that tick. How it works lives in
 ## What it must do
 
 - [x] Under sustained per-tick garbage allocation with no forced collection
-  during the ticks, the heap does not grow in a second window of equal
-  length after a warm-up window (`tests/gc_pacing.rs`).
+  during the ticks, the heap growth across the second 120-tick window stays
+  strictly below 4,096 KiB after a warmup window of 120 ticks
+  (`tests/gc_pacing.rs`).
+- [x] If a tick fails after the collector is stopped (for example, an
+  invalid `__onUpdateMode` value), the collector is restarted before the
+  error is returned, so automatic collection resumes on later allocations
+  (`tests/gc_pacing.rs`).
 
 ## How it works
 
