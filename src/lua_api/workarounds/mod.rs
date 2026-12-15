@@ -733,7 +733,6 @@ fn refresh_post_event_surfaces(env: &crate::lua_api::WowLuaEnv) {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     refresh_character_frame_surface(env);
     patch_chat_voice_button_surface(env);
-    patch_objective_tracker_quest_header(env);
 }
 
 pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {

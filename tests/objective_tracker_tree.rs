@@ -264,9 +264,10 @@ fn objective_tracker_quest_module_header_shows_quests_text(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn objective_tracker_quest_module_header_recovers_after_runtime_corruption(env: &WowLuaEnv) {
-    // The header repair is the objective_tracker_quest_header workaround, retired on
-    // Retail by 578c900baf. The original module sets the header text only in OnLoad
-    // (Blizzard_ObjectiveTrackerModule.lua:47-52,121-123), so UpdateAll does not restore it.
+    // Preservation (retire-workarounds-101): shipped Lua sets header text only
+    // in OnLoad (Blizzard_ObjectiveTrackerModule.lua:47-52,121-123) and never
+    // repairs externally corrupted text on UpdateAll. The retired workaround's
+    // repair was invented behaviour, not native behaviour (clean-room Q30).
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
         return;
     }
@@ -305,17 +306,11 @@ fn objective_tracker_quest_module_header_recovers_after_runtime_corruption(env: 
         )
         .expect("eval restored quest header");
 
-    assert_eq!(text, "Quests", "quest module header text must be restored to 'Quests'");
-    assert!(text_visible, "quest module header text must be visible after recovery");
-    assert!(text_alpha > 0.0, "quest module header text alpha must be restored (> 0)");
-    assert!(
-        text_r > 0.2 || text_g > 0.2 || text_b > 0.2,
-        "quest module header text color must be readable after recovery (r={text_r}, g={text_g}, b={text_b})",
-    );
-    assert!(
-        text_color_a > 0.0,
-        "quest module header text color alpha must recover (> 0), got {text_color_a}",
-    );
+    assert_eq!(text, "", "shipped Lua does not restore externally cleared header text");
+    assert!(!text_visible, "shipped Lua does not re-show externally hidden header text");
+    assert_eq!(text_alpha, 0.0, "shipped Lua does not restore externally cleared text alpha");
+    assert_eq!(text_color_a, 0.0, "shipped Lua does not restore externally cleared text color alpha");
+    let _ = (text_r, text_g, text_b);
 }
 }
 
