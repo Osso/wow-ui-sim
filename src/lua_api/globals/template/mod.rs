@@ -210,6 +210,18 @@ pub fn repair_descendant_name_aliases(state: &mut LuaState, parent_id: u64) -> L
     Ok(())
 }
 
+pub(crate) fn is_template_wrapper(frame: &crate::widget::Frame) -> bool {
+    let anonymous = if crate::loader::helpers::private_xml_children() {
+        frame.anonymous_template_child
+    } else {
+        frame
+            .name
+            .as_deref()
+            .is_some_and(|name| name.starts_with("__tpl_"))
+    };
+    anonymous && frame.parent_key.is_none()
+}
+
 fn collect_descendant_keys(sim: &crate::lua_api::SimState, parent_id: u64) -> Vec<(String, u64)> {
     let Some(parent) = sim.widgets.get(parent_id) else {
         return Vec::new();
@@ -221,12 +233,7 @@ fn collect_descendant_keys(sim: &crate::lua_api::SimState, parent_id: u64) -> Ve
             continue;
         };
         stack.extend(frame.children.iter().copied());
-        let wrapper = if crate::loader::helpers::private_xml_children() {
-            is_transparent_wrapper(frame)
-        } else {
-            frame.name.is_some() && is_transparent_wrapper(frame)
-        };
-        if wrapper {
+        if is_template_wrapper(frame) {
             aliases.extend(frame.children.iter().filter_map(|&id| {
                 let key = sim.widgets.get(id)?.parent_key.clone()?;
                 Some((key, id))

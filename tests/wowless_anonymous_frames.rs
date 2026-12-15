@@ -15,7 +15,12 @@ const XML: &str = r#"<Ui>
     </Frames>
   </Frame>
   <Frame name="HostTemplate" virtual="true">
-    <Frames><Frame parentKey="TemplateChild"><Frames><Frame name="$parentNested"/></Frames></Frame></Frames>
+    <Frames><Frame parentKey="TemplateChild"><Frames><Frame name="$parentNested"/></Frames>
+      <Scripts><OnLoad>
+        local p=CreateFrame('Frame',nil,self)
+        CreateFrame('Frame',nil,p):SetParentKey('TemplateChild',true)
+      </OnLoad></Scripts>
+    </Frame></Frames>
   </Frame>
 </Ui>"#;
 
@@ -34,6 +39,7 @@ fn xml_children_keep_parent_identity_without_public_aliases() {
         assert(NamedHost.Direct:GetParent() == NamedHost and NamedHost.Scripted.loaded == 7)
         assert(NamedHost.B.Icon and NamedHost.B.Icon == NamedHost.B:GetNormalTexture())
         assert(NamedHost.Help.loaded)
+        assert(host.TemplateChild:GetParent() == host)
         assert(RuntimeHostNested:GetParent() == host.TemplateChild)
         assert(NamedHost.Status.Fill:GetParent() == NamedHost.Status)
         local anonymous = {[NamedHost.Direct]=true,[NamedHost.Scripted]=true,

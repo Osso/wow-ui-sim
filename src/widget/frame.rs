@@ -220,6 +220,8 @@ pub struct FrameCold {
     pub children_keys: HashMap<String, u64>,
     /// Key under which this frame is stored on its parent (e.g., "NormalTexture").
     pub parent_key: Option<String>,
+    /// Only anonymous children declared by a runtime template forward descendant keys.
+    pub anonymous_template_child: bool,
     pub movable: bool,
     pub resizable: bool,
     pub resize_bounds_min: (f32, f32),

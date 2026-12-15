@@ -69,6 +69,14 @@ fn apply_role_style(
     };
     let data = frame.simple_html.get_or_insert_with(Default::default);
     let style = data.text_styles.entry(role.to_string()).or_default();
+    set_font_style(style, font);
+    Ok(())
+}
+
+fn set_font_style(
+    style: &mut crate::lua_api::simple_html::TextStyle,
+    font: &crate::xml::FontStringXml,
+) {
     if let Some(path) = &font.font {
         style.font = Some(path.clone());
     }
@@ -89,5 +97,4 @@ fn apply_role_style(
             color.a.unwrap_or(1.0),
         );
     }
-    Ok(())
 }

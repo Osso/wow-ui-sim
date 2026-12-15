@@ -256,15 +256,7 @@ fn transparent_wrapper_parent_id(
     let sim = crate::lua_api::methods::borrow_state(state)
         .map_err(|error| LoadError::Lua(error.to_string()))?;
     Ok(sim.widgets.get(parent_id).and_then(|parent| {
-        let synthetic_name = if super::helpers::private_xml_children() {
-            parent.name.is_none()
-        } else {
-            parent
-                .name
-                .as_deref()
-                .is_some_and(|name| name.starts_with("__tpl_"))
-        };
-        (synthetic_name && parent.parent_key.is_none())
+        crate::lua_api::globals::template::is_template_wrapper(parent)
             .then_some(parent.parent_id)
             .flatten()
     }))

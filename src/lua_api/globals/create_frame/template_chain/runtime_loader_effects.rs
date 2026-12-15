@@ -73,35 +73,19 @@ fn apply_loader_frame_button_parts(
     inherits: &str,
     frame_id: u64,
 ) -> LuaResult<()> {
-    let parent_ref_name = &format!("__frame_{frame_id}");
+    use crate::loader::button::{apply_button_fonts_with_ref, apply_button_text_with_ref};
+    use crate::loader::editbox_font::apply_editbox_font_with_ref;
+    let reference = &format!("__frame_{frame_id}");
     crate::loader::button::apply_button_textures_with_ref(
         loader_env, frame, frame_name, frame_id, inherits,
     )
     .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    crate::loader::button::apply_button_text_with_ref(
-        loader_env,
-        frame,
-        frame_name,
-        parent_ref_name,
-        inherits,
-    )
-    .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    crate::loader::button::apply_button_fonts_with_ref(
-        loader_env,
-        frame,
-        frame_name,
-        parent_ref_name,
-        inherits,
-    )
-    .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    crate::loader::editbox_font::apply_editbox_font_with_ref(
-        loader_env,
-        frame,
-        frame_name,
-        parent_ref_name,
-        inherits,
-    )
-    .map_err(|error| rilua::runtime_error(error.to_string()))
+    apply_button_text_with_ref(loader_env, frame, frame_name, reference, inherits)
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    apply_button_fonts_with_ref(loader_env, frame, frame_name, reference, inherits)
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    apply_editbox_font_with_ref(loader_env, frame, frame_name, reference, inherits)
+        .map_err(|error| rilua::runtime_error(error.to_string()))
 }
 
 fn apply_loader_frame_xml_extras(

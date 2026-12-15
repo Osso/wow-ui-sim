@@ -107,6 +107,7 @@ macro_rules! frame_defaults {
                 backdrop: Backdrop::default(),
                 children_keys: HashMap::new(),
                 parent_key: None,
+                anonymous_template_child: false,
                 movable: false,
                 resizable: false,
                 resize_bounds_min: (0.0, 0.0),

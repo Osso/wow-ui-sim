@@ -367,8 +367,13 @@ fn instantiate_template_child(
         frame.xml_id,
     );
 
-    borrow_state_mut(state)?.create_frame_initial_hidden = previous_hidden;
-    result
+    let mut sim = borrow_state_mut(state)?;
+    sim.create_frame_initial_hidden = previous_hidden;
+    let id = result?;
+    if let Some(child) = sim.widgets.get_mut(id) {
+        child.anonymous_template_child = frame.name.is_none();
+    }
+    Ok(id)
 }
 
 fn assign_child_parent_refs(
