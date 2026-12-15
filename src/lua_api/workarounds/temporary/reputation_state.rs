@@ -76,6 +76,17 @@ local function FindVisible(index)
     return VisibleFactions()[index]
 end
 
+-- VERIFIED (R, F) Q7 CORRECTED: Lua 0 subtracts to an out-of-range
+-- sentinel and raises no error; only absent/non-numeric/negative/
+-- oversize/secret values error. Writers map the sentinel per function.
+local function RequireWriterIndex(index, usage)
+    local n = tonumber(index)
+    if n == nil or n ~= n or n < 0 or n > 4294967295 then
+        error(usage or "outside of expected range 0 to 4294967295")
+    end
+    return n
+end
+
 local function FindByID(factionID)
     for _, faction in ipairs(state.factions) do
         if not faction.isHeader and faction.factionID == factionID then
@@ -110,11 +121,19 @@ C_Reputation.GetSelectedFaction = function()
 end
 
 C_Reputation.SetSelectedFaction = function(index)
-    state.selectedFaction = tonumber(index) or 0
+    if retailNativeReputationSemantics then
+        RequireWriterIndex(index)
+        state.selectedFaction = FindVisible(index) and tonumber(index) or 0
+    else
+        state.selectedFaction = tonumber(index) or 0
+    end
 end
 
 C_Reputation.GetWatchedFactionData = function()
-    local faction = FindByID(state.watchedFactionID) or FindVisible(1)
+    local faction = FindByID(state.watchedFactionID)
+    if faction == nil and not retailNativeReputationSemantics then
+        faction = FindVisible(1)
+    end
     if faction == nil then
         return nil
     end
@@ -131,6 +150,9 @@ C_Reputation.GetWatchedFactionData = function()
 end
 
 C_Reputation.SetWatchedFactionByIndex = function(index)
+    if retailNativeReputationSemantics then
+        RequireWriterIndex(index)
+    end
     local faction = FindVisible(index)
     state.watchedFactionID = faction and faction.factionID or 0
 end
@@ -140,6 +162,9 @@ C_Reputation.SetWatchedFactionByID = function(factionID)
 end
 
 C_Reputation.CollapseFactionHeader = function(index)
+    if retailNativeReputationSemantics then
+        RequireWriterIndex(index)
+    end
     local header = FindHeader(index)
     if header then
         header.isCollapsed = true
@@ -147,9 +172,8 @@ C_Reputation.CollapseFactionHeader = function(index)
 end
 
 C_Reputation.ExpandFactionHeader = function(index)
-    if retailNativeReputationSemantics and index == 0 then
-        C_Reputation.ExpandAllFactionHeaders()
-        return
+    if retailNativeReputationSemantics then
+        RequireWriterIndex(index)
     end
 
     local header = FindHeader(index)
@@ -188,8 +212,12 @@ C_Reputation.AreLegacyReputationsShown = function()
     return state.showLegacy == true
 end
 
+-- VERIFIED (R, F) Q6:
 if C_Reputation.SetLegacyReputationsShown == nil then
     C_Reputation.SetLegacyReputationsShown = function(shown)
+        if retailNativeReputationSemantics and type(shown) ~= "boolean" then
+            error("Usage: C_Reputation.SetLegacyReputationsShown(showLegacyReputations)")
+        end
         state.showLegacy = shown ~= false
     end
 end
@@ -209,11 +237,9 @@ C_Reputation.GetGuildFactionData = function()
     })
 end
 
-if not retailNativeReputationSemantics then
-    C_Reputation.IsAccountWideReputation = function(factionID)
-        local faction = FindByID(tonumber(factionID) or 0)
-        return faction ~= nil and faction.isAccountWide == true
-    end
+C_Reputation.IsAccountWideReputation = function(factionID)
+    local faction = FindByID(tonumber(factionID) or 0)
+    return faction ~= nil and faction.isAccountWide == true
 end
 
 C_Reputation.RequestFactionParagonPreloadRewardData = function()
@@ -230,7 +256,19 @@ if C_Reputation.SetFactionActive == nil then
     end
 end
 
-C_Reputation.ToggleFactionAtWar = function()
+C_Reputation.ToggleFactionAtWar = function(index)
+    if retailNativeReputationSemantics then
+        RequireWriterIndex(index)
+    end
+    if not retailNativeReputationSemantics then
+        return
+    end
+    local faction = FindVisible(index)
+    if faction and index ~= 1 and not (faction.isHeader and faction.factionID == 0)
+        and not (faction.atWarWith == true and (faction.currentStanding or faction.standing or 0) < -3000)
+        and not (type(faction.reputationIndex) == "number" and faction.reputationIndex > 999) then
+        faction.atWarWith = not faction.atWarWith
+    end
 end
 "#;
 
@@ -246,8 +284,12 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     );
-    let retail_native_reputation_semantics =
-        crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+    // PTR declares the same modern handlers (INFERRED identical per Q5) but
+    // keeps the seeded Lua surface, so the strict writer checks live there.
+    let retail_native_reputation_semantics = matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+    );
     let fixture_account_wide = crate::c_api::c_reputation::fixture_account_wide_default();
     lua.exec(&format!(
         "local seedRetailReputationFixture = {seed_retail_fixture}\nlocal retailNativeReputationSemantics = {retail_native_reputation_semantics}\nlocal fixtureAccountWide = {fixture_account_wide}\n{REPUTATION_STATE_LUA}"

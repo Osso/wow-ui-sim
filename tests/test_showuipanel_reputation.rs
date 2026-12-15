@@ -208,37 +208,44 @@ fn retail_reputation_filter_toggles_and_requires_legacy_visibility_argument() {
     }
 }
 
+#[cfg(feature = "client-retail")]
+fn header_zero_probe(env: &WowLuaEnv) -> String {
+    env.eval(
+        r#"
+        local toggleCollapsed = ReputationHeaderMixin and ReputationHeaderMixin.ToggleCollapsed
+        if type(toggleCollapsed) ~= "function" then
+            return "missing_reputation_header_consumer"
+        end
+        local source = debug.getinfo(toggleCollapsed, "S").source:gsub("\\", "/")
+        if not source:find("Blizzard_UIPanels_Game/Mainline/ReputationFrame.lua", 1, true) then
+            return "wrong_reputation_header_consumer=" .. source
+        end
+
+        C_Reputation.CollapseAllFactionHeaders()
+        local collapsedCount = C_Reputation.GetNumFactions()
+        local ok = pcall(toggleCollapsed, {
+            factionIndex = 0,
+            IsCollapsed = function() return true end,
+        })
+        return tostring(collapsedCount) .. ":" .. tostring(C_Reputation.GetNumFactions()) .. ":" .. tostring(ok)
+        "#,
+    )
+    .expect("Retail reputation header consumer should run")
+}
+
 // Era/Anniversary select `Blizzard_CharacterFrame/Vanilla/CharacterFrame.lua`,
 // which does not define the Retail/Cata `CharacterFrame:RefreshDisplay` method.
 #[cfg(feature = "client-retail")]
 #[test]
-fn retail_reputation_header_consumer_expands_all_for_zero_index() {
+fn retail_reputation_header_consumer_rejects_zero_index() {
     test_timeout! {
         let env = setup_env();
         install_reputation_header_fixtures(&env);
-        let result: String = env
-            .eval(
-                r#"
-                local toggleCollapsed = ReputationHeaderMixin and ReputationHeaderMixin.ToggleCollapsed
-                if type(toggleCollapsed) ~= "function" then
-                    return "missing_reputation_header_consumer"
-                end
-                local source = debug.getinfo(toggleCollapsed, "S").source:gsub("\\", "/")
-                if not source:find("Blizzard_UIPanels_Game/Mainline/ReputationFrame.lua", 1, true) then
-                    return "wrong_reputation_header_consumer=" .. source
-                end
-
-                C_Reputation.CollapseAllFactionHeaders()
-                local collapsedCount = C_Reputation.GetNumFactions()
-                toggleCollapsed({
-                    factionIndex = 0,
-                    IsCollapsed = function() return true end,
-                })
-                return tostring(collapsedCount) .. ":" .. tostring(C_Reputation.GetNumFactions())
-                "#,
-            )
-            .expect("Retail reputation header consumer should run");
-        assert_eq!(result, "3:11");
+        let result = header_zero_probe(&env);
+        // VERIFIED (R, F) Q7 CORRECTED: index 0 is out of range, a no-op
+        // with no error; it does not expand all. See modern-reputation-
+        // host-state.md. Name retained; expectation corrected.
+        assert_eq!(result, "3:3:true");
     }
 }
 

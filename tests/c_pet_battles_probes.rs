@@ -107,7 +107,11 @@ fn get_pet_info_out_of_range_returns_nil() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 fn get_pet_info_by_pet_id_returns_nil() {
     let env = env();
     let result_count: i32 = env

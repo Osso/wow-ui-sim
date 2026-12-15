@@ -1,4 +1,4 @@
-//! Explicit host inputs for the Retail/Forever pet-battle UI projection.
+//! Explicit host inputs for the Retail/PTR/Forever pet-battle UI projection.
 //! INFERRED model boundary; empty data is not a generated battle or server reply.
 use std::collections::{BTreeMap, HashMap};
 
@@ -66,9 +66,10 @@ pub struct PetBattleAura {
 pub struct PetBattleMatchmaking {
     /// Native state encoding from R88f.D.63, not Enum.PetBattleQueueStatus.
     pub status: u8,
-    /// INFERRED nominal empty input: zero. Native default integer is UNKNOWN.
+    /// Host-supplied second return; units UNKNOWN on PTR.
     pub estimated_time: i32,
-    /// D.63 publishes the supplied integer multiplied by 0.001.
+    /// Retail/Forever publish this host integer multiplied by 0.001;
+    /// PTR passes the host integer through unchanged (units UNKNOWN).
     pub queued_time_ms: i32,
     pub can_accept: bool,
 }

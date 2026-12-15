@@ -3,8 +3,9 @@
 //! Row selection/grouping is a simulator projection, not DB2 acquisition.
 
 use super::c_reputation::{
-    is_account_wide_reputation, is_faction_active, read_faction_sort_index, read_required_number,
-    set_faction_active, set_legacy_reputations_shown, set_reputation_sort_type,
+    is_account_wide_reputation, is_faction_active, read_faction_sort_index,
+    read_faction_sort_index_writer, read_required_number, set_faction_active,
+    set_legacy_reputations_shown, set_reputation_sort_type,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
@@ -196,6 +197,8 @@ fn faction_by_index(state: &mut LuaState) -> LuaResult<u32> {
         state,
         "Usage: local factionData = C_Reputation.GetFactionDataByIndex(factionSortIndex)",
     )?;
+    // Base fallback preserved: an oversize index reads the first
+    // factionID-0 (header) row instead of nil.
     let row = if index.is_some() {
         row_by_index(state, index)?
     } else {
@@ -243,11 +246,14 @@ fn watched(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn select_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index(
+    let index = read_faction_sort_index_writer(
         state,
         "Usage: C_Reputation.SetSelectedFaction(factionSortIndex)",
     )?;
-    let id = row_by_index(state, index)?.map(|row| row.faction_id);
+    let id = match index {
+        Some(index) => row_by_index(state, Some(index))?.map(|row| row.faction_id),
+        None => None,
+    };
     borrow_state_mut(state)?.reputation.selected_faction_id = id;
     Ok(0)
 }
@@ -272,8 +278,11 @@ fn assign_watched(state: &mut LuaState, id: Option<i32>) -> LuaResult<u32> {
         let watched = id.filter(|&id| id > 0 && model.faction(id).is_some());
         std::mem::replace(&mut model.watched_faction_id, watched) != watched
     };
-    // INFERRED R88h236: notify the original manager of an effective watch change.
-    notify_faction_change(state, changed && cfg!(feature = "client-wowforever"));
+    // INFERRED: notify UPDATE_FACTION listeners of an effective watch
+    // change on the model profiles. Retail ReputationFrame.lua:82,132
+    // and StatusTrackingManagerOverrides.lua both listen for it; the
+    // native watch event name is UNKNOWN (VERIFIED Q7 CORRECTED).
+    notify_faction_change(state, changed);
     Ok(0)
 }
 
@@ -286,11 +295,14 @@ fn watch_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn watch_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index(
+    let index = read_faction_sort_index_writer(
         state,
         "Usage: C_Reputation.SetWatchedFactionByIndex(factionSortIndex)",
     )?;
-    let id = row_by_index(state, index)?.map(|row| row.faction_id);
+    let id = match index {
+        Some(index) => row_by_index(state, Some(index))?.map(|row| row.faction_id),
+        None => None,
+    };
     assign_watched(state, id)
 }
 
@@ -307,11 +319,11 @@ fn all_headers(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
 }
 
 fn change_header(state: &mut LuaState, collapsed: bool, usage: &str) -> LuaResult<u32> {
-    let index = read_faction_sort_index(state, usage)?;
+    let index = read_faction_sort_index_writer(state, usage)?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.reputation;
-        if let Some(i) = index.and_then(|i| model.position(i))
+        if let Some(i) = index.and_then(|index| model.position(index))
             && model.factions[i].is_header
             && model.factions[i].is_collapsed != collapsed
         {
@@ -341,11 +353,11 @@ fn collapse(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn expand(state: &mut LuaState) -> LuaResult<u32> {
-    let usage = "Usage: C_Reputation.ExpandFactionHeader(factionSortIndex)";
-    if read_required_number(state, usage)? == 0.0 {
-        return all_headers(state, false);
-    }
-    change_header(state, false, usage)
+    change_header(
+        state,
+        false,
+        "Usage: C_Reputation.ExpandFactionHeader(factionSortIndex)",
+    )
 }
 
 fn collapse_all(state: &mut LuaState) -> LuaResult<u32> {
@@ -367,22 +379,36 @@ fn show_legacy(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: toggle only eligible supplied faction rows and notify observers.
+// VERIFIED (R, F) Q8 (cleanroom lines 75-89): no canToggleAtWar gate.
+// A header row with factionID 0 is a no-op. The setter also blocks a
+// faction at internal sort position 0 (Lua 1; Lua 0 maps to an
+// out-of-range sentinel under Q7). Clearing at-war is blocked when
+// standing is below -3000; the player-flag and companion setter gates
+// are gaps: this model holds no such state. INFERRED: the host row's
+// reputationIndex is the native record index, and a record index
+// outside 0..999 blocks the change. The retained notification is
+// INFERRED; the native event name is UNKNOWN.
 fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_sort_index(
+    let index = read_faction_sort_index_writer(
         state,
         "Usage: C_Reputation.ToggleFactionAtWar(factionSortIndex)",
     )?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.reputation;
-        if let Some(i) = index.and_then(|i| model.position(i))
-            && model.factions[i].can_toggle_at_war
-        {
-            model.factions[i].at_war = !model.factions[i].at_war;
-            true
-        } else {
-            false
+        match index.and_then(|index| model.position(index)) {
+            Some(i)
+                if index != Some(0)
+                    && !(model.factions[i].is_header && model.factions[i].faction_id == 0)
+                    && !(model.factions[i].at_war && model.factions[i].standing < -3000)
+                    && !model.factions[i]
+                        .reputation_index
+                        .is_some_and(|record| record > 999) =>
+            {
+                model.factions[i].at_war = !model.factions[i].at_war;
+                true
+            }
+            _ => false,
         }
     };
     notify_faction_change(state, changed);

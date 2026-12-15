@@ -20,6 +20,17 @@ fn seed_sample_pet_battle(env: &WowLuaEnv) {
     drop(sim);
     env.exec("A_Admin.SetPetBattleState(1)").unwrap();
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    seed_legacy_wild_battle(env);
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn seed_legacy_wild_battle(env: &WowLuaEnv) {
+    // PTR does not publish _state; a public getter seeds the sample roster
+    // (which sets isWildBattle) without republishing the fabricated field.
+    #[cfg(feature = "client-ptr")]
+    env.exec("C_PetBattles.GetHealth(Enum.BattlePetOwner.Ally, 1)")
+        .unwrap();
+    #[cfg(not(feature = "client-ptr"))]
     env.exec("C_PetBattles._state.isWildBattle = true").unwrap();
 }
 
@@ -206,87 +217,123 @@ fn pet_battles_seeded_pet_state_and_abilities_are_exposed() {
     );
 }
 
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+const LEGACY_QUEUE_ASSERTIONS: &str = r#"
+    C_PetBattles.StartPVPMatchmaking()
+    -- QueueStatusFrame.lua compares the status against the strings
+    -- "queued" / "proposal" / "suspended" / "entry", not the enum.
+    local queueState, estimatedTime, queuedTime = C_PetBattles.GetPVPMatchmakingInfo()
+    if queueState ~= "queued" then
+        return "matchmaking_should_seed_queue_state"
+    end
+    if estimatedTime <= 0 or queuedTime <= 0 then
+        return "queue_timers_should_be_positive"
+    end
+    if not C_PetBattles.CanAcceptQueuedPVPMatch() then
+        return "queue_should_be_accepting_before_accept"
+    end
+    C_PetBattles.AcceptQueuedPVPMatch()
+    if C_PetBattles.GetPVPMatchmakingInfo() ~= "proposal" then
+        return "accept_should_update_queue_status"
+    end
+    if C_PetBattles.CanAcceptQueuedPVPMatch() then
+        return "accept_should_clear_accept_flag"
+    end
+    return "ok"
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_ACTION_ASSERTIONS: &str = r#"
+    C_PetBattles.UseAbility(2)
+    local actionType, actionIndex = C_PetBattles.GetSelectedAction()
+    if actionType ~= Enum.BattlePetAction.Ability or actionIndex ~= 2 then
+        return "use_ability_should_select_action"
+    end
+    C_PetBattles.ChangePet(2)
+    actionType, actionIndex = C_PetBattles.GetSelectedAction()
+    if actionType ~= Enum.BattlePetAction.SwitchPet or actionIndex ~= 2 then
+        return "change_pet_should_select_swap_action"
+    end
+    C_PetBattles.UseTrap()
+    actionType = C_PetBattles.GetSelectedAction()
+    if actionType ~= Enum.BattlePetAction.Trap then
+        return "use_trap_should_select_trap_action"
+    end
+    C_PetBattles.SkipTurn()
+    actionType = C_PetBattles.GetSelectedAction()
+    if actionType ~= Enum.BattlePetAction.Skip then
+        return "skip_turn_should_select_skip_action"
+    end
+    C_PetBattles.ForfeitGame()
+    if C_PetBattles.GetBattleState() ~= Enum.PetbattleState.Finished then
+        return "forfeit_should_update_battle_state"
+    end
+    return "ok"
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_DUEL_CALLS: &str = r#"
+    C_PetBattles.StartPVPDuel("target", true)
+    C_PetBattles.SetPendingReportBattlePetTarget(3)
+    C_PetBattles.SetPendingReportTargetFromUnit("mouseover")
+"#;
+
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+const LEGACY_DUEL_CHALLENGE_ASSERTIONS: &str = r#"
+    if not C_PetBattles._state.pvpDuel.pending or C_PetBattles._state.pvpDuel.challengedUnit ~= "target" or not C_PetBattles._state.pvpDuel.exactMatch then
+        return "pvp_duel_should_seed_pending_state"
+    end
+    return "ok"
+"#;
+
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+const LEGACY_DUEL_ASSERTIONS: &str = r#"
+    if C_PetBattles._state.pvpDuel.pending or not C_PetBattles._state.pvpDuel.accepted then
+        return "accept_pvp_duel_should_flip_state"
+    end
+    if C_PetBattles._state.pendingReportBattlePetTarget ~= 3 or C_PetBattles._state.pendingReportTargetUnit ~= "mouseover" then
+        return "report_targets_should_round_trip"
+    end
+    return "ok"
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn assert_legacy_queue_actions(env: &WowLuaEnv) {
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(env.eval::<String>(LEGACY_QUEUE_ASSERTIONS).unwrap(), "ok");
+    env.exec(LEGACY_DUEL_CALLS).unwrap();
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(
+        env.eval::<String>(LEGACY_DUEL_CHALLENGE_ASSERTIONS)
+            .unwrap(),
+        "ok"
+    );
+    env.exec("C_PetBattles.AcceptPVPDuel()").unwrap();
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(env.eval::<String>(LEGACY_DUEL_ASSERTIONS).unwrap(), "ok");
+}
+
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn pet_battles_actions_and_queue_state_are_mutable() {
     let env = env();
     seed_sample_pet_battle(&env);
-    let result: String = env
-        .eval(
-            r#"
-            C_PetBattles.StartPVPMatchmaking()
-            -- QueueStatusFrame.lua compares the status against the strings
-            -- "queued" / "proposal" / "suspended" / "entry", not the enum.
-            local queueState, estimatedTime, queuedTime = C_PetBattles.GetPVPMatchmakingInfo()
-            if queueState ~= "queued" then
-                return "matchmaking_should_seed_queue_state"
-            end
-            if estimatedTime <= 0 or queuedTime <= 0 then
-                return "queue_timers_should_be_positive"
-            end
-            if not C_PetBattles.CanAcceptQueuedPVPMatch() then
-                return "queue_should_be_accepting_before_accept"
-            end
-
-            C_PetBattles.AcceptQueuedPVPMatch()
-            if C_PetBattles.GetPVPMatchmakingInfo() ~= "proposal" then
-                return "accept_should_update_queue_status"
-            end
-            if C_PetBattles.CanAcceptQueuedPVPMatch() then
-                return "accept_should_clear_accept_flag"
-            end
-
-            C_PetBattles.UseAbility(2)
-            local actionType, actionIndex = C_PetBattles.GetSelectedAction()
-            if actionType ~= Enum.BattlePetAction.Ability or actionIndex ~= 2 then
-                return "use_ability_should_select_action"
-            end
-
-            C_PetBattles.ChangePet(2)
-            actionType, actionIndex = C_PetBattles.GetSelectedAction()
-            if actionType ~= Enum.BattlePetAction.SwitchPet or actionIndex ~= 2 then
-                return "change_pet_should_select_swap_action"
-            end
-
-            C_PetBattles.UseTrap()
-            actionType = C_PetBattles.GetSelectedAction()
-            if actionType ~= Enum.BattlePetAction.Trap then
-                return "use_trap_should_select_trap_action"
-            end
-
-            C_PetBattles.SkipTurn()
-            actionType = C_PetBattles.GetSelectedAction()
-            if actionType ~= Enum.BattlePetAction.Skip then
-                return "skip_turn_should_select_skip_action"
-            end
-
-            C_PetBattles.StartPVPDuel("target", true)
-            if not C_PetBattles._state.pvpDuel.pending or C_PetBattles._state.pvpDuel.challengedUnit ~= "target" or not C_PetBattles._state.pvpDuel.exactMatch then
-                return "pvp_duel_should_seed_pending_state"
-            end
-            C_PetBattles.AcceptPVPDuel()
-            if C_PetBattles._state.pvpDuel.pending or not C_PetBattles._state.pvpDuel.accepted then
-                return "accept_pvp_duel_should_flip_state"
-            end
-
-            C_PetBattles.SetPendingReportBattlePetTarget(3)
-            C_PetBattles.SetPendingReportTargetFromUnit("mouseover")
-            if C_PetBattles._state.pendingReportBattlePetTarget ~= 3 or C_PetBattles._state.pendingReportTargetUnit ~= "mouseover" then
-                return "report_targets_should_round_trip"
-            end
-
-            C_PetBattles.ForfeitGame()
-            if C_PetBattles.GetBattleState() ~= Enum.PetbattleState.Finished then
-                return "forfeit_should_update_battle_state"
-            end
-
-            return "ok"
-            "#,
-        )
-        .unwrap();
-
+    assert_legacy_queue_actions(&env);
     assert_eq!(
-        result, "ok",
+        env.eval::<String>(LEGACY_ACTION_ASSERTIONS).unwrap(),
+        "ok",
         "Pet battle actions should mutate seeded state"
     );
 }
