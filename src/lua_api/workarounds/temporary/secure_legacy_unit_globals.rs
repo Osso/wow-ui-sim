@@ -4,7 +4,16 @@
 //!
 //! SOURCE-DERIVED from master 725fb6e3a: each entry records the profiles
 //! where its registrar runs and the profiles that use this compatibility
-//! route. VERIFIED R88y publication is active only on Retail. Evidence: pr46-49-decomp-answers.md, sections R88y.
+//! route. VERIFIED R88y publication is active only on Retail 12.1.5.
+//! Evidence: pr46-49-decomp-answers.md, sections R88y.
+//!
+//! retire-workarounds-96: the six VERIFIED flag-3 Unit globals
+//! (UnitGetAvailableRoles, UnitHasIncomingResurrection, UnitHasLFGDeserter,
+//! UnitHasLFGRandomCooldown, UnitSetRole, UnitSetRoleEnum) left this table.
+//! Retail/PTR/Classic publication is unchanged; WowForever publishes
+//! distinct flag-3 secure counterparts after the `_G` snapshot via
+//! `publish_forever_verified_unit_globals` below. See
+//! docs/specs/secure-legacy-unit-globals-retire-workarounds-96.md.
 
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -40,14 +49,6 @@ const ALL_PROFILES: &[ClientProfile] = &[
     ClientProfile::Anniversary,
     ClientProfile::WowForever,
 ];
-const WITHOUT_RETAIL_PROFILES: &[ClientProfile] = &[
-    ClientProfile::Ptr,
-    ClientProfile::Wrath,
-    ClientProfile::Mists,
-    ClientProfile::Era,
-    ClientProfile::Anniversary,
-    ClientProfile::WowForever,
-];
 const RETAIL_PTR_FOREVER_PROFILES: &[ClientProfile] = &[
     ClientProfile::Retail,
     ClientProfile::Ptr,
@@ -74,7 +75,6 @@ const RETAIL_FOREVER_PROFILES: &[ClientProfile] =
 const FOREVER_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::WowForever];
 const WRATH_FOREVER_PROFILES: &[ClientProfile] = &[ClientProfile::Wrath, ClientProfile::WowForever];
 const WRATH_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Wrath];
-const PTR_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Ptr];
 
 const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     unit_global(
@@ -324,12 +324,6 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "src/lua_api/globals/unit_misc.rs:514",
     ),
     unit_global(
-        "UnitGetAvailableRoles",
-        ALL_PROFILES,
-        WITHOUT_RETAIL_PROFILES,
-        "src/lua_api/globals/group_queries.rs:187",
-    ),
-    unit_global(
         "UnitGetDetailedHealPrediction",
         ALL_PROFILES,
         ALL_PROFILES,
@@ -370,24 +364,6 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         ALL_PROFILES,
         ALL_PROFILES,
         "src/lua_api/globals/unit_stats.rs:614",
-    ),
-    unit_global(
-        "UnitHasIncomingResurrection",
-        ALL_PROFILES,
-        WITHOUT_RETAIL_PROFILES,
-        "src/lua_api/globals/group_queries.rs:225",
-    ),
-    unit_global(
-        "UnitHasLFGDeserter",
-        ALL_PROFILES,
-        WITHOUT_RETAIL_PROFILES,
-        "src/lua_api/globals/group_queries.rs:128",
-    ),
-    unit_global(
-        "UnitHasLFGRandomCooldown",
-        ALL_PROFILES,
-        WITHOUT_RETAIL_PROFILES,
-        "src/lua_api/globals/group_queries.rs:131",
     ),
     unit_global(
         "UnitHasLootInteraction",
@@ -978,18 +954,6 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "src/lua_api/globals/group_queries.rs:82",
     ),
     unit_global(
-        "UnitSetRole",
-        RETAIL_PTR_FOREVER_PROFILES,
-        PTR_ONLY_PROFILE,
-        "src/lua_api/globals/real/unit_roles_assignment.rs:158",
-    ),
-    unit_global(
-        "UnitSetRoleEnum",
-        RETAIL_PTR_FOREVER_PROFILES,
-        PTR_ONLY_PROFILE,
-        "src/lua_api/globals/real/unit_roles_assignment.rs:157",
-    ),
-    unit_global(
         "UnitSex",
         ALL_PROFILES,
         ALL_PROFILES,
@@ -1141,6 +1105,40 @@ pub(crate) fn copy_legacy_unit_globals_to_secureenv(lua: &mut rilua::Lua) -> Lua
     Ok(())
 }
 
+/// retire-workarounds-96: WowForever counterparts for the six VERIFIED
+/// flag-3 Unit globals, installed after the `_G` snapshot so the snapshot
+/// cannot overwrite them with the shared ordinary object. Each secure
+/// value is the distinct flag-3 object built from the ordinary `_G`
+/// function; Retail 12.1.5 gets the same result from the R88y publisher.
+/// Every other profile is a no-op (publication stays at base).
+/// Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
+pub(crate) fn publish_forever_verified_unit_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
+    for name in [
+        "UnitGetAvailableRoles",
+        "UnitHasIncomingResurrection",
+        "UnitHasLFGDeserter",
+        "UnitHasLFGRandomCooldown",
+        "UnitSetRole",
+        "UnitSetRoleEnum",
+    ] {
+        publish_forever_verified_unit_global(lua, name)?;
+    }
+    Ok(())
+}
+
+fn publish_forever_verified_unit_global(lua: &mut rilua::Lua, name: &str) -> LuaResult<()> {
+    let ordinary = LuaApiMut::get_global_val(lua, name);
+    if !matches!(&ordinary, Val::Function(_)) {
+        return Ok(());
+    }
+    let secure =
+        crate::c_api::separate_flag3_destination_function_object(lua.state_mut(), ordinary, 3)?;
+    crate::lua_api::globals::security::set_secure_env_key_state(lua.state_mut(), name, secure)
+}
+
 #[cfg(all(
     test,
     any(
@@ -1156,6 +1154,22 @@ pub(crate) fn copy_legacy_unit_globals_to_secureenv(lua: &mut rilua::Lua) -> Lua
 mod tests {
     use super::{ClientProfile, MASTER_SNAPSHOT_UNIT_GLOBALS};
     use crate::lua_api::WowLuaEnv;
+
+    // retire-workarounds-96b: the four getters left the legacy table (base
+    // lines 326-331, 374-391) but register in ordinary `_G` on every Classic
+    // profile. This restores the base `_G` existence checks for them.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    const RETIRED_CLASSIC_GETTERS: [&str; 4] = [
+        "UnitGetAvailableRoles",
+        "UnitHasIncomingResurrection",
+        "UnitHasLFGDeserter",
+        "UnitHasLFGRandomCooldown",
+    ];
 
     // This is a registrar-drift guard for ordinary _G, not a secureenv or native-publication assertion.
     fn assert_registered_globals_exist(profile: ClientProfile) {
@@ -1253,6 +1267,57 @@ mod tests {
     #[test]
     fn anniversary_tagged_unit_globals_exist_in_global_environment() {
         assert_registered_globals_exist(ClientProfile::Anniversary);
+    }
+
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    fn assert_retired_classic_getters_exist(profile: ClientProfile) {
+        assert_eq!(crate::client_profile::ACTIVE, profile);
+        let entries: Vec<super::MasterUnitGlobal> = RETIRED_CLASSIC_GETTERS
+            .iter()
+            .map(|name| super::MasterUnitGlobal {
+                name,
+                registered_profiles: &[],
+                compatibility_profiles: &[],
+                registrar: "src/lua_api/globals/group_queries.rs",
+            })
+            .collect();
+        let refs: Vec<&super::MasterUnitGlobal> = entries.iter().collect();
+        let script = build_missing_registered_globals_script(&refs);
+        let env = WowLuaEnv::new().expect("initialize Lua environment");
+        let missing_csv = env.eval::<String>(&script).expect("check _G registrations");
+        assert!(
+            missing_csv.is_empty(),
+            "retired getter globals missing from _G for {profile:?}: {missing_csv}"
+        );
+    }
+
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn wrath_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Wrath);
+    }
+
+    #[cfg(feature = "client-mists")]
+    #[test]
+    fn mists_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Mists);
+    }
+
+    #[cfg(feature = "client-era")]
+    #[test]
+    fn era_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Era);
+    }
+
+    #[cfg(feature = "client-anniversary")]
+    #[test]
+    fn anniversary_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Anniversary);
     }
 
     #[cfg(feature = "client-wowforever")]

@@ -837,7 +837,8 @@ pub(crate) use registration::{
 pub(crate) use secure_publication::{
     prepare_verified_string_library_copy, publish_verified_secure_namespace_members,
     register_global_function_from_r88y, register_global_function_if_missing_from_r88y,
-    register_namespace_function_from_r88y, verified_r88y_flag,
+    register_namespace_function_from_r88y, separate_flag3_destination_function_object,
+    verified_r88y_flag,
 };
 
 use rilua::LuaResult;
