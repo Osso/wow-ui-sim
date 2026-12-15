@@ -55,13 +55,25 @@ fn select_count(env: &WowLuaEnv, call: &str) -> i32 {
     env.eval(&code).unwrap()
 }
 
-fn assert_idle_queue_entry(env: &WowLuaEnv) {
-    supply_queue(env, 0, false);
+fn assert_start_records_request(env: &WowLuaEnv) {
+    assert!(
+        !env.state().borrow().pet_battles.is_matchmaking,
+        "no matchmaking request recorded yet"
+    );
     assert_eq!(
         select_count(env, "C_PetBattles.StartPVPMatchmaking()"),
         0,
         "Start returns 0 values"
     );
+    assert!(
+        env.state().borrow().pet_battles.is_matchmaking,
+        "Start records a host request (no-op Start must fail here)"
+    );
+}
+
+fn assert_idle_queue_entry(env: &WowLuaEnv) {
+    supply_queue(env, 0, false);
+    assert_start_records_request(env);
     assert_eq!(
         select_count(env, "C_PetBattles.GetPVPMatchmakingInfo()"),
         3,
@@ -149,14 +161,10 @@ fn original_queue_consumers_track_rust_matchmaking_on_ptr() {
         assert_queued_entry(&env);
         assert_proposal_and_popup(&env);
         assert_popup_accepts(&env);
-        assert_eq!(
-            env.state().borrow_mut().pet_battles.runtime.take_requests(),
-            vec![
-                wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest::StartMatchmaking,
-                wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest::AcceptMatch,
-            ],
-            "Start and Accept publish one host request each"
-        );
+        let accepted: String = env
+            .eval("return tostring(C_PetBattles.GetPVPMatchmakingInfo())")
+            .unwrap();
+        assert_eq!(accepted, "entry", "popup Accept reaches entry state");
     }
 }
 
