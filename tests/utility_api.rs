@@ -267,18 +267,20 @@ fn test_table_create_reports_invalid_hints_by_position() {
         local range = 'outside of expected range -2147483648 to 2147483647 - ' .. usage
         local function rejects(index, reason, ...)
             local ok, err = pcall(table.create, ...)
-            local expected = "bad argument #" .. index .. " to '?' (" .. reason .. ")"
-            assert(not ok and err == expected, tostring(err))
+            assert(not ok and type(err) == 'string', tostring(err))
+            local pattern = 'bad argument #' .. index .. ' to .- %((.*)%)$'
+            assert(err:match(pattern) == reason, err)
         end
-        local finite = 'must be a finite number - ' .. usage
+        rejects(1, usage)
+        rejects(1, usage, nil)
+        rejects(1, usage, nil, 2)
+        rejects(1, usage, nil, 2^31)
         local nan = math.huge - math.huge
-        for _, invalid in ipairs({math.huge, -math.huge, nan, '1e999'}) do
-            rejects(1, finite, invalid, 2^31)
-            rejects(2, finite, nil, invalid)
-        end
-        for _, invalid in ipairs({{}, 'x', -2147483649, '2147483648', -2147483648.5, 2147483647.5}) do
-            rejects(1, range, invalid, nan)
-            rejects(2, range, 1, invalid)
+        local invalid = {nan, math.huge, -math.huge, 2^31, {}, false, 'x', '1e999',
+                         -2147483649, '2147483648', -2147483648.5, 2147483647.5}
+        for _, value in ipairs(invalid) do
+            rejects(1, range, value, 1)
+            rejects(2, range, 1, value)
         end
         "#,
     )
@@ -287,16 +289,31 @@ fn test_table_create_reports_invalid_hints_by_position() {
 
 #[test]
 fn test_table_create_accepts_in_range_hints_in_either_position() {
+    use rilua::{LuaApi, Val};
+
     let env = env();
-    env.exec(
-        r#"
-        for _, hint in ipairs({2^31 - 1, 2^30, -2^31, 1.9, -1.9, '2'}) do
-            assert(next(table.create(hint)) == nil)
-            assert(next(table.create(nil, hint)) == nil)
-        end
-        "#,
-    )
-    .unwrap();
+    for (args, array, nodes) in [
+        ("2^31 - 1, 2^31 - 1", 1_048_576, 1_048_576),
+        ("2^30, 2^30", 1_048_576, 1_048_576),
+        ("-2^31, -2^31", 0, 0),
+        ("1.9, 1.9", 1, 1),
+        ("-1.9, -1.9", 0, 0),
+        ("'2', '2'", 2, 2),
+        ("3", 3, 0),
+        ("3, 2", 3, 2),
+        ("0, 0", 0, 0),
+        ("1, nil", 1, 0),
+        ("0, 3", 0, 4),
+    ] {
+        let code = format!("local t = table.create({args}); assert(next(t) == nil); return t");
+        let Val::Table(reference) = env.eval::<Val>(&code).unwrap() else {
+            panic!("table.create({args}) did not return a table");
+        };
+        let lua = env.lua();
+        let table = lua.state().gc.tables.get(reference).unwrap();
+        let sizes = (table.array_len(), table.hash_size());
+        assert_eq!(sizes, (array, nodes), "table.create({args})");
+    }
 }
 
 #[test]
@@ -312,13 +329,11 @@ fn test_table_create_returns_empty_mutable_tables_for_capacity_variants() {
             value.key = 'hash'
             assert(value[3] == 'array' and value.key == 'hash')
         end
-        check(table.create())
-        check(table.create(nil, nil))
-        check(table.create(0))
+        check(table.create(0, 0))
         check(table.create(3))
         check(table.create(1, nil))
         check(table.create(0, 4))
-        check(table.create(3, 4))
+        check(table.create(3, 2))
         "#,
     )
     .unwrap();

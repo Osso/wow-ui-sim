@@ -14,13 +14,21 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 
 ### `table.create`
 
-Source: Retail UI Decompilation session `623b7b8c-22b8-437c-8327-b9ed1c76b728`, clean-room answer `cleanroom-table-create.md` for Retail 12.1.5.70688 and Forever 1.60.1.70707. Native evidence takes precedence over the Wowless fixture. Labels describe native evidence, not simulator test results.
+Source: corrected clean-room answers from Retail UI Decompilation session `623b7b8c-22b8-437c-8327-b9ed1c76b728` for Retail 12.1.5.70688 and Forever 1.60.1.70707. Labels describe native evidence, not simulator test results.
 
-- [ ] **VERIFIED:** Process the array hint first, then the node hint. Either omitted or `nil` hint means zero, including the first. Reject a present nonnumber. **INFERRED:** Accept ordinary numeric strings and retain the existing range error for nonnumeric inputs.
-- [ ] **VERIFIED:** Reject NaN and either infinity with `must be a finite number` before checking the range. Reject values outside the inclusive signed range with `outside of expected range -2147483648 to 2147483647` before truncation.
+- [ ] **VERIFIED:** Check the array hint first. If absent or `nil`, including `table.create(nil, 2)`, report bad argument #1 with only `Usage: local table = table.create(arraySizeHint [, nodeSizeHint])` in parentheses.
+- [ ] **VERIFIED:** An absent or `nil` node hint means zero. Both `table.create(n)` and `table.create(n, nil)` succeed for valid `n`.
+- [ ] **VERIFIED:** For either hint, reject a non-number, NaN, either infinity, or a value outside the inclusive signed 32-bit range before truncation. Report the offending argument (#1 or #2) with the exact reason `outside of expected range -2147483648 to 2147483647 - Usage: local table = table.create(arraySizeHint [, nodeSizeHint])`.
 - [ ] **VERIFIED:** Truncate each valid number toward zero, then clamp it to `[0, 1048576]`. Thus `-2^31` becomes zero, `2^30` and `2^31 - 1` become `1048576`, and `2^31` is an error.
 - [ ] **VERIFIED:** After both hints pass, preallocate the array slots and round a positive node capacity up to a power of two. Return one fresh, empty, writable table.
-- [ ] **VERIFIED:** Join detail and usage with ` - `. **INFERRED:** Preserve the prefix and full composition `bad argument #N to '?' (<detail> - Usage: local table = table.create(arraySizeHint [, nodeSizeHint]))`.
+- [ ] **INFERRED:** Render `bad argument #N to '?' (<reason>)` under `pcall(table.create, ...)` and `source:line: bad argument #N to 'create' (<reason>)` for a direct Lua call. Tests require the argument number and complete reason, not the name or prefix.
+- **UNKNOWN:** Native numeric-string coercion and secret-value handling. Keep the existing signed-32 conversion and access rules.
+
+#### Wowless corroboration
+
+- **VERIFIED:** In `~/Repos/wowless` at `74352f0cca`, `data/products/wow/apis.yaml:42210-42221` and `data/products/wowf/apis.yaml:41876-41887` require `arraySizeHint` and give `nodeSizeHint` a default of `0`. `tools/gentest.lua:96,104-120` defines the signed range detail and treats a default as nilable.
+- **VERIFIED:** Under `$HOME/.local/state/wow-ui-sim/handoff/wowless-challenge/AddOns/wow-iso/`, `WowlessChallengeData/namespaceapis.lua:1` sets `nilable` to `false` then `true` for `table.create`. `WowlessChallenge/generated.lua:156-174,190-197` checks the usage-only error for missing and explicit `nil` on argument #1. It skips both checks for #2, so it does not independently prove explicit `nil` succeeds there. Lines 144-148 and 175-184 check the same detail for infinity, NaN, `2^31`, and wrong types.
+- **VERIFIED:** `~/Repos/wowless/data/test/table.create.lua:3-5,8-15` checks `(3)` (omitted node hint), `(3, 2)`, `(0, 0)`, fresh identity, and one empty table per call.
 
 ## How it works
 
@@ -38,8 +46,8 @@ Source: Retail UI Decompilation session `623b7b8c-22b8-437c-8327-b9ed1c76b728`, 
 
 - `patch-tests/patch_12_1/table_extensions.rs`
 - `tests/wowless_table_create.rs` — rejects `2^31` in either position.
-- `tests/utility_api.rs` — both hint positions, validation order, signed bounds, fractions, numeric strings, and writable tables.
-- `src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs` — empty tables with omitted and explicit hints.
+- `tests/utility_api.rs` — argument numbers and exact reasons, validation order, signed bounds, fractions, numeric strings, allocated array and node sizes, and writable tables.
+- `src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs` — required array hint, optional node hint, and fresh empty tables.
 - `tests/wowforever_table.rs` — real Forever `TableUtil.lua` aliases and consumer mutations, plus earlier-profile exclusion. All eight exposed helpers are published by Forever 1.60.1.69913 `LuaTableExtensionsDocumentation.lua`; no native-conformance claim.
 
 ## Known gaps (current cycle)
