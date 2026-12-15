@@ -77,6 +77,8 @@ pub struct WowTokenState {
     /// Forever server-set gate for the Auction House token category. PTR uses
     /// its native always-enabled override instead of this status input.
     pub auction_house_feature_enabled: bool,
+    /// Latest item GUID submitted to StartTokenSell. No server reply is implied.
+    pub sale_request: Option<String>,
     pub secure: SecureTokenState,
 }
 
@@ -91,6 +93,7 @@ impl Default for WowTokenState {
             listed_auctionable: Vec::new(),
             owned_token_count: 0,
             auction_house_feature_enabled: false,
+            sale_request: None,
             secure: SecureTokenState::default(),
         }
     }

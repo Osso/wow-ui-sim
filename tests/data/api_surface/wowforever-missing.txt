@@ -174,9 +174,6 @@ C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
-C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
-C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
-C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
@@ -470,8 +467,6 @@ C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_WowSurvey.OpenSurvey # not-yet
-C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CaseAccentInsensitiveParse # not-yet
