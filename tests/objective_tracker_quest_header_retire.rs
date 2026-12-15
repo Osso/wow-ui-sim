@@ -223,8 +223,8 @@ fn collapsed_quest_module_hides_contents_after_layout() {
             local m = QuestObjectiveTracker
             return m:IsCollapsed(),
                 m.ContentsFrame:IsShown(),
-                m:IsShown(),
-                m.Header:IsShown()
+                m:IsVisible(),
+                m.Header:IsVisible()
             "#,
         )
         .unwrap();
@@ -233,8 +233,8 @@ fn collapsed_quest_module_hides_contents_after_layout() {
         "module must report collapsed after minimize click"
     );
     assert!(!contents_shown, "contents frame must hide when collapsed");
-    assert!(module_shown, "collapsed module header row stays shown");
-    assert!(header_shown, "collapsed header stays shown");
+    assert!(module_shown, "collapsed module header row stays visible");
+    assert!(header_shown, "collapsed header stays visible");
 }
 
 fn remove_all_quest_watches(env: &WowLuaEnv) {
@@ -263,17 +263,20 @@ fn empty_quest_module_hides_after_layout() {
             r#"
             local m = QuestObjectiveTracker
             return C_QuestLog.GetNumQuestWatches(),
-                m:IsShown(),
-                m.Header:IsShown(),
+                m:IsVisible(),
+                m.Header:IsVisible(),
                 m:IsDisplayable()
             "#,
         )
         .unwrap();
     assert_eq!(watched, 0, "all quest watches removed");
     assert!(!displayable, "empty module must not be displayable");
-    assert!(!module_shown, "empty module must hide after layout");
+    assert!(
+        !module_shown,
+        "empty module must not be visible after layout"
+    );
     assert!(
         !header_shown,
-        "empty module header row must hide with the module"
+        "empty module header row must not be visible with the module"
     );
 }
