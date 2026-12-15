@@ -71,10 +71,19 @@ fn assert_fixture_ready(env: &WowLuaEnv, loaded: &[String], warnings: &[String])
         owner < consumer,
         "CreateFramePool owner must load before HelpPlate consumer"
     );
-    let help_warnings: Vec<&String> = warnings
-        .iter()
-        .filter(|w| w.contains("HelpPlate") || w.contains("CreateFramePool"))
-        .collect();
+    assert_no_help_plate_load_errors(env, warnings);
+    let show_callable: bool = env
+        .eval("return type(HelpPlate.Show) == 'function'")
+        .expect("HelpPlate.Show lookup should succeed");
+    assert!(
+        show_callable,
+        "HelpPlate.Show must be callable before reagent checks"
+    );
+}
+
+fn assert_no_help_plate_load_errors(env: &WowLuaEnv, warnings: &[String]) {
+    let is_help = |text: &String| text.contains("HelpPlate") || text.contains("CreateFramePool");
+    let help_warnings: Vec<&String> = warnings.iter().filter(|w| is_help(w)).collect();
     assert!(
         help_warnings.is_empty(),
         "HelpPlate Lua file-load warnings:\n{}",
@@ -89,19 +98,12 @@ fn assert_fixture_ready(env: &WowLuaEnv, loaded: &[String], warnings: &[String])
         .borrow()
         .lua_errors
         .iter()
-        .filter(|e| e.contains("HelpPlate") || e.contains("CreateFramePool"))
+        .filter(|e| is_help(e))
         .cloned()
         .collect();
     assert!(
         help_errors.is_empty(),
         "HelpPlate Lua errors: {help_errors:?}"
-    );
-    let show_callable: bool = env
-        .eval("return type(HelpPlate.Show) == 'function'")
-        .expect("HelpPlate.Show lookup should succeed");
-    assert!(
-        show_callable,
-        "HelpPlate.Show must be callable before reagent checks"
     );
 }
 
