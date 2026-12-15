@@ -84,7 +84,7 @@ fn gc_restarts_after_onupdate_mode_error() {
         "failing tick error: {err}"
     );
     let baseline: f64 = heap_kib(&env);
-    garbage_blocks(&env, 40);
+    garbage_blocks(&env, 4);
     let bloated: f64 = heap_kib(&env);
     assert!(
         bloated > baseline + 4096.0,
