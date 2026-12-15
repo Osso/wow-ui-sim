@@ -28,8 +28,9 @@ pub mod toy_box;
 
 // Re-export the public API so callers importing from this module still work.
 pub use colors::{
-    make_rilua_color_table, register_rilua_class_name_tables, register_rilua_color_globals,
-    register_rilua_icon_list, register_rilua_item_quality_colors, register_rilua_tooltip_colors,
+    make_rilua_color_table, register_create_color_factory, register_rilua_class_name_tables,
+    register_rilua_color_globals, register_rilua_icon_list, register_rilua_item_quality_colors,
+    register_rilua_tooltip_colors,
 };
 pub use fonts::{
     create_font, create_font_family, get_font_info, get_fonts, register_standard_font_objects,
