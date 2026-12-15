@@ -560,7 +560,8 @@ fn reputation_toggle_record_index_outside_0_999_noops() {
 
 fn assert_record_index_in_range_toggles(env: &WowLuaEnv, row: i32, faction_id: i32, record: i32) {
     let before = faction_event_count(env);
-    env.exec(&format!("C_Reputation.ToggleFactionAtWar({row})")).unwrap();
+    env.exec(&format!("C_Reputation.ToggleFactionAtWar({row})"))
+        .unwrap();
     assert!(
         at_war_by_id(env, faction_id),
         "record index {record} must toggle at-war"
