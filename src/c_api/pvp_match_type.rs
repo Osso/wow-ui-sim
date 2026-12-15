@@ -27,16 +27,59 @@ pub struct PvpMatchFlags {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_PvP")?;
+    // VERIFIED: brawl/shuffle/PvP-map predicates exist on Retail, PTR,
+    // Forever and Mists 5.5.4 (PvpInfoDocumentation); outside a match both
+    // brawl predicates return false.
     let queries: &[(&str, rilua::vm::closure::RustFn)] = &[
-        ("IsArena", |state| push(state, is_arena)),
-        ("IsBattleground", |state| push(state, is_battleground)),
-        ("IsPVPMap", |state| push(state, on_pvp_map)),
         ("IsInBrawl", |state| {
             push(state, |sim| on_pvp_map(sim) && sim.pvp_match.brawl)
         }),
         ("IsSoloShuffle", |state| {
             push(state, |sim| is_arena(sim) && sim.pvp_match.solo_shuffle)
         }),
+        ("IsPVPMap", |state| push(state, on_pvp_map)),
+    ];
+    for &(name, query) in queries {
+        table_set_rust_fn_static(state, namespace, name, query)?;
+    }
+    // VERIFIED: GetActiveMatchWinner, the deserter-penalty query and the
+    // battlefield scoreboard members are not declared on Mists.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Mists
+    ) {
+        return Ok(());
+    }
+    register_extended_predicates(state, namespace)?;
+    register_match_projections(state, namespace)?;
+    register_scoreboard(state, namespace)
+}
+
+fn register_scoreboard(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // VERIFIED (Retail/Forever declaration comments): IsArenaSkirmish is
+    // Retail-only; the scoreboard surface itself is absent on PTR/Mists
+    // declarations this lane does not model. PTR skips it as base behaviour.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+    ) {
+        return Ok(());
+    }
+    scoreboard::register(state, namespace)
+}
+
+fn register_extended_predicates(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // VERIFIED: IsArena/IsBattleground/IsMatchFactional are declared only on
+    // Retail/PTR/Forever, not on Mists.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Mists
+    ) {
+        return Ok(());
+    }
+    let queries: &[(&str, rilua::vm::closure::RustFn)] = &[
+        ("IsArena", |state| push(state, is_arena)),
+        ("IsBattleground", |state| push(state, is_battleground)),
         ("IsMatchFactional", |state| {
             push(state, |sim| on_pvp_map(sim) && sim.pvp_match.factional)
         }),
@@ -44,8 +87,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for &(name, query) in queries {
         table_set_rust_fn_static(state, namespace, name, query)?;
     }
-    register_match_projections(state, namespace)?;
-    scoreboard::register(state, namespace)
+    Ok(())
 }
 
 fn register_match_projections(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -124,4 +166,34 @@ fn set_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
     let winner = Option::<i32>::from_stack(state, 1)?;
     borrow_state_mut(state)?.pvp_match_winner = winner;
     Ok(0)
+}
+
+#[cfg(all(
+    test,
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )
+))]
+#[test]
+fn pvp_predicates_are_state_backed_and_arena_cc_returns_zero_values() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r##"
+        assert(C_PvP.IsInBrawl() == false)
+        assert(C_PvP.IsSoloShuffle() == false)
+        assert(select("#", C_PvP.GetArenaCrowdControlInfo("player")) == 0)
+        A_Admin.SetBattlefieldArena(true)
+        A_Admin.SetPvPMatch({ brawl = true, soloShuffle = true, factional = false })
+        assert(C_PvP.IsInBrawl() == true)
+        assert(C_PvP.IsSoloShuffle() == true)
+        A_Admin.SetPvPMatch({ brawl = false, soloShuffle = false, factional = false })
+        assert(C_PvP.IsInBrawl() == false)
+        A_Admin.SetBattlefieldArena(false)
+    "##,
+        )
+        .unwrap();
 }
