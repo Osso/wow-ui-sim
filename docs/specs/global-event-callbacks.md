@@ -16,6 +16,8 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 - [x] VERIFIED (Retail 70688 / Forever 70707, W26): the global and frame callback selectors match the eleven entries in `crates/sim-event/src/valid_events.rs::CALLBACK_EVENTS`, with ASCII uppercase folding. The [unit form](unit-event-callbacks.md) accepts only `MINIMAP_PING`.
 - [x] VERIFIED: nonmembers raise an unknown-event error. The ordinary unregister error uses “register”; the unit unregister error uses “unregister”. A restricted registration returns one false; success returns one true. The native restriction predicate is UNKNOWN. Preserve simulator delivery and existing restriction flags. INFERRED: unrestricted duplicate adds and missing removals return false.
 
+- [x] VERIFIED (W28, Retail 70688 / Forever 70707): the global unknown-event builder appends `\nLua Taint: <name>` or, without a taint name, `\nNo Lua Taint` before raising. INFERRED: `pcall` catches that text, the executing stack supplies the name, and unit unregister uses the same builder. Frame methods use a different raiser and keep their existing text. Empty-name and source-prefix behavior are UNKNOWN.
+
 PTR keeps its previous validation and return counts. Insertion order, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error remain simulator policies. The `*Global` names in Wowless `generated.lua` are test labels. The actual calls are to the ordinary globals, as in `Blizzard_SharedXMLBase/Event.lua`.
 
 ## How it works
@@ -36,6 +38,7 @@ PTR keeps its previous validation and return counts. Insertion order, snapshot d
 
 ## Known gaps (current cycle)
 
+- [ ] Identify the native error builder per other C API before changing any of its error text.
 - [ ] Callback-time mutation, recursion and error recovery remain untested.
 
 ## Out of scope

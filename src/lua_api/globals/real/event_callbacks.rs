@@ -53,7 +53,11 @@ fn event_name(state: &LuaState, message: &str, unit: bool) -> LuaResult<String> 
     };
     let key = original.to_ascii_uppercase();
     if !callback_eligible(&key, unit) {
-        return Err(runtime_error(format!("{message} \"{original}\"")));
+        let taint = match rilua::api::stack_taint_origin(state) {
+            Some(origin) => format!("Lua Taint: {origin}"),
+            None => "No Lua Taint".to_owned(),
+        };
+        return Err(runtime_error(format!("{message} \"{original}\"\n{taint}")));
     }
     Ok(key)
 }

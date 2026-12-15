@@ -348,20 +348,27 @@ fn global_event_callback_unknown_and_bad_arg_errors() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
-        local callback = function() end
-        local function expectError(expected, fn, ...)
-            local ok, message = pcall(fn, ...)
-            assert(not ok, 'expected error: ' .. expected)
-            assert(message == expected, 'got: ' .. tostring(message))
+        local function check(suffix)
+            local callback = function() end
+            local function expectError(expected, fn, ...)
+                local ok, message = pcall(fn, ...)
+                assert(not ok, 'expected error: ' .. expected)
+                assert(message == expected .. suffix, 'got: ' .. tostring(message))
+            end
+            expectError('RegisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
+                RegisterEventCallback, 'NOPE_XYZ', callback)
+            expectError('RegisterUnitEventCallback Attempt to register unknown event "NOPE_XYZ"',
+                RegisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
+            expectError('UnregisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
+                UnregisterEventCallback, 'NOPE_XYZ', callback)
+            expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "NOPE_XYZ"',
+                UnregisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
         end
-        expectError('RegisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
-            RegisterEventCallback, 'NOPE_XYZ', callback)
-        expectError('RegisterUnitEventCallback Attempt to register unknown event "NOPE_XYZ"',
-            RegisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
-        expectError('UnregisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
-            UnregisterEventCallback, 'NOPE_XYZ', callback)
-        expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "NOPE_XYZ"',
-            UnregisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
+        check('\nNo Lua Taint')
+        local function fromAddon() check('\nLua Taint: CallbackProbe') end
+        debug.setobjecttaint(fromAddon, 'CallbackProbe')
+        fromAddon()
+        local callback = function() end
         assert(pcall(UnregisterEventCallback, {}, callback) == false,
             'unregister arg1 must be string or number')
         "#,
@@ -412,17 +419,17 @@ fn global_event_callback_eligibility_rejects_nonmembers() {
             local ok, message = pcall(fn, ...)
             assert(not ok and message == expected, 'got: ' .. tostring(message))
         end
-        expectError('RegisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"',
+        expectError('RegisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"\nNo Lua Taint',
             RegisterEventCallback, 'PLAYER_ENTERING_WORLD', callback)
-        expectError('RegisterEventCallback Attempt to register unknown event "UNIT_HEALTH"',
+        expectError('RegisterEventCallback Attempt to register unknown event "UNIT_HEALTH"\nNo Lua Taint',
             RegisterEventCallback, 'UNIT_HEALTH', callback)
-        expectError('UnregisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"',
+        expectError('UnregisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"\nNo Lua Taint',
             UnregisterEventCallback, 'PLAYER_ENTERING_WORLD', callback)
-        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_HEALTH"',
+        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_HEALTH"\nNo Lua Taint',
             RegisterUnitEventCallback, 'UNIT_HEALTH', callback, 'player')
-        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_SPELLCAST_SUCCEEDED"',
+        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_SPELLCAST_SUCCEEDED"\nNo Lua Taint',
             RegisterUnitEventCallback, 'UNIT_SPELLCAST_SUCCEEDED', callback, 'party1')
-        expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "UNIT_HEALTH"',
+        expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "UNIT_HEALTH"\nNo Lua Taint',
             UnregisterUnitEventCallback, 'UNIT_HEALTH', callback, 'player')
         local frame = CreateFrame('Frame')
         expectError('Frame:RegisterEventCallback(): Attempt to register unknown event "UNIT_HEALTH"',
