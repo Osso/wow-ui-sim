@@ -8,6 +8,7 @@
 //! queued values pass host inputs through unchanged (units UNKNOWN).
 
 use crate::common;
+use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const IDLE_ENTRY_COUNT: &str = r#"
@@ -61,6 +62,11 @@ fn assert_start_records_request(env: &WowLuaEnv) {
         "no matchmaking request recorded yet"
     );
     assert_eq!(
+        env.state().borrow().pet_battles.runtime.requests,
+        Vec::<PetBattleRequest>::new(),
+        "host request list starts empty"
+    );
+    assert_eq!(
         select_count(env, "C_PetBattles.StartPVPMatchmaking()"),
         0,
         "Start returns 0 values"
@@ -68,6 +74,11 @@ fn assert_start_records_request(env: &WowLuaEnv) {
     assert!(
         env.state().borrow().pet_battles.is_matchmaking,
         "Start records a host request (no-op Start must fail here)"
+    );
+    assert_eq!(
+        env.state().borrow().pet_battles.runtime.requests,
+        vec![PetBattleRequest::StartMatchmaking],
+        "Start appends exactly one StartMatchmaking host request"
     );
 }
 
@@ -141,15 +152,34 @@ fn assert_proposal_and_popup(env: &WowLuaEnv) {
 fn assert_popup_accepts(env: &WowLuaEnv) {
     env.exec(
         r#"
+        local accept_pvp_match = C_PetBattles.AcceptQueuedPVPMatch
+        C_PetBattles.AcceptQueuedPVPMatch = function(...)
+            PopupAcceptResultCount = select('#', accept_pvp_match(...))
+        end
         PetBattleQueueReadyFrame.AcceptButton:Disable()
         PetBattleQueueReadyFrame:GetScript('OnUpdate')(PetBattleQueueReadyFrame)
         assert(PetBattleQueueReadyFrame.AcceptButton:IsEnabled())
+        PopupAcceptResultCount = -1
         PetBattleQueueReadyFrame.AcceptButton:Click()
         assert(C_PetBattles.GetPVPMatchmakingInfo() == 'entry')
         assert(not C_PetBattles.CanAcceptQueuedPVPMatch())
         "#,
     )
     .expect("ready popup accepts the proposal");
+    let click_count: i32 = env.eval("return PopupAcceptResultCount").unwrap();
+    assert_eq!(click_count, 0, "popup-click Accept returns 0 values");
+    assert_accept_request_recorded(env);
+}
+
+fn assert_accept_request_recorded(env: &WowLuaEnv) {
+    assert_eq!(
+        env.state().borrow().pet_battles.runtime.requests,
+        vec![
+            PetBattleRequest::StartMatchmaking,
+            PetBattleRequest::AcceptMatch
+        ],
+        "popup Accept appends exactly one AcceptMatch host request"
+    );
 }
 
 #[cfg(feature = "client-ptr")]
