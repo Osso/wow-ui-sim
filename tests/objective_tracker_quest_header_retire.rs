@@ -54,6 +54,10 @@ fn tick_and_settle(env: &WowLuaEnv) {
     settle_startup_animation_groups(env);
 }
 
+fn tick_frames(env: &WowLuaEnv) {
+    wow_ui_sim::startup::run_extra_update_ticks(env, 3);
+}
+
 struct HeaderSurface {
     attached: bool,
     module_visible: bool,
@@ -212,7 +216,7 @@ fn collapsed_quest_module_hides_contents_after_layout() {
         "QuestObjectiveTracker.Header.MinimizeButton:GetScript('OnClick')(QuestObjectiveTracker.Header.MinimizeButton)",
     )
     .unwrap();
-    tick(&env);
+    tick_frames(&env);
     let (collapsed, contents_shown, module_shown, header_shown): (bool, bool, bool, bool) = env
         .eval(
             r#"
@@ -253,7 +257,7 @@ fn empty_quest_module_hides_after_layout() {
     let env = game_startup_env();
     tick_and_settle(&env);
     remove_all_quest_watches(&env);
-    tick(&env);
+    tick_frames(&env);
     let (watched, module_shown, header_shown, displayable): (i32, bool, bool, bool) = env
         .eval(
             r#"
