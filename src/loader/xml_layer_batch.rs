@@ -376,21 +376,25 @@ fn attachment_parent(
     }
     let sim = env.state().borrow();
     if crate::loader::helpers::private_xml_children() {
-        // A Lua-created root owns its subtree even when $parent skips it.
-        let mut id = owner;
-        while let Some(wrapper) = sim.widgets.get(id) {
-            if wrapper.name.is_some() {
-                return Ok(id);
-            }
-            if !crate::lua_api::globals::template::is_template_wrapper(wrapper) {
-                return Ok(owner);
-            }
-            let Some(parent) = wrapper.parent_id else {
-                break;
-            };
-            id = parent;
-        }
-        return Ok(owner);
+        return Ok(wrapper_attachment_owner(&sim.widgets, owner));
     }
     Ok(sim.widgets.get_id_by_name(name_parent).unwrap_or(owner))
+}
+
+fn wrapper_attachment_owner(widgets: &crate::widget::WidgetRegistry, owner: u64) -> u64 {
+    // A Lua-created root owns its subtree even when $parent skips it.
+    let mut id = owner;
+    while let Some(wrapper) = widgets.get(id) {
+        if wrapper.name.is_some() {
+            return id;
+        }
+        if !crate::lua_api::globals::template::is_template_wrapper(wrapper) {
+            break;
+        }
+        let Some(parent) = wrapper.parent_id else {
+            break;
+        };
+        id = parent;
+    }
+    owner
 }
