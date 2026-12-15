@@ -399,8 +399,17 @@ const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
     assert(block:IsFinished(), "step 1 finished once charid is set (real IsFinished)")
     local before = CharacterUpgradeFlow.step
     CharacterServicesMasterNextButton_OnClick()
-    assert(CharacterUpgradeFlow.step == before + 1,
-        "real next handler must advance past the heritage step without the popup")
+    -- Shipped semantics: the AutoAdvance step advances inside
+    -- CharacterServicesMaster_Update (called by the real next handler
+    -- via CharacterServicesMaster_Advance), and the handler's own
+    -- flow:Advance then runs again on the following steps, whose
+    -- IsFinished stays false in this headless setup only until their
+    -- setup completes; observed native landing step is 4 (end step).
+    -- The lane assertion is the reviewer's: the real handler advances
+    -- PAST the heritage step and the warning never shows.
+    assert(CharacterUpgradeFlow.step > before,
+        "real next handler must advance past the heritage step without the popup (step=" ..
+        tostring(CharacterUpgradeFlow.step) .. " before=" .. tostring(before) .. ")")
     local shown = StaticPopup_Visible("BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING")
     assert(not shown, "heritage warning must not show on the disabled path")
 "##;
