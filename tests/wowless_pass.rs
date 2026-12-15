@@ -1,0 +1,101 @@
+//! Observable client contracts exercised by the upstream Wowless addons.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[test]
+fn resize_invalidates_hidden_anchor_and_transitive_dependents_until_heartbeat() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        local p = CreateFrame('Frame')
+        p:SetSize(100, 100)
+        p:SetPoint('CENTER')
+        p:Hide()
+        local f = CreateFrame('Frame')
+        f:SetSize(50, 50)
+        f:SetPoint('CENTER', p)
+        local child = CreateFrame('Frame', nil, f)
+        child:SetAllPoints(f)
+        assert(p:GetRect() and f:GetRect() and child:GetRect())
+        p:SetWidth(100)
+        assert(p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
+        p:SetWidth(200)
+        assert(not p:IsRectValid() and not f:IsRectValid() and not child:IsRectValid())
+        C_Timer.After(0, function()
+            Resolved = not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid()
+        end)
+    "#).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.process_timers().unwrap();
+    assert!(env.eval::<bool>("return Resolved").unwrap());
+}
+
+#[test]
+fn heartbeat_leaves_invisible_unreferenced_frames_unresolved() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local parent = CreateFrame('Frame')
+        parent:SetSize(100, 100)
+        parent:SetPoint('CENTER')
+        local child = CreateFrame('Frame', nil, parent)
+        child:SetSize(50, 50)
+        child:SetPoint('CENTER')
+        assert(parent:GetRect() and child:GetRect())
+        parent:Hide()
+        parent:SetSize(200, 150)
+        child:SetHeight(60)
+        C_Timer.After(0, function()
+            StillDirty = not parent:IsRectValid() and not child:IsRectValid()
+            Observed = child:GetHeight()
+            ValidAfterQuery = child:IsRectValid() and parent:IsRectValid()
+        end)
+    "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(StillDirty and Observed == 60 and ValidAfterQuery)")
+        .unwrap();
+}
+
+#[test]
+fn c_namespaces_are_plain_tables() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({'C_AddOns', 'C_Timer', 'C_UnitAuras', 'C_Container'}) do
+            local ns = _G[name]
+            assert(type(ns) == 'table' and getmetatable(ns) == nil, name)
+            assert(ns.MissingMethod == nil and rawget(ns, 'MissingMethod') == nil)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn duration_binding_methods_survive_assignment_attempts_and_ticks() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        Binding = C_DurationUtil.CreateDurationTextBinding()
+        local other = C_DurationUtil.CreateDurationTextBinding()
+        local method = Binding.IsEnabled
+        local ok = pcall(function() Binding.IsEnabled = nil end)
+        assert(not ok and Binding.IsEnabled == method and other.IsEnabled == method)
+        Binding:Disable()
+        assert(not Binding:IsEnabled() and other:IsEnabled())
+        Binding.note = 'per-instance'
+        assert(Binding.note == 'per-instance' and other.note == nil)
+    "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("Binding:Enable(); assert(Binding:IsEnabled())")
+        .unwrap();
+}
