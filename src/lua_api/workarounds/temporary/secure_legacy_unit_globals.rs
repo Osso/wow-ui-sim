@@ -1277,16 +1277,17 @@ mod tests {
     ))]
     fn assert_retired_classic_getters_exist(profile: ClientProfile) {
         assert_eq!(crate::client_profile::ACTIVE, profile);
-        let entries: Vec<&super::MasterUnitGlobal> = RETIRED_CLASSIC_GETTERS
+        let entries: Vec<super::MasterUnitGlobal> = RETIRED_CLASSIC_GETTERS
             .iter()
-            .map(|name| &super::MasterUnitGlobal {
+            .map(|name| super::MasterUnitGlobal {
                 name,
                 registered_profiles: &[],
                 compatibility_profiles: &[],
                 registrar: "src/lua_api/globals/group_queries.rs",
             })
             .collect();
-        let script = build_missing_registered_globals_script(&entries);
+        let refs: Vec<&super::MasterUnitGlobal> = entries.iter().collect();
+        let script = build_missing_registered_globals_script(&refs);
         let env = WowLuaEnv::new().expect("initialize Lua environment");
         let missing_csv = env.eval::<String>(&script).expect("check _G registrations");
         assert!(
