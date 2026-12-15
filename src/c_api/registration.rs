@@ -136,9 +136,9 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_player_info_name_policy::register(state)?;
     super::c_player_info_guid::register(state)?;
     super::c_player_inventory_visibility::register(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::c_wow_survey::register_c_wow_survey_surface(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::c_expansion_trial::register_c_expansion_trial_surface(state)?;
     c_barber_shop::register_c_barber_shop_surface(state)?;
     c_cursor::register_c_cursor_surface(state)?;
@@ -166,6 +166,10 @@ fn register_interaction_store_voice(state: &mut LuaState) -> LuaResult<()> {
     super::store_public_eligibility::register(state)?;
     super::c_shared_character_services::register(state)?;
     super::c_trophy::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::c_end_of_match_ui::register_event_only_forever_tables(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::c_end_of_match_ui::register(state)?;
     super::c_voice_chat_login::register(state)?;
     super::c_voice_chat_activity::register(state)?;
     super::c_voice_chat_settings::register(state)?;

@@ -595,15 +595,15 @@ pub struct SimState {
     /// INFERRED (retail-ui86): `C_WowSurvey` receipts. Serve moments and
     /// opens are recorded as called; no `SURVEY_DELIVERED` dispatch is
     /// modeled (retained native text shows none). Native timing UNKNOWN.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub wow_survey_last_moment: Option<i32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub wow_survey_opens: u32,
     /// INFERRED (retail-ui86): `C_ExpansionTrial` dialog receipts; native
     /// telemetry payloads UNKNOWN.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub expansion_trial_dialog_clicks: u32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub expansion_trial_dialog_shown: u32,
     /// INFERRED (retail-ui86): recorded `C_TransmogCollection`
     /// usable-refresh calls. The refresh itself is a recorded no-op;

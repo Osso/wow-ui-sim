@@ -523,13 +523,13 @@ macro_rules! build_empty_sim_state {
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
             barber_shop: BarberShopState::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             wow_survey_last_moment: None,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             wow_survey_opens: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             expansion_trial_dialog_clicks: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             expansion_trial_dialog_shown: 0,
             #[cfg(feature = "client-retail")]
             transmog_usable_refreshes: 0,
