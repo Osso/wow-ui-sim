@@ -48,7 +48,7 @@ const RACE_ROWS_LUA: &str = r#"
 // mask3=(Alliance,Alliance), mask5=(Horde,Horde), mask1=("",Player).
 // Forever races with FactionID 0 have no template row -> zero values.
 #[cfg(feature = "client-retail")]
-const ORDER_CASES_LUA: &str = r#"
+const ORDER_CASES_LUA: &str = r##"
     local api = C_CharacterCreation
     assert(api.GetRaceDataByID(1).uiDisplayOrder == 1)
     assert(api.GetRaceDataByID(10).uiDisplayOrder == 9)
@@ -63,10 +63,10 @@ const ORDER_CASES_LUA: &str = r#"
     n, t = pair(85) assert(n == "Alliance" and t == "Alliance")
     n, t = pair(95) assert(n == "Alliance" and t == "Alliance")
     assert(select("#", api.GetFactionForRace(999999)) == 0)
-"#;
+"##;
 
 #[cfg(feature = "client-wowforever")]
-const ORDER_CASES_LUA: &str = r#"
+const ORDER_CASES_LUA: &str = r##"
     local api = C_CharacterCreation
     assert(api.GetRaceDataByID(1).uiDisplayOrder == 1)
     assert(api.GetRaceDataByID(2).uiDisplayOrder == 5)
@@ -86,7 +86,7 @@ const ORDER_CASES_LUA: &str = r#"
         "missing FactionTemplate row must return zero values")
     assert(select("#", api.GetFactionForRace(24)) == 0)
     assert(select("#", api.GetFactionForRace(999999)) == 0)
-"#;
+"##;
 
 fn assert_race_rows(env: &WowLuaEnv) {
     env.exec(RACE_ROWS_LUA)
@@ -101,7 +101,7 @@ fn assert_race_rows(env: &WowLuaEnv) {
 /// fileName) from the profile JSON catalog (VERIFIED exports).
 fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &str) {
     env.exec(&format!(
-        r#"
+        r##"
         local api = C_CharacterCreation
         local race = api.GetRaceDataByID({race_id})
         assert(race ~= nil and race.raceID == {race_id}, "catalog race row must resolve")
@@ -121,7 +121,7 @@ fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &st
             if row.raceID == {race_id} then available = true end
         end
         assert(not available, "catalog race must stay out of the selectable list")
-        "#
+        "##
     ))
     .expect("full-catalog race lookups should resolve");
 }
