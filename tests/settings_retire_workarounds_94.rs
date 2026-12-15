@@ -216,11 +216,12 @@ assert(C_AddOns.IsAddOnLoaded("Blizzard_SettingsDefinitions_Shared"),
 assert(Settings.PingSoundsInitializer ~= nil,
     "shipped AudioOverrides must publish PingSoundsInitializer")
 local initializer = Settings.PingSoundsInitializer
-assert(type(initializer.GetSetting) == "function",
-    "shipped ping initializer must expose its setting")
-local setting = initializer:GetSetting()
-assert(setting and setting:GetVariable() == "Sound_EnablePingSounds",
-    "shipped ping initializer must wrap the ping-sounds setting")
+local cbSetting = initializer.data and initializer.data.cbSetting
+local sliderSetting = initializer.data and initializer.data.sliderSetting
+assert(cbSetting and cbSetting:GetVariable() == "Sound_EnablePingSounds",
+    "shipped ping initializer must wrap the ping-sounds checkbox setting")
+assert(sliderSetting and sliderSetting:GetVariable() == "Sound_PingVolume",
+    "shipped ping initializer must wrap the ping-volume slider setting")
 assert(type(Settings.PINGSYSTEM_CATEGORY_ID) == "number",
     "shipped PingSystem.lua must assign PINGSYSTEM_CATEGORY_ID")
 local pingLayout = SettingsPanel:GetLayout(
