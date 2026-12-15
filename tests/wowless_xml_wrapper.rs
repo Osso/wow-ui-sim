@@ -60,7 +60,7 @@ const ARGS_XML: &str = r#"<Ui>
   <Frame name="W13AttrFrame">
     <Scripts>
       <OnAttributeChanged>Seen.name, Seen.value, Seen.isSelf = name, value, rawequal(self, W13AttrFrame)</OnAttributeChanged>
-      <OnSizeChanged>Seen.w, Seen.h = newWidth, newHeight</OnSizeChanged>
+      <OnSizeChanged>Seen.w, Seen.h = w, h</OnSizeChanged>
     </Scripts>
   </Frame>
 </Ui>"#;
