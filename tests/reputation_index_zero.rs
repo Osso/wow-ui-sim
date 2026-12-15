@@ -541,7 +541,7 @@ fn seed_record_index_rows(env: &WowLuaEnv) {
 fn reputation_toggle_record_index_outside_0_999_noops() {
     // INFERRED mapping: host reputationIndex to native record index.
     // VERIFIED Q8: record index outside 0..999 blocks the setter change.
-    // Seed after startup load (as load_panel does): startup reseeds rows.
+    // Rows are seeded after startup load; the toggled rows sit past sort position 0.
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
@@ -570,7 +570,7 @@ fn assert_record_index_in_range_toggles(env: &WowLuaEnv, row: i32, faction_id: i
 
 #[test]
 fn reputation_toggle_record_index_in_range_toggles() {
-    // Seed after startup load (as load_panel does): startup reseeds rows.
+    // Rows are seeded after startup load; the toggled rows sit past sort position 0.
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
