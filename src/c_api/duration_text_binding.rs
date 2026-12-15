@@ -155,11 +155,7 @@ do
     end
     function methods:Copy()
         require_binding(self)
-        local copy = newproxy(true)
-        local metatable = getmetatable(copy)
-        metatable.__index = binding_index
-        metatable.__newindex = binding_newindex
-        register_binding(copy, nil, nil)
+        local copy = create_duration_text_binding()
         copy:Assign(self)
         return copy
     end

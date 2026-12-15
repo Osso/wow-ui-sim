@@ -200,11 +200,7 @@ fn create_test_addon_with_lua_failure() -> tempfile::TempDir {
     dir
 }
 
-fn write_runtime_event_warning_addon(
-    root: &std::path::Path,
-    addon_name: &str,
-    lua_source: &str,
-) {
+fn write_runtime_event_warning_addon(root: &std::path::Path, addon_name: &str, lua_source: &str) {
     let addon_dir = root.join(addon_name);
     std::fs::create_dir_all(&addon_dir).unwrap();
     std::fs::write(
@@ -345,7 +341,8 @@ fn lua_load_failure_remains_fatal_warning() {
     let dir = create_test_addon_with_lua_failure();
     let toc_path = dir.path().join("TestLuaFailure.toc");
 
-    let result = load_addon(&env.loader_env(), &toc_path).expect("loader should report file failure");
+    let result =
+        load_addon(&env.loader_env(), &toc_path).expect("loader should report file failure");
 
     assert!(
         result
@@ -393,7 +390,8 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
     let dir = create_test_secure_addon_with_late_symbol_publication();
     let toc_path = dir.path().join("TestSecureLatePublication.toc");
 
-    let result = load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
+    let result =
+        load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
 
     let (public_type, secure_type, handler_executed): (String, String, bool) = env
         .eval(
@@ -404,9 +402,15 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
             "#,
         )
         .expect("secure publication state should be queryable");
-    assert_eq!(public_type, "nil", "secure publication must not leak into _G");
+    assert_eq!(
+        public_type, "nil",
+        "secure publication must not leak into _G"
+    );
     assert_eq!(secure_type, "function");
-    assert!(handler_executed, "late secure XML function handler should execute");
+    assert!(
+        handler_executed,
+        "late secure XML function handler should execute"
+    );
 
     assert!(result.warnings.is_empty());
     assert!(
