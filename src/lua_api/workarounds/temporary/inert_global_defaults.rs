@@ -64,20 +64,13 @@ C_Commentator = C_Commentator or __wow_namespace()
 C_SocialRestrictions = C_SocialRestrictions or __wow_namespace()
 C_FriendList = C_FriendList or __wow_namespace()
 C_GuildBank = C_GuildBank or __wow_namespace()
+"#;
 
-if rawget(C_Commentator, "SendAddonMessage") == nil then
-    function C_Commentator.SendAddonMessage(_prefix, _message, _channel)
-        return Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success or 0
-    end
-end
--- 12.0.5 logged variant; mirrors SendAddonMessage until commentator comms are modeled.
-if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120005
-        and rawget(C_Commentator, "SendAddonMessageLogged") == nil then
-    function C_Commentator.SendAddonMessageLogged(_prefix, _message, _chatType, _target)
-        return C_Commentator.SendAddonMessage(_prefix, _message, _chatType)
-    end
-end
-
+// Base keybinding-category and Battle.net friend-info defaults. VERIFIED
+// absent natively on Retail 70688 and Forever 70707 (cleanroom Q2/Q3), so
+// model profiles skip this block entirely; older profiles keep base values.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const ABSENT_DEFAULTS_LUA: &str = r#"
 if ACCOUNT_BINDINGS == nil then ACCOUNT_BINDINGS = 1 end
 if CHARACTER_BINDINGS == nil then CHARACTER_BINDINGS = 2 end
 if CHARACTERBINDINGS == nil then CHARACTERBINDINGS = CHARACTER_BINDINGS end
@@ -87,10 +80,20 @@ if BNGetFriendInfo == nil then
 end
 "#;
 
-// Guarded compatibility defaults for profiles without the modeled Rust
-// producers. Retail and WowForever register modeled producers for every item
-// below in register_globals, which runs before this bootstrap, so the guards
-// never fire there; keep the stubs on older profiles at base values.
+// Older profiles without the modeled Rust producers keep these guarded
+// stubs at base values. On Retail/Forever this whole block is compiled
+// out. Registration order (env_init/mod.rs): register_globals and the C
+// API tables run first, then the runtime surface, then this temporary
+// bootstrap, then region::register. Final ownership on Retail/Forever:
+// UnitExists (globals/group_queries), C_SocialRestrictions.IsChatDisabled
+// (c_social_restrictions), C_Commentator.IsSpectating (c_commentator),
+// C_FriendList counts/ignore (missing_surface/friend_list), and
+// IsOnTournamentRealm (global_observations) are already registered before
+// this bootstrap, so their guards would not fire there.
+// GetCurrentRegionName is registered later by region::register, which
+// unconditionally overwrites any earlier binding, so it owns the final
+// value. The guards therefore still execute (as no-ops where a producer
+// already exists) rather than never running.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const GUARDED_GLOBAL_DEFAULTS_LUA: &str = r#"
 EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = false
@@ -278,17 +281,20 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(DISPLAY_CHANNEL_DEFAULTS_LUA)?;
     lua.exec(INERT_GLOBAL_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(GUARDED_GLOBAL_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(ARTIFACT_EQUIPPED_DEFAULT_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(GUILD_FACTION_DEFAULT_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(CAN_SHOW_ROLE_DEFAULT_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(NATIVE_REGISTERED_GLOBAL_DEFAULTS_LUA)?;
+    apply_nonmodel_bootstrap_defaults(lua)?;
     #[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
     apply_social_and_download_defaults(lua)?;
+    Ok(())
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn apply_nonmodel_bootstrap_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec(ABSENT_DEFAULTS_LUA)?;
+    lua.exec(GUARDED_GLOBAL_DEFAULTS_LUA)?;
+    lua.exec(ARTIFACT_EQUIPPED_DEFAULT_LUA)?;
+    lua.exec(GUILD_FACTION_DEFAULT_LUA)?;
+    lua.exec(CAN_SHOW_ROLE_DEFAULT_LUA)?;
+    lua.exec(NATIVE_REGISTERED_GLOBAL_DEFAULTS_LUA)?;
     Ok(())
 }
 
@@ -323,7 +329,9 @@ if GetCurrentRegionName() ~= "US" then return "region" end
 local bnetTotal, bnetOnline, bnetFavorite, bnetFavoriteOnline = BNGetNumFriends()
 if bnetTotal ~= EXPECTED_BNET_COUNTS[1] or bnetOnline ~= EXPECTED_BNET_COUNTS[2] or bnetFavorite ~= EXPECTED_BNET_COUNTS[3] or bnetFavoriteOnline ~= EXPECTED_BNET_COUNTS[4] then return "bnet_counts" end
 if BNGetNumFriendInvites() ~= 0 then return "bnet_invites" end
-if BNGetFriendInfo(1) ~= nil then return "bnet_info" end
+if EXPECTED_BNET_INFO == "absent" then
+    if rawget(_G, "BNGetFriendInfo") ~= nil then return "bnet_info" end
+elseif BNGetFriendInfo(1) ~= nil then return "bnet_info" end
 local languageName, languageID = GetDefaultLanguage()
 if languageName ~= "Common" or languageID ~= EXPECTED_DEFAULT_LANGUAGE_ID then return "language" end
 if GetAlternativeDefaultLanguage() ~= nil then return "alt_language" end
@@ -350,7 +358,13 @@ if type(C_FriendList.GetNumFriends()) ~= "number" then return "friends" end
 if type(C_FriendList.GetNumOnlineFriends()) ~= "number" then return "online_friends" end
 if C_FriendList.GetNumIgnores() ~= 0 then return "ignores" end
 if C_FriendList.GetIgnoreName(1) ~= nil then return "ignore_name" end
-if ACCOUNT_BINDINGS ~= 1 or CHARACTER_BINDINGS ~= 2 or CHARACTERBINDINGS ~= CHARACTER_BINDINGS then return "bindings" end
+if EXPECTED_ABSENT_DEFAULTS == "absent" then
+    if rawget(_G, "ACCOUNT_BINDINGS") ~= nil then return "bindings" end
+    if rawget(_G, "CHARACTER_BINDINGS") ~= nil then return "bindings" end
+    if rawget(_G, "CHARACTERBINDINGS") ~= nil then return "bindings" end
+elseif ACCOUNT_BINDINGS ~= 1 or CHARACTER_BINDINGS ~= 2 or CHARACTERBINDINGS ~= CHARACTER_BINDINGS then
+    return "bindings"
+end
 if IsOnTournamentRealm() ~= false then return "tournament" end
 if GetNumDisplayChannels() ~= 0 then return "display_channels" end
 if GetChannelDisplayInfo(1) ~= nil then return "channel_display_info" end
@@ -381,35 +395,46 @@ return "ok"
             .expect("override expectation should be set");
     }
 
-    fn configure_expected_defaults(env: &WowLuaEnv) {
-        expected_override(&env, "TOAST_OVERRIDE");
-        expected_override(&env, "CLOCK_OVERRIDE");
-        let expected_guild_faction = if cfg!(any(
+    fn is_model_profile() -> bool {
+        cfg!(any(
             feature = "client-retail",
             feature = "client-wowforever"
-        )) {
-            -1
-        } else {
-            1
-        };
-        let expected_bnet_counts = if cfg!(any(
-            feature = "client-retail",
-            feature = "client-wowforever"
-        )) {
+        ))
+    }
+
+    fn expected_absent_defaults(env: &WowLuaEnv) {
+        let value = if is_model_profile() { "absent" } else { "base" };
+        env.exec(&format!("EXPECTED_ABSENT_DEFAULTS = \"{value}\""))
+            .expect("absent-defaults expectation should be set");
+        env.exec(&format!("EXPECTED_BNET_INFO = \"{value}\""))
+            .expect("BNGetFriendInfo expectation should be set");
+    }
+
+    fn install_expected_value_assignments(env: &WowLuaEnv) {
+        let guild_faction = if is_model_profile() { -1 } else { 1 };
+        let bnet_counts = expected_bnet_counts();
+        let language_id = expected_default_language_id();
+        let battlefield_id = expected_max_battlefield_id();
+        env.exec(&format!(
+            "EXPECTED_GUILD_FACTION = {guild_faction}; EXPECTED_BNET_COUNTS = {{{}, {}, {}, {}}}; EXPECTED_DEFAULT_LANGUAGE_ID = {language_id}; EXPECTED_MAX_BATTLEFIELD_ID = {battlefield_id}",
+            bnet_counts.0, bnet_counts.1, bnet_counts.2, bnet_counts.3
+        ))
+        .expect("expected default values should be set");
+    }
+
+    fn expected_bnet_counts() -> (i32, i32, i32, i32) {
+        if is_model_profile() {
             (2, 1, 1, 0)
         } else {
             (0, 0, 0, 0)
-        };
-        let expected_default_language_id = expected_default_language_id();
-        let expected_max_battlefield_id = expected_max_battlefield_id();
-        env.exec(&format!(
-            "EXPECTED_GUILD_FACTION = {expected_guild_faction}; EXPECTED_BNET_COUNTS = {{{}, {}, {}, {}}}; EXPECTED_DEFAULT_LANGUAGE_ID = {expected_default_language_id}; EXPECTED_MAX_BATTLEFIELD_ID = {expected_max_battlefield_id}",
-            expected_bnet_counts.0,
-            expected_bnet_counts.1,
-            expected_bnet_counts.2,
-            expected_bnet_counts.3
-        ))
-        .expect("expected default values should be set");
+        }
+    }
+
+    fn configure_expected_defaults(env: &WowLuaEnv) {
+        expected_override(&env, "TOAST_OVERRIDE");
+        expected_override(&env, "CLOCK_OVERRIDE");
+        expected_absent_defaults(env);
+        install_expected_value_assignments(env);
     }
 
     fn expected_default_language_id() -> i32 {
@@ -459,12 +484,35 @@ return "ok"
     }
 
     #[test]
+    fn install_preservation_fixture(env: &WowLuaEnv) {
+        env.exec(PRESERVATION_FIXTURE_LUA)
+            .expect("fixture should install existing members");
+    }
+
+    fn reapply_bootstrap_preserving_members(env: &WowLuaEnv) {
+        let mut lua = env.lua.borrow_mut();
+        super::apply_bootstrap(&mut lua).expect("inert defaults should apply");
+    }
+
+    fn assert_preservation_probe(env: &WowLuaEnv) {
+        let result: String = env
+            .eval(PRESERVATION_PROBE_LUA)
+            .expect("preservation probe should run");
+        assert_eq!(result, "ok");
+        assert_unit_in_subgroup_publication(env);
+    }
+
+    #[test]
     fn preserves_existing_members() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         expected_override(&env, "TOAST_OVERRIDE");
         expected_override(&env, "CLOCK_OVERRIDE");
-        env.exec(
-            r#"
+        install_preservation_fixture(&env);
+        reapply_bootstrap_preserving_members(&env);
+        assert_preservation_probe(&env);
+    }
+
+    const PRESERVATION_FIXTURE_LUA: &str = r#"
             function IsPlayerInWorld() return false end
             function GetCurrentRegionName() return "EU" end
             function GetAlternativeDefaultLanguage() return "Orcish", 2 end
@@ -486,18 +534,9 @@ return "ok"
             function Ambiguate() return "Existing" end
             function WorldLootObjectExists() return true end
             function GetNumArenaOpponentSpecs() return 3 end
-            "#,
-        )
-        .expect("fixture should install existing members");
+            "#;
 
-        {
-            let mut lua = env.lua.borrow_mut();
-            super::apply_bootstrap(&mut lua).expect("inert defaults should apply");
-        }
-
-        let result: String = env
-            .eval(
-                r#"
+    const PRESERVATION_PROBE_LUA: &str = r#"
                 if IsPlayerInWorld() ~= false then return "overwrote_world_state" end
                 if GetCurrentRegionName() ~= "EU" then return "overwrote_global" end
                 local altLanguageName, altLanguageID = GetAlternativeDefaultLanguage()
@@ -526,13 +565,7 @@ return "ok"
                 elseif EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE ~= false then return "toast_offset_overwrite" end
                 if CLOCK_TICKER_Y_OVERRIDE ~= true then return "overwrote_clock_ticker" end
                 return "ok"
-                "#,
-            )
-            .expect("preservation probe should run");
-
-        assert_eq!(result, "ok");
-        assert_unit_in_subgroup_publication(&env);
-    }
+                "#;
 
     fn assert_unit_in_subgroup_publication(env: &WowLuaEnv) {
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
