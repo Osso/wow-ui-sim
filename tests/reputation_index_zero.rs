@@ -49,9 +49,8 @@ fn load_panel() -> WowLuaEnv {
 fn eval_code(env: &WowLuaEnv, code: &str) -> Result<String, String> {
     // pcall returns (true) with no second value for void writers; encode
     // the flag as a string so the typed eval does not see a nil second.
-    let probe = format!(
-        "local ok, err = pcall(function() {code} end) return ok and 'ok' or tostring(err)"
-    );
+    let probe =
+        format!("local ok, err = pcall(function() {code} end) return ok and 'ok' or tostring(err)");
     match env.eval::<String>(&probe) {
         Ok(result) if result == "ok" => Ok("ok".to_owned()),
         Ok(result) => Err(result),
@@ -61,7 +60,10 @@ fn eval_code(env: &WowLuaEnv, code: &str) -> Result<String, String> {
 
 const ZERO_WRITERS: &[(&str, &str)] = &[
     ("ExpandFactionHeader", "C_Reputation.ExpandFactionHeader(0)"),
-    ("CollapseFactionHeader", "C_Reputation.CollapseFactionHeader(0)"),
+    (
+        "CollapseFactionHeader",
+        "C_Reputation.CollapseFactionHeader(0)",
+    ),
     ("SetSelectedFaction", "C_Reputation.SetSelectedFaction(0)"),
     (
         "SetWatchedFactionByIndex",
@@ -93,7 +95,9 @@ fn assert_zero_writers_accepted(env: &WowLuaEnv) {
 }
 
 fn assert_zero_writers_cleared(env: &WowLuaEnv) {
-    let selected: i32 = env.eval("return C_Reputation.GetSelectedFaction()").unwrap();
+    let selected: i32 = env
+        .eval("return C_Reputation.GetSelectedFaction()")
+        .unwrap();
     assert_eq!(selected, 0, "SetSelectedFaction(0) clears selection");
     let watched_nil: bool = env
         .eval("return C_Reputation.GetWatchedFactionData() == nil")
@@ -104,7 +108,10 @@ fn assert_zero_writers_cleared(env: &WowLuaEnv) {
     let collapsed: bool = env
         .eval("return C_Reputation.GetFactionDataByIndex(1).isCollapsed")
         .unwrap();
-    assert!(!collapsed, "header expanded before zero calls stays expanded");
+    assert!(
+        !collapsed,
+        "header expanded before zero calls stays expanded"
+    );
 }
 
 fn assert_bad_writers_error(env: &WowLuaEnv) {
@@ -129,7 +136,9 @@ fn watched_nil(env: &WowLuaEnv) -> bool {
 }
 
 fn assert_primed_selection_and_watch(env: &WowLuaEnv) {
-    let selected: i32 = env.eval("return C_Reputation.GetSelectedFaction()").unwrap();
+    let selected: i32 = env
+        .eval("return C_Reputation.GetSelectedFaction()")
+        .unwrap();
     assert_eq!(selected, 2, "Lua 2 selects the second visible row");
     let watched_id: i32 = env
         .eval("local d = C_Reputation.GetWatchedFactionData() return d and d.factionID or 0")
@@ -139,12 +148,15 @@ fn assert_primed_selection_and_watch(env: &WowLuaEnv) {
 
 fn assert_oversize_clears_selection(env: &WowLuaEnv) {
     env.exec("C_Reputation.SetSelectedFaction(9999)").unwrap();
-    let selected: i32 = env.eval("return C_Reputation.GetSelectedFaction()").unwrap();
+    let selected: i32 = env
+        .eval("return C_Reputation.GetSelectedFaction()")
+        .unwrap();
     assert_eq!(selected, 0, "oversize selection stores sentinel 0");
 }
 
 fn assert_oversize_unwatches(env: &WowLuaEnv) {
-    env.exec("C_Reputation.SetWatchedFactionByIndex(9999)").unwrap();
+    env.exec("C_Reputation.SetWatchedFactionByIndex(9999)")
+        .unwrap();
     assert!(watched_nil(env), "oversize watch index unwatches");
 }
 
@@ -175,26 +187,45 @@ fn faction_event_count(env: &WowLuaEnv) -> i32 {
 }
 
 fn assert_toggle_ignores_display_gate(env: &WowLuaEnv) {
-    // VERIFIED Q8: no canToggleAtWar gate. Faction 899101 publishes
-    // canToggleAtWar=false and must still toggle.
+    // VERIFIED Q8: no canToggleAtWar gate in handler or setter.
+    // Faction 899101 publishes canToggleAtWar=false (display only) at
+    // standing 4500 and must still SET at-war; the event fires only
+    // because the bit changes (name INFERRED UPDATE_FACTION).
     let gate: bool = env
         .eval("return C_Reputation.GetFactionDataByID(899101).canToggleAtWar")
         .unwrap();
     assert!(!gate, "fixture 899101 must publish canToggleAtWar=false");
+    #[cfg(not(feature = "client-ptr"))]
+    let before = faction_event_count(env);
     env.exec("C_Reputation.ToggleFactionAtWar(2)").unwrap();
     let at_war: bool = env
         .eval("return C_Reputation.GetFactionDataByID(899101).atWarWith")
         .unwrap();
-    assert!(at_war, "toggle must flip at-war without the display gate");
+    assert!(at_war, "toggle must set at-war without the display gate");
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(
+        faction_event_count(env),
+        before + 1,
+        "bit change must dispatch one INFERRED UPDATE_FACTION"
+    );
 }
 
 fn assert_header_toggle_noop(env: &WowLuaEnv) {
-    // VERIFIED Q8: a header row with factionID 0 is a no-op (no error).
+    // VERIFIED Q8: a header row with factionID 0 is a no-op, sends no
+    // event, and changes no faction (beta stays clear).
+    #[cfg(not(feature = "client-ptr"))]
+    let before = faction_event_count(env);
     env.exec("C_Reputation.ToggleFactionAtWar(1)").unwrap();
     let beta: bool = env
         .eval("return C_Reputation.GetFactionDataByID(899102).atWarWith")
         .unwrap();
     assert!(!beta, "header toggle must not change any faction");
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(
+        faction_event_count(env),
+        before,
+        "header toggle must dispatch no event"
+    );
 }
 
 fn assert_standing_gate_blocks_clear(env: &WowLuaEnv) {
@@ -240,8 +271,10 @@ fn enable_alpha_toggle_display(env: &WowLuaEnv) {
 fn open_panel_with_counter(env: &WowLuaEnv) {
     env.exec("C_Reputation.ExpandFactionHeader(1)")
         .expect("expand fixture header");
-    env.exec("ToggleCharacter('ReputationFrame')\nlocal panel = assert(ReputationFrame)\npanel:Update()")
-        .expect("open original ReputationFrame");
+    env.exec(
+        "ToggleCharacter('ReputationFrame')\nlocal panel = assert(ReputationFrame)\npanel:Update()",
+    )
+    .expect("open original ReputationFrame");
     register_update_faction_counter(env);
 }
 
@@ -273,7 +306,10 @@ fn assert_panel_toggle_notified(env: &WowLuaEnv, report: &str) {
     let changed: bool = env
         .eval("return C_Reputation.GetFactionDataByID(899101).atWarWith == true")
         .unwrap();
-    assert!(changed, "original checkbox must toggle 899101 at-war: {report}");
+    assert!(
+        changed,
+        "original checkbox must toggle 899101 at-war: {report}"
+    );
     // INFERRED: the retained UPDATE_FACTION notification exists on the
     // model profiles. The seeded PTR surface fires no event; the native
     // event name is UNKNOWN (VERIFIED Q8).
@@ -420,13 +456,16 @@ fn reputation_unwatch_by_zero_sends_one_event_only_on_change() {
     // CORRECTED). PTR seeded surface fires no event.
     env.exec("C_Reputation.ExpandFactionHeader(1)").unwrap();
     register_update_faction_counter(&env);
-    env.exec("C_Reputation.SetWatchedFactionByIndex(2)").unwrap();
+    env.exec("C_Reputation.SetWatchedFactionByIndex(2)")
+        .unwrap();
     let before = faction_event_count(&env);
-    env.exec("C_Reputation.SetWatchedFactionByIndex(0)").unwrap();
+    env.exec("C_Reputation.SetWatchedFactionByIndex(0)")
+        .unwrap();
     assert!(watched_nil(&env), "zero watch index must unwatch");
     assert_unwatch_sends_one_event(&env, before);
     let settled = faction_event_count(&env);
-    env.exec("C_Reputation.SetWatchedFactionByIndex(0)").unwrap();
+    env.exec("C_Reputation.SetWatchedFactionByIndex(0)")
+        .unwrap();
     assert_repeated_unwatch_sends_no_event(&env, settled);
 }
 
@@ -453,7 +492,10 @@ fn reputation_legacy_shown_rejects_non_bool() {
                 "local ok = pcall(C_Reputation.SetLegacyReputationsShown, {value})\nreturn ok"
             ))
             .unwrap();
-        assert!(!ok, "SetLegacyReputationsShown({value}) must error (VERIFIED Q6)");
+        assert!(
+            !ok,
+            "SetLegacyReputationsShown({value}) must error (VERIFIED Q6)"
+        );
     }
     let ok: bool = env
         .eval("local ok = pcall(C_Reputation.SetLegacyReputationsShown, true)\nreturn ok")

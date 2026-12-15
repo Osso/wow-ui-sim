@@ -336,12 +336,61 @@ fn classic_toggle_snapshot(env: &WowLuaEnv) -> String {
 fn test_classic_toggle_faction_at_war_leaves_faction_unchanged() {
     let env = env();
     let before = classic_toggle_snapshot(&env);
-    env.exec("C_Reputation.ToggleFactionAtWar(2)").expect("toggle");
+    env.exec("C_Reputation.ToggleFactionAtWar(2)")
+        .expect("toggle");
     assert_eq!(
         classic_toggle_snapshot(&env),
         before,
         "classic ToggleFactionAtWar(2) must leave the seeded faction unchanged"
     );
+}
+
+// Classic profiles keep master behaviour for SetSelectedFaction:
+// the seeded setter stores the raw index without a visibility check,
+// so an oversize index reads back unchanged. The modern sentinel-0
+// behaviour is Retail/Forever/PTR only (reputation_state.rs).
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+#[test]
+fn test_classic_selected_faction_oversize_index_reads_back() {
+    let env = env();
+    env.exec("C_Reputation.SetSelectedFaction(9999)").unwrap();
+    let selected: i32 = env
+        .eval("return C_Reputation.GetSelectedFaction()")
+        .unwrap();
+    assert_eq!(selected, 9999, "classic oversize selection must read back");
+}
+
+// Classic profiles keep master behaviour for GetWatchedFactionData:
+// an unwatched ID falls back to the first visible row instead of nil.
+// The nil-on-unwatch behaviour is Retail/Forever/PTR only. Era and
+// Anniversary seed no rows, so the same master fallback yields nil
+// there; this selector needs the seeded fixture (Mists, Wrath).
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+#[test]
+fn test_classic_unwatched_faction_data_falls_back_to_first_row() {
+    let env = env();
+    env.exec("C_Reputation.SetWatchedFactionByID(0)").unwrap();
+    let is_nil: bool = env
+        .eval("return C_Reputation.GetWatchedFactionData() == nil")
+        .unwrap();
+    assert!(!is_nil, "classic unwatch must fabricate the first row");
+    let first_name: String = env
+        .eval("return C_Reputation.GetFactionDataByIndex(1).name")
+        .unwrap();
+    let watched_name: String = env
+        .eval("return C_Reputation.GetWatchedFactionData().name")
+        .unwrap();
+    assert_eq!(watched_name, first_name);
 }
 
 #[test]
