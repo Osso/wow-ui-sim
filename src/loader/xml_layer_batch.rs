@@ -38,6 +38,25 @@ struct LayerBatch<'a> {
     children: Vec<LayerChild<'a>>,
 }
 
+impl<'a> LayerChild<'a> {
+    fn texture(texture: &'a xml::TextureXml, resolved: &xml::TextureXml) -> Self {
+        Self {
+            parent_key: resolved.parent_key.clone(),
+            parent_array: resolved.parent_array.clone(),
+            animated: texture.animations.as_ref().map(|_| texture),
+            text: None,
+        }
+    }
+    fn fontstring(fs: &xml::FontStringXml, text: Option<String>) -> Self {
+        Self {
+            parent_key: fs.parent_key.clone(),
+            parent_array: fs.parent_array.clone(),
+            animated: None,
+            text,
+        }
+    }
+}
+
 impl<'a> LayerBatch<'a> {
     fn add(&mut self, code: &str, variable: &str, child: LayerChild<'a>) {
         self.children.push(child);
@@ -115,16 +134,7 @@ fn append_single_texture<'a>(
         ct.sub_level,
         &mut batch.args,
     );
-    batch.add(
-        &code,
-        "tex",
-        LayerChild {
-            parent_key: resolved.parent_key.clone(),
-            parent_array: resolved.parent_array.clone(),
-            animated: ct.texture.animations.as_ref().map(|_| ct.texture),
-            text: None,
-        },
-    );
+    batch.add(&code, "tex", LayerChild::texture(ct.texture, &resolved));
 }
 
 /// Append code for all layer children (textures + fontstrings) in XML document order.
@@ -140,18 +150,16 @@ fn append_layer_children_code<'a>(
     batch: &mut LayerBatch<'a>,
     timing: &mut LoadTiming,
 ) {
-    for layers in frame.layers() {
-        for layer in &layers.layers {
-            let level = layer.level.as_deref().unwrap_or("ARTWORK");
-            let sub = layer.texture_sub_level.unwrap_or(0);
-            for element in &layer.elements {
-                if let xml::LayerElement::FontString(fs) = element {
-                    append_single_fontstring(fs, parent_ref, name_parent, level, sub, batch);
-                    timing.fontstring_count += 1;
-                } else if let Some(ct) = collected_texture_for(element, level, sub) {
-                    append_single_texture(&ct, parent_ref, name_parent, batch);
-                    timing.texture_count += 1;
-                }
+    for layer in frame.layers().flat_map(|layers| &layers.layers) {
+        let level = layer.level.as_deref().unwrap_or("ARTWORK");
+        let sub = layer.texture_sub_level.unwrap_or(0);
+        for element in &layer.elements {
+            if let xml::LayerElement::FontString(fs) = element {
+                append_single_fontstring(fs, parent_ref, name_parent, level, sub, batch);
+                timing.fontstring_count += 1;
+            } else if let Some(ct) = collected_texture_for(element, level, sub) {
+                append_single_texture(&ct, parent_ref, name_parent, batch);
+                timing.texture_count += 1;
             }
         }
     }
@@ -180,16 +188,7 @@ fn append_single_fontstring(
         &text,
         &mut batch.args,
     );
-    batch.add(
-        &code,
-        "fs",
-        LayerChild {
-            parent_key: fs.parent_key.clone(),
-            parent_array: fs.parent_array.clone(),
-            animated: None,
-            text,
-        },
-    );
+    batch.add(&code, "fs", LayerChild::fontstring(fs, text));
 }
 
 fn attach_region(

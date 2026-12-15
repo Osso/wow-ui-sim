@@ -176,20 +176,27 @@ impl<'a> LoaderEnv<'a> {
             };
             let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
-            let mut values = Vec::new();
-            if !args.is_empty() {
-                values.push(create_generated_args_table(state, args)?);
-            } else if evaluate {
-                values.push(Val::Nil);
-            }
-            if evaluate {
-                values.push(
-                    super::globals::loader_script_bindings::evaluate_xml_wrapper_value(state),
-                );
-            }
+            let values = Self::generated_values(state, args, evaluate)?;
             call_function_state_multi(state, Val::Function(func.gc_ref()), &values)
                 .map_err(|error| crate::Error::Other(error.to_string()))
         })
+    }
+
+    fn generated_values(
+        state: &mut LuaState,
+        args: &[GeneratedChunkArg],
+        evaluate: bool,
+    ) -> Result<Vec<Val>> {
+        let mut values = Vec::new();
+        if !args.is_empty() {
+            values.push(create_generated_args_table(state, args)?);
+        } else if evaluate {
+            values.push(Val::Nil);
+        }
+        if evaluate {
+            values.push(super::globals::loader_script_bindings::evaluate_xml_wrapper_value(state));
+        }
+        Ok(values)
     }
 
     pub fn exec_with_varargs(
