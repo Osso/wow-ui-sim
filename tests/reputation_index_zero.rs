@@ -523,8 +523,11 @@ fn assert_event_delta(env: &WowLuaEnv, before: i32, expected: i32, msg: &str) {
 
 fn seed_record_index_rows(env: &WowLuaEnv) {
     // INFERRED: host reputationIndex represents the native record index.
-    let rows = "{{factionID=899201,name='Fixture Delta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=1000},\
-{ factionID=899202,name='Fixture Epsilon',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=999},\
+    // Row 1 is a dummy: internal sort position 0 never toggles (Q8), so
+    // the record-index cases must sit at rows 2 (999), 3 (1000), 4 (5).
+    let rows = "{{factionID=899200,name='Fixture Dummy',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=5},\
+{factionID=899202,name='Fixture Epsilon',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=999},\
+{factionID=899201,name='Fixture Delta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=1000},\
 {factionID=899203,name='Fixture Zeta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=5}}";
     #[cfg(feature = "client-ptr")]
     env.exec(&format!("__wow_reputation_state.factions = {rows}"))
