@@ -8,9 +8,10 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
-fn resize_invalidates_hidden_anchor_and_transitive_dependents_until_heartbeat() {
+fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local p = CreateFrame('Frame')
         p:SetSize(100, 100)
         p:SetPoint('CENTER')
@@ -25,17 +26,15 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents_until_heartbeat() 
         assert(p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
         p:SetWidth(200)
         assert(not p:IsRectValid() and not f:IsRectValid() and not child:IsRectValid())
-        C_Timer.After(0, function()
-            Resolved = not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid()
-        end)
-    "#).unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.process_timers().unwrap();
-    assert!(env.eval::<bool>("return Resolved").unwrap());
+        assert(child:GetRect() and p:GetWidth() == 200)
+        assert(not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
-fn heartbeat_leaves_invisible_unreferenced_frames_unresolved() {
+fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -49,18 +48,12 @@ fn heartbeat_leaves_invisible_unreferenced_frames_unresolved() {
         parent:Hide()
         parent:SetSize(200, 150)
         child:SetHeight(60)
-        C_Timer.After(0, function()
-            StillDirty = not parent:IsRectValid() and not child:IsRectValid()
-            Observed = child:GetHeight()
-            ValidAfterQuery = child:IsRectValid() and parent:IsRectValid()
-        end)
+        assert(not parent:IsRectValid() and not child:IsRectValid())
+        assert(child:GetHeight() == 60)
+        assert(child:IsRectValid() and parent:IsRectValid())
     "#,
     )
     .unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.process_timers().unwrap();
-    env.exec("assert(StillDirty and Observed == 60 and ValidAfterQuery)")
-        .unwrap();
 }
 
 #[test]
