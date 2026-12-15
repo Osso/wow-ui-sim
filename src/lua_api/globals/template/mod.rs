@@ -99,6 +99,13 @@ fn collect_direct_child_key_repairs(
         .filter_map(|child_id| {
             let child = widgets.get(*child_id)?;
             let key = direct_child_key(name, child)?;
+            // An inherited name prefix must not replace a declared binding.
+            if parent.name.is_none()
+                && child.parent_key.is_none()
+                && parent.children_keys.contains_key(&key)
+            {
+                return None;
+            }
             if !seen.insert(key.clone()) || parent.children_keys.get(&key) == Some(child_id) {
                 return None;
             }

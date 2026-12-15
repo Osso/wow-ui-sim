@@ -4,6 +4,9 @@ use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const XML: &str = r#"<Ui>
+  <Frame name="Host" parent="UIParent"><Frames><Frame parentKey="Child">
+    <Layers><Layer><Texture name="Actual" parentKey="Icon"/><Texture name="$parentIcon"/></Layer></Layers>
+  </Frame></Frames></Frame>
   <Button name="MovedButton" parent="UIParent">
     <ButtonText><Scripts><OnLoad>self:SetParent(nil)</OnLoad></Scripts></ButtonText>
   </Button>
@@ -39,6 +42,7 @@ fn anonymous_layer_regions_attach_without_leaking_global_names() {
     load_addon(&env.loader_env(), &toc).unwrap();
     env.exec(
         r#"
+        assert(Host.Child.Icon == Actual and HostIcon:GetParent() == Host.Child)
         assert(KeepFS:GetText() == 'keep')
         assert(MovedButton.Text ~= nil)
         local frame = Regions

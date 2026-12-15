@@ -11,6 +11,7 @@ profiles keep the legacy synthetic-name behavior unchanged.
 - [x] The direct fontstring path (`create_fontstring_from_xml_with_ref`) follows the same rule.
 - [x] Explicit names, including lookalikes such as `$parent.__tex_42`, publish exactly as before.
 - [x] `parentKey`, `parentArray`, text, anchors, and texture animations keep attaching to the same created child.
+- [x] An ancestor-derived alias such as `$parentIcon` on an unnamed owner never replaces its explicit `parentKey="Icon"` binding.
 - [x] No name-prefix filtering and no after-the-fact global deletion; the synthetic name is never created.
 - [x] A nil-named template wrapper parent forwards parent-key publication to its parent, matching the legacy `__tpl_` wrapper path.
 
