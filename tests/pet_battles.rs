@@ -278,7 +278,6 @@ const LEGACY_ACTION_ASSERTIONS: &str = r#"
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_DUEL_CALLS: &str = r#"
     C_PetBattles.StartPVPDuel("target", true)
-    C_PetBattles.AcceptPVPDuel()
     C_PetBattles.SetPendingReportBattlePetTarget(3)
     C_PetBattles.SetPendingReportTargetFromUnit("mouseover")
 "#;
@@ -288,11 +287,23 @@ const LEGACY_DUEL_CALLS: &str = r#"
     feature = "client-ptr",
     feature = "client-wowforever"
 )))]
+const LEGACY_DUEL_CHALLENGE_ASSERTIONS: &str = r#"
+    if not C_PetBattles._state.pvpDuel.pending or C_PetBattles._state.pvpDuel.challengedUnit ~= "target" or not C_PetBattles._state.pvpDuel.exactMatch then
+        return "pvp_duel_should_seed_pending_state"
+    end
+    return "ok"
+"#;
+
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 const LEGACY_DUEL_ASSERTIONS: &str = r#"
-    if not C_PetBattles._state.pvpDuel.pending or not C_PetBattles._state.pvpDuel.accepted then
+    if C_PetBattles._state.pvpDuel.pending or not C_PetBattles._state.pvpDuel.accepted then
         return "accept_pvp_duel_should_flip_state"
     end
-    if C_PetBattles._state.pendingReportBattlePetTarget ~= 3 then
+    if C_PetBattles._state.pendingReportBattlePetTarget ~= 3 or C_PetBattles._state.pendingReportTargetUnit ~= "mouseover" then
         return "report_targets_should_round_trip"
     end
     return "ok"
@@ -303,6 +314,13 @@ fn assert_legacy_queue_actions(env: &WowLuaEnv) {
     #[cfg(not(feature = "client-ptr"))]
     assert_eq!(env.eval::<String>(LEGACY_QUEUE_ASSERTIONS).unwrap(), "ok");
     env.exec(LEGACY_DUEL_CALLS).unwrap();
+    #[cfg(not(feature = "client-ptr"))]
+    assert_eq!(
+        env.eval::<String>(LEGACY_DUEL_CHALLENGE_ASSERTIONS)
+            .unwrap(),
+        "ok"
+    );
+    env.exec("C_PetBattles.AcceptPVPDuel()").unwrap();
     #[cfg(not(feature = "client-ptr"))]
     assert_eq!(env.eval::<String>(LEGACY_DUEL_ASSERTIONS).unwrap(), "ok");
 }

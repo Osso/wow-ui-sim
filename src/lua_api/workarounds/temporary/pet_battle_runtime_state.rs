@@ -427,7 +427,15 @@ mod tests {
             )
             .expect("matchmaking probe");
         assert_eq!(idle, "nil", "not queued: no status at all");
-        assert_eq!(queued, "nil", "Start alone leaves the status nil");
+        if cfg!(feature = "client-ptr") {
+            // PTR: Start records a request only (INFERRED).
+            assert_eq!(queued, "nil", "Start alone leaves the status nil");
+        } else {
+            assert_eq!(
+                queued, "queued",
+                "queued: the status string the UI compares against"
+            );
+        }
     }
 
     #[test]
