@@ -6,4 +6,4 @@
 - [x] VERIFIED (Retail UI): `Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua` captures and removes the setter, then installs its edit-box callback on `PLAYER_ENTERING_WORLD`. Keep it alive across collection until replacement.
 - [x] Keep [Forever](forever-gaps33.md) behavior: nil clears, and the callback replaces native dispatch. No change to other profiles.
 
-`tests/wowless_macro.rs` checks bare registration, line order, replacement, failure, and the original manager's private edit-box route.
+`tests/wowless_macro.rs` checks bare registration, line order, replacement, failure, and the original manager's private edit-box route. Retail full-UI cases also check the original `/equipset`, `/outfit` (direct and restricted helper) and `/tm` (conditional and only-if-unmarked) routes. A single command produces one effect. Keep the existing no-callback tests separate.

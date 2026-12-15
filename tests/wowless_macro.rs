@@ -36,13 +36,6 @@ fn retail_original_macro_manager_routes_to_a_private_edit_box(env: &WowLuaEnv) {
         SlashCmdList.W24PROBE = function(msg, editBox) message, owner = msg, editBox end
         C_Macro.RunMacroText('/w24probe sample')
         assert(message == 'sample' and owner and owner ~= DEFAULT_CHAT_FRAME.editBox)
-        local outfits = C_TransmogOutfitInfo
-        local id = outfits.AddNewOutfit('Raid',135771)
-        outfits.ClearOutfit()
-        C_Macro.RunMacroText('/outfit 1')
-        assert(outfits.GetActiveOutfitID() == id, 'a single command must not toggle twice')
-        C_Macro.RunMacroText('/outfit 1')
-        assert(outfits.GetActiveOutfitID() == 0)
     "#).unwrap();
 }
 }

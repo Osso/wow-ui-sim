@@ -21,6 +21,23 @@ fn marker_env() -> WowLuaEnv {
     env
 }
 
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_macro_manager_notifies_once_for_selected_marker(env: &WowLuaEnv) {
+    env.exec(r#"
+        TargetUnit('player')
+        SetRaidTarget('target',0)
+        local observer,changes = CreateFrame('Frame'),0
+        observer:RegisterEvent('RAID_TARGET_UPDATE')
+        observer:SetScript('OnEvent',function() changes=changes+1 end)
+        C_Macro.RunMacroText('/tm [combat] 3; [nocombat] 2')
+        assert(changes == 1 and GetRaidTargetIndex('target') == 2)
+        C_Macro.RunMacroText('/tm 0')
+        assert(changes == 2 and GetRaidTargetIndex('target') == nil)
+    "#).unwrap();
+}
+}
+
 #[test]
 fn tm_condition_uses_current_combat_state_and_dispatches_marker_events() {
     let env = marker_env();
@@ -32,7 +49,10 @@ fn tm_condition_uses_current_combat_state_and_dispatches_marker_events() {
         1.0
     );
     assert_eq!(env.eval::<f64>("return markerEvents").unwrap(), 1.0);
-    assert_eq!(env.state().borrow().events.pending()[0].name, "RAID_TARGET_UPDATE");
+    assert_eq!(
+        env.state().borrow().events.pending()[0].name,
+        "RAID_TARGET_UPDATE"
+    );
 
     env.state().borrow_mut().player.in_combat = false;
     env.exec("C_Macro.RunMacroText('/tm [combat] 2')").unwrap();
