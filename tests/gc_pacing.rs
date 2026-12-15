@@ -3,11 +3,22 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn heap_kib(env: &WowLuaEnv) -> f64 {
+    env.eval("return collectgarbage('count')").unwrap()
+}
+
+fn fire_ticks(env: &WowLuaEnv, ticks: u32) {
+    for _ in 0..ticks {
+        env.fire_on_update(0.016).unwrap();
+    }
+}
+
 #[test]
 fn gc_pacing_bounds_heap_under_per_tick_garbage() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
+        GcPacingCounter = 0
         local frame = CreateFrame("Frame")
         frame:SetScript("OnUpdate", function()
             local chunk = {}
@@ -16,19 +27,26 @@ fn gc_pacing_bounds_heap_under_per_tick_garbage() {
                 t[i] = string.rep("x", 128)
                 chunk[i] = t
             end
+            GcPacingCounter = GcPacingCounter + 1
         end)
         "#,
     )
     .unwrap();
     // Baseline after a forced sweep: bounded by live data only.
     env.gc_collect();
-    let baseline: f64 = env.eval("return collectgarbage('count')").unwrap();
-    for _ in 0..240 {
-        env.fire_on_update(0.016).unwrap();
-    }
-    let after: f64 = env.eval("return collectgarbage('count')").unwrap();
+    let baseline: f64 = heap_kib(&env);
     assert!(
-        after < baseline + 8192.0,
-        "heap after 240 garbage ticks: {after} KiB (baseline {baseline} KiB)"
+        baseline < 8192.0,
+        "baseline heap {baseline} KiB is not live-only"
+    );
+    fire_ticks(&env, 120);
+    let warm: f64 = heap_kib(&env);
+    fire_ticks(&env, 120);
+    let counter: f64 = env.eval("return GcPacingCounter").unwrap();
+    assert_eq!(counter, 240.0, "OnUpdate ticks that ran the workload");
+    let after: f64 = heap_kib(&env);
+    assert!(
+        after < warm + 4096.0,
+        "second window grew: warm {warm} KiB, after {after} KiB (baseline {baseline} KiB)"
     );
 }
