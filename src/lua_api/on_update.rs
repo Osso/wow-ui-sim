@@ -9,24 +9,25 @@ use std::time::{Duration, Instant};
 
 /// Incremental collector work units, not simulation time.
 const ON_UPDATE_GC_BUDGET_MIN: i64 = 1024;
-/// GC pacing fallback when rilua reports stepmul 0 (unlimited auto steps).
-const ON_UPDATE_GC_STEPMUL_DEFAULT: i64 = 200;
 
-/// End-of-tick budget from live rilua debt, scaled by stepmul like
-/// `gc_step_auto`: the fixed 1024-unit step cannot finish a cycle when
-/// per-tick allocation exceeds it, so cyclic work must track allocation.
-fn on_update_gc_budget(state: &LuaState, before_bytes: usize) -> i64 {
+/// End-of-tick budget paced from this tick's allocation delta only:
+/// outstanding `gc_debt` is charged once by `gc_step` itself, so adding
+/// it here would re-charge the same debt on successive ticks. Step
+/// multiplier 0 means unlimited work until the cycle completes, exactly
+/// as rilua's `gc_auto_step_budget` treats it.
+fn on_update_gc_budget(allocated_this_tick: i64, gc_stepmul: u32) -> i64 {
+    let stepmul = i64::from(gc_stepmul);
+    if stepmul == 0 {
+        return i64::MAX / 2;
+    }
+    let proportional = allocated_this_tick.saturating_mul(stepmul) / 100;
+    ON_UPDATE_GC_BUDGET_MIN.max(proportional)
+}
+
+fn gc_budget_after_tick(state: &LuaState, before_bytes: usize) -> i64 {
     let gc = &state.gc.gc_state;
     let allocated = (gc.total_bytes as i64 - before_bytes as i64).max(0);
-    let debt = gc.gc_debt.max(0);
-    let stepmul = i64::from(gc.gc_stepmul);
-    let stepmul = if stepmul == 0 {
-        ON_UPDATE_GC_STEPMUL_DEFAULT
-    } else {
-        stepmul
-    };
-    let proportional = allocated.saturating_add(debt).saturating_mul(stepmul) / 100;
-    ON_UPDATE_GC_BUDGET_MIN.max(proportional)
+    on_update_gc_budget(allocated, gc.gc_stepmul)
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -71,7 +72,7 @@ pub(crate) fn fire_state(
     super::env_runtime::finalize_frame_metrics_state(state, elapsed * 1000.0);
     timings.finalize_metrics = started.elapsed();
     let started = Instant::now();
-    let gc_budget = on_update_gc_budget(state, gc_bytes_before_tick);
+    let gc_budget = gc_budget_after_tick(state, gc_bytes_before_tick);
     LuaApiMut::gc_step(state, gc_budget)?;
     timings.gc_step = started.elapsed();
     super::editbox_update::flush_state_at_host_boundary(state)?;
