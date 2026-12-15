@@ -150,8 +150,6 @@ C_Commentator.RequestPlayerCooldownInfo # not-yet
 C_Commentator.ResetFoVTarget # not-yet
 C_Commentator.ResetSettings # not-yet
 C_Commentator.ResetTrackedAuras # not-yet
-C_Commentator.SendAddonMessage # not-yet: temporary Lua workaround
-C_Commentator.SendAddonMessageLogged # not-yet: temporary Lua workaround
 C_Commentator.SetAdditionalCameraWeight # intentionally-unsupported: 3D camera/model
 C_Commentator.SetAdditionalCameraWeightByToken # intentionally-unsupported: 3D camera/model
 C_Commentator.SetBlocklistedAuras # not-yet
