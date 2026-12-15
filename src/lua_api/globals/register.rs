@@ -247,6 +247,8 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
 }
 
 fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::real::system_events::register_all(lua)?;
     register_unit_context(lua)?;
     register_unit_details(lua)?;
     register_input_and_location(lua)?;
