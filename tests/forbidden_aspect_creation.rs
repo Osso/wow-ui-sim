@@ -162,7 +162,7 @@ fn event_registration_aspect_rejects_addon_callers_and_permits_secure_callers() 
             {'RegisterUnitEvent', 'UNIT_HEALTH', 'player'},
             {'RegisterAllEvents'},
             {'RegisterEventCallback', 'MINIMAP_PING', function() end},
-            {'RegisterUnitEventCallback', 'UNIT_HEALTH', function() end, 'player'},
+            {'RegisterUnitEventCallback', 'MINIMAP_PING', function() end, 'player'},
             {'UnregisterEvent', 'PLAYER_LOGIN'},
             {'UnregisterAllEvents'},
             {'IsEventRegistered', 'PLAYER_LOGIN'},
@@ -189,7 +189,7 @@ fn event_registration_aspect_rejects_addon_callers_and_permits_secure_callers() 
             end
         end
         assert(table.concat(outcomes, ' ') == table.concat(expected, ' '), table.concat(outcomes, ' '))
-    "#).expect("addon callers are rejected for all eight operations while secure callers pass");
+    "#).expect("addon callers are rejected for all nine operations while secure callers pass");
 }
 
 #[test]
@@ -260,7 +260,7 @@ fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() 
             assert(owner == state.ordinaryFrame)
             state.ordinary = state.ordinary + 1
         end)
-        state.unitFrame:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        state.unitFrame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == state.unitFrame and unit == 'player')
             state.unit = state.unit + 1
         end, 'player')
@@ -274,16 +274,15 @@ fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() 
             return pcall(invoke)
         end
         state.clearOrdinary = addonCall('UnregisterAllEvents', state.ordinaryFrame)
-        state.clearUnit = addonCall('UnregisterEvent', state.unitFrame, 'UNIT_HEALTH')
+        state.clearUnit = addonCall('UnregisterEvent', state.unitFrame, 'MINIMAP_PING')
         state.replaceOrdinary = addonCall('RegisterEventCallback',
             state.ordinaryFrame, 'MINIMAP_PING', replacement)
         state.replaceUnit = addonCall('RegisterUnitEventCallback',
-            state.unitFrame, 'UNIT_HEALTH', replacement, 'target')
+            state.unitFrame, 'MINIMAP_PING', replacement, 'target')
     "#).expect("prepare callback listeners and attempt replacement after adding the aspect");
     env.exec(r#"
-        FireEvent('MINIMAP_PING')
-        FireEvent('UNIT_HEALTH', 'target')
-        FireEvent('UNIT_HEALTH', 'player')
+        FireEvent('MINIMAP_PING', 'target')
+        FireEvent('MINIMAP_PING', 'player')
         local state = EventAspectCallbacks
         assert(state.ordinary == 1, 'original event callback did not run')
         assert(state.unit == 1, 'original unit callback/filter did not survive')
@@ -291,7 +290,7 @@ fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() 
         assert(not state.clearOrdinary and not state.clearUnit)
         assert(not state.replaceOrdinary and not state.replaceUnit)
         assert(state.ordinaryFrame:IsEventRegistered('MINIMAP_PING'))
-        assert(state.unitFrame:IsEventRegistered('UNIT_HEALTH'))
+        assert(state.unitFrame:IsEventRegistered('MINIMAP_PING'))
     "#).expect("callback replacement and unregistration are atomic on rejected calls");
 }
 
@@ -352,21 +351,19 @@ fn event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged() {
             assert(owner == ordinary)
             ordinaryCalls = ordinaryCalls + 1
         end)
-        unit:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, token)
+        unit:RegisterUnitEventCallback('MINIMAP_PING', function(owner, token)
             assert(owner == unit and token == 'player')
             unitCalls = unitCalls + 1
         end, 'player')
-        FireEvent('MINIMAP_PING')
-        FireEvent('UNIT_HEALTH', 'target')
-        FireEvent('UNIT_HEALTH', 'player')
-        assert(ordinaryCalls == 1 and unitCalls == 1)
+        FireEvent('MINIMAP_PING', 'target')
+        FireEvent('MINIMAP_PING', 'player')
+        assert(ordinaryCalls == 2 and unitCalls == 1)
         ordinary:UnregisterAllEvents()
         unit:UnregisterAllEvents()
         assert(not ordinary:IsEventRegistered('MINIMAP_PING'))
-        assert(not unit:IsEventRegistered('UNIT_HEALTH'))
-        FireEvent('MINIMAP_PING')
-        FireEvent('UNIT_HEALTH', 'player')
-        assert(ordinaryCalls == 1 and unitCalls == 1)
+        assert(not unit:IsEventRegistered('MINIMAP_PING'))
+        FireEvent('MINIMAP_PING', 'player')
+        assert(ordinaryCalls == 2 and unitCalls == 1)
     "#).expect("zero-mask callback listeners retain their public FireEvent delivery boundary");
 }
 

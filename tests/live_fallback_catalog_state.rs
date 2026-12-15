@@ -45,19 +45,19 @@ return "ok"
 const EVENT_CALLBACKS_LUA: &str = r#"
 local observed = { first = 0, second = 0, unit = 0 }
 local function unitCallback(_, _, value) observed.unit = value end
-local event = "UNIT_HEALTH"
+local event = "MINIMAP_PING"
 local firstFrame = CreateFrame("Frame")
-firstFrame:RegisterEvent(event)
+firstFrame:RegisterAllEvents()
 firstFrame:SetScript("OnEvent", function(_, _, _, value) observed.first = value end)
 local secondFrame = CreateFrame("Frame")
-secondFrame:RegisterEvent(event)
+secondFrame:RegisterAllEvents()
 secondFrame:SetScript("OnEvent", function(_, _, _, value) observed.second = value end)
 RegisterUnitEventCallback(event, unitCallback, "player")
-A_Admin.FireEvent(event, "player", 31)
+A_Admin.FireEvent(event, "player", 0.5, 31)
 local initial = observed.first == 31 and observed.second == 31 and observed.unit == 31
-firstFrame:UnregisterEvent(event)
+firstFrame:UnregisterAllEvents()
 UnregisterUnitEventCallback(event, unitCallback, "player")
-A_Admin.FireEvent(event, "player", 47)
+A_Admin.FireEvent(event, "player", 0.5, 47)
 return initial and observed.first == 31 and observed.second == 47 and observed.unit == 31
 "#;
 
