@@ -4,29 +4,63 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+fn result_of(code: &str) -> Result<String, String> {
+    let env = env();
+    env.exec(code).map_err(|error| error.to_string())?;
+    Ok("ok".to_string())
+}
+
 #[test]
 fn commentator_send_addon_message_returns_success() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local explicit = C_Commentator.SendAddonMessage("COOLDOWNBROADCASTER", "1,2,3", "RAID")
-            if explicit ~= 0 then
-                return "explicit_channel_should_return_success"
-            end
-
-            local implicit = C_Commentator.SendAddonMessage("COOLDOWNBROADCASTER", "1,2,3")
-            if implicit ~= 0 then
-                return "default_channel_should_return_success"
-            end
-
-            return "ok"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(
-        result, "ok",
-        "C_Commentator.SendAddonMessage should return SendAddonMessageResult.Success"
+    let result = result_of(
+        r#"
+        assert(type(C_Commentator.SendAddonMessage) == "function")
+        assert(C_Commentator.SendAddonMessage("CDSyncTR", "1,2,3", "PARTY") == 0)
+        assert(C_Commentator.SendAddonMessage("CDSyncTR", "1,2,3") == 0)
+        "#,
     );
+    assert_eq!(result, Ok("ok".to_string()));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn commentator_send_addon_message_rejects_by_body_semantics() {
+    let result = result_of(
+        r#"
+        assert(not pcall(C_Commentator.SendAddonMessage, nil, "data"))
+        assert(not pcall(C_Commentator.SendAddonMessage, "ACE", nil))
+        assert(not pcall(C_Commentator.SendAddonMessage))
+        assert(C_Commentator.SendAddonMessage("", "data", "PARTY") == 1)
+        assert(
+            C_Commentator.SendAddonMessage("ACE", string.rep("x", 256), "PARTY") == 2
+        )
+        "#,
+    );
+    assert_eq!(result, Ok("ok".to_string()));
+}
+
+#[cfg(all(
+    feature = "retail-12-0-5",
+    any(feature = "profile-retail", feature = "client-ptr")
+))]
+#[test]
+fn commentator_send_addon_message_logged_publishes_at_interface_gate() {
+    let result = result_of(
+        r#"
+        assert(type(C_Commentator.SendAddonMessageLogged) == "function")
+        assert(C_Commentator.SendAddonMessageLogged("CDSyncTR", "1,2,3", "PARTY") == 0)
+        assert(not pcall(C_Commentator.SendAddonMessageLogged, nil, "data"))
+        "#,
+    );
+    assert_eq!(result, Ok("ok".to_string()));
+}
+
+#[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
+#[test]
+fn commentator_send_addon_message_logged_stays_unpublished_below_gate() {
+    let env = env();
+    let published: bool = env
+        .eval("return rawget(C_Commentator, \"SendAddonMessageLogged\") ~= nil")
+        .unwrap();
+    assert!(!published);
 }

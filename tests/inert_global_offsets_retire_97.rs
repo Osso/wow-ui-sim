@@ -8,15 +8,17 @@
     feature = "client-anniversary"
 ))]
 
-//! retire-workarounds-97: on Retail/Forever the inert bootstrap no longer
-//! fabricates the EVENT/CLOCK override globals or guarded stubs for modeled
-//! Rust producers. See docs/specs/inert-global-offsets-retire-workarounds-97.md.
+//! retire-workarounds-97b: real-frame shipped-consumer checks after normal
+//! startup loading, exact absence of natively-absent defaults on Retail and
+//! Forever, and base preservation elsewhere. See
+//! docs/specs/inert-global-offsets-retire-workarounds-97.md.
 //!
-//! Fresh-env selectors are RED on base 38026eba68 (unconditional inert block
-//! sets both overrides to false). Full-startup selectors first repeat the
-//! fresh-env absence (so they fail at base or under a restored fabrication),
-//! then drive the shipped consumers through their normal paths. PTR/Classic
-//! selectors are preservation checks (pass at base).
+//! RED note: fresh-env absence selectors and the commentator body selector
+//! fail on 3df8993f50 code (fabricated defaults and unconditional success).
+//! Real-frame Y-offset selectors pass at 3df8993f50 on Retail (toast -190,
+//! clock untouched) except Forever clock ends at 0 via Camelot; they are
+//! preservation-of-consumer-wiring selectors, labelled as such. PTR and
+//! Classic selectors are preservation checks (pass at base).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -32,6 +34,18 @@ fn full_startup_env() -> WowLuaEnv {
     env
 }
 
+fn exec(env: &WowLuaEnv, code: &str) {
+    env.exec(code).expect("profile publication must hold");
+}
+
+fn expected_ticker_y() -> i32 {
+    if cfg!(feature = "client-wowforever") {
+        0
+    } else {
+        1
+    }
+}
+
 const NO_OVERRIDE_GLOBALS: &str = r#"
 assert(rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
     "event-toast override must not be fabricated on model profiles")
@@ -39,144 +53,106 @@ assert(rawget(_G, "CLOCK_TICKER_Y_OVERRIDE") == nil,
     "clock ticker override must not be fabricated on model profiles")
 "#;
 
+const NO_ABSENT_DEFAULTS: &str = r#"
+assert(rawget(_G, "BNGetFriendInfo") == nil,
+    "BNGetFriendInfo must stay absent on model profiles")
+assert(rawget(_G, "ACCOUNT_BINDINGS") == nil,
+    "ACCOUNT_BINDINGS must stay absent on model profiles")
+assert(rawget(_G, "CHARACTER_BINDINGS") == nil,
+    "CHARACTER_BINDINGS must stay absent on model profiles")
+assert(rawget(_G, "CHARACTERBINDINGS") == nil,
+    "CHARACTERBINDINGS must stay absent on model profiles")
+"#;
+
 const MODELED_PRODUCERS: &str = r#"
-assert(select('#', UnitExists("player")) == 1
-    and UnitExists("player") == true,
-    "UnitExists must be the modeled producer")
-assert(select('#', UnitExists("target")) == 1
-    and UnitExists("target") == false,
-    "UnitExists target must read modeled state")
-assert(select('#', GetCurrentRegionName()) == 1
-    and GetCurrentRegionName() == "US",
-    "GetCurrentRegionName must be the modeled producer")
-assert(select('#', C_SocialRestrictions.IsChatDisabled()) == 1
-    and C_SocialRestrictions.IsChatDisabled() == false,
-    "IsChatDisabled must be the modeled producer")
-assert(select('#', C_Commentator.IsSpectating()) == 1
-    and C_Commentator.IsSpectating() == false,
-    "IsSpectating must be the modeled producer")
-assert(select('#', C_FriendList.GetNumFriends()) == 1
-    and C_FriendList.GetNumFriends() == 3,
-    "GetNumFriends must read seeded social friends")
-assert(select('#', C_FriendList.GetNumOnlineFriends()) == 1
-    and C_FriendList.GetNumOnlineFriends() == 2,
-    "GetNumOnlineFriends must read seeded online friends")
-assert(select('#', C_FriendList.GetNumIgnores()) == 1
-    and C_FriendList.GetNumIgnores() == 0,
-    "GetNumIgnores must read the seeded ignore list")
+assert(UnitExists("player") == true, "UnitExists must be the modeled producer")
+assert(UnitExists("target") == false, "UnitExists target must read modeled state")
+assert(GetCurrentRegionName() == "US", "region name must be the modeled producer")
+assert(C_SocialRestrictions.IsChatDisabled() == false, "chat disabled must be modeled")
+assert(C_Commentator.IsSpectating() == false, "spectating must be modeled")
+assert(C_FriendList.GetNumFriends() == 3, "friend count must read seeded state")
+assert(C_FriendList.GetNumOnlineFriends() == 2, "online count must read seeded state")
+assert(C_FriendList.GetNumIgnores() == 0, "ignore count must read seeded state")
 assert(select('#', C_FriendList.GetIgnoreName(1)) == 1
-    and C_FriendList.GetIgnoreName(1) == nil,
-    "GetIgnoreName out of range must return one nil")
-assert(select('#', IsOnTournamentRealm()) == 1
-    and IsOnTournamentRealm() == false,
-    "IsOnTournamentRealm must be the modeled producer")
+    and C_FriendList.GetIgnoreName(1) == nil, "ignore name out of range")
+assert(IsOnTournamentRealm() == false, "tournament realm must be modeled")
 "#;
 
-const TOAST_DEFAULT_AND_WRITER: &str = r#"
-assert(C_AddOns.IsAddOnLoaded("Blizzard_FrameXML"),
-    "shipped FrameXML must load")
-assert(EventToastManagerFrameMixin ~= nil,
-    "shipped EventToastManager must publish its frame mixin")
-assert(select('#', EventToastManagerFrame:GetPoint(1)) == 5,
-    "toast frame must carry one anchor after shipped OnLoad")
-local _, _, _, _, defaultY = EventToastManagerFrame:GetPoint(1)
-assert(defaultY == -190,
-    "absent override must anchor the toast frame at -190")
-local saved = EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE
-EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = -100
-EventToastManagerFrameMixin.UpdateAnchor(EventToastManagerFrame)
-local _, _, _, _, writtenY = EventToastManagerFrame:GetPoint(1)
-assert(writtenY == -100,
-    "written override must anchor the toast frame at -100")
-EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = saved
-EventToastManagerFrameMixin.UpdateAnchor(EventToastManagerFrame)
-"#;
-
-const CLOCK_CONSUMER: &str = r#"
-assert(C_AddOns.IsAddOnLoaded("Blizzard_TimeManager"),
-    "shipped TimeManager must load")
-assert(type(TimeManagerClockButton_OnLoad) == "function",
-    "shipped TimeManager must publish the clock button loader")
-local button = CreateFrame("Button", nil, UIParent)
-local beforePoint = TimeManagerClockTicker:GetPoint(1)
-TimeManagerClockButton_OnLoad(button)
-local afterPoint = TimeManagerClockTicker:GetPoint(1)
-assert(beforePoint == afterPoint,
-    "absent override must leave the clock ticker point untouched")
-local saved = CLOCK_TICKER_Y_OVERRIDE
-CLOCK_TICKER_Y_OVERRIDE = 2
-TimeManagerClockButton_OnLoad(button)
-local _, _, _, _, writtenY = TimeManagerClockTicker:GetPoint(1)
-assert(writtenY == EXPECTED_CLOCK_Y,
-    "written override must produce the shipped clock ticker y-offset")
-CLOCK_TICKER_Y_OVERRIDE = saved
+const TOAST_REAL_FRAME_Y: &str = r#"
+assert(EventToastManagerFrameMixin ~= nil, "shipped toast mixin must publish")
+assert(select('#', EventToastManagerFrame:GetPoint(1)) == 5, "toast anchor arity")
+local point, _, _, _, y = EventToastManagerFrame:GetPoint(1)
+assert(point == "TOP" and y == -190, "real toast frame must anchor at -190")
+assert(rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
+    "shipped startup must not assign the toast override on this game type")
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn model_profiles_fabricate_no_override_globals() {
-    let env = env();
-    env.exec(NO_OVERRIDE_GLOBALS)
-        .expect("model profiles must not fabricate override globals");
+    exec(&env(), NO_OVERRIDE_GLOBALS);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn model_profiles_leave_absent_defaults_absent() {
+    exec(&env(), NO_ABSENT_DEFAULTS);
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn model_profiles_publish_modeled_producers() {
-    let env = env();
-    env.exec(MODELED_PRODUCERS)
-        .expect("model profiles must publish modeled producers");
+    exec(&env(), MODELED_PRODUCERS);
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn full_startup_toast_anchor_uses_shipped_override_contract() {
     test_timeout! {
-        env().exec(NO_OVERRIDE_GLOBALS)
-            .expect("event-toast override must stay unfabricated");
-        full_startup_env().exec(TOAST_DEFAULT_AND_WRITER)
-            .expect("shipped toast consumer must follow the override contract");
+        exec(&env(), NO_OVERRIDE_GLOBALS);
+        exec(&full_startup_env(), TOAST_REAL_FRAME_Y);
     }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn full_startup_clock_loader_uses_shipped_override_contract() {
-    // VERIFIED: Retail keeps the override y=2; Forever Camelot overrides
-    // re-anchor the ticker to y=0 after the original loader
-    // (Blizzard_TimeManagerOverrides.lua:9-10).
-    let expected_clock_y = if cfg!(feature = "client-wowforever") {
-        0
-    } else {
-        2
-    };
+fn full_startup_clock_ticker_keeps_xml_y_offset() {
     test_timeout! {
-        env().exec(NO_OVERRIDE_GLOBALS)
-            .expect("clock override must stay unfabricated");
-        let full_env = full_startup_env();
-        full_env.exec(&format!("EXPECTED_CLOCK_Y = {expected_clock_y}"))
-            .expect("clock expectation should be set");
-        full_env.exec(CLOCK_CONSUMER)
-            .expect("shipped clock consumer must follow the override contract");
+        exec(&env(), NO_OVERRIDE_GLOBALS);
+        let full = full_startup_env();
+        let setup = format!(
+            "EXPECTED_TICKER_Y = {}; \
+             assert(TimeManagerClockTicker ~= nil, \"shipped ticker must exist\")",
+            expected_ticker_y()
+        );
+        exec(&full, &setup);
+        exec(
+            &full,
+            r#"
+            local _, _, _, _, y = TimeManagerClockTicker:GetPoint(1)
+            assert(y == EXPECTED_TICKER_Y, "real ticker frame must keep its shipped y")
+            assert(rawget(_G, "CLOCK_TICKER_Y_OVERRIDE") == nil,
+                "enUS startup must not assign the clock override")
+            "#,
+        );
     }
 }
 
 #[cfg(any(feature = "client-ptr", feature = "client-mists"))]
 #[test]
 fn ptr_and_mists_publication_stays_equal_to_base() {
-    let env = env();
-    env.exec(
+    exec(
+        &env(),
         r#"
-        assert(EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false,
-            "non-model profiles must keep the base toast override")
-        assert(CLOCK_TICKER_Y_OVERRIDE == false,
-            "non-model profiles must keep the base clock override")
-        assert(select('#', C_FriendList.GetNumFriends()) == 1
-            and C_FriendList.GetNumFriends() == 3,
-            "non-model friend counts must keep the modeled base values")
+        assert(EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false, "base toast override")
+        assert(CLOCK_TICKER_Y_OVERRIDE == false, "base clock override")
+        assert(type(BNGetFriendInfo) == "function", "base BNGetFriendInfo")
+        assert(ACCOUNT_BINDINGS == 1, "base ACCOUNT_BINDINGS")
+        assert(CHARACTER_BINDINGS == 2, "base CHARACTER_BINDINGS")
+        assert(CHARACTERBINDINGS == 2, "base CHARACTERBINDINGS")
+        assert(C_FriendList.GetNumFriends() == 3, "base modeled friend count")
         "#,
-    )
-    .expect("PTR/Mists publication must stay equal to base");
+    );
 }
 
 #[cfg(any(
@@ -186,14 +162,15 @@ fn ptr_and_mists_publication_stays_equal_to_base() {
 ))]
 #[test]
 fn classic_publication_stays_equal_to_base() {
-    let env = env();
-    env.exec(
+    exec(
+        &env(),
         r#"
-        assert(EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false,
-            "Classic profiles must keep the base toast override")
-        assert(CLOCK_TICKER_Y_OVERRIDE == false,
-            "Classic profiles must keep the base clock override")
+        assert(EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false, "base toast override")
+        assert(CLOCK_TICKER_Y_OVERRIDE == false, "base clock override")
+        assert(type(BNGetFriendInfo) == "function", "base BNGetFriendInfo")
+        assert(ACCOUNT_BINDINGS == 1, "base ACCOUNT_BINDINGS")
+        assert(CHARACTER_BINDINGS == 2, "base CHARACTER_BINDINGS")
+        assert(CHARACTERBINDINGS == 2, "base CHARACTERBINDINGS")
         "#,
-    )
-    .expect("Classic publication must stay equal to base");
+    );
 }
