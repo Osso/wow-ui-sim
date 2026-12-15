@@ -419,12 +419,7 @@ pub fn create_fontstring_from_xml_with_ref(
     );
     code.push_str("\nreturn fs");
     let child_id = create_fontstring_handle(env, &code, &args, parent_name)?;
-    sync_fontstring_child_to_rilua(
-        env,
-        child_id,
-        fontstring.parent_key.as_deref(),
-        text.as_deref(),
-    )
+    sync_fontstring_child_to_rilua(env, child_id, fontstring, text.as_deref())
 }
 
 fn create_fontstring_handle(
@@ -447,13 +442,15 @@ fn create_fontstring_handle(
 fn sync_fontstring_child_to_rilua(
     env: &LoaderEnv<'_>,
     child_id: u64,
-    parent_key: Option<&str>,
+    fontstring: &FontStringXml,
     text: Option<&str>,
 ) -> Result<(), LoadError> {
     if let Some(text) = text {
         sync_fontstring_text_to_rust(env, child_id, text);
     }
-    let Some(key) = parent_key else { return Ok(()) };
+    let Some(key) = fontstring.parent_key.as_deref() else {
+        return Ok(());
+    };
     let parent_id = env
         .state()
         .borrow()
