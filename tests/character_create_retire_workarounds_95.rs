@@ -463,6 +463,12 @@ const FOREVER_UI_CLICKS_LUA: &str = r##"
     assert(dracthyrFaction == "Alliance",
         "Q35: 52 derives non-neutral Alliance (single Alliance button)")
     assert(dracthyr.faction == "Alliance", "button faction must be Alliance")
+    local hordeDracthyr
+    for button in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateHordeButtonTemplate") do
+        if button.raceData ~= nil and button.raceData.raceID == 52 then hordeDracthyr = button end
+    end
+    assert(hordeDracthyr == nil,
+        "Q35: non-neutral 52 must not also appear under Horde (base roster neutral=true did)")
     dracthyr:Click()
     assert(frame.selectedRaceID == 52 and frame.selectedFaction == "Alliance",
         "clicking Dracthyr must select Alliance consistently")
