@@ -152,7 +152,12 @@ pub(crate) fn read_low_byte_enum_argument(
     Ok(low_byte)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
 pub(crate) fn read_untainted_truthy_argument(
     state: &LuaState,
     index: i32,
