@@ -831,22 +831,19 @@ fn read_system(reader: &mut CacheReader<'_>, version: f64) -> Option<EditModeVal
     let offset_y = reader.read_number()?;
     reader.read_token()?;
     let encoded_settings = reader.read_token()?.to_owned();
-    let index = adjust_system_index(raw_index, version);
     let hidden = is_status_tracking_hidden(system, default_position);
-    Some(build_system_info(
-        CachedSystem {
-            system,
-            index,
-            default_position,
-            point,
-            relative_point,
-            relative_to,
-            offset_x,
-            offset_y,
-            encoded_settings,
-        },
-        hidden,
-    ))
+    let cached = CachedSystem {
+        system,
+        index: adjust_system_index(raw_index, version),
+        default_position,
+        point,
+        relative_point,
+        relative_to,
+        offset_x,
+        offset_y,
+        encoded_settings,
+    };
+    Some(build_system_info(cached, hidden))
 }
 
 /// Singleton rows (index -1) read nil on version >= 2 caches and -1 on
