@@ -67,7 +67,4 @@ and no Rust `Kiosk` registration on PTR.
 
 ## Tests
 
-`tests/wowless_kiosk.rs`: exact per-build publication (Forever-only members
-absent on Retail and vice versa), 0-value inactive returns for every gated
-method, the ungated login-info query, the preserved backed active model, and
-the unchanged PTR/legacy surfaces.
+`tests/wowless_kiosk.rs`: per-build publication and 0-value inactive returns, including `IsSessionActive` when no session is supplied. `tests/stub_o_navigation.rs` covers the supplied session.

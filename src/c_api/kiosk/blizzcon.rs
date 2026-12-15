@@ -70,7 +70,13 @@ fn cold_swap(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn session_active(state: &mut LuaState) -> LuaResult<u32> {
-    let active = borrow_state(state)?.kiosk_session.blizzcon.session_active;
+    let sim = borrow_state(state)?;
+    let session = &sim.kiosk_session.blizzcon;
+    if !session.active && !sim.kiosk_session.enabled {
+        return Ok(0);
+    }
+    let active = session.session_active;
+    drop(sim);
     state.push(Val::Bool(active));
     Ok(1)
 }

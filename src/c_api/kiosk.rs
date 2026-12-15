@@ -49,7 +49,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    const COMMON: &[&str] = &[
+    for name in [
         "StartSession",
         "IsExpired",
         "EnableGodMode",
@@ -57,17 +57,11 @@ fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()
         "RequestHousingReset",
         "IsHousingResetPending",
         "ShutdownSession",
-    ];
-    for name in COMMON {
+        #[cfg(feature = "client-retail")]
+        "GetCharacterTemplateSetIndex",
+    ] {
         table_set_rust_fn_static(state, namespace, name, inactive_zero)?;
     }
-    #[cfg(feature = "client-retail")]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetCharacterTemplateSetIndex",
-        inactive_zero,
-    )?;
     #[cfg(feature = "client-wowforever")]
     for name in [
         "GetCharacterTemplateSetID",
