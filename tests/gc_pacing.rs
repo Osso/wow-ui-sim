@@ -3,6 +3,20 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const WORKLOAD: &str = r#"
+        GcPacingCounter = 0
+        local frame = CreateFrame("Frame")
+        frame:SetScript("OnUpdate", function()
+            local chunk = {}
+            for i = 1, 512 do
+                local t = {}
+                t[i] = string.rep("x", 128)
+                chunk[i] = t
+            end
+            GcPacingCounter = GcPacingCounter + 1
+        end)
+        "#;
+
 fn heap_kib(env: &WowLuaEnv) -> f64 {
     env.eval("return collectgarbage('count')").unwrap()
 }
@@ -16,22 +30,7 @@ fn fire_ticks(env: &WowLuaEnv, ticks: u32) {
 #[test]
 fn gc_pacing_bounds_heap_under_per_tick_garbage() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        GcPacingCounter = 0
-        local frame = CreateFrame("Frame")
-        frame:SetScript("OnUpdate", function()
-            local chunk = {}
-            for i = 1, 512 do
-                local t = {}
-                t[i] = string.rep("x", 128)
-                chunk[i] = t
-            end
-            GcPacingCounter = GcPacingCounter + 1
-        end)
-        "#,
-    )
-    .unwrap();
+    env.exec(WORKLOAD).unwrap();
     // Baseline after a forced sweep: bounded by live data only.
     env.gc_collect();
     let baseline: f64 = heap_kib(&env);
