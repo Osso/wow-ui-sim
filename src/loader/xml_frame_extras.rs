@@ -64,7 +64,7 @@ pub(crate) fn apply_bar_texture(
     let bar_name = resolved_texture_name(&bar, name, "__bar_");
 
     let parent_ref = lua_global_ref(name);
-    let mut code = build_bar_texture_header(&parent_ref, &bar_name);
+    let mut code = build_bar_texture_header(&parent_ref, &texture_name_argument(&bar, &bar_name));
     append_bar_texture_properties(&mut code, &bar);
     code.push_str("            parent:SetStatusBarTexture(bar)\n");
     let parent_key = bar.parent_key.as_deref().unwrap_or("Bar");
@@ -94,7 +94,8 @@ pub(crate) fn apply_thumb_texture(
     let resolved = crate::xml::resolve_texture_inheritance(&thumb);
     let thumb_name = resolved_texture_name(&resolved, name, "__thumb_");
     let parent_ref = lua_global_ref(name);
-    let mut code = build_thumb_texture_header(&parent_ref, &thumb_name);
+    let mut code =
+        build_thumb_texture_header(&parent_ref, &texture_name_argument(&resolved, &thumb_name));
     append_texture_common_properties(&mut code, &resolved, name);
     append_thumb_texture_binding(&mut code, &resolved, &thumb_name);
     code.push_str("        end\n");
@@ -185,8 +186,8 @@ fn build_colorselect_texture_code(
 ) -> String {
     let parent_ref = lua_global_ref(name);
     let mut code = format!(
-        "local parent = {parent_ref}\nif parent then\n    local thumb = parent:Get{role}()\n    if not thumb then\n        thumb = parent:CreateTexture(\"{}\", \"ARTWORK\")\n    end\n",
-        escape_lua_string(texture_name)
+        "local parent = {parent_ref}\nif parent then\n    local thumb = parent:Get{role}()\n    if not thumb then\n        thumb = parent:CreateTexture({}, \"ARTWORK\")\n    end\n",
+        texture_name_argument(texture, texture_name)
     );
     append_texture_common_properties(&mut code, texture, name);
     code.push_str(&format!("    parent:Set{role}(thumb)\n"));
@@ -246,29 +247,32 @@ fn resolved_texture_name(
         .unwrap_or_else(|| format!("{}{}", anonymous_prefix, rand_id()))
 }
 
-fn build_bar_texture_header(parent_ref: &str, bar_name: &str) -> String {
+fn texture_name_argument(texture: &crate::xml::TextureXml, name: &str) -> String {
+    let named = texture.name.is_some() || !super::helpers::private_xml_children();
+    super::helpers::lua_name_argument(named.then_some(name))
+}
+
+fn build_bar_texture_header(parent_ref: &str, name_arg: &str) -> String {
     format!(
         r#"
         local parent = {parent_ref}
         if parent and parent.SetStatusBarTexture then
-            local bar = parent:CreateTexture("{}", "ARTWORK")
+            local bar = parent:CreateTexture({name_arg}, "ARTWORK")
         "#,
-        escape_lua_string(bar_name),
     )
 }
 
-fn build_thumb_texture_header(parent_ref: &str, thumb_name: &str) -> String {
+fn build_thumb_texture_header(parent_ref: &str, name_arg: &str) -> String {
     format!(
         r#"
         local parent = {parent_ref}
         if parent then
             local thumb = parent:GetThumbTexture()
             if not thumb then
-                thumb = parent:CreateTexture("{}", "ARTWORK")
+                thumb = parent:CreateTexture({name_arg}, "ARTWORK")
                 parent:SetThumbTexture(thumb)
             end
         "#,
-        escape_lua_string(thumb_name),
     )
 }
 

@@ -227,6 +227,27 @@ pub fn lua_global_ref(name: &str) -> String {
     format!("_G[\"{}\"]", escape_lua_string(name))
 }
 
+/// On these clients, anonymous children are addressed by their frame ID,
+/// not by publishing a loader-generated name in the Lua environment.
+pub(crate) fn private_xml_children() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+pub(crate) fn xml_frame_name<'a>(
+    frame: &crate::xml::FrameXml,
+    resolved: &'a str,
+) -> Option<&'a str> {
+    (frame.name.is_some() || !private_xml_children()).then_some(resolved)
+}
+
+pub(crate) fn lua_name_argument(name: Option<&str>) -> String {
+    name.map_or_else(
+        || "nil".into(),
+        |name| format!("\"{}\"", escape_lua_string(name)),
+    )
+}
+
 /// Resolve a child widget name, replacing $parent with parent name.
 /// Returns the resolved name, or generates a random one with the given prefix.
 pub fn resolve_child_name(name: Option<&str>, parent_name: &str, prefix: &str) -> String {

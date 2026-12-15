@@ -154,31 +154,38 @@ fn finalize_runtime_template_child(
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<()> {
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
+    let child_ref = super::frame_lookup_name(state, child_id);
     apply_runtime_child_direct_properties(state_rc, child_id, frame, child_subst);
     ensure_runtime_button_texture_slots(state, child_id, frame)?;
     create_template_child_frames(
         state,
         state_rc,
         child_id,
-        child_name,
+        &child_ref,
         child_subst,
         frame,
         deferred_on_loads,
     )?;
-    // `apply_runtime_template_chain()` already loaded inherited layers/extras
-    // onto the runtime child. The finalize pass should only apply the
-    // child frame's own direct loader-backed content or it duplicates named
-    // inherited regions (for example `$parentBackground`).
-    apply_runtime_template_loader_effects(state, child_id, child_name, child_subst, frame, None)?;
+    apply_direct_child_layers(state, child_id, &child_ref, child_subst, frame)?;
+    deferred_on_loads.push(child_id);
+    publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)
+}
+
+fn apply_direct_child_layers(
+    state: &mut LuaState,
+    child_id: u64,
+    child_ref: &str,
+    child_subst: &str,
+    frame: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    // Inherited layers were already installed by apply_runtime_template_chain.
+    apply_runtime_template_loader_effects(state, child_id, child_ref, child_subst, frame, None)?;
     repair_runtime_direct_layer_parent_keys(state, child_id, child_subst, frame)?;
     crate::lua_api::globals::template::repair_direct_child_parent_keys(state, child_id)?;
     crate::lua_api::globals::template::repair_transparent_wrapper_parent_key_aliases(
         state, child_id,
     )?;
-    super::resolve_runtime_template_named_anchors(state, child_id)?;
-    deferred_on_loads.push(child_id);
-    publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)?;
-    Ok(())
+    super::resolve_runtime_template_named_anchors(state, child_id)
 }
 
 fn publish_anonymous_wrapper_layer_keys_to_parent(
@@ -358,7 +365,7 @@ fn instantiate_template_child(
             rilua::runtime_error(format!("unknown widget type '{widget_type_name}'"))
         })?,
         widget_type_name,
-        Some(child_name.to_owned()),
+        crate::loader::helpers::xml_frame_name(frame, child_name).map(str::to_owned),
         Some(parent_id),
         true,
         frame.xml_id,

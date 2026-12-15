@@ -163,6 +163,9 @@ fn collect_transparent_wrapper_aliases(
 }
 
 fn is_transparent_wrapper(frame: &crate::widget::Frame) -> bool {
+    if crate::loader::helpers::private_xml_children() {
+        return frame.name.is_none() && frame.parent_key.is_none();
+    }
     let has_xml_name = frame
         .name
         .as_deref()
@@ -223,20 +226,16 @@ pub fn repair_transparent_descendant_parent_key_aliases(
                 continue;
             };
             stack.extend(frame.children.iter().copied());
-            let synthetic_name = frame
-                .name
-                .as_deref()
-                .is_some_and(|name| name.starts_with("__tpl_"));
-            if !synthetic_name || frame.parent_key.is_some() {
-                continue;
-            }
-            for child_id in &frame.children {
-                let Some(child) = sim.widgets.get(*child_id) else {
-                    continue;
-                };
-                if let Some(key) = child.parent_key.as_ref() {
-                    aliases.push((parent_id, key.clone(), *child_id));
-                }
+            let wrapper = if crate::loader::helpers::private_xml_children() {
+                is_transparent_wrapper(frame)
+            } else {
+                frame.name.is_some() && is_transparent_wrapper(frame)
+            };
+            if wrapper {
+                aliases.extend(frame.children.iter().filter_map(|&id| {
+                    let key = sim.widgets.get(id)?.parent_key.clone()?;
+                    Some((parent_id, key, id))
+                }));
             }
         }
         aliases

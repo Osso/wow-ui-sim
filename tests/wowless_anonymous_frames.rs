@@ -1,0 +1,42 @@
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+use wow_ui_sim::loader::load_addon;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const XML: &str = r#"<Ui>
+  <Frame name="NamedHost" parent="UIParent">
+    <Frames>
+      <Frame parentKey="Direct"/>
+      <Frame parentKey="Scripted"><Scripts><OnLoad>self.loaded = 7</OnLoad></Scripts></Frame>
+      <StatusBar parentKey="Status"><BarTexture parentKey="Fill"/></StatusBar>
+      <Frame name="__tpl_50123" parentKey="Explicit"/>
+    </Frames>
+  </Frame>
+  <Frame name="HostTemplate" virtual="true">
+    <Frames><Frame parentKey="TemplateChild"><Frames><Frame name="$parentNested"/></Frames></Frame></Frames>
+  </Frame>
+</Ui>"#;
+
+#[test]
+fn xml_children_keep_parent_identity_without_public_aliases() {
+    let env = WowLuaEnv::new().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let toc = dir.path().join("AnonymousFrames.toc");
+    std::fs::write(&toc, "## Title: AnonymousFrames\nFrames.xml\n").unwrap();
+    std::fs::write(dir.path().join("Frames.xml"), XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        local host = CreateFrame('Frame','RuntimeHost',UIParent,'HostTemplate')
+        assert(NamedHost.Explicit == __tpl_50123 and __tpl_50123 ~= nil)
+        assert(NamedHost.Direct:GetParent() == NamedHost and NamedHost.Scripted.loaded == 7)
+        assert(RuntimeHostNested:GetParent() == host.TemplateChild)
+        assert(NamedHost.Status.Fill:GetParent() == NamedHost.Status)
+        local anonymous = {[NamedHost.Direct]=true,[NamedHost.Scripted]=true,
+            [host.TemplateChild]=true,[NamedHost.Status]=true,[NamedHost.Status.Fill]=true}
+        for child in pairs(anonymous) do assert(child:GetName() == nil) end
+        for name,object in pairs(_G) do assert(not anonymous[object],name) end
+    "#,
+    )
+    .unwrap();
+}
