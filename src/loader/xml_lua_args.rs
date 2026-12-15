@@ -22,6 +22,13 @@ impl XmlLuaArgs {
         format!("(...)[{}]", self.positional_count())
     }
 
+    pub fn bind_name_or_nil(&mut self, name: Option<&str>) -> String {
+        match name {
+            Some(name) => self.bind_string(name),
+            None => "nil".to_string(),
+        }
+    }
+
     pub fn bind_font_string_creator(&mut self) -> String {
         self.values.push(GeneratedChunkArg::FontStringCreator);
         "(...).__createFontString".to_string()
@@ -55,4 +62,13 @@ impl XmlLuaArgs {
             |name| self.bind_frame_ref(name),
         )
     }
+}
+
+/// Whether anonymous XML regions keep synthetic names unpublished (Retail/Forever).
+pub(super) fn anonymous_regions_suppressed() -> bool {
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    )
 }

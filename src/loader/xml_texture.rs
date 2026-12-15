@@ -3,10 +3,16 @@
 use crate::lua_api::LoaderEnv;
 use crate::xml::collect_texture_mixins;
 
-use super::helpers::{escape_lua_string, get_size_values, lua_global_ref, lua_table_field_ref};
+use super::helpers::{escape_lua_string, get_size_values, lua_table_field_ref};
 use super::helpers_anim::generate_animation_group_code;
 use super::xml_lua_args::XmlLuaArgs;
 use std::borrow::Cow;
+
+/// How later Rust steps address a texture created by generated code.
+pub(super) enum TextureHandle {
+    Named(String),
+    Suppressed(u64),
+}
 
 fn emit_file_code(texture: &crate::xml::TextureXml) -> String {
     if let Some(file) = &texture.file {
@@ -264,7 +270,7 @@ fn generate_mixin_code(texture: &crate::xml::TextureXml) -> String {
 }
 
 fn emit_create_header(
-    tex_name: &str,
+    tex_name: Option<&str>,
     parent_ref_name: &str,
     create_method: &str,
     draw_layer: &str,
@@ -278,7 +284,7 @@ fn emit_create_header(
         "#,
         args.bind_frame_ref(parent_ref_name),
         create_method,
-        args.bind_string(tex_name),
+        args.bind_name_or_nil(tex_name),
         escape_lua_string(draw_layer)
     );
     if sub_level != 0 {
@@ -338,7 +344,7 @@ fn emit_masked_textures(texture: &crate::xml::TextureXml, is_mask: bool) -> Stri
 
 /// Build the Lua code string that creates and configures a texture.
 pub(super) fn build_texture_lua(
-    tex_name: &str,
+    tex_name: Option<&str>,
     texture: &crate::xml::TextureXml,
     parent_ref_name: &str,
     subst_parent_name: &str,
@@ -460,16 +466,31 @@ fn normalize_published_texture_self_key<'a>(
     Cow::Owned(normalized)
 }
 
+fn texture_anim_target(
+    handle: &TextureHandle,
+    args: &mut XmlLuaArgs,
+) -> (String, Vec<crate::lua_api::loader_env::GeneratedChunkArg>) {
+    let ref_expr = match handle {
+        TextureHandle::Named(name) => {
+            format!("_G[{argument}]", argument = args.bind_string(name))
+        }
+        TextureHandle::Suppressed(id) => format!("debug.getregistry().__rilua_frame_refs[{id}]"),
+    };
+    (ref_expr, std::mem::take(&mut args.values))
+}
+
 /// Process animation groups on a texture created from XML.
 pub(super) fn apply_texture_animations_xml(
     env: &LoaderEnv<'_>,
     texture: &crate::xml::TextureXml,
-    tex_name: &str,
+    handle: &TextureHandle,
 ) {
     let Some(anims) = &texture.animations else {
         return;
     };
-    let mut anim_code = format!("local frame = {}\n", lua_global_ref(tex_name));
+    let mut args = XmlLuaArgs::default();
+    let (target, target_args) = texture_anim_target(handle, &mut args);
+    let mut anim_code = format!("local frame = {target}\n");
     for anim_group_xml in &anims.animations {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
@@ -479,7 +500,7 @@ pub(super) fn apply_texture_animations_xml(
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    if let Err(error) = env.exec_with_args(&anim_code, &[]) {
-        eprintln!("[AnimSetup] texture {tex_name}: {error}");
+    if let Err(error) = env.exec_with_args(&anim_code, &target_args) {
+        eprintln!("[AnimSetup] texture animation: {error}");
     }
 }

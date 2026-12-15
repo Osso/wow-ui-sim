@@ -11,10 +11,12 @@ use super::LoadTiming;
 use super::error::LoadError;
 use super::helpers::resolve_child_name;
 use super::xml_fontstring::{
-    build_fontstring_lua, resolve_fontstring_text, sync_fontstring_text_to_rust,
+    build_fontstring_lua_staged, resolve_fontstring_text, sync_fontstring_text_by_id,
+    sync_fontstring_text_to_rust,
 };
-use super::xml_lua_args::XmlLuaArgs;
-use super::xml_texture::{apply_texture_animations_xml, build_texture_lua};
+use super::xml_lua_args::{XmlLuaArgs, anonymous_regions_suppressed};
+use super::xml_texture::{TextureHandle, apply_texture_animations_xml, build_texture_lua};
+use rilua::Val;
 
 struct CollectedTexture<'a> {
     texture: &'a xml::TextureXml,
@@ -26,16 +28,27 @@ struct CollectedTexture<'a> {
 
 struct AnimEntry<'a> {
     texture: &'a xml::TextureXml,
-    tex_name: String,
+    handle: TextureHandle,
 }
 
 struct TextSync {
-    name: String,
+    target: TextSyncTarget,
     text: String,
 }
 
+enum TextSyncTarget {
+    Named(String),
+    Suppressed(usize),
+}
+
+#[derive(Clone)]
+enum ChildRef {
+    Named(String),
+    Suppressed(usize),
+}
+
 struct ParentKeyAttachment {
-    child_name: String,
+    child_ref: ChildRef,
     parent_key: Option<String>,
     parent_array: Option<String>,
 }
@@ -43,14 +56,87 @@ struct ParentKeyAttachment {
 struct LayerBatch {
     code: String,
     args: XmlLuaArgs,
+    suppressed_count: usize,
 }
 
-fn exec_batch(env: &LoaderEnv<'_>, batch: &LayerBatch, parent_name: &str) -> Result<(), LoadError> {
+fn exec_batch(
+    env: &LoaderEnv<'_>,
+    batch: &LayerBatch,
+    parent_name: &str,
+) -> Result<Vec<Val>, LoadError> {
     if batch.code.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
-    env.exec_with_args(&batch.code, &batch.args.values)
+    let code = if batch.suppressed_count == 0 {
+        batch.code.clone()
+    } else {
+        format!(
+            "local __anonymous_xml_regions = {{}}\n{}\nreturn __anonymous_xml_regions",
+            batch.code
+        )
+    };
+    env.exec_generated_with_args(&code, &batch.args.values)
         .map_err(|e| LoadError::Lua(format!("layer children on {}: {}", parent_name, e)))
+}
+
+fn created_ids_from_results(
+    env: &LoaderEnv<'_>,
+    results: &[Val],
+    batch: &LayerBatch,
+) -> Result<Vec<u64>, LoadError> {
+    if batch.suppressed_count == 0 {
+        return Ok(Vec::new());
+    }
+    let Some(staged) = results
+        .iter()
+        .rev()
+        .find(|value| matches!(value, Val::Table(_)))
+    else {
+        return Err(LoadError::Lua(
+            "layer batch returned no staging table".to_string(),
+        ));
+    };
+    env.with_state(|state| extract_suppressed_ids(state, *staged, batch.suppressed_count))
+}
+
+fn extract_suppressed_ids(
+    state: &mut rilua::vm::state::LuaState,
+    staged: Val,
+    count: usize,
+) -> Result<Vec<u64>, LoadError> {
+    let Val::Table(table_ref) = staged else {
+        return Err(LoadError::Lua(
+            "layer batch returned no staging table".to_string(),
+        ));
+    };
+    let mut ids = Vec::with_capacity(count);
+    for index in 1..=count {
+        let handle = state
+            .gc
+            .tables
+            .get(table_ref)
+            .map(|table| table.get_int(index as i64))
+            .unwrap_or(Val::Nil);
+        let id = crate::lua_api::methods::extract_frame_id(state, handle).ok_or_else(|| {
+            LoadError::Lua("layer batch staging missing a created child".to_string())
+        })?;
+        ids.push(id);
+    }
+    Ok(ids)
+}
+
+fn child_id_for_ref(
+    state: &rilua::vm::state::LuaState,
+    child_ref: &ChildRef,
+    suppressed_ids: &[u64],
+) -> Option<u64> {
+    match child_ref {
+        ChildRef::Named(name) => crate::lua_api::methods::borrow_state(state)
+            .ok()?
+            .widgets
+            .get_id_by_name(name),
+        ChildRef::Suppressed(index) => suppressed_ids.get(*index).copied(),
+    }
 }
 
 fn collected_texture_for<'a>(
@@ -75,17 +161,23 @@ fn collected_texture_for<'a>(
 
 fn push_parent_key_attachment(
     attachments: &mut Vec<ParentKeyAttachment>,
-    child_name: String,
+    child_ref: ChildRef,
     parent_key: Option<String>,
     parent_array: Option<String>,
 ) {
     if parent_key.is_some() || parent_array.is_some() {
         attachments.push(ParentKeyAttachment {
-            child_name,
+            child_ref,
             parent_key,
             parent_array,
         });
     }
+}
+
+struct TextureAppend<'a> {
+    ct: &'a CollectedTexture<'a>,
+    parent_name: &'a str,
+    name_parent: &'a str,
 }
 
 fn append_single_texture<'a>(
@@ -97,35 +189,108 @@ fn append_single_texture<'a>(
     anim_entries: &mut Vec<AnimEntry<'a>>,
     timing: &mut LoadTiming,
 ) {
-    let resolved = xml::resolve_texture_inheritance(ct.texture);
-    let tex_name = resolve_child_name(resolved.name.as_deref(), name_parent, "__tex_");
-    let code = build_texture_lua(
-        &tex_name,
-        &resolved,
+    let input = TextureAppend {
+        ct,
         parent_name,
         name_parent,
-        &ct.draw_layer,
-        ct.is_mask,
-        ct.is_line,
-        ct.sub_level,
+    };
+    let append = build_texture_append(&input, batch);
+    emit_append_chunk(
+        batch,
+        &append.code,
+        texture_stage_index(&append).map(|index| index),
+    );
+    stage_texture_followups(attachments, anim_entries, &append);
+    timing.texture_count += 1;
+}
+
+struct TextureAppend<'a> {
+    texture: &'a xml::TextureXml,
+    code: String,
+    child_ref: ChildRef,
+    parent_key: Option<String>,
+    parent_array: Option<String>,
+    has_animations: bool,
+}
+
+fn build_texture_append(input: &TextureAppend<'_>, batch: &mut LayerBatch) -> TextureAppend {
+    let resolved = xml::resolve_texture_inheritance(input.ct.texture);
+    let suppressed = resolved.name.is_none() && anonymous_regions_suppressed();
+    let synthetic_name = resolve_child_name(resolved.name.as_deref(), input.name_parent, "__tex_");
+    let code = build_texture_lua(
+        (!suppressed).then_some(synthetic_name.as_str()),
+        &resolved,
+        input.parent_name,
+        input.name_parent,
+        &input.ct.draw_layer,
+        input.ct.is_mask,
+        input.ct.is_line,
+        input.ct.sub_level,
         &mut batch.args,
     );
+    let stage_index = suppressed.then_some(batch.suppressed_count);
+    let child_ref = child_ref_for_stage(stage_index, synthetic_name);
+    TextureAppend {
+        texture: input.ct.texture,
+        code,
+        child_ref,
+        parent_key: resolved.parent_key.clone(),
+        parent_array: resolved.parent_array.clone(),
+        has_animations: input.ct.texture.animations.is_some(),
+    }
+}
+
+fn child_ref_for_stage(stage_index: Option<usize>, synthetic_name: String) -> ChildRef {
+    match stage_index {
+        Some(index) => ChildRef::Suppressed(index),
+        None => ChildRef::Named(synthetic_name),
+    }
+}
+
+fn emit_append_chunk(batch: &mut LayerBatch, code: &str, stage_index: Option<usize>) {
     batch.code.push_str("do ");
-    batch.code.push_str(&code);
+    batch.code.push_str(code);
+    if let Some(index) = stage_index {
+        batch.code.push_str(&format!(
+            "\n        __anonymous_xml_regions[{}] = tex\n",
+            index + 1
+        ));
+        batch.suppressed_count += 1;
+    }
     batch.code.push_str(" end\n");
+}
+
+fn stage_texture_followups<'a>(
+    attachments: &mut Vec<ParentKeyAttachment>,
+    anim_entries: &mut Vec<AnimEntry<'a>>,
+    append: &TextureAppend<'a>,
+) {
     push_parent_key_attachment(
         attachments,
-        tex_name.clone(),
-        resolved.parent_key.clone(),
-        resolved.parent_array.clone(),
+        append.child_ref.clone(),
+        append.parent_key.clone(),
+        append.parent_array.clone(),
     );
-    if ct.texture.animations.is_some() {
+    if append.has_animations {
         anim_entries.push(AnimEntry {
-            texture: ct.texture,
-            tex_name,
+            texture: append.texture,
+            handle: texture_handle_from_ref(&append.child_ref),
         });
     }
-    timing.texture_count += 1;
+}
+
+fn texture_stage_index(append: &TextureAppend<'_>) -> Option<usize> {
+    match &append.child_ref {
+        ChildRef::Suppressed(index) => Some(*index),
+        ChildRef::Named(_) => None,
+    }
+}
+
+fn texture_handle_from_ref(child_ref: &ChildRef) -> TextureHandle {
+    match child_ref {
+        ChildRef::Suppressed(index) => TextureHandle::Suppressed(*index),
+        ChildRef::Named(name) => TextureHandle::Named(name.clone()),
+    }
 }
 
 /// Append code for all layer children (textures + fontstrings) in XML document order.
@@ -211,6 +376,91 @@ fn append_layer_element_code<'a>(
     );
 }
 
+struct FontstringAppend {
+    code: String,
+    reserve_index: Option<usize>,
+    child_ref: ChildRef,
+    parent_key: Option<String>,
+    parent_array: Option<String>,
+    resolved_text: Option<String>,
+}
+
+fn prepare_fontstring_append(
+    fontstring: &xml::FontStringXml,
+    parent_ref_name: &str,
+    name_parent: &str,
+    draw_layer: &str,
+    sub_level: i32,
+    batch: &mut LayerBatch,
+) -> FontstringAppend {
+    let suppressed = fontstring.name.is_none() && anonymous_regions_suppressed();
+    let synthetic_name = resolve_child_name(fontstring.name.as_deref(), name_parent, "__fs_");
+    let create_name = (!suppressed).then_some(synthetic_name.as_str());
+    let resolved_text = resolve_fontstring_text(fontstring.text.as_deref());
+    finish_fontstring_append(
+        fontstring,
+        parent_ref_name,
+        name_parent,
+        draw_layer,
+        sub_level,
+        batch,
+        synthetic_name,
+        reserve_fontstring_index(batch, suppressed),
+        resolved_text,
+    )
+}
+
+fn reserve_fontstring_index(batch: &LayerBatch, suppressed: bool) -> Option<usize> {
+    suppressed.then_some(batch.suppressed_count)
+}
+
+fn finish_fontstring_append(
+    fontstring: &xml::FontStringXml,
+    parent_ref_name: &str,
+    name_parent: &str,
+    draw_layer: &str,
+    sub_level: i32,
+    batch: &mut LayerBatch,
+    synthetic_name: String,
+    reserve_index: Option<usize>,
+    resolved_text: Option<String>,
+) -> FontstringAppend {
+    let create_name = reserve_index.is_none().then_some(synthetic_name.as_str());
+    let code = build_fontstring_lua_staged(
+        fontstring,
+        parent_ref_name,
+        name_parent,
+        draw_layer,
+        sub_level,
+        create_name,
+        &resolved_text,
+        &mut batch.args,
+        reserve_index.map(|index| index + 1),
+    );
+    let child_ref = match reserve_index {
+        Some(index) => ChildRef::Suppressed(index),
+        None => ChildRef::Named(synthetic_name),
+    };
+    make_fontstring_append(code, reserve_index, child_ref, fontstring, resolved_text)
+}
+
+fn make_fontstring_append(
+    code: String,
+    reserve_index: Option<usize>,
+    child_ref: ChildRef,
+    fontstring: &xml::FontStringXml,
+    resolved_text: Option<String>,
+) -> FontstringAppend {
+    FontstringAppend {
+        code,
+        reserve_index,
+        child_ref,
+        parent_key: fontstring.parent_key.clone(),
+        parent_array: fontstring.parent_array.clone(),
+        resolved_text,
+    }
+}
+
 fn append_single_fontstring(
     fontstring: &xml::FontStringXml,
     parent_ref_name: &str,
@@ -222,42 +472,75 @@ fn append_single_fontstring(
     text_syncs: &mut Vec<TextSync>,
     timing: &mut LoadTiming,
 ) {
-    if let (Some(name), Some(true)) = (fontstring.name.as_ref(), fontstring.is_virtual) {
-        xml::register_font_string_template(name, fontstring.clone());
-    }
-    let fs_name = resolve_child_name(fontstring.name.as_deref(), name_parent, "__fs_");
-    let resolved_text = resolve_fontstring_text(fontstring.text.as_deref());
-    let code = build_fontstring_lua(
+    register_fontstring_template(fontstring);
+    let append = prepare_fontstring_append(
         fontstring,
         parent_ref_name,
         name_parent,
         draw_layer,
         sub_level,
-        &fs_name,
-        &resolved_text,
-        &mut batch.args,
+        batch,
     );
-    batch.code.push_str("do ");
-    batch.code.push_str(&code);
-    batch.code.push_str(" end\n");
-    push_parent_key_attachment(
-        attachments,
-        fs_name.clone(),
-        fontstring.parent_key.clone(),
-        fontstring.parent_array.clone(),
-    );
-    if let Some(text) = resolved_text {
-        text_syncs.push(TextSync {
-            name: fs_name,
-            text,
-        });
-    }
+    append_fontstring_chunk(batch, &append);
+    followup_fontstring_append(attachments, text_syncs, &append);
     timing.fontstring_count += 1;
 }
 
-fn apply_texture_anims(env: &LoaderEnv<'_>, entries: &[AnimEntry<'_>]) {
+fn register_fontstring_template(fontstring: &xml::FontStringXml) {
+    if let (Some(name), Some(true)) = (fontstring.name.as_ref(), fontstring.is_virtual) {
+        xml::register_font_string_template(name, fontstring.clone());
+    }
+}
+
+fn append_fontstring_chunk(batch: &mut LayerBatch, append: &FontstringAppend) {
+    if append.reserve_index.is_some() {
+        batch.suppressed_count += 1;
+    }
+    batch.code.push_str("do ");
+    batch.code.push_str(&append.code);
+    batch.code.push_str(" end\n");
+}
+
+fn followup_fontstring_append(
+    attachments: &mut Vec<ParentKeyAttachment>,
+    text_syncs: &mut Vec<TextSync>,
+    append: &FontstringAppend,
+) {
+    push_parent_key_attachment(
+        attachments,
+        append.child_ref.clone(),
+        append.parent_key.clone(),
+        append.parent_array.clone(),
+    );
+    if let Some(text) = &append.resolved_text {
+        push_text_sync(text_syncs, &append.child_ref, text.clone());
+    }
+}
+
+fn push_text_sync(text_syncs: &mut Vec<TextSync>, child_ref: &ChildRef, text: String) {
+    let target = match child_ref {
+        ChildRef::Named(name) => TextSyncTarget::Named(name.clone()),
+        ChildRef::Suppressed(index) => TextSyncTarget::Suppressed(*index),
+    };
+    text_syncs.push(TextSync { target, text });
+}
+
+fn apply_texture_anims(env: &LoaderEnv<'_>, entries: &[AnimEntry<'_>], suppressed_ids: &[u64]) {
     for entry in entries {
-        apply_texture_animations_xml(env, entry.texture, &entry.tex_name);
+        match &entry.handle {
+            TextureHandle::Suppressed(index) => {
+                if let Some(id) = suppressed_ids.get(*index).copied() {
+                    apply_texture_animations_xml(
+                        env,
+                        entry.texture,
+                        &TextureHandle::Suppressed(id),
+                    );
+                }
+            }
+            TextureHandle::Named(_) => {
+                apply_texture_animations_xml(env, entry.texture, &entry.handle)
+            }
+        }
     }
 }
 
@@ -266,14 +549,20 @@ fn apply_parent_key_attachments(
     parent_name: &str,
     target_parent_name: &str,
     attachments: &[ParentKeyAttachment],
+    suppressed_ids: &[u64],
 ) -> Result<(), LoadError> {
     if attachments.is_empty() {
         return Ok(());
     }
-
     env.with_state(|state| {
         for attachment in attachments {
-            apply_parent_key_attachment(state, parent_name, target_parent_name, attachment)?;
+            apply_parent_key_attachment(
+                state,
+                parent_name,
+                target_parent_name,
+                attachment,
+                suppressed_ids,
+            )?;
         }
         Ok(())
     })
@@ -284,9 +573,15 @@ fn apply_parent_key_attachment(
     parent_name: &str,
     target_parent_name: &str,
     attachment: &ParentKeyAttachment,
+    suppressed_ids: &[u64],
 ) -> Result<(), LoadError> {
-    let (parent_id, child_id) =
-        find_attachment_ids(state, parent_name, target_parent_name, attachment)?;
+    let (parent_id, child_id) = find_attachment_ids(
+        state,
+        parent_name,
+        target_parent_name,
+        attachment,
+        suppressed_ids,
+    )?;
     let (Some(parent_id), Some(child_id)) = (parent_id, child_id) else {
         return Ok(());
     };
@@ -313,17 +608,17 @@ fn find_attachment_ids(
     parent_name: &str,
     target_parent_name: &str,
     attachment: &ParentKeyAttachment,
+    suppressed_ids: &[u64],
 ) -> Result<(Option<u64>, Option<u64>), LoadError> {
     let sim = crate::lua_api::methods::borrow_state(state)
         .map_err(|error| LoadError::Lua(error.to_string()))?;
-    let child_id = sim.widgets.get_id_by_name(&attachment.child_name);
+    let child_id = child_id_for_ref(state, &attachment.child_ref, suppressed_ids);
     let named_parent_id = sim
         .widgets
         .get_id_by_name(target_parent_name)
         .or_else(|| sim.widgets.get_id_by_name(parent_name));
     let fallback_parent_id =
         child_id.and_then(|child_id| sim.widgets.get(child_id).and_then(|child| child.parent_id));
-
     Ok((named_parent_id.or(fallback_parent_id), child_id))
 }
 
@@ -372,7 +667,8 @@ fn transparent_wrapper_parent_id(
             .name
             .as_deref()
             .is_some_and(|name| name.starts_with("__tpl_"));
-        (synthetic_name && parent.parent_key.is_none())
+        let unnamed_wrapper = anonymous_regions_suppressed() && parent.name.is_none();
+        ((synthetic_name || unnamed_wrapper) && parent.parent_key.is_none())
             .then_some(parent.parent_id)
             .flatten()
     }))
@@ -449,9 +745,16 @@ fn next_table_array_index(
     index
 }
 
-fn apply_fontstring_syncs(env: &LoaderEnv<'_>, syncs: &[TextSync]) {
+fn apply_fontstring_syncs(env: &LoaderEnv<'_>, syncs: &[TextSync], suppressed_ids: &[u64]) {
     for sync in syncs {
-        sync_fontstring_text_to_rust(env, &sync.name, &sync.text);
+        match &sync.target {
+            TextSyncTarget::Named(name) => sync_fontstring_text_to_rust(env, name, &sync.text),
+            TextSyncTarget::Suppressed(index) => {
+                if let Some(id) = suppressed_ids.get(*index).copied() {
+                    sync_fontstring_text_by_id(env, id, &sync.text);
+                }
+            }
+        }
     }
 }
 
@@ -467,6 +770,7 @@ pub fn create_layer_children_batched_with_name_parent(
     let mut batch = LayerBatch {
         code: String::with_capacity(4096),
         args: XmlLuaArgs::default(),
+        suppressed_count: 0,
     };
     let mut attachments: Vec<ParentKeyAttachment> = Vec::new();
     let mut text_syncs: Vec<TextSync> = Vec::new();
@@ -482,15 +786,22 @@ pub fn create_layer_children_batched_with_name_parent(
         &mut text_syncs,
         timing,
     );
-    exec_batch(env, &batch, parent_name)?;
+    let results = exec_batch(env, &batch, parent_name)?;
+    let suppressed_ids = created_ids_from_results(env, &results, &batch)?;
     let attachment_parent_name =
         if frame.name.is_none() && frame.parent_key.is_none() && frame.parent_array.is_none() {
             name_parent
         } else {
             parent_name
         };
-    apply_parent_key_attachments(env, parent_name, attachment_parent_name, &attachments)?;
-    apply_texture_anims(env, &anim_entries);
-    apply_fontstring_syncs(env, &text_syncs);
+    apply_parent_key_attachments(
+        env,
+        parent_name,
+        attachment_parent_name,
+        &attachments,
+        &suppressed_ids,
+    )?;
+    apply_texture_anims(env, &anim_entries, &suppressed_ids);
+    apply_fontstring_syncs(env, &text_syncs, &suppressed_ids);
     Ok(())
 }
