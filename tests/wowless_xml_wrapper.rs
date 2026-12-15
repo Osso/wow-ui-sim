@@ -117,3 +117,112 @@ fn xml_wrapper_immediate_evaluation_is_protected() {
 fn xml_wrapper_per_handler_argument_lists() {
     load_and_assert("W13Args", ARGS_XML, ARGS_ASSERT);
 }
+
+const SECURE_ENV_XML: &str = r#"<Ui>
+  <Script>value = 99; seen = nil</Script>
+  <Frame name="T" virtual="true">
+    <Scripts><OnLoad>self.hit = 1 + 2</OnLoad></Scripts>
+  </Frame>
+  <ScopedModifier scriptsUseGivenEnv="true">
+    <Frame name="F" parent="UIParent" inherits="T"/>
+  </ScopedModifier>
+</Ui>"#;
+
+const SECURE_ENV_ASSERT: &str = r#"
+    F:FireEvent("OnLoad")
+    assert(F.hit == 3, "inline handler under scoped fenv: " .. tostring(F.hit))
+"#;
+
+/// Reviewer repro (1): inline body in a virtual template inherited under a
+/// scoped environment must not look up the private helper as a global.
+#[test]
+fn xml_wrapper_inline_body_works_under_scoped_scripts_env() {
+    let env = WowLuaEnv::new().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let toc_path = dir.path().join("W13Secure.toc");
+    let xml_path = dir.path().join("W13Secure.xml");
+    let mut toc = std::fs::File::create(&toc_path).unwrap();
+    writeln!(toc, "## Title: W13Secure").unwrap();
+    writeln!(toc, "## UseSecureEnvironment: 1").unwrap();
+    writeln!(toc, "W13Secure.xml").unwrap();
+    drop(toc);
+    std::fs::write(&xml_path, SECURE_ENV_XML).unwrap();
+    load_addon(&env.loader_env(), &toc_path).unwrap();
+    env.exec(SECURE_ENV_ASSERT).unwrap();
+}
+
+const METHOD_PING_XML: &str = r#"<Ui>
+  <Script>
+    PingCalls = 0
+    PingMixin = {}
+    function PingMixin:Ping() PingCalls = PingCalls + 1 end
+  </Script>
+  <Frame name="T" virtual="true" mixin="PingMixin">
+    <Scripts><OnEnter method="Ping" intrinsicOrder="precall"/></Scripts>
+  </Frame>
+  <Frame name="F" parent="UIParent" inherits="T">
+    <Scripts><OnEnter method="Ping" function="" intrinsicOrder="precall"/></Scripts>
+  </Frame>
+</Ui>"#;
+
+const METHOD_PING_ASSERT: &str = r#"
+    local precall = F:GetScript("OnEnter", 0)
+    assert(type(precall) == "function", "slow path cleared method precall")
+    precall(F)
+    assert(PingCalls == 1, "method precall not callable: " .. tostring(PingCalls))
+"#;
+
+/// Reviewer repro (2): slow path must keep the method binding when the
+/// redeclaration also carries an empty `function` attribute.
+#[test]
+fn xml_wrapper_method_redeclaration_with_empty_function_keeps_precall() {
+    load_and_assert("W13MethodPing", METHOD_PING_XML, METHOD_PING_ASSERT);
+}
+
+const UPVALUE_CLOSE_XML: &str = r#"<Ui>
+  <Script>
+    local function fail()
+      local n = 17
+      readBack = function() return n end
+      error(debug.traceback("wrap boom"))
+    end
+    seterrorhandler(function(msg)
+      local a, b, c, d = 0, 0, 0, 0
+      observed = readBack()
+    end)
+  </Script>
+  <Frame name="W13UpvalueFrame">
+    <Scripts><OnLoad>end, fail()--</OnLoad></Scripts>
+  </Frame>
+</Ui>"#;
+
+const UPVALUE_CLOSE_ASSERT: &str = r#"
+    assert(observed == 17, "failed-call upvalue not closed: " .. tostring(observed))
+"#;
+
+/// Reviewer repro (3): protected wrapper evaluation closes upvalues of the
+/// failed call before the error handler reads them.
+#[test]
+fn xml_wrapper_failed_evaluation_closes_upvalues() {
+    load_and_assert("W13Upvalue", UPVALUE_CLOSE_XML, UPVALUE_CLOSE_ASSERT);
+}
+
+const PARAM_VALUE_XML: &str = r#"<Ui>
+  <Script>value = 99</Script>
+  <Frame name="T" virtual="true">
+    <Scripts><OnAttributeChanged>self.seen = value</OnAttributeChanged></Scripts>
+  </Frame>
+  <Frame name="F" parent="UIParent" inherits="T"/>
+</Ui>"#;
+
+const PARAM_VALUE_ASSERT: &str = r#"
+    F:SetAttribute("flavor", 7)
+    assert(F.seen == 7, "fast path read global value: " .. tostring(F.seen))
+"#;
+
+/// Reviewer repro (4): fast-path virtual body must bind the handler
+/// parameter `value`, not the global of the same name.
+#[test]
+fn xml_wrapper_fast_path_binds_handler_parameter_not_global() {
+    load_and_assert("W13ParamValue", PARAM_VALUE_XML, PARAM_VALUE_ASSERT);
+}

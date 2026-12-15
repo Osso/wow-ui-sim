@@ -4,7 +4,7 @@
 //! needs to install intrinsic script bindings without going through the public
 //! `SetScript` normal-binding path.
 
-use crate::lua_api::methods::{call_function_state, frame_id_from_stack, val_to_string};
+use crate::lua_api::methods::{frame_id_from_stack, registry_set, val_to_string};
 use crate::lua_api::script_helpers::{ScriptBinding, remove_script_binding, set_script_binding};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -15,30 +15,57 @@ pub const SET_SCRIPT_BINDING_GLOBAL: &str = "__wow_uisim_set_script_binding";
 /// W13: compiles `return function(<args>) <body> end` in the caller's
 /// environment, protected-calls it once (discarding extra results) and
 /// returns the first result. Errors are reported, never propagated.
-pub const EVALUATE_SCRIPT_GLOBAL: &str = "__wow_uisim_evaluate_xml_wrapper";
+/// Held in the registry, not published as a global: generated chunks fetch
+/// it through `debug.getregistry()` so addon/secure/scope environments
+/// never need the private name.
+pub const EVALUATE_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_evaluate_xml_wrapper";
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, SET_SCRIPT_BINDING_GLOBAL, set_script_binding_global)?;
     if crate::loader::helpers::uses_native_xml_wrapper_text() {
-        LuaApiMut::register_function(lua, EVALUATE_SCRIPT_GLOBAL, evaluate_xml_wrapper_global)?;
+        register_evaluate_xml_wrapper(lua)?;
     }
+    Ok(())
+}
+
+fn register_evaluate_xml_wrapper(lua: &mut rilua::Lua) -> LuaResult<()> {
+    let state = lua.state_mut();
+    let closure = rilua::vm::closure::Closure::Rust(rilua::vm::closure::RustClosure::new(
+        evaluate_xml_wrapper_global,
+        EVALUATE_SCRIPT_REGISTRY_KEY,
+    ));
+    let closure_ref = state.gc.alloc_closure(closure);
+    registry_set(
+        state,
+        EVALUATE_SCRIPT_REGISTRY_KEY,
+        Val::Function(closure_ref),
+    );
     Ok(())
 }
 
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
     let source = val_to_string(state, stack_val(state, 1))
         .ok_or_else(|| runtime_error("XML script source expected"))?;
-    let result = compile_wrapper(state, &source)
-        .and_then(|loader| call_function_state(state, Val::Function(loader.gc_ref()), &[]));
-    let handler = match result {
-        Ok(handler) => handler,
+    let handler = match evaluate_wrapper(state, &source) {
+        Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
         Err(error) => {
-            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
+            crate::lua_api::script_helpers::call_error_handler_state(state, &error);
             Val::Nil
         }
     };
     state.push(handler);
     Ok(1)
+}
+
+/// Protected compile+call. `protected_call_state` closes upvalues left
+/// open by the failed call before the error handler runs, so a handler
+/// reading a captured local (e.g. via `debug.traceback`) sees its value.
+fn evaluate_wrapper(state: &mut LuaState, source: &str) -> Result<Vec<Val>, String> {
+    let loader = compile_wrapper(state, source).map_err(|error| error.to_string())?;
+    crate::lua_api::script_helpers::protected_call_state(state, Val::Function(loader.gc_ref()), &[])
+        .map_err(|error| {
+            val_to_string(state, error).unwrap_or_else(|| "XML wrapper failed".to_string())
+        })
 }
 
 /// Environment of the nearest Lua caller (the generated XML chunk), so

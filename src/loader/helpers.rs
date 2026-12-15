@@ -630,19 +630,22 @@ pub(crate) fn inline_argument_locals(handler_name: &str) -> &'static str {
 }
 
 /// Build the Lua expression for a script handler (without setting it).
+/// `method` wins over `function`: a redeclared handler carrying both must
+/// keep the method binding even when `function` is empty (matches the
+/// fast-path `fast_handler_ref` order).
 fn build_handler_expr(
     target: &str,
     handler_name: &str,
     script: &crate::xml::ScriptBodyXml,
 ) -> Option<String> {
-    if let Some(func) = &script.function {
-        return (!func.is_empty()).then(|| func.clone());
-    }
     if let Some(method) = &script.method {
         return Some(format!(
             "__wow_bind_xml_method({target}, \"{}\")",
             escape_lua_string(method)
         ));
+    }
+    if let Some(func) = &script.function {
+        return (!func.trim().is_empty()).then(|| func.clone());
     }
     build_inline_handler_expr(handler_name, script)
 }
@@ -656,9 +659,10 @@ fn build_inline_handler_expr(
         return None;
     }
     if uses_native_xml_wrapper_text() {
-        let helper = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_GLOBAL;
+        let helper = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_REGISTRY_KEY;
         let source = inline_wrapper_source(handler_name, body);
-        return Some(format!("{helper}(\"{}\")", escape_lua_string(&source)));
+        let lookup = format!("debug.getregistry()[\"{helper}\"]");
+        return Some(format!("({lookup})(\"{}\")", escape_lua_string(&source)));
     }
     let body = body.trim();
     let params = handler_params(handler_name);
