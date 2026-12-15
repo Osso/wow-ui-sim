@@ -1277,9 +1277,9 @@ mod tests {
     ))]
     fn assert_retired_classic_getters_exist(profile: ClientProfile) {
         assert_eq!(crate::client_profile::ACTIVE, profile);
-        let entries: Vec<_> = RETIRED_CLASSIC_GETTERS
+        let entries: Vec<&super::MasterUnitGlobal> = RETIRED_CLASSIC_GETTERS
             .iter()
-            .map(|name| super::MasterUnitGlobal {
+            .map(|name| &super::MasterUnitGlobal {
                 name,
                 registered_profiles: &[],
                 compatibility_profiles: &[],
