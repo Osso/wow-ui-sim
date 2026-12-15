@@ -4,9 +4,7 @@
 //! needs to install intrinsic script bindings without going through the public
 //! `SetScript` normal-binding path.
 
-use crate::lua_api::methods::{
-    call_function_state_multi, create_string, frame_id_from_stack, registry_get, val_to_string,
-};
+use crate::lua_api::methods::{call_function_state, frame_id_from_stack, val_to_string};
 use crate::lua_api::script_helpers::{ScriptBinding, remove_script_binding, set_script_binding};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -21,19 +19,26 @@ pub const EVALUATE_SCRIPT_GLOBAL: &str = "__wow_uisim_evaluate_xml_wrapper";
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, SET_SCRIPT_BINDING_GLOBAL, set_script_binding_global)?;
-    LuaApiMut::register_function(lua, EVALUATE_SCRIPT_GLOBAL, evaluate_xml_wrapper_global)?;
+    if crate::loader::helpers::uses_native_xml_wrapper_text() {
+        LuaApiMut::register_function(lua, EVALUATE_SCRIPT_GLOBAL, evaluate_xml_wrapper_global)?;
+    }
     Ok(())
 }
 
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(source) = val_to_string(state, stack_val(state, 1)) else {
-        return Ok(push_nil(state));
+    let source = val_to_string(state, stack_val(state, 1))
+        .ok_or_else(|| runtime_error("XML script source expected"))?;
+    let result = compile_wrapper(state, &source)
+        .and_then(|loader| call_function_state(state, Val::Function(loader.gc_ref()), &[]));
+    let handler = match result {
+        Ok(handler) => handler,
+        Err(error) => {
+            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
+            Val::Nil
+        }
     };
-    let caller_env = current_function_env(state);
-    match compile_wrapper(state, &source, caller_env.as_ref()) {
-        Ok(loader) => Ok(push_evaluated(state, loader)),
-        Err(error) => Ok(report_wrapper_error(state, &error)),
-    }
+    state.push(handler);
+    Ok(1)
 }
 
 /// Environment of the nearest Lua caller (the generated XML chunk), so
@@ -55,47 +60,12 @@ fn current_function_env(state: &mut LuaState) -> Option<rilua::Table> {
         })
 }
 
-fn compile_wrapper(
-    state: &mut LuaState,
-    source: &str,
-    env: Option<&rilua::Table>,
-) -> Result<rilua::Function, String> {
-    let loader = state.load(source).map_err(|e| e.to_string())?;
-    if let Some(env) = env {
-        rilua::api::state_set_fenv(state, &loader, env).map_err(|e| e.to_string())?;
-    }
+fn compile_wrapper(state: &mut LuaState, source: &str) -> LuaResult<rilua::Function> {
+    let env = current_function_env(state)
+        .ok_or_else(|| runtime_error("XML wrapper requires a loader environment"))?;
+    let loader = state.load(source)?;
+    rilua::api::state_set_fenv(state, &loader, &env)?;
     Ok(loader)
-}
-
-fn push_evaluated(state: &mut LuaState, loader: rilua::Function) -> u32 {
-    match call_function_state_multi(state, Val::Function(loader.gc_ref()), &[]) {
-        Ok(values) => push_first(state, values),
-        Err(error) => report_wrapper_error(state, &error.to_string()),
-    }
-}
-
-fn push_first(state: &mut LuaState, values: Vec<Val>) -> u32 {
-    match values.into_iter().next() {
-        Some(value) if matches!(value, Val::Function(_)) => {
-            state.push(value);
-            1
-        }
-        _ => push_nil(state),
-    }
-}
-
-fn push_nil(state: &mut LuaState) -> u32 {
-    state.push(Val::Nil);
-    1
-}
-
-fn report_wrapper_error(state: &mut LuaState, error: &str) -> u32 {
-    let reporter = registry_get(state, "__report_script_error");
-    if matches!(reporter, Val::Function(_)) {
-        let message = create_string(state, &format!("[script] {error}"));
-        let _ = call_function_state_multi(state, reporter, &[message]);
-    }
-    push_nil(state)
 }
 
 fn set_script_binding_global(state: &mut LuaState) -> LuaResult<u32> {

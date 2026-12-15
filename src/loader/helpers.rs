@@ -408,7 +408,7 @@ fn append_script_handler_with_options(
     script: &crate::xml::ScriptBodyXml,
     default_binding: Option<u8>,
 ) {
-    let binding = script_binding(script, default_binding);
+    let binding = intrinsic_binding_index(script.intrinsic_order.as_deref()).or(default_binding);
     if script_clears_handler(script) {
         emit_clear_handler(code, target, handler_name, binding);
         return;
@@ -417,11 +417,11 @@ fn append_script_handler_with_options(
         emit_clear_handler(code, target, handler_name, binding);
         return;
     };
-    emit_handler(code, target, handler_name, script, binding, &new_handler);
-}
-
-fn script_binding(script: &crate::xml::ScriptBodyXml, default: Option<u8>) -> Option<u8> {
-    intrinsic_binding_index(script.intrinsic_order.as_deref()).or(default)
+    if let Some(binding) = binding {
+        emit_set_script_binding(code, target, handler_name, binding, &new_handler);
+    } else {
+        emit_ordinary(handler_name, script, target, code, &new_handler);
+    }
 }
 
 fn emit_clear_handler(code: &mut String, target: &str, name: &str, binding: Option<u8>) {
@@ -431,56 +431,6 @@ fn emit_clear_handler(code: &mut String, target: &str, name: &str, binding: Opti
         code.push_str(&format!(
             "\n        {target}:SetScript(\"{name}\", nil)\n        "
         ));
-    }
-}
-
-fn emit_handler(
-    code: &mut String,
-    target: &str,
-    handler_name: &str,
-    script: &crate::xml::ScriptBodyXml,
-    binding: Option<u8>,
-    new_handler: &str,
-) {
-    if needs_wrapper_helper(script) {
-        emit_wrapped_handler(code, target, handler_name, script, binding, new_handler);
-    } else if let Some(binding) = binding {
-        emit_set_script_binding(code, target, handler_name, binding, new_handler);
-    } else {
-        emit_ordinary(handler_name, script, target, code, new_handler);
-    }
-}
-
-/// `return function...` is a statement, so a native inline chunk can never
-/// be embedded as an expression (in `SetScript(..., <expr>)`, a binding
-/// call, or `local __new = <expr>`). Route every native inline body
-/// through the quoted-chunk helper instead; function/method handlers are
-/// real expressions and stay inline. Chained order is preserved: the
-/// helper result feeds `__new` exactly where the expression went.
-fn needs_wrapper_helper(script: &crate::xml::ScriptBodyXml) -> bool {
-    uses_native_xml_wrapper_text()
-        && script.function.is_none()
-        && script.method.is_none()
-        && script
-            .body
-            .as_deref()
-            .is_some_and(|body| !body.trim().is_empty())
-}
-
-fn emit_wrapped_handler(
-    code: &mut String,
-    target: &str,
-    handler_name: &str,
-    script: &crate::xml::ScriptBodyXml,
-    binding: Option<u8>,
-    new_handler: &str,
-) {
-    let helper = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_GLOBAL;
-    let expr = format!("{helper}(\"{}\")", escape_lua_string(new_handler));
-    if let Some(binding) = binding {
-        emit_set_script_binding(code, target, handler_name, binding, &expr);
-    } else {
-        emit_ordinary(handler_name, script, target, code, &expr);
     }
 }
 
@@ -646,35 +596,13 @@ fn legacy_handler_params(handler_name: &str) -> &'static str {
     }
 }
 
-/// Per-handler native argument lists (W13). Names follow each handler's
-/// dispatched arguments and identifiers stock XML bodies already use.
+/// Only override signatures verified by W13. Other handlers retain their
+/// existing argument bindings, including scroll varargs.
 fn native_handler_params(handler_name: &str) -> &'static str {
     match handler_name {
-        "OnUpdate" => "self, elapsed",
-        "OnEvent" => "self, event, ...",
-        "OnClick" | "PreClick" | "PostClick" => "self, button, down",
-        "OnDoubleClick" => "self, button",
-        "OnEnter" | "OnLeave" => "self, motion",
-        "OnMouseDown" | "OnMouseUp" | "OnDragStart" => "self, button",
-        "OnMouseWheel" => "self, delta",
-        "OnHorizontalScroll" | "OnVerticalScroll" => "self, offset",
-        "OnScrollRangeChanged" => "self, xrange, yrange",
-        "OnCursorChanged" => "self, x, y, w, h",
-        "OnHyperlinkClick" => "self, link, text, button",
-        "OnHyperlinkEnter" | "OnHyperlinkLeave" => "self, link, text",
-        "OnSizeChanged" => "self, newWidth, newHeight",
         "OnAttributeChanged" => "self, name, value",
-        "OnKeyDown" | "OnKeyUp" => "self, key",
-        "OnChar" | "OnCharComposition" => "self, text",
-        "OnValueChanged" => "self, value, userInput",
-        "OnTextChanged" => "self, userInput",
-        "OnColorSelect" => "self, r, g, b",
-        "OnTooltipAddMoney" => "self, cost",
-        "OnUiMapChanged" => "self, uiMapID",
-        "OnGamePadStick" => "self, stick, x, y",
-        "OnError" => "self, msg",
-        "OnDressModel" => "self, itemModifiedAppearanceID, invSlot, removed",
-        _ => "self",
+        "OnSizeChanged" => "self, newWidth, newHeight",
+        _ => legacy_handler_params(handler_name),
     }
 }
 
@@ -690,12 +618,7 @@ pub(crate) fn uses_native_xml_wrapper_text() -> bool {
 }
 
 /// Bind XML argument names without consuming the existing vararg payload.
-/// Native wrappers declare these as real parameters, so no locals; the
-/// legacy/PTR shim stays verbatim.
 pub(crate) fn inline_argument_locals(handler_name: &str) -> &'static str {
-    if uses_native_xml_wrapper_text() {
-        return "";
-    }
     match handler_name {
         "OnHyperlinkClick" => "local link, text, button = ...;",
         "OnCursorChanged" => "local x, y, w, h = ...;",
@@ -704,18 +627,6 @@ pub(crate) fn inline_argument_locals(handler_name: &str) -> &'static str {
         "OnMouseWheel" => "local delta = ...;",
         _ => "",
     }
-}
-
-/// Native immediate bodies contain the wrapper-closing `end` followed by
-/// a second expression and end (same line) in `--`, so
-/// `return function(<args>) <body> end` returns `<function>, <expr>` and
-/// `<expr>` evaluates at wrap time (W13).
-pub(crate) fn body_evaluates_immediately(body: &str) -> bool {
-    uses_native_xml_wrapper_text()
-        && body.trim_end().ends_with("--")
-        && body
-            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-            .any(|word| word == "end")
 }
 
 /// Build the Lua expression for a script handler (without setting it).
@@ -744,15 +655,25 @@ fn build_inline_handler_expr(
     if body.is_empty() {
         return None;
     }
-    let params = handler_params(handler_name);
     if uses_native_xml_wrapper_text() {
-        // W13: single-line chunk, NO newline before the trailing ` end`.
-        Some(format!("return function({params}) {body} end"))
+        let helper = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_GLOBAL;
+        let source = inline_wrapper_source(handler_name, body);
+        return Some(format!("{helper}(\"{}\")", escape_lua_string(&source)));
+    }
+    let params = handler_params(handler_name);
+    let locals = inline_argument_locals(handler_name);
+    Some(format!(
+        "function({params})\n            {locals}\n            {body}\n        end"
+    ))
+}
+
+pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
+    let params = handler_params(handler_name);
+    let locals = inline_argument_locals(handler_name);
+    if uses_native_xml_wrapper_text() {
+        format!("return function({params}) {locals}{body} end")
     } else {
-        let locals = inline_argument_locals(handler_name);
-        Some(format!(
-            "function({params})\n            {locals}\n            {body}\n        end"
-        ))
+        format!("return function({params}) {locals}\n{body}\nend")
     }
 }
 

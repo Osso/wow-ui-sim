@@ -15,11 +15,11 @@ architecture.
 
 ### Native wrapper text (Retail, Forever)
 - [ ] Inline bodies compile as the single-line text `return function(<args>) <body> end` with no newline before the trailing ` end`.
-- [ ] A body ending in `--` comments out the trailing ` end`, so the chunk returns the body's second expression instead of a function.
+- [ ] `end, expr--` closes the function and comments out the suffix. The chunk evaluates `expr` and returns the function as its first result.
 
 ### Per-handler argument lists
 - [ ] `OnAttributeChanged` exposes `self, name, value`; `OnSizeChanged` exposes `self, newWidth, newHeight`; `OnEvent` exposes `self, event, ...`.
-- [ ] Argument names are real parameters (no `local ... = ...;` shim) on native profiles.
+- [ ] The three verified signatures declare real parameters. Other signatures retain their current argument and vararg contracts pending native confirmation.
 
 ### Immediate protected evaluation
 - [ ] The formatted wrapper is protected-called in the same invocation that installs it; extra results are discarded.
@@ -29,8 +29,7 @@ architecture.
 
 ### Preserved profiles
 - [ ] PTR and legacy profiles (Wrath, Mists, Era, Anniversary) keep the previous generic multi-line wrapper verbatim.
-- [ ] Intrinsic (`intrinsicOrder` / intrinsic-default) bindings keep the lazy install form on every profile; W13 covers only the ordinary wrapper.
-- [ ] Chunk names are unchanged (`@generated/...` identities via the existing chunk cache).
+- [ ] Intrinsic and ordinary inline handlers use the same protected wrapper. Method and function references retain their existing binding behavior.
 
 ## How it works
 
@@ -40,7 +39,7 @@ architecture.
 
 - `src/loader/helpers.rs` — native wrapper text, per-handler params, immediate-evaluation emission in generated XML code.
 - `src/lua_api/globals/loader_script_bindings.rs` — `__wow_uisim_evaluate_xml_wrapper` protected compile+call in the caller's environment.
-- `src/lua_api/globals/create_frame/template_chain/parser.rs` — fast-handler rejection of immediate bodies (slow path emits the native chunk).
+- `src/lua_api/globals/create_frame/template_chain/builders.rs` — shared template wrapper construction.
 
 ## Tests asserting this spec
 
@@ -48,7 +47,7 @@ architecture.
 
 ## Known gaps (current cycle)
 
-- [ ] Exact chunk name for the native wrapper is UNKNOWN (clean-room W13); simulator chunk names are intentionally unchanged.
+- [ ] Exact chunk name for the native wrapper is UNKNOWN (clean-room W13); separate wrapper chunks use the VM's default name.
 - [ ] `inherit="prepend"/"append"` chained forms install the helper result as `__new`; chained *call-time* error reporting follows the existing path (wrap-time evaluation itself is protected by the helper).
 - [ ] Whether native evaluation fires at *every* inheritance stage is INFERRED; the per-stage test pins the simulator contract.
 

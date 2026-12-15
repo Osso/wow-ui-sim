@@ -23,12 +23,6 @@ pub(super) fn parse_inline_fast_handler<'a>(
     handler_name: &'static str,
     body: &'a str,
 ) -> Option<FastHandlerRef<'a>> {
-    // W13: native immediate bodies must evaluate at wrap time; fast
-    // builders only install a callable, so reject and take the slow path
-    // (which emits the native wrapper chunk). Legacy/PTR unchanged.
-    if crate::loader::helpers::body_evaluates_immediately(body) {
-        return None;
-    }
     let trimmed = strip_leading_comment_lines(body.trim());
     if trimmed.is_empty() {
         return Some(FastHandlerRef::NoOp);
