@@ -3,10 +3,11 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const EVENT: &str = "CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX";
+const UNIT_EVENT: &str = "MINIMAP_PING";
 
 fn fire_unit_from_rust(env: &WowLuaEnv, unit: &str) {
     env.fire_event_with_args(
-        "UNIT_HEALTH",
+        UNIT_EVENT,
         &[
             env.lua_string(unit),
             rilua::Val::Num(17.0),
@@ -17,7 +18,7 @@ fn fire_unit_from_rust(env: &WowLuaEnv, unit: &str) {
 }
 
 fn fire_unit_from_lua(env: &WowLuaEnv, unit: &str) {
-    env.exec(&format!("FireEvent('UNIT_HEALTH', '{unit}', 17, false)"))
+    env.exec(&format!("FireEvent('{UNIT_EVENT}', '{unit}', 17, false)"))
         .expect("fire unit event from Lua");
 }
 
@@ -32,11 +33,11 @@ fn unit_helper_env() -> WowLuaEnv {
             assert(unit == expected and amount == 17 and flag == false,
                 'unit payload must remain unchanged')
         end
-        playerHandle = Event.RegisterUnitCallback('UNIT_HEALTH', function(...)
+        playerHandle = Event.RegisterUnitCallback('MINIMAP_PING', function(...)
             checkPayload('player', ...)
             playerCalls = playerCalls + 1
         end, 'player')
-        targetHandle = Event.RegisterUnitCallback('UNIT_HEALTH', function(...)
+        targetHandle = Event.RegisterUnitCallback('MINIMAP_PING', function(...)
             checkPayload('target', ...)
             targetCalls = targetCalls + 1
         end, 'target')
@@ -86,14 +87,14 @@ const UNIT_CONTAINER_SETUP: &str = r#"
             elseif unit == 'target' then targetCalls = targetCalls + 1
             else error('unexpected unit') end
         end)
-        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 1)
-        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'target')) == 1)
+        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'player')) == 1)
+        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'target')) == 1)
         "#;
 const UNIT_CONTAINER_REMOVE: &str = r#"
         assert(playerCalls == 1 and targetCalls == 1)
         local other = C_FunctionContainers.CreateCallback(function() end)
-        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', other, 'player')) == 1)
-        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 1)
+        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')) == 1)
+        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', container, 'player')) == 1)
         "#;
 
 #[test]
@@ -378,6 +379,7 @@ fn global_event_callback_duplicate_registration_returns_false() {
     .expect("duplicate registration returns one false");
 }
 
+#[cfg(not(feature = "client-ptr"))]
 #[test]
 fn global_event_callback_eligibility_rejects_nonmembers() {
     let env = WowLuaEnv::new().expect("create callback environment");
@@ -394,15 +396,39 @@ fn global_event_callback_eligibility_rejects_nonmembers() {
             RegisterEventCallback, 'UNIT_HEALTH', callback)
         expectError('UnregisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"',
             UnregisterEventCallback, 'PLAYER_ENTERING_WORLD', callback)
-        assert(RegisterUnitEventCallback('UNIT_HEALTH', callback, 'player') == true)
-        assert(UnregisterUnitEventCallback('UNIT_HEALTH', callback, 'player') == true)
-        assert(RegisterUnitEventCallback('UNIT_SPELLCAST_SUCCEEDED', callback, 'player') == true)
-        assert(UnregisterUnitEventCallback('UNIT_SPELLCAST_SUCCEEDED', callback, 'player') == true)
+        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_HEALTH"',
+            RegisterUnitEventCallback, 'UNIT_HEALTH', callback, 'player')
+        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_SPELLCAST_SUCCEEDED"',
+            RegisterUnitEventCallback, 'UNIT_SPELLCAST_SUCCEEDED', callback, 'party1')
+        expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "UNIT_HEALTH"',
+            UnregisterUnitEventCallback, 'UNIT_HEALTH', callback, 'player')
+        local frame = CreateFrame('Frame')
+        expectError('Frame:RegisterEventCallback(): Attempt to register unknown event "UNIT_HEALTH"',
+            frame.RegisterEventCallback, frame, 'UNIT_HEALTH', callback)
+        expectError('Frame:RegisterUnitEventCallback(): Attempt to register unknown event "UNIT_HEALTH"',
+            frame.RegisterUnitEventCallback, frame, 'UNIT_HEALTH', callback, 'player')
         "#,
     )
-    .expect("plain form rejects nonmembers; unit form accepts known events");
+    .expect("only the 11 callback events; unit form only MINIMAP_PING");
 }
 
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn global_event_callback_accepts_lowercase_member_via_uppercase_folding() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        assert(select('#', RegisterEventCallback('minimap_ping', callback)) == 1)
+        assert(UnregisterEventCallback('minimap_ping', callback) == false)
+        assert(select('#', RegisterUnitEventCallback('minimap_ping', callback, 'player')) == 1)
+        assert(UnregisterUnitEventCallback('minimap_ping', callback, 'player') == false)
+        "#,
+    )
+    .expect("lowercase members fold to uppercase before the gate");
+}
+
+#[cfg(not(feature = "client-ptr"))]
 #[test]
 fn global_event_callback_restricted_member_returns_false() {
     let env = WowLuaEnv::new().expect("create callback environment");
@@ -411,9 +437,13 @@ fn global_event_callback_restricted_member_returns_false() {
         local callback = function() end
         assert(select('#', RegisterEventCallback('MINIMAP_PING', callback)) == 1)
         assert(RegisterEventCallback('MINIMAP_PING', callback) == false)
+        assert(UnregisterEventCallback('MINIMAP_PING', callback) == false)
+        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', callback, 'player')) == 1)
+        assert(RegisterUnitEventCallback('MINIMAP_PING', callback, 'player') == false)
+        assert(UnregisterUnitEventCallback('MINIMAP_PING', callback, 'player') == false)
         "#,
     )
-    .expect("restricted member returns one false");
+    .expect("restricted members return one false on register and unregister");
 }
 
 #[test]

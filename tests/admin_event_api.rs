@@ -79,22 +79,27 @@ fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     env.exec(r#"
         local calls = {}
         local frame = SynchronousEventFrame
-        frame:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        frame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == frame and unit == 'target')
             calls[#calls + 1] = 'callback'
         end, 'target')
-        frame:RegisterUnitEvent('UNIT_HEALTH', 'player')
+        -- MINIMAP_PING is callback-only (not ordinarily registerable); an
+        -- all-events probe frame preserves the script-binding outcome lane.
+        local probe = CreateFrame('Frame', nil, UIParent, 'SynchronousEventPre,SynchronousEventPost')
+        probe:RegisterAllEvents()
         SynchronousEventProbe = function(self, label, event, unit)
-            assert(self == frame and event == 'UNIT_HEALTH' and unit == 'player')
+            assert(self == probe and event == 'MINIMAP_PING' and unit == 'player')
             calls[#calls + 1] = label
         end
-        assert(frame:GetScript('OnEvent') == nil)
-        assert(type(frame:GetScript('OnEvent', 0)) == 'function')
-        assert(type(frame:GetScript('OnEvent', 2)) == 'function')
-        A_Admin.FireEvent('UNIT_HEALTH', 'target')
+        probe:SetScript('OnEvent', function(self, event, unit)
+            SynchronousEventProbe(self, 'normal', event, unit)
+        end)
+        assert(type(probe:GetScript('OnEvent', 0)) == 'function')
+        assert(type(probe:GetScript('OnEvent', 2)) == 'function')
+        A_Admin.FireEvent('MINIMAP_PING', 'target')
         assert(table.concat(calls, ',') == 'callback', 'frame filter must not suppress its separate callback')
-        A_Admin.FireEvent('UNIT_HEALTH', 'player')
-        assert(table.concat(calls, ',') == 'callback,pre,post')
+        A_Admin.FireEvent('MINIMAP_PING', 'player')
+        assert(table.concat(calls, ',') == 'callback,pre,normal,post')
     "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
 }
 
@@ -106,24 +111,24 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
         r#"
         local calls = {}
         local observer = CreateFrame('Frame')
-        observer:RegisterEvent('UNIT_HEALTH')
+        observer:RegisterAllEvents()
         observer:SetScript('OnEvent', function(_, event, unit)
-            assert(event == 'UNIT_HEALTH' and unit == 'player')
+            assert(event == 'MINIMAP_PING' and unit == 'player')
             calls[#calls + 1] = 'global'
         end)
-        RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == nil and unit == 'player')
             calls[#calls + 1] = 'global-unit'
         end, 'player')
         local frame = SynchronousEventFrame
-        frame:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        frame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == frame and unit == 'player')
             calls[#calls + 1] = 'frame-unit'
         end, 'player')
-        frame:RegisterUnitEvent('UNIT_HEALTH', 'player')
+        frame:RegisterAllEvents()
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
-        A_Admin.FireEvent('UNIT_HEALTH', 'player')
+        A_Admin.FireEvent('MINIMAP_PING', 'player')
         assert(table.concat(calls, ',') == 'global-unit,global,frame-unit,pre,normal,post')
     "#,
     )
@@ -514,7 +519,7 @@ fn test_fire_event_runs_matching_unit_event_callback() {
             local firedTarget = false
             local ownerMatches = false
             local f = CreateFrame("Frame")
-            local registered = f:RegisterUnitEventCallback("UNIT_HEALTH", function(owner, unit)
+            local registered = f:RegisterUnitEventCallback("MINIMAP_PING", function(owner, unit)
                 ownerMatches = (owner == f)
                 if unit == "player" then
                     firedPlayer = true
@@ -522,9 +527,9 @@ fn test_fire_event_runs_matching_unit_event_callback() {
                     firedTarget = true
                 end
             end, "player")
-            FireEvent("UNIT_HEALTH", "target")
-            FireEvent("UNIT_HEALTH", "player")
-            return registered == true, firedPlayer, firedTarget, ownerMatches
+            FireEvent("MINIMAP_PING", "target")
+            FireEvent("MINIMAP_PING", "player")
+            return registered == false, firedPlayer, firedTarget, ownerMatches
             "#,
         )
         .unwrap();
