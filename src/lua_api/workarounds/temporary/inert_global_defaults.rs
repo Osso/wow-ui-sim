@@ -352,7 +352,11 @@ if EXPECTED_CLOCK_OVERRIDE == "absent" then
 elseif CLOCK_TICKER_Y_OVERRIDE ~= false then return "clock_ticker" end
 if C_SocialRestrictions.IsChatDisabled() ~= false then return "social" end
 if C_Commentator.IsSpectating() ~= false then return "spectating" end
-if C_Commentator.SendAddonMessage("A", "B", "WHISPER") ~= Enum.SendAddonMessageResult.Success then return "send" end
+if EXPECTED_SEND_CODE == "whisper_target_required" then
+    if C_Commentator.SendAddonMessage("A", "B", "WHISPER") ~= 6 then return "send" end
+elseif C_Commentator.SendAddonMessage("A", "B", "WHISPER") ~= Enum.SendAddonMessageResult.Success then
+    return "send"
+end
 if type(C_GuildBank) ~= "table" then return "guild_bank" end
 if type(C_FriendList.GetNumFriends()) ~= "number" then return "friends" end
 if type(C_FriendList.GetNumOnlineFriends()) ~= "number" then return "online_friends" end
@@ -408,6 +412,15 @@ return "ok"
             .expect("absent-defaults expectation should be set");
         env.exec(&format!("EXPECTED_BNET_INFO = \"{value}\""))
             .expect("BNGetFriendInfo expectation should be set");
+        // The Rust sender validates WHISPER routing; the former Lua stub
+        // returned Success unconditionally on non-model profiles.
+        let send_code = if is_model_profile() {
+            "whisper_target_required"
+        } else {
+            "success"
+        };
+        env.exec(&format!("EXPECTED_SEND_CODE = \"{send_code}\""))
+            .expect("send expectation should be set");
     }
 
     fn install_expected_value_assignments(env: &WowLuaEnv) {
