@@ -191,6 +191,17 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
         super::c_limited_input::register(state)?;
     }
     super::combat_audio_enabled::register(state)?;
+    register_mists_combat_audio_alerts(state)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    super::c_combat_audio_alert::register(state)?;
+    #[cfg(feature = "retail-12-0-0")]
+    super::c_combat_text::register(state)?;
+    #[cfg(feature = "encounter-warning-settings")]
+    super::c_encounter_warnings::register_settings(state)?;
+    Ok(())
+}
+
+fn register_mists_combat_audio_alerts(state: &mut LuaState) -> LuaResult<()> {
     // INFERRED: R88ah's 70631 behavior applies to the 70268 Mists cache.
     #[cfg(feature = "client-mists")]
     super::mists_r88ah::register_combat_audio_alert(state)?;
@@ -198,12 +209,6 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     // cache, whose declarations, enums and default constants match.
     #[cfg(feature = "client-mists")]
     super::mists_r88ai::register(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    super::c_combat_audio_alert::register(state)?;
-    #[cfg(feature = "retail-12-0-0")]
-    super::c_combat_text::register(state)?;
-    #[cfg(feature = "encounter-warning-settings")]
-    super::c_encounter_warnings::register_settings(state)?;
     Ok(())
 }
 
