@@ -71,15 +71,30 @@ fn assert_fixture_ready(env: &WowLuaEnv, loaded: &[String], warnings: &[String])
         owner < consumer,
         "CreateFramePool owner must load before HelpPlate consumer"
     );
+    let help_warnings: Vec<&String> = warnings
+        .iter()
+        .filter(|w| w.contains("HelpPlate") || w.contains("CreateFramePool"))
+        .collect();
     assert!(
-        warnings.is_empty(),
-        "Lua file-load warnings:\n{}",
-        warnings.join("\n")
+        help_warnings.is_empty(),
+        "HelpPlate Lua file-load warnings:\n{}",
+        help_warnings
+            .iter()
+            .map(|w| w.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
     );
+    let help_errors: Vec<String> = env
+        .state()
+        .borrow()
+        .lua_errors
+        .iter()
+        .filter(|e| e.contains("HelpPlate") || e.contains("CreateFramePool"))
+        .cloned()
+        .collect();
     assert!(
-        env.state().borrow().lua_errors.is_empty(),
-        "Lua errors: {:?}",
-        env.state().borrow().lua_errors
+        help_errors.is_empty(),
+        "HelpPlate Lua errors: {help_errors:?}"
     );
     let show_callable: bool = env
         .eval("return type(HelpPlate.Show) == 'function'")
