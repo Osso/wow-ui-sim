@@ -49,3 +49,50 @@ fn gc_pacing_bounds_heap_under_per_tick_garbage() {
         "second window grew: warm {warm} KiB, after {after} KiB (baseline {baseline} KiB)"
     );
 }
+
+const ERROR_WORKLOAD: &str = r#"
+        GcErrorFrame = CreateFrame("Frame")
+        GcErrorFrame:SetScript("OnUpdate", function() end)
+        GcErrorGarbage = {}
+        function MakeGarbage()
+            local t = {}
+            for i = 1, 512 do
+                t[i] = string.rep("x", 1024)
+            end
+            return t
+        end
+        "#;
+
+fn garbage_blocks(env: &WowLuaEnv, blocks: u32) {
+    env.exec(&format!(
+        "for _ = 1, {blocks} do GcErrorGarbage[#GcErrorGarbage + 1] = MakeGarbage() end"
+    ))
+    .unwrap();
+}
+
+#[test]
+fn gc_restarts_after_onupdate_mode_error() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(ERROR_WORKLOAD).unwrap();
+    env.gc_collect();
+    env.exec("GcErrorFrame.__onUpdateMode = 99").unwrap();
+    let err = env.fire_on_update(0.016).unwrap_err();
+    assert!(
+        format!("{err}").contains("OnUpdateMode"),
+        "failing tick error: {err}"
+    );
+    let baseline: f64 = heap_kib(&env);
+    garbage_blocks(&env, 40);
+    let bloated: f64 = heap_kib(&env);
+    assert!(
+        bloated > baseline + 4096.0,
+        "garbage window too small: baseline {baseline} KiB, bloated {bloated} KiB"
+    );
+    env.exec("GcErrorFrame.__onUpdateMode = 4").unwrap();
+    fire_ticks(&env, 240);
+    let after: f64 = heap_kib(&env);
+    assert!(
+        after < baseline + 4096.0,
+        "GC stayed stopped after tick error: baseline {baseline} KiB, bloated {bloated} KiB, after {after} KiB"
+    );
+}

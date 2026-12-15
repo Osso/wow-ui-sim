@@ -61,6 +61,21 @@ pub(crate) fn fire_state(
     let total_started = Instant::now();
     LuaApiMut::gc_stop(state);
     let gc_bytes_before_tick = state.gc.gc_state.total_bytes;
+    let result = run_tick_body(state, elapsed, gc_bytes_before_tick, total_started);
+    if result.is_err() {
+        // gc_stop leaves gc_threshold at usize::MAX; a failed tick never
+        // reaches gc_step, so restart explicitly or auto-GC stays off.
+        LuaApiMut::gc_restart(state);
+    }
+    result
+}
+
+fn run_tick_body(
+    state: &mut LuaState,
+    elapsed: f64,
+    gc_bytes_before_tick: usize,
+    total_started: Instant,
+) -> crate::Result<OnUpdateStageTimings> {
     begin_tick(state, elapsed)?;
     let frame_ids = on_update_frame_ids(state)?;
     let mut timings = dispatch_tick_handlers(state, &frame_ids, elapsed)?;
@@ -73,7 +88,12 @@ pub(crate) fn fire_state(
     timings.finalize_metrics = started.elapsed();
     let started = Instant::now();
     let gc_budget = gc_budget_after_tick(state, gc_bytes_before_tick);
-    LuaApiMut::gc_step(state, gc_budget)?;
+    if let Err(error) = LuaApiMut::gc_step(state, gc_budget) {
+        // A failed step may leave gc_threshold at usize::MAX; restart
+        // before propagating so later auto-GC still triggers.
+        LuaApiMut::gc_restart(state);
+        return Err(error);
+    }
     timings.gc_step = started.elapsed();
     super::editbox_update::flush_state_at_host_boundary(state)?;
     timings.total = total_started.elapsed();
