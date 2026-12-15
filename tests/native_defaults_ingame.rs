@@ -4,7 +4,12 @@
 use crate::common::blizzard_addon_harness::{
     blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
 };
-use wow_ui_sim::loader::find_toc_file;
+use wow_ui_sim::loader::{BlizzardAddonOverride, find_toc_file};
+
+const FRAME_XML_POOL_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[BlizzardAddonOverride {
+    addon: "Blizzard_FrameXML",
+    extra_roots: &["Blizzard_SharedXMLBase"],
+}];
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
@@ -25,7 +30,7 @@ fn load_bank() -> WowLuaEnv {
         &env,
         &ui,
         &["Blizzard_FrameXML", "Blizzard_UIPanels_Game"],
-        &[],
+        FRAME_XML_POOL_OVERRIDES,
     );
     assert!(loaded.iter().any(|name| name == "Blizzard_UIPanels_Game"));
     env
@@ -48,7 +53,7 @@ fn approved_native_defaults_quick_keybind_consumer() {
         &env,
         &ui,
         &["Blizzard_FrameXML", "Blizzard_QuickKeybind"],
-        &[],
+        FRAME_XML_POOL_OVERRIDES,
     );
     assert!(loaded.iter().any(|name| name == "Blizzard_QuickKeybind"));
     env.exec(r#"
@@ -78,7 +83,7 @@ fn approved_native_defaults_minimap_event_consumer() {
         &env,
         &ui,
         &["Blizzard_FrameXML", "Blizzard_Minimap"],
-        &[],
+        FRAME_XML_POOL_OVERRIDES,
     );
     assert!(loaded.iter().any(|n| n == "Blizzard_Minimap"));
     env.exec(
@@ -113,7 +118,7 @@ fn approved_native_defaults_guild_locale_consumer() {
         &env,
         &ui,
         &["Blizzard_FrameXML", "Blizzard_Communities"],
-        &[],
+        FRAME_XML_POOL_OVERRIDES,
     );
     assert!(loaded.iter().any(|name| name == "Blizzard_Communities"));
     env.exec(
@@ -148,7 +153,7 @@ fn approved_native_defaults_voice_transcription_consumer() {
         &env,
         &ui,
         &["Blizzard_FrameXML", "Blizzard_ChatFrame"],
-        &[],
+        FRAME_XML_POOL_OVERRIDES,
     );
     assert!(loaded.iter().any(|name| name == "Blizzard_ChatFrame"));
     env.exec(r#"
