@@ -2,19 +2,14 @@
 
 Per-tick garbage collection for the OnUpdate path. The collector is stopped
 during each tick and stepped once at the end of the tick; the step budget
-scales with the allocation debt incurred in that tick. How it works lives in
+scales with the allocation incurred in that tick. How it works lives in
 [`docs/rilua-gc-scan-reduction.md`](../rilua-gc-scan-reduction.md).
 
 ## What it must do
 
-- [x] The in-tick `gc_stop` stays: no allocation-driven auto stepping runs
-  inside a tick (Track -1 perf gain preserved).
-- [x] The end-of-tick step budget is proportional to the allocation debt
-  incurred during the tick, scaled by rilua's step multiplier, with the
-  prior 1024 work-unit step as a floor.
-- [x] Under sustained per-tick garbage allocation with no forced collection,
-  `collectgarbage("count")` stays bounded by the live set plus pacing slack;
-  it does not grow linearly with tick count.
+- [x] Under sustained per-tick garbage allocation with no forced collection
+  during the ticks, the heap does not grow in a second window of equal
+  length after a warm-up window (`tests/gc_pacing.rs`).
 
 ## How it works
 
@@ -23,7 +18,7 @@ scales with the allocation debt incurred in that tick. How it works lives in
 ## Implementation inventory
 
 - `src/lua_api/on_update.rs` — `fire_state` tick path and the
-  debt-proportional end-of-tick budget.
+  allocation-scaled end-of-tick budget.
 
 ## Tests asserting this spec
 
@@ -31,7 +26,8 @@ scales with the allocation debt incurred in that tick. How it works lives in
 
 ## Known gaps (current cycle)
 
-- None.
+- Tick latency: the pacing cost per tick has no current measurement; do
+  not claim one from historical startup measurements.
 
 ## Out of scope
 
