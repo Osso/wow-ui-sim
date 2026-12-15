@@ -384,8 +384,9 @@ const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
         "step 1 must be the heritage-armor popup step")
     assert(block:ShouldShowPopup() == false,
         "heritage step inherits the disabled ShouldShowPopup")
-    CharacterUpgradeFlow:SetTarget({})
+    CharacterUpgradeFlow:SetTarget({ boostType = 1, level = 0, icon = "", flowTitle = "" })
     CharacterServicesMaster_SetFlow(master, CharacterUpgradeFlow)
+    block.frame = CharacterUpgradeSelectCharacterFrame
     block.charid = 1
     assert(block:IsFinished(), "step 1 finished once charid is set (real IsFinished)")
     local before = CharacterUpgradeFlow.step
