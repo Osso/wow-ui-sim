@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [x] Register returns one boolean (`true` on success, `false` on duplicate — INFERRED; VERIFIED at most one boolean, no handle); unregister returns one boolean (`true` removed / `false` missing — INFERRED, main W25 ruling; pinned docs declare no returns).
+- [x] Retail and Forever: register and unregister return a boolean, not a handle. PTR retains zero results for both unit operations.
 - [x] VERIFIED unknown-event texts: `RegisterUnitEventCallback Attempt to register unknown event "%s"` / `UnregisterUnitEventCallback Attempt to unregister unknown event "%s"` (cleanroom-answer-9).
 - [x] Invoke registered functions or modeled FunctionContainers with `nil, ...payload` when the first event argument matches the registered unit token.
 - [x] Deliver through both environment firing and synchronous Lua/model dispatch.
@@ -37,4 +37,4 @@ No further modeled-cycle gaps.
 
 ## Out of scope
 
-Native aliases/list matching (pinned docs declare variadic `units` for the method form; global form declares one `unit` — modeled as one token), restricted event eligibility, secrecy/taint and full-LoD behavior. No frame listener or VM changes.
+Native aliases/list matching (pinned docs declare variadic `units` for the method form; global form declares one `unit` — modeled as one token), restricted event eligibility, secrecy/taint and full-LoD behavior. No VM changes.

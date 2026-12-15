@@ -1,3 +1,7 @@
+## [2026-12-15] implementation | XML names and callback registration
+
+[XML identity and startup callbacks](systems/addon-loading.md#xml-identity-and-startup-callbacks) covers anonymous owners, the consumed macro setter, and callback-only events.
+
 ## [2026-12-15] implementation | Frame validity and namespace lookup
 
 [Setter invalidation](investigations/rect-query-validity.md#setter-invalidation-and-read-scope) distinguishes cached validity from queued geometry. [Missing C members](systems/addon-loading.md#missing-c-members-f0-2026-10-20) records the modern diagnostic boundary. The [duration binding contract](../specs/duration-text-binding.md) separates shared methods from per-binding configuration.

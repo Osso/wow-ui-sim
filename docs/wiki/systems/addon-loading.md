@@ -2,6 +2,14 @@
 
 The addon loading pipeline discovers addon directories, parses TOC files, loads Lua and XML files in declared order, applies templates, fires startup events, and initializes SavedVariables.
 
+## XML identity and startup callbacks
+
+**VERIFIED (Retail 70688 and Forever 70707):** anonymous XML regions have no global name. `$parent` uses the nearest named ancestor or `Top`. The loader must not use the substitution string to find the owner. The generated layer chunk returns widget tables. Rust uses their native backing IDs, not the mutable Lua dispatch token in `[0]`. Direct button and font paths retain the declared owner across `OnLoad`. See [anonymous regions](../../specs/anonymous-xml-regions.md) and [frame bindings](../../specs/anonymous-xml-frames.md).
+
+**VERIFIED (Retail cache):** `Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua` captures `C_Macro.SetMacroExecuteLineCallback`, clears it, and uses the captured function at `PLAYER_ENTERING_WORLD`. The [surface audit](../../specs/api-surface-audit.md) checks this entry before loading addons. See [macro lines](../../specs/macro-line-callback.md) and [protected calls](../../specs/securecall-errors.md).
+
+**VERIFIED (Retail 70688 and Forever 70707):** only eleven events support plain callback registration. `MINIMAP_PING` alone passes the unit callback name gate. Use [ordinary callbacks](../../specs/global-event-callbacks.md) for eligible event names, not as a substitute for `Frame:RegisterEvent` in event-producer tests.
+
 ## Blizzard UI cache & per-profile setup
 
 The `wow-sim` unit-test executable never auto-syncs missing or stale UI sources, including reload child processes. It reports the expected Retail/PTR pin and requires explicit cache preparation. The regression starts the original reload consumer in child processes with isolated stale and missing `XDG_CACHE_HOME` trees, then checks rejection and unchanged cache bytes. This prevents the 2026-11-12 incident in which concurrent unit tests from different pins rewrote the shared Retail cache. Normal user-facing startup still syncs. See the [cache-isolation contract](../../specs/casc-loading.md#unit-test-startup-cache-isolation). Profile cache directories are not yet pin-versioned.

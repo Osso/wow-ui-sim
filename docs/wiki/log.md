@@ -1,3 +1,7 @@
+## [2026-12-15] implementation | XML and callback boundaries
+
+Recorded [XML identity, macro setter lifetime, and event eligibility](systems/addon-loading.md#xml-identity-and-startup-callbacks).
+
 ## [2026-12-15] implementation | Observable frame and namespace state
 
 Recorded the [stalled hidden-anchor assertion](investigations/rect-query-validity.md#setter-invalidation-and-read-scope) and the change to [modern C namespace diagnostics](systems/addon-loading.md#missing-c-members-f0-2026-10-20).
