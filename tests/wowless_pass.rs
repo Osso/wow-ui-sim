@@ -64,6 +64,28 @@ fn heartbeat_leaves_invisible_unreferenced_frames_unresolved() {
 }
 
 #[test]
+fn scale_and_anchor_removal_invalidate_resolved_dependents() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local p = CreateFrame('Frame')
+        p:SetSize(100, 100)
+        p:SetPoint('CENTER')
+        local f = CreateFrame('Frame')
+        f:SetAllPoints(p)
+        assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
+        p:SetScale(1.5)
+        assert(not p:IsRectValid() and not f:IsRectValid())
+        assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
+        p:ClearAllPoints()
+        assert(not p:IsRectValid() and not f:IsRectValid())
+        assert(not p:GetRect() and not f:GetRect())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn c_namespaces_are_plain_tables() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
