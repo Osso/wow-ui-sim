@@ -443,6 +443,10 @@ fn retail_macro_manager_preserves_existing_party_marker(env: &WowLuaEnv) {
         assert(GetRaidTargetIndex('player') == 7 and changes == 1)
         C_Macro.RunMacroText('/tm ~5\n/tm ~0')
         assert(GetRaidTargetIndex('player') == 7 and changes == 1)
+        SetRaidTarget('player',0)
+        changes = 0
+        C_Macro.RunMacroText('/tm ~~2')
+        assert(GetRaidTargetIndex('player') == 2 and changes == 1)
     "#).unwrap();
 }
 }
