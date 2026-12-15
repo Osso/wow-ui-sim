@@ -87,7 +87,7 @@ fn gc_restarts_after_onupdate_mode_error() {
     garbage_blocks(&env, 4);
     let bloated: f64 = heap_kib(&env);
     assert!(
-        bloated > baseline + 4096.0,
+        bloated > baseline + 1024.0,
         "garbage window too small: baseline {baseline} KiB, bloated {bloated} KiB"
     );
     env.exec("GcErrorFrame.__onUpdateMode = 4").unwrap();
@@ -97,7 +97,7 @@ fn gc_restarts_after_onupdate_mode_error() {
     fire_ticks(&env, 240);
     let after: f64 = heap_kib(&env);
     assert!(
-        after < baseline + 4096.0,
+        after < baseline + 1024.0,
         "GC stayed stopped after tick error: baseline {baseline} KiB, bloated {bloated} KiB, after {after} KiB"
     );
 }
