@@ -275,9 +275,9 @@ pub mod c_district_utils;
 mod c_dungeon_score_rarity;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod c_dye_color;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
 mod c_edit_mode;
-pub(crate) mod c_edit_mode_cache;
+pub mod c_edit_mode_cache;
 pub mod c_encounter_events;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_map;

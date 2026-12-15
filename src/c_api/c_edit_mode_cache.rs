@@ -1,8 +1,8 @@
-//! INFERRED Retail/Forever C_EditMode cache and account-layout model.
+//! C_EditMode cache and account-layout model (Retail, PTR, Forever, Mists).
 //!
-//! The saved-cache decode and default-setting values preserve the former Lua
-//! shim. Generated Edit Mode documentation proves the public table shapes, but
-//! it does not prove the native cache decoder or default values.
+//! Native shape: clean-room answers for lane retire-workarounds-100
+//! (handoff/retire-workarounds-100/cleanroom-answer.md). Cache loading is
+//! host-side only; there is no native `__LoadCache` Lua API.
 
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get_static, val_to_string,
@@ -11,9 +11,19 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
 mod additions;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
 mod share_codec;
 
 // VERIFIED: Retail and Forever generated docs declare Account=1 in EditModeLayoutType.
@@ -23,7 +33,12 @@ const PRESET_LAYOUT_TYPE: f64 = 0.0;
 
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(
-    any(feature = "client-retail", feature = "client-wowforever"),
+    any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ),
     derive(serde::Serialize, serde::Deserialize)
 )]
 enum EditModeKey {
@@ -33,7 +48,12 @@ enum EditModeKey {
 
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(
-    any(feature = "client-retail", feature = "client-wowforever"),
+    any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ),
     derive(serde::Serialize, serde::Deserialize)
 )]
 enum EditModeValue {
@@ -55,12 +75,16 @@ pub(crate) struct EditModeCacheState {
     layouts: Vec<EditModeValue>,
     active_layout: EditModeValue,
     account_settings: Option<Vec<EditModeValue>>,
+    character_slots: [f64; 5],
+    active_spec_index: f64,
+    preset_count: f64,
 }
 
 impl EditModeCacheState {
+    /// VERIFIED (Q7): unset active layout is 0.
     fn initial_active_layout(&self) -> EditModeValue {
         if self.active_layout == EditModeValue::Nil {
-            EditModeValue::Number(1.0)
+            EditModeValue::Number(0.0)
         } else {
             self.active_layout.clone()
         }
@@ -70,16 +94,56 @@ impl EditModeCacheState {
         self.account_settings.get_or_insert(defaults).clone()
     }
 
-    fn merge_account_settings(
-        defaults: Vec<EditModeValue>,
-        supplied: &[EditModeValue],
-    ) -> Vec<EditModeValue> {
-        let mut merged = defaults;
-        for setting in supplied {
-            replace_or_append_setting(&mut merged, setting.clone());
+    /// VERIFIED (Q10): slot `spec_idx` wins; `spec_idx == 4` or a `-1` slot
+    /// writes all five; otherwise only slot `spec_idx` (and `-1` slots).
+    pub(crate) fn set_active_layout(&mut self, index: f64) {
+        if !valid_combined_index(index, self.layouts.len(), self.preset_count()) {
+            return;
         }
-        sort_account_settings(&mut merged);
-        merged
+        self.active_layout = EditModeValue::Number(index);
+        let spec = self.spec_slot();
+        for (slot, value) in self.character_slots.iter_mut().enumerate() {
+            if spec == 4 || slot == spec || *value == -1.0 {
+                *value = index;
+            }
+        }
+    }
+
+    fn preset_count(&self) -> f64 {
+        if self.preset_count > 0.0 {
+            self.preset_count
+        } else {
+            2.0
+        }
+    }
+
+    fn spec_slot(&self) -> usize {
+        // VERIFIED (Q3): no spec falls back to slot 4. Valid specs are 0..=4.
+        if self.active_spec_index >= 0.0
+            && self.active_spec_index <= 4.0
+            && self.active_spec_index.fract() == 0.0
+        {
+            self.active_spec_index as usize
+        } else {
+            4
+        }
+    }
+
+    /// VERIFIED (Q3): missing/`-1` slot reads active 0; a slot `>= 2` whose
+    /// custom index exceeds the saved count resets to 0.
+    fn refresh_active_layout(&mut self) {
+        let slot = self.spec_slot();
+        let value = self.character_slots[slot];
+        let presets = self.preset_count();
+        let active = if value < 0.0 {
+            0.0
+        } else if value >= presets && value - presets > self.layouts.len() as f64 {
+            self.character_slots[slot] = 0.0;
+            0.0
+        } else {
+            value
+        };
+        self.active_layout = EditModeValue::Number(active);
     }
 }
 
@@ -96,13 +160,25 @@ fn register_cache_methods(
     table_set_rust_fn_static(state, namespace, "GetAccountSettings", get_account_settings)?;
     table_set_rust_fn_static(state, namespace, "GetLayouts", get_layouts)?;
     table_set_rust_fn_static(state, namespace, "SaveLayouts", save_layouts)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ))]
     additions::register(state, namespace)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ))]
     share_codec::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "SetActiveLayout", set_active_layout)?;
     table_set_rust_fn_static(state, namespace, "SetAccountSetting", set_account_setting)?;
-    table_set_rust_fn_static(state, namespace, "__LoadCache", load_cache)?;
+    // VERIFIED (Q8): exists on Retail, PTR, Forever, Mists. No-op model;
+    // native side-effects beyond callability are UNKNOWN.
+    table_set_rust_fn_static(state, namespace, "OnEditModeExit", on_edit_mode_exit)?;
     // Retail EditModeManagerDocumentation.lua:60; Forever:69.
     table_set_rust_fn_static(state, namespace, "IsValidLayoutName", is_valid_layout_name)
 }
@@ -119,6 +195,10 @@ fn is_valid_layout_name(state: &mut LuaState) -> LuaResult<u32> {
         !name.trim().is_empty() && !name.chars().any(char::is_control) && !name.contains('|');
     state.push(Val::Bool(valid));
     Ok(1)
+}
+
+fn on_edit_mode_exit(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 fn get_account_settings(state: &mut LuaState) -> LuaResult<u32> {
@@ -149,7 +229,10 @@ fn build_layout_info(state: &mut LuaState) -> LuaResult<Val> {
 fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
     if !matches!(input, Val::Table(_)) {
-        return Ok(0);
+        // VERIFIED (Q10): wrong argument type raises.
+        return Err(rilua::runtime_error(
+            "SaveLayouts requires an EditModeLayouts table",
+        ));
     }
     let input = copy_lua_value(state, input)?;
     borrow_state_mut(state)?.edit_mode_cache.save_layouts(input);
@@ -157,15 +240,25 @@ fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
-    if let Val::Num(index) = stack_val(state, 1) {
-        borrow_state_mut(state)?.edit_mode_cache.active_layout = EditModeValue::Number(index);
-    }
+    // VERIFIED (Q10): wrong type raises; out-of-range is a silent no-op.
+    let Val::Num(index) = stack_val(state, 1) else {
+        return Err(rilua::runtime_error("SetActiveLayout requires a number"));
+    };
+    borrow_state_mut(state)?
+        .edit_mode_cache
+        .set_active_layout(index);
     Ok(0)
 }
 
 fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED (Q10): wrong type raises. INFERRED: unknown setting creates.
     let setting = stack_val(state, 1);
     let value = stack_val(state, 2);
+    if !matches!(setting, Val::Num(_)) || !matches!(value, Val::Num(_)) {
+        return Err(rilua::runtime_error(
+            "SetAccountSetting requires a setting id and a numeric value",
+        ));
+    }
     let incoming = setting_record_value(state, setting, value)?;
     let defaults = build_default_account_settings(state);
     let mut sim = borrow_state_mut(state)?;
@@ -177,30 +270,51 @@ fn set_account_setting(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn load_cache(state: &mut LuaState) -> LuaResult<u32> {
-    let account = string_argument(state, 1);
-    let character = string_argument(state, 2);
-    let spec_index = numeric_argument(state, 3).unwrap_or(1.0);
-    let preferred = string_argument(state, 4);
-    let account = decode_account_cache(state, account.as_deref());
-    let active = active_layout_from_character_cache(character.as_deref(), spec_index);
-    let active = choose_override(state, &account.layouts, preferred.as_deref()).or(active);
-    let defaults = (!account.settings.is_empty()).then(|| build_default_account_settings(state));
-    let mut sim = borrow_state_mut(state)?;
+/// Host-side cache entry point (VERIFIED Q1: no native Lua `__LoadCache`).
+/// Account first (defaults seeded, cache overwrites), then character slots
+/// select the active layout. Returns true when declared layouts are missing.
+pub(crate) fn load_caches(
+    state: &mut LuaState,
+    account_cache: Option<&str>,
+    character_cache: Option<&str>,
+    active_spec_index: f64,
+) -> bool {
+    let account = decode_account_cache(account_cache);
+    let layouts = account.layouts.clone();
+    let presets = preset_count_for(state);
+    let mut sim = match borrow_state_mut(state) {
+        Ok(sim) => sim,
+        Err(_) => return false,
+    };
     let model = &mut sim.edit_mode_cache;
-    model.layouts = account.layouts;
-    model.active_layout =
-        active.map_or_else(|| model.initial_active_layout(), EditModeValue::Number);
-    if let Some(defaults) = defaults {
-        model.account_settings = Some(EditModeCacheState::merge_account_settings(
-            defaults,
-            &account.settings,
-        ));
+    model.layouts = layouts;
+    model.account_settings = Some(merge_account_settings(account.settings));
+    model.character_slots = parse_character_slots(character_cache);
+    model.active_spec_index = active_spec_index;
+    model.preset_count = presets;
+    model.refresh_active_layout();
+    account.missing_layouts
+}
+
+fn merge_account_settings(supplied: Vec<EditModeValue>) -> Vec<EditModeValue> {
+    let mut merged = build_default_account_settings_values();
+    for setting in supplied {
+        replace_or_append_setting(&mut merged, setting);
     }
-    let missing_layouts = account.missing_layouts;
-    drop(sim);
-    state.push(Val::Bool(missing_layouts));
-    Ok(1)
+    sort_account_settings(&mut merged);
+    merged
+}
+
+/// Exactly five slots, no count token (VERIFIED Q3). Missing slots read 0.
+fn parse_character_slots(text: Option<&str>) -> [f64; 5] {
+    let mut slots = [0.0; 5];
+    let Some(text) = text else {
+        return slots;
+    };
+    for (slot, token) in text.split_whitespace().take(5).enumerate() {
+        slots[slot] = token.parse().unwrap_or(0.0);
+    }
+    slots
 }
 
 impl EditModeValue {
@@ -289,10 +403,27 @@ fn sort_account_settings(settings: &mut [EditModeValue]) {
 }
 
 fn build_default_account_settings(state: &mut LuaState) -> Vec<EditModeValue> {
-    enum_numeric_values(state, "EditModeAccountSetting")
-        .into_iter()
-        .map(|setting| setting_record(setting, default_setting_value(state, setting)))
+    let ids = enum_numeric_values(state, "EditModeAccountSetting");
+    build_default_account_settings_for(&ids)
+}
+
+/// VERIFIED (Q5, 70688 seed): non-zero defaults are exactly ids
+/// {1:100, 2:1, 22:1, 28:1, 30:1, 31:1, 32:1}; every other id is 0.
+/// Ids come from shipped `Enum.EditModeAccountSetting` (sequential), so
+/// 1=GridSpacing, 2=SettingsExpanded, 22=EnableSnap,
+/// 28=ShowPersonalResourceDisplay, 30=ShowEncounterEvents,
+/// 31=ShowDamageMeter, 32=ShowExternalDefensives. Name mapping itself
+/// is INFERRED; the id set is VERIFIED. Per-profile seeds beyond 70688
+/// are UNKNOWN and recorded in the spec.
+fn build_default_account_settings_for(ids: &[f64]) -> Vec<EditModeValue> {
+    ids.iter()
+        .map(|&setting| setting_record(setting, default_setting_value(setting)))
         .collect()
+}
+
+fn build_default_account_settings_values() -> Vec<EditModeValue> {
+    let ids: Vec<f64> = (0..=35).map(f64::from).collect();
+    build_default_account_settings_for(&ids)
 }
 
 fn enum_numeric_values(state: &mut LuaState, name: &'static str) -> Vec<f64> {
@@ -326,40 +457,23 @@ fn enum_field_number(
     table_get_static(state, enum_table, field_name).as_number()
 }
 
-fn default_setting_value(state: &mut LuaState, setting: f64) -> f64 {
-    if is_zero_default(state, setting) {
-        return 0.0;
-    }
-    if enum_field_number(state, "EditModeAccountSetting", "GridSpacing") == Some(setting) {
-        return edit_mode_grid_spacing(state).unwrap_or(100.0);
-    }
-    1.0
-}
-
-fn is_zero_default(state: &mut LuaState, setting: f64) -> bool {
-    ["ShowGrid", "SettingsExpanded", "EnableAdvancedOptions"]
-        .iter()
-        .any(|name| enum_field_number(state, "EditModeAccountSetting", name) == Some(setting))
-}
-
-fn edit_mode_grid_spacing(state: &mut LuaState) -> Option<f64> {
-    let constants = crate::c_api::global_val(state, "Constants");
-    let edit_mode = table_get_static(state, constants, "EditModeConsts");
-    table_get_static(state, edit_mode, "EditModeDefaultGridSpacing").as_number()
-}
-
-fn string_argument(state: &LuaState, index: i32) -> Option<String> {
-    match stack_val(state, index) {
-        value @ Val::Str(_) => val_to_string(state, value),
-        _ => None,
+fn default_setting_value(setting: f64) -> f64 {
+    match setting {
+        1.0 => 100.0,
+        2.0 | 22.0 | 28.0 | 30.0 | 31.0 | 32.0 => 1.0,
+        _ => 0.0,
     }
 }
 
-fn numeric_argument(state: &LuaState, index: i32) -> Option<f64> {
-    match stack_val(state, index) {
-        Val::Num(value) => Some(value),
-        _ => None,
-    }
+fn valid_combined_index(index: f64, custom_count: usize, presets: f64) -> bool {
+    // Combined indices: 0..presets-1 are presets; custom index = value -
+    // presets (presets = 2 on 70688 is INFERRED, Q4; Meta.NumValues is
+    // UNKNOWN per build and read from shipped declarations when present).
+    index >= 0.0 && index.fract() == 0.0 && index < presets + custom_count as f64
+}
+
+fn preset_count_for(state: &LuaState) -> f64 {
+    enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues").unwrap_or(2.0)
 }
 
 fn copy_lua_value(state: &mut LuaState, value: Val) -> LuaResult<EditModeValue> {
@@ -500,49 +614,39 @@ struct ParsedCache {
     missing_layouts: bool,
 }
 
-fn decode_account_cache(state: &mut LuaState, text: Option<&str>) -> ParsedCache {
+/// VERIFIED (Q2): token0 is the version (abort if > 2); token1 is the
+/// account setting count. Layouts follow until the NUL terminator.
+/// Field names are INFERRED; token order is VERIFIED. The meaning of the
+/// per-layout numeric field is UNKNOWN (recorded in the spec).
+fn decode_account_cache(text: Option<&str>) -> ParsedCache {
     let Some(text) = text else {
         return empty_cache();
     };
     let text = text.replace('\0', "");
     let mut reader = CacheReader::new(&text);
-    let Some(layout_count) = reader.read_count() else {
+    let Some(version) = reader.read_version() else {
         return empty_cache();
     };
     let Some(setting_count) = reader.read_count() else {
-        return missing_cache(layout_count > 0);
+        return empty_cache();
     };
     let (settings, complete) = read_cached_account_settings(&mut reader, setting_count);
     if !complete {
         return ParsedCache {
             layouts: Vec::new(),
             settings,
-            missing_layouts: layout_count > 0,
+            missing_layouts: true,
         };
     }
-    let layouts = read_cached_layouts(state, &mut reader, layout_count);
+    if version > 2 {
+        return empty_cache();
+    }
+    let (layouts, truncated) = read_all_layouts(&mut reader, version);
     ParsedCache {
-        missing_layouts: layouts.len() < layout_count,
+        missing_layouts: truncated,
         layouts,
         settings,
     }
-}
-
-fn read_cached_layouts(
-    state: &mut LuaState,
-    reader: &mut CacheReader<'_>,
-    count: usize,
-) -> Vec<EditModeValue> {
-    let start = reader.cursor;
-    let (mut layouts, metadata_end) = read_layouts(state, reader, count, true);
-    if reader.has_token_at(metadata_end) {
-        reader.cursor = start;
-        let (legacy, legacy_end) = read_layouts(state, reader, count, false);
-        if legacy_end >= metadata_end {
-            layouts = legacy;
-        }
-    }
-    layouts
 }
 
 fn empty_cache() -> ParsedCache {
@@ -550,14 +654,6 @@ fn empty_cache() -> ParsedCache {
         layouts: Vec::new(),
         settings: Vec::new(),
         missing_layouts: false,
-    }
-}
-
-fn missing_cache(missing_layouts: bool) -> ParsedCache {
-    ParsedCache {
-        layouts: Vec::new(),
-        settings: Vec::new(),
-        missing_layouts,
     }
 }
 
@@ -618,15 +714,29 @@ impl<'a> CacheReader<'a> {
         self.read_token()?.parse().ok()
     }
 
+    fn read_version(&mut self) -> Option<f64> {
+        let value = self.read_number()?;
+        (value >= 0.0 && value.fract() == 0.0).then_some(value)
+    }
+
     fn read_count(&mut self) -> Option<usize> {
         let value = self.read_number()?;
         (value >= 0.0 && value.fract() == 0.0 && value <= usize::MAX as f64)
             .then_some(value as usize)
     }
 
+    fn has_token(&mut self) -> bool {
+        self.skip_space();
+        self.cursor < self.bytes.len()
+    }
+
+    /// Legacy (version < 2): byte-counted name, length 1..=50 (VERIFIED Q2).
     fn read_counted_name(&mut self, byte_count: usize) -> Option<String> {
+        if byte_count == 0 || byte_count > 50 {
+            return None;
+        }
         let separator = *self.bytes.get(self.cursor)?;
-        if !separator.is_ascii_whitespace() || byte_count == 0 {
+        if !separator.is_ascii_whitespace() {
             return None;
         }
         let start = self.cursor + 1;
@@ -640,70 +750,51 @@ impl<'a> CacheReader<'a> {
         self.cursor = end;
         Some(name)
     }
-
-    fn has_token_at(&self, position: usize) -> bool {
-        let mut cursor = Self {
-            bytes: self.bytes,
-            cursor: position,
-        };
-        cursor.read_token().is_some()
-    }
 }
 
-fn read_layouts(
-    state: &mut LuaState,
-    reader: &mut CacheReader<'_>,
-    layout_count: usize,
-    has_metadata: bool,
-) -> (Vec<EditModeValue>, usize) {
+fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<EditModeValue>, bool) {
     let mut layouts = Vec::new();
-    for _ in 0..layout_count {
-        let start = reader.cursor;
-        let Some(layout) = read_layout(state, reader, has_metadata) else {
-            return (layouts, start);
-        };
-        layouts.push(layout);
+    let mut truncated = false;
+    while reader.has_token() {
+        match read_layout(reader, version) {
+            Some(layout) => layouts.push(layout),
+            None => {
+                truncated = true;
+                break;
+            }
+        }
     }
-    (layouts, reader.cursor)
+    (layouts, truncated)
 }
 
-fn read_layout(
-    state: &mut LuaState,
-    reader: &mut CacheReader<'_>,
-    has_metadata: bool,
-) -> Option<EditModeValue> {
-    let (name, index) = read_layout_identity(reader, has_metadata)?;
+/// Header: `<numericField> <name> <systemCount>`. The numeric field meaning
+/// is UNKNOWN (Q2); the loader keeps its low byte plus an optional second
+/// int when that int is not -1. We keep the field as `layoutIndex` only
+/// for the legacy form where it is the explicit index (INFERRED).
+fn read_layout(reader: &mut CacheReader<'_>, version: f64) -> Option<EditModeValue> {
+    let numeric = reader.read_number()?;
+    if numeric.fract() != 0.0 {
+        return None;
+    }
+    let (name, index) = if version < 2.0 {
+        // Legacy: numeric is the name byte length.
+        let name = reader.read_counted_name(numeric as usize)?;
+        (name, None)
+    } else {
+        let name = reader.read_token()?.to_owned();
+        (name, None)
+    };
     let count = reader.read_count()?;
-    let systems = read_layout_systems(state, reader, count, has_metadata)?;
+    let systems = read_layout_systems(reader, count, version)?;
     Some(build_layout(name, index, systems))
 }
 
-fn read_layout_identity(
-    reader: &mut CacheReader<'_>,
-    has_metadata: bool,
-) -> Option<(String, Option<f64>)> {
-    let prefix = reader.read_number()?;
-    if prefix < 0.0 || prefix.fract() != 0.0 {
-        return None;
-    }
-    if has_metadata {
-        let name = reader.read_counted_name(prefix as usize)?;
-        reader.read_count()?;
-        Some((name, None))
-    } else {
-        Some((reader.read_token()?.to_owned(), Some(prefix)))
-    }
-}
-
 fn read_layout_systems(
-    state: &mut LuaState,
     reader: &mut CacheReader<'_>,
     count: usize,
-    has_metadata: bool,
+    version: f64,
 ) -> Option<Vec<EditModeValue>> {
-    (0..count)
-        .map(|_| read_system(state, reader, has_metadata))
-        .collect()
+    (0..count).map(|_| read_system(reader, version)).collect()
 }
 
 struct CachedSystem {
@@ -718,20 +809,14 @@ struct CachedSystem {
     encoded_settings: String,
 }
 
-fn read_system(
-    state: &mut LuaState,
-    reader: &mut CacheReader<'_>,
-    has_metadata: bool,
-) -> Option<EditModeValue> {
-    let cached = read_cached_system(reader, has_metadata)?;
-    let status_bar = enum_field_number(state, "EditModeSystem", "StatusTrackingBar");
-    let hidden = status_bar == Some(cached.system) && cached.default_position == 0.0;
-    Some(build_system_info(cached, hidden))
-}
-
-fn read_cached_system(reader: &mut CacheReader<'_>, has_metadata: bool) -> Option<CachedSystem> {
+/// Token order (fixture-proven, matches the former shim): system,
+/// systemIndex, isInDefaultPosition, point, relativePoint, relativeTo,
+/// offsetX, offsetY, secondaryAnchor (discarded), settings string.
+/// Q2 lists the same fields with INFERRED names; the isInDefault flag is
+/// the third token (values 0/1 in every fixture row), not the point code.
+fn read_system(reader: &mut CacheReader<'_>, version: f64) -> Option<EditModeValue> {
     let system = reader.read_number()?;
-    let index = adjust_system_index(reader.read_number()?, has_metadata);
+    let raw_index = reader.read_number()?;
     let default_position = reader.read_number()?;
     let point = frame_point(reader.read_number()?);
     let relative_point = frame_point(reader.read_number()?);
@@ -743,24 +828,38 @@ fn read_cached_system(reader: &mut CacheReader<'_>, has_metadata: bool) -> Optio
     let offset_y = reader.read_number()?;
     reader.read_token()?;
     let encoded_settings = reader.read_token()?.to_owned();
-    Some(CachedSystem {
-        system,
-        index,
-        default_position,
-        point,
-        relative_point,
-        relative_to,
-        offset_x,
-        offset_y,
-        encoded_settings,
-    })
+    let index = adjust_system_index(raw_index, version);
+    let hidden = is_status_tracking_hidden(system, default_position);
+    Some(build_system_info(
+        CachedSystem {
+            system,
+            index,
+            default_position,
+            point,
+            relative_point,
+            relative_to,
+            offset_x,
+            offset_y,
+            encoded_settings,
+        },
+        hidden,
+    ))
 }
 
-fn adjust_system_index(index: f64, has_metadata: bool) -> Option<f64> {
-    if index == -1.0 && has_metadata {
+/// Singleton rows (index -1) read nil on version >= 2 caches and -1 on
+/// legacy caches (former shim behaviour, fixture-proven). Other indices
+/// are stored one-based (cache is zero-based).
+fn adjust_system_index(raw: f64, version: f64) -> Option<f64> {
+    if raw == -1.0 && version >= 2.0 {
         return None;
     }
-    Some(if index >= 0.0 { index + 1.0 } else { index })
+    Some(if raw >= 0.0 { raw + 1.0 } else { raw })
+}
+
+fn is_status_tracking_hidden(system: f64, default_position: f64) -> bool {
+    // INFERRED (former shim): StatusTrackingBar hidden when not in default
+    // position. 15 is its index in shipped Enum.EditModeSystem order.
+    system == 15.0 && default_position == 0.0
 }
 
 fn build_system_info(cached: CachedSystem, hidden: bool) -> EditModeValue {
@@ -829,35 +928,34 @@ fn build_layout(
     EditModeValue::Table(fields)
 }
 
+/// VERIFIED (Q2): each digit is byte - 35 (bytes 35..127). Values use
+/// radix-93 positional digits, most significant first (value = value*93 +
+/// chunk on a repeated setting). Pairs are (setting, value); setting ==
+/// -1 means previous value += 90 * chunk (escape; interaction with the
+/// positional accumulator is INFERRED).
 fn decode_setting_chunks(encoded: &str) -> Vec<EditModeValue> {
     let bytes = encoded.as_bytes();
-    let mut settings = Vec::new();
-    let mut last_setting = None;
-    let mut place_value = 1.0;
+    let mut settings: Vec<(f64, f64)> = Vec::new();
     for pair in bytes.chunks_exact(2) {
         let setting = f64::from(pair[0]) - 35.0;
         let value_chunk = f64::from(pair[1]) - 35.0;
-        if last_setting == Some(setting) {
-            place_value *= 90.0;
-            if let Some(EditModeValue::Table(fields)) = settings.last_mut() {
-                add_setting_value(fields, value_chunk * place_value);
+        if setting == -1.0 {
+            if let Some((_, value)) = settings.last_mut() {
+                *value += 90.0 * value_chunk;
             }
-        } else {
-            settings.push(setting_record(setting, value_chunk));
-            last_setting = Some(setting);
-            place_value = 1.0;
+            continue;
+        }
+        match settings.last_mut() {
+            Some((last_setting, value)) if *last_setting == setting => {
+                *value = *value * 93.0 + value_chunk;
+            }
+            _ => settings.push((setting, value_chunk)),
         }
     }
     settings
-}
-
-fn add_setting_value(fields: &mut [(EditModeKey, EditModeValue)], increment: f64) {
-    if let Some((_, EditModeValue::Number(value))) = fields
-        .iter_mut()
-        .find(|(key, _)| *key == EditModeKey::String("value".into()))
-    {
-        *value += increment;
-    }
+        .into_iter()
+        .map(|(setting, value)| setting_record(setting, value))
+        .collect()
 }
 
 fn frame_point(value: f64) -> String {
@@ -876,74 +974,5 @@ fn frame_point(value: f64) -> String {
         POINTS[value as usize].to_owned()
     } else {
         "CENTER".to_owned()
-    }
-}
-
-fn active_layout_from_character_cache(text: Option<&str>, spec_index: f64) -> Option<f64> {
-    let text = text?.replace('\0', " ");
-    let tokens: Vec<&str> = text.split_whitespace().collect();
-    let selected = if spec_index >= 1.0 && spec_index.fract() == 0.0 {
-        tokens
-            .get(spec_index as usize - 1)
-            .and_then(|token| token.parse::<f64>().ok())
-    } else {
-        None
-    };
-    selected
-        .filter(|active| *active > 0.0)
-        .or_else(|| tokens.iter().find_map(|token| positive_number(token)))
-}
-
-fn positive_number(token: &str) -> Option<f64> {
-    token.parse::<f64>().ok().filter(|value| *value > 0.0)
-}
-
-fn choose_override(
-    state: &mut LuaState,
-    layouts: &[EditModeValue],
-    preferred: Option<&str>,
-) -> Option<f64> {
-    let preferred = preferred?;
-    if preferred.is_empty() {
-        return None;
-    }
-    let presets = enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues")?;
-    choose_numeric_override(layouts, preferred, presets)
-        .or_else(|| choose_named_override(layouts, preferred, presets))
-}
-
-fn choose_numeric_override(
-    layouts: &[EditModeValue],
-    preferred: &str,
-    presets: f64,
-) -> Option<f64> {
-    let number = preferred.parse::<f64>().ok()?;
-    if number <= 0.0 {
-        return None;
-    }
-    if number.fract() == 0.0 && number as usize <= layouts.len() {
-        return Some(presets + number);
-    }
-    let saved_index = layouts
-        .iter()
-        .position(|row| row.field("layoutIndex").and_then(EditModeValue::number) == Some(number));
-    Some(saved_index.map_or(number, |index| presets + index as f64 + 1.0))
-}
-
-fn choose_named_override(layouts: &[EditModeValue], preferred: &str, presets: f64) -> Option<f64> {
-    layouts
-        .iter()
-        .position(|row| {
-            row.field("layoutName")
-                .and_then(value_string)
-                .is_some_and(|name| name.eq_ignore_ascii_case(preferred))
-        })
-        .map(|index| presets + index as f64 + 1.0)
-}
-
-fn value_string(value: &EditModeValue) -> Option<&str> {
-    match value {
-        EditModeValue::String(value) => Some(value),
-        _ => None,
     }
 }

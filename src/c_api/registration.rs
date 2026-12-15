@@ -23,12 +23,16 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::c_gamepad_ui::register(state)?;
     register_gamepad_tables(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::c_edit_mode::register(state)?;
+    // VERIFIED (Q8): the 11 cache members exist on Retail, PTR, Forever
+    // and Mists. Era/Anniversary keep base behaviour; Wrath is UNKNOWN.
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
     ) {
         super::c_edit_mode_cache::register(state)?;
     }

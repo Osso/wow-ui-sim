@@ -19,16 +19,10 @@ mod bounded_process;
 
 const ACCOUNT_CACHE: &[u8] =
     include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
-const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0 0\0";
-const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 4 2 0 0\0";
+const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
+const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 4 2 0\0";
 
-fn import_cache(
-    env: &WowLuaEnv,
-    root: &Path,
-    snapshot: Option<&str>,
-    account_cache: &[u8],
-    character_cache: &[u8],
-) {
+fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_cache: &[u8]) {
     let wtf = root.join("WTF");
     let account = wtf.join("Account/TestAccount");
     let character = account.join("Test Realm/Testchar");
@@ -49,7 +43,7 @@ fn import_cache(
     ));
     let loaded = env
         .loader_env()
-        .with_state(|state| manager.load_edit_mode_cache(state, 2, snapshot))
+        .with_state(|state| manager.load_edit_mode_cache(state, 2))
         .expect("production file-cache import");
     assert!(loaded, "provided cache must be imported");
 }
@@ -130,7 +124,7 @@ fn truncated_account_cache_does_not_fabricate_layouts() {
             let cache = cache.replace("Ultrawide", name);
             let temp = tempfile::tempdir().expect("isolated cache");
             let env = WowLuaEnv::new().expect("fresh environment");
-            import_cache(&env, temp.path(), None, cache.as_bytes(), CHARACTER_CACHE);
+            import_cache(&env, temp.path(), cache.as_bytes(), CHARACTER_CACHE);
             load_whole_game_ui(&env);
             dispatch_specialization_change(&env);
             env.exec(&format!(r#"
@@ -154,13 +148,13 @@ fn truncated_account_cache_warns_during_default_startup() {
     test_timeout! {
         let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
         let header = text.split_whitespace().take(38).collect::<Vec<_>>();
-        for count in [1, 2] {
+        for keep in [38usize, 120] {
             let temp = tempfile::tempdir().expect("isolated cache");
             let wtf = temp.path().join("WTF");
             let account = wtf.join("Account/TestAccount");
             let character = account.join("Test Realm/Testchar");
             std::fs::create_dir_all(&character).expect("create cache tree");
-            let cache = format!("{count} {}", header[1..].join(" "));
+            let cache = header[..keep].join(" ");
             std::fs::write(account.join("edit-mode-cache-account.txt"), cache).expect("write cache");
             std::fs::write(character.join("edit-mode-cache-character.txt"), CHARACTER_CACHE).expect("write character cache");
             let output =bounded_process::output(
@@ -174,16 +168,16 @@ fn truncated_account_cache_warns_during_default_startup() {
                 .env("WOW_SIM_WTF_REALM", "Test Realm")
                 .env("WOW_SIM_WTF_CHARACTER", "Testchar")
                 .env_remove("RUST_LOG")
-                .env_remove("WOW_SIM_EDIT_MODE_LAYOUT")
+
                 ).expect("run default startup");
             assert!(output.status.success(),
-                "startup failed for count {count}: {}\nstdout: {}\nstderr: {}",
+                "startup failed for keep {keep}: {}\nstdout: {}\nstderr: {}",
                 output.status,
                 String::from_utf8_lossy(&output.stdout),
                 String::from_utf8_lossy(&output.stderr));
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert!(stderr.contains("EditMode account cache declares layout rows that are missing"),
-                "missing default warning for count {count}: {stderr}");
+                "missing default warning for keep {keep}: {stderr}");
         }
     }
 }
@@ -195,7 +189,7 @@ fn complete_account_cache_preserves_both_layouts() {
         let text = text.replace("Ultrawide", "LayoutOne").replace("Widescreen", "LayoutTwo");
         let temp = tempfile::tempdir().expect("isolated cache");
         let env = WowLuaEnv::new().expect("fresh environment");
-        import_cache(&env, temp.path(), None, text.as_bytes(), CHARACTER_CACHE);
+        import_cache(&env, temp.path(), text.as_bytes(), CHARACTER_CACHE);
         load_whole_game_ui(&env);
         dispatch_specialization_change(&env);
         env.exec(r#"
@@ -219,7 +213,7 @@ fn native_preset_index_two_keeps_classic_and_horizontal_micro_menu() {
         let temp = tempfile::tempdir().expect("create isolated cache fixture");
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
         env.set_display_size(1920.0, 1080.0).expect("display input");
-        import_cache(&env, temp.path(), None, ACCOUNT_CACHE, CHARACTER_CACHE);
+        import_cache(&env, temp.path(), ACCOUNT_CACHE, CHARACTER_CACHE);
         env.exec("assert(C_EditMode.GetLayouts().activeLayout == 2, 'native cache-index readiness')")
             .expect("unaltered character-cache active index");
         let warnings = load_whole_game_ui(&env);
@@ -266,29 +260,5 @@ fn original_edit_mode_consumer_switches_to_saved_layout_after_startup() {
             assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Widescreen",
                 "original manager applies the saved layout after selection")
         "#).expect("original EditMode startup and layout switch");
-    }
-}
-
-#[test]
-fn explicit_layout_overrides_keep_widescreen_through_whole_startup() {
-    test_timeout! {
-        for preferred in ["Widescreen", "wIdEsCrEeN", "2", "10"] {
-            let temp = tempfile::tempdir().expect("create isolated override fixture");
-            let env = WowLuaEnv::new().expect("fresh pre-addon environment");
-            env.set_display_size(1920.0, 1080.0).expect("display input");
-            import_cache(&env, temp.path(), Some(preferred), ACCOUNT_CACHE, CHARACTER_CACHE);
-            let warnings = load_whole_game_ui(&env);
-            env.exec(r#"
-                local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
-                assert(EditModeManagerFrame.layoutInfo.activeLayout == #presets + 2,
-                    'explicit Widescreen override must address the combined list')
-                assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == 'Widescreen',
-                    'explicit override identity must survive preset insertion')
-                local width, height = MicroMenu:GetSize()
-                assert(width > 0 and height > width,
-                    'explicit Widescreen retains its vertical Micro Menu')
-            "#).unwrap_or_else(|error| panic!("whole startup override {preferred}: {error}"));
-            assert!(warnings.is_empty(), "startup warnings for {preferred}: {warnings:?}");
-        }
     }
 }

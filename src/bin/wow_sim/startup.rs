@@ -55,15 +55,13 @@ fn initialize_and_load_env(args: &Args, screen: ScreenKind, mut env: WowLuaEnv) 
     }
     env.set_screen_mode(screen);
 
-    let (mut saved_vars, edit_mode_cache_vars, snapshot_edit_mode_layout) =
-        configure_startup_state(args, &env)?;
+    let (mut saved_vars, edit_mode_cache_vars) = configure_startup_state(args, &env)?;
     load_startup_addons(
         args,
         screen,
         &env,
         &mut saved_vars,
         edit_mode_cache_vars.as_ref(),
-        snapshot_edit_mode_layout.as_deref(),
     )?;
 
     restart_gc_after_bootstrap(&env);
@@ -71,7 +69,6 @@ fn initialize_and_load_env(args: &Args, screen: ScreenKind, mut env: WowLuaEnv) 
         &mut env,
         args,
         saved_vars.as_ref().or(edit_mode_cache_vars.as_ref()),
-        snapshot_edit_mode_layout,
     );
     Ok((env, font_system, saved_vars))
 }
@@ -80,7 +77,6 @@ fn install_reload_loader(
     env: &mut WowLuaEnv,
     args: &Args,
     cache_source: Option<&SavedVariablesManager>,
-    initial_layout_name: Option<String>,
 ) {
     let cache_config = cache_source
         .and_then(SavedVariablesManager::wtf_config)
@@ -110,7 +106,6 @@ fn install_reload_loader(
             env,
             saved_vars,
             edit_mode_cache.as_ref(),
-            initial_layout_name.as_deref(),
         )?;
         restart_gc_after_bootstrap(env);
         Ok(())
@@ -367,9 +362,11 @@ mod tests {
             )),
         )
         .unwrap();
+        // Five slots (VERIFIED Q3); spec index selects slot 2 = 3,
+        // the combined index of the second saved layout (Widescreen).
         std::fs::write(
             character.join("edit-mode-cache-character.txt"),
-            b"2 2 2 2 0 0\0",
+            b"2 2 3 3 3\0",
         )
         .unwrap();
         let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -384,7 +381,6 @@ mod tests {
             .env("WOW_SIM_WTF_ACCOUNT", "ReloadAccount")
             .env("WOW_SIM_WTF_REALM", "Test Realm")
             .env("WOW_SIM_WTF_CHARACTER", "ReloadChar")
-            .env("WOW_SIM_EDIT_MODE_LAYOUT", "Widescreen")
             .status()
             .unwrap();
         assert!(
@@ -553,32 +549,7 @@ fn configure_startup_state(
     } else {
         None
     };
-    let snapshot_edit_mode_layout = read_snapshot_edit_mode_layout(env, &mut saved_vars);
-    if let Some(layout) = snapshot_edit_mode_layout.as_deref() {
-        logging::println_elapsed(&format!("ServerSnapshot active EditMode layout: {layout}"));
-    }
-    Ok((saved_vars, edit_mode_cache_vars, snapshot_edit_mode_layout))
-}
-
-fn read_snapshot_edit_mode_layout(
-    env: &WowLuaEnv,
-    saved_vars: &mut Option<SavedVariablesManager>,
-) -> Option<String> {
-    // ServerSnapshot records the live client's active EditMode layout name.
-    // Read it first so the cache loader can select that layout instead of the
-    // sometimes stale WTF character-cache index.
-    startup_trace::time_load_step("read ServerSnapshot edit mode layout", || {
-        let saved_vars = saved_vars.as_mut()?;
-        match wow_ui_sim::server_snapshot_import::load_edit_mode_layout(env, saved_vars) {
-            Ok(layout) => layout,
-            Err(error) => {
-                logging::println_elapsed(&format!(
-                    "ServerSnapshot edit mode layout import failed: {error}"
-                ));
-                None
-            }
-        }
-    })
+    Ok((saved_vars, edit_mode_cache_vars))
 }
 
 fn load_startup_addons(
@@ -587,18 +558,12 @@ fn load_startup_addons(
     env: &WowLuaEnv,
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache_vars: Option<&SavedVariablesManager>,
-    snapshot_edit_mode_layout: Option<&str>,
 ) -> wow_ui_sim::Result<()> {
     saved_var_config::configure_character_identity(
         env,
         saved_vars.as_ref().or(edit_mode_cache_vars),
     )?;
-    load_edit_mode_cache_and_initial_snapshot(
-        env,
-        saved_vars,
-        edit_mode_cache_vars,
-        snapshot_edit_mode_layout,
-    );
+    load_edit_mode_cache_and_initial_snapshot(env, saved_vars, edit_mode_cache_vars);
     startup_trace::time_load_step("load Blizzard addons", || {
         addon_loading::load_blizzard_addons(env, saved_vars, screen)
     });
@@ -644,14 +609,9 @@ fn load_edit_mode_cache_and_initial_snapshot(
     env: &WowLuaEnv,
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache_vars: Option<&SavedVariablesManager>,
-    snapshot_edit_mode_layout: Option<&str>,
 ) {
     startup_trace::time_load_step("load edit mode cache", || {
-        addon_loading::load_edit_mode_cache(
-            env,
-            edit_mode_cache_vars.or(saved_vars.as_ref()),
-            snapshot_edit_mode_layout,
-        )
+        addon_loading::load_edit_mode_cache(env, edit_mode_cache_vars.or(saved_vars.as_ref()))
     });
     // Host entry retains the model already imported during the initial Glue boot.
     if !env.state().borrow().ui_reloaded && !env.is_host_world_entry_bootstrap() {
