@@ -44,20 +44,18 @@ return "ok"
 
 const EVENT_CALLBACKS_LUA: &str = r#"
 local observed = { first = 0, second = 0, unit = 0 }
+local function firstCallback(_, _, value) observed.first = value end
+local function secondCallback(_, _, value) observed.second = value end
 local function unitCallback(_, _, value) observed.unit = value end
 local event = "MINIMAP_PING"
-local firstFrame = CreateFrame("Frame")
-firstFrame:RegisterAllEvents()
-firstFrame:SetScript("OnEvent", function(_, _, _, value) observed.first = value end)
-local secondFrame = CreateFrame("Frame")
-secondFrame:RegisterAllEvents()
-secondFrame:SetScript("OnEvent", function(_, _, _, value) observed.second = value end)
+RegisterEventCallback(event, firstCallback)
+RegisterEventCallback(event, secondCallback)
 RegisterUnitEventCallback(event, unitCallback, "player")
-A_Admin.FireEvent(event, "player", 0.5, 31)
+A_Admin.FireEvent(event, "player", 31)
 local initial = observed.first == 31 and observed.second == 31 and observed.unit == 31
-firstFrame:UnregisterAllEvents()
+UnregisterEventCallback(event, firstCallback)
 UnregisterUnitEventCallback(event, unitCallback, "player")
-A_Admin.FireEvent(event, "player", 0.5, 47)
+A_Admin.FireEvent(event, "player", 47)
 return initial and observed.first == 31 and observed.second == 47 and observed.unit == 31
 "#;
 
@@ -87,9 +85,9 @@ fn specialization_consumer_resolves_two_catalog_rows() {
     let env = addon_env("Blizzard_FrameXMLUtil");
     if cfg!(feature = "client-wowforever") {
         let lines:(String,String)=env.eval("return CommunitiesUtil.GetRoleSpecClassLine(2,1486), CommunitiesUtil.GetRoleSpecClassLine(8,1482)").unwrap();
-        assert!(lines.0.contains("Paladin"),"{}",lines.0);
-        assert!(lines.1.contains("Mage"),"{}",lines.1);
-        assert_ne!(lines.0,lines.1);
+        assert!(lines.0.contains("Paladin"), "{}", lines.0);
+        assert!(lines.1.contains("Mage"), "{}", lines.1);
+        assert_ne!(lines.0, lines.1);
         return;
     }
     let lines: (String, String) = env

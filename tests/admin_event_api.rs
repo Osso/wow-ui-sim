@@ -83,23 +83,20 @@ fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
             assert(owner == frame and unit == 'target')
             calls[#calls + 1] = 'callback'
         end, 'target')
-        -- MINIMAP_PING is callback-only (not ordinarily registerable); an
-        -- all-events probe frame preserves the script-binding outcome lane.
-        local probe = CreateFrame('Frame', nil, UIParent, 'SynchronousEventPre,SynchronousEventPost')
-        probe:RegisterAllEvents()
+        frame:RegisterUnitEvent('UNIT_HEALTH', 'player')
         SynchronousEventProbe = function(self, label, event, unit)
-            assert(self == probe and event == 'MINIMAP_PING' and unit == 'player')
+            assert(self == frame)
+            assert((event == 'MINIMAP_PING' and unit == 'target') or (event == 'UNIT_HEALTH' and unit == 'player'))
             calls[#calls + 1] = label
         end
-        probe:SetScript('OnEvent', function(self, event, unit)
-            SynchronousEventProbe(self, 'normal', event, unit)
-        end)
-        assert(type(probe:GetScript('OnEvent', 0)) == 'function')
-        assert(type(probe:GetScript('OnEvent', 2)) == 'function')
+        assert(frame:GetScript('OnEvent') == nil)
+        assert(type(frame:GetScript('OnEvent', 0)) == 'function')
+        assert(type(frame:GetScript('OnEvent', 2)) == 'function')
         A_Admin.FireEvent('MINIMAP_PING', 'target')
-        assert(table.concat(calls, ',') == 'callback', 'frame filter must not suppress its separate callback')
-        A_Admin.FireEvent('MINIMAP_PING', 'player')
-        assert(table.concat(calls, ',') == 'callback,pre,normal,post')
+        A_Admin.FireEvent('UNIT_HEALTH', 'target')
+        assert(table.concat(calls, ',') == 'callback,pre,post', 'frame filter must not suppress its separate callback')
+        A_Admin.FireEvent('UNIT_HEALTH', 'player')
+        assert(table.concat(calls, ',') == 'callback,pre,post,pre,post')
     "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
 }
 
@@ -110,10 +107,8 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
     env.exec(
         r#"
         local calls = {}
-        local observer = CreateFrame('Frame')
-        observer:RegisterAllEvents()
-        observer:SetScript('OnEvent', function(_, event, unit)
-            assert(event == 'MINIMAP_PING' and unit == 'player')
+        RegisterEventCallback('MINIMAP_PING', function(owner, unit)
+            assert(owner == nil and unit == 'player')
             calls[#calls + 1] = 'global'
         end)
         RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
@@ -125,11 +120,10 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
             assert(owner == frame and unit == 'player')
             calls[#calls + 1] = 'frame-unit'
         end, 'player')
-        frame:RegisterAllEvents()
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
-        assert(table.concat(calls, ',') == 'global-unit,global,frame-unit,pre,normal,post')
+        assert(table.concat(calls, ',') == 'global,global-unit,frame-unit,pre,normal,post')
     "#,
     )
     .expect("existing global and per-frame callback ordering precedes all script bindings");
@@ -512,40 +506,20 @@ fn test_fire_event_string_arg() {
 #[test]
 fn test_fire_event_runs_matching_unit_event_callback() {
     let env = env();
-    let (registered, fired_player, fired_target, owner_matches): (bool, bool, bool, bool) = env
-        .eval(
-            r#"
-            local firedPlayer = false
-            local firedTarget = false
-            local ownerMatches = false
-            local f = CreateFrame("Frame")
-            local registered = f:RegisterUnitEventCallback("MINIMAP_PING", function(owner, unit)
-                ownerMatches = (owner == f)
-                if unit == "player" then
-                    firedPlayer = true
-                elseif unit == "target" then
-                    firedTarget = true
-                end
-            end, "player")
-            FireEvent("MINIMAP_PING", "target")
-            FireEvent("MINIMAP_PING", "player")
-            return registered == false, firedPlayer, firedTarget, ownerMatches
-            "#,
-        )
-        .unwrap();
-    assert!(
-        registered,
-        "unit event callback should report successful registration"
-    );
-    assert!(fired_player, "matching unit should invoke the callback");
-    assert!(
-        !fired_target,
-        "non-matching unit should not invoke the callback"
-    );
-    assert!(
-        owner_matches,
-        "callback owner should be the registering frame"
-    );
+    env.exec(
+        r#"
+        local calls, f = {}, CreateFrame('Frame')
+        local registered = f:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
+            assert(owner == f)
+            table.insert(calls, unit)
+        end, 'player')
+        assert(registered == false, 'the existing predicate marks this event restricted')
+        FireEvent('MINIMAP_PING','target')
+        FireEvent('MINIMAP_PING','player')
+        assert(#calls == 1 and calls[1] == 'player')
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

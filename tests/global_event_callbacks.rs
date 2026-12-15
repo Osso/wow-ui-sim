@@ -87,19 +87,21 @@ const UNIT_CONTAINER_SETUP: &str = r#"
             elseif unit == 'target' then targetCalls = targetCalls + 1
             else error('unexpected unit') end
         end)
-        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'player')) == 1)
-        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'target')) == 1)
+        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'player')) == expectedArity)
+        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'target')) == expectedArity)
         "#;
 const UNIT_CONTAINER_REMOVE: &str = r#"
         assert(playerCalls == 1 and targetCalls == 1)
         local other = C_FunctionContainers.CreateCallback(function() end)
-        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')) == 1)
-        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', container, 'player')) == 1)
+        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')) == expectedArity)
+        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', container, 'player')) == expectedArity)
         "#;
 
 #[test]
 fn unit_event_callback_container_unit_removal_and_return_arities() {
     let env = event_helper_env();
+    let arity = usize::from(!cfg!(feature = "client-ptr"));
+    env.exec(&format!("expectedArity = {arity}")).unwrap();
     env.exec(UNIT_CONTAINER_SETUP).unwrap();
     fire_unit_from_rust(&env, "player");
     fire_unit_from_lua(&env, "target");
@@ -314,6 +316,7 @@ fn global_event_callback_rejects_unbranded_userdata_without_invoking() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-ptr"))]
 #[test]
 fn global_event_callback_return_arities() {
     let env = WowLuaEnv::new().expect("create callback environment");
@@ -339,6 +342,7 @@ fn global_event_callback_return_arities() {
     .expect("global callback return contract");
 }
 
+#[cfg(not(feature = "client-ptr"))]
 #[test]
 fn global_event_callback_unknown_and_bad_arg_errors() {
     let env = WowLuaEnv::new().expect("create callback environment");
@@ -365,6 +369,7 @@ fn global_event_callback_unknown_and_bad_arg_errors() {
     .expect("native unknown-event error texts");
 }
 
+#[cfg(not(feature = "client-ptr"))]
 #[test]
 fn global_event_callback_duplicate_registration_returns_false() {
     let env = WowLuaEnv::new().expect("create callback environment");
@@ -377,6 +382,21 @@ fn global_event_callback_duplicate_registration_returns_false() {
         "#,
     )
     .expect("duplicate registration returns one false");
+}
+
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_global_callbacks_preserve_ordinary_event_arities() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local callback = function() end
+        assert(RegisterEventCallback('CVAR_UPDATE',callback) == true)
+        assert(select('#',UnregisterEventCallback('CVAR_UPDATE',callback)) == 0)
+    "#,
+        )
+        .unwrap();
 }
 
 #[cfg(not(feature = "client-ptr"))]
