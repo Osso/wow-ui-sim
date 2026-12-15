@@ -32,6 +32,16 @@ Rilua exposes the Rust API directly — `state.gc_stop()`, `state.gc_restart()`,
 
 - **Bootstrap allocates monotonically.** Frames never deleted, globals stay around, bytecode constants retained. Almost nothing becomes garbage during startup. Stopping GC = stopping the *scan*, not stopping *cleanup*. Memory cost is near zero.
 - **Tick allocations are small.** Per-tick churn is event objects + temporary closures. Easily handled by one bounded `gc_step` at end-of-tick.
+
+> **Correction (steady state):** the fixed 1024-unit end-of-tick step premise
+> fails when per-tick allocation exceeds it. With `gc_stop` suppressing
+> allocation-driven auto stepping, a cycle that cannot finish keeps growing
+> the heap linearly (measured 44 → 559 MiB in 280 s in the Wowless suite;
+> forced full collections returned it to ~25 MiB — live data, not a leak).
+> The end-of-tick budget is now proportional to the tick's allocation debt
+> (rilua `gc_debt` and `total_bytes` delta, scaled by `gc_stepmul`, floor
+> 1024). The in-tick stop and its measured gain stay; see
+> `docs/specs/gc-pacing.md`.
 - **Kills `barrier_back` overhead.** PLAN.md notes the barrier short-circuits when `phase != Propagate`, but stopping GC makes that 100% guaranteed during bootstrap.
 - **Cache locality.** One contiguous GC cycle is friendlier than many small interleaved slices.
 

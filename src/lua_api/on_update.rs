@@ -8,7 +8,26 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// Incremental collector work units, not simulation time.
-const ON_UPDATE_GC_BUDGET: i64 = 1024;
+const ON_UPDATE_GC_BUDGET_MIN: i64 = 1024;
+/// GC pacing fallback when rilua reports stepmul 0 (unlimited auto steps).
+const ON_UPDATE_GC_STEPMUL_DEFAULT: i64 = 200;
+
+/// End-of-tick budget from live rilua debt, scaled by stepmul like
+/// `gc_step_auto`: the fixed 1024-unit step cannot finish a cycle when
+/// per-tick allocation exceeds it, so cyclic work must track allocation.
+fn on_update_gc_budget(state: &LuaState, before_bytes: usize) -> i64 {
+    let gc = &state.gc.gc_state;
+    let allocated = (gc.total_bytes as i64 - before_bytes as i64).max(0);
+    let debt = gc.gc_debt.max(0);
+    let stepmul = i64::from(gc.gc_stepmul);
+    let stepmul = if stepmul == 0 {
+        ON_UPDATE_GC_STEPMUL_DEFAULT
+    } else {
+        stepmul
+    };
+    let proportional = allocated.saturating_add(debt).saturating_mul(stepmul) / 100;
+    ON_UPDATE_GC_BUDGET_MIN.max(proportional)
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct OnUpdateStageTimings {
@@ -40,6 +59,7 @@ pub(crate) fn fire_state(
     publish_host_deadlines(state)?;
     let total_started = Instant::now();
     LuaApiMut::gc_stop(state);
+    let gc_bytes_before_tick = state.gc.gc_state.total_bytes;
     begin_tick(state, elapsed)?;
     let frame_ids = on_update_frame_ids(state)?;
     let mut timings = dispatch_tick_handlers(state, &frame_ids, elapsed)?;
@@ -51,7 +71,8 @@ pub(crate) fn fire_state(
     super::env_runtime::finalize_frame_metrics_state(state, elapsed * 1000.0);
     timings.finalize_metrics = started.elapsed();
     let started = Instant::now();
-    LuaApiMut::gc_step(state, ON_UPDATE_GC_BUDGET)?;
+    let gc_budget = on_update_gc_budget(state, gc_bytes_before_tick);
+    LuaApiMut::gc_step(state, gc_budget)?;
     timings.gc_step = started.elapsed();
     super::editbox_update::flush_state_at_host_boundary(state)?;
     timings.total = total_started.elapsed();
