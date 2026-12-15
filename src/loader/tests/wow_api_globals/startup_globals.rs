@@ -38,12 +38,7 @@ const UTILITY_GLOBALS: &str = r#"
         assert(GetErrorCallstackHeight() == 0)
     end
     assert(type(GetNumArenaOpponentSpecs) == 'function' and GetNumArenaOpponentSpecs() == 0)
-    assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function')
-    if modeledErrorHeight then
-        assert(select('#', Kiosk.IsEnabled()) == 0)
-    else
-        assert(Kiosk.IsEnabled() == false)
-    end
+    assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function' and Kiosk.IsEnabled() == false)
 "#;
 
 #[cfg(feature = "retail-12-0-7")]

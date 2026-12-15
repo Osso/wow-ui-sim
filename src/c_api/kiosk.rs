@@ -89,17 +89,12 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    if !borrow_state(state)?.kiosk_session.enabled {
-        return Ok(0);
-    }
-    state.push(Val::Bool(true));
+    let enabled = borrow_state(state)?.kiosk_session.enabled;
+    state.push(Val::Bool(enabled));
     Ok(1)
 }
 
 fn is_competitive_mode_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    if !borrow_state(state)?.kiosk_session.enabled {
-        return Ok(0);
-    }
     let enabled = borrow_state(state)?.kiosk_session.competitive;
     state.push(Val::Bool(enabled));
     Ok(1)

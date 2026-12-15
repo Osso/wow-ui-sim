@@ -6,9 +6,7 @@ Task W11 from `cleanroom-answer-3.md` (Retail 70688 / Forever 70707, VERIFIED):
 the namespace is the global `Kiosk`; `C_Kiosk` is absent. One common gate byte
 controls every gated method: while the kiosk is inactive, each gated method
 returns 0 values on both builds. `GetKioskLoginInfo` has no gate.
-`IsCompetitiveModeEnabled` and `IsEnabled` return the state byte while the gate
-is on (`0`→`IsInLobby`, `1`→`IsSessionActive` on Forever, `2`→`IsExpired`) and
-0 values while it is off. Active-state effects send packets; `ShutdownSession`
+VERIFIED (W17): `IsCompetitiveModeEnabled` and `IsEnabled` each return one boolean false while inactive. Active-state effects send packets; `ShutdownSession`
 resets the state block. The exact return counts in the active branches are
 UNKNOWN.
 
@@ -37,8 +35,7 @@ and `BlizzCon2026/Utils.lua` call the Forever-only members with
 
 Registration stays in `src/c_api/kiosk.rs`, Retail and Forever only
 (`register_runtime_client_services`). No session input means the offline
-inactive gate: every gated method, including `IsEnabled` and
-`IsCompetitiveModeEnabled`, returns 0 values. The pre-existing backed session
+inactive gate: every gated method returns 0 values. The two enabling predicates are not gated. The pre-existing backed session
 model is preserved: `A_Admin.SetKioskSession({enabled, competitive,
 accountName?, password?, realmAddress?})` (see `docs/admin-api/kiosk.md`) still
 supplies the `IsEnabled`/`IsCompetitiveModeEnabled` booleans and the three

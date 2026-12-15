@@ -10,9 +10,11 @@ fn offline_kiosk_methods_return_no_values() {
         r#"
         assert(type(Kiosk) == 'table' and C_Kiosk == nil)
         assert(type(Kiosk.GetKioskLoginInfo) == 'function')
+        assert(Kiosk.IsEnabled() == false and select('#', Kiosk.IsEnabled()) == 1)
+        assert(Kiosk.IsCompetitiveModeEnabled() == false and select('#', Kiosk.IsCompetitiveModeEnabled()) == 1)
         for _, key in ipairs({'StartSession', 'IsExpired', 'EnableGodMode',
                 'IsInLobby', 'RequestHousingReset', 'IsHousingResetPending',
-                'ShutdownSession', 'IsCompetitiveModeEnabled', 'IsEnabled'}) do
+                'ShutdownSession'}) do
             assert(type(Kiosk[key]) == 'function', key)
             assert(select('#', Kiosk[key](120)) == 0, key)
         end
