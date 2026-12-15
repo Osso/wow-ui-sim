@@ -14,5 +14,5 @@
       "sha256": "edeb93c741ec2f9796b513c91da9c5ac7f7db139e27e3d1c60a5ef1b215cbdba"
     }
   },
-  "note": "VERIFIED pinned-build exports for retire-workarounds-95c (faction/order inputs). ChrRaces sha256 matches data/character-creation races.json source. Regenerate: python3 tools/gen_character_creation_race_inputs.py"
+  "note": "VERIFIED pinned-build exports for retire-workarounds-95c (faction/order inputs). ChrRaces sha256 matches data/character-creation races.json source. Regenerate: python3 tools/gen_character_creation_race_inputs.py --profile wowforever"
 }

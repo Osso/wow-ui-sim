@@ -7,9 +7,14 @@ the same source recorded in data/character-creation/*-races.json
 Writes byte-exact CSVs plus character-create-race-inputs-provenance.json
 into data/db2/<profile-build>/, matching the existing data/db2 convention.
 Also projects data/character-creation/<profile>-<build>-race-inputs.json
-from columns already in the committed CSVs (UiDisplayOrder, FactionID,
+from columns already in the committed CSVs (Flags, UiDisplayOrder, FactionID,
 FactionTemplate.FactionGroup, FactionGroup rows), preserving DB2 export
 row order for ChrRaces and FactionGroup.
+
+Regenerate with: python3 tools/gen_character_creation_race_inputs.py
+--profile <retail|wowforever>. With --from-csv it reuses the committed
+CSVs under data/db2/<profile-build>/ and only rewrites the projection
+and provenance note (no network).
 """
 import argparse
 import csv
@@ -50,6 +55,7 @@ def project_inputs(chr_races, faction_templates, faction_groups):
     rows = [
         {
             "id": int(row["ID"]),
+            "flags": int(row["Flags"]),
             "ui_display_order": int(row["UiDisplayOrder"]),
             "faction_id": int(row["FactionID"]),
             "faction_mask": template_mask.get(int(row["FactionID"])),
@@ -59,12 +65,9 @@ def project_inputs(chr_races, faction_templates, faction_groups):
     return {"rows": rows, "faction_groups": groups}
 
 
-def generate(profile, root):
-    build, rel_dir = PROFILES[profile]
-    dest = root / rel_dir
-    dest.mkdir(parents=True, exist_ok=True)
-    sources = {}
+def fetch_tables(build, dest):
     fetched = {}
+    sources = {}
     for table in TABLES:
         data = fetch(build, table)
         fetched[table] = data
@@ -73,6 +76,32 @@ def generate(profile, root):
             "url": f"https://wago.tools/db2/{table}/csv?build={build}",
             "sha256": hashlib.sha256(data).hexdigest(),
         }
+    return fetched, sources
+
+
+def read_tables(dest):
+    fetched = {table: (dest / f"{table}.csv").read_bytes() for table in TABLES}
+    sources = {
+        f"{table}.csv": {
+            "url": f"https://wago.tools/db2/{table}/csv?build={PROFILES['retail'][0]}",
+            "sha256": hashlib.sha256(fetched[table]).hexdigest(),
+        }
+        for table in TABLES
+    }
+    return fetched, sources
+
+
+def provenance_sources(build, fetched):
+    return {
+        f"{table}.csv": {
+            "url": f"https://wago.tools/db2/{table}/csv?build={build}",
+            "sha256": hashlib.sha256(fetched[table]).hexdigest(),
+        }
+        for table in TABLES
+    }
+
+
+def write_projection(root, profile, build, fetched):
     inputs = project_inputs(
         read_rows(fetched["ChrRaces"]),
         read_rows(fetched["FactionTemplate"]),
@@ -84,11 +113,13 @@ def generate(profile, root):
             "tables": list(TABLES),
             "note": (
                 "VERIFIED pinned-build columns in DB2 export row order "
-                "(retire-workarounds-95c). faction_mask is "
+                "(retire-workarounds-95c/95d). flags is ChrRaces.Flags "
+                "(bit19 = isAlliedRace, Q35 FINAL). faction_mask is "
                 "FactionTemplate.FactionGroup for ChrRaces.FactionID, "
-                "null when no template row exists. Regenerate: "
-                "python3 tools/gen_character_creation_race_inputs.py "
-                f"--profile {profile}"
+                "null when no template row exists. StartingLevel is in "
+                "the source CSV but intentionally not projected. "
+                "Regenerate: python3 tools/gen_character_creation_"
+                f"race_inputs.py --profile {profile}"
             ),
         },
         **inputs,
@@ -98,6 +129,9 @@ def generate(profile, root):
     (out_dir / f"{profile}-{build}-race-inputs.json").write_text(
         json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+
+
+def write_provenance(dest, profile, build, sources):
     provenance = {
         "build": build,
         "sources": sources,
@@ -105,7 +139,8 @@ def generate(profile, root):
             "VERIFIED pinned-build exports for retire-workarounds-95c "
             "(faction/order inputs). ChrRaces sha256 matches "
             "data/character-creation races.json source. Regenerate: "
-            "python3 tools/gen_character_creation_race_inputs.py"
+            "python3 tools/gen_character_creation_race_inputs.py "
+            f"--profile {profile}"
         ),
     }
     (dest / "character-create-race-inputs-provenance.json").write_text(
@@ -113,12 +148,27 @@ def generate(profile, root):
     )
 
 
+def generate(profile, root, from_csv=False):
+    build, rel_dir = PROFILES[profile]
+    dest = root / rel_dir
+    dest.mkdir(parents=True, exist_ok=True)
+    if from_csv:
+        fetched, _ = read_tables(dest)
+        sources = provenance_sources(build, fetched)
+    else:
+        fetched, sources = fetch_tables(build, dest)
+    write_projection(root, profile, build, fetched)
+    write_provenance(dest, profile, build, sources)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=tuple(PROFILES), required=True)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--from-csv", action="store_true",
+                        help="reuse committed CSVs; rewrite projection only")
     args = parser.parse_args()
-    generate(args.profile, args.root)
+    generate(args.profile, args.root, args.from_csv)
 
 
 if __name__ == "__main__":
