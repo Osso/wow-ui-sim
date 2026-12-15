@@ -351,19 +351,15 @@ fn instantiate_template_child(
     inherited_chain: Option<&str>,
     child_name: &str,
 ) -> LuaResult<u64> {
-    let previous_hidden = {
-        let mut sim = borrow_state_mut(state)?;
-        let previous_hidden = sim.create_frame_initial_hidden;
-        sim.create_frame_initial_hidden =
-            Some(super::resolve_inherited_hidden(frame, inherited_chain));
-        previous_hidden
-    };
-
+    let widget_type = WidgetType::from_str(widget_type_name)
+        .ok_or_else(|| rilua::runtime_error(format!("unknown widget type '{widget_type_name}'")))?;
+    let hidden = super::resolve_inherited_hidden(frame, inherited_chain);
+    let previous_hidden = borrow_state_mut(state)?
+        .create_frame_initial_hidden
+        .replace(hidden);
     let result = crate::lua_api::globals::create_frame::create_frame_instance(
         state,
-        WidgetType::from_str(widget_type_name).ok_or_else(|| {
-            rilua::runtime_error(format!("unknown widget type '{widget_type_name}'"))
-        })?,
+        widget_type,
         widget_type_name,
         crate::loader::helpers::xml_frame_name(frame, child_name).map(str::to_owned),
         Some(parent_id),

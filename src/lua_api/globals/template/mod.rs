@@ -210,38 +210,39 @@ pub fn repair_descendant_name_aliases(state: &mut LuaState, parent_id: u64) -> L
     Ok(())
 }
 
+fn collect_descendant_keys(sim: &crate::lua_api::SimState, parent_id: u64) -> Vec<(String, u64)> {
+    let Some(parent) = sim.widgets.get(parent_id) else {
+        return Vec::new();
+    };
+    let mut aliases = Vec::new();
+    let mut stack = parent.children.clone();
+    while let Some(frame_id) = stack.pop() {
+        let Some(frame) = sim.widgets.get(frame_id) else {
+            continue;
+        };
+        stack.extend(frame.children.iter().copied());
+        let wrapper = if crate::loader::helpers::private_xml_children() {
+            is_transparent_wrapper(frame)
+        } else {
+            frame.name.is_some() && is_transparent_wrapper(frame)
+        };
+        if wrapper {
+            aliases.extend(frame.children.iter().filter_map(|&id| {
+                let key = sim.widgets.get(id)?.parent_key.clone()?;
+                Some((key, id))
+            }));
+        }
+    }
+    aliases
+}
+
 pub fn repair_transparent_descendant_parent_key_aliases(
     state: &mut LuaState,
     parent_id: u64,
 ) -> LuaResult<()> {
-    let aliases = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        let Some(parent) = sim.widgets.get(parent_id) else {
-            return Ok(());
-        };
-        let mut aliases = Vec::new();
-        let mut stack = parent.children.clone();
-        while let Some(frame_id) = stack.pop() {
-            let Some(frame) = sim.widgets.get(frame_id) else {
-                continue;
-            };
-            stack.extend(frame.children.iter().copied());
-            let wrapper = if crate::loader::helpers::private_xml_children() {
-                is_transparent_wrapper(frame)
-            } else {
-                frame.name.is_some() && is_transparent_wrapper(frame)
-            };
-            if wrapper {
-                aliases.extend(frame.children.iter().filter_map(|&id| {
-                    let key = sim.widgets.get(id)?.parent_key.clone()?;
-                    Some((parent_id, key, id))
-                }));
-            }
-        }
-        aliases
-    };
-
-    for (parent_id, key, child_id) in aliases {
+    let aliases =
+        collect_descendant_keys(&*crate::lua_api::methods::borrow_state(state)?, parent_id);
+    for (key, child_id) in aliases {
         sync_child_to_rilua(state, parent_id, &key, child_id)?;
     }
 
