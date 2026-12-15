@@ -8,9 +8,10 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
-fn resize_invalidates_hidden_anchor_and_transitive_dependents_until_heartbeat() {
+fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local p = CreateFrame('Frame')
         p:SetSize(100, 100)
         p:SetPoint('CENTER')
@@ -25,17 +26,17 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents_until_heartbeat() 
         assert(p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
         p:SetWidth(200)
         assert(not p:IsRectValid() and not f:IsRectValid() and not child:IsRectValid())
-        C_Timer.After(0, function()
-            Resolved = not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid()
-        end)
-    "#).unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.process_timers().unwrap();
-    assert!(env.eval::<bool>("return Resolved").unwrap());
+        assert(p:GetWidth() == 200 and p:IsRectValid())
+        assert(not f:IsRectValid() and not child:IsRectValid())
+        assert(child:GetRect())
+        assert(not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
-fn heartbeat_leaves_invisible_unreferenced_frames_unresolved() {
+fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -49,18 +50,12 @@ fn heartbeat_leaves_invisible_unreferenced_frames_unresolved() {
         parent:Hide()
         parent:SetSize(200, 150)
         child:SetHeight(60)
-        C_Timer.After(0, function()
-            StillDirty = not parent:IsRectValid() and not child:IsRectValid()
-            Observed = child:GetHeight()
-            ValidAfterQuery = child:IsRectValid() and parent:IsRectValid()
-        end)
+        assert(not parent:IsRectValid() and not child:IsRectValid())
+        assert(child:GetHeight() == 60)
+        assert(child:IsRectValid() and parent:IsRectValid())
     "#,
     )
     .unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.process_timers().unwrap();
-    env.exec("assert(StillDirty and Observed == 60 and ValidAfterQuery)")
-        .unwrap();
 }
 
 #[test]
@@ -80,6 +75,58 @@ fn scale_and_anchor_removal_invalidate_resolved_dependents() {
         p:ClearAllPoints()
         assert(not p:IsRectValid() and not f:IsRectValid())
         assert(not p:GetRect() and not f:GetRect())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn anchor_rebuild_preserves_remaining_edges_and_removes_replaced_targets() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        AnchorTarget = CreateFrame('Frame', nil, UIParent)
+        AnchorTarget:SetSize(100, 100)
+        AnchorTarget:SetPoint('CENTER')
+        Anchored = CreateFrame('Frame', nil, UIParent)
+        Anchored:SetSize(30, 30)
+        Anchored:SetAllPoints(AnchorTarget)
+    "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().widgets.rebuild_anchor_index();
+    env.exec(
+        r#"
+        Anchored:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
+        assert(Anchored:GetRect())
+        AnchorTarget:SetWidth(120)
+        assert(not Anchored:IsRectValid())
+        Anchored:ClearAllPoints()
+        Anchored:SetPoint('CENTER', UIParent)
+        assert(AnchorTarget:GetRect() and Anchored:GetRect())
+        AnchorTarget:SetWidth(140)
+        assert(Anchored:IsRectValid())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn rejected_geometry_inputs_leave_cached_rect_valid() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame('Frame')
+        f:SetSize(100, 100)
+        f:SetPoint('CENTER')
+        assert(f:GetRect())
+        f:SetHeight(0/0)
+        f:SetWidth(0/0)
+        f:SetSize(0/0, 100)
+        f:SetScale(0/0)
+        f:SetScale(2^-23)
+        assert(f:GetWidth(true) == 100 and f:GetHeight(true) == 100)
+        assert(f:GetScale() == 1 and f:IsRectValid())
     "#,
     )
     .unwrap();

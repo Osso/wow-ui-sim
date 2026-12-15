@@ -1,0 +1,52 @@
+//! W11: the offline kiosk returns no values, not a single false value.
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[test]
+fn offline_kiosk_methods_return_no_values() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(type(Kiosk) == 'table' and C_Kiosk == nil)
+        assert(type(Kiosk.GetKioskLoginInfo) == 'function')
+        for _, key in ipairs({'StartSession', 'IsExpired', 'EnableGodMode',
+                'IsInLobby', 'RequestHousingReset', 'IsHousingResetPending',
+                'ShutdownSession', 'IsCompetitiveModeEnabled', 'IsEnabled'}) do
+            assert(type(Kiosk[key]) == 'function', key)
+            assert(select('#', Kiosk[key](120)) == 0, key)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn kiosk_experience_methods_follow_product() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(if cfg!(feature = "client-retail") {
+        "Forever = false"
+    } else {
+        "Forever = true"
+    })
+    .unwrap();
+    env.exec(
+        r#"
+        if Forever then
+            assert(Kiosk.GetCharacterTemplateSetIndex == nil)
+        else
+            assert(select('#', Kiosk.GetCharacterTemplateSetIndex()) == 0)
+        end
+        for _, key in ipairs({'GetCharacterTemplateSetID', 'GetSessionDuration',
+                'GetSecondsRemaining', 'IsSessionTimed', 'IsSessionActive',
+                'ShouldDeleteAllCharacters'}) do
+            if Forever then
+                assert(select('#', Kiosk[key](0)) == 0, key)
+            else
+                assert(Kiosk[key] == nil, key)
+            end
+        end
+    "#,
+    )
+    .unwrap();
+}

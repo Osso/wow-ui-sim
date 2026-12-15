@@ -113,6 +113,7 @@ fn automatic_binding_weak_registry_does_not_keep_handle_alive() {
     env.fire_on_update(0.125).unwrap();
     env.exec(
         r#"
+        Binding.note = Binding
         Watch = setmetatable({Binding}, {__mode='v'})
         Binding = nil
         collectgarbage('collect'); collectgarbage('collect')
