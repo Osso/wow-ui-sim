@@ -69,7 +69,7 @@ pub(super) fn init_lua_state(
     // below restores the collector once bootstrap is complete. Between
     // those two points the mark phase is paused.
     trace_debug_getter_values(lua, "before_globals_register");
-    super::globals::register_globals(lua, state.clone())?;
+    super::globals::register_globals_for_screen(lua, state.clone(), bootstrap_screen)?;
     trace_debug_getter_values(lua, "after_globals_register");
     register_runtime_surface_bootstrap(lua)?;
     register_permanent_bootstrap(lua)?;
