@@ -1,6 +1,9 @@
-//! W9/W10 clean-room contract (cleanroom-answer-3), modeled cases only.
-//! Retail 70688 and Forever 70707 publication; PTR is not authorized here.
-//! Unmodeled shapes stay documented gaps in docs/specs/wowless-pass-w9-w10.md.
+//! W9/W10 modeled contract (cleanroom-answer-3). Retail/Forever only.
+//! Only evidenced shapes are asserted: EndOfMatch empty table, Forever
+//! survey/trial receipt models (unrestricted, 0 returns), Forever event-only
+//! empty tables, and StartTokenSell existing on Retail only. Unmodeled
+//! shapes (LevelSquish, InterfaceFileManifest, QuestItemUse,
+//! SystemVisibility, UserFeedback) stay gaps: see the spec.
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
@@ -10,23 +13,11 @@ fn exec(env: &WowLuaEnv, code: &str) {
     env.exec(code).unwrap();
 }
 
-fn assert_w9_tables_a(env: &WowLuaEnv) {
+fn assert_shared_published(env: &WowLuaEnv) {
     exec(env, "assert(type(C_EndOfMatchUI) == 'table')");
     exec(
         env,
         "assert(type(C_EndOfMatchUI.GetEndOfMatchDetails) == 'function')",
-    );
-    exec(
-        env,
-        "assert(type(C_SystemVisibilityManager.IsSystemVisible) == 'function')",
-    );
-}
-
-fn assert_w9_tables_b(env: &WowLuaEnv) {
-    exec(env, "assert(type(C_UserFeedback.SubmitBug) == 'function')");
-    exec(
-        env,
-        "assert(type(C_UserFeedback.SubmitSuggestion) == 'function')",
     );
     exec(env, "assert(C_DuelInfo == nil)");
 }
@@ -56,14 +47,13 @@ fn assert_retail_models_preserved(env: &WowLuaEnv) {
     exec(env, "assert(C_SkillInfo == nil and C_Trainer == nil)");
 }
 
-/// C_TalkingHead / C_Trophy: empty tables on Forever (W9); real models on
-/// Retail are preserved, never removed. C_DuelInfo is absent on both builds.
+/// Event-only namespaces (W9): Forever publishes empty tables; Retail keeps
+/// its modeled members. C_DuelInfo is absent on both builds.
 #[test]
 fn event_only_namespaces_match_build_publication() {
     let env = WowLuaEnv::new().unwrap();
     assert!(ACTIVE.shares_retail_12_api());
-    assert_w9_tables_a(&env);
-    assert_w9_tables_b(&env);
+    assert_shared_published(&env);
     if ACTIVE == ClientProfile::WowForever {
         assert_forever_event_tables(&env);
     }
@@ -72,7 +62,7 @@ fn event_only_namespaces_match_build_publication() {
     }
 }
 
-fn assert_match_shape(env: &WowLuaEnv) {
+fn assert_end_of_match_shape(env: &WowLuaEnv) {
     exec(
         env,
         "local d = C_EndOfMatchUI.GetEndOfMatchDetails(); assert(type(d) == 'table')",
@@ -83,46 +73,16 @@ fn assert_match_shape(env: &WowLuaEnv) {
     );
 }
 
-fn assert_misc_w9_shapes(env: &WowLuaEnv) {
-    exec(
-        env,
-        "assert(type(C_SystemVisibilityManager.IsSystemVisible(0)) == 'boolean')",
-    );
-    exec(
-        env,
-        "assert(type(C_UserFeedback.SubmitBug('x')) == 'boolean')",
-    );
-    exec(
-        env,
-        "assert(type(C_UserFeedback.SubmitSuggestion('x')) == 'boolean')",
-    );
-}
-
-/// W9 shapes: verified returns only. Backing data is UNKNOWN; assertions
-/// cover counts and types, never invented values.
+/// GetEndOfMatchDetails: VERIFIED always 1 table (empty MatchDetail when
+/// unavailable); no input is invented.
 #[test]
-fn w9_function_shapes() {
+fn end_of_match_details_always_returns_one_empty_table() {
     let env = WowLuaEnv::new().unwrap();
-    assert_match_shape(&env);
-    assert_misc_w9_shapes(&env);
+    assert_end_of_match_shape(&env);
 }
 
-fn assert_user_feedback_gate(env: &WowLuaEnv) {
-    exec(
-        env,
-        "local fn = function() return C_UserFeedback.SubmitBug('x') end; debug.setobjecttaint(fn, 'Probe'); assert(not pcall(fn))",
-    );
-    exec(
-        env,
-        "local fn2 = function() return C_UserFeedback.SubmitSuggestion('x') end; debug.setobjecttaint(fn2, 'Probe'); assert(not pcall(fn2))",
-    );
-}
-
-fn assert_survey_gates(env: &WowLuaEnv) {
-    exec(
-        env,
-        "local fn3 = function() return select('#', C_WowSurvey.OpenSurvey()) end; debug.setobjecttaint(fn3, 'Probe'); assert(fn3() == 0)",
-    );
+fn assert_survey_unrestricted(env: &WowLuaEnv) {
+    exec(env, "assert(type(C_WowSurvey.OpenSurvey) == 'function')");
     exec(env, "assert(select('#', C_WowSurvey.OpenSurvey()) == 0)");
     exec(
         env,
@@ -130,10 +90,10 @@ fn assert_survey_gates(env: &WowLuaEnv) {
     );
 }
 
-fn assert_trial_gates(env: &WowLuaEnv) {
+fn assert_trial_unrestricted(env: &WowLuaEnv) {
     exec(
         env,
-        "local fn4 = function() return select('#', C_ExpansionTrial.OnTrialLevelUpDialogClicked()) end; debug.setobjecttaint(fn4, 'Probe'); assert(fn4() == 0)",
+        "assert(type(C_ExpansionTrial.OnTrialLevelUpDialogClicked) == 'function')",
     );
     exec(
         env,
@@ -145,28 +105,39 @@ fn assert_trial_gates(env: &WowLuaEnv) {
     );
 }
 
-fn assert_survey_trial_gates(env: &WowLuaEnv) {
-    assert_survey_gates(env);
-    assert_trial_gates(env);
+fn assert_survey_trial_unrestricted(env: &WowLuaEnv) {
+    assert_survey_unrestricted(env);
+    assert_trial_unrestricted(env);
 }
 
-fn assert_token_guid_gate(env: &WowLuaEnv) {
+/// W10 receipt models, unrestricted arm PRESERVED. The restricted branch
+/// (VERIFIED 0 values natively) has no evidenced simulator gate input, so
+/// it is left UNKNOWN and not modeled: receipts still record below.
+#[test]
+fn survey_and_trial_receipts_return_zero_values() {
+    let env = WowLuaEnv::new().unwrap();
+    assert_survey_trial_unrestricted(&env);
+}
+
+fn assert_token_sell_retail_only(env: &WowLuaEnv) {
     exec(
         env,
         "assert(type(C_WowTokenUI.StartTokenSell) == 'function')",
     );
-    exec(
-        env,
-        "local ok = pcall(C_WowTokenUI.StartTokenSell, 'not-a-guid'); assert(not ok)",
-    );
 }
 
-/// W10 gates: feedback raises when restricted; survey/trial return
-/// 0 values when restricted; token sell errors on a malformed GUID.
+/// StartTokenSell exists natively on Retail only (W10); Forever must not
+/// publish it. No GUID gate is asserted: no compatible tag evidence.
 #[test]
-fn w10_restriction_and_guid_gates() {
+fn start_token_sell_published_on_retail_only() {
     let env = WowLuaEnv::new().unwrap();
-    assert_user_feedback_gate(&env);
-    assert_survey_trial_gates(&env);
-    assert_token_guid_gate(&env);
+    if ACTIVE == ClientProfile::Retail {
+        assert_token_sell_retail_only(&env);
+    }
+    if ACTIVE == ClientProfile::WowForever {
+        exec(
+            &env,
+            "assert(C_WowTokenUI == nil or C_WowTokenUI.StartTokenSell == nil)",
+        );
+    }
 }
