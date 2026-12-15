@@ -379,6 +379,14 @@ const EVOKER_POPUP_OPENER_LUA: &str = r##"
 // SaveResultInfo's field, then the real handler runs.
 const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
     local master = CharacterServicesMaster
+    -- CharacterUpgradeFlow:OnAdvance (real flow code below) reads the
+    -- advancing character's faction group through this upstream API;
+    -- the headless simulator does not model it (nil). Supplying its
+    -- documented upstream value here only lets the real handler run;
+    -- no race-lane behaviour is stubbed.
+    if C_CharacterServices.GetFactionGroupByIndex == nil then
+        C_CharacterServices.GetFactionGroupByIndex = function() return "Alliance" end
+    end
     local block = CharacterUpgradeFlow.Steps[1]
     assert(block.Popup == "BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING",
         "step 1 must be the heritage-armor popup step")
