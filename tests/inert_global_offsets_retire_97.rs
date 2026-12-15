@@ -107,8 +107,8 @@ local saved = CLOCK_TICKER_Y_OVERRIDE
 CLOCK_TICKER_Y_OVERRIDE = 2
 TimeManagerClockButton_OnLoad(button)
 local _, _, _, _, writtenY = TimeManagerClockTicker:GetPoint(1)
-assert(writtenY == 2,
-    "written override must re-set the clock ticker y-offset to 2")
+assert(writtenY == EXPECTED_CLOCK_Y,
+    "written override must produce the shipped clock ticker y-offset")
 CLOCK_TICKER_Y_OVERRIDE = saved
 "#;
 
@@ -142,10 +142,21 @@ fn full_startup_toast_anchor_uses_shipped_override_contract() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn full_startup_clock_loader_uses_shipped_override_contract() {
+    // VERIFIED: Retail keeps the override y=2; Forever Camelot overrides
+    // re-anchor the ticker to y=0 after the original loader
+    // (Blizzard_TimeManagerOverrides.lua:9-10).
+    let expected_clock_y = if cfg!(feature = "client-wowforever") {
+        0
+    } else {
+        2
+    };
     test_timeout! {
         env().exec(NO_OVERRIDE_GLOBALS)
             .expect("clock override must stay unfabricated");
-        full_startup_env().exec(CLOCK_CONSUMER)
+        let full_env = full_startup_env();
+        full_env.exec(&format!("EXPECTED_CLOCK_Y = {expected_clock_y}"))
+            .expect("clock expectation should be set");
+        full_env.exec(CLOCK_CONSUMER)
             .expect("shipped clock consumer must follow the override contract");
     }
 }
