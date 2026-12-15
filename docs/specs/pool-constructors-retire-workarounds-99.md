@@ -93,3 +93,15 @@ provider model. Evidence is in the retire-workarounds-99 handoff (not tracked).
   fixtures on profiles that ship the provider, or the Wrath named-button
   branch (`tests/game_menu.rs`); guarded simulator reads (`startup.rs`,
   `debug_helpers.rs`) no-op when absent. None restored an invented global.
+
+## Rework 99c (Mists auction fixture order)
+
+- [x] `tests/mists_reagent_quality_consumer.rs` loads `Blizzard_HelpPlate`
+  with `Blizzard_SharedXMLBase` as an extra root, so the shipped
+  `CreateFramePool` provider loads before the HelpPlate consumer; the test
+  asserts that order, that `HelpPlate.Show` is callable, and that the fixture
+  produced no Lua file-load warnings or errors before the reagent checks.
+  Partial bare-environment fixtures that load a single addon directly (for
+  example the Retail-only HelpPlate method-binding test in
+  `src/loader/tests/runtime_template_misc.rs`) are not stock UI startup and
+  are outside the full-UI startup guarantee above.

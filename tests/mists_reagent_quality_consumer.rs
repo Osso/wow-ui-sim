@@ -1,16 +1,45 @@
 #![cfg(feature = "client-mists")]
 
 use wow_ui_sim::c_api::c_trade_skill_quality::CraftingQualityInfo;
+use wow_ui_sim::loader::{
+    BlizzardAddonOverride, discover_blizzard_addon_closure_for_screen_with_overrides, load_addon,
+};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
 
 #[path = "common/blizzard_addon_closure.rs"]
 mod closure;
 
-#[test]
-fn auction_consumer_observes_two_supplied_reagent_qualities() {
+const HELP_PLATE_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[BlizzardAddonOverride {
+    addon: "Blizzard_HelpPlate",
+    extra_roots: &["Blizzard_SharedXMLBase"],
+}];
+
+fn load_fixture() -> (WowLuaEnv, Vec<String>, Vec<String>) {
     let ui = closure::blizzard_ui_dir();
-    let (env, loaded) =
-        closure::build_blizzard_addon_closure_env(&ui, &["Blizzard_AuctionHouseUI"], &[]);
-    assert!(loaded.iter().any(|name| name == "Blizzard_AuctionHouseUI"));
+    let env = closure::new_blizzard_addon_env(&ui);
+    let addons = discover_blizzard_addon_closure_for_screen_with_overrides(
+        &ui,
+        ScreenKind::Game,
+        &["Blizzard_AuctionHouseUI"],
+        HELP_PLATE_OVERRIDES,
+    );
+    let (mut loaded, mut warnings) = (Vec::new(), Vec::new());
+    for (name, toc_path) in addons {
+        let already = env.state().borrow().addons.iter().any(|addon| {
+            addon.folder_name == name && addon.is_loaded_in_environment(addon.use_secure_env)
+        });
+        if !already {
+            let result = load_addon(&env.loader_env(), &toc_path)
+                .unwrap_or_else(|error| panic!("{name} should load in closure harness: {error}"));
+            warnings.extend(result.warnings);
+        }
+        loaded.push(name);
+    }
+    (env, loaded, warnings)
+}
+
+fn seed_reagent_qualities(env: &WowLuaEnv) {
     for (item, quality, icon) in [(900001, 1, "first-chat"), (900002, 2, "second-chat")] {
         env.state()
             .borrow_mut()
@@ -26,6 +55,46 @@ fn auction_consumer_observes_two_supplied_reagent_qualities() {
                 },
             );
     }
+}
+
+fn assert_fixture_ready(env: &WowLuaEnv, loaded: &[String], warnings: &[String]) {
+    assert!(loaded.iter().any(|name| name == "Blizzard_AuctionHouseUI"));
+    let owner = loaded
+        .iter()
+        .position(|name| name == "Blizzard_SharedXMLBase")
+        .unwrap();
+    let consumer = loaded
+        .iter()
+        .position(|name| name == "Blizzard_HelpPlate")
+        .unwrap();
+    assert!(
+        owner < consumer,
+        "CreateFramePool owner must load before HelpPlate consumer"
+    );
+    assert!(
+        warnings.is_empty(),
+        "Lua file-load warnings:\n{}",
+        warnings.join("\n")
+    );
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "Lua errors: {:?}",
+        env.state().borrow().lua_errors
+    );
+    let show_callable: bool = env
+        .eval("return type(HelpPlate.Show) == 'function'")
+        .expect("HelpPlate.Show lookup should succeed");
+    assert!(
+        show_callable,
+        "HelpPlate.Show must be callable before reagent checks"
+    );
+}
+
+#[test]
+fn auction_consumer_observes_two_supplied_reagent_qualities() {
+    let (env, loaded, warnings) = load_fixture();
+    assert_fixture_ready(&env, &loaded, &warnings);
+    seed_reagent_qualities(&env);
     env.exec(r#"
         local update = AuctionHouseTableCellItemDisplayMixin.UpdateDisplay
         local source = debug.getinfo(update, 'S').source
