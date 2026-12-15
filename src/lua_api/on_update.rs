@@ -92,7 +92,7 @@ fn run_tick_body(
         // A failed step may leave gc_threshold at usize::MAX; restart
         // before propagating so later auto-GC still triggers.
         LuaApiMut::gc_restart(state);
-        return Err(error);
+        return Err(crate::Error::Lua(error));
     }
     timings.gc_step = started.elapsed();
     super::editbox_update::flush_state_at_host_boundary(state)?;
