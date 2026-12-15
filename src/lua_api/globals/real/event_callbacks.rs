@@ -38,8 +38,10 @@ pub(crate) fn container_invoker(state: &mut LuaState, callback: Val) -> Option<V
 fn event_name(state: &LuaState, message: &str, unit: bool) -> LuaResult<String> {
     let value = stack_val(state, 1);
     if !STRICT_CALLBACKS {
-        let name = val_to_string(state, value)
-            .ok_or_else(|| runtime_error("event name must be a string"))?;
+        if !matches!(value, Val::Str(_)) {
+            return Err(runtime_error("event name must be a string"));
+        }
+        let name = val_to_string(state, value).unwrap_or_default();
         if name.is_empty() {
             return Err(runtime_error("event name must not be empty"));
         }

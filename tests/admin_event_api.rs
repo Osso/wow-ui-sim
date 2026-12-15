@@ -73,6 +73,33 @@ fn test_fire_event_intrinsic_order_and_unit_filter() {
     .expect("synchronous events preserve binding order, payloads and unit filtering");
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
+    let env = env_with_intrinsic_event_frame();
+    env.exec(r#"
+        local calls = {}
+        local frame = SynchronousEventFrame
+        frame:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+            assert(owner == frame and unit == 'target')
+            calls[#calls + 1] = 'callback'
+        end, 'target')
+        frame:RegisterUnitEvent('UNIT_HEALTH', 'player')
+        SynchronousEventProbe = function(self, label, event, unit)
+            assert(self == frame and event == 'UNIT_HEALTH' and unit == 'player')
+            calls[#calls + 1] = label
+        end
+        assert(frame:GetScript('OnEvent') == nil)
+        assert(type(frame:GetScript('OnEvent', 0)) == 'function')
+        assert(type(frame:GetScript('OnEvent', 2)) == 'function')
+        A_Admin.FireEvent('UNIT_HEALTH', 'target')
+        assert(table.concat(calls, ',') == 'callback', 'frame filter must not suppress its separate callback')
+        A_Admin.FireEvent('UNIT_HEALTH', 'player')
+        assert(table.concat(calls, ',') == 'callback,pre,post')
+    "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     let env = env_with_intrinsic_event_frame();

@@ -392,6 +392,8 @@ fn ptr_global_callbacks_preserve_ordinary_event_arities() {
         .exec(
             r#"
         local callback = function() end
+        local ok,err=pcall(RegisterEventCallback,string.char(255),callback)
+        assert(not ok and err == 'event name must not be empty')
         assert(RegisterEventCallback('CVAR_UPDATE',callback) == true)
         assert(select('#',UnregisterEventCallback('CVAR_UPDATE',callback)) == 0)
     "#,
