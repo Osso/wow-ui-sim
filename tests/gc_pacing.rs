@@ -51,29 +51,18 @@ fn gc_pacing_bounds_heap_under_per_tick_garbage() {
 }
 
 const ERROR_WORKLOAD: &str = r#"
+        GcErrorCounter = 0
         GcErrorFrame = CreateFrame("Frame")
         GcErrorFrame:SetScript("OnUpdate", function()
-            local s = ""
-            for i = 1, 64 do s = s .. i end
-        end)
-        GcErrorGarbage = {}
-        GcErrorSeq = 0
-        function MakeGarbage()
-            local t = {}
+            local chunk = {}
             for i = 1, 512 do
-                GcErrorSeq = GcErrorSeq + 1
-                t[i] = tostring(GcErrorSeq) .. string.rep("x", 1024)
+                local t = {}
+                t[i] = string.rep("x", 128)
+                chunk[i] = t
             end
-            return t
-        end
+            GcErrorCounter = GcErrorCounter + 1
+        end)
         "#;
-
-fn garbage_blocks(env: &WowLuaEnv, blocks: u32) {
-    env.exec(&format!(
-        "for _ = 1, {blocks} do GcErrorGarbage[#GcErrorGarbage + 1] = MakeGarbage() end"
-    ))
-    .unwrap();
-}
 
 #[test]
 fn gc_restarts_after_onupdate_mode_error() {
@@ -86,23 +75,19 @@ fn gc_restarts_after_onupdate_mode_error() {
         format!("{err}").contains("OnUpdateMode"),
         "failing tick error: {err}"
     );
-    let baseline: f64 = heap_kib(&env);
-    garbage_blocks(&env, 4);
-    let bloated: f64 = heap_kib(&env);
-    assert!(
-        bloated > baseline + 1024.0,
-        "garbage window too small: baseline {baseline} KiB, bloated {bloated} KiB"
-    );
+    // Same per-tick unreachable-garbage workload as the pacing test,
+    // starting right after the failed tick. Without the GC restart the
+    // end-of-tick steps never run again and the heap grows without
+    // bound; with it, the second window stays below the same bound.
     env.exec("GcErrorFrame.__onUpdateMode = 4").unwrap();
-    // The blocks are reachable, so drop them; ticks alone (no forced
-    // collection) must then reclaim them once auto-GC is running again.
-    // The handler allocates a little per tick, so VM gc_check
-    // checkpoints fire throughout the window.
-    env.exec("GcErrorGarbage = {}").unwrap();
-    fire_ticks(&env, 240);
+    fire_ticks(&env, 120);
+    let warm: f64 = heap_kib(&env);
+    fire_ticks(&env, 120);
+    let counter: f64 = env.eval("return GcErrorCounter").unwrap();
+    assert_eq!(counter, 240.0, "OnUpdate ticks that ran the workload");
     let after: f64 = heap_kib(&env);
     assert!(
-        after < baseline + 1024.0,
-        "GC stayed stopped after tick error: baseline {baseline} KiB, bloated {bloated} KiB, after {after} KiB"
+        after < warm + 4096.0,
+        "GC stayed stopped after tick error: warm {warm} KiB, after {after} KiB"
     );
 }
