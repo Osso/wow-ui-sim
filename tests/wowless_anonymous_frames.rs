@@ -7,6 +7,8 @@ const XML: &str = r#"<Ui>
   <Frame name="NamedHost" parent="UIParent">
     <Frames>
       <Frame parentKey="Direct"/>
+      <Button parentKey="B"><NormalTexture parentKey="Icon"/></Button>
+      <SimpleHTML parentKey="Help"><FontString inherits="GameFontNormal"/><Scripts><OnLoad>self.loaded=true</OnLoad></Scripts></SimpleHTML>
       <Frame parentKey="Scripted"><Scripts><OnLoad>self.loaded = 7</OnLoad></Scripts></Frame>
       <StatusBar parentKey="Status"><BarTexture parentKey="Fill"/></StatusBar>
       <Frame name="__tpl_50123" parentKey="Explicit"/>
@@ -30,6 +32,8 @@ fn xml_children_keep_parent_identity_without_public_aliases() {
         local host = CreateFrame('Frame','RuntimeHost',UIParent,'HostTemplate')
         assert(NamedHost.Explicit == __tpl_50123 and __tpl_50123 ~= nil)
         assert(NamedHost.Direct:GetParent() == NamedHost and NamedHost.Scripted.loaded == 7)
+        assert(NamedHost.B.Icon and NamedHost.B.Icon == NamedHost.B:GetNormalTexture())
+        assert(NamedHost.Help.loaded)
         assert(RuntimeHostNested:GetParent() == host.TemplateChild)
         assert(NamedHost.Status.Fill:GetParent() == NamedHost.Status)
         local anonymous = {[NamedHost.Direct]=true,[NamedHost.Scripted]=true,

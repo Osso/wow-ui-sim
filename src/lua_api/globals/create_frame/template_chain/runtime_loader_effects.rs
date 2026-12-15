@@ -42,7 +42,7 @@ pub(super) fn apply_loader_frame_extras(
         timing,
         &parent_ref_name,
     )?;
-    apply_loader_frame_button_parts(loader_env, frame, frame_name, inherits, &parent_ref_name)?;
+    apply_loader_frame_button_parts(loader_env, frame, frame_name, inherits, frame_id)?;
     apply_loader_frame_xml_extras(loader_env, frame, frame_id, frame_name, inherits)?;
     Ok(())
 }
@@ -71,14 +71,11 @@ fn apply_loader_frame_button_parts(
     frame: &crate::xml::FrameXml,
     frame_name: &str,
     inherits: &str,
-    parent_ref_name: &str,
+    frame_id: u64,
 ) -> LuaResult<()> {
+    let parent_ref_name = &format!("__frame_{frame_id}");
     crate::loader::button::apply_button_textures_with_ref(
-        loader_env,
-        frame,
-        frame_name,
-        parent_ref_name,
-        inherits,
+        loader_env, frame, frame_name, frame_id, inherits,
     )
     .map_err(|error| rilua::runtime_error(error.to_string()))?;
     crate::loader::button::apply_button_text_with_ref(

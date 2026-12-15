@@ -216,15 +216,16 @@ pub fn apply_button_textures_with_ref(
     env: &LoaderEnv<'_>,
     frame_xml: &crate::xml::FrameXml,
     button_name: &str,
-    button_ref_name: &str,
+    button_id: u64,
     inherits: &str,
 ) -> Result<(), LoadError> {
     let texture_slots = button_texture_slots(frame_xml, inherits);
 
     // Create texture children for ALL slots BEFORE running Lua code.
     // The Lua atlas path calls Get*Texture() which needs the child to exist.
-    ensure_button_texture_children(env, &texture_slots, button_name);
-    apply_button_texture_lua(env, &texture_slots, button_ref_name, button_name)
+    ensure_button_texture_children(env, &texture_slots, button_id);
+    let reference = format!("__frame_{button_id}");
+    apply_button_texture_lua(env, &texture_slots, &reference, button_name)
 }
 
 type SlotAccessor = fn(&crate::xml::FrameXml) -> Option<&crate::xml::TextureXml>;
@@ -324,11 +325,9 @@ fn apply_button_texture_lua(
 fn ensure_button_texture_children(
     env: &LoaderEnv<'_>,
     slots: &[(&'static str, &'static str, Option<crate::xml::TextureXml>); 6],
-    button_name: &str,
+    button_id: u64,
 ) {
     use crate::lua_api::frame::methods::methods_helpers::get_or_create_button_texture;
-    let button_id = env.state().borrow().widgets.get_id_by_name(button_name);
-    let Some(button_id) = button_id else { return };
     for (_, parent_key, tex_opt) in slots {
         if tex_opt.is_none() {
             continue;

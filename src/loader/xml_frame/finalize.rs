@@ -43,7 +43,7 @@ fn create_children_and_finalize(
     inherits: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    super::super::simple_html::apply_simple_html_fonts(env, frame, frame_id, name)?;
+    super::super::simple_html::apply_simple_html_fonts(env, frame, frame_id)?;
     seed_child_parent_arrays(env, frame, frame_id)?;
     let layer_start = Instant::now();
     create_layer_children(env, frame, frame_id, name, subst_parent, inherits, timing)?;
@@ -53,6 +53,12 @@ fn create_children_and_finalize(
     apply_animation_groups(env, frame, frame_id, inherits)?;
     timing.frame_anim_time += anim_start.elapsed();
     timing.frame_button_time += apply_frame_button_extras(env, frame, frame_id, name, inherits)?;
+    resolve_child_references(env, frame_id)?;
+    fire_frame_lifecycle(env, frame, frame_id, name, inherits, timing);
+    Ok(())
+}
+
+fn resolve_child_references(env: &LoaderEnv<'_>, frame_id: u64) -> Result<(), LoadError> {
     env.with_state(|state| {
         crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)
             .map_err(|error| LoadError::Lua(error.to_string()))
@@ -70,9 +76,7 @@ fn create_children_and_finalize(
             sim.widgets.resolve_named_anchor_targets_for_frame(child_id);
         }
         Ok::<(), LoadError>(())
-    })?;
-    fire_frame_lifecycle(env, frame, frame_id, name, inherits, timing);
-    Ok(())
+    })
 }
 
 fn apply_frame_button_extras(
@@ -87,7 +91,7 @@ fn apply_frame_button_extras(
     // `CreateFrame(..., inherits)` already installs template-owned button
     // texture/text extras. The XML finalize pass should only apply the
     // frame's direct extras or inherited ButtonText regions get created twice.
-    apply_button_textures_with_ref(env, frame, name, &frame_ref_name, inherits)?;
+    apply_button_textures_with_ref(env, frame, name, frame_id, inherits)?;
     apply_button_text_with_ref(env, frame, name, &frame_ref_name, "")?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
     crate::loader::editbox_font::apply_editbox_font_with_ref(
