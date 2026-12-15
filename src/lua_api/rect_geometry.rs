@@ -51,7 +51,9 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
     }
 
     let mut sim = borrow_state_mut(state)?;
-    if is_dirty {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() && (needs_resolve || force) {
+        sim.resolve_queried_layout(id);
+    } else if is_dirty {
         sim.resolve_rect_if_dirty(id);
     } else if layout_missing || force {
         sim.invalidate_layout(id);

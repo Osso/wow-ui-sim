@@ -26,7 +26,9 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
         assert(p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
         p:SetWidth(200)
         assert(not p:IsRectValid() and not f:IsRectValid() and not child:IsRectValid())
-        assert(child:GetRect() and p:GetWidth() == 200)
+        assert(p:GetWidth() == 200 and p:IsRectValid())
+        assert(not f:IsRectValid() and not child:IsRectValid())
+        assert(child:GetRect())
         assert(not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
     "#,
     )

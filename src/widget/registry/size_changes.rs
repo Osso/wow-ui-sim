@@ -21,6 +21,12 @@ impl WidgetRegistry {
         stored_frame_size(frame, &self.layout_pixel_scale)
     }
 
+    pub(crate) fn queue_child_layout(&mut self, id: u64) {
+        if let Some(frame) = self.widgets.get(&id) {
+            self.rect_dirty_ids.extend(frame.children.iter().copied());
+        }
+    }
+
     pub(crate) fn queue_geometry_change(&mut self, id: u64) {
         self.invalidate_rect_chain(id);
         self.mark_rect_dirty(id);
