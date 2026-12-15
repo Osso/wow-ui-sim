@@ -18,7 +18,8 @@ use crate::lua_api::methods::{registry_get, registry_set};
 use crate::lua_api::script_helpers::protected_lua_pcall_state;
 use crate::lua_api::taint::stamp_addon_taint_state;
 use crate::lua_api::workarounds::{
-    copy_globals_into_secureenv_without_publication_evidence, copy_legacy_unit_globals_to_secureenv,
+    copy_globals_into_secureenv_without_publication_evidence,
+    copy_legacy_unit_globals_to_secureenv, publish_forever_verified_unit_globals,
 };
 use crate::screen::ScreenKind;
 use rilua::LuaApiMut;
@@ -257,6 +258,9 @@ fn install_secure_runtime_surface(
     // temporary: master's `_G` snapshot where native publication is UNKNOWN.
     // Master took it after protected-global wrapping, before color overrides.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
+    // retire-workarounds-96: Forever flag-3 counterparts for the six retired
+    // Unit globals; must run after the snapshot above. Other profiles no-op.
+    publish_forever_verified_unit_globals(lua)?;
     // Register the model after secureenv construction. The R88y pass applies Evidence: pr46-49-decomp-answers.md, sections R88y.
     // verified destinations for the active screen. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
     crate::c_api::c_color_overrides::register(lua)?;

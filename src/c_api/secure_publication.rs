@@ -623,12 +623,18 @@ fn separate_flag3_function_object(state: &mut LuaState, value: Val, flag: u8) ->
     ))
 }
 
-fn separate_flag3_destination_function_object(
+pub(crate) fn separate_flag3_destination_function_object(
     state: &mut LuaState,
     value: Val,
     flag: u8,
 ) -> LuaResult<Val> {
-    if !crate::client_profile::is_active_retail_12_1_5() || flag != 3 {
+    if flag != 3
+        || !matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        )
+    {
         return Ok(value);
     }
     let value = separate_flag3_function_object(state, value, flag)?;
