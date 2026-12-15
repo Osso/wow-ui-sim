@@ -79,6 +79,37 @@ fn scale_and_anchor_removal_invalidate_resolved_dependents() {
 }
 
 #[test]
+fn anchor_rebuild_preserves_remaining_edges_and_removes_replaced_targets() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        AnchorTarget = CreateFrame('Frame', nil, UIParent)
+        AnchorTarget:SetSize(100, 100)
+        AnchorTarget:SetPoint('CENTER')
+        Anchored = CreateFrame('Frame', nil, UIParent)
+        Anchored:SetSize(30, 30)
+        Anchored:SetAllPoints(AnchorTarget)
+    "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().widgets.rebuild_anchor_index();
+    env.exec(
+        r#"
+        Anchored:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
+        assert(Anchored:GetRect())
+        AnchorTarget:SetWidth(120)
+        assert(not Anchored:IsRectValid())
+        Anchored:ClearAllPoints()
+        Anchored:SetPoint('CENTER', UIParent)
+        assert(AnchorTarget:GetRect() and Anchored:GetRect())
+        AnchorTarget:SetWidth(140)
+        assert(Anchored:IsRectValid())
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn rejected_geometry_inputs_leave_cached_rect_valid() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

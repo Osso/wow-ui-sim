@@ -99,7 +99,7 @@ impl WidgetRegistry {
 
     fn reindex_anchor_dependents_for_frame(&mut self, frame_id: u64) {
         let direct_targets = self.collect_direct_anchor_targets(frame_id);
-        if uses_retail_clamp_producers() {
+        if crate::client_profile::ACTIVE.shares_retail_12_api() {
             let mut removed = self
                 .frame_anchor_targets
                 .get(&frame_id)

@@ -679,13 +679,14 @@ fn apply_set_point(
     id: u64,
     request: SetPointRequest,
 ) -> LuaResult<u32> {
-    if !uses_retail_clamp_producers() {
+    let modern = crate::client_profile::ACTIVE.shares_retail_12_api();
+    if !modern {
         reindex_legacy_point_dependency(sim, id, &request);
     }
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
         write_set_point(frame, request);
     }
-    if uses_retail_clamp_producers() {
+    if modern {
         sim.widgets.resolve_named_anchor_targets_for_frame(id);
     }
     sim.widgets.mark_anchor_rect_dirty(id);
