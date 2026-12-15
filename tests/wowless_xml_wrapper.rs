@@ -233,6 +233,22 @@ fn xml_wrapper_fast_path_binds_handler_parameter_not_global() {
     load_and_assert("W13ParentValue", &parent_body, &parent_check);
 }
 
+#[test]
+fn xml_wrapper_keeps_continuations_and_parameter_writes_in_one_handler() {
+    let xml = r#"<Ui><Frame name="T" virtual="true"><Scripts>
+        <OnLoad>self.seen =
+            self:GetName()</OnLoad>
+        <OnEvent>event = ...; self.seen = event</OnEvent>
+    </Scripts></Frame></Ui>"#;
+    let check = r#"
+        local f = CreateFrame('Frame', 'F', UIParent, 'T')
+        assert(f.seen == 'F')
+        f:GetScript('OnEvent')(f, 'UNIT_HEALTH', 'player')
+        assert(f.seen == 'player')
+    "#;
+    load_and_assert("W13Continuations", xml, check);
+}
+
 const LOCAL_COPY_XML: &str = r#"<Ui>
   <Script>W13Copy = 99</Script>
   <Frame name="T" virtual="true">
