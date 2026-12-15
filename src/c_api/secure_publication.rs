@@ -623,18 +623,20 @@ fn separate_flag3_function_object(state: &mut LuaState, value: Val, flag: u8) ->
     ))
 }
 
+// retire-workarounds-96: Forever applies the VERIFIED Retail flag-3
+// contract to the six retired Unit globals; all other profiles keep the
+// Retail-12.1.5 gate.
+fn flag3_destination_separation_enabled() -> bool {
+    crate::client_profile::is_active_retail_12_1_5()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+}
+
 pub(crate) fn separate_flag3_destination_function_object(
     state: &mut LuaState,
     value: Val,
     flag: u8,
 ) -> LuaResult<Val> {
-    if flag != 3
-        || !matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        )
-    {
+    if flag != 3 || !flag3_destination_separation_enabled() {
         return Ok(value);
     }
     let value = separate_flag3_function_object(state, value, flag)?;

@@ -271,6 +271,10 @@ fn install_secure_runtime_surface(
     // temporary: lt-635e. Keep the full snapshot private to secure-mode and replay chunks.
     super::globals::security::create_secure_replay_environment(lua)?;
     remove_sandbox_globals(lua)?;
+    publish_verified_members(lua, screen_kind)
+}
+
+fn publish_verified_members(lua: &mut rilua::Lua, screen_kind: ScreenKind) -> crate::Result<()> {
     let unmodeled =
         crate::c_api::publish_verified_secure_namespace_members(lua.state_mut(), screen_kind)?;
     if unmodeled > 0 {
