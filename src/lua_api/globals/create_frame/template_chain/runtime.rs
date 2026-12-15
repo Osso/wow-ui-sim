@@ -369,10 +369,19 @@ fn instantiate_template_child(
 
     let mut sim = borrow_state_mut(state)?;
     sim.create_frame_initial_hidden = previous_hidden;
-    let id = result?;
-    if let Some(child) = sim.widgets.get_mut(id) {
-        child.anonymous_template_child = frame.name.is_none();
-    }
+    register_template_identity(&mut sim, result?, frame.name.is_none())
+}
+
+fn register_template_identity(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    anonymous: bool,
+) -> LuaResult<u64> {
+    let child = sim
+        .widgets
+        .get_mut(id)
+        .ok_or_else(|| rilua::runtime_error("missing template child"))?;
+    child.anonymous_template_child = anonymous;
     Ok(id)
 }
 

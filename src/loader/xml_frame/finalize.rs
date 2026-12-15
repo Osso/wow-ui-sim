@@ -52,7 +52,13 @@ fn create_children_and_finalize(
     let anim_start = Instant::now();
     apply_animation_groups(env, frame, frame_id, inherits)?;
     timing.frame_anim_time += anim_start.elapsed();
-    timing.frame_button_time += apply_frame_button_extras(env, frame, frame_id, name, inherits)?;
+    let public_name = if super::super::helpers::private_xml_children() {
+        subst_parent
+    } else {
+        name
+    };
+    timing.frame_button_time +=
+        apply_frame_button_extras(env, frame, frame_id, public_name, inherits)?;
     resolve_child_references(env, frame_id)?;
     fire_frame_lifecycle(env, frame, frame_id, name, inherits, timing);
     Ok(())
@@ -101,10 +107,10 @@ fn apply_frame_button_extras(
         &frame_ref_name,
         "",
     )?;
-    apply_bar_texture(env, frame, name, inherits)?;
-    apply_thumb_texture(env, frame, name, inherits)?;
-    apply_colorselect_textures(env, frame, name, inherits)?;
-    init_action_bar_tables(env, frame, name);
+    apply_bar_texture(env, frame, name, inherits, frame_id)?;
+    apply_thumb_texture(env, frame, name, inherits, frame_id)?;
+    apply_colorselect_textures(env, frame, name, inherits, frame_id)?;
+    init_action_bar_tables(env, frame, &frame_ref_name);
     Ok(button_start.elapsed())
 }
 

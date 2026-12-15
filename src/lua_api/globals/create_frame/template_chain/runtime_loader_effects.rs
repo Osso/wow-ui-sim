@@ -42,8 +42,13 @@ pub(super) fn apply_loader_frame_extras(
         timing,
         &parent_ref_name,
     )?;
-    apply_loader_frame_button_parts(loader_env, frame, frame_name, inherits, frame_id)?;
-    apply_loader_frame_xml_extras(loader_env, frame, frame_id, frame_name, inherits)?;
+    let name = if crate::loader::helpers::private_xml_children() {
+        name_parent
+    } else {
+        frame_name
+    };
+    apply_loader_frame_button_parts(loader_env, frame, name, inherits, frame_id)?;
+    apply_loader_frame_xml_extras(loader_env, frame, frame_id, name, inherits)?;
     Ok(())
 }
 
@@ -97,14 +102,15 @@ fn apply_loader_frame_xml_extras(
 ) -> LuaResult<()> {
     crate::loader::xml_frame_extras::apply_animation_groups(loader_env, frame, frame_id, inherits)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    crate::loader::xml_frame_extras::apply_bar_texture(loader_env, frame, frame_name, inherits)
+    use crate::loader::xml_frame_extras::{
+        apply_bar_texture, apply_colorselect_textures, apply_thumb_texture, init_action_bar_tables,
+    };
+    apply_bar_texture(loader_env, frame, frame_name, inherits, frame_id)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    crate::loader::xml_frame_extras::apply_thumb_texture(loader_env, frame, frame_name, inherits)
+    apply_thumb_texture(loader_env, frame, frame_name, inherits, frame_id)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    crate::loader::xml_frame_extras::apply_colorselect_textures(
-        loader_env, frame, frame_name, inherits,
-    )
-    .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    crate::loader::xml_frame_extras::init_action_bar_tables(loader_env, frame, frame_name);
+    apply_colorselect_textures(loader_env, frame, frame_name, inherits, frame_id)
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    init_action_bar_tables(loader_env, frame, &format!("__frame_{frame_id}"));
     Ok(())
 }

@@ -11,6 +11,7 @@ const XML: &str = r#"<Ui>
       <SimpleHTML parentKey="Help"><FontString inherits="GameFontNormal"/><Scripts><OnLoad>self.loaded=true</OnLoad></Scripts></SimpleHTML>
       <Frame parentKey="Scripted"><Scripts><OnLoad>self.loaded = 7</OnLoad></Scripts></Frame>
       <StatusBar parentKey="Status"><BarTexture parentKey="Fill"/></StatusBar>
+      <StatusBar parentKey="Progress"><BarTexture name="$parentProgressFill" parentKey="Fill"/></StatusBar>
       <Frame name="__tpl_50123" parentKey="Explicit"/>
     </Frames>
   </Frame>
@@ -42,6 +43,8 @@ fn xml_children_keep_parent_identity_without_public_aliases() {
         assert(host.TemplateChild:GetParent() == host)
         assert(RuntimeHostNested:GetParent() == host.TemplateChild)
         assert(NamedHost.Status.Fill:GetParent() == NamedHost.Status)
+        local named = NamedHost.Progress.Fill
+        assert(named:GetName() and _G[named:GetName()] == named)
         local anonymous = {[NamedHost.Direct]=true,[NamedHost.Scripted]=true,
             [host.TemplateChild]=true,[NamedHost.Status]=true,[NamedHost.Status.Fill]=true}
         for child in pairs(anonymous) do assert(child:GetName() == nil) end

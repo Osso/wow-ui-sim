@@ -57,13 +57,14 @@ pub(crate) fn apply_bar_texture(
     frame: &crate::xml::FrameXml,
     name: &str,
     inherits: &str,
+    id: u64,
 ) -> Result<(), LoadError> {
     let Some(bar) = resolve_bar_texture(frame, inherits) else {
         return Ok(());
     };
     let bar_name = resolved_texture_name(&bar, name, "__bar_");
 
-    let parent_ref = lua_global_ref(name);
+    let parent_ref = lua_frame_ref_by_id(id);
     let mut code = build_bar_texture_header(&parent_ref, &texture_name_argument(&bar, &bar_name));
     append_bar_texture_properties(&mut code, &bar);
     code.push_str("            parent:SetStatusBarTexture(bar)\n");
@@ -87,13 +88,14 @@ pub(crate) fn apply_thumb_texture(
     frame: &crate::xml::FrameXml,
     name: &str,
     inherits: &str,
+    id: u64,
 ) -> Result<(), LoadError> {
     let Some(thumb) = resolve_thumb_texture(frame, inherits) else {
         return Ok(());
     };
     let resolved = crate::xml::resolve_texture_inheritance(&thumb);
     let thumb_name = resolved_texture_name(&resolved, name, "__thumb_");
-    let parent_ref = lua_global_ref(name);
+    let parent_ref = lua_frame_ref_by_id(id);
     let mut code =
         build_thumb_texture_header(&parent_ref, &texture_name_argument(&resolved, &thumb_name));
     append_texture_common_properties(&mut code, &resolved, name);
@@ -142,12 +144,13 @@ pub(crate) fn apply_colorselect_textures(
     frame: &crate::xml::FrameXml,
     name: &str,
     inherits: &str,
+    id: u64,
 ) -> Result<(), LoadError> {
     for (role, select) in COLORSELECT_ROLES {
         let Some(texture) = resolve_colorselect_texture(frame, inherits, select) else {
             continue;
         };
-        apply_colorselect_texture(env, role, &texture, name)?;
+        apply_colorselect_texture(env, role, &texture, name, id)?;
     }
     Ok(())
 }
@@ -170,10 +173,11 @@ fn apply_colorselect_texture(
     role: &str,
     texture: &crate::xml::TextureXml,
     name: &str,
+    id: u64,
 ) -> Result<(), LoadError> {
     let texture = crate::xml::resolve_texture_inheritance(texture);
     let texture_name = resolved_texture_name(&texture, name, "__colorselect_");
-    let code = build_colorselect_texture_code(role, &texture, &texture_name, name);
+    let code = build_colorselect_texture_code(role, &texture, &texture_name, name, id);
     env.exec(&code)
         .map_err(|error| LoadError::Lua(format!("Failed to create {role} on {name}: {error}")))
 }
@@ -183,8 +187,9 @@ fn build_colorselect_texture_code(
     texture: &crate::xml::TextureXml,
     texture_name: &str,
     name: &str,
+    id: u64,
 ) -> String {
-    let parent_ref = lua_global_ref(name);
+    let parent_ref = lua_frame_ref_by_id(id);
     let mut code = format!(
         "local parent = {parent_ref}\nif parent then\n    local thumb = parent:Get{role}()\n    if not thumb then\n        thumb = parent:CreateTexture({}, \"ARTWORK\")\n    end\n",
         texture_name_argument(texture, texture_name)
