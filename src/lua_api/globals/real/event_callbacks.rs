@@ -158,8 +158,15 @@ pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         "UnregisterEventCallback Attempt to register unknown event",
     )?;
     let registry = registry_table_or_create(state, REGISTRY_KEY);
-    replace_callbacks(state, registry, &event, callback, false)?;
-    Ok(0)
+    let existed = replace_callbacks(state, registry, &event, callback, false)?;
+    push_unregister_result(state, existed)
+}
+
+fn push_unregister_result(state: &mut LuaState, existed: bool) -> LuaResult<u32> {
+    // INFERRED (main W25 ruling): unregister returns one boolean — true when
+    // a registration was removed, false when missing. Cleanroom UNKNOWN.
+    state.push(Val::Bool(existed));
+    Ok(1)
 }
 
 fn push_register_result(state: &mut LuaState, existed: bool) -> LuaResult<u32> {
@@ -194,7 +201,7 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     if add {
         push_register_result(state, existed)
     } else {
-        Ok(0)
+        push_unregister_result(state, existed)
     }
 }
 

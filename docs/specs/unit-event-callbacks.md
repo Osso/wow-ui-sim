@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [x] Register returns one boolean (`true` on success, `false` on duplicate — INFERRED; VERIFIED at most one boolean, no handle); unregister returns zero values, matching pinned global declarations (no Unregister returns; not the frame-method contract).
+- [x] Register returns one boolean (`true` on success, `false` on duplicate — INFERRED; VERIFIED at most one boolean, no handle); unregister returns one boolean (`true` removed / `false` missing — INFERRED, main W25 ruling; pinned docs declare no returns).
 - [x] VERIFIED unknown-event texts: `RegisterUnitEventCallback Attempt to register unknown event "%s"` / `UnregisterUnitEventCallback Attempt to unregister unknown event "%s"` (cleanroom-answer-9).
 - [x] Invoke registered functions or modeled FunctionContainers with `nil, ...payload` when the first event argument matches the registered unit token.
 - [x] Deliver through both environment firing and synchronous Lua/model dispatch.

@@ -101,8 +101,8 @@ fn unit_event_callback_container_unit_removal_and_return_arities() {
         r#"
         assert(playerCalls == 1 and targetCalls == 1)
         local other = C_FunctionContainers.CreateCallback(function() end)
-        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', other, 'player')) == 0)
-        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 0)
+        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', other, 'player')) == 1)
+        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 1)
         "#,
     )
     .unwrap();
@@ -327,9 +327,15 @@ fn global_event_callback_return_arities() {
             assert(type((...)) == 'boolean', 'register must return a boolean')
         end
         checkRegistration(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback))
+        assert(UnregisterEventCallback(
+            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
+            'unregister success must return true')
         assert(select('#', UnregisterEventCallback(
-            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 0,
-            'unregister must return no values')
+            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 1,
+            'unregister missing must return one value')
+        assert(UnregisterEventCallback(
+            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == false,
+            'unregister missing must return false')
         "#,
     )
     .expect("global callback return contract");
