@@ -58,15 +58,19 @@ ChrRaces `UiDisplayOrder` column (committed under
 zero falls back to `int8(raceID)` sign-extended. This applies to
 roster and catalog rows alike.
 
-`hasHeritageArmor` (gap): natively `(Flags bit 19 AND availability
-entry byte+3)`, else false, always published (VERIFIED Q13b/c).
-Flags bit 19 is present in the pinned ChrRaces CSVs, but the
-availability-array input is UNKNOWN (clean-room Q15 pending; probed
-table names `ChrCreation`/`ChrCreateRace`/`ChrRacesCreation`/
-`CharacterCreation`/`ChrRaceCreation` all return HTTP 400). Roster
-rows keep the base-supplied `false`; catalog rows omit the field
-(ruling 95c). Publishing false for bit-19 races without the
-availability input could be wrong, so no value is invented.
+`hasHeritageArmor` (VERIFIED Q13b/c + Q15): natively `(ChrRaces
+Flags bit 19 AND availability entry byte+3)`, else false, always
+published. The availability array is SERVER-SENT from the
+character-creation session and never from DB2 (VERIFIED Q15);
+offline it is empty (count 0), every race is "not found", and the
+offline native value is `false` for all rows whatever bit 19 says.
+The publisher therefore publishes `false` on roster and catalog
+rows alike, labelled as the verified offline value. A modelled
+server availability list would enable the full
+`(bit19 AND entry byte+3)` rule; until then bit 19 is not used.
+Probed DB2 table names (`ChrCreation`/`ChrCreateRace`/
+`ChrRacesCreation`/`CharacterCreation`/`ChrRaceCreation`) all return
+HTTP 400, consistent with the array not being DB2 data.
 
 `GetFactionForRace` (VERIFIED Q11/Q14): exactly 2 values on success
 (FactionGroup.Name, FactionGroup.InternalName), ZERO values for

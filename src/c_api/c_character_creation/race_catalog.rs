@@ -359,7 +359,8 @@ fn race_text_fields(
         ("alternateFormRaceData", Val::Nil),
         ("isAlliedRace", Val::Bool(roster.allied)),
         ("isNeutralRace", Val::Bool(roster.neutral)),
-        // VERIFIED: allied-bit && creation byte+3; no heritage gate modelled.
+        // VERIFIED (Q15): server-sent availability array is empty
+        // offline, so the offline native value is false for all rows.
         ("hasHeritageArmor", Val::Bool(false)),
     ]
 }
@@ -463,11 +464,12 @@ fn catalog_race_row(
     ];
     // VERIFIED (Q13a): uiDisplayOrder is always published from the
     // pinned ChrRaces order column (int8 fallback only when zero).
-    // hasHeritageArmor stays omitted here: its availability input is
-    // UNKNOWN (pending Q15), not proven missing; see lane spec.
+    // VERIFIED (Q15): the availability array is server-sent and empty
+    // offline, so hasHeritageArmor=false for every row.
     if let Some(order) = ui_display_order(race_id) {
         fields.push(("uiDisplayOrder", Val::Num(order)));
     }
+    fields.push(("hasHeritageArmor", Val::Bool(false)));
     fields.push((
         "racialAbilities",
         build_sequence(state, abilities, publish_racial_trait),

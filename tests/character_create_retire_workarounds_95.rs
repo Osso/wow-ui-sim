@@ -107,8 +107,8 @@ fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &st
         assert(race ~= nil and race.raceID == {race_id}, "catalog race row must resolve")
         assert(race.name == "{name}" and race.fileName == "{file_name}")
         assert(type(race.racialAbilities) == "table")
-        assert(race.hasHeritageArmor == nil,
-            "catalog rows omit hasHeritageArmor until its availability input is sourced")
+        assert(race.hasHeritageArmor == false,
+            "catalog rows publish the verified offline hasHeritageArmor=false (Q15: empty server availability)")
         assert(type(race.uiDisplayOrder) == "number")
         local rname, rfile = api.GetNameForRace({race_id})
         assert(rname == "{name}" and rfile == "{file_name}",
