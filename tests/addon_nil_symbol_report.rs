@@ -6,6 +6,15 @@ use wow_ui_sim::loader::{
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+// Modern Retail-family profiles expose plain C_* tables, so missing C members
+// produce no diagnostic requirement; classic profiles keep method diagnostics.
+// A missing C_* global itself is still a strict _G requirement everywhere.
+const MODERN_PLAIN_NAMESPACES: bool = cfg!(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+));
+
 fn find_global_observation<'a>(
     result: &'a LoadResult,
     name: &str,
@@ -199,11 +208,7 @@ fn create_test_addon_with_lua_failure() -> tempfile::TempDir {
     dir
 }
 
-fn write_runtime_event_warning_addon(
-    root: &std::path::Path,
-    addon_name: &str,
-    lua_source: &str,
-) {
+fn write_runtime_event_warning_addon(root: &std::path::Path, addon_name: &str, lua_source: &str) {
     let addon_dir = root.join(addon_name);
     std::fs::create_dir_all(&addon_dir).unwrap();
     std::fs::write(
@@ -327,32 +332,42 @@ fn load_addon_separates_nil_observations_requirements_and_failures() {
     assert_eq!(namespace.attribution.addon_name, "TestNilSymbols");
     assert_eq!(namespace.attribution.line, Some(2));
 
-    let method = find_method_requirement(&result, "C_Container", "MissingMethod")
-        .expect("missing C method must remain a strict requirement");
-    assert_eq!(method.attribution.line, Some(3));
-    assert_eq!(
-        result
-            .missing_requirements
-            .iter()
-            .filter(|requirement| {
-                matches!(
-                    &requirement.kind,
-                    MissingRequirementKind::CMethod { namespace, method }
-                        if namespace == "C_Container" && method == "MissingMethod"
-                )
-            })
-            .count(),
-        1,
-        "repeated C method accesses must deduplicate"
-    );
+    if MODERN_PLAIN_NAMESPACES {
+        assert!(
+            find_method_requirement(&result, "C_Container", "MissingMethod").is_none(),
+            "plain modern C_* tables must not produce a C method requirement: {:?}",
+            result.missing_requirements
+        );
+    } else {
+        let method = find_method_requirement(&result, "C_Container", "MissingMethod")
+            .expect("missing C method must remain a strict requirement");
+        assert_eq!(method.attribution.line, Some(3));
+        assert_eq!(
+            result
+                .missing_requirements
+                .iter()
+                .filter(|requirement| {
+                    matches!(
+                        &requirement.kind,
+                        MissingRequirementKind::CMethod { namespace, method }
+                            if namespace == "C_Container" && method == "MissingMethod"
+                    )
+                })
+                .count(),
+            1,
+            "repeated C method accesses must deduplicate"
+        );
+    }
 
     assert!(
         find_namespace_requirement(&result, "C_ExplicitMissingNamespace").is_some(),
         "explicit _G C namespace access remains a strict requirement"
     );
-    assert!(
+    assert_eq!(
         find_method_requirement(&result, "C_Container", "ExplicitMissingMethod").is_some(),
-        "explicit _G C member access remains a strict requirement"
+        !MODERN_PLAIN_NAMESPACES,
+        "explicit _G C member access follows the namespace diagnostic policy: {:?}",
+        result.missing_requirements
     );
     assert!(
         find_global_observation(&result, "OptionalMissingGlobal").is_none(),
@@ -370,7 +385,8 @@ fn lua_load_failure_remains_fatal_warning() {
     let dir = create_test_addon_with_lua_failure();
     let toc_path = dir.path().join("TestLuaFailure.toc");
 
-    let result = load_addon(&env.loader_env(), &toc_path).expect("loader should report file failure");
+    let result =
+        load_addon(&env.loader_env(), &toc_path).expect("loader should report file failure");
 
     assert!(
         result
@@ -408,9 +424,10 @@ fn load_addon_reconciles_public_globals_published_before_completion() {
         "regular global still nil at addon completion must remain observable: {:?}",
         result.nil_symbol_observations
     );
-    assert!(
+    assert_eq!(
         find_method_requirement(&result, "C_Container", "StillMissingMethod").is_some(),
-        "C method gap must remain a requirement after regular publication: {:?}",
+        !MODERN_PLAIN_NAMESPACES,
+        "C method gap follows the namespace diagnostic policy after regular publication: {:?}",
         result.missing_requirements
     );
 }
@@ -421,7 +438,8 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
     let dir = create_test_secure_addon_with_late_symbol_publication();
     let toc_path = dir.path().join("TestSecureLatePublication.toc");
 
-    let result = load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
+    let result =
+        load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
 
     let (public_type, secure_type, handler_executed): (String, String, bool) = env
         .eval(
@@ -432,9 +450,15 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
             "#,
         )
         .expect("secure publication state should be queryable");
-    assert_eq!(public_type, "nil", "secure publication must not leak into _G");
+    assert_eq!(
+        public_type, "nil",
+        "secure publication must not leak into _G"
+    );
     assert_eq!(secure_type, "function");
-    assert!(handler_executed, "late secure XML function handler should execute");
+    assert!(
+        handler_executed,
+        "late secure XML function handler should execute"
+    );
 
     assert!(result.warnings.is_empty());
     assert!(
@@ -542,12 +566,15 @@ fn runtime_addon_event_warnings_are_finalized_once_with_their_owners() {
                         )
                 })
                 .count(),
-            1,
+            usize::from(!MODERN_PLAIN_NAMESPACES),
             "runtime requirement must retain owner and deduplicate: {diagnostics:?}"
         );
     }
     assert_eq!(diagnostics.nil_symbol_observations.len(), 2);
-    assert_eq!(diagnostics.missing_requirements.len(), 2);
+    assert_eq!(
+        diagnostics.missing_requirements.len(),
+        usize::from(!MODERN_PLAIN_NAMESPACES) * 2
+    );
     assert!(
         env.drain_runtime_addon_diagnostics().is_empty(),
         "runtime diagnostic drain should consume all channels"
@@ -581,8 +608,8 @@ fn publication_guard_nested_addon_does_not_resolve_outer_warning() {
                     )
             })
             .count(),
-        1,
-        "nested addon requirement should propagate exactly once: {:?}",
+        usize::from(!MODERN_PLAIN_NAMESPACES),
+        "nested addon requirement should propagate exactly once (classic) or not at all (modern plain namespaces): {:?}",
         result.missing_requirements
     );
     assert!(

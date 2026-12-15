@@ -1,20 +1,22 @@
 -- Single publication-scoped exemption inventory; modeled Store catalog registration is separate.
+-- Modern Retail-family profiles expose plain C_* tables (W4): no diagnostic
+-- metatable and no publication-scoped exemption fields on them.
 local classicCombat, forever, vanilla, modeledStoreGlue, modeledStoreCatalog,
   modeledStoreVas, retirePveFrameBridge, retireGlueOwnerDefaults,
-  retireMapCanvasScrollContainer, retireFogOfWarPinRepair = ...
+  retireMapCanvasScrollContainer, retireFogOfWarPinRepair, plainNamespaces = ...
 local strictNamespaces = {}
-if classicCombat then
+if not plainNamespaces and classicCombat then
   strictNamespaces.C_CombatText = true
   strictNamespaces.C_SpellActivationOverlay = true
 end
-if forever then
+if not plainNamespaces and forever then
   strictNamespaces.C_PlayerChoice = true
   strictNamespaces.C_RecentAllies = true
   strictNamespaces.C_PlayerMentorship = true
   strictNamespaces.C_SocialUI = true
   strictNamespaces.C_Flyout = true
 end
-if vanilla then
+if not plainNamespaces and vanilla then
   strictNamespaces.C_LootHistory = true
   strictNamespaces.C_ProductChoice = true
   strictNamespaces.C_Engraving = true
@@ -134,6 +136,9 @@ local function __wow_attach_namespace_name(namespace, name)
   if type(namespace) ~= "table" then
     return namespace
   end
+  if plainNamespaces then
+    return namespace
+  end
   if name ~= nil then
     __wow_namespace_names[namespace] = name
   end
@@ -158,9 +163,11 @@ local function __wow_merge_namespace(existing, defaults)
       rawset(namespace, key, value)
     end
   end
-  local mt = getmetatable(namespace)
-  if mt == nil or mt.__index == nil then
-    setmetatable(namespace, getmetatable(__wow_namespace()))
+  if not plainNamespaces then
+    local mt = getmetatable(namespace)
+    if mt == nil or mt.__index == nil then
+      setmetatable(namespace, getmetatable(__wow_namespace()))
+    end
   end
   return namespace
 end
