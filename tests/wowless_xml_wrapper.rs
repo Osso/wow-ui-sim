@@ -119,7 +119,6 @@ fn xml_wrapper_per_handler_argument_lists() {
 }
 
 const SECURE_ENV_XML: &str = r#"<Ui>
-  <Script>value = 99; seen = nil</Script>
   <Frame name="T" virtual="true">
     <Scripts><OnLoad>self.hit = 1 + 2</OnLoad></Scripts>
   </Frame>
@@ -129,7 +128,10 @@ const SECURE_ENV_XML: &str = r#"<Ui>
 </Ui>"#;
 
 const SECURE_ENV_ASSERT: &str = r#"
-    F:FireEvent("OnLoad")
+    local handler = F:GetScript("OnLoad")
+    assert(type(handler) == "function", "OnLoad handler not installed under scoped fenv")
+    assert(F:GetName() == "F", "frame identity mismatch: " .. tostring(F:GetName()))
+    handler(F)
     assert(F.hit == 3, "inline handler under scoped fenv: " .. tostring(F.hit))
 "#;
 
@@ -168,6 +170,7 @@ const METHOD_PING_XML: &str = r#"<Ui>
 const METHOD_PING_ASSERT: &str = r#"
     local precall = F:GetScript("OnEnter", 0)
     assert(type(precall) == "function", "slow path cleared method precall")
+    assert(F:GetName() == "F", "frame identity mismatch: " .. tostring(F:GetName()))
     precall(F)
     assert(PingCalls == 1, "method precall not callable: " .. tostring(PingCalls))
 "#;
@@ -181,7 +184,7 @@ fn xml_wrapper_method_redeclaration_with_empty_function_keeps_precall() {
 
 const UPVALUE_CLOSE_XML: &str = r#"<Ui>
   <Script>
-    local function fail()
+    W13Fail = function()
       local n = 17
       readBack = function() return n end
       error(debug.traceback("wrap boom"))
@@ -192,7 +195,7 @@ const UPVALUE_CLOSE_XML: &str = r#"<Ui>
     end)
   </Script>
   <Frame name="W13UpvalueFrame">
-    <Scripts><OnLoad>end, fail()--</OnLoad></Scripts>
+    <Scripts><OnLoad>end, W13Fail()--</OnLoad></Scripts>
   </Frame>
 </Ui>"#;
 

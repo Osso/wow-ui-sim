@@ -472,7 +472,10 @@ fn apply_template_scripts_impl(
         return Ok(());
     }
 
-    let chunk = format!("local frame = ...\n{script_code}");
+    let chunk = format!(
+        "local frame = (...)\n{}{script_code}",
+        crate::loader::helpers::evaluate_prelude()
+    );
     let saved_slots = state.global_slots.take();
     let func =
         crate::loader::chunk_cache::load_chunk(state, &chunk, "template-scripts-no-global-slots")
@@ -481,11 +484,13 @@ fn apply_template_scripts_impl(
     let func = func?;
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let frame = frame_ref(state, frame_id)?;
+    let evaluate =
+        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
+    let args = vec![frame_ref(state, frame_id)?, evaluate];
     match crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(func.gc_ref()),
-        &[frame],
+        &args,
     ) {
         Ok(_) => {}
         Err(error) => return Err(rilua::runtime_error(error)),

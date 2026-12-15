@@ -7,8 +7,12 @@ pub(super) fn prepare_template(
     name: Option<&str>,
 ) -> LuaResult<Option<Function>> {
     let Some(name) = name else { return Ok(None) };
-    let code = crate::loader::helpers_anim::generate_animation_template_code(name)
+    let template_code = crate::loader::helpers_anim::generate_animation_template_code(name)
         .map_err(runtime_error)?;
+    let code = format!(
+        "{}{template_code}",
+        crate::loader::helpers::evaluate_prelude()
+    );
     let saved_slots = state.global_slots.take();
     let function = crate::loader::chunk_cache::load_chunk(state, &code, "animation-template")
         .map_err(|error| runtime_error(error.to_string()));
@@ -25,10 +29,12 @@ pub(super) fn apply_template(
     animation: Val,
 ) -> LuaResult<()> {
     if let Some(function) = function {
+        let evaluate =
+            crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
         crate::lua_api::script_helpers::call_void_function_state(
             state,
             Val::Function(function.gc_ref()),
-            &[animation],
+            &[evaluate, animation],
         )
         .map_err(runtime_error)?;
     }

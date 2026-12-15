@@ -21,6 +21,10 @@ pub(crate) enum GeneratedChunkArg {
     String(String),
     Number(f64),
     FontStringCreator,
+    /// The W13 XML-wrapper evaluate helper, bound by
+    /// `crate::loader::helpers::evaluate_prelude` as a local so scoped
+    /// chunks never resolve `debug` in their (unpack-only) fenv.
+    XmlWrapperEvaluate,
 }
 
 pub struct LoaderEnv<'a> {
@@ -128,21 +132,33 @@ impl<'a> LoaderEnv<'a> {
         apply_loading_scoped_fenv_state(state, func)
     }
 
+    /// Execute generated code, passing the XML-wrapper evaluate helper
+    /// as the first chunk argument. Script-bearing hosts use this so
+    /// inline bodies evaluate without any global lookup; other hosts
+    /// keep the plain `exec` vararg contract.
+    pub(crate) fn exec_with_evaluate(&self, code: &str) -> Result<()> {
+        self.exec_chunk(code, true, &[], true)
+    }
+
     pub fn exec(&self, code: &str) -> Result<()> {
-        self.exec_chunk(code, true, &[])
+        self.exec_chunk(code, true, &[], false)
     }
 
     pub(crate) fn exec_with_result(&self, code: &str) -> Result<Vec<Val>> {
-        self.exec_chunk_with_result(code, true, &[])
+        self.exec_chunk_with_result(code, true, &[], false)
+    }
+
+    pub(crate) fn exec_with_result_and_evaluate(&self, code: &str) -> Result<Vec<Val>> {
+        self.exec_chunk_with_result(code, true, &[], true)
     }
 
     pub fn exec_public(&self, code: &str) -> Result<()> {
-        self.exec_chunk(code, false, &[])
+        self.exec_chunk(code, false, &[], false)
     }
 
     /// Execute generated code with a fresh argument table and no additional Lua locals.
     pub(crate) fn exec_with_args(&self, code: &str, args: &[GeneratedChunkArg]) -> Result<()> {
-        self.exec_chunk(code, true, args)
+        self.exec_chunk(code, true, args, false)
     }
 
     fn exec_chunk(
@@ -150,21 +166,26 @@ impl<'a> LoaderEnv<'a> {
         code: &str,
         use_loading_environment: bool,
         args: &[GeneratedChunkArg],
+        use_evaluate: bool,
     ) -> Result<()> {
         self.with_state(|state| {
             let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
             if use_loading_environment {
                 self.apply_generated_chunk_environment(state, &func)?;
             }
-            let args = if args.is_empty() {
-                Vec::new()
-            } else {
-                vec![create_generated_args_table(state, args)?]
-            };
+            let mut call_args = Vec::new();
+            if use_evaluate && crate::loader::helpers::uses_native_xml_wrapper_text() {
+                call_args.push(
+                    super::globals::loader_script_bindings::evaluate_xml_wrapper_value(state),
+                );
+            }
+            if !args.is_empty() {
+                call_args.push(create_generated_args_table(state, args)?);
+            }
             crate::lua_api::script_helpers::call_void_function_state(
                 state,
                 Val::Function(func.gc_ref()),
-                &args,
+                &call_args,
             )
             .map_err(crate::Error::Other)
         })
@@ -175,18 +196,23 @@ impl<'a> LoaderEnv<'a> {
         code: &str,
         use_loading_environment: bool,
         args: &[GeneratedChunkArg],
+        use_evaluate: bool,
     ) -> Result<Vec<Val>> {
         self.with_state(|state| {
             let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
             if use_loading_environment {
                 self.apply_generated_chunk_environment(state, &func)?;
             }
-            let args = if args.is_empty() {
-                Vec::new()
-            } else {
-                vec![create_generated_args_table(state, args)?]
-            };
-            call_function_state_multi(state, Val::Function(func.gc_ref()), &args)
+            let mut call_args = Vec::new();
+            if use_evaluate && crate::loader::helpers::uses_native_xml_wrapper_text() {
+                call_args.push(
+                    super::globals::loader_script_bindings::evaluate_xml_wrapper_value(state),
+                );
+            }
+            if !args.is_empty() {
+                call_args.push(create_generated_args_table(state, args)?);
+            }
+            call_function_state_multi(state, Val::Function(func.gc_ref()), &call_args)
                 .map_err(|error| crate::Error::Other(error.to_string()))
         })
     }
@@ -322,6 +348,9 @@ fn create_generated_args_table(state: &mut LuaState, args: &[GeneratedChunkArg])
         let value = match arg {
             GeneratedChunkArg::String(text) => create_string(state, text),
             GeneratedChunkArg::Number(number) => Val::Num(*number),
+            GeneratedChunkArg::XmlWrapperEvaluate => {
+                super::globals::loader_script_bindings::evaluate_xml_wrapper_value(state)
+            }
             GeneratedChunkArg::FontStringCreator => {
                 table_set_rust_fn_static(
                     state,

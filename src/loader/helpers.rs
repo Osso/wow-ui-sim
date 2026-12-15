@@ -659,10 +659,9 @@ fn build_inline_handler_expr(
         return None;
     }
     if uses_native_xml_wrapper_text() {
-        let helper = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_REGISTRY_KEY;
+        let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
         let source = inline_wrapper_source(handler_name, body);
-        let lookup = format!("debug.getregistry()[\"{helper}\"]");
-        return Some(format!("({lookup})(\"{}\")", escape_lua_string(&source)));
+        return Some(format!("{local}(\"{}\")", escape_lua_string(&source)));
     }
     let body = body.trim();
     let params = handler_params(handler_name);
@@ -670,6 +669,17 @@ fn build_inline_handler_expr(
     Some(format!(
         "function({params})\n            {locals}\n            {body}\n        end"
     ))
+}
+
+/// Lua prelude binding the evaluate helper as a local for host chunks
+/// running under a scoped fenv (which has only `unpack`). Empty on
+/// non-native profiles, where generated chunks never call it.
+pub(crate) fn evaluate_prelude() -> &'static str {
+    if uses_native_xml_wrapper_text() {
+        "local __wow_evaluate_xml_wrapper = (...)[1]\n"
+    } else {
+        ""
+    }
 }
 
 pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {

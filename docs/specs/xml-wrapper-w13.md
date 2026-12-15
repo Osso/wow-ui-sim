@@ -39,7 +39,7 @@ architecture.
 ## Implementation inventory
 
 - `src/loader/helpers.rs` — native wrapper text, per-handler params, immediate-evaluation emission in generated XML code.
-- [ ] `src/lua_api/globals/loader_script_bindings.rs` — protected compile+call in the caller's environment. The evaluate helper is held in the registry under `__wow_uisim_evaluate_xml_wrapper` (never published as a global); generated chunks fetch it via `debug.getregistry()`, so addon, secure, and scoped environments need no private global. Evaluation uses the protected call that closes failed-call upvalues before error reporting.
+- [ ] `src/lua_api/globals/loader_script_bindings.rs` — protected compile+call in the caller's environment. The evaluate helper is held in the registry under `__wow_uisim_evaluate_xml_wrapper` (never published as a global); host chunks receive it as a local argument from Rust (`evaluate_prelude` / `evaluate_xml_wrapper_value`), so addon, secure, and scoped environments need no private global and never resolve `debug` in their fenv. Evaluation uses the protected call that closes failed-call upvalues before error reporting.
 - `src/loader/helpers.rs` — native wrapper text, per-handler params, immediate-evaluation emission; `method` wins over `function` when both are declared (a redeclared `method="Ping" function=""` keeps the method binding on slow and fast paths).
 - `src/lua_api/globals/create_frame/template_chain/parser.rs` — a single assignment whose right-hand side is a bare handler-parameter name routes to the compiled inline wrapper instead of the fast-literal/global table.
 - `src/lua_api/globals/create_frame/template_chain/builders.rs` — shared template wrapper construction.

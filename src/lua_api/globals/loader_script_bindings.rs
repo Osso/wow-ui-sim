@@ -15,10 +15,20 @@ pub const SET_SCRIPT_BINDING_GLOBAL: &str = "__wow_uisim_set_script_binding";
 /// W13: compiles `return function(<args>) <body> end` in the caller's
 /// environment, protected-calls it once (discarding extra results) and
 /// returns the first result. Errors are reported, never propagated.
-/// Held in the registry, not published as a global: generated chunks fetch
-/// it through `debug.getregistry()` so addon/secure/scope environments
-/// never need the private name.
+/// Held in the registry, not published as a global. Generated chunks must
+/// never look it up by name (their scoped fenv has only `unpack`, so
+/// `debug.getregistry()` fails); host chunks receive it as a local
+/// argument from Rust instead. See `EVALUATE_SCRIPT_LOCAL`.
 pub const EVALUATE_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_evaluate_xml_wrapper";
+
+/// Local name under which host chunks receive the evaluate helper.
+pub const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
+
+/// The registry-held evaluate helper, for passing to host chunks as an
+/// argument. Returns `Val::Nil` on profiles without the native wrapper.
+pub(crate) fn evaluate_xml_wrapper_value(state: &mut LuaState) -> Val {
+    crate::lua_api::methods::registry_get(state, EVALUATE_SCRIPT_REGISTRY_KEY)
+}
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, SET_SCRIPT_BINDING_GLOBAL, set_script_binding_global)?;
