@@ -76,11 +76,7 @@ fn unit_event_callback_actual_wrapper_lua_lifecycle() {
     assert_unit_lifecycle(fire_unit_from_lua);
 }
 
-#[test]
-fn unit_event_callback_container_unit_removal_and_return_arities() {
-    let env = event_helper_env();
-    env.exec(
-        r#"
+const UNIT_CONTAINER_SETUP: &str = r#"
         playerCalls, targetCalls = 0, 0
         container = C_FunctionContainers.CreateCallback(function(...)
             assert(select('#', ...) == 4, 'direct callback retains nil owner')
@@ -92,20 +88,21 @@ fn unit_event_callback_container_unit_removal_and_return_arities() {
         end)
         assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 1)
         assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'target')) == 1)
-        "#,
-    )
-    .unwrap();
-    fire_unit_from_rust(&env, "player");
-    fire_unit_from_lua(&env, "target");
-    env.exec(
-        r#"
+        "#;
+const UNIT_CONTAINER_REMOVE: &str = r#"
         assert(playerCalls == 1 and targetCalls == 1)
         local other = C_FunctionContainers.CreateCallback(function() end)
         assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', other, 'player')) == 1)
         assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 1)
-        "#,
-    )
-    .unwrap();
+        "#;
+
+#[test]
+fn unit_event_callback_container_unit_removal_and_return_arities() {
+    let env = event_helper_env();
+    env.exec(UNIT_CONTAINER_SETUP).unwrap();
+    fire_unit_from_rust(&env, "player");
+    fire_unit_from_lua(&env, "target");
+    env.exec(UNIT_CONTAINER_REMOVE).unwrap();
     fire_unit_from_lua(&env, "player");
     fire_unit_from_rust(&env, "target");
     env.exec("assert(playerCalls == 1 and targetCalls == 2)")
@@ -382,7 +379,45 @@ fn global_event_callback_duplicate_registration_returns_false() {
 }
 
 #[test]
-fn global_event_callback_environments_are_isolated() {
+fn global_event_callback_eligibility_rejects_nonmembers() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        local function expectError(expected, fn, ...)
+            local ok, message = pcall(fn, ...)
+            assert(not ok and message == expected, 'got: ' .. tostring(message))
+        end
+        expectError('RegisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"',
+            RegisterEventCallback, 'PLAYER_ENTERING_WORLD', callback)
+        expectError('RegisterEventCallback Attempt to register unknown event "UNIT_HEALTH"',
+            RegisterEventCallback, 'UNIT_HEALTH', callback)
+        expectError('UnregisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"',
+            UnregisterEventCallback, 'PLAYER_ENTERING_WORLD', callback)
+        assert(RegisterUnitEventCallback('UNIT_HEALTH', callback, 'player') == true)
+        assert(UnregisterUnitEventCallback('UNIT_HEALTH', callback, 'player') == true)
+        assert(RegisterUnitEventCallback('UNIT_SPELLCAST_SUCCEEDED', callback, 'player') == true)
+        assert(UnregisterUnitEventCallback('UNIT_SPELLCAST_SUCCEEDED', callback, 'player') == true)
+        "#,
+    )
+    .expect("plain form rejects nonmembers; unit form accepts known events");
+}
+
+#[test]
+fn global_event_callback_restricted_member_returns_false() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        assert(select('#', RegisterEventCallback('MINIMAP_PING', callback)) == 1)
+        assert(RegisterEventCallback('MINIMAP_PING', callback) == false)
+        "#,
+    )
+    .expect("restricted member returns one false");
+}
+
+#[test]
+fn global_event_callbacks_environments_are_isolated() {
     let first = registered_env();
     let second = registered_env();
     fire_from_rust(&first);

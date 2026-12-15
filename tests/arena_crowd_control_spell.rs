@@ -8,7 +8,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 const CROWD_CONTROL: &str = r##"
     local seen = {}
-    RegisterEventCallback("ARENA_CROWD_CONTROL_SPELL_UPDATE", function(_, unit, spellID)
+    local observer = CreateFrame("Frame")
+    observer:RegisterEvent("ARENA_CROWD_CONTROL_SPELL_UPDATE")
+    observer:SetScript("OnEvent", function(_, _, unit, spellID)
         seen[#seen + 1] = unit .. ":" .. spellID
     end)
     assert(select("#", C_PvP.GetArenaCrowdControlInfo("player")) == 0)

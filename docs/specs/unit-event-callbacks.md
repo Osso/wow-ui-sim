@@ -14,6 +14,8 @@
 
 Exact unit-string matching, nonempty-unit validation, idempotent duplicates, snapshot dispatch, insertion order and global-before-unit-before-frame ordering are simulator policies, not verified native semantics. Existing callback error policy remains unchanged. Native token aliases, lists, validation and security are not established by these tests.
 
+W26 eligibility (VERIFIED cleanroom-answer-9): the unit form adds one extra hash gate beyond the plain 11-hash set; the event name behind hash `0xda56c3dedd2f3727` is UNKNOWN. `UNIT_HEALTH` is accepted by the unit form (INFERRED). Simulator gate: any known event or `UNIT_HEALTH`; other registerable unit events keep prior behavior (UNKNOWN). Restricted unit members return one `false` (VERIFIED code 3).
+
 ## How it works
 
 - [Event architecture](../event-system.md)

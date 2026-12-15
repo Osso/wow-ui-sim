@@ -3,8 +3,8 @@
 //! HouseEditorUIDocumentation.lua is byte-identical to Retail's). The Forever
 //! housing addons declare `AllowLoadGameType: standard` and are not selected
 //! for the camelot/mainline game types, so the test drives the API with
-//! `A_Admin` inputs and observes `HOUSE_EDITOR_MODE_CHANGED` with the global
-//! `RegisterEventCallback`.
+//! `A_Admin` inputs and observes `HOUSE_EDITOR_MODE_CHANGED` with a
+//! registered frame observer.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -15,7 +15,9 @@ E.LeaveHouseEditor()
 A_Admin.SetHouseEditorStatus(true, Enum.HousingResult.Success, mode, playerType)
 A_Admin.SetHouseEditorModeAvailability(mode, Enum.HousingResult.Success)
 local changed
-RegisterEventCallback("HOUSE_EDITOR_MODE_CHANGED", function(_, newMode) changed = newMode end)
+local observer = CreateFrame("Frame")
+observer:RegisterEvent("HOUSE_EDITOR_MODE_CHANGED")
+observer:SetScript("OnEvent", function(_, _, newMode) changed = newMode end)
 local entered = E.EnterHouseEditor()
 local activeBeforeReply = E.IsHouseEditorActive()
 A_Admin.CompleteHouseEditorModeChange(Enum.HousingResult.Success)

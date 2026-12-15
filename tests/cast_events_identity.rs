@@ -15,7 +15,9 @@ fn observe_casts() -> WowLuaEnv {
         frame:SetScript('OnEvent', function(self, event, ...) record(event, ...) end)
         CallbackCasts = 0
         UnitCallbackCasts = 0
-        RegisterEventCallback('UNIT_SPELLCAST_SUCCEEDED', function()
+        local callbackFrame = CreateFrame('Frame')
+        callbackFrame:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED')
+        callbackFrame:SetScript('OnEvent', function()
             CallbackCasts = CallbackCasts + 1
         end)
         RegisterUnitEventCallback('UNIT_SPELLCAST_SUCCEEDED', function()
