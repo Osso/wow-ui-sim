@@ -664,6 +664,7 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     class_visual_requests::update_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     update_glue_race_lookup_registration(state, namespace, is_glue)?;
     update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)
@@ -830,15 +831,12 @@ fn update_retail_and_forever_registration(
 /// Screen-gated race lookup + model-alpha getter: Glue-only on Retail
 /// and WowForever, absent (nil) in Game. Follows the same pattern as
 /// `update_creation_policy_registration`.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn update_glue_race_lookup_registration(
     state: &mut LuaState,
     namespace: GcRef<Table>,
     is_glue: bool,
 ) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        return Ok(());
-    }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if is_glue {
         register_model_alpha_glue(state, namespace)?;
         register_race_id_from_name_glue(state, namespace)?;
