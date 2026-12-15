@@ -472,7 +472,15 @@ fn apply_template_scripts_impl(
         return Ok(());
     }
 
-    let chunk = format!("local frame = ...\n{script_code}");
+    install_generated_scripts(state, frame_id, &script_code)
+}
+
+fn install_generated_scripts(
+    state: &mut LuaState,
+    frame_id: u64,
+    script_code: &str,
+) -> LuaResult<()> {
+    let chunk = format!("local frame, __wow_evaluate_xml_wrapper = ...\n{script_code}");
     let saved_slots = state.global_slots.take();
     let func =
         crate::loader::chunk_cache::load_chunk(state, &chunk, "template-scripts-no-global-slots")
@@ -481,16 +489,15 @@ fn apply_template_scripts_impl(
     let func = func?;
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let frame = frame_ref(state, frame_id)?;
-    match crate::lua_api::script_helpers::call_void_function_state(
+    let evaluate =
+        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
+    let args = [frame_ref(state, frame_id)?, evaluate];
+    crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(func.gc_ref()),
-        &[frame],
-    ) {
-        Ok(_) => {}
-        Err(error) => return Err(rilua::runtime_error(error)),
-    }
-    Ok(())
+        &args,
+    )
+    .map_err(rilua::runtime_error)
 }
 
 pub(crate) fn scripts_support_fast_install(scripts: &crate::xml::ScriptsXml) -> bool {

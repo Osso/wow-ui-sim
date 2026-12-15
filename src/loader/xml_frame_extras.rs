@@ -46,7 +46,7 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, anims: &crate::xml::AnimationsXml,
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    if let Err(e) = env.exec(&anim_code) {
+    if let Err(e) = env.exec_with_args(&anim_code, &[]) {
         eprintln!("[AnimSetup] error: {}", e);
     }
 }

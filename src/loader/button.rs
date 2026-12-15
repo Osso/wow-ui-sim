@@ -307,7 +307,7 @@ fn apply_button_texture_lua(
         .collect();
 
     if !lua_code.is_empty() {
-        env.exec(&lua_code).map_err(|e| {
+        env.exec_with_args(&lua_code, &[]).map_err(|e| {
             LoadError::Lua(format!(
                 "Failed to apply button textures to {}: {}",
                 button_name, e

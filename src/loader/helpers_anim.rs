@@ -235,7 +235,7 @@ fn generate_animation_code(
 /// Template names and parent keys are declarations, never instance identity.
 pub(crate) fn generate_animation_template_code(inherits: &str) -> Result<String, String> {
     let templates = crate::xml::resolve_animation_templates(inherits)?;
-    let mut code = String::from("local __anim = ...\n");
+    let mut code = String::from("local __anim, __wow_evaluate_xml_wrapper = ...\n");
     for template in &templates {
         emit_animation_properties(&mut code, template);
     }

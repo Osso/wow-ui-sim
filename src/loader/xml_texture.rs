@@ -479,5 +479,7 @@ pub(super) fn apply_texture_animations_xml(
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    env.exec(&anim_code).ok();
+    if let Err(error) = env.exec_with_args(&anim_code, &[]) {
+        eprintln!("[AnimSetup] texture {tex_name}: {error}");
+    }
 }

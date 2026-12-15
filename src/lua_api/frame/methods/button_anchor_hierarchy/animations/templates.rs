@@ -25,10 +25,12 @@ pub(super) fn apply_template(
     animation: Val,
 ) -> LuaResult<()> {
     if let Some(function) = function {
+        let evaluate =
+            crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
         crate::lua_api::script_helpers::call_void_function_state(
             state,
             Val::Function(function.gc_ref()),
-            &[animation],
+            &[animation, evaluate],
         )
         .map_err(runtime_error)?;
     }
