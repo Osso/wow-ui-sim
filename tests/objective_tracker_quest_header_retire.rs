@@ -183,6 +183,10 @@ fn quest_header_settles_visible_after_normal_startup() {
         before.block_count > 0,
         "seeded watched quest must produce a quest block"
     );
+    assert!(
+        before.add_anim_playing,
+        "shipped layout must start AddAnim (stopped -> playing)"
+    );
     settle_startup_animation_groups(&env);
     let after = read_surface(&env);
     assert!(
