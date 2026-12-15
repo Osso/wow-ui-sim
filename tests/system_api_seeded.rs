@@ -182,11 +182,22 @@ fn test_bn_get_num_friends() {
 #[test]
 fn test_bn_get_friend_info_nil() {
     let env = env();
-    let is_absent: bool = env.eval("return rawget(_G, 'BNGetFriendInfo') == nil").unwrap();
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
-        assert!(is_absent, "BNGetFriendInfo must be absent on Retail/Forever");
+    let is_absent: bool = env
+        .eval("return rawget(_G, 'BNGetFriendInfo') == nil")
+        .unwrap();
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        assert!(
+            is_absent,
+            "BNGetFriendInfo must be absent on Retail/Forever"
+        );
     } else {
-        assert!(!is_absent, "BNGetFriendInfo default must stay on other profiles");
+        assert!(
+            !is_absent,
+            "BNGetFriendInfo default must stay on other profiles"
+        );
         let is_nil: bool = env.eval("return BNGetFriendInfo(1) == nil").unwrap();
         assert!(is_nil);
     }
