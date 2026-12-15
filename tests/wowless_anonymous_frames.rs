@@ -15,6 +15,10 @@ const XML: &str = r#"<Ui>
       <Frame name="__tpl_50123" parentKey="Explicit"/>
     </Frames>
   </Frame>
+  <Frame name="AnonymousHost" virtual="true">
+    <Layers><Layer level="ARTWORK"><Texture name="$parentMark"/></Layer></Layers>
+    <Frames><Frame name="$parentLabel"/></Frames>
+  </Frame>
   <Frame name="HostTemplate" virtual="true">
     <Frames><Frame parentKey="TemplateChild"><Frames><Frame name="$parentNested"/></Frames>
       <Scripts><OnLoad>
@@ -25,6 +29,19 @@ const XML: &str = r#"<Ui>
   </Frame>
 </Ui>"#;
 
+fn assert_anonymous_substitution(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local p = CreateFrame('Frame',nil,NamedHost)
+        local child = CreateFrame('Frame',nil,p,'AnonymousHost')
+        assert(NamedHostLabel:GetParent() == child and NamedHostMark:GetParent() == child)
+        local root = CreateFrame('Frame',nil,nil,'AnonymousHost')
+        assert(TopLabel:GetParent() == root and TopMark:GetParent() == root)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn xml_children_keep_parent_identity_without_public_aliases() {
     let env = WowLuaEnv::new().unwrap();
@@ -33,6 +50,7 @@ fn xml_children_keep_parent_identity_without_public_aliases() {
     std::fs::write(&toc, "## Title: AnonymousFrames\nFrames.xml\n").unwrap();
     std::fs::write(dir.path().join("Frames.xml"), XML).unwrap();
     load_addon(&env.loader_env(), &toc).unwrap();
+    assert_anonymous_substitution(&env);
     env.exec(
         r#"
         local host = CreateFrame('Frame','RuntimeHost',UIParent,'HostTemplate')
@@ -44,7 +62,7 @@ fn xml_children_keep_parent_identity_without_public_aliases() {
         assert(RuntimeHostNested:GetParent() == host.TemplateChild)
         assert(NamedHost.Status.Fill:GetParent() == NamedHost.Status)
         local named = NamedHost.Progress.Fill
-        assert(named:GetName() and _G[named:GetName()] == named)
+        assert(named:GetName() == 'NamedHostProgressFill' and _G[named:GetName()] == named)
         local anonymous = {[NamedHost.Direct]=true,[NamedHost.Scripted]=true,
             [host.TemplateChild]=true,[NamedHost.Status]=true,[NamedHost.Status.Fill]=true}
         for child in pairs(anonymous) do assert(child:GetName() == nil) end

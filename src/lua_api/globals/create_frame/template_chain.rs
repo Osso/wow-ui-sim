@@ -107,7 +107,7 @@ fn apply_runtime_template_chain_impl(
     }
 
     let state_rc = sim_state_rc(state)?;
-    let frame_name = frame_lookup_name(state, frame_id);
+    let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
     apply_chain_entries(state, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
@@ -191,7 +191,7 @@ fn apply_runtime_template_loader_effects(
     runtime::apply_runtime_template_loader_effects(
         state,
         frame_id,
-        frame_name,
+        &frame_lookup_name(state, frame_id),
         frame_name,
         &runtime_frame,
         Some(inherits),
@@ -894,6 +894,14 @@ pub(super) fn resolve_inherited_hidden(
         .iter()
         .find_map(|entry| entry.frame.hidden)
         .unwrap_or(false)
+}
+
+fn template_substitution_name(state: &LuaState, id: u64) -> LuaResult<String> {
+    if !crate::loader::helpers::private_xml_children() {
+        return Ok(frame_lookup_name(state, id));
+    }
+    let sim = borrow_state(state)?;
+    Ok(super::apply_parent_sub("$parent", Some(id), &sim))
 }
 
 pub(super) fn frame_lookup_name(state: &LuaState, frame_id: u64) -> String {
