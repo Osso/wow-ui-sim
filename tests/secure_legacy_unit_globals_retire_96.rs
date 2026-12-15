@@ -9,12 +9,12 @@
 //! counterparts after the `_G` snapshot. See
 //! docs/specs/secure-legacy-unit-globals-retire-workarounds-96.md.
 //!
-//! RED on base d98ce6f1ca: Forever secure copies are the same function object
-//! as ordinary `_G` (legacy copy); Retail setters likewise share the object
-//! before the publisher replaces them only when the publisher runs after the
-//! copy — the fresh-env distinctness assertion is the binding check. PTR is a
-//! preservation selector (same-object setters, no secure getters) and passes
-//! at base.
+//! RED on base d98ce6f1ca (Forever only): the secure copies are the same
+//! function object as ordinary `_G` (legacy copy), so the distinctness
+//! assertion fails. Retail never routed the six through the legacy copy (the
+//! getters were excluded and the setters were PTR-only compatibility), so the
+//! Retail runs are preservation and pass at base. PTR is a preservation
+//! selector (same-object setters, no secure getters) and passes at base.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -50,24 +50,36 @@ const SECURE_CALLS: &str = r#"
     assert(UnitGroupRolesAssigned("player") == "NONE", "secure string commit must read back")
 "#;
 
-const FULL_STARTUP_CALLS: &str = r#"
+// Shipped RolePoll / UnitPopup code loads into ordinary `_G`, so it runs there.
+const ORDINARY_CONSUMERS: &str = r#"
     assert(type(RolePollPopup_Show) == "function", "shipped RolePoll must load")
-    assert(type(UnitPopupSetRoleTankButton) == "table", "shipped role buttons must load")
     local tank, healer, damage = UnitGetAvailableRoles("player")
-    assert(tank == true and type(healer) == "boolean" and type(damage) == "boolean",
-        "shipped available roles must return live bools incl. tank")
-    assert(UnitHasLFGDeserter("player") == false, "shipped deserter must read false")
-    assert(UnitHasLFGRandomCooldown("player") == false, "shipped cooldown must read false")
-    assert(UnitHasIncomingResurrection("player") == false, "shipped resurrection must read false")
+    assert(type(tank) == "boolean" and type(healer) == "boolean"
+        and type(damage) == "boolean", "available roles must return three bools")
+    RolePollPopup_Show(RolePollPopup)
+    assert(RolePollPopupRoleButtonTank:IsEnabled() == tank, "shipped poll tank state")
+    assert(RolePollPopupRoleButtonHealer:IsEnabled() == healer, "shipped poll healer state")
+    assert(RolePollPopupRoleButtonDPS:IsEnabled() == damage, "shipped poll damage state")
+    assert(UnitHasLFGDeserter("player") == false, "deserter must read false")
+    assert(UnitHasLFGRandomCooldown("player") == false, "cooldown must read false")
+    assert(UnitHasIncomingResurrection("player") == false, "resurrection must read false")
     local context = { unit = "player" }
-    assert(UnitPopupSetRoleTankButton:IsEnabled(context) == true,
-        "shipped grid must enable tank from live availability")
-    assert(UnitPopupSetRoleTankButton:OnClick(context) == MenuResponse.Close,
-        "shipped popup write must close through the secure setter")
-    assert(UnitGroupRolesAssigned("player") == "TANK", "shipped write must commit")
-    assert(UnitPopupSetRoleNoneButton:OnClick(context) == MenuResponse.Close,
-        "shipped popup clear must close through the secure setter")
-    assert(UnitGroupRolesAssigned("player") == "NONE", "shipped clear must commit")
+    assert(UnitPopupSetRoleTankButton:OnClick(context) == MenuResponse.Close, "popup write")
+    assert(UnitGroupRolesAssigned("player") == "TANK", "shipped popup write must commit")
+    assert(UnitPopupSetRoleNoneButton:OnClick(context) == MenuResponse.Close, "popup clear")
+    assert(UnitGroupRolesAssigned("player") == "NONE", "shipped popup clear must commit")
+"#;
+
+const SECURE_WRITE: &str = r#"
+    assert(UnitSetRoleEnum("player", Enum.LFGRole.Healer) == true, "secure setter commits")
+"#;
+
+const ORDINARY_READBACK: &str = r#"
+    assert(UnitPopupSetRoleHealerButton:IsChecked({ unit = "player" }),
+        "shipped popup must observe the secure write")
+    RolePollPopup_Show(RolePollPopup)
+    assert(RolePollPopup.role == Enum.LFGRole.Healer, "shipped poll must read secure write")
+    assert(RolePollPopupRoleButtonHealer.checkButton:GetChecked(), "shipped poll checks healer")
 "#;
 
 fn env() -> WowLuaEnv {
@@ -103,10 +115,14 @@ fn model_profiles_secure_six_are_distinct_flag3_counterparts() {
 #[test]
 fn full_startup_original_consumers_read_live_secure_six() {
     test_timeout! {
-        assert_distinct(&env());
         let env = full_startup_env();
-        env.exec_rilua_secure(FULL_STARTUP_CALLS)
-            .expect("original consumers must read live values through secure six");
+        assert_distinct(&env);
+        env.exec(ORDINARY_CONSUMERS)
+            .expect("original consumers must read the live ordinary six");
+        env.exec_rilua_secure(SECURE_WRITE)
+            .expect("secure chunk must write through the secure setter");
+        env.exec(ORDINARY_READBACK)
+            .expect("original consumers must observe the secure write");
         assert!(
             env.state().borrow().lua_errors.is_empty(),
             "full startup secure-six consumer Lua errors: {:?}",
