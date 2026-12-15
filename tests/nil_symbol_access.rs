@@ -1,3 +1,5 @@
+use wow_ui_sim::client_profile::ACTIVE;
+use wow_ui_sim::lua_api::state::NilSymbolAccess;
 use wow_ui_sim::lua_api::{AddonInfo, WowLuaEnv};
 
 fn env_with_loading_addon(addon_name: &str) -> WowLuaEnv {
@@ -53,46 +55,7 @@ fn repeated_missing_global_lookup_is_logged_once() {
     assert_eq!(records[0].key, "MissingGlobalSymbol");
 }
 
-// Modern Retail-family profiles expose plain C_* tables: a missing member is
-// nil with no diagnostic record. Classic profiles keep attributed logging.
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
-#[test]
-fn missing_c_namespace_lookup_is_logged_with_addon_name() {
-    let env = env_with_loading_addon("TestAddon");
-
-    env.exec(
-        r#"
-        assert(C_Container.MissingMethod == nil)
-        assert(C_Container.MissingMethod == nil)
-        assert(rawget(C_Container, "MissingMethod") == nil)
-        "#,
-    )
-    .expect("missing namespace lookup should not error");
-
-    let records = env.state().borrow().nil_symbol_accesses.clone();
-    assert_eq!(
-        records.len(),
-        1,
-        "expected exactly one nil namespace access"
-    );
-    assert_eq!(records[0].addon_name.as_deref(), Some("TestAddon"));
-    assert_eq!(records[0].container, "C_Container");
-    assert_eq!(records[0].key, "MissingMethod");
-}
-
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn missing_c_namespace_lookup_is_plain_table_without_diagnostic() {
-    let env = env_with_loading_addon("TestAddon");
-
+fn exec_missing_c_member(env: &WowLuaEnv) {
     env.exec(
         r#"
         assert(C_Container.MissingMethod == nil)
@@ -102,10 +65,33 @@ fn missing_c_namespace_lookup_is_plain_table_without_diagnostic() {
         "#,
     )
     .expect("missing namespace lookup should not error");
+}
 
+fn assert_missing_c_member_logged(records: &[NilSymbolAccess]) {
+    assert_eq!(records.len(), 1, "expected exactly one nil namespace access");
+    assert_eq!(records[0].addon_name.as_deref(), Some("TestAddon"));
+    assert_eq!(records[0].container, "C_Container");
+    assert_eq!(records[0].key, "MissingMethod");
+}
+
+fn assert_missing_c_member_plain(records: &[NilSymbolAccess]) {
+    assert!(records.is_empty(), "plain modern C_* tables must not log missing members: {records:?}");
+}
+
+fn assert_missing_c_member_policy(records: &[NilSymbolAccess]) {
+    if ACTIVE.shares_retail_12_api() {
+        assert_missing_c_member_plain(records);
+    } else {
+        assert_missing_c_member_logged(records);
+    }
+}
+
+// Modern Retail-family profiles expose plain C_* tables: a missing member is
+// nil with no diagnostic record. Classic profiles keep attributed logging.
+#[test]
+fn missing_c_namespace_lookup_is_logged_with_addon_name() {
+    let env = env_with_loading_addon("TestAddon");
+    exec_missing_c_member(&env);
     let records = env.state().borrow().nil_symbol_accesses.clone();
-    assert!(
-        records.is_empty(),
-        "plain modern C_* tables must not log missing members: {records:?}"
-    );
+    assert_missing_c_member_policy(&records);
 }
