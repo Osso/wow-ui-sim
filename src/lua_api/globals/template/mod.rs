@@ -98,14 +98,7 @@ fn collect_direct_child_key_repairs(
         .rev()
         .filter_map(|child_id| {
             let child = widgets.get(*child_id)?;
-            let key = direct_child_key(name, child)?;
-            // An inherited name prefix must not replace a declared binding.
-            if parent.name.is_none()
-                && child.parent_key.is_none()
-                && parent.children_keys.contains_key(&key)
-            {
-                return None;
-            }
+            let key = direct_child_key(parent, name, child)?;
             if !seen.insert(key.clone()) || parent.children_keys.get(&key) == Some(child_id) {
                 return None;
             }
@@ -116,9 +109,15 @@ fn collect_direct_child_key_repairs(
     repairs
 }
 
-fn direct_child_key(name: Option<&str>, child: &crate::widget::Frame) -> Option<String> {
+fn direct_child_key(
+    parent: &crate::widget::Frame,
+    name: Option<&str>,
+    child: &crate::widget::Frame,
+) -> Option<String> {
     child.parent_key.clone().or_else(|| {
+        // An inherited name prefix must not replace a declared binding.
         infer_parent_key_from_child_name(name, child.name.as_deref(), child.widget_type)
+            .filter(|key| parent.name.is_some() || !parent.children_keys.contains_key(key))
     })
 }
 
