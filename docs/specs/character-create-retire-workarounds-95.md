@@ -41,14 +41,28 @@ publisher order (clean-room Q1, Retail 70688 / Forever 70707): `raceID`,
 `name` (sex-aware), `fileName`, `loreDescription`,
 `alternateFormRaceData` (nil in the offline roster), `isAlliedRace`,
 `isNeutralRace`, `hasHeritageArmor`,
-`enabled` (true), `disabledReason` (VERIFIED computed default 8 Retail /
-9 Forever; meanings UNKNOWN), `uiDisplayOrder`, `factionName`
-(INFERRED equal to the internal name),
-`factionInternalName`,
+`enabled` (true; `disabledReason` omitted on enabled rows — its
+VERIFIED computed default is 8 Retail / 9 Forever with UNKNOWN labels,
+and no offline roster row is disabled), `uiDisplayOrder`, `factionName`
+and `factionInternalName` (both from the `GetFactionForRace` selection;
+omitted when the selection yields no pair),
 `racialAbilities` (fresh merged rows; VERIFIED always-table), and
 `createScreenIconAtlas`. Rows are fresh per call (VERIFIED); list order is
 the offline roster order (VERIFIED native order is DB2 cursor order,
 UNKNOWN guarantee).
+
+`isAlliedRace` / `isNeutralRace` (VERIFIED Q35 FINAL, identical maps
+on Retail 70688 and Forever 70707; Q34's transposed Retail map is
+WITHDRAWN): `isAlliedRace` is `ChrRaces.Flags` bit 19 alone;
+`isNeutralRace` is `((mask&1)!=0 && (mask&6)==0)` where mask is
+`FactionTemplate[ChrRaces.FactionID].FactionGroup` (INFERRED column
+name). No roster literals feed either field. True exactly when the
+mask's low three bits equal 1. Consequences from the pinned CSVs:
+Retail Pandaren (24, mask 1) is neutral and resolves to
+`("", "Player")`; Dracthyr (52, mask 3) is NOT neutral on either
+profile (its faction is Alliance from the mask); Forever races with
+`FactionID` 0 have no mask, so neutral is false (miss -> 0) and the
+faction selection yields no pair.
 
 `uiDisplayOrder` (VERIFIED Q13a): always published from the pinned
 ChrRaces `UiDisplayOrder` column (committed under
@@ -67,7 +81,8 @@ offline native value is `false` for all rows whatever bit 19 says.
 The publisher therefore publishes `false` on roster and catalog
 rows alike, labelled as the verified offline value. A modelled
 server availability list would enable the full
-`(bit19 AND entry byte+3)` rule; until then bit 19 is not used.
+`(bit19 AND entry byte+3)` rule for this field only; `isAlliedRace`
+still uses bit 19 alone (Q35 FINAL).
 Probed DB2 table names (`ChrCreation`/`ChrCreateRace`/
 `ChrRacesCreation`/`CharacterCreation`/`ChrRaceCreation`) all return
 HTTP 400, consistent with the array not being DB2 data.
@@ -94,23 +109,44 @@ values. Original consumers gate neutral handling on `isNeutralRace`,
 not on this string (Retail `Blizzard_CharacterCreate.lua:1645,1717`;
 Forever Camelot `:1781,1880`), and `SelectOtherRaceAvailable`
 compares the first return to `"Alliance"/"Horde"`, so the Player
-pair is a no-op there — no visible consumer misbehavior (checked
-95c).
+pair is a no-op there. Forever partitioning (VERIFIED shipped
+Camelot Lua): `GetRaceButtonTemplates` (`:1879-1887`) shows neutral
+races under both factions, Alliance rows under Alliance only, and
+everything else under Horde only; `UpdateState` (`:1779-1783`) takes
+`selectedFaction` from the row's `factionInternalName` for
+non-neutral rows; the details list (`Templates:57-78`) prefers the
+row faction and falls back to the tracked faction only for
+non-Alliance/Horde values. With the Q35 computed fields, Forever
+Dracthyr (52) is non-neutral Alliance, so its only button is the
+Alliance one and the details agree — the 95c contradiction (roster
+`neutral=true` plus Alliance faction) came from simulator row data,
+not from the native-derived fields. Forever races with `FactionID` 0
+(10, 11, 22, 24, 27, 30, 35 on the roster) derive no faction pair;
+the shipped Lua then places them under Horde and a class-click
+refresh clears the tracked faction. Whether that matches runtime
+Forever DB2 (the pinned export zeroes `FactionID` for these rows
+while its `Alliance` column still carries the expected faction) is
+UNKNOWN pending clean-room confirmation; no fallback is invented
+either way.
 
 `GetRaceIDFromName` (VERIFIED Q5/Q12): ASCII case-insensitive match on
 one string column; first match in DB2 cursor order wins; cursor
 iteration order itself is UNKNOWN on both builds. Iteration uses the
 pinned DB2 export row order (evidenced repo order). Duplicate file
 strings (Forever Skyborne 95/96) have an UNKNOWN native winner; no
-tie-break is asserted and tests cover unambiguous names only.
-A miss returns exactly one numeric 0. `SetModelAlpha`
+tie-break is asserted and tests cover unambiguous names only
+(`oRc` -> 2 is unique on both exports; `Human` matches IDs 1 and 23,
+so its winner is the UNKNOWN cursor case and is not asserted).
+A miss returns exactly one numeric 0 (VERIFIED Q26, both builds). `SetModelAlpha`
 clamps to [0,1] with NaN/out-of-range becoming 0 and `GetModelAlpha`
 reads the stored value back (VERIFIED); both return the verified arities.
 
-`startingLevel` is UNKNOWN: no sourced column exists in the profile
-exports under `data/character-creation/`, and base `a05aed0517` did not
-publish the field, so the Rust publisher omits it to match base. No
-value is invented.
+`startingLevel` is not published. The pinned `ChrRaces.csv` DOES
+contain a `StartingLevel` column (1 for Human, 10 for allied races),
+but the projection into `data/character-creation/*-race-inputs.json`
+intentionally omits it and base `a05aed0517` did not publish the
+field, so the Rust publisher omits it to match base. No value is
+invented from the column.
 
 The default offline roster preserves the former temporary workaround's
 24 race IDs and roster fields (INFERRED: simulator offline scenario, not a
@@ -120,13 +156,17 @@ exports). `GetAvailableRaces` publishes only the 24 selectable roster
 rows. `GetRaceDataByID` and `GetNameForRace` use the full profile
 catalog (59 Retail / 58 WowForever IDs): VERIFIED (Q2) that
 `GetRaceDataByID` does not apply the list's eligibility filter.
-Catalog races outside the roster keep the sparse fallback row base
-published for them (`raceID`, `name`, `fileName`, `loreDescription`,
-`racialAbilities`), plus sourced `uiDisplayOrder` (above); no faction
-fallback is published. `GetRaceDataByID` miss returns one nil
-(VERIFIED). `GetNameForRace` miss routes to the native error helper
-with UNKNOWN observable effect; modelled as zero returns and not
-asserted beyond that choice.
+Catalog races outside the roster publish `raceID`, `name`,
+`fileName`, `loreDescription`, the computed field map above
+(`isAlliedRace`, `isNeutralRace`, `hasHeritageArmor=false`,
+`enabled=true`, sourced `uiDisplayOrder`, faction pair when the
+selection yields one) and `racialAbilities`; only the roster-only
+`createScreenIconAtlas` stays absent. No faction fallback is
+published. Miss arities (VERIFIED Q26, both builds — this RESOLVES
+the earlier 95c Q13c/Q12 conflict in favour of one pushed value):
+`GetRaceDataByID` miss returns exactly one nil; `GetNameForRace` miss
+returns zero values; `GetRaceIDFromName` miss returns one numeric 0;
+`GetFactionForRace` miss returns zero values.
 
 `GetModelAlpha` and `GetRaceIDFromName` are Glue-only (VERIFIED Retail
 secure-publication CSV rows 695 and 699); they are absent in Game and
@@ -168,9 +208,14 @@ publication therefore stays at base.
 ## Tests asserting this spec
 
 - `tests/character_create_retire_workarounds_95.rs` — original-consumer
-  openers (`UpdateState`, race buttons, `SelectOtherRaceAvailable`
-  with a visible selection change from the opposite faction) plus
-  fresh-table, miss, `uiDisplayOrder`, and disabled-popup checks;
-  PTR preservation selector. The direct popup call was removed:
-  `ShouldShowPopup()` is false, so the test asserts the disabled
-  state instead of claiming opener coverage.
+  openers (real race-button clicks, the `EVOKER_NEW_PLAYER_WARNING`
+  popup via `StaticPopup_Show` with button 1 clicked and the active
+  buttons checked before any manual refresh, `SelectOtherRaceAvailable`
+  with a visible selection change to the current faction's default)
+  plus computed-field, fresh-table, miss-arity (Q26), and
+  `uiDisplayOrder` checks and the PTR preservation selector. The
+  heritage step is exercised through the real
+  `CharacterServicesMasterNextButton_OnClick` path: the step's own
+  `ShouldShowPopup()` is false, so the flow advances without showing
+  `BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING`; no direct `GetPopupText()`
+  call is made.

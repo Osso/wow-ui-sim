@@ -29,6 +29,7 @@ struct RaceInputs {
 #[derive(Deserialize)]
 struct RaceInputRow {
     id: i64,
+    flags: i64,
     ui_display_order: i64,
     faction_mask: Option<i64>,
 }
@@ -85,6 +86,24 @@ fn ui_display_order(race_id: i64) -> Option<f64> {
 
 fn race_input_row(race_id: i64) -> Option<&'static RaceInputRow> {
     race_inputs().rows.iter().find(|row| row.id == race_id)
+}
+
+// VERIFIED (Q35 FINAL, both builds): isAlliedRace is ChrRaces.Flags
+// bit 19 alone. A race with no input row is not allied.
+fn is_allied_race(race_id: i64) -> bool {
+    race_input_row(race_id).is_some_and(|row| (row.flags >> 19) & 1 != 0)
+}
+
+// VERIFIED (Q35 FINAL, both builds): isNeutralRace is
+// ((mask&1)!=0 && (mask&6)==0) where mask is
+// FactionTemplate[ChrRaces.FactionID].FactionGroup. No template row
+// (FactionID 0 on Forever) means no mask; neutral is then false
+// (miss -> 0). Never derived from roster literals.
+fn is_neutral_race(race_id: i64) -> bool {
+    let Some(mask) = race_input_row(race_id).and_then(|row| row.faction_mask) else {
+        return false;
+    };
+    mask & 1 != 0 && mask & 6 == 0
 }
 
 // VERIFIED mechanism (Q14, Retail helper): MaskID is a bit index; a
@@ -170,154 +189,104 @@ fn abilities_for(
 /// Name, file name, lore and abilities come from the profile JSON catalog.
 struct RaceRosterRow {
     race_id: i64,
-    neutral: bool,
-    allied: bool,
     atlas: &'static str,
 }
 
 const ROSTER: &[RaceRosterRow] = &[
     RaceRosterRow {
         race_id: 1,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-humans",
     },
     RaceRosterRow {
         race_id: 2,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-orcs",
     },
     RaceRosterRow {
         race_id: 3,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-dwarves",
     },
     RaceRosterRow {
         race_id: 4,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-nightelves",
     },
     RaceRosterRow {
         race_id: 5,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-undead",
     },
     RaceRosterRow {
         race_id: 6,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-tauren",
     },
     RaceRosterRow {
         race_id: 7,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-gnomes",
     },
     RaceRosterRow {
         race_id: 8,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-trolls",
     },
     RaceRosterRow {
         race_id: 9,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-goblins",
     },
     RaceRosterRow {
         race_id: 10,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-bloodelf",
     },
     RaceRosterRow {
         race_id: 11,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-draenei",
     },
     RaceRosterRow {
         race_id: 22,
-        neutral: false,
-        allied: false,
         atlas: "charactercreate-worgen",
     },
     RaceRosterRow {
         race_id: 24,
-        neutral: true,
-        allied: false,
         atlas: "charactercreate-pandaren",
     },
     RaceRosterRow {
         race_id: 27,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-nightborne",
     },
     RaceRosterRow {
         race_id: 28,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-highmountain",
     },
     RaceRosterRow {
         race_id: 29,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-voidelf",
     },
     RaceRosterRow {
         race_id: 30,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-lightforged",
     },
     RaceRosterRow {
         race_id: 31,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-zandalari",
     },
     RaceRosterRow {
         race_id: 32,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-kultiran",
     },
     RaceRosterRow {
         race_id: 34,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-darkirondwarf",
     },
     RaceRosterRow {
         race_id: 35,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-vulpera",
     },
     RaceRosterRow {
         race_id: 36,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-maghar",
     },
     RaceRosterRow {
         race_id: 37,
-        neutral: false,
-        allied: true,
         atlas: "charactercreate-mechagnome",
     },
     RaceRosterRow {
         race_id: 52,
-        neutral: true,
-        allied: false,
         atlas: "charactercreate-dracthyr",
     },
 ];
@@ -330,15 +299,6 @@ fn selected_female(state: &mut LuaState) -> LuaResult<bool> {
     Ok(is_female_creation_sex(
         borrow_state(state)?.character_create_selected_sex,
     ))
-}
-
-fn disabled_reason_default() -> f64 {
-    // VERIFIED (70688/70707): computed default before creation gates;
-    // meanings UNKNOWN. Our offline roster runs no gates.
-    #[cfg(feature = "client-wowforever")]
-    return 9.0;
-    #[cfg(not(feature = "client-wowforever"))]
-    8.0
 }
 
 fn race_text_fields(
@@ -357,12 +317,41 @@ fn race_text_fields(
             create_string(state, &text.lore_description),
         ),
         ("alternateFormRaceData", Val::Nil),
-        ("isAlliedRace", Val::Bool(roster.allied)),
-        ("isNeutralRace", Val::Bool(roster.neutral)),
+        ("isAlliedRace", Val::Bool(is_allied_race(roster.race_id))),
+        ("isNeutralRace", Val::Bool(is_neutral_race(roster.race_id))),
         // VERIFIED (Q15): server-sent availability array is empty
         // offline, so the offline native value is false for all rows.
         ("hasHeritageArmor", Val::Bool(false)),
     ]
+}
+
+fn race_faction_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str, Val)> {
+    // VERIFIED (Q35 FINAL): row faction fields come from the same
+    // selection as GetFactionForRace. No match omits both fields;
+    // never an invented value or Alliance fallback.
+    let Some((name, internal)) = faction_pair(race_id) else {
+        return Vec::new();
+    };
+    vec![
+        ("factionName", create_string(state, name)),
+        ("factionInternalName", create_string(state, internal)),
+    ]
+}
+
+fn race_tail_fields(
+    state: &mut LuaState,
+    race_id: i64,
+    abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
+) -> Vec<(&'static str, Val)> {
+    let mut fields = race_faction_fields(state, race_id);
+    // `startingLevel` source column exists in the pinned ChrRaces CSV
+    // but is not projected into the inputs JSON (see generator); base
+    // did not publish it, so it stays omitted. Do not invent a value.
+    fields.push((
+        "racialAbilities",
+        build_sequence(state, abilities, publish_racial_trait),
+    ));
+    fields
 }
 
 fn race_row_fields(
@@ -372,30 +361,17 @@ fn race_row_fields(
     abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
 ) -> Vec<(&'static str, Val)> {
     let mut fields = race_text_fields(state, roster, female);
-    fields.extend([
-        ("enabled", Val::Bool(true)),
-        ("disabledReason", Val::Num(disabled_reason_default())),
-    ]);
+    // VERIFIED (Q35 FINAL): enabled defaults true; disabledReason
+    // defaults 8 (Retail) / 9 (Forever) with UNKNOWN labels. The
+    // offline roster runs no creation gates, so no row is disabled:
+    // enabled=true is published and disabledReason is omitted (it
+    // would read as a disable reason on an enabled row).
+    fields.push(("enabled", Val::Bool(true)));
     if let Some(order) = ui_display_order(roster.race_id) {
         fields.push(("uiDisplayOrder", Val::Num(order)));
     }
-    // VERIFIED (Q14): row faction fields come from the same computed
-    // pair as GetFactionForRace; no separate roster literal. Races
-    // with no mask match omit both fields (never an invented value).
-    if let Some((name, internal)) = faction_pair(roster.race_id) {
-        fields.push(("factionName", create_string(state, name)));
-        fields.push(("factionInternalName", create_string(state, internal)));
-    }
-    fields.extend([
-        // `startingLevel` is UNKNOWN: no sourced column in the profile
-        // exports, and base a05aed0517 did not publish the field. Omitted
-        // here to match base; see the lane spec. Do not invent a value.
-        (
-            "racialAbilities",
-            build_sequence(state, abilities, publish_racial_trait),
-        ),
-        ("createScreenIconAtlas", create_string(state, roster.atlas)),
-    ]);
+    fields.extend(race_tail_fields(state, roster.race_id, abilities));
+    fields.push(("createScreenIconAtlas", create_string(state, roster.atlas)));
     fields
 }
 
@@ -426,11 +402,10 @@ pub(super) fn publish_available_races(state: &mut LuaState) -> LuaResult<u32> {
 
 // VERIFIED (Q2, 70688/70707): `GetRaceDataByID` does not apply the
 // selectable-list eligibility filter, so every catalog race resolves.
-// Roster races publish the full modelled row; other catalog races keep
-// the sparse fallback shape base a05aed0517 published for them
-// (`find_race` in character_create_defaults.rs:103-115): raceID, name,
-// fileName, loreDescription and racialAbilities only. Unknown IDs keep
-// the verified exactly-one-nil miss.
+// Roster races publish the full modelled row; other catalog races
+// publish text + the computed field map (Q35 FINAL) + racialAbilities,
+// without the roster-only atlas. Unknown IDs keep the verified
+// exactly-one-nil miss (Q26).
 pub(super) fn publish_race_data_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i64::from_stack(state, 1)?;
     let female = selected_female(state)?;
@@ -444,6 +419,24 @@ pub(super) fn publish_race_data_by_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(row);
     Ok(1)
+}
+
+fn catalog_computed_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str, Val)> {
+    // VERIFIED (Q35 FINAL): catalog rows carry the same computed
+    // field map as roster rows (bit19 allied, mask neutral, offline
+    // heritage=false, enabled=true with disabledReason omitted,
+    // faction strings from the selection when one exists).
+    let mut fields = vec![
+        ("isAlliedRace", Val::Bool(is_allied_race(race_id))),
+        ("isNeutralRace", Val::Bool(is_neutral_race(race_id))),
+        ("hasHeritageArmor", Val::Bool(false)),
+        ("enabled", Val::Bool(true)),
+    ];
+    if let Some(order) = ui_display_order(race_id) {
+        fields.push(("uiDisplayOrder", Val::Num(order)));
+    }
+    fields.extend(race_faction_fields(state, race_id));
+    fields
 }
 
 fn catalog_race_row(
@@ -462,14 +455,7 @@ fn catalog_race_row(
             create_string(state, &text.lore_description),
         ),
     ];
-    // VERIFIED (Q13a): uiDisplayOrder is always published from the
-    // pinned ChrRaces order column (int8 fallback only when zero).
-    // VERIFIED (Q15): the availability array is server-sent and empty
-    // offline, so hasHeritageArmor=false for every row.
-    if let Some(order) = ui_display_order(race_id) {
-        fields.push(("uiDisplayOrder", Val::Num(order)));
-    }
-    fields.push(("hasHeritageArmor", Val::Bool(false)));
+    fields.extend(catalog_computed_fields(state, race_id));
     fields.push((
         "racialAbilities",
         build_sequence(state, abilities, publish_racial_trait),
@@ -496,9 +482,8 @@ pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn publish_name_for_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i64::from_stack(state, 1)?;
     let female = selected_female(state)?;
-    // VERIFIED (70688/70707): returns (raceName, clientFileString),
-    // sex-sensitive; a miss routes to the error helper (effect UNKNOWN),
-    // modelled here as zero returns.
+    // VERIFIED (Q26, both builds): returns (raceName, clientFileString)
+    // on a hit, ZERO values on a miss.
     // Full catalog, like `GetRaceDataByID` (Q2): base a05aed0517
     // resolved names through the same `find_race` catalog fallback.
     let Some(text) = catalog().races.get(&race_id) else {
