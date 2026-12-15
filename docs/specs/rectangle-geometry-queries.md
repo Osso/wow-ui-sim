@@ -11,6 +11,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [x] VERIFIED (W3 Retail): a getter resolves the invalidated frame synchronously, not its dependents. An explicit getter on a dependent resolves its dirty targets first. UNKNOWN (W2): whether a zero-delay timer runs before the layout drain. Preserve existing tick order.
 - [x] `GetWidth()`, `GetHeight()` and `GetSize()` use the queried frame's stored dimensions when its resolved rectangle is invalid.
 - [x] `SetSize()` writes the same stored width and height values as the corresponding `SetWidth()` and `SetHeight()` calls.
+- [x] `GetBoundsRect`, `IsMouseOver` and `Intersects` must see a resized transitive anchor target even when a prior getter consumed its queue entry. Preserve their existing rectangle eligibility rules.
 - [ ] Keep render and hit-test geometry eligibility unchanged.
 - [ ] Treat sibling chains that resolve without a valid containment-parent rectangle as INFERRED, not as verified native behavior.
 - [ ] INFERRED Retail policy (R88h108): a shown, singly anchored FontString with zero text extent retains a queryable zero-span rectangle when the target is valid. Keep ordinary zero-size Frame validity unchanged. The exact 70783 TextureAndText background widget supplies empty text, and the original resize layout otherwise incorporates a synthetic (1,1,1,1) rectangle. Native empty-text semantics remain UNKNOWN.
