@@ -3,16 +3,12 @@
 use crate::lua_api::LoaderEnv;
 use crate::xml::collect_texture_mixins;
 
-use super::helpers::{escape_lua_string, get_size_values, lua_table_field_ref};
+use super::helpers::{
+    escape_lua_string, get_size_values, lua_frame_ref_by_id, lua_table_field_ref,
+};
 use super::helpers_anim::generate_animation_group_code;
 use super::xml_lua_args::XmlLuaArgs;
 use std::borrow::Cow;
-
-/// How later Rust steps address a texture created by generated code.
-pub(super) enum TextureHandle {
-    Named(String),
-    Suppressed(u64),
-}
 
 fn emit_file_code(texture: &crate::xml::TextureXml) -> String {
     if let Some(file) = &texture.file {
@@ -284,7 +280,7 @@ fn emit_create_header(
         "#,
         args.bind_frame_ref(parent_ref_name),
         create_method,
-        args.bind_name_or_nil(tex_name),
+        args.bind_region_name(tex_name),
         escape_lua_string(draw_layer)
     );
     if sub_level != 0 {
@@ -466,31 +462,16 @@ fn normalize_published_texture_self_key<'a>(
     Cow::Owned(normalized)
 }
 
-fn texture_anim_target(
-    handle: &TextureHandle,
-    args: &mut XmlLuaArgs,
-) -> (String, Vec<crate::lua_api::loader_env::GeneratedChunkArg>) {
-    let ref_expr = match handle {
-        TextureHandle::Named(name) => {
-            format!("_G[{argument}]", argument = args.bind_string(name))
-        }
-        TextureHandle::Suppressed(id) => format!("debug.getregistry().__rilua_frame_refs[{id}]"),
-    };
-    (ref_expr, std::mem::take(&mut args.values))
-}
-
 /// Process animation groups on a texture created from XML.
 pub(super) fn apply_texture_animations_xml(
     env: &LoaderEnv<'_>,
     texture: &crate::xml::TextureXml,
-    handle: &TextureHandle,
+    id: u64,
 ) {
     let Some(anims) = &texture.animations else {
         return;
     };
-    let mut args = XmlLuaArgs::default();
-    let (target, target_args) = texture_anim_target(handle, &mut args);
-    let mut anim_code = format!("local frame = {target}\n");
+    let mut anim_code = format!("local frame = {}\n", lua_frame_ref_by_id(id));
     for anim_group_xml in &anims.animations {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
@@ -500,7 +481,7 @@ pub(super) fn apply_texture_animations_xml(
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    if let Err(error) = env.exec_with_args(&anim_code, &target_args) {
-        eprintln!("[AnimSetup] texture animation: {error}");
+    if let Err(error) = env.exec_with_args(&anim_code, &[]) {
+        eprintln!("[AnimSetup] texture {id}: {error}");
     }
 }

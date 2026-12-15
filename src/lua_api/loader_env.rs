@@ -145,15 +145,6 @@ impl<'a> LoaderEnv<'a> {
         self.exec_generated(code, args).map(drop)
     }
 
-    /// Generated XML chunks may return created handles for the caller.
-    pub(crate) fn exec_generated_with_args(
-        &self,
-        code: &str,
-        args: &[GeneratedChunkArg],
-    ) -> Result<Vec<Val>> {
-        self.exec_generated(code, args)
-    }
-
     fn exec_chunk(&self, code: &str, use_loading_environment: bool) -> Result<()> {
         self.with_state(|state| {
             let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
@@ -169,7 +160,11 @@ impl<'a> LoaderEnv<'a> {
         })
     }
 
-    fn exec_generated(&self, code: &str, args: &[GeneratedChunkArg]) -> Result<Vec<Val>> {
+    pub(crate) fn exec_generated(
+        &self,
+        code: &str,
+        args: &[GeneratedChunkArg],
+    ) -> Result<Vec<Val>> {
         self.with_state(|state| {
             let evaluate = crate::loader::helpers::uses_native_xml_wrapper_text();
             let source;

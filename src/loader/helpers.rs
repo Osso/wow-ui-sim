@@ -248,6 +248,17 @@ pub(crate) fn lua_name_argument(name: Option<&str>) -> String {
     )
 }
 
+pub(crate) fn resolve_region_name(
+    name: Option<&str>,
+    parent: &str,
+    prefix: &str,
+) -> Option<String> {
+    if private_xml_children() && name.is_none() {
+        return None;
+    }
+    Some(resolve_child_name(name, parent, prefix))
+}
+
 /// Resolve a child widget name, replacing $parent with parent name.
 /// Returns the resolved name, or generates a random one with the given prefix.
 pub fn resolve_child_name(name: Option<&str>, parent_name: &str, prefix: &str) -> String {

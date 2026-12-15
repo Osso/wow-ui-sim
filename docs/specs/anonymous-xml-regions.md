@@ -19,25 +19,19 @@ profiles keep the legacy synthetic-name behavior unchanged.
 The batch generator passes `nil` as the create name for anonymous regions and
 stages the created handles in a chunk-local table returned through
 `LoaderEnv::exec_generated`. Rust extracts widget ids from that table and uses
-them for attachments, animation setup, and fontstring text sync. Named regions
-keep the existing name-based flow. The direct fontstring path returns a
-one-element staging table and applies the same id-based sync.
+them for attachments, animation setup, and fontstring text sync. Both named and anonymous regions use the same identity path. A single font string returns its handle directly.
 
 ## Implementation inventory
 
 - `src/loader/xml_layer_batch.rs` — staging, generated-chunk execution, id-based attachments/anims/text sync, unnamed-wrapper forwarding.
-- `src/loader/xml_texture.rs` — optional create name; animation targets by name or staged id.
+- `src/loader/xml_texture.rs` — optional create name; animation targets by id.
 - `src/loader/xml_fontstring.rs` — optional create name, staged return, id-based text/parent-key sync.
 - `src/loader/xml_lua_args.rs` — nil name binding and the Retail/WowForever gate.
-- `src/lua_api/loader_env.rs` — `exec_generated_with_args` returns chunk values.
+- `src/lua_api/loader_env.rs` — `exec_generated` returns chunk values.
 
 ## Tests asserting this spec
 
 - `tests/wowless_anonymous_regions.rs` — no `_G` leak, explicit lookalikes stay, parentKey/parentArray/text, animations, sibling anchors.
-
-## Known gaps (current cycle)
-
-- Production proof is handled by the parent lane; no build or test run in this lane.
 
 ## Out of scope
 
