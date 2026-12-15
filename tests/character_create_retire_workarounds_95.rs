@@ -29,17 +29,70 @@ const RACE_ROWS_LUA: &str = r#"
     assert(race.factionInternalName == "Alliance" and not race.isNeutralRace)
     assert(race.startingLevel == nil, "startingLevel must stay absent (UNKNOWN, base parity)")
     assert(type(race.racialAbilities) == "table" and race.alternateFormRaceData == nil)
+    assert(race.hasHeritageArmor == false, "roster rows keep the base-supplied heritage value")
     local found = {}
     for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do found[row.raceID] = row end
     assert(found[24].isNeutralRace and found[27].isAlliedRace)
+    assert(found[27].uiDisplayOrder == 1, "allied row publishes the pinned order column")
+    assert(found[10].uiDisplayOrder == 9)
+    assert(found[27].hasHeritageArmor == false, "roster allied row keeps the base-supplied heritage value")
     assert(#C_CharacterCreation.GetAvailableRaces() == 24, "selectable list stays the 24-row roster")
     local first, second = C_CharacterCreation.GetAvailableRaces(), C_CharacterCreation.GetAvailableRaces()
     assert(first ~= second and first[1] ~= second[1])
 "#;
 
+// VERIFIED (pinned ChrRaces UiDisplayOrder, Q13a): non-zero column wins,
+// else int8(raceID). Retail: 1->0 col ->1, 10->9, 84->3. Forever:
+// 1->1, 2->5, 5->6, 10->9, 84->3, 95->0 col ->95.
+// VERIFIED (pinned FactionID->FactionTemplate mask->FactionGroup, Q14):
+// mask3=(Alliance,Alliance), mask5=(Horde,Horde), mask1=("",Player).
+// Forever races with FactionID 0 have no template row -> zero values.
+#[cfg(feature = "client-retail")]
+const ORDER_CASES_LUA: &str = r#"
+    local api = C_CharacterCreation
+    assert(api.GetRaceDataByID(1).uiDisplayOrder == 1)
+    assert(api.GetRaceDataByID(10).uiDisplayOrder == 9)
+    assert(api.GetRaceDataByID(84).uiDisplayOrder == 3)
+    local function pair(id) return api.GetFactionForRace(id) end
+    local n, t = pair(1) assert(n == "Alliance" and t == "Alliance")
+    n, t = pair(2) assert(n == "Horde" and t == "Horde")
+    n, t = pair(24) assert(n == "" and t == "Player" and select("#", pair(24)) == 2)
+    assert(api.GetRaceDataByID(24).factionInternalName == "Player")
+    n, t = pair(52) assert(n == "Alliance" and t == "Alliance")
+    n, t = pair(84) assert(n == "Horde" and t == "Horde")
+    n, t = pair(85) assert(n == "Alliance" and t == "Alliance")
+    n, t = pair(95) assert(n == "Alliance" and t == "Alliance")
+    assert(select("#", api.GetFactionForRace(999999)) == 0)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const ORDER_CASES_LUA: &str = r#"
+    local api = C_CharacterCreation
+    assert(api.GetRaceDataByID(1).uiDisplayOrder == 1)
+    assert(api.GetRaceDataByID(2).uiDisplayOrder == 5)
+    assert(api.GetRaceDataByID(5).uiDisplayOrder == 6)
+    assert(api.GetRaceDataByID(10).uiDisplayOrder == 9)
+    assert(api.GetRaceDataByID(84).uiDisplayOrder == 3)
+    assert(api.GetRaceDataByID(95).uiDisplayOrder == 95)
+    local function pair(id) return api.GetFactionForRace(id) end
+    local n, t = pair(1) assert(n == "Alliance" and t == "Alliance")
+    n, t = pair(2) assert(n == "Horde" and t == "Horde")
+    n, t = pair(52) assert(n == "Alliance" and t == "Alliance")
+    n, t = pair(84) assert(n == "Horde" and t == "Horde")
+    n, t = pair(85) assert(n == "Alliance" and t == "Alliance")
+    n, t = pair(95) assert(n == "Alliance" and t == "Alliance")
+    n, t = pair(96) assert(n == "Horde" and t == "Horde")
+    assert(select("#", api.GetFactionForRace(10)) == 0,
+        "missing FactionTemplate row must return zero values")
+    assert(select("#", api.GetFactionForRace(24)) == 0)
+    assert(select("#", api.GetFactionForRace(999999)) == 0)
+"#;
+
 fn assert_race_rows(env: &WowLuaEnv) {
     env.exec(RACE_ROWS_LUA)
         .expect("race rows should publish modelled fields");
+    env.exec(ORDER_CASES_LUA)
+        .expect("uiDisplayOrder must match the pinned ChrRaces column");
 }
 
 /// Full-catalog lookups (blocker 1): `GetRaceDataByID`, `GetNameForRace`
@@ -54,11 +107,15 @@ fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &st
         assert(race ~= nil and race.raceID == {race_id}, "catalog race row must resolve")
         assert(race.name == "{name}" and race.fileName == "{file_name}")
         assert(type(race.racialAbilities) == "table")
+        assert(race.hasHeritageArmor == nil,
+            "catalog rows omit hasHeritageArmor until its availability input is sourced")
+        assert(type(race.uiDisplayOrder) == "number")
         local rname, rfile = api.GetNameForRace({race_id})
         assert(rname == "{name}" and rfile == "{file_name}",
             "GetNameForRace must use the full catalog")
         local _, finternal = api.GetFactionForRace({race_id})
-        assert(finternal ~= nil, "GetFactionForRace must use the full catalog")
+        assert(finternal ~= nil and select("#", api.GetFactionForRace({race_id})) == 2,
+            "GetFactionForRace must resolve catalog races from pinned data (Q14)")
         local available = false
         for _, row in ipairs(api.GetAvailableRaces()) do
             if row.raceID == {race_id} then available = true end

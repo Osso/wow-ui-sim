@@ -20,6 +20,26 @@ struct RaceCatalog {
     abilities: HashMap<i64, Vec<CreationRacialAbility>>,
 }
 
+#[derive(Deserialize)]
+struct RaceInputs {
+    rows: Vec<RaceInputRow>,
+    faction_groups: Vec<FactionGroupRow>,
+}
+
+#[derive(Deserialize)]
+struct RaceInputRow {
+    id: i64,
+    ui_display_order: i64,
+    faction_mask: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct FactionGroupRow {
+    mask_id: i64,
+    internal_name: String,
+    name: String,
+}
+
 #[derive(Deserialize, Default)]
 struct RaceText {
     name: String,
@@ -38,6 +58,54 @@ fn catalog() -> &'static RaceCatalog {
         include_str!("../../../data/character-creation/wowforever-1.60.1.70707-races.json");
     CATALOG
         .get_or_init(|| serde_json::from_str(DATA).expect("valid character creation race catalog"))
+}
+
+fn race_inputs() -> &'static RaceInputs {
+    static INPUTS: OnceLock<RaceInputs> = OnceLock::new();
+    #[cfg(feature = "client-retail")]
+    const DATA: &str =
+        include_str!("../../../data/character-creation/retail-12.1.5.70688-race-inputs.json");
+    #[cfg(feature = "client-wowforever")]
+    const DATA: &str =
+        include_str!("../../../data/character-creation/wowforever-1.60.1.70707-race-inputs.json");
+    INPUTS.get_or_init(|| serde_json::from_str(DATA).expect("valid character creation race inputs"))
+}
+
+// VERIFIED (Q13a, pinned ChrRaces UiDisplayOrder column): publish the
+// column when non-zero, else int8(raceID) sign-extended.
+fn ui_display_order(race_id: i64) -> Option<f64> {
+    let row = race_inputs().rows.iter().find(|row| row.id == race_id)?;
+    let value = if row.ui_display_order != 0 {
+        row.ui_display_order
+    } else {
+        i64::from(race_id as i8)
+    };
+    Some(value as f64)
+}
+
+fn race_input_row(race_id: i64) -> Option<&'static RaceInputRow> {
+    race_inputs().rows.iter().find(|row| row.id == race_id)
+}
+
+// VERIFIED mechanism (Q14, Retail helper): MaskID is a bit index; a
+// FactionGroup row matches when (1<<MaskID)&mask != 0. The Player row
+// (MaskID 0) is skipped on the general path and matches only when
+// mask == 1 exactly, returning ("", "Player"). INFERRED column roles:
+// ChrRaces.FactionID keys FactionTemplate, whose FactionGroup column
+// is the mask; the return pair is (FactionGroup.Name,
+// FactionGroup.InternalName). Under the pinned CSVs at most one
+// non-Player row matches each mask, so order cannot flip the result.
+fn faction_pair(race_id: i64) -> Option<(&'static str, &'static str)> {
+    let mask = race_input_row(race_id)?.faction_mask?;
+    let groups = &race_inputs().faction_groups;
+    if mask == 1 {
+        let player = groups.iter().find(|group| group.mask_id == 0)?;
+        return Some((player.name.as_str(), player.internal_name.as_str()));
+    }
+    let matched = groups
+        .iter()
+        .find(|group| group.mask_id != 0 && (1i64 << group.mask_id) & mask != 0)?;
+    Some((matched.name.as_str(), matched.internal_name.as_str()))
 }
 
 pub(super) fn publish_race_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -102,7 +170,6 @@ fn abilities_for(
 /// Name, file name, lore and abilities come from the profile JSON catalog.
 struct RaceRosterRow {
     race_id: i64,
-    faction: &'static str,
     neutral: bool,
     allied: bool,
     atlas: &'static str,
@@ -111,168 +178,144 @@ struct RaceRosterRow {
 const ROSTER: &[RaceRosterRow] = &[
     RaceRosterRow {
         race_id: 1,
-        faction: "Alliance",
         neutral: false,
         allied: false,
         atlas: "charactercreate-humans",
     },
     RaceRosterRow {
         race_id: 2,
-        faction: "Horde",
         neutral: false,
         allied: false,
         atlas: "charactercreate-orcs",
     },
     RaceRosterRow {
         race_id: 3,
-        faction: "Alliance",
         neutral: false,
         allied: false,
         atlas: "charactercreate-dwarves",
     },
     RaceRosterRow {
         race_id: 4,
-        faction: "Alliance",
         neutral: false,
         allied: false,
         atlas: "charactercreate-nightelves",
     },
     RaceRosterRow {
         race_id: 5,
-        faction: "Horde",
         neutral: false,
         allied: false,
         atlas: "charactercreate-undead",
     },
     RaceRosterRow {
         race_id: 6,
-        faction: "Horde",
         neutral: false,
         allied: false,
         atlas: "charactercreate-tauren",
     },
     RaceRosterRow {
         race_id: 7,
-        faction: "Alliance",
         neutral: false,
         allied: false,
         atlas: "charactercreate-gnomes",
     },
     RaceRosterRow {
         race_id: 8,
-        faction: "Horde",
         neutral: false,
         allied: false,
         atlas: "charactercreate-trolls",
     },
     RaceRosterRow {
         race_id: 9,
-        faction: "Horde",
         neutral: false,
         allied: false,
         atlas: "charactercreate-goblins",
     },
     RaceRosterRow {
         race_id: 10,
-        faction: "Horde",
         neutral: false,
         allied: false,
         atlas: "charactercreate-bloodelf",
     },
     RaceRosterRow {
         race_id: 11,
-        faction: "Alliance",
         neutral: false,
         allied: false,
         atlas: "charactercreate-draenei",
     },
     RaceRosterRow {
         race_id: 22,
-        faction: "Alliance",
         neutral: false,
         allied: false,
         atlas: "charactercreate-worgen",
     },
     RaceRosterRow {
         race_id: 24,
-        faction: "Neutral",
         neutral: true,
         allied: false,
         atlas: "charactercreate-pandaren",
     },
     RaceRosterRow {
         race_id: 27,
-        faction: "Horde",
         neutral: false,
         allied: true,
         atlas: "charactercreate-nightborne",
     },
     RaceRosterRow {
         race_id: 28,
-        faction: "Horde",
         neutral: false,
         allied: true,
         atlas: "charactercreate-highmountain",
     },
     RaceRosterRow {
         race_id: 29,
-        faction: "Alliance",
         neutral: false,
         allied: true,
         atlas: "charactercreate-voidelf",
     },
     RaceRosterRow {
         race_id: 30,
-        faction: "Alliance",
         neutral: false,
         allied: true,
         atlas: "charactercreate-lightforged",
     },
     RaceRosterRow {
         race_id: 31,
-        faction: "Horde",
         neutral: false,
         allied: true,
         atlas: "charactercreate-zandalari",
     },
     RaceRosterRow {
         race_id: 32,
-        faction: "Alliance",
         neutral: false,
         allied: true,
         atlas: "charactercreate-kultiran",
     },
     RaceRosterRow {
         race_id: 34,
-        faction: "Alliance",
         neutral: false,
         allied: true,
         atlas: "charactercreate-darkirondwarf",
     },
     RaceRosterRow {
         race_id: 35,
-        faction: "Horde",
         neutral: false,
         allied: true,
         atlas: "charactercreate-vulpera",
     },
     RaceRosterRow {
         race_id: 36,
-        faction: "Horde",
         neutral: false,
         allied: true,
         atlas: "charactercreate-maghar",
     },
     RaceRosterRow {
         race_id: 37,
-        faction: "Alliance",
         neutral: false,
         allied: true,
         atlas: "charactercreate-mechagnome",
     },
     RaceRosterRow {
         race_id: 52,
-        faction: "Neutral",
         neutral: true,
         allied: false,
         atlas: "charactercreate-dracthyr",
@@ -331,13 +374,21 @@ fn race_row_fields(
     fields.extend([
         ("enabled", Val::Bool(true)),
         ("disabledReason", Val::Num(disabled_reason_default())),
-        ("uiDisplayOrder", Val::Num(roster.race_id as f64)),
+    ]);
+    if let Some(order) = ui_display_order(roster.race_id) {
+        fields.push(("uiDisplayOrder", Val::Num(order)));
+    }
+    // VERIFIED (Q14): row faction fields come from the same computed
+    // pair as GetFactionForRace; no separate roster literal. Races
+    // with no mask match omit both fields (never an invented value).
+    if let Some((name, internal)) = faction_pair(roster.race_id) {
+        fields.push(("factionName", create_string(state, name)));
+        fields.push(("factionInternalName", create_string(state, internal)));
+    }
+    fields.extend([
         // `startingLevel` is UNKNOWN: no sourced column in the profile
         // exports, and base a05aed0517 did not publish the field. Omitted
         // here to match base; see the lane spec. Do not invent a value.
-        // INFERRED: display name equals the internal name offline.
-        ("factionName", create_string(state, roster.faction)),
-        ("factionInternalName", create_string(state, roster.faction)),
         (
             "racialAbilities",
             build_sequence(state, abilities, publish_racial_trait),
@@ -401,7 +452,7 @@ fn catalog_race_row(
     abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
 ) -> Option<Val> {
     let text = catalog().races.get(&race_id)?;
-    let fields = [
+    let mut fields = vec![
         ("raceID", Val::Num(race_id as f64)),
         ("name", create_string(state, display_name(text, female))),
         ("fileName", create_string(state, &text.file_name)),
@@ -409,32 +460,34 @@ fn catalog_race_row(
             "loreDescription",
             create_string(state, &text.lore_description),
         ),
-        (
-            "racialAbilities",
-            build_sequence(state, abilities, publish_racial_trait),
-        ),
     ];
+    // VERIFIED (Q13a): uiDisplayOrder is always published from the
+    // pinned ChrRaces order column (int8 fallback only when zero).
+    // hasHeritageArmor stays omitted here: its availability input is
+    // UNKNOWN (pending Q15), not proven missing; see lane spec.
+    if let Some(order) = ui_display_order(race_id) {
+        fields.push(("uiDisplayOrder", Val::Num(order)));
+    }
+    fields.push((
+        "racialAbilities",
+        build_sequence(state, abilities, publish_racial_trait),
+    ));
     Some(create_table_with_fields(state, &fields))
 }
 
 pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i64::from_stack(state, 1)?;
-    // VERIFIED (70688/70707): unknown IDs push zero values. Success
-    // returns (display name, internal name); the display name is
-    // INFERRED to equal the internal name in the offline roster.
-    // VERIFIED base a05aed0517 fallback for catalog races outside the
-    // offline roster: `find_race` rows carry no faction field, so the
-    // Lua lookup fell back to "Alliance". Roster factions come from the
-    // former offline rows. Display name INFERRED equal to internal.
-    let faction = match roster_row(race_id) {
-        Some(roster) => roster.faction,
-        None if catalog().races.contains_key(&race_id) => "Alliance",
-        None => return Ok(0),
+    // VERIFIED (Q11/Q14): success returns exactly 2 values
+    // (FactionGroup.Name, FactionGroup.InternalName); unknown race,
+    // missing FactionTemplate row, or no FactionGroup match returns
+    // ZERO values. No roster check and no 'Alliance' fallback.
+    let Some((name, internal)) = faction_pair(race_id) else {
+        return Ok(0);
     };
-    let name = create_string(state, faction);
-    let internal = create_string(state, faction);
-    state.push(name);
-    state.push(internal);
+    let display = create_string(state, name);
+    let tag = create_string(state, internal);
+    state.push(display);
+    state.push(tag);
     Ok(2)
 }
 
@@ -458,20 +511,20 @@ pub(super) fn publish_name_for_race(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn publish_race_id_from_name(state: &mut LuaState) -> LuaResult<u32> {
     let wanted = String::from_stack(state, 1)?;
-    // VERIFIED (70688/70707): ASCII case-insensitive match on the
-    // client file string; a miss returns exactly one numeric 0.
-    // Full catalog (Q5 matches the ChrRaces client file string), in
-    // ascending race-ID order so duplicate file strings resolve to the
-    // lowest ID deterministically. Miss returns exactly one numeric 0.
-    let mut ids: Vec<i64> = catalog().races.keys().copied().collect();
-    ids.sort_unstable();
-    let found = ids.iter().find(|&&race_id| {
+    // VERIFIED (Q12/Q5, 70688/70707): first match in DB2 cursor order
+    // wins over one string column, ASCII case-insensitive; a miss
+    // returns exactly one numeric 0. Cursor order itself is UNKNOWN,
+    // so iteration uses the pinned DB2 export row order (the evidenced
+    // repo order). Duplicate file strings (e.g. Skyborne 95/96) have
+    // an UNKNOWN native winner; no tie-break is asserted. Iteration
+    // follows race_inputs() row order, which preserves export order.
+    let found = race_inputs().rows.iter().find(|row| {
         catalog()
             .races
-            .get(&race_id)
-            .is_some_and(|row| row.file_name.eq_ignore_ascii_case(&wanted))
+            .get(&row.id)
+            .is_some_and(|race| race.file_name.eq_ignore_ascii_case(&wanted))
     });
-    state.push(Val::Num(found.map_or(0.0, |race_id| *race_id as f64)));
+    state.push(Val::Num(found.map_or(0.0, |row| row.id as f64)));
     Ok(1)
 }
 

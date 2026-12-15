@@ -1,0 +1,383 @@
+{
+  "source": {
+    "build": "1.60.1.70707",
+    "tables": [
+      "ChrRaces",
+      "FactionGroup",
+      "FactionTemplate"
+    ],
+    "note": "VERIFIED pinned-build columns in DB2 export row order (retire-workarounds-95c). faction_mask is FactionTemplate.FactionGroup for ChrRaces.FactionID, null when no template row exists. Regenerate: python3 tools/gen_character_creation_race_inputs.py --profile wowforever"
+  },
+  "rows": [
+    {
+      "id": 1,
+      "ui_display_order": 1,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 2,
+      "ui_display_order": 5,
+      "faction_id": 2,
+      "faction_mask": 5
+    },
+    {
+      "id": 3,
+      "ui_display_order": 2,
+      "faction_id": 3,
+      "faction_mask": 3
+    },
+    {
+      "id": 4,
+      "ui_display_order": 3,
+      "faction_id": 4,
+      "faction_mask": 3
+    },
+    {
+      "id": 5,
+      "ui_display_order": 6,
+      "faction_id": 5,
+      "faction_mask": 5
+    },
+    {
+      "id": 6,
+      "ui_display_order": 7,
+      "faction_id": 6,
+      "faction_mask": 5
+    },
+    {
+      "id": 7,
+      "ui_display_order": 4,
+      "faction_id": 115,
+      "faction_mask": 3
+    },
+    {
+      "id": 8,
+      "ui_display_order": 8,
+      "faction_id": 116,
+      "faction_mask": 5
+    },
+    {
+      "id": 9,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 10,
+      "ui_display_order": 9,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 11,
+      "ui_display_order": 0,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 12,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 13,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 14,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 15,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 16,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 17,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 18,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 19,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 20,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 21,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 22,
+      "ui_display_order": 0,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 23,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 24,
+      "ui_display_order": 0,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 25,
+      "ui_display_order": 0,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 26,
+      "ui_display_order": 0,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 27,
+      "ui_display_order": 1,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 28,
+      "ui_display_order": 2,
+      "faction_id": 6,
+      "faction_mask": 5
+    },
+    {
+      "id": 29,
+      "ui_display_order": 1,
+      "faction_id": 4,
+      "faction_mask": 3
+    },
+    {
+      "id": 30,
+      "ui_display_order": 2,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 31,
+      "ui_display_order": 4,
+      "faction_id": 116,
+      "faction_mask": 5
+    },
+    {
+      "id": 32,
+      "ui_display_order": 4,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 33,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 34,
+      "ui_display_order": 3,
+      "faction_id": 3,
+      "faction_mask": 3
+    },
+    {
+      "id": 35,
+      "ui_display_order": 10,
+      "faction_id": 0,
+      "faction_mask": null
+    },
+    {
+      "id": 36,
+      "ui_display_order": 3,
+      "faction_id": 2,
+      "faction_mask": 5
+    },
+    {
+      "id": 37,
+      "ui_display_order": 0,
+      "faction_id": 115,
+      "faction_mask": 3
+    },
+    {
+      "id": 52,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 70,
+      "ui_display_order": 0,
+      "faction_id": 2,
+      "faction_mask": 5
+    },
+    {
+      "id": 71,
+      "ui_display_order": 13,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 72,
+      "ui_display_order": 11,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 73,
+      "ui_display_order": 15,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 74,
+      "ui_display_order": 14,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 75,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 76,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 77,
+      "ui_display_order": 12,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 80,
+      "ui_display_order": 16,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 82,
+      "ui_display_order": 17,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 83,
+      "ui_display_order": 18,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 84,
+      "ui_display_order": 3,
+      "faction_id": 2,
+      "faction_mask": 5
+    },
+    {
+      "id": 85,
+      "ui_display_order": 3,
+      "faction_id": 3,
+      "faction_mask": 3
+    },
+    {
+      "id": 86,
+      "ui_display_order": 0,
+      "faction_id": 4,
+      "faction_mask": 3
+    },
+    {
+      "id": 87,
+      "ui_display_order": 19,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 90,
+      "ui_display_order": 20,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 91,
+      "ui_display_order": 0,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 92,
+      "ui_display_order": 20,
+      "faction_id": 1,
+      "faction_mask": 3
+    },
+    {
+      "id": 95,
+      "ui_display_order": 0,
+      "faction_id": 3629,
+      "faction_mask": 3
+    },
+    {
+      "id": 96,
+      "ui_display_order": 0,
+      "faction_id": 3628,
+      "faction_mask": 5
+    }
+  ],
+  "faction_groups": [
+    {
+      "mask_id": 0,
+      "internal_name": "Player",
+      "name": ""
+    },
+    {
+      "mask_id": 1,
+      "internal_name": "Alliance",
+      "name": "Alliance"
+    },
+    {
+      "mask_id": 2,
+      "internal_name": "Horde",
+      "name": "Horde"
+    },
+    {
+      "mask_id": 3,
+      "internal_name": "Monster",
+      "name": ""
+    }
+  ]
+}
