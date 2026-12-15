@@ -1186,15 +1186,24 @@ fn register_collections_pvp<'lua>(b: TableBuilder<'lua>) -> LuaResult<TableBuild
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
     ) {
-        return b
-            .set_function("SetGuildPerks", set_guild_perks)?
-            .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
-            .set_function("SetBattlefieldQueue", set_battlefield_queue)?
-            .set_function("SetBattlefieldArena", set_battlefield_arena)?
-            .set_function("SetPlayerPresent", set_player_present)?
-            .set_function("SetPVPTimer", set_pvp_timer);
+        let b = b.set_function("SetBattlefieldArena", set_battlefield_arena)?;
+        if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            return b
+                .set_function("SetGuildPerks", set_guild_perks)?
+                .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
+                .set_function("SetBattlefieldQueue", set_battlefield_queue)?
+                .set_function("SetPlayerPresent", set_player_present)?
+                .set_function("SetPVPTimer", set_pvp_timer);
+        }
+        return Ok(b);
     }
     Ok(b)
 }

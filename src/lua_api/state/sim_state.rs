@@ -1032,7 +1032,12 @@ pub struct SimState {
         feature = "client-mists"
     ))]
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
     #[cfg(feature = "client-wowforever")]
     pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,

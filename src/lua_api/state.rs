@@ -1440,9 +1440,19 @@ macro_rules! build_empty_sim_state {
             pending_guild_invite: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_achievements_enabled: true,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever",
+                feature = "client-mists"
+            ))]
             pvp_match: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever",
+                feature = "client-mists"
+            ))]
             scoreboard: Default::default(),
             #[cfg(feature = "client-wowforever")]
             pending_talent_wipe: None,
