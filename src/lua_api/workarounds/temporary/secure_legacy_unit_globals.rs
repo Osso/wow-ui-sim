@@ -1155,6 +1155,22 @@ mod tests {
     use super::{ClientProfile, MASTER_SNAPSHOT_UNIT_GLOBALS};
     use crate::lua_api::WowLuaEnv;
 
+    // retire-workarounds-96b: the four getters left the legacy table (base
+    // lines 326-331, 374-391) but register in ordinary `_G` on every Classic
+    // profile. This restores the base `_G` existence checks for them.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    const RETIRED_CLASSIC_GETTERS: [&str; 4] = [
+        "UnitGetAvailableRoles",
+        "UnitHasIncomingResurrection",
+        "UnitHasLFGDeserter",
+        "UnitHasLFGRandomCooldown",
+    ];
+
     // This is a registrar-drift guard for ordinary _G, not a secureenv or native-publication assertion.
     fn assert_registered_globals_exist(profile: ClientProfile) {
         assert_eq!(crate::client_profile::ACTIVE, profile);
@@ -1251,6 +1267,56 @@ mod tests {
     #[test]
     fn anniversary_tagged_unit_globals_exist_in_global_environment() {
         assert_registered_globals_exist(ClientProfile::Anniversary);
+    }
+
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    fn assert_retired_classic_getters_exist(profile: ClientProfile) {
+        assert_eq!(crate::client_profile::ACTIVE, profile);
+        let entries: Vec<_> = RETIRED_CLASSIC_GETTERS
+            .iter()
+            .map(|name| super::MasterUnitGlobal {
+                name,
+                registered_profiles: &[],
+                compatibility_profiles: &[],
+                registrar: "src/lua_api/globals/group_queries.rs",
+            })
+            .collect();
+        let script = build_missing_registered_globals_script(&entries);
+        let env = WowLuaEnv::new().expect("initialize Lua environment");
+        let missing_csv = env.eval::<String>(&script).expect("check _G registrations");
+        assert!(
+            missing_csv.is_empty(),
+            "retired getter globals missing from _G for {profile:?}: {missing_csv}"
+        );
+    }
+
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn wrath_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Wrath);
+    }
+
+    #[cfg(feature = "client-mists")]
+    #[test]
+    fn mists_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Mists);
+    }
+
+    #[cfg(feature = "client-era")]
+    #[test]
+    fn era_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Era);
+    }
+
+    #[cfg(feature = "client-anniversary")]
+    #[test]
+    fn anniversary_retired_getters_exist_in_global_environment() {
+        assert_retired_classic_getters_exist(ClientProfile::Anniversary);
     }
 
     #[cfg(feature = "client-wowforever")]
