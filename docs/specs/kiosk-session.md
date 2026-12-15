@@ -40,7 +40,7 @@ model is preserved: `A_Admin.SetKioskSession({enabled, competitive,
 accountName?, password?, realmAddress?})` (see `docs/admin-api/kiosk.md`) still
 supplies the `IsEnabled`/`IsCompetitiveModeEnabled` booleans and the three
 `GetKioskLoginInfo` strings, and on Forever `A_Admin.SetBlizzCon2026Session`
-still supplies `Kiosk.IsSessionActive`. With `enabled = true` those queries
+still supplies `Kiosk.IsSessionActive` independently of event activation. An explicit false result is distinct from no supplied observation (zero results). With `enabled = true` those queries
 return one boolean, so the original selected consumers (for example
 Retail `PVEFrame.lua` `ToggleLFDParentFrame`, Forever `BlizzCon2026/Utils.lua`
 `IsColdSwapEnabled`) keep their behavior.
