@@ -27,12 +27,17 @@ const RACE_ROWS_LUA: &str = r#"
     local race = C_CharacterCreation.GetRaceDataByID(1)
     assert(race.raceID == 1 and race.fileName == "Human" and race.enabled == true)
     assert(race.factionInternalName == "Alliance" and not race.isNeutralRace)
+    assert(race.enabled == true and race.disabledReason == nil,
+        "enabled rows omit disabledReason (Q35 FINAL)")
+    assert(race.isAlliedRace == false)
     assert(race.startingLevel == nil, "startingLevel must stay absent (UNKNOWN, base parity)")
     assert(type(race.racialAbilities) == "table" and race.alternateFormRaceData == nil)
     assert(race.hasHeritageArmor == false, "roster rows keep the base-supplied heritage value")
     local found = {}
     for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do found[row.raceID] = row end
-    assert(found[24].isNeutralRace and found[27].isAlliedRace)
+    assert(found[27].isAlliedRace and not found[52].isNeutralRace and not found[52].isAlliedRace,
+        "Q35 FINAL: 52 mask3 -> not neutral; bit19 clear -> not allied")
+    assert(found[1].disabledReason == nil and found[52].disabledReason == nil)
     assert(found[27].uiDisplayOrder == 1, "allied row publishes the pinned order column")
     assert(found[10].uiDisplayOrder == 9)
     assert(found[27].hasHeritageArmor == false, "roster allied row keeps the base-supplied heritage value")
@@ -63,6 +68,13 @@ const ORDER_CASES_LUA: &str = r##"
     n, t = pair(85) assert(n == "Alliance" and t == "Alliance")
     n, t = pair(95) assert(n == "Alliance" and t == "Alliance")
     assert(select("#", api.GetFactionForRace(999999)) == 0)
+    -- Q35 FINAL computed fields + Q26 miss arities.
+    assert(api.GetRaceDataByID(24).isNeutralRace == true, "Retail 24 mask1 -> neutral")
+    assert(api.GetRaceDataByID(52).isNeutralRace == false and api.GetRaceDataByID(52).factionInternalName == "Alliance")
+    assert(api.GetRaceDataByID(27).isAlliedRace == true and api.GetRaceDataByID(1).isAlliedRace == false)
+    assert(select("#", api.GetRaceDataByID(999999)) == 1 and api.GetRaceDataByID(999999) == nil)
+    assert(select("#", api.GetNameForRace(999999)) == 0, "Q26: GetNameForRace miss -> zero values")
+    assert(select("#", api.GetRaceIDFromName("NoSuchRace")) == 1 and api.GetRaceIDFromName("NoSuchRace") == 0)
 "##;
 
 #[cfg(feature = "client-wowforever")]
@@ -82,10 +94,22 @@ const ORDER_CASES_LUA: &str = r##"
     n, t = pair(85) assert(n == "Alliance" and t == "Alliance")
     n, t = pair(95) assert(n == "Alliance" and t == "Alliance")
     n, t = pair(96) assert(n == "Horde" and t == "Horde")
-    assert(select("#", api.GetFactionForRace(10)) == 0,
-        "missing FactionTemplate row must return zero values")
-    assert(select("#", api.GetFactionForRace(24)) == 0)
+    -- Q36 template miss: two initial empty strings (push count UNKNOWN).
+    local e1, e2 = pair(10) assert(e1 == "" and e2 == "")
+    e1, e2 = pair(24) assert(e1 == "" and e2 == "")
     assert(select("#", api.GetFactionForRace(999999)) == 0)
+    -- Q35 FINAL computed fields + Q26 miss arities. Race 52 mask3 ->
+    -- non-neutral Alliance (bit19 clear). Race 11 FactionID 0 -> no
+    -- faction pair (UNKNOWN vs runtime DB2; see spec).
+    assert(api.GetRaceDataByID(52).isNeutralRace == false and api.GetRaceDataByID(52).isAlliedRace == false
+        and api.GetRaceDataByID(52).factionInternalName == "Alliance")
+    assert(api.GetRaceDataByID(27).isAlliedRace == true and api.GetRaceDataByID(1).isAlliedRace == false)
+    assert(api.GetRaceDataByID(11).factionInternalName == "" and api.GetRaceDataByID(11).factionName == ""
+        and api.GetRaceDataByID(11).isNeutralRace == false,
+        "Forever 11: FactionID 0 -> Q36 empty-strings pair, neutral false")
+    assert(select("#", api.GetRaceDataByID(999999)) == 1 and api.GetRaceDataByID(999999) == nil)
+    assert(select("#", api.GetNameForRace(999999)) == 0, "Q26: GetNameForRace miss -> zero values")
+    assert(select("#", api.GetRaceIDFromName("NoSuchRace")) == 1 and api.GetRaceIDFromName("NoSuchRace") == 0)
 "##;
 
 fn assert_race_rows(env: &WowLuaEnv) {
@@ -111,6 +135,10 @@ fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &st
         assert(race.hasHeritageArmor == false,
             "catalog rows publish the verified offline hasHeritageArmor=false (Q15: empty server availability)")
         assert(type(race.uiDisplayOrder) == "number")
+        assert(race.enabled == true and race.disabledReason == nil,
+            "catalog rows: enabled=true, disabledReason omitted (Q35 FINAL)")
+        assert(type(race.isAlliedRace) == "boolean" and type(race.isNeutralRace) == "boolean",
+            "catalog rows publish the computed allied/neutral map (Q35 FINAL)")
         local rname, rfile = api.GetNameForRace({race_id})
         assert(rname == "{name}" and rfile == "{file_name}",
             "GetNameForRace must use the full catalog")
@@ -150,6 +178,8 @@ fn assert_game_race_surface(env: &WowLuaEnv) {
         assert(rname == "Undead" and rfile == "Scourge")
         assert(select("#", api.GetRaceDataByID(999999)) == 1
             and api.GetRaceDataByID(999999) == nil)
+        assert(select("#", api.GetNameForRace(999999)) == 0,
+            "Q26: GetNameForRace miss -> zero values")
         assert(select("#", api.SetModelAlpha(0.5)) == 0)
     "##
     ))
@@ -165,7 +195,9 @@ fn assert_glue_race_surface(env: &WowLuaEnv) {
         for _, name in ipairs({{"GetRaceIDFromName", "GetModelAlpha"}}) do
             assert(type(api[name]) == "function" and not isLuaClosure(api[name]), name)
         end
-        assert(api.GetRaceIDFromName("human") == 1 and api.GetRaceIDFromName("SCOURGE") == 5)
+        -- "oRc" is unique on both exports; "Human" matches IDs 1 and 23
+        -- (UNKNOWN native winner, not asserted).
+        assert(api.GetRaceIDFromName("oRc") == 2 and api.GetRaceIDFromName("SCOURGE") == 5)
         assert(api.GetRaceIDFromName("NoSuchRace") == 0)
         assert(api.GetModelAlpha() == 0.5)
         api.SetModelAlpha(2.5) assert(api.GetModelAlpha() == 0)
@@ -271,30 +303,13 @@ const FOREVER_SET_RACE_LUA: &str = r#"
     assert(button:GetChecked() == (selected == 3))
 "#;
 
-// VERIFIED (vendor cache, both profiles): the heritage-armor popup
-// opener is disabled. `CharacterSelectBlockBase:ShouldShowPopup()`
-// returns false (body commented out) and both CharacterSelect callers
-// gate GetPopupText behind it, so no reachable original action calls
-// GetPopupText. This check documents the disabled path; it does not
-// claim opener coverage.
-const DISABLED_POPUP_PATH_LUA: &str = r#"
-    local block = { charid = 1 }
-    setmetatable(block, { __index = CharacterSelectBlockBase })
-    assert(block:ShouldShowPopup() == false,
-        "heritage popup opener must stay disabled (ShouldShowPopup false)")
-"#;
-
 // VERIFIED (vendor cache): SelectOtherRaceAvailable() reads the FIRST
 // GetFactionForRace return and selects the DEFAULT race of the CURRENT
-// faction: "Alliance" -> SetCharacterRace(HUMAN=1), "Horde" ->
-// SetCharacterRace(ORC=2); it is not a faction toggler. SetCharacterRace
-// only calls SetSelectedRace when the frame's selectedRaceID differs,
-// so each leg starts from a NON-default race of that faction and expects
-// the default: Dwarf (3, Alliance) -> Human (1); Troll (8, Horde) ->
-// Orc (2). A no-op faction lookup cannot produce either switch
-// (probe-verified 95c). Upstream 95b asserted selected==1-or-2 after the
-// call, which the initial Human default (state.rs:1393) satisfied
-// without any switch.
+// faction: "Alliance" -> HUMAN_RACE_ID, "Horde" -> ORC_RACE_ID. It is
+// not a faction toggler. SetCharacterRace only calls SetSelectedRace
+// when the frame's selectedRaceID differs, so each leg starts from a
+// NON-default race of that faction and expects the default:
+// Dwarf (3, Alliance) -> Human (1); Troll (8, Horde) -> Orc (2).
 const SELECT_OTHER_RACE_LUA: &str = r##"
     local frame = CharacterCreateFrame.RaceAndClassFrame
     C_CharacterCreation.SetSelectedRace(3)
@@ -318,6 +333,70 @@ const SELECT_OTHER_RACE_LUA: &str = r##"
     assert(frame.selectedRaceData.raceID == 2)
 "##;
 
+// VERIFIED (vendor cache, both profiles): the normal evoker-warning
+// opener is StaticPopup_Show('EVOKER_NEW_PLAYER_WARNING'); its first
+// button's OnAccept calls SelectOtherRaceAvailable()
+// (GlueDialogDefs.lua EVOKER_NEW_PLAYER_WARNING.OnAccept). The dialog
+// button click goes through the real GlueDialog button script
+// (StaticPopup_OnClick(dialog, 1)). After the click, SetCharacterRace
+// has already refreshed the race buttons, so the Human button must be
+// checked and the Dwarf button unchecked BEFORE any manual refresh.
+const EVOKER_POPUP_OPENER_LUA: &str = r##"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    local function activeButton(faction, raceID)
+        local template = "CharacterCreate" .. faction .. "ButtonTemplate"
+        for button in frame.buttonPool:EnumerateActiveByTemplate(template) do
+            if button.raceData ~= nil and button.raceData.raceID == raceID then
+                return button
+            end
+        end
+        return nil
+    end
+    C_CharacterCreation.SetSelectedRace(3)
+    frame:UpdateState()
+    assert(C_CharacterCreation.GetSelectedRace() == 3)
+    assert(activeButton("Alliance", 3):GetChecked(), "Dwarf starts checked")
+    local dialog = StaticPopup_Show("EVOKER_NEW_PLAYER_WARNING")
+    assert(dialog ~= nil and dialog.which == "EVOKER_NEW_PLAYER_WARNING",
+        "EVOKER_NEW_PLAYER_WARNING dialog must show through the normal opener")
+    dialog.Container.Button1:Click()
+    assert(C_CharacterCreation.GetSelectedRace() == 1,
+        "popup button1 OnAccept must run SelectOtherRaceAvailable (current faction default)")
+    local human = activeButton("Alliance", 1)
+    local dwarf = activeButton("Alliance", 3)
+    assert(human ~= nil and dwarf ~= nil, "Human and Dwarf buttons must stay active")
+    assert(human:GetChecked() and not dwarf:GetChecked(),
+        "active buttons must already show the switch before any manual refresh")
+"##;
+
+// VERIFIED (vendor cache): the heritage-armor step is step 1 of
+// CharacterUpgradeFlow (AutoAdvance, Popup =
+// BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING) inheriting
+// CharacterSelectBlockBase:ShouldShowPopup() == false. The real next
+// handler (CharacterServicesMasterNextButton_OnClick) therefore does
+// not stop at the popup gate; it calls
+// CharacterServicesMaster_Advance(), which advances the flow. The step
+// is marked finished through its real IsFinished (charid ~= nil) via
+// SaveResultInfo's field, then the real handler runs.
+const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
+    local master = CharacterServicesMaster
+    local block = CharacterUpgradeFlow.Steps[1]
+    assert(block.Popup == "BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING",
+        "step 1 must be the heritage-armor popup step")
+    assert(block:ShouldShowPopup() == false,
+        "heritage step inherits the disabled ShouldShowPopup")
+    CharacterUpgradeFlow:SetTarget({})
+    CharacterServicesMaster_SetFlow(master, CharacterUpgradeFlow)
+    block.charid = 1
+    assert(block:IsFinished(), "step 1 finished once charid is set (real IsFinished)")
+    local before = CharacterUpgradeFlow.step
+    CharacterServicesMasterNextButton_OnClick()
+    assert(CharacterUpgradeFlow.step == before + 1,
+        "real next handler must advance past the heritage step without the popup")
+    local shown = StaticPopup_Visible("BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING")
+    assert(not shown, "heritage warning must not show on the disabled path")
+"##;
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_consumers_read_rust_race_rows() {
@@ -339,8 +418,68 @@ fn original_consumers_read_rust_race_rows() {
         .expect("original Forever Camelot SetRace should store the Rust race row");
     env.exec(SELECT_OTHER_RACE_LUA)
         .expect("SelectOtherRaceAvailable must switch the selected race visibly");
-    env.exec(DISABLED_POPUP_PATH_LUA)
-        .expect("heritage popup path must stay disabled");
+    env.exec(EVOKER_POPUP_OPENER_LUA)
+        .expect("EVOKER popup opener button1 must switch the active buttons");
+    env.exec(HERITAGE_STEP_ADVANCES_LUA)
+        .expect("heritage step must advance through the real next handler");
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_UI_CLICKS_LUA: &str = r##"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    local function findButton(raceID)
+        for _, faction in ipairs({ "Alliance", "Horde" }) do
+            local template = "CharacterCreate" .. faction .. "ButtonTemplate"
+            for button in frame.buttonPool:EnumerateActiveByTemplate(template) do
+                if button.raceData ~= nil and button.raceData.raceID == raceID then
+                    return button, faction
+                end
+            end
+        end
+        return nil, nil
+    end
+    -- Q35 FINAL + Q36: Dracthyr (52) mask 3 -> non-neutral Alliance, so
+    -- exactly one (Alliance) button exists; clicking it selects
+    -- Alliance and the faction details agree (no contradiction).
+    local dracthyr, dracthyrFaction = findButton(52)
+    assert(dracthyr ~= nil, "Dracthyr button must exist")
+    assert(dracthyrFaction == "Alliance",
+        "Q35: 52 derives non-neutral Alliance (single Alliance button)")
+    assert(dracthyr.faction == "Alliance", "button faction must be Alliance")
+    dracthyr:Click()
+    assert(frame.selectedRaceID == 52 and frame.selectedFaction == "Alliance",
+        "clicking Dracthyr must select Alliance consistently")
+    assert(frame.selectedRaceData.factionInternalName == "Alliance")
+    -- Q36 native consequence: Draenei (11) has FactionID 0 on Forever,
+    -- so its faction strings are "" and the shipped Lua places it
+    -- under Horde; a class click refreshes via UpdateState() with no
+    -- faction argument, which re-derives selectedFaction = "" and
+    -- unchecks it. Native given pinned data; do not patch around it.
+    local draenei, draeneiFaction = findButton(11)
+    assert(draenei ~= nil, "Draenei button must exist")
+    assert(draeneiFaction == "Horde",
+        "Q36: empty factionInternalName takes the shipped else->Horde branch")
+    draenei:Click()
+    assert(frame.selectedRaceID == 11, "clicking Draenei must select race 11")
+    assert(frame.selectedRaceData.factionInternalName == "",
+        "Q36: Draenei publishes the empty-strings pair natively")
+    local warrior
+    for button in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateClassButtonTemplate") do
+        if button.classData ~= nil and button.classData.enabled then warrior = button break end
+    end
+    assert(warrior ~= nil, "an enabled class button must exist")
+    warrior:Click()
+    local draeneiAfter, _ = findButton(11)
+    assert(draeneiAfter ~= nil and not draeneiAfter:GetChecked(),
+        "Q36 native: class refresh clears selectedFaction to \"\" and unchecks Draenei")
+"##;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_race_button_clicks_match_derived_factions() {
+    let env = load_character_create();
+    env.exec(FOREVER_UI_CLICKS_LUA)
+        .expect("real Forever race/class button clicks must match derived fields");
 }
 
 #[cfg(feature = "client-ptr")]

@@ -115,7 +115,15 @@ fn is_neutral_race(race_id: i64) -> bool {
 // FactionGroup.InternalName). Under the pinned CSVs at most one
 // non-Player row matches each mask, so order cannot flip the result.
 fn faction_pair(race_id: i64) -> Option<(&'static str, &'static str)> {
-    let mask = race_input_row(race_id)?.faction_mask?;
+    let row = race_input_row(race_id)?;
+    let Some(mask) = row.faction_mask else {
+        // VERIFIED (Q36, Forever template miss): FactionID has no
+        // FactionTemplate row, so the handler publishes its two
+        // initial empty strings ("",""). Push count UNKNOWN; modelled
+        // as the two empty strings. Q26 zero-values governs the
+        // unknown-race path above (no input row).
+        return Some(("", ""));
+    };
     let groups = &race_inputs().faction_groups;
     if mask == 1 {
         let player = groups.iter().find(|group| group.mask_id == 0)?;

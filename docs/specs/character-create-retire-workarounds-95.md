@@ -123,11 +123,13 @@ Alliance one and the details agree — the 95c contradiction (roster
 not from the native-derived fields. Forever races with `FactionID` 0
 (10, 11, 22, 24, 27, 30, 35 on the roster) derive no faction pair;
 the shipped Lua then places them under Horde and a class-click
-refresh clears the tracked faction. Whether that matches runtime
-Forever DB2 (the pinned export zeroes `FactionID` for these rows
-while its `Alliance` column still carries the expected faction) is
-UNKNOWN pending clean-room confirmation; no fallback is invented
-either way.
+refresh clears the tracked faction. Q36 confirms this is native
+given the pinned data: the template lookup misses (Forever has no
+FactionTemplate row 0 or 1629, VERIFIED) and the two empty strings
+are published; runtime Forever `FactionID` for race 11 itself is
+UNKNOWN (no Forever ChrRaces payload on the clean-room host), but
+even 1629 would still miss on Forever. Documented as native
+behaviour; not patched around, no Alliance-column fallback.
 
 `GetRaceIDFromName` (VERIFIED Q5/Q12): ASCII case-insensitive match on
 one string column; first match in DB2 cursor order wins; cursor
@@ -166,7 +168,8 @@ published. Miss arities (VERIFIED Q26, both builds — this RESOLVES
 the earlier 95c Q13c/Q12 conflict in favour of one pushed value):
 `GetRaceDataByID` miss returns exactly one nil; `GetNameForRace` miss
 returns zero values; `GetRaceIDFromName` miss returns one numeric 0;
-`GetFactionForRace` miss returns zero values.
+`GetFactionForRace` unknown-race miss returns zero values; the
+template-miss path above publishes `("", "")` instead (Q36).
 
 `GetModelAlpha` and `GetRaceIDFromName` are Glue-only (VERIFIED Retail
 secure-publication CSV rows 695 and 699); they are absent in Game and
