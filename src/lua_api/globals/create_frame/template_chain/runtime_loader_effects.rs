@@ -1,3 +1,4 @@
+use crate::loader::xml_layer_batch::{LayerOwner, create_layer_children_batched_with_name_parent};
 use crate::lua_api::LoaderEnv;
 use rilua::LuaResult;
 
@@ -9,13 +10,12 @@ pub(super) fn apply_loader_chain_layers(
     name_parent: &str,
     timing: &mut crate::loader::LoadTiming,
 ) -> LuaResult<()> {
-    let parent_ref_name = format!("__frame_{frame_id}");
     for entry in &*crate::xml::get_template_chain(inherits) {
-        crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent(
+        create_layer_children_batched_with_name_parent(
             loader_env,
             &entry.frame,
             frame_name,
-            &parent_ref_name,
+            LayerOwner::Runtime(frame_id),
             name_parent,
             timing,
         )
@@ -33,15 +33,15 @@ pub(super) fn apply_loader_frame_extras(
     inherits: &str,
     timing: &mut crate::loader::LoadTiming,
 ) -> LuaResult<()> {
-    let parent_ref_name = format!("__frame_{frame_id}");
-    apply_loader_frame_layers(
+    create_layer_children_batched_with_name_parent(
         loader_env,
         frame,
         frame_name,
+        LayerOwner::Runtime(frame_id),
         name_parent,
         timing,
-        &parent_ref_name,
-    )?;
+    )
+    .map_err(|error| rilua::runtime_error(error.to_string()))?;
     let name = if crate::loader::helpers::private_xml_children() {
         name_parent
     } else {
@@ -50,25 +50,6 @@ pub(super) fn apply_loader_frame_extras(
     apply_loader_frame_button_parts(loader_env, frame, name, inherits, frame_id)?;
     apply_loader_frame_xml_extras(loader_env, frame, frame_id, name, inherits)?;
     Ok(())
-}
-
-fn apply_loader_frame_layers(
-    loader_env: &LoaderEnv,
-    frame: &crate::xml::FrameXml,
-    frame_name: &str,
-    name_parent: &str,
-    timing: &mut crate::loader::LoadTiming,
-    parent_ref_name: &str,
-) -> LuaResult<()> {
-    crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent(
-        loader_env,
-        frame,
-        frame_name,
-        parent_ref_name,
-        name_parent,
-        timing,
-    )
-    .map_err(|error| rilua::runtime_error(error.to_string()))
 }
 
 fn apply_loader_frame_button_parts(

@@ -337,20 +337,27 @@ fn finish_regions(env: &LoaderEnv<'_>, children: &[LayerChild<'_>], ids: &[u64])
     }
 }
 
-pub fn create_layer_children_batched_with_name_parent(
+pub(crate) enum LayerOwner {
+    DirectXml(u64),
+    Runtime(u64),
+}
+
+pub(crate) fn create_layer_children_batched_with_name_parent(
     env: &LoaderEnv<'_>,
     frame: &xml::FrameXml,
     parent_name: &str,
-    parent_ref_name: &str,
+    owner: LayerOwner,
     name_parent: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
     let mut batch = LayerBatch::default();
-    append_layer_children_code(frame, parent_ref_name, name_parent, &mut batch, timing);
+    let (LayerOwner::DirectXml(id) | LayerOwner::Runtime(id)) = owner;
+    let reference = format!("__frame_{id}");
+    append_layer_children_code(frame, &reference, name_parent, &mut batch, timing);
     if batch.children.is_empty() {
         return Ok(());
     }
-    let parent = attachment_parent(env, frame, parent_ref_name, name_parent)?;
+    let parent = attachment_parent(env, frame, owner, name_parent);
     let ids = batch.create_regions(env, parent_name)?;
     env.with_state(|state| {
         for (child, &id) in batch.children.iter().zip(&ids) {
@@ -367,18 +374,20 @@ pub fn create_layer_children_batched_with_name_parent(
 fn attachment_parent(
     env: &LoaderEnv<'_>,
     frame: &xml::FrameXml,
-    reference: &str,
+    owner: LayerOwner,
     name_parent: &str,
-) -> Result<u64, LoadError> {
-    let owner = XmlLuaArgs::owner_id(env, reference)?;
+) -> u64 {
+    let (LayerOwner::DirectXml(id) | LayerOwner::Runtime(id)) = owner;
     if frame.name.is_some() || frame.parent_key.is_some() || frame.parent_array.is_some() {
-        return Ok(owner);
+        return id;
     }
     let sim = env.state().borrow();
-    if crate::loader::helpers::private_xml_children() {
-        return Ok(wrapper_attachment_owner(&sim.widgets, owner));
+    match owner {
+        LayerOwner::Runtime(id) if crate::loader::helpers::private_xml_children() => {
+            wrapper_attachment_owner(&sim.widgets, id)
+        }
+        _ => sim.widgets.get_id_by_name(name_parent).unwrap_or(id),
     }
-    Ok(sim.widgets.get_id_by_name(name_parent).unwrap_or(owner))
 }
 
 fn wrapper_attachment_owner(widgets: &crate::widget::WidgetRegistry, owner: u64) -> u64 {

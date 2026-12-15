@@ -13,6 +13,7 @@ profiles keep the legacy synthetic-name behavior unchanged.
 - [x] `parentKey`, `parentArray`, text, anchors, and texture animations keep attaching to the same created child.
 - [x] An ancestor-derived alias such as `$parentIcon` on an unnamed owner never replaces its explicit `parentKey="Icon"` binding.
 - [x] No name-prefix filtering and no after-the-fact global deletion; the synthetic name is never created.
+- [x] An unkeyed unnamed direct XML wrapper publishes its layer keys on the named ancestor used for `$parent` without reparenting the region.
 - [x] A nil-named template wrapper parent forwards parent-key publication to its parent, matching the legacy `__tpl_` wrapper path. Layer keys and arrays must not cross a Lua-created anonymous template root to reach a named ancestor.
 
 ## How it works
@@ -32,6 +33,7 @@ them for attachments, animation setup, and fontstring text sync. Both named and 
 
 ## Tests asserting this spec
 
+- `tests/xml_templates/registry.rs` — direct XML and runtime wrapper aliases, unchanged Rust hierarchy.
 - `tests/wowless_anonymous_regions.rs` — no `_G` leak, explicit lookalikes stay, parentKey/parentArray/text, animations, sibling anchors.
 
 ## Out of scope

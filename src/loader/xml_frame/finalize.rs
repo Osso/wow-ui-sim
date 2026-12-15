@@ -212,12 +212,11 @@ fn create_layer_children(
     _inherits: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    let parent_ref_name = format!("__frame_{frame_id}");
     crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent(
         env,
         frame,
         name,
-        &parent_ref_name,
+        crate::loader::xml_layer_batch::LayerOwner::DirectXml(frame_id),
         subst_parent,
         timing,
     )
