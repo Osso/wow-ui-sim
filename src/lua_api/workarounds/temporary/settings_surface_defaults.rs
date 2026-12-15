@@ -418,68 +418,50 @@ mod tests {
         super::apply_bootstrap(&mut lua).expect("Settings surface defaults should apply");
     }
 
+    fn minimal_settings_probe(env: &WowLuaEnv) -> (String, String, String, String, String) {
+        env.eval(
+            r#"
+            local groupFactory = rawget(Settings, "GetOrCreateSettingsGroup")
+            local group = groupFactory and groupFactory() or {}
+            local interface = Settings.GetCategory(Settings.INTERFACE_CATEGORY_ID)
+            local audio = Settings.GetCategory(Settings.AUDIO_CATEGORY_ID)
+            return type(Settings),
+                   type(group.AddInitializer),
+                   type(group.GetValue),
+                   interface and interface:GetName() or "<nil>",
+                   audio and audio:GetName() or "<nil>"
+            "#,
+        )
+        .expect("Settings default probe should run")
+    }
+
+    fn expected_minimal_settings(model: bool) -> (String, String, String, String, String) {
+        let group_method = if model { "nil" } else { "function" }.to_string();
+        let category = |name: &str| if model { "<nil>" } else { name }.to_string();
+        (
+            "table".to_string(),
+            group_method.clone(),
+            group_method,
+            category("Interface"),
+            category("Audio"),
+        )
+    }
+
     #[test]
     fn installs_minimal_settings_categories_and_scopes_the_legacy_group_factory() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-
-        let result: (String, String, String, String, String, String) = env
-            .eval(
-                r#"
-                local groupFactory = rawget(Settings, "GetOrCreateSettingsGroup")
-                local group = groupFactory and groupFactory() or {}
-                local interface = Settings.GetCategory(Settings.INTERFACE_CATEGORY_ID)
-                local audio = Settings.GetCategory(Settings.AUDIO_CATEGORY_ID)
-                return type(Settings),
-                       type(group.AddInitializer),
-                       type(group.GetValue),
-                       interface and interface:GetName() or "<nil>",
-                       audio and audio:GetName() or "<nil>",
-                       type(InterfaceOptions_AddCategory)
-                "#,
-            )
-            .expect("Settings default probe should run");
-
+        let model = cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        ));
         assert_eq!(
-            result,
-            (
-                "table".to_string(),
-                if cfg!(any(
-                    feature = "client-retail",
-                    feature = "client-wowforever"
-                )) {
-                    "nil"
-                } else {
-                    "function"
-                }
-                .to_string(),
-                if cfg!(any(
-                    feature = "client-retail",
-                    feature = "client-wowforever"
-                )) {
-                    "nil"
-                } else {
-                    "function"
-                }
-                .to_string(),
-                if cfg!(any(
-                    feature = "client-retail",
-                    feature = "client-wowforever"
-                )) {
-                    "<nil>".to_string()
-                } else {
-                    "Interface".to_string()
-                },
-                if cfg!(any(
-                    feature = "client-retail",
-                    feature = "client-wowforever"
-                )) {
-                    "<nil>".to_string()
-                } else {
-                    "Audio".to_string()
-                },
-                "function".to_string()
-            )
+            minimal_settings_probe(&env),
+            expected_minimal_settings(model)
         );
+        let options_type: String = env
+            .eval(r#"return type(InterfaceOptions_AddCategory)"#)
+            .expect("InterfaceOptions probe should run");
+        assert_eq!(options_type, "function");
     }
 
     #[test]
