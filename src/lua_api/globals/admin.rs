@@ -968,15 +968,20 @@ fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> 
             "SetPetBattleState",
             super::pet_battles::admin_set_pet_battle_state,
         )?;
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    let b = b.set_function(
+        "SetPetBattleMatchmakingInfo",
+        super::pet_battles::admin_set_pet_battle_matchmaking_info,
+    )?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = b
         .set_function(
             "SetPetBattleAvailability",
             super::pet_battles::admin_set_pet_battle_availability,
-        )?
-        .set_function(
-            "SetPetBattleMatchmakingInfo",
-            super::pet_battles::admin_set_pet_battle_matchmaking_info,
         )?
         .set_function(
             "SetPetBattleTeamState",

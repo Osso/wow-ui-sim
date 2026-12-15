@@ -8,17 +8,33 @@
 //! Admin: `A_Admin.SetPetBattleCounts(player?, enemy?)` plus
 //! `A_Admin.SetPetBattleState(state?)` — missing args default to 0.
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use crate::c_api::pet_battle_runtime_model::PetBattleMatchmaking;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use crate::lua_api::methods::val_to_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 use crate::lua_api::methods::{table_get, table_set};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use rilua::runtime_error;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -170,7 +186,11 @@ pub fn admin_set_pet_battle_team_state(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 pub fn admin_set_pet_battle_matchmaking_info(state: &mut LuaState) -> LuaResult<u32> {
     let status = read_matchmaking_status(state)?;
     let estimated_time = read_nonnegative_integer(state, 2, "estimatedTime")?;
@@ -185,7 +205,11 @@ pub fn admin_set_pet_battle_matchmaking_info(state: &mut LuaState) -> LuaResult<
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn read_matchmaking_status(state: &mut LuaState) -> LuaResult<u8> {
     let value = stack_val(state, 1);
     let status = match value {
@@ -204,7 +228,11 @@ fn read_matchmaking_status(state: &mut LuaState) -> LuaResult<u8> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn read_nonnegative_integer(state: &LuaState, index: i32, field: &str) -> LuaResult<i32> {
     match stack_val(state, index) {
         Val::Num(value)
@@ -232,7 +260,11 @@ pub fn admin_set_pet_battle_effect_name(state: &mut LuaState) -> LuaResult<u32> 
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn read_boolean(state: &LuaState, index: i32) -> LuaResult<bool> {
     match stack_val(state, index) {
         Val::Bool(value) => Ok(value),

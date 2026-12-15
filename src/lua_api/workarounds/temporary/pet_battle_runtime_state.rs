@@ -10,6 +10,12 @@ if C_PetBattles == nil then
   C_PetBattles = __wow_namespace()
 end
 
+-- INFERRED (retire-workarounds-92): PTR publishes its queue calls from Rust
+-- (Mainline consumers call the same sites); the kept Lua runtime below
+-- stays unchanged on every other profile. The Rust side injects the
+-- chunk-local __wow_pet_battle_is_ptr flag; no global is published.
+local __wow_pet_battle_is_ptr = __wow_pet_battle_is_ptr == true
+
 local __wow_pet_battle_state = rawget(_G, "__wow_pet_battle_state")
 if type(__wow_pet_battle_state) ~= "table" then
   __wow_pet_battle_state = {
@@ -170,7 +176,9 @@ local function __wow_pet_battle_get_ability(owner, petIndex, abilityIndex)
   return pet and pet.abilities and pet.abilities[abilityIndex] or nil
 end
 
-C_PetBattles._state = __wow_pet_battle_state
+if not __wow_pet_battle_is_ptr then
+  C_PetBattles._state = __wow_pet_battle_state
+end
 
 local function __wow_pet_battle_install_default(name, fn)
   if rawget(C_PetBattles, name) == nil then
@@ -181,8 +189,10 @@ end
 __wow_pet_battle_install_default("GetAllEffectNames", function()
 end)
 
-__wow_pet_battle_install_default("GetPetInfoByPetID", function(_petID)
-end)
+if not __wow_pet_battle_is_ptr then
+  __wow_pet_battle_install_default("GetPetInfoByPetID", function(_petID)
+  end)
+end
 
 __wow_pet_battle_install_default("IsTrapAvailable", function()
   return false, 0
@@ -284,6 +294,7 @@ C_PetBattles.GetAllStates = function(parserEnv)
 end
 -- The client returns nothing while not queued (QueueStatusFrame lists a
 -- pet-battle entry for any non-nil status) and a status string otherwise.
+if not __wow_pet_battle_is_ptr then
 C_PetBattles.GetPVPMatchmakingInfo = function()
   local status = __wow_pet_battle_state.queueStatus
   local matchmaking = Enum.PetBattleQueueStatus and Enum.PetBattleQueueStatus.Matchmaking or 1
@@ -308,6 +319,7 @@ end
 C_PetBattles.AcceptQueuedPVPMatch = function()
   __wow_pet_battle_state.queueStatus = Enum.PetBattleQueueStatus and Enum.PetBattleQueueStatus.MatchAccepted or 2
   __wow_pet_battle_state.canAcceptQueuedPVPMatch = false
+end
 end
 C_PetBattles.GetSelectedAction = function()
   return __wow_pet_battle_state.selectedActionType, __wow_pet_battle_state.selectedActionIndex
@@ -351,7 +363,10 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(PET_BATTLE_RUNTIME_STATE_LUA)?;
+    lua.exec(&format!(
+        "local __wow_pet_battle_is_ptr = {};\n{PET_BATTLE_RUNTIME_STATE_LUA}",
+        cfg!(feature = "client-ptr")
+    ))?;
     Ok(())
 }
 
@@ -400,6 +415,7 @@ mod tests {
     fn pvp_matchmaking_info_is_nil_until_queued() {
         // QueueStatusFrame lists a pet-battle entry for ANY non-nil status,
         // so a numeric "None" showed the LFG eye with a phantom queue.
+        // INFERRED: Start alone changes no state (request only).
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let (idle, queued): (String, String) = env
             .eval(
@@ -411,10 +427,15 @@ mod tests {
             )
             .expect("matchmaking probe");
         assert_eq!(idle, "nil", "not queued: no status at all");
-        assert_eq!(
-            queued, "queued",
-            "queued: the status string the UI compares against"
-        );
+        if cfg!(feature = "client-ptr") {
+            // PTR: Start records a request only (INFERRED).
+            assert_eq!(queued, "nil", "Start alone leaves the status nil");
+        } else {
+            assert_eq!(
+                queued, "queued",
+                "queued: the status string the UI compares against"
+            );
+        }
     }
 
     #[test]
