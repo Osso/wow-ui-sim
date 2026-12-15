@@ -74,7 +74,6 @@ const ORDER_CASES_LUA: &str = r##"
     assert(api.GetRaceDataByID(27).isAlliedRace == true and api.GetRaceDataByID(1).isAlliedRace == false)
     assert(select("#", api.GetRaceDataByID(999999)) == 1 and api.GetRaceDataByID(999999) == nil)
     assert(select("#", api.GetNameForRace(999999)) == 0, "Q26: GetNameForRace miss -> zero values")
-    assert(select("#", api.GetRaceIDFromName("NoSuchRace")) == 1 and api.GetRaceIDFromName("NoSuchRace") == 0)
 "##;
 
 #[cfg(feature = "client-wowforever")]
@@ -109,7 +108,6 @@ const ORDER_CASES_LUA: &str = r##"
         "Forever 11: FactionID 0 -> Q36 empty-strings pair, neutral false")
     assert(select("#", api.GetRaceDataByID(999999)) == 1 and api.GetRaceDataByID(999999) == nil)
     assert(select("#", api.GetNameForRace(999999)) == 0, "Q26: GetNameForRace miss -> zero values")
-    assert(select("#", api.GetRaceIDFromName("NoSuchRace")) == 1 and api.GetRaceIDFromName("NoSuchRace") == 0)
 "##;
 
 fn assert_race_rows(env: &WowLuaEnv) {
@@ -198,7 +196,8 @@ fn assert_glue_race_surface(env: &WowLuaEnv) {
         -- "oRc" is unique on both exports; "Human" matches IDs 1 and 23
         -- (UNKNOWN native winner, not asserted).
         assert(api.GetRaceIDFromName("oRc") == 2 and api.GetRaceIDFromName("SCOURGE") == 5)
-        assert(api.GetRaceIDFromName("NoSuchRace") == 0)
+        assert(select("#", api.GetRaceIDFromName("NoSuchRace")) == 1 and api.GetRaceIDFromName("NoSuchRace") == 0,
+            "Q26: GetRaceIDFromName miss -> one numeric 0")
         assert(api.GetModelAlpha() == 0.5)
         api.SetModelAlpha(2.5) assert(api.GetModelAlpha() == 0)
         api.SetModelAlpha(0 / 0) assert(api.GetModelAlpha() == 0)
