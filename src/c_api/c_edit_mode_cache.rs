@@ -466,10 +466,13 @@ fn default_setting_value(setting: f64) -> f64 {
 }
 
 fn valid_combined_index(index: f64, custom_count: usize, presets: f64) -> bool {
-    // Combined indices: 0..presets-1 are presets; custom index = value -
-    // presets (presets = 2 on 70688 is INFERRED, Q4; Meta.NumValues is
-    // UNKNOWN per build and read from shipped declarations when present).
-    index >= 0.0 && index.fract() == 0.0 && index < presets + custom_count as f64
+    // SetActiveLayout receives the manager's 1-based combined Lua index
+    // (presets followed by saved layouts), so the last saved layout is
+    // presets + custom_count. Character-cache values are a separate
+    // 0-based domain handled by refresh_active_layout (VERIFIED Q3).
+    // presets = 2 on 70688 is INFERRED (Q4; Meta.NumValues is UNKNOWN per
+    // build and read from shipped declarations when present).
+    index >= 0.0 && index.fract() == 0.0 && index <= presets + custom_count as f64
 }
 
 fn preset_count_for(state: &mut LuaState) -> f64 {
