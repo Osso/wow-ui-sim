@@ -123,12 +123,17 @@ end
 C_Reputation.SetSelectedFaction = function(index)
     if retailNativeReputationSemantics then
         RequireWriterIndex(index)
+        state.selectedFaction = FindVisible(index) and tonumber(index) or 0
+    else
+        state.selectedFaction = tonumber(index) or 0
     end
-    state.selectedFaction = FindVisible(index) and tonumber(index) or 0
 end
 
 C_Reputation.GetWatchedFactionData = function()
     local faction = FindByID(state.watchedFactionID)
+    if faction == nil and not retailNativeReputationSemantics then
+        faction = FindVisible(1)
+    end
     if faction == nil then
         return nil
     end
