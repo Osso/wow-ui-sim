@@ -23,6 +23,22 @@ fn offline_kiosk_methods_return_no_values() {
     .unwrap();
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn explicit_kiosk_session_is_independent_of_event_activity() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(select('#', Kiosk.IsSessionActive()) == 0)
+        for _, active in ipairs({false, true}) do
+            A_Admin.SetBlizzCon2026Session(false, Enum.Bc26Experience.Skyborne, true, active)
+            assert(Kiosk.IsSessionActive() == active)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn kiosk_experience_methods_follow_product() {
     let env = WowLuaEnv::new().unwrap();

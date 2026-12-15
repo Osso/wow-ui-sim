@@ -1,3 +1,8 @@
+//! Native W11 publication (cleanroom-answer-3, Retail 70688 / Forever 70707):
+//! the global `Kiosk` table, one common inactive gate returning 0 values from
+//! every gated method, `GetKioskLoginInfo` ungated, and exact per-build member
+//! sets. Host-supplied session inputs remain simulator scenario state.
+//!
 //! INFERRED (R88fd (native evidence pending)): host-supplied kiosk session inputs.
 
 use crate::c_api::helpers::ensure_namespace;
@@ -37,9 +42,43 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         is_competitive_mode_enabled,
     )?;
     table_set_rust_fn_static(state, namespace, "GetKioskLoginInfo", get_kiosk_login_info)?;
+    register_gated(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
     blizzcon::register(state, namespace)?;
     Ok(())
+}
+
+fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    for name in [
+        "StartSession",
+        "IsExpired",
+        "EnableGodMode",
+        "IsInLobby",
+        "RequestHousingReset",
+        "IsHousingResetPending",
+        "ShutdownSession",
+        #[cfg(feature = "client-retail")]
+        "GetCharacterTemplateSetIndex",
+    ] {
+        table_set_rust_fn_static(state, namespace, name, inactive_zero)?;
+    }
+    #[cfg(feature = "client-wowforever")]
+    for name in [
+        "GetCharacterTemplateSetID",
+        "GetSessionDuration",
+        "GetSecondsRemaining",
+        "IsSessionTimed",
+        "ShouldDeleteAllCharacters",
+    ] {
+        table_set_rust_fn_static(state, namespace, name, inactive_zero)?;
+    }
+    Ok(())
+}
+
+/// Offline inactive gate: no backed session state exists for these calls, and
+/// the native active branches send packets with UNKNOWN return counts.
+fn inactive_zero(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
