@@ -632,10 +632,13 @@ fn edit_mode_live_selection_survives_spec_switch_after_file_import() {
     assert_eq!(active, 4, "live selection must survive a spec switch");
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn edit_mode_live_spec_change_reselects_character_slot() {
     // Load slots "1 1 0 0 0" at spec 1 (saved index 1), then switch to
     // spec 2 via A_Admin.SetSpec: the getter must reselect slot 0.
+    // Forever live refresh resets selections below 3 to the preferred
+    // byte (VERIFIED Q3), covered by the Forever selection regressions.
     let (_temp, env) = load_env_with_caches("2 0 7 A 0\0", "1 1 0 0 0\0", 1);
     let before: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
