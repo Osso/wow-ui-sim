@@ -57,7 +57,7 @@ fn prepare_startup_env(
     args: &Args,
     screen: ScreenKind,
     env: &WowLuaEnv,
-) -> wow_ui_sim::Result<Rc<RefCell<WowFontSystem>>> {
+) -> Result<Rc<RefCell<WowFontSystem>>, Box<dyn Error>> {
     configure_screen_size(env, args)?;
     let selection = super::class_spec::parse_selection(
         args.class.as_deref(),
@@ -105,7 +105,7 @@ fn install_reload_loader(
 }
 
 fn run_reload_load(
-    env: &mut WowLuaEnv,
+    env: &WowLuaEnv,
     reload_args: &Args,
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache: Option<&SavedVariablesManager>,
