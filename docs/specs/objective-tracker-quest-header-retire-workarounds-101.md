@@ -90,15 +90,17 @@ The clean-room findings are limited to their stated scope and labels.
 
 - `tests/objective_tracker_quest_header_retire.rs` (optional-tests,
   Retail/PTR/Forever): normal Game startup with seeded watched quests.
-  `quest_header_settles_visible_after_normal_startup` samples the attached
-  module before the startup events (AddAnim stopped, not done, progress 0),
+  `quest_header_settles_visible_after_normal_startup` samples the XML
+  group before the startup events (AddAnim stopped, not done, progress 0;
+  the module is attached to `ObjectiveTrackerFrame` only after the events),
   then after the startup events and one layout tick requires `AddAnim`
   playing and at least one `usedBlocks` entry with `block:IsVisible()`,
   then after the startup settle requires the group finished (not playing,
   done, progress 1 — a stopped group keeps progress 0, so completion is
   distinguished from `Stop()`), the settled block still visible, header and
   text visibility, `Header:GetAlpha() == 1` and readable effective text
-  alpha (`Header alpha × Text alpha > 0`), and Background/MinimizeButton = 1
+  alpha (`Text:GetEffectiveAlpha() > 0`, which includes every ancestor),
+  and Background/MinimizeButton = 1
   and Shine/Glow = 0. Constant `IsPlaying()`/`IsDone()`/`GetProgress()`
   answers fail the stopped/playing/finished observations. `collapsed_quest_module_hides_contents_after_layout`
   clicks the shipped MinimizeButton `OnClick` and checks `IsCollapsed()`,
@@ -108,8 +110,9 @@ The clean-room findings are limited to their stated scope and labels.
   (INFERRED: stops at `EndLayout`; no independent RED for the empty case).
 - `tests/objective_tracker_tree.rs`
   `objective_tracker_quest_module_header_recovers_after_runtime_corruption`
-  (registered as a libtest on PTR/Forever only, the profiles that select
-  `QuestObjectiveTracker`):
+  (registered as a libtest on PTR/Forever only, the profiles where the
+  deleted repair was enabled; Retail also selects `QuestObjectiveTracker`
+  but had the repair disabled):
   asserts shipped no-repair behaviour after a required manager `UpdateAll`
   (preservation). Retail keeps the prefork case, which returns early.
 - Animation primitive regression checks (`animation_*`, vertex-color)

@@ -473,8 +473,10 @@ fn prepare_forever_layout_quest(env: &WowLuaEnv) {
     wow_ui_sim::startup::run_extra_update_ticks(env, 5);
 }
 
-// Only PTR and Forever select `QuestObjectiveTracker`; the legacy profiles
-// have no such consumer, so this libtest must not register there.
+// Only PTR and Forever are the consumers where the deleted repair was
+// enabled. Retail also selects `QuestObjectiveTracker` but had the repair
+// disabled; the legacy profiles have no such consumer, so this libtest
+// must not register there.
 #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 #[test]
 fn objective_tracker_quest_module_header_recovers_after_runtime_corruption() {
