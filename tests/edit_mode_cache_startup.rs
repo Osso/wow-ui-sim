@@ -259,9 +259,37 @@ fn original_edit_mode_consumer_switches_to_saved_layout_after_startup() {
             EditModeManagerFrame:SelectLayout(savedIndex)
             assert(C_EditMode.GetLayouts().activeLayout == savedIndex,
                 "original layout selector stores the combined index")
-            EditModeManagerFrame:UpdateLayoutInfo(C_EditMode.GetLayouts())
+            -- Probe through the manager's own event path (no test-side
+            -- UpdateLayoutInfo): the specialization handler re-reads
+            -- GetLayouts() and applies it, as at runtime.
+            EditModeManagerFrame:OnEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
             assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Widescreen",
                 "original manager applies the saved layout after selection")
         "#).expect("original EditMode startup and layout switch");
+    }
+}
+
+#[test]
+fn empty_cache_new_layout_dialog_opens_through_game_menu() {
+    test_timeout! {
+        // VERIFIED (Q7): raw active is 0; the manager preload maps it to
+        // the first preset so New Layout has a valid layoutInfo.
+        let env = WowLuaEnv::new().expect("fresh pre-addon environment");
+        load_whole_game_ui(&env);
+        let raw: i32 = env
+            .eval("return C_EditMode.GetLayouts().activeLayout")
+            .expect("raw unset active");
+        assert_eq!(raw, 0, "VERIFIED (Q7): unset active is 0");
+        env.exec(
+            r#"
+            assert(EditModeManagerFrame.layoutInfo ~= nil, "manager preloaded")
+            assert(EditModeManagerFrame:GetActiveLayoutInfo() ~= nil,
+                "manager selection resolves a preset on empty cache")
+            EditModeManagerFrame:ShowNewLayoutDialog()
+            assert(EditModeLayoutDialog:IsShown(), "New Layout dialog opens")
+            EditModeLayoutDialog:Hide()
+            "#,
+        )
+        .expect("original New Layout consumer on empty cache");
     }
 }

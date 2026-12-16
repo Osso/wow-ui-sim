@@ -70,7 +70,7 @@ fn load_captured_configuration() -> WowLuaEnv {
 
 fn load_captured_layout(env: &WowLuaEnv) {
     // Host-side load (VERIFIED Q1: no native Lua loader). The character
-    // cache slot for spec index 1 selects combined index presets+1,
+    // cache slot index 0 selects combined index presets+1,
     // i.e. the first saved layout (Ultrawide in this fixture).
     let account = ACCOUNT_CACHE.to_owned();
     let presets: f64 = env
@@ -84,7 +84,7 @@ fn load_captured_layout(env: &WowLuaEnv) {
                 state,
                 Some(account.as_str()),
                 Some(character.as_str()),
-                1.0,
+                0.0,
             );
             Ok::<bool, wow_ui_sim::Error>(true)
         })

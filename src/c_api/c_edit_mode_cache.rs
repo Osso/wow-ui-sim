@@ -20,13 +20,13 @@ const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 enum EditModeKey {
     Number(f64),
     String(String),
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 enum EditModeValue {
     Nil,
     Boolean(bool),
@@ -172,6 +172,9 @@ impl EditModeCacheState {
     /// (flag is always 1; spec byte compared). The `preferred` fallback
     /// for spec != 1 is unmodeled (UNKNOWN): keep the selected value.
     fn forever_refreshed(&self, spec: usize, selected: f64) -> f64 {
+        if selected < 0.0 {
+            return 0.0;
+        }
         if selected < 3.0 {
             return if spec == 1 { 2.0 } else { selected };
         }
@@ -876,24 +879,47 @@ fn read_all_layouts(
     (layouts, spec_bytes, truncated)
 }
 
-/// Header EM2: token1 low byte is kept (not exposed to Lua); an optional
-/// second int is consumed when != -1. Forever consumes it only when
-/// type >= 4; Retail shares the Q2 rule. Legacy (< 2): token1 is the
-/// byte-counted name length and there is no second int.
+/// Header EM2: token1 is kept internal (low byte). Forever: token1 is
+/// the type; only when type >= 4 is an optional second int consumed
+/// (!= -1), whose low byte (<= 1 else 0) is the row spec byte. Retail:
+/// an optional second int (!= -1) is consumed. Returns (spec_byte,
+/// effective_type) where effective_type gates the Forever secondary.
 fn header_spec_byte(reader: &mut CacheReader<'_>, token1: i64) -> Option<(f64, i64)> {
-    let low = (token1 & 0xff) as f64;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && token1 < 4
-    {
-        return Some((low, token1));
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return forever_header(reader, token1);
     }
-    match reader.peek_token().and_then(|t| t.parse::<i64>().ok()) {
+    let low = (token1 & 0xff) as f64;
+    if let Some(second) = peek_int(reader) {
+        if second != -1 {
+            reader.read_int()?;
+        }
+    }
+    Some((low, token1))
+}
+
+fn forever_header(reader: &mut CacheReader<'_>, token1: i64) -> Option<(f64, i64)> {
+    if token1 < 4 {
+        return Some((0.0, token1));
+    }
+    let spec_byte = match peek_int(reader) {
         Some(second) if second != -1 => {
             reader.read_int()?;
-            Some((low, second))
+            header_low_byte(second)
         }
-        _ => Some((low, token1)),
-    }
+        _ => 0.0,
+    };
+    Some((spec_byte, token1))
+}
+
+fn header_low_byte(value: i64) -> f64 {
+    let low = value & 0xff;
+    if low <= 1 { low as f64 } else { 0.0 }
+}
+
+fn peek_int(reader: &mut CacheReader<'_>) -> Option<i64> {
+    reader
+        .peek_token()
+        .and_then(|token| token.parse::<i64>().ok())
 }
 
 fn read_layout(reader: &mut CacheReader<'_>, version: f64) -> Option<(EditModeValue, f64)> {
@@ -912,6 +938,9 @@ fn read_legacy_layout(reader: &mut CacheReader<'_>, len: i64) -> Option<(EditMod
         return None;
     }
     let name = reader.read_counted_name(len as usize)?;
+    // INFERRED (base shim metadata form): a numeric field sits between
+    // the byte-counted name and the system count; it is not exposed.
+    reader.read_int()?;
     let systems = read_systems(reader, 0, 1.0)?;
     Some((build_layout(name, systems), 0.0))
 }
@@ -990,13 +1019,12 @@ fn read_system_head(reader: &mut CacheReader<'_>, version: f64) -> Option<Cached
 type AnchorTokens = (String, String, String, f64, f64);
 
 fn read_anchor_tokens(reader: &mut CacheReader<'_>, version: f64) -> Option<AnchorTokens> {
-    match crate::client_profile::ACTIVE {
-        crate::client_profile::ClientProfile::WowForever => read_forever_anchor(reader),
-        crate::client_profile::ClientProfile::Retail if version >= 2.0 => {
-            read_retail_anchor(reader)
-        }
-        _ => read_retail_anchor(reader),
+    if version >= 2.0
+        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    {
+        return read_forever_anchor(reader);
     }
+    read_retail_anchor(reader)
 }
 
 fn read_retail_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
@@ -1014,8 +1042,9 @@ fn read_retail_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
 /// Forever (VERIFIED EM3): 4 ints, string, 2 floats. anchorInfo.relativePoint
 /// has no verified store (INFERRED zero): keep the point name, label UNKNOWN.
 fn read_forever_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
+    // VERIFIED EM3: 4 ints then string,float,float (t4 point is the 4th
+    // int, already consumed as the last head int is t3; point is read here).
     let point = frame_point(reader.read_int()? as f64);
-    let _relative_point_token = reader.read_int()?;
     let relative_to = reader.read_token()?.to_owned();
     if relative_to.parse::<f64>().is_ok() {
         return None;
@@ -1075,9 +1104,11 @@ fn read_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
     Some(())
 }
 
-/// `-1` continuation (VERIFIED Q2): skip anchor reads, merge the settings
-/// string into the previous entry. Forever -1 uses the same shape here;
-/// its 8a-8d token order is INFERRED (see spec).
+/// `-1` continuation (VERIFIED Q2): skip anchor reads, merge settings.
+/// The head still consumed 3 ints before this point; the remaining
+/// tokens are the secondary int (v2) and the settings string. Which
+/// prefix tokens the native `-1` row carries is INFERRED from the
+/// fixture shape; the merge itself is VERIFIED.
 fn merge_continuation(
     reader: &mut CacheReader<'_>,
     effective_type: i64,
@@ -1086,7 +1117,14 @@ fn merge_continuation(
     cached: &mut CachedSystem,
 ) -> Option<EditModeValue> {
     let previous = previous?;
-    let encoded = read_system_tail(reader, effective_type, version, cached)?;
+    let _ = effective_type;
+    if version >= 2.0
+        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+    {
+        reader.read_int()?;
+    }
+    let encoded = reader.read_token()?.to_owned();
+    cached.encoded_settings = encoded.clone();
     let mut merged = previous.clone();
     merge_settings_into(&mut merged, &encoded);
     Some(merged)
