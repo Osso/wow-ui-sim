@@ -77,18 +77,10 @@ const IMPLICIT_DEPENDENCIES: &[&str] = &[
     "Blizzard_MapCanvas",
     "Blizzard_ChatFrameBase",
 ];
-const POOL_PROVIDER_OVERRIDE: BlizzardAddonOverride<'static> = BlizzardAddonOverride {
+const ADDON_OVERRIDES: &[BlizzardAddonOverride<'static>] = &[BlizzardAddonOverride {
     addon: ROOT_ADDON,
-    extra_roots: &["Blizzard_SharedXMLBase"],
-};
-
-const MAP_CLOSURE_OVERRIDES: &[BlizzardAddonOverride<'static>] = &[
-    POOL_PROVIDER_OVERRIDE,
-    BlizzardAddonOverride {
-        addon: ROOT_ADDON,
-        extra_roots: IMPLICIT_DEPENDENCIES,
-    },
-];
+    extra_roots: IMPLICIT_DEPENDENCIES,
+}];
 
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::paths::default_blizzard_ui_addons_path()
@@ -192,7 +184,7 @@ const PROFILE_EXCLUDED_PIN_MIXINS: &[&str] = &[];
 
 fn load_map_data_providers_closure() -> WowLuaEnv {
     let (env, _) =
-        build_blizzard_addon_closure_env(&blizzard_ui_dir(), &[ROOT_ADDON], MAP_CLOSURE_OVERRIDES);
+        build_blizzard_addon_closure_env(&blizzard_ui_dir(), &[ROOT_ADDON], ADDON_OVERRIDES);
     env.apply_post_load_workarounds();
     env
 }
@@ -200,7 +192,6 @@ fn load_map_data_providers_closure() -> WowLuaEnv {
 // Literal cached inputs absent from Wrath manifest1-382/cache; behavior cases stay enabled.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const TAXI_MAP_ADDON_OVERRIDES: &[BlizzardAddonOverride<'static>] = &[
-    POOL_PROVIDER_OVERRIDE,
     BlizzardAddonOverride {
         addon: "Blizzard_FlightMap",
         extra_roots: &[
@@ -422,13 +413,10 @@ end
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-const GOSSIP_MAP_OVERRIDES: &[BlizzardAddonOverride<'static>] = &[
-    POOL_PROVIDER_OVERRIDE,
-    BlizzardAddonOverride {
-        addon: "Blizzard_WorldMap",
-        extra_roots: &["Blizzard_FrameXML", "Blizzard_UIParentPanelManager"],
-    },
-];
+const GOSSIP_MAP_OVERRIDES: &[BlizzardAddonOverride<'static>] = &[BlizzardAddonOverride {
+    addon: "Blizzard_WorldMap",
+    extra_roots: &["Blizzard_FrameXML", "Blizzard_UIParentPanelManager"],
+}];
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const GOSSIP_MAP_REFRESH_LUA: &str = r#"
@@ -1075,7 +1063,7 @@ fn is_addon_loaded_transitions_false_to_true_after_explicit_load() {
          LoadOnDemand=1 keeps the addon out of the eager pool"
     );
 
-    load_blizzard_addon_closure_into_env(&env, &ui, &[ROOT_ADDON], MAP_CLOSURE_OVERRIDES);
+    load_blizzard_addon_closure_into_env(&env, &ui, &[ROOT_ADDON], ADDON_OVERRIDES);
 
     let after: bool = env
         .eval("return C_AddOns.IsAddOnLoaded('Blizzard_SharedMapDataProviders')")

@@ -445,12 +445,7 @@ fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
 #[test]
 fn original_click_bound_heal_keeps_its_recipient_after_target_change() {
     use common::blizzard_addon_harness::with_blizzard_addon_closure;
-    use wow_ui_sim::loader::BlizzardAddonOverride;
-    let overrides = [BlizzardAddonOverride {
-        addon: "Blizzard_UnitFrame",
-        extra_roots: &["Blizzard_SharedXMLBase"],
-    }];
-    with_blizzard_addon_closure(&["Blizzard_AuraContainer", "Blizzard_UnitFrame"], &overrides, |env, _| {
+    with_blizzard_addon_closure(&["Blizzard_AuraContainer", "Blizzard_UnitFrame"], &[], |env, _| {
         env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
         env.exec("A_Admin.SetPartyMemberHealth(1, 15000, 100000); \
                   A_Admin.SetPartyMemberHealth(2, 15000, 100000); \
@@ -467,15 +462,11 @@ fn unchanged_blizzard_secure_unit_handler_targets_player_and_party() {
     common::with_perf_lock(|| {
         let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
         let env = common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
-        let overrides = [wow_ui_sim::loader::BlizzardAddonOverride {
-            addon: "Blizzard_UnitFrame",
-            extra_roots: &["Blizzard_SharedXMLBase"],
-        }];
         common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
             &env,
             &ui,
             &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
-            &overrides,
+            &[],
         );
         env.exec(r#"
             assert(type(SecureUnitButton_OnClick) == 'function')
