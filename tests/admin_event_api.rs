@@ -534,7 +534,11 @@ fn test_fire_event_string_arg() {
 #[test]
 fn test_fire_event_runs_matching_unit_event_callback() {
     let env = env();
-    let expected = !cfg!(feature = "client-ptr");
+    let expected = matches!(
+        wow_ui_sim::client_profile::ACTIVE,
+        wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::WowForever
+    );
     env.exec(&format!(
         r#"
         local calls, f = {{}}, CreateFrame('Frame')
