@@ -1,5 +1,5 @@
-//! C_EditMode cache and account-layout model (all profiles; Era/
-//! Anniversary/Wrath are PRESERVATION of base shim behaviour).
+//! C_EditMode cache and account-layout model (Retail, PTR, Forever,
+//! Mists, Era and Anniversary; Wrath publishes no Edit Mode surface).
 //!
 //! Native shape: clean-room answers for lanes retire-workarounds-100
 //! and -100b (handoff dirs). Cache loading is host-side only; there is
@@ -501,8 +501,9 @@ fn build_default_account_settings(state: &mut LuaState) -> Vec<EditModeValue> {
 /// {1:100, 2:1, 22:1, 28:1, 30:1, 31:1, 32:1}; every other id is 0.
 /// Ids come from shipped `Enum.EditModeAccountSetting` (sequential), so
 /// 1=GridSpacing, 2=SettingsExpanded, 22=EnableSnap,
-/// 28=ShowPersonalResourceDisplay, 30=ShowEncounterEvents,
-/// 31=ShowDamageMeter, 32=ShowExternalDefensives. Name mapping itself
+/// 28=ShowCooldownViewer, 29=ShowPersonalResourceDisplay,
+/// 30=ShowEncounterEvents, 31=ShowDamageMeter,
+/// 32=ShowExternalDefensives. Name mapping itself
 /// is INFERRED; the id set is VERIFIED. Per-profile seeds beyond 70688
 /// are UNKNOWN and recorded in the spec.
 fn build_default_account_settings_for(ids: &[f64]) -> Vec<EditModeValue> {
