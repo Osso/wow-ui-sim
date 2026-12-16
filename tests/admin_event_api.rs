@@ -136,7 +136,7 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
     let expected_global = cfg!(feature = "client-ptr");
     env.exec(&format!(
         r#"
-        local calls = {}
+        local calls = {{}}
         RegisterEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == nil and unit == 'player')
             calls[#calls + 1] = 'global'
