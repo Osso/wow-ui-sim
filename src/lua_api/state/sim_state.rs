@@ -152,7 +152,8 @@ pub struct SimState {
     pub raf_recruitment_refresh_pending: bool,
     pub raf_system_supported: bool,
     pub widgets: WidgetRegistry,
-    /// Simulator diagnostic: anchor-target resolver visits across queries.
+    /// Test-only diagnostic: anchor-target resolver visits across queries.
+    #[cfg(test)]
     pub geometry_resolver_visits: std::cell::Cell<u64>,
     /// Shared suffix exclusions used by AddSourceLocationExclude and CreateTexture.
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,

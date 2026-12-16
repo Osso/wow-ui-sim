@@ -142,11 +142,36 @@ fn clear_rect_valid(state: &mut LuaState, id: u64, usable: bool) -> LuaResult<()
     Ok(())
 }
 
+#[cfg(test)]
 fn note_resolver_visit(state: &LuaState) -> LuaResult<()> {
     let sim = borrow_state(state)?;
     let count = sim.geometry_resolver_visits.get();
     sim.geometry_resolver_visits.set(count + 1);
     Ok(())
+}
+
+#[cfg(not(test))]
+fn note_resolver_visit(_state: &LuaState) -> LuaResult<()> {
+    Ok(())
+}
+
+fn query_pending(state: &LuaState, id: u64) -> LuaResult<bool> {
+    let mut visited = rustc_hash::FxHashSet::default();
+    let mut stack = vec![id];
+    while let Some(current) = stack.pop() {
+        if !visited.insert(current) {
+            continue;
+        }
+        let Some(plan) = frame_resolution(state, current)? else {
+            continue;
+        };
+        if plan.layout_missing || plan.is_dirty || plan.root_stale {
+            return Ok(true);
+        }
+        let (targets, _, _) = anchor_targets(state, current)?;
+        stack.extend(targets.into_iter().map(|(target, _)| target));
+    }
+    Ok(false)
 }
 
 fn resolve_anchor_targets(
@@ -177,21 +202,14 @@ fn resolve_anchor_targets(
 /// Bounds and hit queries consume the stored rect even when it is invalid.
 /// A reverse anchor can be invalidated without being a queued layout root.
 pub(crate) fn refresh_cached_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    if !query_pending(state, id)? {
+        return Ok(());
+    }
     if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
         return Ok(());
     }
-    let pending = {
-        let sim = borrow_state(state)?;
-        sim.widgets.is_rect_dirty(id)
-            || sim
-                .widgets
-                .get(id)
-                .is_some_and(|frame| frame.rect_needs_resolution)
-    };
-    if pending {
-        borrow_state_mut(state)?.resolve_rect_if_dirty(id);
-    }
+    borrow_state_mut(state)?.resolve_rect_if_dirty(id);
     Ok(())
 }
 
@@ -204,7 +222,9 @@ pub(crate) fn resolve_queryable_rect(
     id: u64,
 ) -> LuaResult<Option<(crate::LayoutRect, f32, f32)>> {
     crate::lua_api::frame::methods::secret_origin::require_geometry_readable(state, id)?;
-    resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
+    if query_pending(state, id)? {
+        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
+    }
 
     let sim = borrow_state(state)?;
     let Some(frame) = sim.widgets.get(id) else {
@@ -367,4 +387,48 @@ pub fn register_rect_methods_on_table(state: &mut LuaState, table: GcRef<Table>)
         table_set_rust_fn(state, table, name, *func)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::lua_api::WowLuaEnv;
+
+    const CHAIN_SCRIPT: &str = r#"
+        local previous = UIParent
+        for index = 1, 12 do
+            local frame = CreateFrame('Frame', nil, UIParent)
+            frame:SetAllPoints(previous)
+            previous = frame
+        end
+        ChainedTarget = previous
+        assert(ChainedTarget:GetRect())
+    "#;
+
+    fn resolver_visits(env: &WowLuaEnv) -> u64 {
+        env.state().borrow().geometry_resolver_visits.get()
+    }
+
+    #[test]
+    fn clean_transitive_anchor_query_visits_each_target_once() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(CHAIN_SCRIPT).unwrap();
+        let before = resolver_visits(&env);
+        env.exec("assert(ChainedTarget:IsMouseOver() == false)")
+            .unwrap();
+        assert_eq!(
+            resolver_visits(&env) - before,
+            0,
+            "clean read visits no targets"
+        );
+        let edit_before = resolver_visits(&env);
+        env.exec("ChainedTarget:SetWidth(321); assert(ChainedTarget:IsMouseOver() == false)")
+            .unwrap();
+        let visits = resolver_visits(&env) - edit_before;
+        let expected = if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+            13
+        } else {
+            0
+        };
+        assert_eq!(visits, expected, "edited query walks each target linearly");
+    }
 }

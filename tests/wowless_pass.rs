@@ -123,34 +123,6 @@ fn clean_bounds_query_allows_an_existing_shared_view() {
 }
 
 #[test]
-fn clean_transitive_anchor_query_visits_each_target_once() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local previous = UIParent
-        for index = 1, 12 do
-            local frame = CreateFrame('Frame', nil, UIParent)
-            frame:SetAllPoints(previous)
-            previous = frame
-        end
-        ChainedTarget = previous
-        assert(ChainedTarget:GetRect())
-    "#,
-    )
-    .unwrap();
-    let before = env.state().borrow().geometry_resolver_visits.get();
-    env.exec("assert(ChainedTarget:IsMouseOver() == false)")
-        .unwrap();
-    let visits = env.state().borrow().geometry_resolver_visits.get() - before;
-    let expected = if wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        13
-    } else {
-        0
-    };
-    assert_eq!(visits, expected, "clean chain resolves each target once");
-}
-
-#[test]
 fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
     let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
