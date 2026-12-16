@@ -8,9 +8,9 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, table_get, table_set, val_to_string,
 };
-use crate::lua_bridge::table_set_rust_fn_static;
 #[cfg(not(feature = "client-mists"))]
-use crate::lua_bridge::{FromStack, TableBuilder};
+use crate::lua_bridge::TableBuilder;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
