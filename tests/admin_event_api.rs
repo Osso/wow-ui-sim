@@ -131,7 +131,10 @@ fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
 #[test]
 fn test_fire_event_global_callbacks_precede_frame_bindings() {
     let env = env_with_intrinsic_event_frame();
-    env.exec(
+    // STRICT profiles (Retail/Forever) store nothing for a restricted
+    // ordinary registration; PTR keeps its base store-and-deliver behavior.
+    let expected_global = cfg!(feature = "client-ptr");
+    env.exec(&format!(
         r#"
         local calls = {}
         RegisterEventCallback('MINIMAP_PING', function(owner, unit)
@@ -150,10 +153,12 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
-        assert(table.concat(calls, ',') == 'global-unit,frame-unit,pre,normal,post',
+        local expected = ''
+        if {expected_global} then expected = 'global,' end
+        assert(table.concat(calls, ',') == expected .. 'global-unit,frame-unit,pre,normal,post',
             'order=' .. table.concat(calls, ','))
-    "#,
-    )
+    "#
+    ))
     .expect("existing global and per-frame callback ordering precedes all script bindings");
 }
 
