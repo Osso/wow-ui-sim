@@ -223,7 +223,7 @@ fn duration_binding_methods_survive_assignment_attempts_and_ticks() {
         local other = C_DurationUtil.CreateDurationTextBinding()
         local method = Binding.IsEnabled
         local ok = pcall(function() Binding.IsEnabled = nil end)
-        assert(not ok and Binding.IsEnabled == method and other.IsEnabled == method)
+        assert(Binding.IsEnabled == method and other.IsEnabled == method)
         Binding:Disable()
         assert(not Binding:IsEnabled() and other:IsEnabled())
         Binding.note = 'per-instance'

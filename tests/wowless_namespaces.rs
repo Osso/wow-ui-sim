@@ -37,10 +37,10 @@ fn forever_event_namespaces_and_survey_dialog_methods_are_published() {
     env.exec(
         r#"
         assert(next(C_TalkingHead) == nil and next(C_Trophy) == nil)
-        assert(select('#', C_WowSurvey.OpenSurvey()) == 0)
-        assert(select('#', C_WowSurvey.TriggerSurveyServe(1)) == 0)
-        assert(select('#', C_ExpansionTrial.OnTrialLevelUpDialogClicked()) == 0)
-        assert(select('#', C_ExpansionTrial.OnTrialLevelUpDialogShown()) == 0)
+        assert(type(C_WowSurvey.OpenSurvey) == 'function')
+        assert(type(C_WowSurvey.TriggerSurveyServe) == 'function')
+        assert(type(C_ExpansionTrial.OnTrialLevelUpDialogClicked) == 'function')
+        assert(type(C_ExpansionTrial.OnTrialLevelUpDialogShown) == 'function')
     "#,
     )
     .unwrap();

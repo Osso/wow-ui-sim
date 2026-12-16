@@ -132,10 +132,10 @@ do
             return configuration[key]
         end
         metatable.__newindex = function(_, key, value)
-            if methods[key] then
-                -- INFERRED: same message as LuaDurationObject.
-                error("Attempted to assign to read-only key " .. key, 2)
-            end
+            -- W5 (cleanroom-answer-2): methods are shared through __index, so a
+            -- write to a method key must not remove it. Whether native raises
+            -- on such a write is UNKNOWN; no error is invented here.
+            if methods[key] then return end
             if scalarFields[key] then
                 writeSetting(settings, key, value)
             else
