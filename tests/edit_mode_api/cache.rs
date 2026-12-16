@@ -890,32 +890,27 @@ fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
 #[test]
 fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    let source = r#"
+    let offset = rule_14_character_offset();
+    let source = format!(
+        r#"
         local presets = Enum.EditModePresetLayoutsMeta.NumValues
-        C_EditMode.SaveLayouts({
+        C_EditMode.SaveLayouts({{
             activeLayout = 1,
-            layouts = {
-                {
-                    layoutName = 'Char',
-                    layoutType = Enum.EditModeLayoutType.Character,
-                    systems = {},
-                },
-                {
-                    layoutName = 'Acct',
-                    layoutType = Enum.EditModeLayoutType.Account,
-                    systems = {},
-                },
-            },
-        })
-        local index = presets + 2
+            layouts = {{
+                {{ layoutName = 'Char', layoutType = Enum.EditModeLayoutType.Character, systems = {{}} }},
+                {{ layoutName = 'Acct', layoutType = Enum.EditModeLayoutType.Account, systems = {{}} }},
+            }},
+        }})
+        local index = presets + {offset}
         C_EditMode.SetActiveLayout(index)
         assert(C_EditMode.GetLayouts().activeLayout == 1,
             'hidden character row must not extend the selectable range')
         A_Admin.SetGameRule('CharacterlessLogin', 1)
         C_EditMode.SetActiveLayout(index)
         return C_EditMode.GetLayouts().activeLayout, index
-    "#;
-    let (active, index): (i32, i32) = env.eval(source).expect("filtered character bucket");
+        "#
+    );
+    let (active, index): (i32, i32) = env.eval(&source).expect("filtered character bucket");
     assert_eq!(active, index, "active rule exposes the character row");
 }
 
@@ -1048,7 +1043,12 @@ fn edit_mode_default_layout_inputs_are_shared() {
     );
     env.seed_edit_mode_default_layout_fixture(1, 1);
     let (active, default_layout): (i32, i32) = env
-        .eval("return C_EditMode.GetLayouts().activeLayout, C_EditMode.GetEditModeDefaultLayout()")
+        .eval(
+            r#"
+            C_EditMode.SaveLayouts({ activeLayout = 0, layouts = {} })
+            return C_EditMode.GetLayouts().activeLayout, C_EditMode.GetEditModeDefaultLayout()
+            "#,
+        )
         .expect("read seeded global flag byte");
     assert_eq!(
         (active, default_layout),

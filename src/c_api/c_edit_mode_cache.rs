@@ -114,11 +114,16 @@ impl EditModeCacheState {
     /// The character-cache reset is a separate rule (see
     /// `retail_refreshed`/`forever_refreshed`).
     fn accept_set_active(&self, index: f64, rule_14: bool) -> bool {
-        if index < 0.0 || index.fract() != 0.0 {
+        if index < 0.0 || index.fract() != 0.0 || index == self.current_active() {
             return false;
         }
         let custom = self.visible_layout_count(rule_14) as f64;
-        index != self.current_active() && index <= self.preset_count() + custom
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+            && index >= 3.0
+        {
+            return index - 3.0 < custom;
+        }
+        index <= self.preset_count() + custom
     }
 
     pub(super) fn visible_layout_count(&self, rule_14: bool) -> usize {
