@@ -106,23 +106,20 @@ do
         return copy
     end
     local methods = {}
-    local function binding_metatable(settings, schedule, configuration)
-        return {
-            __index = function(_, key)
-                if methods[key] then return methods[key] end
-                if scalarFields[key] then return readSetting(settings, key) end
-                return configuration[key]
-            end,
-            __newindex = function(_, key, value)
-                -- W5 (cleanroom-answer-2): a write to a method key must not
-                -- remove the shared method. Native write-error text is
-                -- UNKNOWN; no error is invented here.
-                if methods[key] then return end
-                if scalarFields[key] then writeSetting(settings, key, value)
-                else configuration[key] = value end
-                if scheduledFields[key] then schedule.dirty = true end
-            end,
-        }
+    local function install_binding_handlers(metatable, settings, schedule, configuration)
+        metatable.__index = function(_, key)
+            if methods[key] then return methods[key] end
+            if scalarFields[key] then return readSetting(settings, key) end
+            return configuration[key]
+        end
+        metatable.__newindex = function(_, key, value)
+            -- W5 (cleanroom-answer-2): a write to a method key must not remove
+            -- the shared method. Native write-error text is UNKNOWN.
+            if methods[key] then return end
+            if scalarFields[key] then writeSetting(settings, key, value)
+            else configuration[key] = value end
+            if scheduledFields[key] then schedule.dirty = true end
+        end
     end
     local function create_duration_text_binding(duration, fontString)
         local configuration = {
@@ -138,7 +135,7 @@ do
         -- arbitrary references on the handle, not in its scheduler entry.
         local schedule = {dirty = true, elapsed = 0, settings = settings}
         if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
-        setmetatable(binding, binding_metatable(settings, schedule, configuration))
+        install_binding_handlers(getmetatable(binding), settings, schedule, configuration)
         bindings[binding] = schedule
         return binding
     end
