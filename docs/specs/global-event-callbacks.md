@@ -7,7 +7,7 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 ## What it must do
 
 - [x] Register an ordinary callback for a known callback event and return one boolean.
-- [x] Deliver `nil, ...eventPayload` through both environment event firing and synchronous Lua/model event dispatch.
+- [x] Deliver `nil, ...eventPayload` through both Rust environment event firing and synchronous Lua/model event dispatch on Retail, PTR and Forever, including unit callbacks.
 - [x] Remove by function identity. Removing a different identity preserves the registration. PTR retains its zero-result removal.
 - [x] Isolate registrations between environments.
 - [x] Accept actual `C_FunctionContainers.CreateCallback` objects without invoking callbacks during validation; reject unrelated userdata without probing its methods.
