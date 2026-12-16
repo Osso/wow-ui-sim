@@ -54,7 +54,9 @@ Unresolved, not invented:
   `ShouldDeleteAllCharacters`, `GetCharacterTemplateSetIndex`,
   `GetCharacterTemplateSetID`, `GetSessionDuration`, `IsInLobby`, `IsExpired`
   and `IsHousingResetPending` effects are packet sends with UNKNOWN returns.
-  Offline they return 0 values and change no state.
+  The simulator reports an unresolved native outcome for active gated calls and
+  does not clear the supplied session; tests do not encode active arity or
+  success. Offline they return 0 values and change no state.
 - `Enum.KioskExperience` values are not published by this change; the offline
   gate ignores the experience argument.
 
