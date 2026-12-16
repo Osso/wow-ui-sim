@@ -520,9 +520,11 @@ const FOREVER_UI_CLICKS_LUA: &str = r##"
     assert(frame.selectedRaceID == 52 and frame.selectedFaction == "Alliance",
         "clicking Dracthyr must select Alliance consistently")
     assert(frame.selectedRaceData.factionInternalName == "Alliance")
-    assert(dracthyr:GetChecked(), "clicked Dracthyr button must be checked")
-    local dracthyrAfter, _ = findButton(52)
-    assert(dracthyrAfter:GetChecked(), "Dracthyr must stay checked after the click refresh")
+    -- The click refresh re-acquires pool buttons; re-find before
+    -- asserting the checked state (stale references are not assumed).
+    local dracthyrChecked, _ = findButton(52)
+    assert(dracthyrChecked:GetChecked(),
+        "Dracthyr must be checked after the click refresh")
     -- Q36 native consequence: Draenei (11) has FactionID 0 on Forever,
     -- so its faction strings are "" and the shipped Lua places it
     -- under Horde; a class click refreshes via UpdateState() with no
@@ -536,7 +538,9 @@ const FOREVER_UI_CLICKS_LUA: &str = r##"
     assert(frame.selectedRaceID == 11, "clicking Draenei must select race 11")
     assert(frame.selectedRaceData.factionInternalName == "",
         "Q36: Draenei publishes the empty-strings pair natively")
-    assert(draenei:GetChecked(), "clicked Draenei button must be checked before the class refresh")
+    local draeneiChecked, _ = findButton(11)
+    assert(draeneiChecked:GetChecked(),
+        "Draenei must be checked after the click, before the class refresh")
     local warrior
     for button in frame.buttonPool:EnumerateActiveByTemplate("CharacterCreateClassButtonTemplate") do
         if button.classData ~= nil and button.classData.enabled then warrior = button break end
