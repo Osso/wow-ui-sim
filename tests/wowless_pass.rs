@@ -7,13 +7,14 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const RETAIL_REVERSE_WALK: bool =
-    wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail;
+fn retail_reverse_walk() -> bool {
+    wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail
+}
 
 #[test]
 fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    let retail = RETAIL_REVERSE_WALK;
+    let retail = retail_reverse_walk();
     env.exec(&format!(
         r#"
         local p = CreateFrame('Frame')
@@ -64,7 +65,7 @@ fn clean_geometry_query_allows_an_existing_shared_view() {
 fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().mouse_position = Some((150.0, 10.0));
-    let retail = RETAIL_REVERSE_WALK;
+    let retail = retail_reverse_walk();
     env.exec(&format!(
         r#"
         local function sibling() return CreateFrame('Frame', nil, UIParent) end
@@ -119,7 +120,7 @@ fn invisible_frames_resolve_on_explicit_geometry_query() {
 #[test]
 fn scale_and_anchor_removal_invalidate_resolved_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    let retail = RETAIL_REVERSE_WALK;
+    let retail = retail_reverse_walk();
     env.exec(&format!(
         r#"
         local p = CreateFrame('Frame')
@@ -154,7 +155,7 @@ fn anchor_rebuild_preserves_remaining_edges_and_removes_replaced_targets() {
     )
     .unwrap();
     env.state().borrow_mut().widgets.rebuild_anchor_index();
-    let retail = RETAIL_REVERSE_WALK;
+    let retail = retail_reverse_walk();
     env.exec(&format!(
         r#"
         Anchored:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
