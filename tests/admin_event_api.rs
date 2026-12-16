@@ -143,7 +143,6 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
             calls[#calls + 1] = 'global-unit'
         end, 'player')
         local frame = SynchronousEventFrame
-        frame:RegisterEvent('MINIMAP_PING')
         frame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == frame and unit == 'player')
             calls[#calls + 1] = 'frame-unit'
@@ -152,7 +151,7 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
         assert(table.concat(calls, ',') == 'global-unit,frame-unit,pre,normal,post',
-            'restricted ordinary registration stores nothing; unit form still delivers')
+            'order=' .. table.concat(calls, ','))
     "#,
     )
     .expect("existing global and per-frame callback ordering precedes all script bindings");

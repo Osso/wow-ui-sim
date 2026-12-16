@@ -447,7 +447,7 @@ fn global_event_callback_accepts_lowercase_member_via_uppercase_folding() {
         assert(select('#', RegisterEventCallback('minimap_ping', callback)) == 1)
         assert(select('#', UnregisterEventCallback('minimap_ping', callback)) == 0)
         assert(select('#', RegisterUnitEventCallback('minimap_ping', callback, 'player')) == 1)
-        assert(select('#', UnregisterUnitEventCallback('minimap_ping', callback, 'player')) == 0)
+        assert(UnregisterUnitEventCallback('minimap_ping', callback, 'player') == false)
         "#,
     )
     .expect("lowercase members fold to uppercase before the gate");
@@ -465,7 +465,7 @@ fn global_event_callback_restricted_member_returns_false() {
         assert(select('#', UnregisterEventCallback('MINIMAP_PING', callback)) == 0)
         assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', callback, 'player')) == 1)
         assert(RegisterUnitEventCallback('MINIMAP_PING', callback, 'player') == false)
-        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', callback, 'player')) == 0)
+        assert(UnregisterUnitEventCallback('MINIMAP_PING', callback, 'player') == false)
         "#,
     )
     .expect("restricted members return one false on register and unregister");
