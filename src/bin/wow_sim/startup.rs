@@ -395,9 +395,9 @@ mod tests {
             )),
         )
         .unwrap();
-        // Five slots (VERIFIED Q3); saved spec index selects slot 2 = 3.
-        // Retail presets (2) + first saved layout: Ultrawide (fixture order).
-        std::fs::write(character.join("edit-mode-cache-character.txt"), b"2 2 3 3 3\0").unwrap();
+        // Five slots (VERIFIED Q3); default Retail spec index 2 selects
+        // slot 1 = 3. Retail presets (2) + first saved layout: Ultrawide.
+        std::fs::write(character.join("edit-mode-cache-character.txt"), b"2 3 3 3 3\0").unwrap();
         wtf
     }
 
