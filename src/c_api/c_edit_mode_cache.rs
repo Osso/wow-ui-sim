@@ -918,16 +918,21 @@ fn read_all_layouts(
 }
 
 /// Header EM2: token1 is kept internal (low byte). Forever: token1 is
-/// the type; only when type >= 4 is an optional second int consumed
-/// (!= -1), whose low byte (<= 1 else 0) is the row spec byte. Retail:
-/// an optional second int (!= -1) is consumed. Returns (spec_byte,
-/// effective_type) where effective_type gates the Forever secondary.
-fn header_spec_byte(reader: &mut CacheReader<'_>, token1: i64) -> Option<(f64, i64)> {
+/// the type (types > 5 are rejected); only when type >= 4 is an optional
+/// second int consumed (!= -1), whose low byte (<= 1 else 0) is the row
+/// spec byte. Retail: an optional second int (!= -1) is consumed.
+/// Q1: the order of this optional int versus a numeric name is UNKNOWN;
+/// the caller retries without the optional int when parsing fails.
+fn header_spec_byte(
+    reader: &mut CacheReader<'_>,
+    token1: i64,
+    allow_optional: bool,
+) -> Option<(f64, i64)> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        return forever_header(reader, token1);
+        return forever_header(reader, token1, allow_optional);
     }
     let low = (token1 & 0xff) as f64;
-    if let Some(second) = peek_int(reader) {
+    if allow_optional && let Some(second) = peek_int(reader) {
         if second != -1 {
             reader.read_int()?;
         }
@@ -935,17 +940,24 @@ fn header_spec_byte(reader: &mut CacheReader<'_>, token1: i64) -> Option<(f64, i
     Some((low, token1))
 }
 
-fn forever_header(reader: &mut CacheReader<'_>, token1: i64) -> Option<(f64, i64)> {
+fn forever_header(
+    reader: &mut CacheReader<'_>,
+    token1: i64,
+    allow_optional: bool,
+) -> Option<(f64, i64)> {
+    if token1 > 5 {
+        return None;
+    }
     if token1 < 4 {
         return Some((0.0, token1));
     }
-    let spec_byte = match peek_int(reader) {
-        Some(second) if second != -1 => {
+    let mut spec_byte = 0.0;
+    if allow_optional && let Some(second) = peek_int(reader) {
+        if second != -1 {
             reader.read_int()?;
-            header_low_byte(second)
+            spec_byte = header_low_byte(second);
         }
-        _ => 0.0,
-    };
+    }
     Some((spec_byte, token1))
 }
 
@@ -965,7 +977,21 @@ fn read_layout(reader: &mut CacheReader<'_>, version: f64) -> Option<(EditModeVa
     if version < 2.0 {
         return read_legacy_layout(reader, token1);
     }
-    let (spec_byte, effective) = header_spec_byte(reader, token1)?;
+    let after_header = reader.cursor;
+    if let Some(layout) = read_v2_layout(reader, token1, version, true) {
+        return Some(layout);
+    }
+    reader.cursor = after_header;
+    read_v2_layout(reader, token1, version, false)
+}
+
+fn read_v2_layout(
+    reader: &mut CacheReader<'_>,
+    token1: i64,
+    version: f64,
+    allow_optional: bool,
+) -> Option<(EditModeValue, f64)> {
+    let (spec_byte, effective) = header_spec_byte(reader, token1, allow_optional)?;
     let name = reader.read_token()?.to_owned();
     let systems = read_systems(reader, effective, version)?;
     Some((build_layout(name, systems), spec_byte))
@@ -1012,7 +1038,7 @@ struct CachedSystem {
     index: Option<f64>,
     default_position: f64,
     point: String,
-    relative_point: String,
+    relative_point: Option<String>,
     relative_to: String,
     offset_x: f64,
     offset_y: f64,
@@ -1054,7 +1080,7 @@ fn read_system(
     Some(ParsedSystem::Row(build_system_info(cached)))
 }
 
-type AnchorTokens = (String, String, String, f64, f64);
+type AnchorTokens = (String, Option<String>, String, f64, f64);
 
 fn read_anchor_tokens(reader: &mut CacheReader<'_>, version: f64) -> Option<AnchorTokens> {
     if version >= 2.0
@@ -1074,14 +1100,13 @@ fn read_retail_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
     }
     let offset_x = reader.read_number()?;
     let offset_y = reader.read_number()?;
-    Some((point, relative_point, relative_to, offset_x, offset_y))
+    Some((point, Some(relative_point), relative_to, offset_x, offset_y))
 }
 
-/// Forever (VERIFIED EM3): 4 ints, string, 2 floats. anchorInfo.relativePoint
-/// has no verified store (INFERRED zero): keep the point name, label UNKNOWN.
+/// Forever (VERIFIED EM3): t4 int -> point, t5 string -> relativeTo,
+/// t6/t7 floats -> offsets. The relativePoint default is UNKNOWN (Q2);
+/// do not fabricate a value.
 fn read_forever_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
-    // VERIFIED EM3: 4 ints then string,float,float (t4 point is the 4th
-    // int, already consumed as the last head int is t3; point is read here).
     let point = frame_point(reader.read_int()? as f64);
     let relative_to = reader.read_token()?.to_owned();
     if relative_to.parse::<f64>().is_ok() {
@@ -1089,8 +1114,7 @@ fn read_forever_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
     }
     let offset_x = reader.read_number()?;
     let offset_y = reader.read_number()?;
-    let relative_point = point.clone();
-    Some((point, relative_point, relative_to, offset_x, offset_y))
+    Some((point, None, relative_to, offset_x, offset_y))
 }
 
 fn read_system_tail(
@@ -1103,10 +1127,10 @@ fn read_system_tail(
     reader.read_token().map(str::to_owned)
 }
 
-/// Secondary block fills anchorInfo2 ONLY (VERIFIED EM1); it never
-/// overwrites anchorInfo. Retail v2 reads it always; Forever only when
-/// type >= 5, and type > 5 is rejected. Consumed tokens are discarded
-/// from the published table (no native Lua field is modeled for them).
+/// Secondary token handling (Q2): the destination mapping into
+/// anchorInfo2 is UNKNOWN, so consume the verified token count without
+/// publishing an invented field or overwriting the primary anchor.
+/// Retail v2 reads it always; Forever only when type >= 5.
 fn read_secondary(
     reader: &mut CacheReader<'_>,
     effective_type: i64,
@@ -1229,19 +1253,28 @@ fn build_system_info(cached: CachedSystem) -> EditModeValue {
 }
 
 fn build_anchor_info(cached: &CachedSystem) -> EditModeValue {
-    EditModeValue::object([
-        ("point", EditModeValue::String(cached.point.clone())),
-        (
-            "relativeTo",
-            EditModeValue::String(cached.relative_to.clone()),
-        ),
-        (
-            "relativePoint",
-            EditModeValue::String(cached.relative_point.clone()),
-        ),
-        ("offsetX", EditModeValue::Number(cached.offset_x)),
-        ("offsetY", EditModeValue::Number(cached.offset_y)),
-    ])
+    let mut fields = vec![(
+        "point".to_owned(),
+        EditModeValue::String(cached.point.clone()),
+    )];
+    if let Some(relative_point) = &cached.relative_point {
+        fields.push((
+            "relativePoint".to_owned(),
+            EditModeValue::String(relative_point.clone()),
+        ));
+    }
+    fields.push((
+        "relativeTo".to_owned(),
+        EditModeValue::String(cached.relative_to.clone()),
+    ));
+    fields.push(("offsetX".to_owned(), EditModeValue::Number(cached.offset_x)));
+    fields.push(("offsetY".to_owned(), EditModeValue::Number(cached.offset_y)));
+    EditModeValue::Table(
+        fields
+            .into_iter()
+            .map(|(key, value)| (EditModeKey::String(key), value))
+            .collect(),
+    )
 }
 
 fn build_layout(name: String, systems: Vec<EditModeValue>) -> EditModeValue {

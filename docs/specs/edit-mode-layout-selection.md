@@ -22,8 +22,9 @@ Current Retail/PTR startup must preserve the active-layout index supplied by the
 ## Implementation inventory
 
 - `src/saved_variables.rs`: imports account and character files host-side into the `C_EditMode` Rust model before Game UI startup.
-- `src/c_api/c_edit_mode_cache.rs`: Rust model for cache decoding, saved layouts, account settings and active-layout selection on all profiles (Era/Anniversary/Wrath preserved from the base shim).
-- `src/lua_api/workarounds/editmode/setup_layout_info.lua`: unchanged Blizzard-manager setup prepends presets while preserving the combined active index; maps the unset raw sentinel 0 to preset 1 on the manager's copy only. The old Lua shim `edit_mode_cache_defaults.rs` is deleted. Bounded Retail and PTR GREEN below; native/pixel parity remains separate.
+- `src/c_api/c_edit_mode_cache.rs`: Rust model for cache decoding, saved layouts, account settings and active-layout selection on Retail, PTR, Forever, Mists, Era and Anniversary (Wrath publishes no Edit Mode members; Era/Anniversary match declared/consumer evidence; native byte evidence remains absent).
+- `src/lua_api/workarounds/editmode/setup_layout_info.lua`: unchanged Blizzard-manager setup prepends presets while preserving the combined active index; it does not remap the unset raw sentinel 0 (the raw getter and manager copy retain 0). The old Lua shim `edit_mode_cache_defaults.rs` is deleted. Bounded Retail and PTR GREEN below; native/pixel parity remains separate.
+- `tests/edit_mode_cache_startup.rs`: empty-cache and file-backed startup tests enter Edit Mode through the real Game Menu opener.
 
 ## Tests asserting this spec
 
@@ -49,6 +50,12 @@ Private evidence uses the [shared library epoch/seal](slider-bound-thumb-layout.
 - [x] Corrected source and bounded Retail startup2/cache10 GREEN; corrected normal startup Classic329×40/zero Lua errors, fmt/default check PASS. [Packet](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/edit-mode-enter-2026-10-12/README.md). Later PTR startup2/cache10 PASS at `f3145424c`, normal zero Lua errors and PTR fmt/check PASS ([packet](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/edit-mode-enter-ptr-2026-10-12/README.md)).
 - [ ] Current-artifact owned GUI query observed Classic/horizontal329×40 at native1920×1080 window; user subsequently accepted layout. Keyboard initially failed until native window focus was assigned; user then confirmed chat and `/command` worked. Native focus runtime configuration—not new Rust keyboard logic after `7d9d9f621`—corrected delivery. Fresh startup via private `configure-window.py` and independent3045 ownership/socket/focus/geometry/wiring/lifetime gate PASS ([packet](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/native-window-focus-2026-10-12/README.md)); test app stopped. Universal native/PTR-GUI/pixel parity remains unproved; configured90s expiry was replaced by user-authorized stop-after-test lifecycle. Universal pixel/all-key/all-profile acceptance and whole handoff remain OPEN. Native-focus packet retention/link/privacy gate PASS at `3fce068f0`; earlier Edit Mode packet gate PASS through `b1c7c4348`; [gate](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/edit-mode-enter-2026-10-12/public-retention-gate.json).
 
+## Known unknown native selections (current cycle)
+
+- Empty-cache constant files: the raw `GetLayouts().activeLayout` is 0 (VERIFIED Q7). Native manager selection in that state is UNKNOWN; the simulator removes its former 0→1 manager-copy fallback rather than inventing a selection.
+- Empty-cache New Layout dialog behavior with manager activeLayout 0 is not asserted as native behavior.
+- File-import reset is separated from live selection; Forever rejected/mismatch fallback uses the preferred byte with verified static default 0 and explicit host mutation only.
+
 ## Out of scope
 
-Rewriting user layouts, native pixel/account parity, new invalid-index policies, new numeric configuration semantics and unrelated anchor/renderer redesign.
+Rewriting user layouts, native pixel/account parity, new invalid-index policies, new numeric configuration semantics, Q1/Q2 ambiguous native header/anchor mappings, and unrelated anchor/renderer redesign.

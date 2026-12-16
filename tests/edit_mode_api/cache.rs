@@ -243,7 +243,7 @@ fn edit_mode_cache_reads_layout_names_and_systems() {
         local chat = info.layouts[3].systems[1]
         local anchor = chat.anchorInfo
         assert(chat.system == 8 and chat.systemIndex == nil)
-        assert(anchor.point == "BOTTOMLEFT" and anchor.relativePoint == "BOTTOMLEFT")
+        assert(anchor.point == "BOTTOMLEFT")
         assert(anchor.relativeTo == "UIParent" and anchor.offsetX == 35 and anchor.offsetY == 145)
         "##,
     )
@@ -588,6 +588,51 @@ fn edit_mode_set_active_layout_equal_index_is_noop() {
 }
 
 #[test]
+fn edit_mode_set_active_layout_equal_index_preserves_minus_one_slots() {
+    let account = account_cache("", &[layout_entry(1, "A", &[])]);
+    let (_temp, env) = load_cache(&account, "-1 2 -1 -1 -1\0", 2);
+    env.exec(
+        r#"
+        C_EditMode.SaveLayouts({
+            activeLayout = 3,
+            layouts = {{
+                layoutName = 'A',
+                layoutType = Enum.EditModeLayoutType.Account,
+                systems = {{}},
+            }},
+        })
+        C_EditMode.SetActiveLayout(3)
+        A_Admin.SetSpec(3)
+        A_Admin.SetSpec(1)
+        "#,
+    )
+    .expect("equal setter leaves minus-one slots unchanged");
+    let after_equal: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read active after equal setter");
+    assert_eq!(after_equal, 0, "equal setter must not write -1 slots");
+    env.exec("C_EditMode.SetActiveLayout(3); A_Admin.SetSpec(3); A_Admin.SetSpec(1)")
+        .expect("non-equal setter persists to current spec slot");
+    let after_write: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read active after write");
+    assert_eq!(after_write, 3, "non-equal setter must write the slot");
+}
+
+#[test]
+fn edit_mode_live_selection_survives_spec_switch_after_file_import() {
+    let layouts = [layout_entry(1, "A", &[]), layout_entry(2, "B", &[])];
+    let account = account_cache("", &layouts);
+    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
+    env.exec("C_EditMode.SetActiveLayout(4); A_Admin.SetSpec(3); A_Admin.SetSpec(1)")
+        .expect("select last custom index and return to spec 1");
+    let active: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read active after spec round-trip");
+    assert_eq!(active, 4, "live selection must survive a spec switch");
+}
+
+#[test]
 fn edit_mode_live_spec_change_reselects_character_slot() {
     // Load slots "1 1 0 0 0" at spec 1 (saved index 1), then switch to
     // spec 2 via A_Admin.SetSpec: the getter must reselect slot 0.
@@ -742,22 +787,6 @@ fn edit_mode_invalid_setting_digit_bytes_are_dropped() {
         )
         .expect("read dropped settings");
     assert_eq!(count, 0);
-}
-
-#[test]
-fn edit_mode_cache_decodes_numeric_layout_name() {
-    // Layout header <numericField> <name> <systemCount>; name "7" is valid.
-    let (_temp, env) = load_env_with_caches("2 0 1 7 0\0", "0 0 0 0 0\0", 1);
-    let (name, systems): (String, i32) = env
-        .eval(
-            r#"
-            local layouts = C_EditMode.GetLayouts().layouts
-            assert(#layouts == 1, "numeric layout name survives")
-            return layouts[1].layoutName, #layouts[1].systems
-            "#,
-        )
-        .expect("read numeric layout name");
-    assert_eq!((name.as_str(), systems), ("7", 0));
 }
 
 #[test]
