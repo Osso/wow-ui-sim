@@ -317,6 +317,7 @@ fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> Lua
     };
     let mut sim = borrow_state_mut(state)?;
     sim.player.active_spec_index = index as i32 + 1;
+    sim.edit_mode_cache.set_active_spec_index(index as f64);
     sim.talents.switch_to_spec(spec.id);
     Ok(0)
 }
@@ -330,6 +331,7 @@ fn c_class_talents_switch_to_specialization_by_index(state: &mut LuaState) -> Lu
     };
     let mut sim = borrow_state_mut(state)?;
     sim.player.active_spec_index = spec_index as i32 + 1;
+    sim.edit_mode_cache.set_active_spec_index(spec_index as f64);
     sim.talents.switch_to_spec(spec.id);
     Ok(0)
 }

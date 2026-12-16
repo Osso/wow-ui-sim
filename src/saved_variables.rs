@@ -371,15 +371,14 @@ impl SavedVariablesManager {
 
         let account_cache = read_optional_file(&config.edit_mode_account_cache_file())?;
         let character_cache = read_optional_file(&config.edit_mode_character_cache_file())?;
-        if account_cache.is_none() && character_cache.is_none() {
-            return Ok(false);
-        }
-
+        // VERIFIED (Q3/EM2): initialize the preset count even when both
+        // files are absent, so SetActiveLayout(4) works without caches.
+        let spec_slot = f64::from(active_spec_index.max(1) - 1);
         let truncated = crate::c_api::c_edit_mode_cache::load_caches(
             state,
             account_cache.as_deref(),
             character_cache.as_deref(),
-            f64::from(active_spec_index),
+            spec_slot,
         );
         if truncated {
             crate::logging::eprintln_elapsed(

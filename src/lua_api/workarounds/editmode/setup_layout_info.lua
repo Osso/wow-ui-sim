@@ -227,6 +227,13 @@
         savedLayoutsForCounts = copyLayouts(savedLayouts)
         emm.layoutInfo.layouts = copyLayouts(EditModePresetLayoutManager.presetLayoutInfo)
         tAppendAll(emm.layoutInfo.layouts, savedLayouts)
+        -- VERIFIED (Q7): the raw getter returns 0 when unset. The manager
+        -- preload maps that sentinel to the first preset so New Layout
+        -- (which passes GetActiveLayoutInfo() to the dialog) has a row.
+        -- The raw C_EditMode getter keeps 0; only this copy is remapped.
+        if emm.layoutInfo.activeLayout == 0 then
+            emm.layoutInfo.activeLayout = 1
+        end
     else
         savedLayoutsForCounts = copyLayouts(savedLayoutsFromLayoutInfo(emm.layoutInfo))
     end

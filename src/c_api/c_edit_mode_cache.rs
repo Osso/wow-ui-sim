@@ -1,8 +1,9 @@
-//! C_EditMode cache and account-layout model (Retail, PTR, Forever, Mists).
+//! C_EditMode cache and account-layout model (all profiles; Era/
+//! Anniversary/Wrath are PRESERVATION of base shim behaviour).
 //!
-//! Native shape: clean-room answers for lane retire-workarounds-100
-//! (handoff/retire-workarounds-100/cleanroom-answer.md). Cache loading is
-//! host-side only; there is no native `__LoadCache` Lua API.
+//! Native shape: clean-room answers for lanes retire-workarounds-100
+//! and -100b (handoff dirs). Cache loading is host-side only; there is
+//! no native `__LoadCache` Lua API.
 
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get_static, val_to_string,
@@ -11,19 +12,7 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-wowforever",
-    feature = "client-ptr",
-    feature = "client-mists"
-))]
 mod additions;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-wowforever",
-    feature = "client-ptr",
-    feature = "client-mists"
-))]
 mod share_codec;
 
 // VERIFIED: Retail and Forever generated docs declare Account=1 in EditModeLayoutType.
@@ -32,30 +21,12 @@ const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
 
 #[derive(Clone, Debug, PartialEq)]
-#[cfg_attr(
-    any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-ptr",
-        feature = "client-mists"
-    ),
-    derive(serde::Serialize, serde::Deserialize)
-)]
 enum EditModeKey {
     Number(f64),
     String(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
-#[cfg_attr(
-    any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-ptr",
-        feature = "client-mists"
-    ),
-    derive(serde::Serialize, serde::Deserialize)
-)]
 enum EditModeValue {
     Nil,
     Boolean(bool),
@@ -73,9 +44,14 @@ impl Default for EditModeValue {
 #[derive(Clone, Default)]
 pub(crate) struct EditModeCacheState {
     layouts: Vec<EditModeValue>,
+    /// Forever row spec bytes (EM2: header byte when type>=4, else 0);
+    /// parallel to `layouts`, 0 on other profiles.
+    layout_spec_bytes: Vec<f64>,
     active_layout: EditModeValue,
     account_settings: Option<Vec<EditModeValue>>,
     character_slots: [f64; 5],
+    /// Zero-based spec slot (0..=4); converted at the saved-variables
+    /// boundary from the one-based player spec index.
     active_spec_index: f64,
     preset_count: f64,
 }
@@ -97,7 +73,7 @@ impl EditModeCacheState {
     /// VERIFIED (Q10): slot `spec_idx` wins; `spec_idx == 4` or a `-1` slot
     /// writes all five; otherwise only slot `spec_idx` (and `-1` slots).
     pub(crate) fn set_active_layout(&mut self, index: f64) {
-        if !valid_combined_index(index, self.layouts.len(), self.preset_count()) {
+        if !self.accept_set_active(index) {
             return;
         }
         self.active_layout = EditModeValue::Number(index);
@@ -109,9 +85,40 @@ impl EditModeCacheState {
         }
     }
 
+    /// SetActiveLayout guards. VERIFIED EM2: Retail rejects
+    /// `index >= 2 && index - 2 >= customCount`; Forever rejects
+    /// `index >= 3 && index - 3 >= customCount` (selected < 3 always
+    /// accepted). Equal-to-current is a no-op on both (Q10). PTR bytes
+    /// are UNKNOWN: keep the preset-derived combined range.
+    fn accept_set_active(&self, index: f64) -> bool {
+        if index < 0.0 || index.fract() != 0.0 {
+            return false;
+        }
+        let custom = self.layouts.len() as f64;
+        match crate::client_profile::ACTIVE {
+            crate::client_profile::ClientProfile::WowForever => {
+                index != self.current_active() && !(index >= 3.0 && index - 3.0 >= custom)
+            }
+            crate::client_profile::ClientProfile::Retail => {
+                index != self.current_active() && !(index >= 2.0 && index - 2.0 >= custom)
+            }
+            _ => index <= self.preset_count() + custom,
+        }
+    }
+
+    fn current_active(&self) -> f64 {
+        self.initial_active_layout().number().unwrap_or(0.0)
+    }
+
     fn preset_count(&self) -> f64 {
         if self.preset_count > 0.0 {
             self.preset_count
+        } else if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            3.0
         } else {
             2.0
         }
@@ -129,21 +136,67 @@ impl EditModeCacheState {
         }
     }
 
-    /// VERIFIED (Q3): missing/`-1` slot reads active 0; a slot `>= 2` whose
-    /// custom index exceeds the saved count resets to 0.
+    /// Reselect the active layout for a live spec change (the manager's
+    /// PLAYER_SPECIALIZATION_CHANGED handler re-reads GetLayouts()).
+    pub(crate) fn set_active_spec_index(&mut self, spec_index: f64) {
+        self.active_spec_index = spec_index;
+        self.refresh_active_layout();
+    }
+
     fn refresh_active_layout(&mut self) {
         let slot = self.spec_slot();
         let value = self.character_slots[slot];
+        let active = match crate::client_profile::ACTIVE {
+            crate::client_profile::ClientProfile::WowForever => self.forever_refreshed(slot, value),
+            crate::client_profile::ClientProfile::Retail => self.retail_refreshed(slot, value),
+            _ => self.preset_refreshed(slot, value),
+        };
+        self.active_layout = EditModeValue::Number(active);
+    }
+
+    /// VERIFIED EM2 (Retail literal 2): reset to 0 iff the slot is not
+    /// `-1`, is `>= 2`, and `value - 2 >= customCount`. `-1` reads 0.
+    fn retail_refreshed(&mut self, slot: usize, value: f64) -> f64 {
+        if value == -1.0 {
+            return 0.0;
+        }
+        if value >= 2.0 && value - 2.0 >= self.layouts.len() as f64 {
+            self.character_slots[slot] = 0.0;
+            return 0.0;
+        }
+        value
+    }
+
+    /// VERIFIED EM2 (Forever ApplyLayoutInfo, literal 3): `selected < 3`
+    /// keeps (spec 1 -> 2); otherwise keep iff the custom row matches
+    /// (flag is always 1; spec byte compared). The `preferred` fallback
+    /// for spec != 1 is unmodeled (UNKNOWN): keep the selected value.
+    fn forever_refreshed(&self, spec: usize, selected: f64) -> f64 {
+        if selected < 3.0 {
+            return if spec == 1 { 2.0 } else { selected };
+        }
+        let index = (selected - 3.0) as usize;
+        let row_spec = self.layout_spec_bytes.get(index).copied().unwrap_or(0.0);
+        if index < self.layouts.len() && row_spec == spec as f64 {
+            selected
+        } else if spec == 1 {
+            2.0
+        } else {
+            selected
+        }
+    }
+
+    /// PTR/Mists (bytes UNKNOWN): preset-derived reset, strict `>`.
+    fn preset_refreshed(&mut self, slot: usize, value: f64) -> f64 {
         let presets = self.preset_count();
-        let active = if value < 0.0 {
+        if value < 0.0 {
             0.0
         } else if value >= presets && value - presets > self.layouts.len() as f64 {
             self.character_slots[slot] = 0.0;
             0.0
         } else {
             value
-        };
-        self.active_layout = EditModeValue::Number(active);
+        }
     }
 }
 
@@ -160,19 +213,7 @@ fn register_cache_methods(
     table_set_rust_fn_static(state, namespace, "GetAccountSettings", get_account_settings)?;
     table_set_rust_fn_static(state, namespace, "GetLayouts", get_layouts)?;
     table_set_rust_fn_static(state, namespace, "SaveLayouts", save_layouts)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-ptr",
-        feature = "client-mists"
-    ))]
     additions::register(state, namespace)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-ptr",
-        feature = "client-mists"
-    ))]
     share_codec::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "SetActiveLayout", set_active_layout)?;
     table_set_rust_fn_static(state, namespace, "SetAccountSetting", set_account_setting)?;
@@ -221,9 +262,53 @@ fn get_layouts(state: &mut LuaState) -> LuaResult<u32> {
 fn build_layout_info(state: &mut LuaState) -> LuaResult<Val> {
     let model = borrow_state(state)?.edit_mode_cache.clone();
     let active_layout = model.initial_active_layout();
-    let layouts = EditModeValue::array(model.layouts);
+    let layouts = EditModeValue::array(model.visible_layouts(state));
     let result = EditModeValue::object([("layouts", layouts), ("activeLayout", active_layout)]);
     value_to_lua(state, &result)
+}
+
+impl EditModeCacheState {
+    /// VERIFIED (Q4): kind-1 (Account) bucket first; the kind-2 bucket is
+    /// included only when game rule 14 is set. Stored order is the decode
+    /// order; the visible order groups type 1 before type 2 (stable).
+    fn visible_layouts(&self, state: &LuaState) -> Vec<EditModeValue> {
+        if !game_rule_14_active(state) {
+            return self
+                .layouts
+                .iter()
+                .filter(|row| row.layout_type() != Some(2.0))
+                .cloned()
+                .collect();
+        }
+        let mut visible: Vec<EditModeValue> = self
+            .layouts
+            .iter()
+            .filter(|row| row.layout_type() != Some(2.0))
+            .cloned()
+            .collect();
+        visible.extend(
+            self.layouts
+                .iter()
+                .filter(|row| row.layout_type() == Some(2.0))
+                .cloned(),
+        );
+        visible
+    }
+}
+
+fn game_rule_14_active(state: &LuaState) -> bool {
+    // VERIFIED (Q4): the kind-2 bucket needs game rule 14. Its native
+    // source is UNKNOWN; read the simulator's rule store by numeric id.
+    let Some(key) = crate::c_api::c_game_rules::key_from_id(state, 14) else {
+        return false;
+    };
+    borrow_state(state).is_ok_and(|sim| sim.game_rules.rules.contains_key(&key))
+}
+
+impl EditModeValue {
+    fn layout_type(&self) -> Option<f64> {
+        self.field("layoutType").and_then(EditModeValue::number)
+    }
 }
 
 fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
@@ -281,14 +366,17 @@ pub fn load_caches(
 ) -> bool {
     let account = decode_account_cache(account_cache);
     let layouts = account.layouts.clone();
+    let spec_bytes = account.spec_bytes.clone();
     let presets = preset_count_for(state);
+    let defaults = build_default_account_settings(state);
     let mut sim = match borrow_state_mut(state) {
         Ok(sim) => sim,
         Err(_) => return false,
     };
     let model = &mut sim.edit_mode_cache;
     model.layouts = layouts;
-    model.account_settings = Some(merge_account_settings(account.settings));
+    model.layout_spec_bytes = spec_bytes;
+    model.account_settings = Some(merge_account_settings(account.settings, defaults));
     model.character_slots = parse_character_slots(character_cache);
     model.active_spec_index = active_spec_index;
     model.preset_count = presets;
@@ -296,8 +384,11 @@ pub fn load_caches(
     account.missing_layouts
 }
 
-fn merge_account_settings(supplied: Vec<EditModeValue>) -> Vec<EditModeValue> {
-    let mut merged = build_default_account_settings_values();
+fn merge_account_settings(
+    supplied: Vec<EditModeValue>,
+    defaults: Vec<EditModeValue>,
+) -> Vec<EditModeValue> {
+    let mut merged = defaults;
     for setting in supplied {
         replace_or_append_setting(&mut merged, setting);
     }
@@ -305,14 +396,14 @@ fn merge_account_settings(supplied: Vec<EditModeValue>) -> Vec<EditModeValue> {
     merged
 }
 
-/// Exactly five slots, no count token (VERIFIED Q3). Missing slots read 0.
+/// Exactly five integer slots, no count token (VERIFIED Q3). Stops at the
+/// NUL terminator; missing/non-integer slots read 0.
 fn parse_character_slots(text: Option<&str>) -> [f64; 5] {
     let mut slots = [0.0; 5];
-    let Some(text) = text else {
-        return slots;
-    };
+    let Some(text) = text else { return slots };
+    let text = text.split('\0').next().unwrap_or_default();
     for (slot, token) in text.split_whitespace().take(5).enumerate() {
-        slots[slot] = token.parse().unwrap_or(0.0);
+        slots[slot] = token.parse::<i64>().map_or(0.0, |value| value as f64);
     }
     slots
 }
@@ -421,11 +512,6 @@ fn build_default_account_settings_for(ids: &[f64]) -> Vec<EditModeValue> {
         .collect()
 }
 
-fn build_default_account_settings_values() -> Vec<EditModeValue> {
-    let ids: Vec<f64> = (0..=35).map(f64::from).collect();
-    build_default_account_settings_for(&ids)
-}
-
 fn enum_numeric_values(state: &mut LuaState, name: &'static str) -> Vec<f64> {
     let enum_namespace = crate::c_api::global_val(state, "Enum");
     let enum_table = table_get_static(state, enum_namespace, name);
@@ -465,18 +551,21 @@ fn default_setting_value(setting: f64) -> f64 {
     }
 }
 
-fn valid_combined_index(index: f64, custom_count: usize, presets: f64) -> bool {
-    // SetActiveLayout receives the manager's 1-based combined Lua index
-    // (presets followed by saved layouts), so the last saved layout is
-    // presets + custom_count. Character-cache values are a separate
-    // 0-based domain handled by refresh_active_layout (VERIFIED Q3).
-    // presets = 2 on 70688 is INFERRED (Q4; Meta.NumValues is UNKNOWN per
-    // build and read from shipped declarations when present).
-    index >= 0.0 && index.fract() == 0.0 && index <= presets + custom_count as f64
-}
-
 fn preset_count_for(state: &mut LuaState) -> f64 {
-    enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues").unwrap_or(2.0)
+    if let Some(count) = enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues") {
+        return count;
+    }
+    // VERIFIED (EM2): Forever/PTR Meta.NumValues = 3, Retail = 2, from
+    // shipped declarations; the fallback is only for pre-enum envs.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        3.0
+    } else {
+        2.0
+    }
 }
 
 fn copy_lua_value(state: &mut LuaState, value: Val) -> LuaResult<EditModeValue> {
@@ -613,50 +702,57 @@ impl EditModeValue {
 
 struct ParsedCache {
     layouts: Vec<EditModeValue>,
+    spec_bytes: Vec<f64>,
     settings: Vec<EditModeValue>,
     missing_layouts: bool,
-}
-
-/// VERIFIED (Q2): token0 is the version (abort if > 2); token1 is the
-/// account setting count. Layouts follow until the NUL terminator.
-/// Field names are INFERRED; token order is VERIFIED. The meaning of the
-/// per-layout numeric field is UNKNOWN (recorded in the spec).
-fn decode_account_cache(text: Option<&str>) -> ParsedCache {
-    let Some(text) = text else {
-        return empty_cache();
-    };
-    let text = text.replace('\0', "");
-    let mut reader = CacheReader::new(&text);
-    let Some(version) = reader.read_version() else {
-        return empty_cache();
-    };
-    let Some(setting_count) = reader.read_count() else {
-        return empty_cache();
-    };
-    let (settings, complete) = read_cached_account_settings(&mut reader, setting_count);
-    if !complete {
-        return ParsedCache {
-            layouts: Vec::new(),
-            settings,
-            missing_layouts: true,
-        };
-    }
-    if version > 2.0 {
-        return empty_cache();
-    }
-    let (layouts, truncated) = read_all_layouts(&mut reader, version);
-    ParsedCache {
-        missing_layouts: truncated,
-        layouts,
-        settings,
-    }
 }
 
 fn empty_cache() -> ParsedCache {
     ParsedCache {
         layouts: Vec::new(),
+        spec_bytes: Vec::new(),
         settings: Vec::new(),
         missing_layouts: false,
+    }
+}
+
+/// Token0 is the version: abort (> 2) BEFORE committing settings, so a
+/// `3 ...` prefix applies nothing (VERIFIED Q2). Layouts run until the
+/// NUL terminator, never past it (VERIFIED Q2).
+fn decode_account_cache(text: Option<&str>) -> ParsedCache {
+    let Some(text) = text else {
+        return empty_cache();
+    };
+    let text = text.split('\0').next().unwrap_or_default();
+    let mut reader = CacheReader::new(text);
+    let Some(version) = reader.read_version() else {
+        return empty_cache();
+    };
+    if version > 2.0 {
+        return empty_cache();
+    }
+    let Some(count) = reader.read_count() else {
+        return empty_cache();
+    };
+    let (settings, complete) = read_cached_account_settings(&mut reader, count);
+    if !complete {
+        return incomplete_cache(settings);
+    }
+    let (layouts, spec_bytes, truncated) = read_all_layouts(&mut reader, version);
+    ParsedCache {
+        missing_layouts: truncated,
+        layouts,
+        spec_bytes,
+        settings,
+    }
+}
+
+fn incomplete_cache(settings: Vec<EditModeValue>) -> ParsedCache {
+    ParsedCache {
+        layouts: Vec::new(),
+        spec_bytes: Vec::new(),
+        settings,
+        missing_layouts: true,
     }
 }
 
@@ -686,7 +782,6 @@ impl<'a> CacheReader<'a> {
             cursor: 0,
         }
     }
-
     fn skip_space(&mut self) {
         while self
             .bytes
@@ -696,14 +791,13 @@ impl<'a> CacheReader<'a> {
             self.cursor += 1;
         }
     }
-
     fn read_token(&mut self) -> Option<&'a str> {
         self.skip_space();
         let start = self.cursor;
         while self
             .bytes
             .get(self.cursor)
-            .is_some_and(|byte| !byte.is_ascii_whitespace())
+            .is_some_and(|b| !b.is_ascii_whitespace())
         {
             self.cursor += 1;
         }
@@ -712,92 +806,132 @@ impl<'a> CacheReader<'a> {
         }
         std::str::from_utf8(&self.bytes[start..self.cursor]).ok()
     }
-
+    fn peek_token(&mut self) -> Option<&'a str> {
+        let saved = self.cursor;
+        let token = self.read_token();
+        self.cursor = saved;
+        token
+    }
     fn read_number(&mut self) -> Option<f64> {
         self.read_token()?.parse().ok()
     }
-
+    fn read_int(&mut self) -> Option<i64> {
+        self.read_token()?.parse::<i64>().ok()
+    }
     fn read_version(&mut self) -> Option<f64> {
         let value = self.read_number()?;
         (value >= 0.0 && value.fract() == 0.0).then_some(value)
     }
-
     fn read_count(&mut self) -> Option<usize> {
         let value = self.read_number()?;
         (value >= 0.0 && value.fract() == 0.0 && value <= usize::MAX as f64)
             .then_some(value as usize)
     }
-
     fn has_token(&mut self) -> bool {
         self.skip_space();
         self.cursor < self.bytes.len()
     }
-
     /// Legacy (version < 2): byte-counted name, length 1..=50 (VERIFIED Q2).
     fn read_counted_name(&mut self, byte_count: usize) -> Option<String> {
-        if byte_count == 0 || byte_count > 50 {
-            return None;
-        }
-        let separator = *self.bytes.get(self.cursor)?;
-        if !separator.is_ascii_whitespace() {
-            return None;
-        }
-        let start = self.cursor + 1;
-        let end = start.checked_add(byte_count)?;
-        if !self.bytes.get(end).is_some_and(u8::is_ascii_whitespace) {
-            return None;
-        }
-        let name = std::str::from_utf8(self.bytes.get(start..end)?)
-            .ok()?
-            .to_owned();
-        self.cursor = end;
-        Some(name)
+        read_counted_name(&self.bytes, &mut self.cursor, byte_count)
     }
 }
 
-fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<EditModeValue>, bool) {
+fn read_counted_name(bytes: &[u8], cursor: &mut usize, byte_count: usize) -> Option<String> {
+    if byte_count == 0 || byte_count > 50 {
+        return None;
+    }
+    if !bytes.get(*cursor).is_some_and(u8::is_ascii_whitespace) {
+        return None;
+    }
+    let start = *cursor + 1;
+    let end = start.checked_add(byte_count)?;
+    if !bytes.get(end).is_some_and(u8::is_ascii_whitespace) {
+        return None;
+    }
+    let name = std::str::from_utf8(bytes.get(start..end)?).ok()?.to_owned();
+    *cursor = end;
+    Some(name)
+}
+
+fn read_all_layouts(
+    reader: &mut CacheReader<'_>,
+    version: f64,
+) -> (Vec<EditModeValue>, Vec<f64>, bool) {
     let mut layouts = Vec::new();
+    let mut spec_bytes = Vec::new();
     let mut truncated = false;
     while reader.has_token() {
         match read_layout(reader, version) {
-            Some(layout) => layouts.push(layout),
+            Some((layout, spec_byte)) => {
+                layouts.push(layout);
+                spec_bytes.push(spec_byte);
+            }
             None => {
                 truncated = true;
                 break;
             }
         }
     }
-    (layouts, truncated)
+    (layouts, spec_bytes, truncated)
 }
 
-/// Header: `<numericField> <name> <systemCount>`. The numeric field meaning
-/// is UNKNOWN (Q2); the loader keeps its low byte plus an optional second
-/// int when that int is not -1. We keep the field as `layoutIndex` only
-/// for the legacy form where it is the explicit index (INFERRED).
-fn read_layout(reader: &mut CacheReader<'_>, version: f64) -> Option<EditModeValue> {
-    let numeric = reader.read_number()?;
-    if numeric.fract() != 0.0 {
+/// Header EM2: token1 low byte is kept (not exposed to Lua); an optional
+/// second int is consumed when != -1. Forever consumes it only when
+/// type >= 4; Retail shares the Q2 rule. Legacy (< 2): token1 is the
+/// byte-counted name length and there is no second int.
+fn header_spec_byte(reader: &mut CacheReader<'_>, token1: i64) -> Option<(f64, i64)> {
+    let low = (token1 & 0xff) as f64;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && token1 < 4
+    {
+        return Some((low, token1));
+    }
+    match reader.peek_token().and_then(|t| t.parse::<i64>().ok()) {
+        Some(second) if second != -1 => {
+            reader.read_int()?;
+            Some((low, second))
+        }
+        _ => Some((low, token1)),
+    }
+}
+
+fn read_layout(reader: &mut CacheReader<'_>, version: f64) -> Option<(EditModeValue, f64)> {
+    let token1 = reader.read_int()?;
+    if version < 2.0 {
+        return read_legacy_layout(reader, token1);
+    }
+    let (spec_byte, effective) = header_spec_byte(reader, token1)?;
+    let name = reader.read_token()?.to_owned();
+    let systems = read_systems(reader, effective, version)?;
+    Some((build_layout(name, systems), spec_byte))
+}
+
+fn read_legacy_layout(reader: &mut CacheReader<'_>, len: i64) -> Option<(EditModeValue, f64)> {
+    if len < 0 {
         return None;
     }
-    let (name, index) = if version < 2.0 {
-        // Legacy: numeric is the name byte length.
-        let name = reader.read_counted_name(numeric as usize)?;
-        (name, None)
-    } else {
-        let name = reader.read_token()?.to_owned();
-        (name, None)
-    };
-    let count = reader.read_count()?;
-    let systems = read_layout_systems(reader, count, version)?;
-    Some(build_layout(name, index, systems))
+    let name = reader.read_counted_name(len as usize)?;
+    let systems = read_systems(reader, 0, 1.0)?;
+    Some((build_layout(name, systems), 0.0))
 }
 
-fn read_layout_systems(
+fn read_systems(
     reader: &mut CacheReader<'_>,
-    count: usize,
+    effective_type: i64,
     version: f64,
 ) -> Option<Vec<EditModeValue>> {
-    (0..count).map(|_| read_system(reader, version)).collect()
+    let count = reader.read_count()?;
+    let mut systems = Vec::new();
+    for _ in 0..count {
+        systems.push(read_system(
+            reader,
+            effective_type,
+            version,
+            systems.last(),
+        )?);
+    }
+    Some(systems)
 }
 
 struct CachedSystem {
@@ -812,48 +946,188 @@ struct CachedSystem {
     encoded_settings: String,
 }
 
-/// Token order (fixture-proven, matches the former shim): system,
-/// systemIndex, isInDefaultPosition, point, relativePoint, relativeTo,
-/// offsetX, offsetY, secondaryAnchor (discarded), settings string.
-/// Q2 lists the same fields with INFERRED names; the isInDefault flag is
-/// the third token (values 0/1 in every fixture row), not the point code.
-fn read_system(reader: &mut CacheReader<'_>, version: f64) -> Option<EditModeValue> {
-    let system = reader.read_number()?;
-    let raw_index = reader.read_number()?;
-    let default_position = reader.read_number()?;
-    let point = frame_point(reader.read_number()?);
-    let relative_point = frame_point(reader.read_number()?);
-    let relative_to = reader.read_token()?.to_owned();
-    if relative_to.parse::<f64>().is_ok() {
-        return None;
+/// VERIFIED EM1/EM3. Retail: t1 system, t2 systemIndex, t3 bool, t4 point,
+/// t5 relativePoint, t6 relativeTo, t7/t8 offsets, secondary (v2 only),
+/// one settings string. Forever: t1 system, t2 systemIndex, t3 bool,
+/// t4 point, t5 string relativeTo, t6/t7 offsets; type>=5 adds a
+/// secondary block (anchorInfo2 only); final token is settings.
+/// `systemIndex` -1 publishes nil on both builds (EM3). A `-1`
+/// continuation merges its settings into the previous entry (Q2).
+fn read_system(
+    reader: &mut CacheReader<'_>,
+    effective_type: i64,
+    version: f64,
+    previous: Option<&EditModeValue>,
+) -> Option<EditModeValue> {
+    let mut cached = read_system_head(reader, version)?;
+    if cached.system == -1.0 {
+        return merge_continuation(reader, effective_type, version, previous, &mut cached);
     }
-    let offset_x = reader.read_number()?;
-    let offset_y = reader.read_number()?;
-    reader.read_token()?;
-    let encoded_settings = reader.read_token()?.to_owned();
-    let hidden = is_status_tracking_hidden(system, default_position);
-    let cached = CachedSystem {
+    let encoded = read_system_tail(reader, effective_type, version, &mut cached)?;
+    cached.encoded_settings = encoded;
+    Some(build_system_info(cached))
+}
+
+fn read_system_head(reader: &mut CacheReader<'_>, version: f64) -> Option<CachedSystem> {
+    let system = reader.read_int()? as f64;
+    let raw_index = reader.read_int()? as f64;
+    let default_position = reader.read_int()? as f64;
+    let (point, relative_point, relative_to, offset_x, offset_y) =
+        read_anchor_tokens(reader, version)?;
+    Some(CachedSystem {
         system,
-        index: adjust_system_index(raw_index, version),
+        index: adjust_system_index(raw_index),
         default_position,
         point,
         relative_point,
         relative_to,
         offset_x,
         offset_y,
-        encoded_settings,
-    };
-    Some(build_system_info(cached, hidden))
+        encoded_settings: String::new(),
+    })
 }
 
-/// Singleton rows (index -1) read nil on version >= 2 caches and -1 on
-/// legacy caches (former shim behaviour, fixture-proven). Other indices
-/// are stored one-based (cache is zero-based).
-fn adjust_system_index(raw: f64, version: f64) -> Option<f64> {
-    if raw == -1.0 && version >= 2.0 {
+type AnchorTokens = (String, String, String, f64, f64);
+
+fn read_anchor_tokens(reader: &mut CacheReader<'_>, version: f64) -> Option<AnchorTokens> {
+    match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::WowForever => read_forever_anchor(reader),
+        crate::client_profile::ClientProfile::Retail if version >= 2.0 => {
+            read_retail_anchor(reader)
+        }
+        _ => read_retail_anchor(reader),
+    }
+}
+
+fn read_retail_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
+    let point = frame_point(reader.read_int()? as f64);
+    let relative_point = frame_point(reader.read_int()? as f64);
+    let relative_to = reader.read_token()?.to_owned();
+    if relative_to.parse::<f64>().is_ok() {
         return None;
     }
-    Some(if raw >= 0.0 { raw + 1.0 } else { raw })
+    let offset_x = reader.read_number()?;
+    let offset_y = reader.read_number()?;
+    Some((point, relative_point, relative_to, offset_x, offset_y))
+}
+
+/// Forever (VERIFIED EM3): 4 ints, string, 2 floats. anchorInfo.relativePoint
+/// has no verified store (INFERRED zero): keep the point name, label UNKNOWN.
+fn read_forever_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
+    let point = frame_point(reader.read_int()? as f64);
+    let _relative_point_token = reader.read_int()?;
+    let relative_to = reader.read_token()?.to_owned();
+    if relative_to.parse::<f64>().is_ok() {
+        return None;
+    }
+    let offset_x = reader.read_number()?;
+    let offset_y = reader.read_number()?;
+    let relative_point = point.clone();
+    Some((point, relative_point, relative_to, offset_x, offset_y))
+}
+
+fn read_system_tail(
+    reader: &mut CacheReader<'_>,
+    effective_type: i64,
+    version: f64,
+    cached: &mut CachedSystem,
+) -> Option<String> {
+    read_secondary(reader, effective_type, version, cached)?;
+    reader.read_token().map(str::to_owned)
+}
+
+/// Secondary block fills anchorInfo2 ONLY (VERIFIED EM1); it never
+/// overwrites anchorInfo. Retail v2 reads it always; Forever only when
+/// type >= 5, and type > 5 is rejected. Consumed tokens are discarded
+/// from the published table (no native Lua field is modeled for them).
+fn read_secondary(
+    reader: &mut CacheReader<'_>,
+    effective_type: i64,
+    version: f64,
+    _cached: &mut CachedSystem,
+) -> Option<()> {
+    match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::WowForever => {
+            if effective_type > 5 {
+                return None;
+            }
+            if effective_type < 5 {
+                return Some(());
+            }
+            read_secondary_block(reader)
+        }
+        crate::client_profile::ClientProfile::Retail if version >= 2.0 => {
+            read_secondary_block(reader)
+        }
+        _ => Some(()),
+    }
+}
+
+fn read_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
+    let secondary = reader.read_int()?;
+    if secondary == -1 {
+        return Some(());
+    }
+    reader.read_int()?;
+    reader.read_token()?;
+    reader.read_number()?;
+    reader.read_number()?;
+    Some(())
+}
+
+/// `-1` continuation (VERIFIED Q2): skip anchor reads, merge the settings
+/// string into the previous entry. Forever -1 uses the same shape here;
+/// its 8a-8d token order is INFERRED (see spec).
+fn merge_continuation(
+    reader: &mut CacheReader<'_>,
+    effective_type: i64,
+    version: f64,
+    previous: Option<&EditModeValue>,
+    cached: &mut CachedSystem,
+) -> Option<EditModeValue> {
+    let previous = previous?;
+    let encoded = read_system_tail(reader, effective_type, version, cached)?;
+    let mut merged = previous.clone();
+    merge_settings_into(&mut merged, &encoded);
+    Some(merged)
+}
+
+fn merge_settings_into(target: &mut EditModeValue, encoded: &str) {
+    let extra = decode_setting_chunks(encoded);
+    let settings = target.field("settings").cloned();
+    let combined = merge_setting_lists(settings, extra);
+    replace_field(target, "settings", combined);
+}
+
+fn merge_setting_lists(
+    existing: Option<EditModeValue>,
+    extra: Vec<EditModeValue>,
+) -> EditModeValue {
+    let mut combined = existing
+        .and_then(EditModeValue::table_values)
+        .unwrap_or_default();
+    for entry in extra {
+        replace_or_append_setting(&mut combined, entry);
+    }
+    EditModeValue::array(combined)
+}
+
+fn replace_field(target: &mut EditModeValue, name: &str, value: EditModeValue) {
+    let EditModeValue::Table(entries) = target else {
+        return;
+    };
+    for (key, slot) in entries.iter_mut() {
+        if matches!(key, EditModeKey::String(k) if k == name) {
+            *slot = value;
+            return;
+        }
+    }
+    entries.push((EditModeKey::String(name.to_owned()), value));
+}
+
+/// VERIFIED EM3: `-1` publishes nil; other indices publish stored + 1.
+fn adjust_system_index(raw: f64) -> Option<f64> {
+    (raw != -1.0).then_some(raw + 1.0)
 }
 
 fn is_status_tracking_hidden(system: f64, default_position: f64) -> bool {
@@ -862,7 +1136,8 @@ fn is_status_tracking_hidden(system: f64, default_position: f64) -> bool {
     system == 15.0 && default_position == 0.0
 }
 
-fn build_system_info(cached: CachedSystem, hidden: bool) -> EditModeValue {
+fn build_system_info(cached: CachedSystem) -> EditModeValue {
+    let hidden = is_status_tracking_hidden(cached.system, cached.default_position);
     EditModeValue::object([
         ("system", EditModeValue::Number(cached.system)),
         (
@@ -900,62 +1175,48 @@ fn build_anchor_info(cached: &CachedSystem) -> EditModeValue {
     ])
 }
 
-fn build_layout(
-    name: String,
-    layout_index: Option<f64>,
-    systems: Vec<EditModeValue>,
-) -> EditModeValue {
-    let mut fields = vec![
-        (
-            EditModeKey::String("layoutName".into()),
-            EditModeValue::String(name),
-        ),
-        (
-            EditModeKey::String("layoutType".into()),
-            EditModeValue::Number(ACCOUNT_LAYOUT_TYPE),
-        ),
-        (
-            EditModeKey::String("systems".into()),
-            EditModeValue::array(systems),
-        ),
-    ];
-    if let Some(index) = layout_index {
-        fields.push((
-            EditModeKey::String("layoutIndex".into()),
-            EditModeValue::Number(index),
-        ));
-    }
-    EditModeValue::Table(fields)
+fn build_layout(name: String, systems: Vec<EditModeValue>) -> EditModeValue {
+    EditModeValue::object([
+        ("layoutName", EditModeValue::String(name)),
+        ("layoutType", EditModeValue::Number(ACCOUNT_LAYOUT_TYPE)),
+        ("systems", EditModeValue::array(systems)),
+    ])
 }
 
-/// VERIFIED (Q2): each digit is byte - 35 (bytes 35..127). Values use
-/// radix-93 positional digits, most significant first (value = value*93 +
-/// chunk on a repeated setting). Pairs are (setting, value); setting ==
-/// -1 means previous value += 90 * chunk (escape; interaction with the
-/// positional accumulator is INFERRED).
+/// VERIFIED (Q2): digit = byte - 35, valid bytes 35..=127; radix-93
+/// most-significant-first on a repeated setting; setting == -1 folds
+/// into the previous value (+= 90 * chunk). Out-of-range bytes drop the
+/// pair (native rejection is UNKNOWN).
 fn decode_setting_chunks(encoded: &str) -> Vec<EditModeValue> {
-    let bytes = encoded.as_bytes();
     let mut settings: Vec<(f64, f64)> = Vec::new();
-    for pair in bytes.chunks_exact(2) {
-        let setting = f64::from(pair[0]) - 35.0;
-        let value_chunk = f64::from(pair[1]) - 35.0;
-        if setting == -1.0 {
-            if let Some((_, value)) = settings.last_mut() {
-                *value += 90.0 * value_chunk;
-            }
+    for pair in encoded.as_bytes().chunks_exact(2) {
+        let Some((setting, chunk)) = setting_pair(pair) else {
             continue;
-        }
-        match settings.last_mut() {
-            Some((last_setting, value)) if *last_setting == setting => {
-                *value = *value * 93.0 + value_chunk;
-            }
-            _ => settings.push((setting, value_chunk)),
-        }
+        };
+        apply_setting_chunk(&mut settings, setting, chunk);
     }
     settings
         .into_iter()
-        .map(|(setting, value)| setting_record(setting, value))
+        .map(|(s, v)| setting_record(s, v))
         .collect()
+}
+
+fn setting_pair(pair: &[u8]) -> Option<(f64, f64)> {
+    let valid = |byte: u8| (35..=127).contains(&byte).then(|| f64::from(byte) - 35.0);
+    Some((valid(pair[0])?, valid(pair[1])?))
+}
+
+fn apply_setting_chunk(settings: &mut Vec<(f64, f64)>, setting: f64, chunk: f64) {
+    if setting == -1.0 {
+        if let Some((_, value)) = settings.last_mut() {
+            *value += 90.0 * chunk;
+        }
+        return;
+    }
+    match settings.last_mut() {
+        Some((last, value)) if *last == setting => *value = *value * 93.0 + chunk,
+        _ => settings.push((setting, chunk)),
+    }
 }
 
 fn frame_point(value: f64) -> String {

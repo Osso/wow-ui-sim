@@ -25,22 +25,32 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     register_gamepad_tables(state)?;
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::c_edit_mode::register(state)?;
-    // VERIFIED (Q8): the 11 cache members exist on Retail, PTR, Forever
-    // and Mists. Era/Anniversary keep base behaviour; Wrath is UNKNOWN.
+    register_edit_mode_cache(state)?;
+    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+    super::gamepad_action_bar_constants::register(state);
+    #[cfg(feature = "client-wowforever")]
+    register_forever_profile_tables(state)?;
+    super::reincarnation::register(state)?;
+    Ok(())
+}
+
+/// VERIFIED (Q8): the 11 cache members exist on Retail, PTR, Forever
+/// and Mists. Era/Anniversary declare them too (shipped manager docs,
+/// PRESERVATION of base shim behaviour); Wrath is UNKNOWN but keeps
+/// base behaviour. No `__LoadCache` is published (VERIFIED Q1).
+fn register_edit_mode_cache(state: &mut LuaState) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
             | crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+            | crate::client_profile::ClientProfile::Wrath
     ) {
         super::c_edit_mode_cache::register(state)?;
     }
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-    super::gamepad_action_bar_constants::register(state);
-    #[cfg(feature = "client-wowforever")]
-    register_forever_profile_tables(state)?;
-    super::reincarnation::register(state)?;
     Ok(())
 }
 

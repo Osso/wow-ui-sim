@@ -74,8 +74,10 @@ fn update_deleted_layout(state: &LuaState, deleted: f64) -> LuaResult<bool> {
         return Ok(false);
     }
     let active = cache.initial_active_layout().number().unwrap_or(0.0);
+    // PRESERVATION (base shim additions): deleting the active custom row
+    // selects index 1 (first preset), not the Q7 unset sentinel 0.
     let next = if active == deleted {
-        0.0
+        1.0
     } else if active > deleted {
         active - 1.0
     } else {
