@@ -865,7 +865,8 @@ fn edit_mode_forever_type_above_five_is_rejected_with_zero_systems() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_forever_type_five_reads_secondary_block_without_overwriting_anchor() {
-    // VERIFIED EM1: Forever type>=5 secondary fills anchorInfo2 only.
+    // Q2: Forever type>=5 secondary token count is consumed; its
+    // anchorInfo2 mapping is UNKNOWN and primary anchor fields stay intact.
     let row = "0 1 0 4 UIParent 1.5 2.5 2 8 UIParent 3.5 4.5 #";
     let account = format!("2 0 5 Secondary 1 {row}\0");
     let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);

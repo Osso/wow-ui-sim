@@ -1048,8 +1048,9 @@ struct CachedSystem {
 /// VERIFIED EM1/EM3. Retail: t1 system, t2 systemIndex, t3 bool, t4 point,
 /// t5 relativePoint, t6 relativeTo, t7/t8 offsets, secondary (v2 only),
 /// one settings string. Forever: t1 system, t2 systemIndex, t3 bool,
-/// t4 point, t5 string relativeTo, t6/t7 offsets; type>=5 adds a
-/// secondary block (anchorInfo2 only); final token is settings.
+/// t4 point, t5 string relativeTo, t6/t7 offsets; type>=5 consumes a
+/// secondary block whose anchorInfo2 mapping is UNKNOWN (Q2); final
+/// token is settings.
 /// `systemIndex` -1 publishes nil on both builds (EM3). A `-1`
 /// continuation merges its settings into the previous entry (Q2).
 fn read_system(
