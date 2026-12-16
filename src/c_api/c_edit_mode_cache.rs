@@ -295,11 +295,14 @@ impl EditModeCacheState {
 
 fn game_rule_14_active(state: &mut LuaState) -> bool {
     // VERIFIED (Q4): the kind-2 bucket needs game rule 14. Its native
-    // source is UNKNOWN; read the simulator's rule store by numeric id.
-    let Some(key) = crate::c_api::c_game_rules::key_from_id(state, 14) else {
-        return false;
-    };
-    borrow_state(state).is_ok_and(|sim| sim.game_rules.rules.contains_key(&key))
+    // source is UNKNOWN; accept either the name-keyed or id-keyed row.
+    let named = crate::c_api::c_game_rules::key_from_id(state, 14);
+    borrow_state(state).is_ok_and(|sim| {
+        sim.game_rules
+            .rules
+            .contains_key(&crate::lua_api::state::GameRuleKey::Id(14))
+            || named.is_some_and(|key| sim.game_rules.rules.contains_key(&key))
+    })
 }
 
 impl EditModeValue {

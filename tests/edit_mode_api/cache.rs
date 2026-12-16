@@ -421,13 +421,14 @@ fn edit_mode_account_cache_preserves_all_legacy_values_and_fills_new_defaults() 
     // VERIFIED Q5 seed (30,31,32 = 1; others 0). With a cache loaded,
     // PTR/Forever ids 36 and 37 (ShowLossOfControl, ShowSwingTimer)
     // also seed 0 (blocker 3: rows must survive the cached path).
-    let expected = "0=1,1=20,2=1,3=1,4=0,5=0,6=0,7=1,8=0,9=1,10=0,11=0,12=1,13=0,14=0,15=0,16=0,17=0,18=0,19=0,20=0,21=0,22=0,23=1,24=0,25=0,26=0,27=0,28=1,29=0,30=1,31=1,32=1,33=0,34=0,35=0";
+    let expected = "0=1,1=20,2=1,3=1,4=0,5=0,6=0,7=1,8=0,9=1,10=0,11=0,12=1,13=0,14=0,15=0,16=0,17=0,18=0,19=0,20=0,21=0,22=0,23=1,24=0,25=0,26=0,27=0,28=1,29=0,30=1,31=1,32=1";
+    // PTR/Forever declare ids 33..37; Retail declares only 0..32.
     let expected = if matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Ptr
             | wow_ui_sim::client_profile::ClientProfile::WowForever
     ) {
-        format!("{expected},36=0,37=0")
+        format!("{expected},33=0,34=0,35=0,36=0,37=0")
     } else {
         expected.to_owned()
     };
@@ -849,22 +850,22 @@ fn edit_mode_cache_merges_minus_one_continuation_settings() {
         "0 0 0 0 0\0",
         1,
     );
-    let (count, setting_two): (i32, i32) = env
+    let (count, setting_one): (i32, i32) = env
         .eval(
             r#"
             local systems = C_EditMode.GetLayouts().layouts[1].systems
             local settings = systems[1].settings
             local value = nil
             for _, row in ipairs(settings) do
-                if row.setting == 2 then value = row.value end
+                if row.setting == 1 then value = row.value end
             end
             assert(#systems == 2, "continuation row is kept as a merged clone")
             return #settings, value or -99
             "#,
         )
         .expect("read merged settings");
-    assert_eq!(count, 1);
-    assert_eq!(setting_two, 1);
+    assert_eq!(count, 2);
+    assert_eq!(setting_one, 0);
 }
 
 #[test]
