@@ -90,11 +90,16 @@ provider model. Evidence is in the retire-workarounds-99 handoff (not tracked).
   provider and Wrath has no consumer. Independent bare-env line tests keep
   running on Wrath.
 - [x] Checked fixtures that load pool consumers without the provider were
-  corrected to load `Blizzard_SharedXMLBase` first (see Rework 99d). Every
-  other checked caller uses a full-UI or SharedXMLBase-loaded fixture on a
-  profile that ships the provider, or the Wrath named-button branch
-  (`tests/game_menu.rs`); guarded simulator reads (`startup.rs`,
-  `debug_helpers.rs`) no-op when absent. None restored an invented global.
+  corrected where the selected closure needed it: the Mists
+  `tests/mists_reagent_quality_consumer.rs` fixture and the
+  `Blizzard_Console` closure in `tests/startup_targeted_regressions/late.rs`
+  (see Rework 99c and 99d). Wrath's cache ships no `Pools.lua` provider and no
+  consumer; guarded simulator reads (`startup.rs`, `debug_helpers.rs`) no-op
+  when absent. None restored an invented global. This bullet does not claim
+  every other checked caller is provider-covered or warning-free; for example
+  `tests/wowforever_stable_reads.rs` loads `Blizzard_StableUI` with only
+  `Blizzard_HelpPlate`, and Forever had no bootstrap fallback before this
+  lane.
 
 ## Rework 99c (Mists auction fixture order)
 
@@ -109,24 +114,22 @@ provider model. Evidence is in the retire-workarounds-99 handoff (not tracked).
   `src/loader/tests/runtime_template_misc.rs`) are not stock UI startup and
   are outside the full-UI startup guarantee above.
 
-## Rework 99d (checked fixture order on all profiles)
+## Rework 99d (Console closure and fixture-order check)
 
 - [x] `tests/startup_targeted_regressions/late.rs` loads the
   `Blizzard_Console` closure with `Blizzard_SharedXMLBase` as an extra root
   for `Blizzard_Console`, so the shipped `CreateFramePool` provider loads
   before `Blizzard_Console_AutoComplete.lua` calls it from the autocomplete
-  frame's `OnLoad`. The test asserts that order, that
-  `DeveloperConsole.AutoComplete.entryPool` initialised, and that no
-  `CreateFramePool` load warnings or Lua errors were recorded. The
-  saved-variable seed assertion is unchanged.
-- [x] The same provider-before-consumer override was added to the other
-  checked fixtures whose closure reached a load-time pool call before
-  `Blizzard_SharedXMLBase`: `Blizzard_SharedMapDataProviders` as a root
-  (`FrameCloneManager:Init()` at file scope;
-  `tests/blizzard_shared_map_data_providers_loads.rs`), `Blizzard_FrameXML`
-  as a root on PTR (`tests/native_defaults_ingame.rs`), and
-  `Blizzard_UnitFrame` in the AuraContainer closure
-  (`PartyFrameMixin:OnLoad`; `tests/click_targeting.rs`). Fixtures checked
-  and left unchanged — full-UI/prefork cases, full screen-discovery sweeps,
-  panel fixtures that preload SharedXMLBase, and Wrath (no provider and no
-  consumer) — are listed in the 99d handoff report.
+  frame's `OnLoad`. The test asserts that order, that the loaded
+  `DeveloperConsoleAutoCompleteMixin.OnLoad` comes from that selected Lua
+  file, that its autocomplete pool creates, releases and reuses a real entry
+  frame, and that no `CreateFramePool` load warnings or Lua errors were
+  recorded. The saved-variable seed assertion is unchanged. The closure test
+  runs on the six non-Wrath profiles; Wrath has no `Blizzard_Console` addon.
+- [x] Later checks found that the selected closures for
+  `tests/blizzard_shared_map_data_providers_loads.rs`,
+  `tests/native_defaults_ingame.rs` on PTR and `tests/click_targeting.rs`
+  already load `Blizzard_SharedXMLBase` before the consumer, so their added
+  99d overrides were removed. Full-UI/prefork cases, full screen-discovery
+  sweeps, panel fixtures that preload SharedXMLBase, and Wrath (no provider
+  and no consumer) remain unchanged.
