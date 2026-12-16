@@ -102,7 +102,7 @@ pub(crate) fn callback_event_restricted(state: &LuaState, event: &str) -> LuaRes
         // INFERRED mapping: restriction type 0 is the host combat-restriction
         // state, including addonCombatRestrictionsForced; not player.in_combat.
         "COMBAT_LOG_EVENT_UNFILTERED" => {
-            crate::c_api::restricted_actions::restriction_active(&sim, 0)
+            crate::c_api::restricted_actions::restriction_kind_active(&sim, 0)
         }
         _ => false,
     };

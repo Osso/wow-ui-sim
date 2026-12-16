@@ -33,7 +33,7 @@ const FORCED_CVARS: [&str; 6] = [
     feature = "client-wowforever",
     feature = "retail-12-0-0"
 ))]
-pub(crate) fn restriction_active(sim: &crate::lua_api::state::SimState, kind: usize) -> bool {
+pub(crate) fn restriction_kind_active(sim: &crate::lua_api::state::SimState, kind: usize) -> bool {
     sim.restricted_actions[kind] == ACTIVE_STATE
 }
 
@@ -44,7 +44,7 @@ pub(crate) fn restriction_active(sim: &crate::lua_api::state::SimState, kind: us
     feature = "retail-12-0-0"
 ))]
 pub(crate) fn any_restriction_active(sim: &crate::lua_api::state::SimState) -> bool {
-    (0..sim.restricted_actions.len()).any(|kind| restriction_active(sim, kind))
+    (0..sim.restricted_actions.len()).any(|kind| restriction_kind_active(sim, kind))
 }
 
 pub(crate) fn supported() -> bool {
