@@ -4,7 +4,10 @@
 //! `self.AddAnim:Restart()` (`Blizzard_ObjectiveTrackerModule.lua:779-781`),
 //! called by `EndLayout` on the first display of a module (:201-217).
 //! These selectors drive a normal Game startup with seeded watched quests;
-//! nothing assigns layout state or starts the animation by hand.
+//! nothing assigns layout state or starts the animation by hand. The startup
+//! selector observes the shipped group stopped with progress 0 before the
+//! startup events, playing after the first layout tick, and finished
+//! (progress 1) after the startup settle.
 #![cfg(all(
     any(
         feature = "client-retail",
@@ -25,11 +28,11 @@ fn blizzard_ui_dir() -> std::path::PathBuf {
     default_blizzard_ui_addons_path().expect("Blizzard UI cache should be synced")
 }
 
-/// Load the full Game addon set and fire startup events, without settling
+/// Load the full Game addon set without firing startup events or settling
 /// animation groups. The shipped manager attaches the quest module during
 /// `Init` (after `VARIABLES_LOADED` and `PLAYER_ENTERING_WORLD`); the first
 /// layout then starts `AddAnim` through `EndLayout`.
-fn game_startup_env() -> WowLuaEnv {
+fn loaded_game_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.set_screen_mode(ScreenKind::Game);
@@ -41,7 +44,16 @@ fn game_startup_env() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("Failed to load Blizzard addon {name}: {err}"));
     }
     env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env
+}
+
+fn fire_game_startup(env: &WowLuaEnv) {
+    fire_startup_events_for_screen(env, ScreenKind::Game);
+}
+
+fn game_startup_env() -> WowLuaEnv {
+    let env = loaded_game_env();
+    fire_game_startup(&env);
     env
 }
 
@@ -58,10 +70,12 @@ fn tick_frames(env: &WowLuaEnv) {
     wow_ui_sim::startup::run_extra_update_ticks(env, 3);
 }
 
+#[derive(Debug)]
 struct HeaderSurface {
     attached: bool,
     module_visible: bool,
     header_visible: bool,
+    header_alpha: f64,
     text_visible: bool,
     text: String,
     text_alpha: f64,
@@ -74,13 +88,16 @@ struct HeaderSurface {
     glow_alpha: f64,
     minimize_alpha: f64,
     add_anim_playing: bool,
-    block_count: i32,
+    add_anim_done: bool,
+    add_anim_progress: f64,
+    block_visible_count: i32,
 }
 
 type SurfaceValues = (
     bool,
     bool,
     bool,
+    f64,
     bool,
     String,
     f64,
@@ -93,20 +110,22 @@ type SurfaceValues = (
     f64,
     f64,
     bool,
+    bool,
+    f64,
     i32,
 );
 
 fn surface_lua() -> &'static str {
     r#"
             local m = QuestObjectiveTracker
-            if not m or not m.Header or not m.Header.Text then return false, false, false, false, "", -1, 0, 0, 0, 0, -1, -1, -1, -1, false, 0 end
+            if not m or not m.Header or not m.Header.Text then return false, false, false, -1, false, "", -1, 0, 0, 0, 0, -1, -1, -1, -1, false, false, 0, 0 end
             local h = m.Header
             local text_region = h.Text
             local attached = m.parentContainer ~= nil and m.parentContainer == ObjectiveTrackerFrame
-            local count = 0
-            if m.usedBlocks then for _, blocks in pairs(m.usedBlocks) do if type(blocks) == "table" then for _ in pairs(blocks) do count = count + 1 end end end end
+            local visible_blocks = 0
+            if m.usedBlocks then for _, blocks in pairs(m.usedBlocks) do if type(blocks) == "table" then for _, block in pairs(blocks) do if block.IsVisible and block:IsVisible() then visible_blocks = visible_blocks + 1 end end end end end
             local r, g, b, a = text_region:GetTextColor()
-            return attached, m:IsVisible(), h:IsVisible(), text_region:IsVisible(), text_region:GetText() or "", text_region:GetAlpha() or -1, r or 0, g or 0, b or 0, a or 0, h.Background:GetAlpha() or -1, h.Shine:GetAlpha() or -1, h.Glow:GetAlpha() or -1, h.MinimizeButton:GetAlpha() or -1, h.AddAnim:IsPlaying(), count
+            return attached, m:IsVisible(), h:IsVisible(), h:GetAlpha() or -1, text_region:IsVisible(), text_region:GetText() or "", text_region:GetAlpha() or -1, r or 0, g or 0, b or 0, a or 0, h.Background:GetAlpha() or -1, h.Shine:GetAlpha() or -1, h.Glow:GetAlpha() or -1, h.MinimizeButton:GetAlpha() or -1, h.AddAnim:IsPlaying(), h.AddAnim:IsDone(), h.AddAnim:GetProgress() or 0, visible_blocks
     "#
 }
 
@@ -119,19 +138,22 @@ fn surface_from_values(v: SurfaceValues) -> HeaderSurface {
         attached: v.0,
         module_visible: v.1,
         header_visible: v.2,
-        text_visible: v.3,
-        text: v.4,
-        text_alpha: v.5,
-        text_r: v.6,
-        text_g: v.7,
-        text_b: v.8,
-        text_color_a: v.9,
-        background_alpha: v.10,
-        shine_alpha: v.11,
-        glow_alpha: v.12,
-        minimize_alpha: v.13,
-        add_anim_playing: v.14,
-        block_count: v.15,
+        header_alpha: v.3,
+        text_visible: v.4,
+        text: v.5,
+        text_alpha: v.6,
+        text_r: v.7,
+        text_g: v.8,
+        text_b: v.9,
+        text_color_a: v.10,
+        background_alpha: v.11,
+        shine_alpha: v.12,
+        glow_alpha: v.13,
+        minimize_alpha: v.14,
+        add_anim_playing: v.15,
+        add_anim_done: v.16,
+        add_anim_progress: v.17,
+        block_visible_count: v.18,
     }
 }
 
@@ -145,6 +167,16 @@ fn assert_header_visible(surface: &HeaderSurface) {
     assert!(surface.text_visible, "quest header text must be visible");
 }
 
+fn assert_effective_alpha(surface: &HeaderSurface) {
+    let effective = surface.header_alpha * surface.text_alpha;
+    assert!(
+        effective > 0.0,
+        "header text effective alpha must be readable (header alpha {}, text alpha {})",
+        surface.header_alpha,
+        surface.text_alpha
+    );
+}
+
 fn assert_settled_text(surface: &HeaderSurface) {
     assert_eq!(
         surface.text, "Quests",
@@ -154,6 +186,7 @@ fn assert_settled_text(surface: &HeaderSurface) {
         surface.text_alpha > 0.0,
         "header text alpha must be readable"
     );
+    assert_effective_alpha(surface);
     assert!(
         surface.text_color_a > 0.0,
         "header text color alpha must be readable"
@@ -174,31 +207,59 @@ fn assert_alpha(actual: f64, expected: f64, name: &str) {
     );
 }
 
-#[test]
-fn quest_header_settles_visible_after_normal_startup() {
-    let env = game_startup_env();
-    tick(&env);
-    let before = read_surface(&env);
+fn assert_initial_add_anim(surface: &HeaderSurface) {
+    assert!(surface.attached, "quest module must attach before startup events");
     assert!(
-        before.attached,
-        "quest module must attach to ObjectiveTrackerFrame"
+        !surface.add_anim_playing,
+        "AddAnim must be stopped before the startup events"
     );
     assert!(
-        before.block_count > 0,
-        "seeded watched quest must produce a quest block"
+        !surface.add_anim_done,
+        "AddAnim must not be done before the startup events"
     );
-    assert!(
-        before.add_anim_playing,
-        "shipped layout must start AddAnim (stopped -> playing)"
+    assert_eq!(
+        surface.add_anim_progress, 0.0,
+        "AddAnim progress must be 0 before the startup events"
     );
-    settle_startup_animation_groups(&env);
-    let after = read_surface(&env);
+}
+
+fn assert_playing_add_anim(surface: &HeaderSurface) {
+    assert!(surface.add_anim_playing, "shipped layout must start AddAnim");
     assert!(
-        !after.add_anim_playing,
+        surface.block_visible_count > 0,
+        "seeded watched quest must produce a visible quest block"
+    );
+}
+
+fn assert_finished_add_anim(surface: &HeaderSurface) {
+    assert!(
+        !surface.add_anim_playing,
         "AddAnim must finish after the startup settle"
     );
+    assert!(surface.add_anim_done, "AddAnim must be done after the settle");
+    assert_eq!(
+        surface.add_anim_progress, 1.0,
+        "finished AddAnim progress must be 1 (a stopped group keeps 0)"
+    );
+    assert!(
+        surface.block_visible_count > 0,
+        "settled quest block must stay visible"
+    );
+}
+
+#[test]
+fn quest_header_settles_visible_after_normal_startup() {
+    let env = loaded_game_env();
+    assert_initial_add_anim(&read_surface(&env));
+    fire_game_startup(&env);
+    tick(&env);
+    assert_playing_add_anim(&read_surface(&env));
+    settle_startup_animation_groups(&env);
+    let after = read_surface(&env);
+    assert_finished_add_anim(&after);
     assert_header_visible(&after);
     assert_settled_text(&after);
+    assert_alpha(after.header_alpha, 1.0, "Header");
     assert_alpha(after.background_alpha, 1.0, "Background");
     assert_alpha(after.minimize_alpha, 1.0, "MinimizeButton");
     assert_alpha(after.shine_alpha, 0.0, "Shine");
