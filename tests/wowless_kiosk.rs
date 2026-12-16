@@ -23,6 +23,21 @@ fn offline_kiosk_methods_return_no_values() {
     .unwrap();
 }
 
+#[test]
+fn enabled_session_is_not_cleared_by_gated_calls() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetKioskSession({enabled = true, competitive = false})
+        assert(Kiosk.IsEnabled())
+        assert(select('#', Kiosk.StartSession(120)) == 0)
+        assert(select('#', Kiosk.ShutdownSession()) == 0)
+        assert(Kiosk.IsEnabled(), 'unmodeled active calls must not clear supplied state')
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn explicit_kiosk_session_is_independent_of_event_activity() {

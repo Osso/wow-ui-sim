@@ -75,9 +75,13 @@ fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()
     Ok(())
 }
 
-/// Offline inactive gate: no backed session state exists for these calls, and
-/// the native active branches send packets with UNKNOWN return counts.
-fn inactive_zero(_state: &mut LuaState) -> LuaResult<u32> {
+/// Gated methods return 0 values while the kiosk is inactive
+/// (cleanroom-answer-3, VERIFIED). While a supplied session is enabled the
+/// native active branches send packets with UNKNOWN return counts, so they
+/// also return 0 values here without claiming the packet was sent; the
+/// supplied session state is never cleared by an unmodeled active call.
+fn inactive_zero(state: &mut LuaState) -> LuaResult<u32> {
+    let _enabled = borrow_state(state)?.kiosk_session.enabled;
     Ok(0)
 }
 
