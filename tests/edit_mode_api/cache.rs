@@ -135,12 +135,13 @@ fn edit_mode_set_specialization_uses_current_spec_slot() {
         assert(SetSpecialization(1))
         C_EditMode.SetActiveLayout(1)
         A_Admin.SetSpec(2)
-        A_Admin.SetSpec(1)
+        C_EditMode.SetActiveLayout(2)
+        assert(SetSpecialization(1))
         local active = C_EditMode.GetLayouts().activeLayout
-        assert(active == 1, "legacy spec switch must use current spec slot, got " .. tostring(active))
+        assert(active == 1, "legacy spec switch must read current spec slot, got " .. tostring(active))
         "#,
     )
-    .expect("legacy specialization writes the current spec slot");
+    .expect("legacy specialization uses the current spec slot");
 }
 
 type CacheMap = std::collections::BTreeMap<String, String>;
