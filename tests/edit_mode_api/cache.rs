@@ -166,58 +166,40 @@ fn cache_num(cache: &CacheMap, key: &str) -> i32 {
 fn assert_account_cache_defaults(c: &CacheMap) {
     // Retail (EM2 literal 2): slot 3 with 1 custom resets to 0.
     // Forever (EM2): spec byte 0 != slot 2 keeps 3. PTR (UNKNOWN): keeps 3.
-    let expected_active = if ACTIVE == ClientProfile::Retail {
+    let active = if ACTIVE == ClientProfile::Retail {
         0
     } else {
         3
     };
-    assert_eq!(
-        cache_num(c, "active"),
-        expected_active,
-        "profile reset rule"
-    );
+    assert_eq!(cache_num(c, "active"), active, "profile reset rule");
     assert_eq!(
         (cache_num(c, "layout_count"), cache_num(c, "grid_spacing")),
         (1, 100)
     );
-    assert_eq!(
-        (
-            cache_num(c, "damage_meter_default"),
-            cache_num(c, "external_defensives_default")
-        ),
-        (1, 1)
+    let defaults = (
+        cache_num(c, "damage_meter_default"),
+        cache_num(c, "external_defensives_default"),
     );
-    assert_eq!(
-        cache_num(c, "totem_action_bar_default"),
-        0,
-        "VERIFIED (Q5): no seed is 0"
-    );
+    assert_eq!(defaults, (1, 1));
+    assert_eq!(cache_num(c, "totem_action_bar_default"), 0);
     assert_eq!(
         cache_num(c, "show_grid_default"),
         1,
-        "cache ShowGrid wins over seed (Q5)"
+        "cache ShowGrid wins over seed"
     );
-    assert_eq!(
-        cache_num(c, "settings_expanded_default"),
-        1,
-        "VERIFIED (Q5): id 2 seeds 1"
+    assert_eq!(cache_num(c, "settings_expanded_default"), 1);
+    let sys = (
+        c["name"].as_str(),
+        cache_num(c, "system"),
+        cache_num(c, "system_index"),
     );
-    assert_eq!(
-        (
-            c["name"].as_str(),
-            cache_num(c, "system"),
-            cache_num(c, "system_index")
-        ),
-        ("Custom", 0, 1)
+    assert_eq!(sys, ("Custom", 0, 1));
+    let anchor = (
+        c["point"].as_str(),
+        c["offset_x"].as_str(),
+        cache_num(c, "setting_value"),
     );
-    assert_eq!(
-        (
-            c["point"].as_str(),
-            c["offset_x"].as_str(),
-            cache_num(c, "setting_value")
-        ),
-        ("CENTER", "12.5", 1)
-    );
+    assert_eq!(anchor, ("CENTER", "12.5", 1));
 }
 
 #[test]
