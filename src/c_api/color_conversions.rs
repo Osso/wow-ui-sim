@@ -1,7 +1,9 @@
 //! Unpacked HSL/HSV conversions. VERIFIED (clean-room Q4, Retail and
 //! Mists 5.5.4): hue is degrees clamped to [0, 360] (the -1 achromatic
-//! sentinel passes through), S/V/L clamp to [0, 1], NaN becomes 0, and a
-//! nil/non-number argument raises a Lua error.
+//! sentinel passes through), S/V/L clamp to [0, 1], a nil/non-number
+//! argument raises a Lua error, and RGB->HSV keeps NaN until RGB
+//! validation. Forever is INFERRED from the same leaves.
+//! INFERRED (Forever): same conversion leaves as Retail/Mists.
 use super::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
@@ -11,9 +13,10 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_ColorUtil")?;
-    // VERIFIED: conversions exist on Retail, Forever and Mists (identical
-    // leaves). PTR declares them too, but its ConvertHSVToRGB head diverges
-    // (S==0 check first; full semantics UNKNOWN) — PTR keeps base behaviour.
+    // VERIFIED: conversions exist on Retail and Mists (identical leaves).
+    // Forever is INFERRED. PTR declares them too, but its ConvertHSVToRGB
+    // head diverges (S==0 check first; full semantics UNKNOWN) — PTR keeps
+    // base behaviour.
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
@@ -77,16 +80,23 @@ fn wrap_text(state: &mut LuaState, code: &str) -> LuaResult<u32> {
 }
 
 fn required_number(state: &mut LuaState, index: i32) -> LuaResult<f64> {
-    // VERIFIED (Q4): nil/missing/non-number raises; NaN becomes 0.
-    let value = f64::from_stack(state, index)
-        .map_err(|_| rilua::runtime_error("ColorUtil conversion expects a number argument"))?;
-    Ok(if value.is_nan() { 0.0 } else { value })
+    // VERIFIED (Q4): nil/missing/non-number raises.
+    f64::from_stack(state, index)
+        .map_err(|_| rilua::runtime_error("ColorUtil conversion expects a number argument"))
+}
+
+fn conversion_number(state: &mut LuaState, index: i32) -> LuaResult<f64> {
+    // VERIFIED (Q4): NaN becomes 0 for HSV/HSL inputs.
+    Ok(match required_number(state, index)? {
+        value if value.is_nan() => 0.0,
+        value => value,
+    })
 }
 
 fn read_hsv_color(state: &mut LuaState) -> LuaResult<(f64, f64, f64)> {
-    let hue = required_number(state, 1)?;
-    let saturation = required_number(state, 2)?.clamp(0.0, 1.0);
-    let value = required_number(state, 3)?.clamp(0.0, 1.0);
+    let hue = conversion_number(state, 1)?;
+    let saturation = conversion_number(state, 2)?.clamp(0.0, 1.0);
+    let value = conversion_number(state, 3)?.clamp(0.0, 1.0);
     // VERIFIED (Q4): hue -1 sentinel passes; other hues clamp to [0, 360].
     let hue = if hue == -1.0 {
         hue
@@ -191,12 +201,7 @@ fn rgb_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
         feature = "client-mists"
     )
 ))]
-#[test]
-fn color_util_conversions_use_degrees_and_native_edges() {
-    crate::lua_api::WowLuaEnv::new()
-        .unwrap()
-        .exec(
-            r#"
+const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         local function near(actual, expected) assert(math.abs(actual - expected) < 0.000001) end
         local h, s, v = C_ColorUtil.ConvertRGBToHSV(1, 0, 0)
         near(h, 0); near(s, 1); near(v, 1)
@@ -208,22 +213,39 @@ fn color_util_conversions_use_degrees_and_native_edges() {
         near(h, 210); near(s, 2 / 3); near(v, 0.75)
         assert(C_ColorUtil.ConvertRGBToHSV(0, 0, 0) == -1)
         assert(C_ColorUtil.ConvertRGBToHSV(0.5, 0.5, 0.5) == -1)
-        assert(C_ColorUtil.ConvertRGBToHSV(2, 0, 0) == -1)
+        local ih, is, iv = C_ColorUtil.ConvertRGBToHSV(2, 0, 0)
+        assert(ih == -1 and is == 0 and iv == 0)
+        ih, is, iv = C_ColorUtil.ConvertRGBToHSV(0/0, 1, 1)
+        assert(ih == -1 and is == 0 and iv == 0)
+        local ir, ig, ib = C_ColorUtil.ConvertHSVToRGB(720, 1, 1)
+        assert(ir == 0 and ig == 0 and ib == 0)
         local r, g, b = C_ColorUtil.ConvertHSVToRGB(0, 1, 1)
         near(r, 1); near(g, 0); near(b, 0)
         r, g, b = C_ColorUtil.ConvertHSVToRGB(120, 1, 1)
         near(r, 0); near(g, 1); near(b, 0)
         r, g, b = C_ColorUtil.ConvertHSVToRGB(-1, 0, 0.5)
         near(r, 0.5); near(g, 0.5); near(b, 0.5)
-        assert(C_ColorUtil.ConvertHSVToRGB(720, 1, 1) == 1)
         local hh, ss, vv = C_ColorUtil.ConvertHSLToHSV(120, 1, 0.5)
         near(hh, 120); near(ss, 1); near(vv, 1)
         hh, ss, vv = C_ColorUtil.ConvertHSVToHSL(120, 1, 1)
         near(hh, 120); near(ss, 1); near(vv, 0.5)
         assert(not pcall(C_ColorUtil.ConvertRGBToHSV, nil, 0, 0))
         assert(not pcall(C_ColorUtil.ConvertHSVToRGB, 0, nil, 1))
-    "#,
-        )
+    "#;
+
+#[cfg(all(
+    test,
+    any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )
+))]
+#[test]
+fn color_util_conversions_use_degrees_and_native_edges() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(COLOR_UTIL_CONVERSION_PROBE)
         .unwrap();
 }
 

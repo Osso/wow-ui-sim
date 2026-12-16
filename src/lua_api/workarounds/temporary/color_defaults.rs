@@ -2,9 +2,51 @@
 //!
 //! Retail `C_UIColor.GetColors` is implemented in `c_api` from GlobalColor DB2.
 
-// CreateColor is modeled in Rust (font_strings_collection::colors).
-// VERIFIED (clean-room Q5): no native global exists; Blizzard
-// SharedXMLBase/Color.lua overwrites the modeled factory at addon load.
+// VERIFIED (clean-room Q5): no native `CreateColor` global exists; the
+// factory is pure Lua in `Blizzard_SharedXMLBase/Color.lua` (Retail, PTR,
+// Forever, Mists, Era, Anniversary). A Lua bootstrap closure is kept only
+// so simulator bootstrap code that runs before addon load can call it;
+// addon load then overwrites it unconditionally. With no cache provider
+// (Wrath, UNKNOWN), the Lua closure remains the only factory.
+const CREATE_COLOR_BOOTSTRAP_LUA: &str = r#"
+local function __wow_make_color(r, g, b, a)
+  local color = { r = r, g = g, b = b, a = a or 1 }
+  function color:GetRGB() return self.r, self.g, self.b end
+  function color:GetRGBA() return self.r, self.g, self.b, self.a end
+  local function channel_byte(value) return math.floor((value or 0) * 255 + 0.5) end
+  function color:GetRGBAsBytes()
+    return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b)
+  end
+  function color:GetRGBAAsBytes()
+    return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b), channel_byte(self.a or 1)
+  end
+  function color:GetHSL()
+    local h, s, l = C_ColorUtil.ConvertHSVToHSL(C_ColorUtil.ConvertRGBToHSV(self.r, self.g, self.b))
+    return h, s, l, self.a or 1
+  end
+  function color:GenerateHexColor() return C_ColorUtil.GenerateTextColorCode(self) end
+  function color:GenerateHexColorNoAlpha()
+    return string.format("%02X%02X%02X", self:GetRGBAsBytes())
+  end
+  function color:GenerateHexColorMarkup() return "|c" .. self:GenerateHexColor() end
+  function color:WrapTextInColorCode(text)
+    return self:GenerateHexColorMarkup() .. tostring(text or "") .. "|r"
+  end
+  function color:SetRGBA(r, g, b, a) self.r, self.g, self.b, self.a = r, g, b, a or 1 end
+  function color:SetRGB(r, g, b) self.r, self.g, self.b, self.a = r, g, b, 1 end
+  function color:OnLoad(r, g, b, a) self:SetRGBA(r, g, b, a) end
+  return color
+end
+function CreateColor(r, g, b, a)
+  local color = __wow_make_color(r, g, b, a)
+  if ColorMixin ~= nil then
+    color = CreateFromMixins(ColorMixin)
+    color:SetRGBA(r, g, b, a)
+  end
+  return color
+end
+"#;
+
 //
 // The Lua conversions below remain only for profiles without the modeled
 // Rust surface (PTR keeps base: its ConvertHSVToRGB head diverges, Q4/Q7;
@@ -164,53 +206,79 @@ C_ColorOverrides = colorOverrides
 "#;
 
 fn lua_color_fallback_profiles() -> bool {
-    // Modeled conversions + predicates: Retail, Forever, Mists. All other
-    // profiles keep the Lua fallback payloads (PTR base, Era/Anniversary/
-    // Wrath UNKNOWN per clean-room Q1-Q7).
+    // Modeled conversions + predicates: Retail, Forever, Mists. PTR and
+    // Era/Anniversary keep base Lua payloads (UNKNOWN per Q1-Q7). Wrath has
+    // no C_ColorUtil/C_PvP declaration or consumer, so no fallback payload
+    // is installed there (no fallbacks).
     matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
-            | crate::client_profile::ClientProfile::Wrath
     )
 }
 
-pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if lua_color_fallback_profiles() {
-        lua.exec(COLOR_DEFAULTS_LUA)?;
-    }
-    if !has_modeled_arena_crowd_control() {
-        lua.exec(ARENA_CROWD_CONTROL_DEFAULT_LUA)?;
-    }
-    // Retail and PTR use the modeled C_UIColor/C_ColorOverrides surfaces.
-    // Forever's modeled C_ColorOverrides replaced the Lua stub wholesale;
-    // the stub is no longer installed there. Mists has no native
-    // C_ColorOverrides namespace at all (VERIFIED, Q2), so no stub either.
-    // Era/Anniversary/Wrath keep base behaviour (UNKNOWN, Q2).
-    if !matches!(
+fn apply_color_override_stub(lua: &mut rilua::Lua) -> crate::Result<()> {
+    // Retail/PTR use modeled surfaces; Forever's modeled table replaced the
+    // stub wholesale; Mists has no namespace (VERIFIED, Q2). Era/Anniversary/
+    // Wrath keep base behaviour (UNKNOWN, Q2).
+    if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
             | crate::client_profile::ClientProfile::Mists
     ) {
-        lua.exec(NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA)?;
+        return Ok(());
     }
-    if !matches!(
+    lua.exec(NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA)
+}
+
+fn apply_nonretail_color_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
-        lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
+        return Ok(());
     }
-    Ok(())
+    lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)
+}
+
+pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if lua_color_fallback_profiles() {
+        lua.exec(COLOR_DEFAULTS_LUA)?;
+    }
+    lua.exec(CREATE_COLOR_BOOTSTRAP_LUA)?;
+    if !has_modeled_arena_crowd_control() {
+        lua.exec(ARENA_CROWD_CONTROL_DEFAULT_LUA)?;
+    }
+    apply_color_override_stub(lua)?;
+    apply_nonretail_color_defaults(lua)
 }
 
 #[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
+
+    const NONRETAIL_PROBE: &str = r#"
+                local colors = C_UIColor.GetColors()
+                local found = {}
+                for _, entry in ipairs(colors) do found[entry.baseTag] = true end
+                local overrides_ok = true
+                if rawget(_G, "C_ColorOverrides") ~= nil then
+                    overrides_ok = type(rawget(C_ColorOverrides, "GetColorOverrideInfo")) == "function"
+                        and type(rawget(C_ColorOverrides, "GetColorForQuality")) == "function"
+                end
+                return #colors == 5
+                    and found.HIGHLIGHT_FONT_COLOR
+                    and found.PLAYER_FACTION_COLOR_HORDE
+                    and found.PLAYER_FACTION_COLOR_ALLIANCE
+                    and found.NORMAL_FONT_COLOR
+                    and found.TRADESKILL_EXPERIENCE_COLOR
+                    and overrides_ok
+                "#;
 
     #[test]
     fn installs_color_defaults() {
@@ -257,35 +325,16 @@ mod tests {
 
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let preserves_fallback: bool = env
-            .eval(
-                r#"
-                local colors = C_UIColor.GetColors()
-                local found = {}
-                for _, entry in ipairs(colors) do found[entry.baseTag] = true end
-                local overrides_ok = true
-                if rawget(_G, "C_ColorOverrides") ~= nil then
-                    overrides_ok = type(rawget(C_ColorOverrides, "GetColorOverrideInfo")) == "function"
-                        and type(rawget(C_ColorOverrides, "GetColorForQuality")) == "function"
-                end
-                return #colors == 5
-                    and found.HIGHLIGHT_FONT_COLOR
-                    and found.PLAYER_FACTION_COLOR_HORDE
-                    and found.PLAYER_FACTION_COLOR_ALLIANCE
-                    and found.NORMAL_FONT_COLOR
-                    and found.TRADESKILL_EXPERIENCE_COLOR
-                    and overrides_ok
-                "#,
-            )
+            .eval(NONRETAIL_PROBE)
             .expect("non-Retail color fallback probe should run");
-
         assert!(preserves_fallback);
     }
 
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    )))]
+    #[cfg(any(
+        feature = "client-ptr",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     #[test]
     fn patch_12_0_0_color_util_conversions_and_wrapping() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -352,6 +401,24 @@ mod tests {
             )
             .expect("ColorUtil probe should run");
 
+        assert_eq!(result, "ok");
+    }
+
+    const CREATE_COLOR_PROBE: &str = r#"
+                if debug.iscfunction(CreateColor) then return "native" end
+                local c = CreateColor(1, 0, 0, false)
+                local _, _, _, a = c:GetRGBA()
+                if a ~= 1 then return "alpha_false" end
+                local d = CreateColor()
+                local r, g, b, da = d:GetRGBA()
+                if r ~= nil or g ~= nil or b ~= nil or da ~= 1 then return "defaults" end
+                return "ok"
+                "#;
+
+    #[test]
+    fn create_color_is_lua_with_or_one_alpha() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(CREATE_COLOR_PROBE).expect("create color probe");
         assert_eq!(result, "ok");
     }
 

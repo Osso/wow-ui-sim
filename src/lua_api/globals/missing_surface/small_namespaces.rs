@@ -277,8 +277,7 @@ fn c_pvp_get_active_match_state(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
+        feature = "client-wowforever"
     ))]
     {
         crate::c_api::pvp_match_type::active_match_state(state)
@@ -286,8 +285,7 @@ fn c_pvp_get_active_match_state(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
+        feature = "client-wowforever"
     )))]
     {
         state.push(Val::Num(0.0));

@@ -931,9 +931,7 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    guild_achievements::register(state)?;
+fn register_pvp_match_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -941,6 +939,13 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-mists"
     ))]
     pvp_match_type::register(state)?;
+    Ok(())
+}
+
+fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    guild_achievements::register(state)?;
+    register_pvp_match_tables(state)?;
     c_minimap_tracking::register(state)?;
     c_calendar::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

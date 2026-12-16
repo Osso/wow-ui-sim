@@ -56,9 +56,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_scoreboard(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // VERIFIED (Retail/Forever declaration comments): IsArenaSkirmish is
-    // Retail-only; the scoreboard surface itself is absent on PTR/Mists
-    // declarations this lane does not model. PTR skips it as base behaviour.
+    // PRESERVATION: PTR declares GetScoreInfo/GetTeamInfo but keeps base
+    // behaviour here; modeled scoreboard registration stays Retail/Forever.
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -141,25 +140,33 @@ fn on_pvp_map(sim: &SimState) -> bool {
     is_arena(sim) || is_battleground(sim)
 }
 
+fn set_pvp_match_flags(state: &mut LuaState) -> LuaResult<u32> {
+    const API: &str = "A_Admin.SetPvPMatch";
+    let table = match stack_val(state, 1) {
+        table @ Val::Table(_) => table,
+        _ => return Err(runtime_error(format!("{API} expects an info table"))),
+    };
+    let flags = PvpMatchFlags {
+        brawl: fields::boolean(state, table, API, "brawl")?,
+        solo_shuffle: fields::boolean(state, table, API, "soloShuffle")?,
+        factional: fields::boolean(state, table, API, "factional")?,
+    };
+    borrow_state_mut(state)?.pvp_match = flags;
+    Ok(0)
+}
+
 /// `A_Admin.SetPvPMatch({brawl=, soloShuffle=, factional=})`.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    register_predicate_admin(builder)
+}
+
+fn register_predicate_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetPvPMatch", set_pvp_match_flags)
+}
+
+pub(crate) fn register_extended_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = scoreboard::register_admin(builder)?;
-    builder
-        .set_function("SetBattlefieldWinner", set_battlefield_winner)?
-        .set_function("SetPvPMatch", |state| {
-            const API: &str = "A_Admin.SetPvPMatch";
-            let table = match stack_val(state, 1) {
-                table @ Val::Table(_) => table,
-                _ => return Err(runtime_error(format!("{API} expects an info table"))),
-            };
-            let flags = PvpMatchFlags {
-                brawl: fields::boolean(state, table, API, "brawl")?,
-                solo_shuffle: fields::boolean(state, table, API, "soloShuffle")?,
-                factional: fields::boolean(state, table, API, "factional")?,
-            };
-            borrow_state_mut(state)?.pvp_match = flags;
-            Ok(0)
-        })
+    builder.set_function("SetBattlefieldWinner", set_battlefield_winner)
 }
 
 fn set_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
@@ -177,12 +184,8 @@ fn set_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
         feature = "client-mists"
     )
 ))]
-#[test]
-fn pvp_predicates_are_state_backed_and_arena_cc_returns_zero_values() {
-    crate::lua_api::WowLuaEnv::new()
-        .unwrap()
-        .exec(
-            r##"
+#[cfg(test)]
+const PVP_PREDICATE_PROBE: &str = r##"
         assert(C_PvP.IsInBrawl() == false)
         assert(C_PvP.IsSoloShuffle() == false)
         assert(select("#", C_PvP.GetArenaCrowdControlInfo("player")) == 0)
@@ -193,7 +196,30 @@ fn pvp_predicates_are_state_backed_and_arena_cc_returns_zero_values() {
         A_Admin.SetPvPMatch({ brawl = false, soloShuffle = false, factional = false })
         assert(C_PvP.IsInBrawl() == false)
         A_Admin.SetBattlefieldArena(false)
-    "##,
-        )
+    "##;
+
+#[cfg(test)]
+const MISTS_GATE_PROBE: &str = r##"
+        assert(type(rawget(A_Admin, "SetBattlefieldScoreboard")) == "nil")
+        assert(type(rawget(A_Admin, "SetBattlefieldWinner")) == "nil")
+        assert(type(rawget(A_Admin, "SetPvPMatch")) == "function")
+        assert(type(rawget(C_PvP, "GetActiveMatchState")) == "nil"
+            or C_PvP.GetActiveMatchState() == 0)
+    "##;
+
+#[test]
+fn pvp_predicates_are_state_backed_and_arena_cc_returns_zero_values() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(PVP_PREDICATE_PROBE)
+        .unwrap();
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_pvp_admin_gate_excludes_scoreboard_and_winner_inputs() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(MISTS_GATE_PROBE)
         .unwrap();
 }
