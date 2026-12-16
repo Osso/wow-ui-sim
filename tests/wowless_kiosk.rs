@@ -37,13 +37,12 @@ fn enabled_session_reports_supplied_state() {
     .unwrap();
 }
 
-#[test]
-fn enabled_session_runs_verified_active_branch() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+#[cfg(feature = "client-wowforever")]
+const ACTIVE_BRANCH_SCRIPT: &str = r#"
+        A_Admin.SetManualClock(0)
         A_Admin.SetKioskSession({enabled = true, competitive = false})
         assert(Kiosk.IsEnabled() == true)
+        assert(Kiosk.IsCompetitiveModeEnabled() == false)
         assert(select('#', Kiosk.IsExpired()) == 1 and Kiosk.IsExpired() == false)
         assert(select('#', Kiosk.IsInLobby()) == 1 and Kiosk.IsInLobby() == true)
         assert(select('#', Kiosk.IsHousingResetPending()) == 1)
@@ -52,14 +51,34 @@ fn enabled_session_runs_verified_active_branch() {
         assert(Kiosk.IsInLobby() == false)
         assert(Kiosk.IsExpired() == false)
         assert(Kiosk.IsEnabled() == true)
+        assert(Kiosk.GetSecondsRemaining() == 400)
+        A_Admin.AdvanceTime(100)
+        assert(Kiosk.GetSecondsRemaining() == 300)
         assert(select('#', Kiosk.RequestHousingReset()) == 0)
         assert(select('#', Kiosk.ShutdownSession()) == 0)
         assert(Kiosk.IsInLobby() == true)
         assert(Kiosk.IsExpired() == false)
         assert(Kiosk.IsEnabled() == true)
+        assert(Kiosk.GetSecondsRemaining() == 0)
+        assert(select('#', Kiosk.StartSession(50)) == 0)
+        assert(Kiosk.GetSecondsRemaining() == 50)
+        A_Admin.AdvanceTime(60)
+        assert(Kiosk.GetSecondsRemaining() == 0)
+"#;
+
+#[test]
+fn enabled_session_runs_verified_active_branch() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetKioskSession({enabled = true, competitive = false})
+        assert(Kiosk.IsEnabled() == true)
+        assert(Kiosk.IsCompetitiveModeEnabled() == false)
         "#,
     )
     .unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec(ACTIVE_BRANCH_SCRIPT).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
