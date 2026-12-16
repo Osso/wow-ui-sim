@@ -27,6 +27,12 @@ const FORCED_CVARS: [&str; 6] = [
     "addonChatRestrictionsForced",
 ];
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "retail-12-0-0"
+))]
 pub(crate) fn any_restriction_active(sim: &crate::lua_api::state::SimState) -> bool {
     sim.restricted_actions
         .iter()
