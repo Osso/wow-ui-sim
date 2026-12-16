@@ -256,6 +256,7 @@ fn assert_console_autocomplete_pool_ready(env: &WowLuaEnv, loaded: &[String], wa
     );
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn blizzard_console_saved_variables_machine_seed_without_saved_vars_manager() {
     test_timeout! {
@@ -274,6 +275,7 @@ fn blizzard_console_saved_variables_machine_seed_without_saved_vars_manager() {
             "SavedVariablesMachine globals should still be seeded when persistence is disabled"
         );
     }
+}
 }
 
 post_wrath_ui_fixture! {
