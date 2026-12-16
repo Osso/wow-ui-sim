@@ -4,13 +4,14 @@
 //! instead of `mlua::Lua`. Script handlers are stored in registry tables
 //! using the same key format (`{widget_id}_{handler_name}`).
 
+use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::string::LuaString;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-use crate::lua_api::methods::{call_function_state, val_to_string};
+use crate::lua_api::methods::{call_function_state, table_get_static, val_to_string};
 
 mod event_dispatch;
 mod on_update_cache;
@@ -796,6 +797,136 @@ fn recover_call_state(
         let r = state.gc.intern_string(err.to_string().as_bytes());
         Val::Str(r)
     })
+}
+
+/// VERIFIED (F2/F5): call a hook protected after scoping its taint to its own
+/// Lua closure tag or the post-original caller source, then restore callers.
+pub(crate) fn call_script_hook_protected(state: &mut LuaState, hook: Val, args: &[Val]) {
+    let hook_taint = crate::lua_api::taint::tagged_lua_closure_taint(state, hook)
+        .or_else(|| crate::lua_api::taint::current_stack_taint(state));
+    let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
+    if let Some(frame) = state.call_stack.get_mut(state.ci) {
+        frame.taint = hook_taint;
+    }
+    let result = protected_hook_call_state(state, hook, args);
+    crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
+    if let Err(message) = result {
+        call_error_handler_state(state, &message);
+    }
+}
+
+fn protected_hook_call_state(
+    state: &mut LuaState,
+    hook: Val,
+    args: &[Val],
+) -> Result<Vec<Val>, String> {
+    let call_base = state.top;
+    let saved = (call_base, state.ci, state.n_ccalls, state.call_depth);
+    prepare_protected_call_stack(state, call_base, hook, args);
+    match state.call_function(call_base, LUA_MULTRET) {
+        Ok(()) => Ok(finish_hook_call(state, call_base)),
+        Err(err) => {
+            let message = hook_error_message(state, &err);
+            let _ = recover_call_state(state, saved.1, saved.2, saved.3, call_base, err);
+            state.top = call_base;
+            Err(message)
+        }
+    }
+}
+
+fn finish_hook_call(state: &mut LuaState, call_base: usize) -> Vec<Val> {
+    let results = (call_base..state.top)
+        .map(|idx| state.stack_get(idx))
+        .collect();
+    state.top = call_base;
+    results
+}
+
+fn hook_error_message(state: &mut LuaState, err: &rilua::LuaError) -> String {
+    let error_val = state.error_object.take().unwrap_or_else(|| {
+        let r = state.gc.intern_string(err.to_string().as_bytes());
+        Val::Str(r)
+    });
+    let description = describe_hook_error(state, error_val, err);
+    let message = match error_val {
+        Val::Str(_) => error_val,
+        _ => Val::Str(state.gc.intern_string(description.as_bytes())),
+    };
+    let debug = table_get_static(state, Val::Table(state.global), "debug");
+    let traceback = table_get_static(state, debug, "traceback");
+    match call_function_state(state, traceback, &[message]) {
+        Ok(value) => val_to_string(state, value).unwrap_or(description),
+        Err(_) => description,
+    }
+}
+
+fn describe_hook_error(state: &LuaState, error: Val, err: &rilua::LuaError) -> String {
+    match error {
+        Val::Str(_) => val_to_string(state, error).unwrap_or_else(|| err.to_string()),
+        Val::Num(_) => error.to_string(),
+        _ => format!("script error ({})", error.type_name()),
+    }
+}
+
+pub(crate) fn new_rust_script_closure(
+    state: &mut LuaState,
+    func: rilua::RustFn,
+    name: &str,
+    upvalues: Vec<Val>,
+) -> Val {
+    let mut closure = RustClosure::new(func, name);
+    closure.upvalues = upvalues;
+    Val::Function(state.gc.alloc_closure(Closure::Rust(closure)))
+}
+
+pub(crate) fn rust_closure_upvalues(state: &LuaState) -> LuaResult<Vec<Val>> {
+    let func = state.stack_get(state.call_stack[state.ci].func);
+    if let Val::Function(func_ref) = func
+        && let Some(Closure::Rust(closure)) = state.gc.closures.get(func_ref)
+    {
+        return Ok(closure.upvalues.clone());
+    }
+    Err(runtime_error("rust closure is missing its upvalues"))
+}
+
+pub(crate) fn current_rust_args(state: &LuaState) -> Vec<Val> {
+    (state.base..state.top)
+        .map(|slot| state.stack_get(slot))
+        .collect()
+}
+
+const CHAINED_SCRIPT_HANDLER_NAME: &str = "ChainedScriptHandler";
+
+/// VERIFIED (C3b/F4): XML inherit chains call each part directly in one
+/// untagged function under dispatch taint; the first error propagates.
+/// The third upvalue records addon eligibility without stamping execution taint.
+pub(crate) fn build_chained_script_handler(state: &mut LuaState, first: Val, second: Val) -> Val {
+    let addon_installed = crate::lua_api::taint::current_stack_taint(state).is_some();
+    new_rust_script_closure(
+        state,
+        call_chained_script_handler,
+        CHAINED_SCRIPT_HANDLER_NAME,
+        vec![first, second, Val::Bool(addon_installed)],
+    )
+}
+
+pub(crate) fn chained_handler_is_addon_installed(state: &LuaState, value: Val) -> bool {
+    let Val::Function(func_ref) = value else {
+        return false;
+    };
+    let Some(Closure::Rust(closure)) = state.gc.closures.get(func_ref) else {
+        return false;
+    };
+    closure.name == CHAINED_SCRIPT_HANDLER_NAME
+        && matches!(closure.upvalues.get(2), Some(Val::Bool(true)))
+}
+
+fn call_chained_script_handler(state: &mut LuaState) -> LuaResult<u32> {
+    let upvalues = rust_closure_upvalues(state)?;
+    let args = current_rust_args(state);
+    call_function_state(state, upvalues[0], &args)?;
+    call_function_state(state, upvalues[1], &args)?;
+    Ok(0)
 }
 
 /// Call a function through Lua's protected `xpcall` path.

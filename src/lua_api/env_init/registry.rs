@@ -26,7 +26,29 @@ pub(super) fn init_registry_tables(
     // Generated script wrappers capture this reporter through the ordinary
     // environment so secure chunks do not need `debug` in their own environment.
     register_script_error_reporter(lua_state);
+    register_chained_script_builder(lua_state);
     super::super::on_update::register(lua_state, state)
+}
+
+fn register_chained_script_builder(state: &mut rilua::vm::state::LuaState) {
+    use rilua::vm::closure::{Closure, RustClosure};
+
+    fn chain_scripts(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+        let first = state.stack_get(state.base);
+        let second = state.stack_get(state.base + 1);
+        let handler =
+            crate::lua_api::script_helpers::build_chained_script_handler(state, first, second);
+        state.push(handler);
+        Ok(1)
+    }
+
+    let closure = Closure::Rust(RustClosure::new(chain_scripts, "__wow_chain_scripts"));
+    let closure_ref = state.gc.alloc_closure(closure);
+    registry_set(
+        state,
+        "__wow_chain_scripts",
+        rilua::Val::Function(closure_ref),
+    );
 }
 
 fn register_script_error_reporter(state: &mut rilua::vm::state::LuaState) {
