@@ -210,6 +210,7 @@ fn register_addon_chat_senders_gated(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_mists_combat_audio_alerts_gated(state: &mut LuaState) -> LuaResult<()> {
+    let _ = state;
     #[cfg(feature = "client-mists")]
     register_mists_combat_audio_alerts(state)?;
     #[cfg(not(feature = "client-mists"))]
