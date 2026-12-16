@@ -525,8 +525,8 @@ fn save_one_layout(env: &WowLuaEnv) {
 fn no_cache_expected_active(profile: wow_ui_sim::client_profile::ClientProfile) -> i32 {
     use wow_ui_sim::client_profile::ClientProfile;
     match profile {
-        ClientProfile::Retail => 1,
-        _ => 4,
+        ClientProfile::Ptr | ClientProfile::WowForever => 4,
+        _ => 1,
     }
 }
 
@@ -542,8 +542,8 @@ fn edit_mode_cache_without_files_presets_still_initialize() {
         )
         .expect("read unset active layout");
     assert!(five_ok && four_ok, "VERIFIED (Q7): unset active is 0");
-    // Trigger: no cache files. SetActiveLayout(4) must work on
-    // PTR/Forever (3 presets + first custom) after SaveLayouts.
+    // Trigger: no cache files. SetActiveLayout(4) is valid only with
+    // three presets plus the saved custom row (PTR/Forever).
     save_one_layout(&env);
     env.exec("C_EditMode.SetActiveLayout(4)")
         .expect("set active");
@@ -613,7 +613,7 @@ fn layout_names(env: &WowLuaEnv) -> String {
 
 #[test]
 fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
-    // VERIFIED (Q4): kind-2 rows need game rule 14; kind-1 always shown.
+    // VERIFIED (Q4): kind-2 rows need active game rule 14; kind-1 always shown.
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.exec(
         r#"
@@ -637,35 +637,78 @@ fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
     .expect("save mixed buckets");
     let names = layout_names(&env);
     assert_eq!(names, "Acct", "kind-2 hidden without rule 14");
-    env.exec("A_Admin.SetGameRuleByID(14, 1)")
-        .expect("set rule 14");
+    env.exec("A_Admin.SetGameRuleByID(14, 0)")
+        .expect("set inactive rule 14");
     let names = layout_names(&env);
-    assert_eq!(names, "Acct,Char", "kind-1 first, kind-2 with rule 14");
+    assert_eq!(
+        names, "Acct",
+        "zero rule 14 is inactive, not merely present"
+    );
+    env.exec("A_Admin.SetGameRuleByID(14, 1)")
+        .expect("set active rule 14");
+    let names = layout_names(&env);
+    assert_eq!(
+        names, "Acct,Char",
+        "kind-1 first, kind-2 with active rule 14"
+    );
+}
+
+#[test]
+fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    let source = r#"
+        local presets = Enum.EditModePresetLayoutsMeta.NumValues
+        C_EditMode.SaveLayouts({
+            activeLayout = 1,
+            layouts = {
+                {
+                    layoutName = 'Char',
+                    layoutType = Enum.EditModeLayoutType.Character,
+                    systems = {},
+                },
+                {
+                    layoutName = 'Acct',
+                    layoutType = Enum.EditModeLayoutType.Account,
+                    systems = {},
+                },
+            },
+        })
+        local index = presets + 2
+        C_EditMode.SetActiveLayout(index)
+        assert(C_EditMode.GetLayouts().activeLayout == 1,
+            'hidden character row must not extend the selectable range')
+        A_Admin.SetGameRuleByID(14, 1)
+        C_EditMode.SetActiveLayout(index)
+        return C_EditMode.GetLayouts().activeLayout, index
+    "#;
+    let (active, index): (i32, i32) = env.eval(source).expect("filtered character bucket");
+    assert_eq!(active, index, "active rule exposes the character row");
 }
 
 #[test]
 fn edit_mode_cache_merges_minus_one_continuation_settings() {
-    // VERIFIED (Q2): systemId -1 merges settings into the previous entry.
+    // INFERRED (Q2): systemId -1 merges settings into the previous entry.
     let row = system_row(0, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##");
     let systems = [row, "-1 0 0 -1 $#".to_owned()];
     let account = account_cache("", &[layout_entry(1, "A", &systems)]);
     let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
-    let (count, setting_one): (i32, i32) = env
+    let (count, setting_zero, setting_one): (i32, i32, i32) = env
         .eval(
             r#"
             local systems = C_EditMode.GetLayouts().layouts[1].systems
-            local settings = systems[2].settings
-            local value = nil
+            assert(#systems == 1, "continuation merges into the previous system")
+            local settings = systems[1].settings
+            local zero, one = -99, -99
             for _, row in ipairs(settings) do
-                if row.setting == 1 then value = row.value end
+                if row.setting == 0 then zero = row.value end
+                if row.setting == 1 then one = row.value end
             end
-            assert(#systems == 2, "continuation row is kept as a merged clone")
-            return #settings, value or -99
+            return #settings, zero, one
             "#,
         )
         .expect("read merged settings");
     assert_eq!(count, 2);
-    assert_eq!(setting_one, 0);
+    assert_eq!((setting_zero, setting_one), (0, 0));
 }
 
 #[test]
@@ -688,6 +731,80 @@ fn edit_mode_invalid_setting_digit_bytes_are_dropped() {
         )
         .expect("read dropped settings");
     assert_eq!(count, 0);
+}
+
+#[test]
+fn edit_mode_cache_decodes_numeric_layout_name() {
+    // Layout header <numericField> <name> <systemCount>; name "7" is valid.
+    let (_temp, env) = load_env_with_caches("2 0 1 7 0\0", "0 0 0 0 0\0", 1);
+    let (name, systems): (String, i32) = env
+        .eval(
+            r#"
+            local layouts = C_EditMode.GetLayouts().layouts
+            assert(#layouts == 1, "numeric layout name survives")
+            return layouts[1].layoutName, #layouts[1].systems
+            "#,
+        )
+        .expect("read numeric layout name");
+    assert_eq!((name.as_str(), systems), ("7", 0));
+}
+
+#[test]
+fn edit_mode_settings_minus_one_escape_folds_into_previous_value() {
+    // Q2: pair bytes (35,36),(34,37) = setting 0 value 1 + 90*2 = 181.
+    let row = system_row(0, -1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "#$\"%");
+    let account = account_cache("", &[layout_entry(1, "A", &[row])]);
+    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
+    let (count, setting, value): (i32, i32, i32) = env
+        .eval(
+            r#"
+            local settings = C_EditMode.GetLayouts().layouts[1].systems[1].settings
+            return #settings, settings[1].setting, settings[1].value
+            "#,
+        )
+        .expect("read folded setting");
+    assert_eq!((count, setting, value), (1, 0, 181));
+}
+
+#[test]
+fn edit_mode_set_active_layout_seeds_current_spec_slot() {
+    let profile = wow_ui_sim::client_profile::ACTIVE;
+    let (other, back) = if profile == wow_ui_sim::client_profile::ClientProfile::WowForever {
+        (2, 1)
+    } else {
+        (1, 2)
+    };
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(&format!(
+        "C_EditMode.SetActiveLayout(1); A_Admin.SetSpec({other}); A_Admin.SetSpec({back})"
+    ))
+    .expect("set active and switch specs");
+    let active: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read active on original spec");
+    assert_eq!(active, 1, "current spec slot receives the write");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_rejected_selection_is_not_published() {
+    // Three presets, no saved rows: file slot 4 is rejected. Preferred
+    // fallback value is UNKNOWN; model leaves active unencoded (getter 0).
+    let (_temp, env) = load_cache(&account_cache("", &[]), "4 4 4 4 4\0", 1);
+    let active: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read active");
+    assert_eq!(active, 0, "rejected index must not be published");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_type_above_five_is_rejected_with_zero_systems() {
+    let (_temp, env) = load_cache("2 0 7 A 0\0", "0 0 0 0 0\0", 1);
+    let count: i32 = env
+        .eval("return #C_EditMode.GetLayouts().layouts")
+        .expect("read layouts");
+    assert_eq!(count, 0, "Forever rejects layout type > 5 before systems");
 }
 
 #[cfg(feature = "client-wowforever")]

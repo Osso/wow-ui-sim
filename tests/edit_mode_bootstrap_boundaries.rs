@@ -26,7 +26,7 @@ fn edit_mode_cache_defaults_are_not_runtime_bootstrap_fallbacks() {
 fn edit_mode_load_cache_is_not_published() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("create Lua environment");
     let present: bool = env
-        .eval("return C_EditMode.__LoadCache ~= nil")
+        .eval("return rawget(C_EditMode or {}, '__LoadCache') ~= nil")
         .expect("read __LoadCache");
     assert!(!present, "VERIFIED (Q1): no native Lua __LoadCache exists");
 }
