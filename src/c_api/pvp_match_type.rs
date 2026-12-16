@@ -11,7 +11,9 @@ use super::helpers::ensure_namespace;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+#[cfg(not(feature = "client-mists"))]
+use crate::lua_bridge::{FromStack, TableBuilder};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
