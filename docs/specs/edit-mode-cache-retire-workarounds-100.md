@@ -132,7 +132,8 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Register `GetEditModeDefaultLayout` on PTR/Forever only and `OnEditModeExit` as a
       modeled no-op on the supported profiles.
 - [x] Remove the manager-copy `activeLayout == 0 → 1` fallback; the raw getter and manager
-      copy retain 0. Startup tests enter Edit Mode through the real Game Menu opener.
+      copy retain 0. Startup tests enter Edit Mode through the real Game Menu opener and exercise
+      the real New Layout dropdown row; its nil-layout consumer error is recorded as a known gap.
 - [x] Keep file-import reset separate from live selection; seed live spec slot; live
       selection survives spec round-trips after file import.
 - [x] Exclude hidden Character rows from both `GetLayouts` and the selectable index range;
@@ -173,6 +174,10 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
+- [ ] Empty-cache New Layout native manager choice is UNKNOWN. With the invented 0→1 remap
+  removed, the real dropdown action errors at `EditModeManager.lua:1200: attempt to index
+  local 'layout' (a nil value)` on Retail because `activeLayout` stays 0 and no row 0 exists.
+  No fallback value is invented; the startup test records and labels this observable error.
 - [ ] Q1 (Retail and Forever): header optional-int versus numeric-name order is UNKNOWN.
   Full-stream fallback recovery is not a native precedence claim; `2 0 1 7 0` has no
   asserted reading.
