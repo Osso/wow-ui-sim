@@ -755,6 +755,17 @@ const UNTRUSTED_XML_TEMPLATES: &str = r#"<Ui>
     </Frame>
 </Ui>"#;
 
+const ADDON_XML_CHAIN_PROBE: &str = r#"
+    HookTaintAddonCleanHookRan = false
+    local frame = CreateFrame('Frame', 'HookTaintAddonInstance', UIParent, 'HookTaintAddonNewTemplate')
+    frame:Hide()
+    frame:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedScriptExecution)
+    frame.baseRan, frame.newRan = nil, nil
+    frame:HookScript('OnShow', function() HookTaintAddonCleanHookRan = true end)
+    frame:Show()
+    return frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
+"#;
+
 #[test]
 fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
     if !cfg!(feature = "forbidden-aspects") {
@@ -767,19 +778,8 @@ fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
         "-- fixture",
         UNTRUSTED_XML_TEMPLATES,
     );
-    let (base, new, hook): (Option<bool>, Option<bool>, bool) = env
-        .eval(
-            r#"
-            HookTaintAddonCleanHookRan = false
-            local frame = CreateFrame('Frame', 'HookTaintAddonInstance', UIParent, 'HookTaintAddonNewTemplate')
-            frame:Hide()
-            frame:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedScriptExecution)
-            frame:HookScript('OnShow', function() HookTaintAddonCleanHookRan = true end)
-            frame:Show()
-            return frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
-        "#,
-        )
-        .unwrap();
+    let (base, new, hook): (Option<bool>, Option<bool>, bool) =
+        env.eval(ADDON_XML_CHAIN_PROBE).unwrap();
     assert!(!base.unwrap_or(false), "addon base chain ran");
     assert!(!new.unwrap_or(false), "addon new chain ran");
     assert!(hook, "clean hook must run");
