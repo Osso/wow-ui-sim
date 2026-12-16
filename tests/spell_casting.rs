@@ -178,6 +178,9 @@ fn env_with_blizzard_ui_from(ui: std::path::PathBuf) -> WowLuaEnv {
     }
     probe_mists_cast_parent(&env, "after-addon-load/before-post-load-workarounds");
     env.apply_post_load_workarounds();
+    // Fixture selects preset 1 explicitly; empty-cache manager selection is UNKNOWN.
+    env.exec("C_EditMode.SetActiveLayout(1)")
+        .expect("select fixture preset");
     probe_mists_cast_parent(&env, "after-post-load-workarounds/before-startup-events");
     fire_startup_events(&env);
     probe_mists_cast_parent(&env, "after-startup-events");
