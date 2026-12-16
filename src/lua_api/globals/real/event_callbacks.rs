@@ -1,13 +1,16 @@
 //! Environment-local ordinary global event callbacks.
 //!
-//! W25–26: Retail and Forever share frame eligibility. On STRICT profiles a
-//! restricted registration returns one false and stores nothing (answer-10
-//! code 3), so it never delivers. Duplicate adds return one false
-//! (INFERRED in answer-9); a missing removal returns no value, because
-//! answer-9 leaves that outcome unknown and unknown native behavior must
-//! stay failing rather than invent a false. PTR keeps its base arities:
-//! register legacy-true, unregister zero results.
+//! W25–26: Retail and Forever share frame eligibility. Only MINIMAP_PING and
+//! COMBAT_LOG_EVENT_UNFILTERED use the host restriction gate (cleanroom
+//! answer 2026-12-16): a denied registration returns one false and stores
+//! nothing, so it never delivers. Other restricted callback events keep the
+//! prior registration and storage rules; their native gate outcome is UNKNOWN.
+//! Duplicate adds return one false (INFERRED in answer-9); a missing removal
+//! returns no value, because answer-9 leaves that outcome unknown and unknown
+//! native behavior must stay failing rather than invent a false. PTR keeps its
+//! base arities: register legacy-true, unregister zero results.
 
+use crate::event::is_restricted_event;
 use crate::event::valid_events::{STRICT_CALLBACKS, callback_eligible};
 use crate::lua_api::methods::{
     borrow_state, create_table, registry_get, registry_table_or_create, table_get, table_set,
@@ -85,17 +88,39 @@ fn arguments(state: &mut LuaState, message: &str, unit_form: bool) -> LuaResult<
     ))
 }
 
+pub(crate) fn callback_event_gated(event: &str) -> bool {
+    matches!(event, "MINIMAP_PING" | "COMBAT_LOG_EVENT_UNFILTERED")
+}
+
 pub(crate) fn callback_event_restricted(state: &LuaState, event: &str) -> LuaResult<bool> {
-    if !crate::event::is_restricted_event(event) {
+    if !callback_event_gated(event) {
         return Ok(false);
     }
     let sim = borrow_state(state)?;
     let restricted = match event {
         "MINIMAP_PING" => crate::c_api::restricted_actions::any_restriction_active(&sim),
-        "COMBAT_LOG_EVENT_UNFILTERED" => sim.in_combat_lockdown(),
-        _ => true,
+        // INFERRED mapping: restriction type 0 is the host combat-restriction
+        // state, including addonCombatRestrictionsForced; not player.in_combat.
+        "COMBAT_LOG_EVENT_UNFILTERED" => {
+            crate::c_api::restricted_actions::restriction_active(&sim, 0)
+        }
+        _ => false,
     };
     Ok(restricted)
+}
+
+fn callback_denied_on_register(state: &LuaState, event: &str) -> LuaResult<bool> {
+    if callback_event_gated(event) {
+        return callback_event_restricted(state, event);
+    }
+    Ok(is_restricted_event(event))
+}
+
+fn callback_unit_denied(state: &LuaState, event: &str, add: bool) -> LuaResult<bool> {
+    if callback_event_gated(event) {
+        return callback_event_restricted(state, event);
+    }
+    Ok(add && is_restricted_event(event))
 }
 
 fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
@@ -103,13 +128,22 @@ fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn push_result(state: &mut LuaState, changed: bool, legacy_register: bool) -> LuaResult<u32> {
+fn push_result(
+    state: &mut LuaState,
+    event: &str,
+    changed: bool,
+    legacy_register: bool,
+) -> LuaResult<u32> {
     if !STRICT_CALLBACKS {
         if legacy_register {
             state.push(Val::Bool(true));
             return Ok(1);
         }
         return Ok(0);
+    }
+    if is_restricted_event(event) && !callback_event_gated(event) {
+        state.push(Val::Bool(false));
+        return Ok(1);
     }
     // Unregister with nothing stored (`changed == false` for a removal) is
     // the unknown missing-remove outcome: return no value.
@@ -210,12 +244,12 @@ pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         "RegisterEventCallback Attempt to register unknown event",
         false,
     )?;
-    if STRICT_CALLBACKS && callback_event_restricted(state, &event)? {
+    if STRICT_CALLBACKS && callback_denied_on_register(state, &event)? {
         return push_denied(state);
     }
     let registry = registry_table_or_create(state, REGISTRY_KEY);
     let existed = replace_callbacks(state, registry, &event, callback, true)?;
-    push_result(state, !existed, true)
+    push_result(state, &event, !existed, true)
 }
 
 pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -232,7 +266,7 @@ pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let existed = replace_callbacks(state, registry, &event, callback, false)?;
-    push_result(state, existed, false)
+    push_result(state, &event, existed, false)
 }
 
 fn unit_list(state: &mut LuaState, registry: Val, event: &str) -> Val {
@@ -266,19 +300,19 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     };
     let (event, callback) = arguments(state, message, true)?;
     let unit = read_unit_callback_unit(state)?;
-    if STRICT_CALLBACKS && callback_event_restricted(state, &event)? {
+    if STRICT_CALLBACKS && callback_unit_denied(state, &event, add)? {
         return push_denied(state);
     }
     let registry = registry_table_or_create(state, UNIT_REGISTRY_KEY);
     let units = unit_list(state, registry, &event);
     if STRICT_CALLBACKS && add && contains_callback(state, units, &unit, callback) {
-        return push_result(state, false, false);
+        return push_result(state, &event, false, false);
     }
     if STRICT_CALLBACKS && !add && !contains_callback(state, units, &unit, callback) {
         return Ok(0);
     }
     let existed = replace_callbacks(state, units, &unit, callback, add)?;
-    push_result(state, add != existed, false)
+    push_result(state, &event, add != existed, false)
 }
 
 pub fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {

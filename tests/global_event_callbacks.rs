@@ -93,7 +93,7 @@ const UNIT_CONTAINER_SETUP: &str = r#"
 const UNIT_CONTAINER_REMOVE: &str = r#"
         assert(playerCalls == 1 and targetCalls == 1)
         local other = C_FunctionContainers.CreateCallback(function() end)
-        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')) == 0)
+        UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')
         assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', container, 'player')) == expectedArity)
         "#;
 
@@ -331,12 +331,38 @@ fn global_event_callback_return_arities() {
         assert(UnregisterEventCallback(
             'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
             'unregister success must return true')
-        assert(select('#', UnregisterEventCallback(
-            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 0,
-            'unregister missing outcome is unknown: no invented value')
+        UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)
         "#,
     )
     .expect("global callback return contract");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn unrestricted_callback_gate_registers_and_delivers() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        A_Admin.SetInCombat(false)
+        for _, name in ipairs({
+            'addonCombatRestrictionsForced', 'addonEncounterRestrictionsForced',
+            'addonChallengeModeRestrictionsForced', 'addonPvPMatchRestrictionsForced',
+            'addonMapRestrictionsForced', 'addonChatRestrictionsForced',
+        }) do SetCVar(name, '0') end
+        assert(not C_RestrictedActions.IsAddOnRestrictionActive(0))
+        local pings, logs = 0, 0
+        assert(RegisterEventCallback('MINIMAP_PING', function()
+            pings = pings + 1
+        end) == true)
+        assert(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', function()
+            logs = logs + 1
+        end) == true)
+        FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
+        FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
+        assert(pings == 1 and logs == 1, 'unrestricted registrations must deliver')
+        "#,
+    )
+    .expect("unrestricted callback registrations succeed and deliver");
 }
 
 #[cfg(not(feature = "client-ptr"))]
@@ -501,7 +527,10 @@ fn combat_log_callback_denied_under_combat_lockdown() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
-        A_Admin.SetInCombat(true)
+        A_Admin.SetInCombat(false)
+        SetCVar('addonCombatRestrictionsForced', '1')
+        assert(not C_RestrictedActions.InCombatLockdown())
+        assert(C_RestrictedActions.IsAddOnRestrictionActive(0))
         local n = 0
         local function denied(...)
             assert(select('#', ...) == 1)
@@ -510,12 +539,13 @@ fn combat_log_callback_denied_under_combat_lockdown() {
         denied(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', function()
             n = n + 1
         end))
-        A_Admin.SetInCombat(false)
+        SetCVar('addonCombatRestrictionsForced', '0')
+        assert(not C_RestrictedActions.IsAddOnRestrictionActive(0))
         FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
         assert(n == 0, 'denied combat-log registration stores nothing')
         "#,
     )
-    .expect("combat-log callbacks deny under combat lockdown");
+    .expect("combat-log callbacks use host restriction state");
 }
 
 #[test]

@@ -213,6 +213,14 @@ fn callback_denied(state: &LuaState, event: &str) -> LuaResult<bool> {
     Ok(false)
 }
 
+fn callback_returns_true(event: &str) -> bool {
+    use crate::event::valid_events::STRICT_CALLBACKS;
+    if !crate::event::is_restricted_event(event) {
+        return true;
+    }
+    STRICT_CALLBACKS && crate::lua_api::globals::real::event_callbacks::callback_event_gated(event)
+}
+
 pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
@@ -233,10 +241,8 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         .widgets
         .register_event_listener(id, &event);
     super::callbacks::register_frame_event_callback(state, id, &event, callback)?;
-    let restricted =
-        !crate::event::valid_events::STRICT_CALLBACKS && crate::event::is_restricted_event(&event);
     rilua_hlist_register_individual(state, id, &event)?;
-    state.push(Val::Bool(!restricted));
+    state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }
 pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -261,9 +267,7 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
         .register_event_listener(id, &event);
     rilua_hlist_register_individual(state, id, &event)?;
     super::callbacks::register_unit_callback(state, id, &event, callback, unit_filter.as_deref())?;
-    let restricted =
-        !crate::event::valid_events::STRICT_CALLBACKS && crate::event::is_restricted_event(&event);
-    state.push(Val::Bool(!restricted));
+    state.push(Val::Bool(callback_returns_true(&event)));
     Ok(1)
 }
 
