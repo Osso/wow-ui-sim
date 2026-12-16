@@ -411,6 +411,9 @@ const EVOKER_POPUP_OPENER_LUA: &str = r##"
 // there is no 'next' button; clicking an eligible character calls
 // SaveResultInfo, then CharacterServicesMaster_Update, which
 // auto-advances past the step without showing the warning.
+// Eligibility runs through the real
+// IsBoostFlowValidForCharacter predicate (level < flowData.level);
+// the seeded roster is level 70/60, so the test boosts to 71.
 // No CharacterServicesMasterNextButton_OnClick /
 // CharacterServicesMaster_Advance call is made; the frame's bound
 // OnClick (CharacterServicesOnClick) is dispatched directly.
@@ -432,7 +435,7 @@ const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
         "step 1 auto-advances with no next button")
     assert(block:ShouldShowPopup() == false,
         "heritage step inherits the disabled ShouldShowPopup")
-    CharacterUpgradeFlow:SetTarget({ boostType = 1, level = 0, icon = "", flowTitle = "" })
+    CharacterUpgradeFlow:SetTarget({ boostType = 1, level = 71, icon = "", flowTitle = "" })
     CharacterServicesMaster_SetFlow(master, CharacterUpgradeFlow)
     local selector = CharacterServicesCharacterSelector
     assert(selector ~= nil, "character selector mixin must load")

@@ -41,11 +41,12 @@ publisher order (clean-room Q1, Retail 70688 / Forever 70707): `raceID`,
 `name` (sex-aware), `fileName`, `loreDescription`,
 `alternateFormRaceData` (nil in the offline roster), `isAlliedRace`,
 `isNeutralRace`, `hasHeritageArmor`,
-`enabled` (true; `disabledReason` omitted on enabled rows — its
-VERIFIED computed default is 8 Retail / 9 Forever with UNKNOWN labels,
-and no offline roster row is disabled), `uiDisplayOrder`, `factionName`
+`enabled` (true; `disabledReason` published on enabled rows too —
+its VERIFIED computed default is 8 Retail / 9 Forever with UNKNOWN
+labels, and no offline roster row is disabled), `uiDisplayOrder`,
+`factionName`
 and `factionInternalName` (both from the `GetFactionForRace` selection;
-omitted when the selection yields no pair),
+only an unknown race yields no pair, so both fields are omitted),
 `racialAbilities` (fresh merged rows; VERIFIED always-table), and
 `createScreenIconAtlas`. Rows are fresh per call (VERIFIED); list order is
 the offline roster order (VERIFIED native order is DB2 cursor order,
@@ -62,7 +63,7 @@ Retail Pandaren (24, mask 1) is neutral and resolves to
 `("", "Player")`; Dracthyr (52, mask 3) is NOT neutral on either
 profile (its faction is Alliance from the mask); Forever races with
 `FactionID` 0 have no mask, so neutral is false (miss -> 0) and the
-faction selection yields no pair.
+faction selection yields the Q36 empty-strings pair.
 
 `uiDisplayOrder` (VERIFIED Q13a): always published from the pinned
 ChrRaces `UiDisplayOrder` column (committed under
@@ -89,8 +90,12 @@ HTTP 400, consistent with the array not being DB2 data.
 
 `GetFactionForRace` (VERIFIED Q11/Q14): exactly 2 values on success
 (FactionGroup.Name, FactionGroup.InternalName), ZERO values for
-unknown IDs, missing FactionTemplate rows, or no FactionGroup match;
-no roster check, no 'Alliance' fallback. Mechanism (VERIFIED Q14):
+unknown IDs only;
+no roster check, no 'Alliance' fallback. A known race whose
+FactionID has no FactionTemplate row (the Q36 template miss) instead
+publishes the handler's two initial empty strings `""`, `""` — VERIFIED
+by pointer initialization, push count UNKNOWN — and a template row
+with no matching FactionGroup yields zero values. Mechanism (VERIFIED Q14):
 `FactionGroup.MaskID` is a bit index — a row matches when
 `(1<<MaskID) & mask != 0`, the Player row (MaskID 0) is skipped on
 the general path, and matches only when mask == 1 exactly, returning
@@ -104,8 +109,8 @@ the single source for both the lookup and roster row faction fields
 one non-Player row matches each mask, so iteration order cannot flip
 the result. Consequences: Retail Pandaren (24) resolves to
 `("", "Player")`; Retail Dracthyr (52) to Alliance; Forever races
-with `FactionID` 0 (10, 11, 22, 24, 25, 26, 27, 30, 35) return zero
-values. Original consumers gate neutral handling on `isNeutralRace`,
+with `FactionID` 0 (10, 11, 22, 24, 25, 26, 27, 30, 35) return the
+two empty strings. Original consumers gate neutral handling on `isNeutralRace`,
 not on this string (Retail `Blizzard_CharacterCreate.lua:1645,1717`;
 Forever Camelot `:1781,1880`), and `SelectOtherRaceAvailable`
 compares the first return to `"Alliance"/"Horde"`, so the Player
@@ -144,7 +149,9 @@ clamps to [0,1] with NaN/out-of-range becoming 0 and `GetModelAlpha`
 reads the stored value back (VERIFIED); both return the verified arities.
 
 `startingLevel` is not published. The pinned `ChrRaces.csv` DOES
-contain a `StartingLevel` column (1 for Human, 10 for allied races),
+contain a `StartingLevel` column (1 for Human and for allied
+race 86 Haranir; 10 for the other allied races in both pinned
+builds),
 but the projection into `data/character-creation/*-race-inputs.json`
 intentionally omits it and base `a05aed0517` did not publish the
 field, so the Rust publisher omits it to match base. No value is
@@ -217,8 +224,12 @@ publication therefore stays at base.
   with a visible selection change to the current faction's default)
   plus computed-field, fresh-table, miss-arity (Q26), and
   `uiDisplayOrder` checks and the PTR preservation selector. The
-  heritage step is exercised through the real
-  `CharacterServicesMasterNextButton_OnClick` path: the step's own
-  `ShouldShowPopup()` is false, so the flow advances without showing
-  `BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING`; no direct `GetPopupText()`
-  call is made.
+   heritage step is exercised through its bound character click
+   (`CharacterServicesOnClick`, dispatched via the frame's
+   `GetScript("OnClick")` after `ProcessCharacterFromBlock` binds it;
+   no Next / `CharacterServicesMaster_Advance` call): the step's own
+   `ShouldShowPopup()` is false, so the click's
+   `CharacterServicesMaster_Update` auto-advances past step 1 without
+   showing `BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING`; no direct
+   `GetPopupText()` call is made, and the hidden Next handler stays
+   classified as disabled.
