@@ -105,9 +105,10 @@ UNKNOWN).
 - `GetEditModeDefaultLayout` (PTR/Forever only) and the `GetLayouts` fallback read one
   shared modeled pair: the global flag byte and manager +0x72. The default value is 2 when
   the flag byte is 1, otherwise +0x72. Forever static initialization sets +0x72 to 0
-  (VERIFIED C Q3 addendum); the flag writer is UNKNOWN and modeled 0; PTR's initial +0x72 is
-  UNKNOWN and shares the modeled 0. Tests may seed the pair directly in Rust; no Lua-visible
-  setter or native host writer is modeled.
+  (VERIFIED C Q3 addendum); +0x72 is the layout-kind byte, not proof that the active ID is 0.
+  The flag writer is UNKNOWN and modeled 0; PTR's initial +0x72 is UNKNOWN and shares the
+  modeled 0. Tests may seed the pair directly in Rust; no Lua-visible setter or native host
+  writer is modeled.
 
 ## Defaults (VERIFIED Q5, 70688 seed)
 
@@ -174,10 +175,14 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
-- [ ] Empty-cache New Layout native manager choice is UNKNOWN. With the invented 0→1 remap
-  removed, the real dropdown action errors at `EditModeManager.lua:1200: attempt to index
-  local 'layout' (a nil value)` on Retail because `activeLayout` stays 0 and no row 0 exists.
-  No fallback value is invented; the startup test records and labels this observable error.
+- [ ] Empty-cache New Layout native manager choice and fresh-account first `GetLayouts`
+  ordering are UNKNOWN: no evidence shows native code writes 0 or 1 before the UI reads it.
+  Manager +0x72 (layout-kind choice) is not proof the active ID is 0; Retail GetActiveLayout
+  behavior is not represented, and no load-time SetActiveLayout caller or server default was
+  established. With the invented 0→1 remap removed, the real dropdown action errors at
+  `EditModeManager.lua:1200: attempt to index local 'layout' (a nil value)` on Retail because
+  `activeLayout` stays 0 and no row 0 exists. No fallback value is invented; the startup test
+  records and labels this observable error as UNKNOWN native.
 - [ ] Q1 (Retail and Forever): header optional-int versus numeric-name order is UNKNOWN.
   Full-stream fallback recovery is not a native precedence claim; `2 0 1 7 0` has no
   asserted reading.
