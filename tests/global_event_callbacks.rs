@@ -332,11 +332,8 @@ fn global_event_callback_return_arities() {
             'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
             'unregister success must return true')
         assert(select('#', UnregisterEventCallback(
-            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 1,
-            'unregister missing must return one value')
-        assert(UnregisterEventCallback(
-            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == false,
-            'unregister missing must return false')
+            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 0,
+            'unregister missing outcome is unknown: no invented value')
         "#,
     )
     .expect("global callback return contract");
@@ -472,6 +469,21 @@ fn global_event_callback_restricted_member_returns_false() {
         "#,
     )
     .expect("restricted members return one false on register and unregister");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn restricted_registration_never_delivers() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local n = 0
+        local ok = RegisterEventCallback('minimap_ping', function() n = n + 1 end)
+        FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
+        assert(ok == false and n == 0, 'rejected registration must not deliver')
+        "#,
+    )
+    .expect("restricted registration stores nothing");
 }
 
 #[test]

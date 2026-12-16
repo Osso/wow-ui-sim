@@ -1,7 +1,12 @@
 //! Environment-local ordinary global event callbacks.
 //!
-//! W25–26: Retail and Forever share frame eligibility. Existing restriction
-//! flags control the return value, not the independently modeled delivery.
+//! W25–26: Retail and Forever share frame eligibility. On STRICT profiles a
+//! restricted registration returns one false and stores nothing (answer-10
+//! code 3), so it never delivers. Duplicate adds return one false
+//! (INFERRED in answer-9); a missing removal returns no value, because
+//! answer-9 leaves that outcome unknown and unknown native behavior must
+//! stay failing rather than invent a false. PTR keeps its base arities:
+//! register legacy-true, unregister zero results.
 
 use crate::event::valid_events::{STRICT_CALLBACKS, callback_eligible};
 use crate::lua_api::methods::{
@@ -85,13 +90,20 @@ fn push_result(
     changed: bool,
     legacy_register: bool,
 ) -> LuaResult<u32> {
-    if !STRICT_CALLBACKS && !legacy_register {
+    if !STRICT_CALLBACKS {
+        if legacy_register {
+            state.push(Val::Bool(true));
+            return Ok(1);
+        }
         return Ok(0);
     }
-    // Duplicate adds and missing removals leave the stored list unchanged (INFERRED false).
-    state.push(Val::Bool(
-        !STRICT_CALLBACKS || (changed && !crate::event::is_restricted_event(event)),
-    ));
+    if crate::event::is_restricted_event(event) {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    // Unregister with nothing stored (`changed == false` for a removal) is
+    // the unknown missing-remove outcome: return no value.
+    state.push(Val::Bool(changed));
     Ok(1)
 }
 
@@ -148,6 +160,20 @@ fn rebuild_callbacks(
     Ok(found)
 }
 
+fn contains_callback(state: &LuaState, registry: Val, key: &str, callback: Val) -> bool {
+    let mut index = 1;
+    loop {
+        let existing = callback_at(state, table_get(state, registry, key), index);
+        if matches!(existing, Val::Nil) {
+            return false;
+        }
+        if existing == callback {
+            return true;
+        }
+        index += 1;
+    }
+}
+
 fn replace_callbacks(
     state: &mut LuaState,
     registry: Val,
@@ -174,6 +200,9 @@ pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         false,
     )?;
     let registry = registry_table_or_create(state, REGISTRY_KEY);
+    if STRICT_CALLBACKS && crate::event::is_restricted_event(&event) {
+        return push_result(state, &event, false, true);
+    }
     let existed = replace_callbacks(state, registry, &event, callback, true)?;
     push_result(state, &event, !existed, true)
 }
@@ -185,8 +214,21 @@ pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         false,
     )?;
     let registry = registry_table_or_create(state, REGISTRY_KEY);
+    if STRICT_CALLBACKS && !contains_callback(state, registry, &event, callback) {
+        return Ok(0);
+    }
     let existed = replace_callbacks(state, registry, &event, callback, false)?;
     push_result(state, &event, existed, false)
+}
+
+fn unit_list(state: &mut LuaState, registry: Val, event: &str) -> Val {
+    let units = table_get(state, registry, event);
+    if matches!(units, Val::Table(_)) {
+        return units;
+    }
+    let units = create_table(state);
+    let _ = table_set(state, registry, event, units);
+    units
 }
 
 fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
@@ -206,10 +248,15 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
         return Err(runtime_error("unit must be a nonempty string"));
     }
     let registry = registry_table_or_create(state, UNIT_REGISTRY_KEY);
-    let mut units = table_get(state, registry, &event);
-    if !matches!(units, Val::Table(_)) {
-        units = create_table(state);
-        table_set(state, registry, &event, units);
+    let units = unit_list(state, registry, &event);
+    if STRICT_CALLBACKS && add && !crate::event::is_restricted_event(&event) {
+        let duplicate = contains_callback(state, units, &unit, callback);
+        if duplicate {
+            return push_result(state, &event, false, false);
+        }
+    }
+    if STRICT_CALLBACKS && !add && !contains_callback(state, units, &unit, callback) {
+        return Ok(0);
     }
     let existed = replace_callbacks(state, units, &unit, callback, add)?;
     push_result(state, &event, add != existed, false)
