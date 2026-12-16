@@ -152,7 +152,7 @@ fn color_rgb_raw(state: &mut LuaState, this: Val) -> (Val, Val, Val) {
 
 fn color_alpha_raw(state: &mut LuaState, this: Val) -> Val {
     match color_channel_raw(state, this, "a") {
-        Val::Nil => Val::Num(1.0),
+        Val::Nil | Val::Bool(false) => Val::Num(1.0),
         value => value,
     }
 }
@@ -202,6 +202,10 @@ fn register_color_access_methods(state: &mut LuaState, t_ref: ColorTableRef) -> 
         let this = stack_val(state, 1);
         set_color_rgb(state, this)
     })?;
+    Ok(())
+}
+
+fn register_color_byte_methods(state: &mut LuaState, t_ref: ColorTableRef) -> LuaResult<()> {
     table_set_rust_fn_static(state, t_ref, "GetHSL", |state| {
         let this = stack_val(state, 1);
         color_hsl(state, this)
@@ -227,7 +231,7 @@ fn set_color_rgba(state: &mut LuaState, this: Val) -> LuaResult<u32> {
         table_set(state, this, key, stack_val(state, *index));
     }
     let alpha = match stack_val(state, 5) {
-        Val::Nil => Val::Num(1.0),
+        Val::Nil | Val::Bool(false) => Val::Num(1.0),
         value => value,
     };
     table_set(state, this, "a", alpha);
@@ -263,7 +267,7 @@ fn color_hsl(state: &mut LuaState, this: Val) -> LuaResult<u32> {
     Ok(4)
 }
 
-fn register_color_format_methods(state: &mut LuaState, t_ref: ColorTableRef) -> LuaResult<()> {
+fn register_color_hex_methods(state: &mut LuaState, t_ref: ColorTableRef) -> LuaResult<()> {
     table_set_rust_fn_static(state, t_ref, "GenerateHexColor", |state| {
         let this = stack_val(state, 1);
         let (r, g, b) = color_rgb(state, this);
@@ -277,6 +281,10 @@ fn register_color_format_methods(state: &mut LuaState, t_ref: ColorTableRef) -> 
         let hex = format!("{r:02X}{g:02X}{b:02X}");
         create_string(state, &hex).into_stack(state)
     })?;
+    Ok(())
+}
+
+fn register_color_wrap_methods(state: &mut LuaState, t_ref: ColorTableRef) -> LuaResult<()> {
     table_set_rust_fn_static(state, t_ref, "WrapTextInColorCode", |state| {
         let this = stack_val(state, 1);
         let text = match stack_val(state, 2) {
@@ -298,9 +306,10 @@ fn register_color_format_methods(state: &mut LuaState, t_ref: ColorTableRef) -> 
 
 fn register_color_methods(state: &mut LuaState, t_ref: ColorTableRef) -> LuaResult<()> {
     register_color_access_methods(state, t_ref)?;
+    register_color_byte_methods(state, t_ref)?;
     register_color_equality_methods(state, t_ref)?;
-    register_color_format_methods(state, t_ref)?;
-    Ok(())
+    register_color_hex_methods(state, t_ref)?;
+    register_color_wrap_methods(state, t_ref)
 }
 
 fn register_color_equality_methods(state: &mut LuaState, t_ref: ColorTableRef) -> LuaResult<()> {
@@ -321,38 +330,6 @@ fn register_color_equality_methods(state: &mut LuaState, t_ref: ColorTableRef) -
         (r == other_r && g == other_g && b == other_b && a == other_a).into_stack(state)
     })?;
     Ok(())
-}
-
-fn create_color_factory(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED (clean-room Q5): CreateColor stores channels as given
-    // (nil kept) with alpha `a or 1`, matching Lua Color.lua SetRGBA.
-    let color = create_table(state);
-    for (index, key) in [(1, "r"), (2, "g"), (3, "b")].iter() {
-        table_set(state, color, key, stack_val(state, *index));
-    }
-    let alpha = match stack_val(state, 4) {
-        Val::Nil => Val::Num(1.0),
-        value => value,
-    };
-    table_set(state, color, "a", alpha);
-    let Val::Table(t_ref) = color else {
-        return Err(rilua::runtime_error("CreateColor table allocation failed"));
-    };
-    register_color_methods(state, t_ref)?;
-    state.push(color);
-    Ok(1)
-}
-
-/// Register the modeled `CreateColor` factory global.
-///
-/// VERIFIED (Q5): no native global exists; the factory is pure Lua in
-/// `Blizzard_SharedXMLBase/Color.lua`, which overwrites this global when the
-/// addon loads. The modeled factory only serves pre-load simulator callers.
-/// Wrath has no cache provider (UNKNOWN) and keeps the retired Lua fallback
-/// behaviour through this same factory.
-pub fn register_create_color_factory(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let state = lua.state_mut();
-    table_set_rust_fn_static(state, state.global, "CreateColor", create_color_factory)
 }
 
 /// Build a rilua color table {r, g, b, a} with GetRGB/GetRGBA/GenerateHexColor/WrapTextInColorCode.
@@ -462,7 +439,6 @@ pub fn register_rilua_color_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 /// Register all color globals and color-related namespaces.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    register_create_color_factory(lua)?;
     register_rilua_tooltip_colors(lua)?;
     register_rilua_item_quality_colors(lua)?;
     register_rilua_class_name_tables(lua)?;
