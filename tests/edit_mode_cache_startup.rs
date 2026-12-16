@@ -345,6 +345,7 @@ fn open_new_layout_dialog_from_empty_cache(env: &WowLuaEnv) -> Vec<String> {
 
 fn assert_empty_cache_new_layout_gap(env: &WowLuaEnv) {
     let errors = open_new_layout_dialog_from_empty_cache(env);
+    eprintln!("KNOWN GAP (UNKNOWN native empty-cache choice): {errors:?}");
     // KNOWN GAP: UNKNOWN native empty-cache choice; no value is invented.
     assert!(
         errors.iter().any(|error| {
