@@ -322,6 +322,11 @@ fn empty_cache_edit_mode_opens_through_game_menu() {
             .eval("return C_EditMode.GetLayouts().activeLayout")
             .expect("raw unset active");
         assert_eq!(raw, 0, "VERIFIED (Q7): unset active is 0");
+        env.exec(
+            "assert(EditModeManagerFrame.layoutInfo.activeLayout == 0, \
+             'manager copy keeps the unmodified raw sentinel')",
+        )
+        .expect("no manager-copy sentinel remap");
         open_edit_mode_through_game_menu(&env);
         let after: i32 = env
             .eval("return C_EditMode.GetLayouts().activeLayout")

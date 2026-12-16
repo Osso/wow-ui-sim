@@ -387,18 +387,45 @@ mod tests {
         let account = wtf.join("Account/ReloadAccount");
         let character = account.join("Test Realm/ReloadChar");
         std::fs::create_dir_all(&character).unwrap();
-        std::fs::write(
-            account.join("edit-mode-cache-account.txt"),
+        let cache: &[u8] = if cfg!(feature = "client-wowforever") {
+            include_bytes!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/frame_position_replay/edit-mode-cache-account-forever.txt"
+            ))
+        } else {
             include_bytes!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
                 "/tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
-            )),
-        )
-        .unwrap();
-        // Five slots (VERIFIED Q3); default Retail spec index 2 selects
-        // slot 1 = 3. Retail presets (2) + first saved layout: Ultrawide.
-        std::fs::write(character.join("edit-mode-cache-character.txt"), b"2 3 3 3 3\0").unwrap();
+            ))
+        };
+        let slots: &[u8] = if cfg!(feature = "client-wowforever") {
+            b"4 4 4 4 4\0"
+        } else if cfg!(feature = "client-ptr") {
+            b"2 4 4 4 4\0"
+        } else {
+            b"2 3 3 3 3\0"
+        };
+        std::fs::write(account.join("edit-mode-cache-account.txt"), cache).unwrap();
+        std::fs::write(character.join("edit-mode-cache-character.txt"), slots).unwrap();
         wtf
+    }
+
+    #[cfg(feature = "gui")]
+    fn open_edit_mode_panel(env: &WowLuaEnv) {
+        env.send_key_press("ESCAPE", None).expect("open Game Menu");
+        env.exec(
+            r#"
+            assert(GameMenuFrame:IsShown(), "Game Menu is shown")
+            local button
+            for _, candidate in ipairs(GameMenuFrame.buttons) do
+                if candidate:GetText() == HUD_EDIT_MODE_MENU then button = candidate end
+            end
+            assert(button, "Edit Mode button")
+            button:Click()
+            assert(EditModeManagerFrame:IsEditModeActive(), "Edit Mode opens")
+            "#,
+        )
+        .expect("enter Edit Mode through the Game Menu");
     }
 
     #[cfg(feature = "gui")]
@@ -408,13 +435,11 @@ mod tests {
         let (env, _font_system, saved_vars) =
             init_and_load(&args, ScreenKind::Game, session.path().to_path_buf()).unwrap();
         wow_ui_sim::startup::fire_startup_events(&env);
+        open_edit_mode_panel(&env);
         let before: String = env
             .eval("return EditModeManagerFrame:GetActiveLayoutInfo().layoutName")
             .unwrap();
-        assert_eq!(
-            before, "Ultrawide",
-            "non-default file-backed layout readiness"
-        );
+        assert_eq!(before, "Ultrawide", "file-backed layout readiness");
         wow_ui_sim::iced_app::run_headless_named_click_probe(
             env, saved_vars, iced::Size::new(1024.0, 768.0), "ReloadUI()", &[],
             Some(&format!("assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == {before:?}, 'ReloadUI changed the active file-backed EditMode layout')")),
@@ -530,6 +555,10 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
+    let spec = state.player.active_spec_index;
+    state
+        .edit_mode_cache
+        .set_active_spec_index(f64::from(spec.max(1) - 1));
     Ok(())
 }
 
