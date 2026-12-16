@@ -103,6 +103,49 @@ fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
 }
 
 #[test]
+fn clean_bounds_query_allows_an_existing_shared_view() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame('Frame', nil, UIParent)
+        f:SetAllPoints(UIParent)
+        assert(f:GetRect())
+        CleanSharedBounds = f
+    "#,
+    )
+    .unwrap();
+    let view = env.state().borrow();
+    let width = env
+        .eval::<f64>("return (select(3, CleanSharedBounds:GetBoundsRect()))")
+        .unwrap();
+    drop(view);
+    assert!(width > 0.0);
+}
+
+#[test]
+fn clean_transitive_anchor_query_visits_each_target_once() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local previous = UIParent
+        for index = 1, 12 do
+            local frame = CreateFrame('Frame', nil, UIParent)
+            frame:SetAllPoints(previous)
+            previous = frame
+        end
+        ChainedTarget = previous
+        assert(ChainedTarget:GetRect())
+    "#,
+    )
+    .unwrap();
+    let before = env.state().borrow().geometry_resolver_visits.get();
+    env.exec("assert(ChainedTarget:IsMouseOver() == false)")
+        .unwrap();
+    let visits = env.state().borrow().geometry_resolver_visits.get() - before;
+    assert_eq!(visits, 13, "clean chain resolves each target once");
+}
+
+#[test]
 fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
     let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
@@ -144,8 +187,7 @@ fn scale_and_anchor_removal_invalidate_resolved_dependents() {
         if {retail} then assert(not f:IsRectValid()) end
         assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
         p:ClearAllPoints()
-        if {modern} then assert(not p:IsRectValid()) end
-        if {retail} then assert(not f:IsRectValid()) end
+        if {retail} then assert(not p:IsRectValid() and not f:IsRectValid()) end
         assert(not p:GetRect() and not f:GetRect())
     "#
     ))

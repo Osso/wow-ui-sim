@@ -31,33 +31,49 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
-use rustc_hash::FxHashSet;
+use rustc_hash::FxHashMap;
+
+struct FrameResolution {
+    layout_missing: bool,
+    is_dirty: bool,
+    is_root: bool,
+    root_stale: bool,
+}
+
+fn frame_resolution(state: &LuaState, id: u64) -> LuaResult<Option<FrameResolution>> {
+    let sim = borrow_state(state)?;
+    let Some(frame) = sim.widgets.get(id) else {
+        return Ok(None);
+    };
+    let is_root =
+        frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1);
+    Ok(Some(FrameResolution {
+        layout_missing: frame.layout_rect.is_none() || frame.rect_needs_resolution,
+        is_dirty: sim.widgets.is_rect_dirty(id),
+        is_root,
+        root_stale: is_root && (!frame.rect_valid || frame.anchor_invalidated),
+    }))
+}
 
 fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> LuaResult<bool> {
-    let (layout_missing, is_dirty, is_root) = {
-        let sim = borrow_state(state)?;
-        let Some(frame) = sim.widgets.get(id) else {
-            return Ok(false);
-        };
-        (
-            frame.layout_rect.is_none() || frame.rect_needs_resolution,
-            sim.widgets.is_rect_dirty(id),
-            frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1),
-        )
+    let Some(plan) = frame_resolution(state, id)? else {
+        return Ok(false);
     };
-    let needs_resolve = layout_missing || is_dirty;
-    if !needs_resolve && !force && !is_root {
+    let needs_resolve = plan.layout_missing || plan.is_dirty;
+    if !needs_resolve && !force && !plan.root_stale {
         return Ok(false);
     }
     let mut sim = borrow_state_mut(state)?;
     if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() && (needs_resolve || force) {
         sim.resolve_queried_layout(id);
-    } else if is_dirty {
+    } else if plan.is_dirty {
         sim.resolve_rect_if_dirty(id);
-    } else if layout_missing || force {
+    } else if plan.layout_missing || force {
         sim.invalidate_layout(id);
     }
-    if is_root && let Some(frame) = sim.widgets.get_mut(id) {
+    if plan.is_root
+        && let Some(frame) = sim.widgets.get_mut(id)
+    {
         frame.rect_valid = true;
         frame.anchor_invalidated = false;
     }
@@ -104,47 +120,65 @@ fn anchor_targets(state: &LuaState, id: u64) -> LuaResult<(Vec<(u64, bool)>, boo
     Ok((targets, unresolved_name, has_layout_path))
 }
 
+fn target_is_usable(state: &LuaState, target_id: u64, was_resolved: bool) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    Ok(sim.widgets.get(target_id).is_some_and(|target| {
+        let target_invalidated = was_resolved && target.anchor_invalidated;
+        !target_invalidated && target.rect_valid
+    }))
+}
+
+fn clear_rect_valid(state: &mut LuaState, id: u64, usable: bool) -> LuaResult<()> {
+    if usable {
+        return Ok(());
+    }
+    let needs_clear = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.rect_valid);
+    if needs_clear && let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+        frame.rect_valid = false;
+    }
+    Ok(())
+}
+
+fn note_resolver_visit(state: &LuaState) -> LuaResult<()> {
+    let sim = borrow_state(state)?;
+    let count = sim.geometry_resolver_visits.get();
+    sim.geometry_resolver_visits.set(count + 1);
+    Ok(())
+}
+
 fn resolve_anchor_targets(
     state: &mut LuaState,
     id: u64,
-    visiting: &mut FxHashSet<u64>,
+    visited: &mut FxHashMap<u64, Option<bool>>,
 ) -> LuaResult<bool> {
-    if !visiting.insert(id) {
-        return Ok(false);
+    if let Some(result) = visited.get(&id) {
+        return Ok(result.unwrap_or(false));
     }
-
+    note_resolver_visit(state)?;
+    visited.insert(id, None);
     let (targets, unresolved_name, has_layout_path) = anchor_targets(state, id)?;
-    let mut targets_valid = !unresolved_name;
-    let mut target_changed = false;
+    let (mut targets_valid, mut target_changed) = (!unresolved_name, false);
     for (target_id, was_dirty) in targets {
-        let target_chain_changed = resolve_anchor_targets(state, target_id, visiting)?;
-        let target_was_resolved = was_dirty || target_chain_changed;
-        target_changed |= target_was_resolved;
-        let target_is_usable = {
-            let sim = borrow_state(state)?;
-            sim.widgets.get(target_id).is_some_and(|target| {
-                let target_invalidated = target_was_resolved && target.anchor_invalidated;
-                !target_invalidated && target.rect_valid
-            })
-        };
-        targets_valid &= target_is_usable;
+        let chain_changed = resolve_anchor_targets(state, target_id, visited)?;
+        let resolved = was_dirty || chain_changed;
+        targets_valid &= target_is_usable(state, target_id, resolved)?;
+        target_changed |= resolved;
     }
-
-    visiting.remove(&id);
     let frame_changed = resolve_frame_rect_if_dirty(state, id, target_changed)?;
-    if !has_layout_path || !targets_valid {
-        if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
-            frame.rect_valid = false;
-        }
-    }
-    Ok(target_changed || frame_changed)
+    clear_rect_valid(state, id, has_layout_path && targets_valid)?;
+    let changed = target_changed || frame_changed;
+    visited.insert(id, Some(changed));
+    Ok(changed)
 }
 
 /// Bounds and hit queries consume the stored rect even when it is invalid.
 /// A reverse anchor can be invalidated without being a queued layout root.
 pub(crate) fn refresh_cached_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        resolve_anchor_targets(state, id, &mut FxHashSet::default())?;
+        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
         return Ok(());
     }
     let pending = {
@@ -170,7 +204,7 @@ pub(crate) fn resolve_queryable_rect(
     id: u64,
 ) -> LuaResult<Option<(crate::LayoutRect, f32, f32)>> {
     crate::lua_api::frame::methods::secret_origin::require_geometry_readable(state, id)?;
-    resolve_anchor_targets(state, id, &mut FxHashSet::default())?;
+    resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
 
     let sim = borrow_state(state)?;
     let Some(frame) = sim.widgets.get(id) else {
