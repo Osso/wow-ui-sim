@@ -85,25 +85,17 @@ impl EditModeCacheState {
         }
     }
 
-    /// SetActiveLayout guards. VERIFIED EM2: Retail rejects
-    /// `index >= 2 && index - 2 >= customCount`; Forever rejects
-    /// `index >= 3 && index - 3 >= customCount` (selected < 3 always
-    /// accepted). Equal-to-current is a no-op on both (Q10). PTR bytes
-    /// are UNKNOWN: keep the preset-derived combined range.
+    /// SetActiveLayout accepts the combined 1-based range
+    /// `0..=presets + customCount` (the manager's prepended presets plus
+    /// saved rows); equal-to-current is a no-op (VERIFIED Q10/EM2).
+    /// The character-cache reset is a separate rule (see
+    /// `retail_refreshed`/`forever_refreshed`).
     fn accept_set_active(&self, index: f64) -> bool {
         if index < 0.0 || index.fract() != 0.0 {
             return false;
         }
         let custom = self.layouts.len() as f64;
-        match crate::client_profile::ACTIVE {
-            crate::client_profile::ClientProfile::WowForever => {
-                index != self.current_active() && !(index >= 3.0 && index - 3.0 >= custom)
-            }
-            crate::client_profile::ClientProfile::Retail => {
-                index != self.current_active() && !(index >= 2.0 && index - 2.0 >= custom)
-            }
-            _ => index <= self.preset_count() + custom,
-        }
+        index != self.current_active() && index <= self.preset_count() + custom
     }
 
     fn current_active(&self) -> f64 {
