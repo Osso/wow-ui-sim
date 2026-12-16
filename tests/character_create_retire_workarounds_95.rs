@@ -413,7 +413,10 @@ const EVOKER_POPUP_OPENER_LUA: &str = r##"
 // auto-advances past the step without showing the warning.
 // Eligibility runs through the real
 // IsBoostFlowValidForCharacter predicate (level < flowData.level);
-// the seeded roster is level 70/60, so the test boosts to 71.
+// the seeded roster is level 70/60, so the test boosts to 71. The
+// click is contained with pcall: step-2 spec setup downstream reads
+// basic-info fields the headless account model does not carry
+// (genderID), and step-1 advancement completes before that setup.
 // No CharacterServicesMasterNextButton_OnClick /
 // CharacterServicesMaster_Advance call is made; the frame's bound
 // OnClick (CharacterServicesOnClick) is dispatched directly.
@@ -448,11 +451,12 @@ const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
     local bound = chosen:GetScript("OnClick")
     assert(bound ~= nil, "selector must bind the character OnClick script")
     local before = CharacterUpgradeFlow.step
-    bound(chosen)
+    local _, clickErr = pcall(bound, chosen)
     assert(block.charid ~= nil, "SaveResultInfo must record the clicked character")
     assert(CharacterUpgradeFlow.step > before,
         "eligible-character click must auto-advance past step 1 (step=" ..
-        tostring(CharacterUpgradeFlow.step) .. " before=" .. tostring(before) .. ")")
+        tostring(CharacterUpgradeFlow.step) .. " before=" .. tostring(before) ..
+        ", contained downstream error=" .. tostring(clickErr) .. ")")
     local shown = StaticPopup_Visible("BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING")
     assert(not shown, "heritage warning must not show on the disabled path")
 "##;
