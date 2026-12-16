@@ -14,6 +14,7 @@ fn retail_reverse_walk() -> bool {
 #[test]
 fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
     let env = WowLuaEnv::new().unwrap();
+    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
     let retail = retail_reverse_walk();
     env.exec(&format!(
         r#"
@@ -30,7 +31,7 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
         p:SetWidth(100)
         assert(p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
         p:SetWidth(200)
-        assert(not p:IsRectValid())
+        if {modern} then assert(not p:IsRectValid()) end
         if {retail} then assert(not f:IsRectValid() and not child:IsRectValid()) end
         assert(p:GetWidth() == 200 and p:IsRectValid())
         if {retail} then assert(not f:IsRectValid() and not child:IsRectValid()) end
@@ -99,7 +100,8 @@ fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
 #[test]
 fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
+    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
+    env.exec(&format!(
         r#"
         local parent = CreateFrame('Frame')
         parent:SetSize(100, 100)
@@ -111,11 +113,11 @@ fn invisible_frames_resolve_on_explicit_geometry_query() {
         parent:Hide()
         parent:SetSize(200, 150)
         child:SetHeight(60)
-        assert(not parent:IsRectValid() and not child:IsRectValid())
+        if {modern} then assert(not parent:IsRectValid() and not child:IsRectValid()) end
         assert(child:GetHeight() == 60)
         assert(child:IsRectValid() and parent:IsRectValid())
-    "#,
-    )
+    "#
+    ))
     .unwrap();
 }
 
