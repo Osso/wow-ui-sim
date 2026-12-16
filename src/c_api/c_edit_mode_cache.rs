@@ -1059,21 +1059,21 @@ fn read_secondary(
     version: f64,
     _cached: &mut CachedSystem,
 ) -> Option<()> {
-    match crate::client_profile::ACTIVE {
-        crate::client_profile::ClientProfile::WowForever => {
-            if effective_type > 5 {
-                return None;
-            }
-            if effective_type < 5 {
-                return Some(());
-            }
-            read_secondary_block(reader)
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        if effective_type > 5 {
+            return None;
         }
-        crate::client_profile::ClientProfile::Retail if version >= 2.0 => {
-            read_secondary_block(reader)
+        if effective_type < 5 {
+            return Some(());
         }
-        _ => Some(()),
+        return read_secondary_block(reader);
     }
+    // PTR/Mists/Classics bytes are UNKNOWN; keep the Retail-shaped
+    // v2 secondary token so the existing modeled grammar parses.
+    if version >= 2.0 {
+        return read_secondary_block(reader);
+    }
+    Some(())
 }
 
 fn read_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
@@ -1098,8 +1098,13 @@ fn merge_continuation(
     previous: Option<&EditModeValue>,
 ) -> Option<EditModeValue> {
     let previous = previous?;
+    // Optional secondary token before the settings string (shape INFERRED;
+    // present in the existing v2 fixtures on every profile).
     if version >= 2.0
-        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        && reader
+            .peek_token()
+            .and_then(|t| t.parse::<i64>().ok())
+            .is_some()
     {
         reader.read_int()?;
     }
