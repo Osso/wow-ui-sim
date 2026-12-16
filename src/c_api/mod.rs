@@ -931,14 +931,14 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_pvp_match_tables(state: &mut LuaState) -> LuaResult<()> {
+fn register_pvp_match_tables(_state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     ))]
-    pvp_match_type::register(state)?;
+    pvp_match_type::register(_state)?;
     Ok(())
 }
 
