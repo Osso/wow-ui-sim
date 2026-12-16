@@ -20,6 +20,7 @@ fn lockdown_result_of(code: &str) -> Result<String, String> {
     Ok("ok".to_string())
 }
 
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[test]
 fn commentator_send_addon_message_returns_success() {
     let result = result_of(
@@ -32,7 +33,18 @@ fn commentator_send_addon_message_returns_success() {
     assert_eq!(result, Ok("ok".to_string()));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+#[test]
+fn commentator_send_addon_message_absent_on_classic() {
+    // VERIFIED: Classic declarations omit SendAddonMessage and no
+    // runtime-selected loader reaches MessageQueue.lua there.
+    let published: bool = env()
+        .eval("return rawget(C_Commentator, \"SendAddonMessage\") ~= nil")
+        .unwrap();
+    assert!(!published);
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[test]
 fn commentator_send_addon_message_rejects_by_body_semantics() {
     let result = result_of(
@@ -40,10 +52,15 @@ fn commentator_send_addon_message_rejects_by_body_semantics() {
         assert(not pcall(C_Commentator.SendAddonMessage, nil, "data"))
         assert(not pcall(C_Commentator.SendAddonMessage, "ACE", nil))
         assert(not pcall(C_Commentator.SendAddonMessage))
+        assert(not pcall(C_Commentator.SendAddonMessage, true, "data"))
+        assert(not pcall(C_Commentator.SendAddonMessage, "ACE", {}))
+        assert(not pcall(C_Commentator.SendAddonMessage, function() end, "data"))
         assert(C_Commentator.SendAddonMessage("", "data", "PARTY") == 1)
         assert(C_Commentator.SendAddonMessage(string.rep("p", 16), "data") == 1)
         assert(C_Commentator.SendAddonMessage("ACE", "") == 2)
         assert(C_Commentator.SendAddonMessage(123, 456) == 0)
+        assert(C_Commentator.SendAddonMessage(-2e14, "m", "PARTY") == 0)
+        assert(C_Commentator.SendAddonMessage("-2e+14", "m", "PARTY") == 0)
         "#,
     );
     assert_eq!(result, Ok("ok".to_string()));

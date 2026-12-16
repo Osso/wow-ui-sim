@@ -293,11 +293,9 @@ fn string_bytes(
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn format_number_argument(number: f64) -> String {
-    if number.fract() == 0.0 && number.abs() < 1e15 {
-        format!("{}", number as i64)
-    } else {
-        format!("{number}")
-    }
+    // VERIFIED (Q19): lua_tolstring conversion. Val display is the VM
+    // %.14g formatter, so -2e14 formats as "-2e+14" (6 bytes).
+    format!("{}", Val::Num(number))
 }
 
 #[cfg(feature = "client-wowforever")]

@@ -82,18 +82,18 @@ end
 
 // Older profiles without the modeled Rust producers keep these guarded
 // stubs at base values. On Retail/Forever this whole block is compiled
-// out. Registration order (env_init/mod.rs): register_globals and the C
-// API tables run first, then the runtime surface, then this temporary
-// bootstrap, then region::register. Final ownership on Retail/Forever:
-// UnitExists (globals/group_queries), C_SocialRestrictions.IsChatDisabled
+// out at head, so these guards do not execute there. On base, the same
+// block ran after register_globals/C API tables and the runtime surface
+// but before region::register (env_init/mod.rs): UnitExists
+// (globals/group_queries), C_SocialRestrictions.IsChatDisabled
 // (c_social_restrictions), C_Commentator.IsSpectating (c_commentator),
 // C_FriendList counts/ignore (missing_surface/friend_list), and
-// IsOnTournamentRealm (global_observations) are already registered before
-// this bootstrap, so their guards would not fire there.
-// GetCurrentRegionName is registered later by region::register, which
-// unconditionally overwrites any earlier binding, so it owns the final
-// value. The guards therefore still execute (as no-ops where a producer
-// already exists) rather than never running.
+// IsOnTournamentRealm (global_observations) were already registered, so
+// their base guards were no-ops. GetCurrentRegionName was registered
+// later by region::register, which overwrites unconditionally, so it
+// owned the final value. On Classic (no declaration and no
+// runtime-selected loader for C_Commentator.SendAddonMessage), the
+// sender stays nil; only Retail/PTR/Forever publish the Rust sender.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const GUARDED_GLOBAL_DEFAULTS_LUA: &str = r#"
 EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE = false
@@ -352,9 +352,9 @@ if EXPECTED_CLOCK_OVERRIDE == "absent" then
 elseif CLOCK_TICKER_Y_OVERRIDE ~= false then return "clock_ticker" end
 if C_SocialRestrictions.IsChatDisabled() ~= false then return "social" end
 if C_Commentator.IsSpectating() ~= false then return "spectating" end
-if EXPECTED_SEND_CODE == "whisper_target_required" then
-    if C_Commentator.SendAddonMessage("A", "B", "WHISPER") ~= 6 then return "send" end
-elseif C_Commentator.SendAddonMessage("A", "B", "WHISPER") ~= Enum.SendAddonMessageResult.Success then
+if EXPECTED_SEND_CODE == "absent" then
+    if rawget(C_Commentator, "SendAddonMessage") ~= nil then return "send" end
+elseif C_Commentator.SendAddonMessage("A", "B", "WHISPER") ~= 6 then
     return "send"
 end
 if type(C_GuildBank) ~= "table" then return "guild_bank" end
@@ -412,12 +412,16 @@ return "ok"
             .expect("absent-defaults expectation should be set");
         env.exec(&format!("EXPECTED_BNET_INFO = \"{value}\""))
             .expect("BNGetFriendInfo expectation should be set");
-        // The Rust sender validates WHISPER routing; the former Lua stub
-        // returned Success unconditionally on non-model profiles.
-        let send_code = if is_model_profile() {
+        // Sender registration (retail-12-0-0 / client-wowforever: Retail,
+        // PTR, Forever) validates WHISPER routing and returns 6 without a
+        // target. Classic publishes no sender, so the check expects nil.
+        let send_code = if cfg!(any(
+            feature = "retail-12-0-0",
+            feature = "client-wowforever"
+        )) {
             "whisper_target_required"
         } else {
-            "success"
+            "absent"
         };
         env.exec(&format!("EXPECTED_SEND_CODE = \"{send_code}\""))
             .expect("send expectation should be set");
@@ -560,7 +564,9 @@ return "ok"
                 if HasArtifactEquipped() ~= true then return "overwrote_artifact" end
                 if C_SocialRestrictions.IsChatDisabled() ~= true then return "overwrote_namespace_member" end
                 if C_Commentator.ExistingMember ~= 7 then return "lost_member" end
-                if type(C_Commentator.SendAddonMessage) ~= "function" then return "missing_default" end
+                if EXPECTED_SEND_CODE == "absent" then
+                    if rawget(C_Commentator, "SendAddonMessage") ~= nil then return "send_publication" end
+                elseif type(C_Commentator.SendAddonMessage) ~= "function" then return "missing_default" end
                 if C_FriendList.GetNumFriends() ~= 3 then return "overwrote_friend_list" end
                 if type(C_FriendList.GetNumOnlineFriends) ~= "function" then return "missing_friend_default" end
                 if ACCOUNT_BINDINGS ~= 9 then return "overwrote_binding" end

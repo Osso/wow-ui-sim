@@ -180,10 +180,7 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     super::c_voice_chat_volume::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     register_retirement_successors(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    register_addon_chat_senders(state)?;
-    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
-    register_addon_chat_senders()?;
+    register_addon_chat_senders_gated(state)?;
     #[cfg(feature = "client-retail")]
     super::c_talking_head::register(state)?;
     #[cfg(feature = "client-wowforever")]
@@ -194,16 +191,29 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
         super::c_limited_input::register(state)?;
     }
     super::combat_audio_enabled::register(state)?;
-    #[cfg(feature = "client-mists")]
-    register_mists_combat_audio_alerts(state)?;
-    #[cfg(not(feature = "client-mists"))]
-    register_mists_combat_audio_alerts()?;
+    register_mists_combat_audio_alerts_gated(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::c_combat_audio_alert::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     super::c_combat_text::register(state)?;
     #[cfg(feature = "encounter-warning-settings")]
     super::c_encounter_warnings::register_settings(state)?;
+    Ok(())
+}
+
+fn register_addon_chat_senders_gated(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    register_addon_chat_senders(state)?;
+    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+    register_addon_chat_senders()?;
+    Ok(())
+}
+
+fn register_mists_combat_audio_alerts_gated(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-mists")]
+    register_mists_combat_audio_alerts(state)?;
+    #[cfg(not(feature = "client-mists"))]
+    register_mists_combat_audio_alerts()?;
     Ok(())
 }
 
