@@ -106,43 +106,39 @@ do
         return copy
     end
     local methods = {}
+    local function binding_metatable(settings, schedule, configuration)
+        return {
+            __index = function(_, key)
+                if methods[key] then return methods[key] end
+                if scalarFields[key] then return readSetting(settings, key) end
+                return configuration[key]
+            end,
+            __newindex = function(_, key, value)
+                -- W5 (cleanroom-answer-2): a write to a method key must not
+                -- remove the shared method. Native write-error text is
+                -- UNKNOWN; no error is invented here.
+                if methods[key] then return end
+                if scalarFields[key] then writeSetting(settings, key, value)
+                else configuration[key] = value end
+                if scheduledFields[key] then schedule.dirty = true end
+            end,
+        }
+    end
     local function create_duration_text_binding(duration, fontString)
         local configuration = {
             -- INFERRED: nil default configuration follows later reset declaration.
-            duration = duration,
-            fontString = fontString,
-            expiredText = nil,
-            zeroDurationText = nil,
-            formatter = nil,
-            textFormat = nil,
-            textFormatComponents = nil,
-            clock = create_duration_clock(0),
+            duration = duration, fontString = fontString, expiredText = nil,
+            zeroDurationText = nil, formatter = nil, textFormat = nil,
+            textFormatComponents = nil, clock = create_duration_clock(0),
         }
         -- Native handles survive securecopy(options); configuration tables do not.
         local binding = newproxy(true)
-        local metatable = getmetatable(binding)
+        local settings = createSettings()
         -- Weak keys do not break cycles through values in Lua 5.1. Keep all
         -- arbitrary references on the handle, not in its scheduler entry.
-        local settings = createSettings()
         local schedule = {dirty = true, elapsed = 0, settings = settings}
         if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
-        metatable.__index = function(_, key)
-            if methods[key] then return methods[key] end
-            if scalarFields[key] then return readSetting(settings, key) end
-            return configuration[key]
-        end
-        metatable.__newindex = function(_, key, value)
-            -- W5 (cleanroom-answer-2): methods are shared through __index, so a
-            -- write to a method key must not remove it. Whether native raises
-            -- on such a write is UNKNOWN; no error is invented here.
-            if methods[key] then return end
-            if scalarFields[key] then
-                writeSetting(settings, key, value)
-            else
-                configuration[key] = value
-            end
-            if scheduledFields[key] then schedule.dirty = true end
-        end
+        setmetatable(binding, binding_metatable(settings, schedule, configuration))
         bindings[binding] = schedule
         return binding
     end
@@ -194,67 +190,72 @@ do
     function methods:GetDuration() return self.duration end
     function methods:GetExpiredText() return self.expiredText end
     function methods:GetFontString() return self.fontString end
-    function methods:GetFormattedText()
-        if isPatch121 then
-            local duration = self.duration
-            if duration == nil then return self.zeroDurationText or "" end
-            local secret = hasSecretInput(duration)
-            if secret then duration = readSecretInput(duration) end
-            if durationIsZero(duration) then return protect_text(self.zeroDurationText or "", secret) end
-            if durationHasExpired(duration) and has_text(self.expiredText) then
-                return protect_text(self.expiredText, secret)
-            end
-            if not can_format(self) then return protect_text("", secret) end
-            local value = sampleRemaining(bindings[self].settings, duration)
-            if secret then value = wrapSecretOutput(value) end
-            local text = self.formatter and self.formatter:FormatNumber(value) or value
-            local decodedText = text
-            if hasSecretInput(text) then decodedText = readSecretInput(text) end
-            if secretType(decodedText) == "number" then text = secretToString(text)
-            elseif secretType(decodedText) ~= "string" then
-                error("DurationTextBinding formatter must return string", 2)
-            end
-            if self.textFormat ~= nil and self.textFormat ~= "" and self.textFormat ~= "{}" then
-                text = secretStringFormat(self.textFormat, text)
-            end
-            return protect_text(text, secret)
+    local function format_patch121_text(binding)
+        local duration = binding.duration
+        if duration == nil then return binding.zeroDurationText or "" end
+        local secret = hasSecretInput(duration)
+        if secret then duration = readSecretInput(duration) end
+        if durationIsZero(duration) then return protect_text(binding.zeroDurationText or "", secret) end
+        if durationHasExpired(duration) and has_text(binding.expiredText) then
+            return protect_text(binding.expiredText, secret)
         end
-        if isPatch1207 then
-            if not can_format(self) then error("DurationTextBinding is not configured for formatting", 2) end
-            local duration = self.duration
-            if duration == nil then return self.zeroDurationText end
-            local secret = hasSecretInput(duration)
-            if secret then duration = readSecretInput(duration) end
-            -- INFERRED: zero-duration text takes precedence over expiration text.
-            if durationIsZero(duration) then return protect_text(self.zeroDurationText, secret) end
-            if durationHasExpired(duration) and has_text(self.expiredText) then return protect_text(self.expiredText, secret) end
-            local value = sampleRemaining(bindings[self].settings, duration)
-            -- INFERRED: sampled secret timing is handed to the formatter as a VM secret.
-            if secret then value = wrapSecretOutput(value) end
-            local text = self.formatter:FormatNumber(value)
-            local decodedText = text
-            if hasSecretInput(text) then decodedText = readSecretInput(text) end
-            if type(decodedText) ~= "string" then error("DurationTextBinding formatter must return string", 2) end
-            if self.textFormat ~= nil then text = secretStringFormat(self.textFormat, text) end
-            return protect_text(text, secret)
+        if not can_format(binding) then return protect_text("", secret) end
+        local value = sampleRemaining(bindings[binding].settings, duration)
+        if secret then value = wrapSecretOutput(value) end
+        local text = binding.formatter and binding.formatter:FormatNumber(value) or value
+        local decodedText = text
+        if hasSecretInput(text) then decodedText = readSecretInput(text) end
+        if secretType(decodedText) == "number" then text = secretToString(text)
+        elseif secretType(decodedText) ~= "string" then
+            error("DurationTextBinding formatter must return string", 2)
         end
-        local duration = self.duration
-        if hasSecretInput(duration) then return format_secret_duration(self, duration) end
+        if binding.textFormat ~= nil and binding.textFormat ~= "" and binding.textFormat ~= "{}" then
+            text = secretStringFormat(binding.textFormat, text)
+        end
+        return protect_text(text, secret)
+    end
+    local function format_patch1207_text(binding)
+        if not can_format(binding) then error("DurationTextBinding is not configured for formatting", 2) end
+        local duration = binding.duration
+        if duration == nil then return binding.zeroDurationText end
+        local secret = hasSecretInput(duration)
+        if secret then duration = readSecretInput(duration) end
+        -- INFERRED: zero-duration text takes precedence over expiration text.
+        if durationIsZero(duration) then return protect_text(binding.zeroDurationText, secret) end
+        if durationHasExpired(duration) and has_text(binding.expiredText) then return protect_text(binding.expiredText, secret) end
+        local value = sampleRemaining(bindings[binding].settings, duration)
+        -- INFERRED: sampled secret timing is handed to the formatter as a VM secret.
+        if secret then value = wrapSecretOutput(value) end
+        local text = binding.formatter:FormatNumber(value)
+        local decodedText = text
+        if hasSecretInput(text) then decodedText = readSecretInput(text) end
+        if type(decodedText) ~= "string" then error("DurationTextBinding formatter must return string", 2) end
+        if binding.textFormat ~= nil then text = secretStringFormat(binding.textFormat, text) end
+        return protect_text(text, secret)
+    end
+    local function format_legacy_text(binding)
+        local duration = binding.duration
+        if hasSecretInput(duration) then return format_secret_duration(binding, duration) end
         local text = duration_value_to_text(duration)
-        if type(self.formatter) == "userdata" and type(self.formatter.FormatNumber) == "function" then
-            text = self.formatter:FormatNumber(tonumber(text))
-        elseif type(self.formatter) == "function" then
-            local ok, value = pcall(self.formatter, self.duration)
+        if type(binding.formatter) == "userdata" and type(binding.formatter.FormatNumber) == "function" then
+            text = binding.formatter:FormatNumber(tonumber(text))
+        elseif type(binding.formatter) == "function" then
+            local ok, value = pcall(binding.formatter, binding.duration)
             if ok and value ~= nil then text = tostring(value) end
-        elseif type(self.formatter) == "table" and type(self.formatter.Format) == "function" then
-            local ok, value = pcall(self.formatter.Format, self.formatter, self.duration)
+        elseif type(binding.formatter) == "table" and type(binding.formatter.Format) == "function" then
+            local ok, value = pcall(binding.formatter.Format, binding.formatter, binding.duration)
             if ok and value ~= nil then text = tostring(value) end
         end
-        if type(self.textFormat) == "string" and self.textFormat ~= "" then
-            local ok, value = pcall(string.format, self.textFormat, text)
+        if type(binding.textFormat) == "string" and binding.textFormat ~= "" then
+            local ok, value = pcall(string.format, binding.textFormat, text)
             if ok then text = value end
         end
         return text
+    end
+    function methods:GetFormattedText()
+        if isPatch121 then return format_patch121_text(self) end
+        if isPatch1207 then return format_patch1207_text(self) end
+        return format_legacy_text(self)
     end
     function methods:GetTimeModifier() return self.timeModifier end
     function methods:GetUpdateInterval() return self.updateInterval end

@@ -55,18 +55,20 @@ def phf_keys():
     return keys
 
 
-def generate():
-    base = read_rows(BASE)
-    subset = read_rows(SUBSET)
-    merged = merge_rows(base, subset)
+def merged_rows():
+    merged = merge_rows(read_rows(BASE), read_rows(SUBSET))
     keys = phf_keys()
     if set(merged) != keys:
         missing = sorted(keys - set(merged))[:5]
         extra = sorted(set(merged) - keys)[:5]
         raise ValueError(f"merged CSV tags != PHF keys (missing={missing}, extra={extra})")
+    return merged
+
+
+def header_lines():
     digest = hashlib.sha256(BASE.read_bytes()).hexdigest()
     subset_digest = hashlib.sha256(SUBSET.read_bytes()).hexdigest()
-    lines = [
+    return [
         "//! Generated from retail-12.1.5.70448 GlobalStrings.csv plus the",
         "//! retail-12.1.5.70783 guild/Discord subset; Flags only, keyed by BaseTag.",
         f"//! Base CSV SHA256: {digest}",
@@ -81,27 +83,38 @@ def generate():
         "",
         "pub static GLOBAL_STRING_FLAGS: phf::Map<&'static str, u8> = phf_map! {",
     ]
+
+
+def test_lines():
+    return [
+        "};",
+        "",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    use super::*;",
+        "",
+        "    #[test]",
+        "    fn test_flags_cover_every_string_key() {",
+        "        assert_eq!(",
+        "            GLOBAL_STRING_FLAGS.len(),",
+        "            crate::global_strings::GLOBAL_STRINGS.len()",
+        "        );",
+        "        for name in crate::global_strings::GLOBAL_STRINGS.keys() {",
+        "            assert!(GLOBAL_STRING_FLAGS.contains_key(name), \"{name}\");",
+        "        }",
+        "    }",
+        "}",
+    ]
+
+
+def generate():
+    merged = merged_rows()
+    lines = header_lines()
     lines.extend(
         f"    {rust_string(tag)} => {merged[tag][1]},"
         for tag in sorted(merged)
     )
-    lines.append("};")
-    lines.append("")
-    lines.append("#[cfg(test)]")
-    lines.append("mod tests {")
-    lines.append("    use super::*;")
-    lines.append("")
-    lines.append("    #[test]")
-    lines.append("    fn test_flags_cover_every_string_key() {")
-    lines.append("        assert_eq!(")
-    lines.append("            GLOBAL_STRING_FLAGS.len(),")
-    lines.append("            crate::global_strings::GLOBAL_STRINGS.len()")
-    lines.append("        );")
-    lines.append("        for name in crate::global_strings::GLOBAL_STRINGS.keys() {")
-    lines.append("            assert!(GLOBAL_STRING_FLAGS.contains_key(name), \"{name}\");")
-    lines.append("        }")
-    lines.append("    }")
-    lines.append("}")
+    lines.extend(test_lines())
     OUTPUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Generated {len(merged)} flag rows: {OUTPUT}")
 
