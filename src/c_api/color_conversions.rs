@@ -9,9 +9,13 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    // Wrath has no ColorUtilDocumentation declaration or cache consumer.
+    if matches!(ACTIVE, ClientProfile::Wrath) {
+        return Ok(());
+    }
     let ns = ensure_namespace(state, "C_ColorUtil")?;
     // VERIFIED: conversions exist on Retail and Mists (identical leaves).
     // Forever is INFERRED. PTR declares them too, but its ConvertHSVToRGB
@@ -31,6 +35,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GenerateTextColorCode", generate_color_code)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColor", wrap_text_color)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColorCode", wrap_text_code)
+}
+
+pub(crate) fn register_preload_formatter(lua: &mut rilua::Lua) -> LuaResult<()> {
+    let globals = lua.state_mut().global;
+    table_set_rust_fn_static(
+        lua.state_mut(),
+        globals,
+        "__wow_generate_text_color_code",
+        generate_color_code,
+    )
 }
 
 fn color_code(state: &mut LuaState, color: Val) -> LuaResult<String> {

@@ -6,33 +6,35 @@
 // factory is pure Lua in `Blizzard_SharedXMLBase/Color.lua` (Retail, PTR,
 // Forever, Mists, Era, Anniversary). A Lua bootstrap closure is kept only
 // so simulator bootstrap code that runs before addon load can call it;
-// addon load then overwrites it unconditionally. Hex formatting delegates
-// to the modeled C_ColorUtil producer when present; the fallback mirrors
-// its absent-channel rule (color_byte unwrap_or(1.0)). GetHSL is exposed
+// addon load then overwrites it unconditionally. Hex formatting uses the
+// modeled producer `c_api::color_conversions::color_code` internally through
+// `__wow_generate_text_color_code` on every profile; C_ColorUtil itself is
+// published only where ColorUtilDocumentation declares it. GetHSL is exposed
 // only when C_ColorUtil conversions exist. Wrath has no cache provider or
 // declaration, so its factory omits OnLoad, equality and conversions.
 const CREATE_COLOR_BOOTSTRAP_LUA: &str = r#"
-local function __wow_hex_byte(value)
-  -- Mirrors c_api::color_conversions::color_byte (absent channel -> 1.0).
-  local channel = type(value) == "number" and value or 1
-  local byte = math.floor(channel * 255)
-  if byte < 0 then return 0 end
-  if byte > 255 then return 255 end
-  return byte
+local function __wow_channel_byte(value)
+  return math.floor((value or 0) * 255 + 0.5)
 end
-local function __wow_make_color(r, g, b, a)
-  local color = { r = r, g = g, b = b, a = a or 1 }
+local function __wow_install_color_getters(color)
   function color:GetRGB() return self.r, self.g, self.b end
   function color:GetRGBA() return self.r, self.g, self.b, self.a end
-  local function channel_byte(value) return math.floor((value or 0) * 255 + 0.5) end
-  function color:GetRGBAsBytes() return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b) end
-  function color:GetRGBAAsBytes() return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b), channel_byte(self.a or 1) end
+  function color:GetRGBAsBytes()
+    return __wow_channel_byte(self.r), __wow_channel_byte(self.g), __wow_channel_byte(self.b)
+  end
+  function color:GetRGBAAsBytes()
+    return __wow_channel_byte(self.r), __wow_channel_byte(self.g), __wow_channel_byte(self.b), __wow_channel_byte(self.a or 1)
+  end
+end
+local function __wow_install_color_hsl(color)
   if C_ColorUtil ~= nil and C_ColorUtil.ConvertRGBToHSV ~= nil and C_ColorUtil.ConvertHSVToHSL ~= nil then
     function color:GetHSL()
       local h, s, l = C_ColorUtil.ConvertHSVToHSL(C_ColorUtil.ConvertRGBToHSV(self.r, self.g, self.b))
       return h, s, l, self.a or 1
     end
   end
+end
+local function __wow_install_color_equality(color)
   if __wow_color_equality then
     function color:IsRGBEqualTo(otherColor)
       return self.r == otherColor.r and self.g == otherColor.g and self.b == otherColor.b
@@ -41,17 +43,21 @@ local function __wow_make_color(r, g, b, a)
       return self:IsRGBEqualTo(otherColor) and self.a == otherColor.a
     end
   end
-  function color:GenerateHexColor()
-    if C_ColorUtil ~= nil and C_ColorUtil.GenerateTextColorCode ~= nil then
-      return C_ColorUtil.GenerateTextColorCode(self)
-    end
-    return string.format("ff%02x%02x%02x", __wow_hex_byte(self.r), __wow_hex_byte(self.g), __wow_hex_byte(self.b))
-  end
+end
+local function __wow_install_color_formatters(color)
+  function color:GenerateHexColor() return __wow_generate_text_color_code(self) end
   function color:GenerateHexColorNoAlpha() return string.format("%02X%02X%02X", self:GetRGBAsBytes()) end
   function color:GenerateHexColorMarkup() return "|c" .. self:GenerateHexColor() end
   function color:WrapTextInColorCode(text) return self:GenerateHexColorMarkup() .. tostring(text or "") .. "|r" end
   function color:SetRGBA(r, g, b, a) self.r, self.g, self.b, self.a = r, g, b, a or 1 end
   function color:SetRGB(r, g, b) self.r, self.g, self.b, self.a = r, g, b, 1 end
+end
+local function __wow_make_color(r, g, b, a)
+  local color = { r = r, g = g, b = b, a = a or 1 }
+  __wow_install_color_getters(color)
+  __wow_install_color_hsl(color)
+  __wow_install_color_equality(color)
+  __wow_install_color_formatters(color)
   return color
 end
 function CreateColor(r, g, b, a)
@@ -268,6 +274,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if lua_color_fallback_profiles() {
         lua.exec(COLOR_DEFAULTS_LUA)?;
     }
+    crate::c_api::color_conversions::register_preload_formatter(lua)?;
     let equality = !cfg!(feature = "client-wrath");
     let bootstrap =
         format!("local __wow_color_equality = {equality}\n{CREATE_COLOR_BOOTSTRAP_LUA}");
@@ -301,18 +308,7 @@ mod tests {
                     and overrides_ok
                 "#;
 
-    #[test]
-    fn installs_color_defaults() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-
-        let result: String = env
-            .eval(
-                r#"
-                if C_ColorUtil ~= nil then
-                  if C_ColorUtil.GenerateTextColorCode({ r = 1, g = 0.5, b = 0 }) ~= "ffff7f00" then return "text_code" end
-                  if C_ColorUtil.GenerateTextColorCode({ r = 0.25, g = 0.5, b = 0.75 }) ~= "ff3f7fbf" then return "text_code_second" end
-                  if C_ColorUtil.WrapTextInColorCode("Ready", "ff112233") ~= "|cff112233Ready|r" then return "wrap" end
-                end
+    const INSTALLS_COLOR_DEFAULTS_PROBE: &str = r#"
                 local color = CreateColor(0.25, 0.5, 0.75, 0.8)
                 local r, g, b, a = color:GetRGBA()
                 if r ~= 0.25 or g ~= 0.5 or b ~= 0.75 or a ~= 0.8 then return "rgba" end
@@ -326,11 +322,31 @@ mod tests {
                 if defaultR ~= nil or defaultG ~= nil or defaultB ~= nil then return "rgb_defaults" end
                 if defaultA ~= 1 then return "alpha_default" end
                 return "ok"
-                "#,
-            )
-            .expect("color defaults probe should run");
+                "#;
 
-        assert_eq!(result, "ok");
+    #[cfg(not(feature = "client-wrath"))]
+    const INSTALLS_COLOR_UTIL_PROBE: &str = r#"
+                if C_ColorUtil == nil then return "missing_color_util" end
+                if C_ColorUtil.GenerateTextColorCode({ r = 1, g = 0.5, b = 0 }) ~= "ffff7f00" then return "text_code" end
+                if C_ColorUtil.GenerateTextColorCode({ r = 0.25, g = 0.5, b = 0.75 }) ~= "ff3f7fbf" then return "text_code_second" end
+                if C_ColorUtil.WrapTextInColorCode("Ready", "ff112233") ~= "|cff112233Ready|r" then return "wrap" end
+                return "ok"
+                "#;
+
+    #[test]
+    fn installs_color_defaults() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let defaults: String = env
+            .eval(INSTALLS_COLOR_DEFAULTS_PROBE)
+            .expect("color defaults probe should run");
+        assert_eq!(defaults, "ok");
+        #[cfg(not(feature = "client-wrath"))]
+        {
+            let util: String = env
+                .eval(INSTALLS_COLOR_UTIL_PROBE)
+                .expect("color util probe should run");
+            assert_eq!(util, "ok");
+        }
     }
 
     #[test]
@@ -446,7 +462,7 @@ mod tests {
                   local produced = C_ColorUtil.GenerateTextColorCode(empty)
                   if hex ~= produced then return "producer" end
                 end
-                if hex ~= "ffffffff" then return "hex_empty" end
+                if __wow_check_empty_hex and hex ~= "ffffffff" then return "hex_empty" end
                 return "ok"
                 "#;
 
@@ -568,7 +584,10 @@ mod tests {
     #[test]
     fn retire98d_preload_create_color_defaults_alpha_and_empty_hex() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        let result: String = env.eval(PRELOAD_DEFAULTS_PROBE).expect("defaults probe");
+        let check_empty = !cfg!(feature = "client-wrath");
+        let probe =
+            format!("local __wow_check_empty_hex = {check_empty}\n{PRELOAD_DEFAULTS_PROBE}");
+        let result: String = env.eval(&probe).expect("defaults probe");
         assert_eq!(result, "ok");
     }
 
