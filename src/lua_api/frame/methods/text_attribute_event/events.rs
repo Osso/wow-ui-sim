@@ -218,7 +218,7 @@ fn callback_returns_true(event: &str) -> bool {
     if !crate::event::is_restricted_event(event) {
         return true;
     }
-    STRICT_CALLBACKS && crate::lua_api::globals::real::event_callbacks::callback_event_gated(event)
+    STRICT_CALLBACKS && crate::event::valid_events::callback_event_gated(event)
 }
 
 pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {

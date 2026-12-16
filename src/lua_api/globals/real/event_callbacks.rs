@@ -11,7 +11,7 @@
 //! base arities: register legacy-true, unregister zero results.
 
 use crate::event::is_restricted_event;
-use crate::event::valid_events::{STRICT_CALLBACKS, callback_eligible};
+use crate::event::valid_events::{STRICT_CALLBACKS, callback_eligible, callback_event_gated};
 use crate::lua_api::methods::{
     borrow_state, create_table, registry_get, registry_table_or_create, table_get, table_set,
     val_to_string,
@@ -86,10 +86,6 @@ fn arguments(state: &mut LuaState, message: &str, unit_form: bool) -> LuaResult<
         event_name(state, message, unit_form)?,
         checked_callback(state)?,
     ))
-}
-
-pub(crate) fn callback_event_gated(event: &str) -> bool {
-    matches!(event, "MINIMAP_PING" | "COMBAT_LOG_EVENT_UNFILTERED")
 }
 
 pub(crate) fn callback_event_restricted(state: &LuaState, event: &str) -> LuaResult<bool> {

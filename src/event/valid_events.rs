@@ -10,6 +10,10 @@ pub(crate) const STRICT_CALLBACKS: bool = matches!(
     crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::WowForever
 );
 
+pub(crate) fn callback_event_gated(event: &str) -> bool {
+    matches!(event, "MINIMAP_PING" | "COMBAT_LOG_EVENT_UNFILTERED")
+}
+
 pub(crate) fn callback_eligible(event: &str, unit: bool) -> bool {
     if unit {
         event == "MINIMAP_PING"
