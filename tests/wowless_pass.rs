@@ -62,12 +62,8 @@ fn clean_geometry_query_allows_an_existing_shared_view() {
     drop(view);
 }
 
-#[test]
-fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
-    let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().mouse_position = Some((150.0, 10.0));
-    let retail = retail_reverse_walk();
-    env.exec(&format!(
+fn bounds_and_hit_probe_script(modern: bool, retail: bool) -> String {
+    format!(
         r#"
         local function sibling() return CreateFrame('Frame', nil, UIParent) end
         local probe = sibling()
@@ -85,7 +81,7 @@ fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
             a:SetWidth(200)
             if {retail} then assert(not c:IsRectValid()) end
             assert(a:GetWidth() == 200)
-            if {retail} then
+            if {modern} then
                 if query == 'GetBoundsRect' then
                     assert(select(3,c:GetBoundsRect()) == 200)
                 elseif query == 'IsMouseOver' then assert(c:IsMouseOver())
@@ -93,8 +89,17 @@ fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
             end
         end
     "#
-    ))
-    .unwrap();
+    )
+}
+
+#[test]
+fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().mouse_position = Some((150.0, 10.0));
+    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
+    let retail = retail_reverse_walk();
+    env.exec(&bounds_and_hit_probe_script(modern, retail))
+        .unwrap();
 }
 
 #[test]
@@ -124,6 +129,7 @@ fn invisible_frames_resolve_on_explicit_geometry_query() {
 #[test]
 fn scale_and_anchor_removal_invalidate_resolved_dependents() {
     let env = WowLuaEnv::new().unwrap();
+    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
     let retail = retail_reverse_walk();
     env.exec(&format!(
         r#"
@@ -134,10 +140,12 @@ fn scale_and_anchor_removal_invalidate_resolved_dependents() {
         f:SetAllPoints(p)
         assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
         p:SetScale(1.5)
-        if {retail} then assert(not p:IsRectValid() and not f:IsRectValid()) end
+        if {modern} then assert(not p:IsRectValid()) end
+        if {retail} then assert(not f:IsRectValid()) end
         assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
         p:ClearAllPoints()
-        if {retail} then assert(not p:IsRectValid() and not f:IsRectValid()) end
+        if {modern} then assert(not p:IsRectValid()) end
+        if {retail} then assert(not f:IsRectValid()) end
         assert(not p:GetRect() and not f:GetRect())
     "#
     ))

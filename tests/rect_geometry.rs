@@ -264,27 +264,27 @@ fn geometry_getter_uses_clean_cached_anchor_target() {
     assert_eq!(child_left, 85.0);
 }
 
+const CACHED_VALIDITY_DIRTY_TARGET_SCRIPT: &str = r##"
+    local target = CreateFrame("Frame", "CachedValidityTarget", UIParent)
+    target:SetSize(30, 20)
+    target:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 50, 60)
+    local child = CreateFrame("Frame", "CachedValidityChild", UIParent)
+    child:SetSize(10, 12)
+    child:SetPoint("BOTTOMLEFT", target, "TOPRIGHT", 5, 7)
+    child:GetLeft()
+
+    target:ClearAllPoints()
+    local cached_validity = child:IsRectValid()
+    local fallback_width, fallback_height = child:GetSize()
+    local invalid_validity = child:IsRectValid()
+    return cached_validity, fallback_width, fallback_height, invalid_validity
+"##;
+
 #[test]
 fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
     let env = env();
-    let (cached_validity, width, height, after_query) = env
-        .eval::<(bool, f64, f64, bool)>(
-            r##"
-                local target = CreateFrame("Frame", "CachedValidityTarget", UIParent)
-                target:SetSize(30, 20)
-                target:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 50, 60)
-                local child = CreateFrame("Frame", "CachedValidityChild", UIParent)
-                child:SetSize(10, 12)
-                child:SetPoint("BOTTOMLEFT", target, "TOPRIGHT", 5, 7)
-                child:GetLeft()
-
-                target:ClearAllPoints()
-                local cached_validity = child:IsRectValid()
-                local fallback_width, fallback_height = child:GetSize()
-                local invalid_validity = child:IsRectValid()
-                return cached_validity, fallback_width, fallback_height, invalid_validity
-                "##,
-        )
+    let (cached_validity, width, height, after_query): (bool, f64, f64, bool) = env
+        .eval(CACHED_VALIDITY_DIRTY_TARGET_SCRIPT)
         .expect("validity query reads cached state before geometry resolution");
 
     // ClearAllPoints on the target invalidates reverse dependents only on
