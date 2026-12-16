@@ -262,14 +262,7 @@ fn objective_tracker_quest_module_header_shows_quests_text(env: &WowLuaEnv) {
 }
 }
 
-prefork_full_ui_case! {
-fn objective_tracker_quest_module_header_recovers_after_runtime_corruption(env: &WowLuaEnv) {
-    // The header repair is the objective_tracker_quest_header workaround, retired on
-    // Retail by 578c900baf. The original module sets the header text only in OnLoad
-    // (Blizzard_ObjectiveTrackerModule.lua:47-52,121-123), so UpdateAll does not restore it.
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
-        return;
-    }
+fn corrupt_quest_header_text(env: &WowLuaEnv) {
     env.exec(
         r#"
         local module = QuestObjectiveTracker
@@ -279,43 +272,54 @@ fn objective_tracker_quest_module_header_recovers_after_runtime_corruption(env: 
         text:Hide()
         text:SetAlpha(0)
         text:SetTextColor(1, 1, 0, 0)
-        if ObjectiveTrackerManager and ObjectiveTrackerManager.UpdateAll then
-            ObjectiveTrackerManager:UpdateAll()
-        end
         "#,
     )
-    .expect("corrupt + update quest header text");
+    .expect("corrupt quest header text");
+}
 
-    let (text, text_visible, text_alpha, text_r, text_g, text_b, text_color_a): (String, bool, f64, f64, f64, f64, f64) = env
-        .eval(
-            r#"
-            local text_region = QuestObjectiveTracker and QuestObjectiveTracker.Header and QuestObjectiveTracker.Header.Text
-            if not text_region then
-                return "<missing>", false, -1, 0, 0, 0, 0
-            end
-            local r, g, b, a = text_region:GetTextColor()
-            return text_region:GetText() or "",
-                text_region:IsVisible(),
-                text_region:GetAlpha() or -1,
-                r or 0,
-                g or 0,
-                b or 0,
-                a or 0
-            "#,
-        )
-        .expect("eval restored quest header");
+fn read_corrupted_header_text(env: &WowLuaEnv) -> (String, bool, f64, f64) {
+    env.eval(
+        r#"
+        local text_region = QuestObjectiveTracker and QuestObjectiveTracker.Header and QuestObjectiveTracker.Header.Text
+        if not text_region then return "<missing>", false, -1, 0 end
+        local _, _, _, a = text_region:GetTextColor()
+        return text_region:GetText() or "", text_region:IsVisible(), text_region:GetAlpha() or -1, a or 0
+        "#,
+    )
+    .expect("eval corrupted quest header")
+}
 
-    assert_eq!(text, "Quests", "quest module header text must be restored to 'Quests'");
-    assert!(text_visible, "quest module header text must be visible after recovery");
-    assert!(text_alpha > 0.0, "quest module header text alpha must be restored (> 0)");
+fn assert_header_text_not_repaired(env: &WowLuaEnv) {
+    let (text, text_visible, text_alpha, text_color_a) = read_corrupted_header_text(env);
+    assert_eq!(text, "", "shipped Lua does not restore cleared header text");
     assert!(
-        text_r > 0.2 || text_g > 0.2 || text_b > 0.2,
-        "quest module header text color must be readable after recovery (r={text_r}, g={text_g}, b={text_b})",
+        !text_visible,
+        "shipped Lua does not re-show hidden header text"
     );
-    assert!(
-        text_color_a > 0.0,
-        "quest module header text color alpha must recover (> 0), got {text_color_a}",
+    assert_eq!(
+        text_alpha, 0.0,
+        "shipped Lua does not restore cleared text alpha"
     );
+    assert_eq!(
+        text_color_a, 0.0,
+        "shipped Lua does not restore color alpha"
+    );
+}
+
+prefork_full_ui_case! {
+fn objective_tracker_quest_module_header_recovers_after_runtime_corruption(env: &WowLuaEnv) {
+    // Preservation (retire-workarounds-101/101b): shipped Lua sets header text
+    // only in OnLoad (Blizzard_ObjectiveTrackerModule.lua:47-52,121-123) and
+    // never repairs externally corrupted text on UpdateAll. No native repair
+    // exists (clean-room Q30, searched scope). The retired repair was invented.
+    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
+        return;
+    }
+    corrupt_quest_header_text(env);
+    env.exec("assert(ObjectiveTrackerManager and ObjectiveTrackerManager.UpdateAll)")
+        .expect("manager update must exist");
+    env.exec("ObjectiveTrackerManager:UpdateAll()").expect("manager update runs");
+    assert_header_text_not_repaired(env);
 }
 }
 
@@ -467,6 +471,17 @@ fn prepare_forever_layout_quest(env: &WowLuaEnv) {
     )
     .unwrap();
     wow_ui_sim::startup::run_extra_update_ticks(env, 5);
+}
+
+// Only PTR and Forever are the consumers where the deleted repair was
+// enabled. Retail also selects `QuestObjectiveTracker` but had the repair
+// disabled; the legacy profiles have no such consumer, so this libtest
+// must not register there.
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[test]
+fn objective_tracker_quest_module_header_recovers_after_runtime_corruption() {
+    let env = load_settled_game_ui();
+    objective_tracker_quest_module_header_recovers_after_runtime_corruption::run(&env);
 }
 
 #[cfg(not(feature = "client-retail"))]

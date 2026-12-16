@@ -75,10 +75,6 @@ pub(super) fn patch_catalog_shop_product_card_defaults(env: &crate::lua_api::Wow
     temporary::catalog_shop_product_card_defaults::patch(env);
 }
 
-pub(super) fn patch_objective_tracker_quest_header(env: &crate::lua_api::WowLuaEnv) {
-    temporary::objective_tracker_quest_header::patch(env);
-}
-
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(super) fn patch_fog_of_war_pin_mixin(env: &crate::lua_api::WowLuaEnv) {
     temporary::fog_of_war_pin::patch(env);
