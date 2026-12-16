@@ -180,7 +180,8 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     super::c_voice_chat_volume::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     register_retirement_successors(state)?;
-    register_addon_chat_senders_gated(state)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    register_addon_chat_senders(state)?;
     #[cfg(feature = "client-retail")]
     super::c_talking_head::register(state)?;
     #[cfg(feature = "client-wowforever")]
@@ -191,7 +192,8 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
         super::c_limited_input::register(state)?;
     }
     super::combat_audio_enabled::register(state)?;
-    register_mists_combat_audio_alerts_gated(state)?;
+    #[cfg(feature = "client-mists")]
+    register_mists_combat_audio_alerts(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::c_combat_audio_alert::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
@@ -201,47 +203,22 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_addon_chat_senders_gated(state: &mut LuaState) -> LuaResult<()> {
-    let _ = state;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    register_addon_chat_senders(state)?;
-    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
-    register_addon_chat_senders()?;
-    Ok(())
-}
-
-fn register_mists_combat_audio_alerts_gated(state: &mut LuaState) -> LuaResult<()> {
-    let _ = state;
-    #[cfg(feature = "client-mists")]
-    register_mists_combat_audio_alerts(state)?;
-    #[cfg(not(feature = "client-mists"))]
-    register_mists_combat_audio_alerts()?;
-    Ok(())
-}
-
-fn register_mists_combat_audio_alerts(
-    #[cfg(feature = "client-mists")] state: &mut LuaState,
-) -> LuaResult<()> {
+#[cfg(feature = "client-mists")]
+fn register_mists_combat_audio_alerts(state: &mut LuaState) -> LuaResult<()> {
     // INFERRED: R88ah's 70631 behavior applies to the 70268 Mists cache.
-    #[cfg(feature = "client-mists")]
     super::mists_r88ah::register_combat_audio_alert(state)?;
     // INFERRED: R88ai's 70631 spec-setting behavior applies to the 70268 Mists
     // cache, whose declarations, enums and default constants match.
-    #[cfg(feature = "client-mists")]
-    super::mists_r88ai::register(state)?;
-    Ok(())
+    super::mists_r88ai::register(state)
 }
 
-fn register_addon_chat_senders(
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))] state: &mut LuaState,
-) -> LuaResult<()> {
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn register_addon_chat_senders(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::addon_messages::register_chat(state)?;
     #[cfg(feature = "retail-12-0-0")]
     super::addon_messages::register_retail_chat(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    super::addon_messages::register_commentator_chat(state)?;
-    Ok(())
+    super::addon_messages::register_commentator_chat(state)
 }
 
 fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
