@@ -93,7 +93,7 @@ const UNIT_CONTAINER_SETUP: &str = r#"
 const UNIT_CONTAINER_REMOVE: &str = r#"
         assert(playerCalls == 1 and targetCalls == 1)
         local other = C_FunctionContainers.CreateCallback(function() end)
-        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')) == expectedArity)
+        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')) == 0)
         assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', container, 'player')) == expectedArity)
         "#;
 
@@ -445,9 +445,9 @@ fn global_event_callback_accepts_lowercase_member_via_uppercase_folding() {
         r#"
         local callback = function() end
         assert(select('#', RegisterEventCallback('minimap_ping', callback)) == 1)
-        assert(UnregisterEventCallback('minimap_ping', callback) == false)
+        assert(select('#', UnregisterEventCallback('minimap_ping', callback)) == 0)
         assert(select('#', RegisterUnitEventCallback('minimap_ping', callback, 'player')) == 1)
-        assert(UnregisterUnitEventCallback('minimap_ping', callback, 'player') == false)
+        assert(select('#', UnregisterUnitEventCallback('minimap_ping', callback, 'player')) == 0)
         "#,
     )
     .expect("lowercase members fold to uppercase before the gate");
@@ -462,10 +462,10 @@ fn global_event_callback_restricted_member_returns_false() {
         local callback = function() end
         assert(select('#', RegisterEventCallback('MINIMAP_PING', callback)) == 1)
         assert(RegisterEventCallback('MINIMAP_PING', callback) == false)
-        assert(UnregisterEventCallback('MINIMAP_PING', callback) == false)
+        assert(select('#', UnregisterEventCallback('MINIMAP_PING', callback)) == 0)
         assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', callback, 'player')) == 1)
         assert(RegisterUnitEventCallback('MINIMAP_PING', callback, 'player') == false)
-        assert(UnregisterUnitEventCallback('MINIMAP_PING', callback, 'player') == false)
+        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', callback, 'player')) == 0)
         "#,
     )
     .expect("restricted members return one false on register and unregister");
