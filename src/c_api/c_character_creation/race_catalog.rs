@@ -362,6 +362,17 @@ fn race_tail_fields(
     fields
 }
 
+// VERIFIED (Q35 FINAL, both builds): enabled defaults true and
+// disabledReason defaults 8 on Retail / 9 on Forever (labels
+// UNKNOWN). The offline roster runs no creation gates, so every row
+// publishes the default number alongside enabled=true.
+fn disabled_reason_default() -> f64 {
+    #[cfg(feature = "client-wowforever")]
+    return 9.0;
+    #[cfg(not(feature = "client-wowforever"))]
+    8.0
+}
+
 fn race_row_fields(
     state: &mut LuaState,
     roster: &RaceRosterRow,
@@ -369,12 +380,10 @@ fn race_row_fields(
     abilities: &[crate::lua_api::state::AlliedRaceRacialAbility],
 ) -> Vec<(&'static str, Val)> {
     let mut fields = race_text_fields(state, roster, female);
-    // VERIFIED (Q35 FINAL): enabled defaults true; disabledReason
-    // defaults 8 (Retail) / 9 (Forever) with UNKNOWN labels. The
-    // offline roster runs no creation gates, so no row is disabled:
-    // enabled=true is published and disabledReason is omitted (it
-    // would read as a disable reason on an enabled row).
-    fields.push(("enabled", Val::Bool(true)));
+    fields.extend([
+        ("enabled", Val::Bool(true)),
+        ("disabledReason", Val::Num(disabled_reason_default())),
+    ]);
     if let Some(order) = ui_display_order(roster.race_id) {
         fields.push(("uiDisplayOrder", Val::Num(order)));
     }
@@ -432,13 +441,14 @@ pub(super) fn publish_race_data_by_id(state: &mut LuaState) -> LuaResult<u32> {
 fn catalog_computed_fields(state: &mut LuaState, race_id: i64) -> Vec<(&'static str, Val)> {
     // VERIFIED (Q35 FINAL): catalog rows carry the same computed
     // field map as roster rows (bit19 allied, mask neutral, offline
-    // heritage=false, enabled=true with disabledReason omitted,
-    // faction strings from the selection when one exists).
+    // heritage=false, enabled=true with the profile default
+    // disabledReason, faction strings from the selection).
     let mut fields = vec![
         ("isAlliedRace", Val::Bool(is_allied_race(race_id))),
         ("isNeutralRace", Val::Bool(is_neutral_race(race_id))),
         ("hasHeritageArmor", Val::Bool(false)),
         ("enabled", Val::Bool(true)),
+        ("disabledReason", Val::Num(disabled_reason_default())),
     ];
     if let Some(order) = ui_display_order(race_id) {
         fields.push(("uiDisplayOrder", Val::Num(order)));
@@ -474,9 +484,10 @@ fn catalog_race_row(
 pub(super) fn publish_faction_for_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i64::from_stack(state, 1)?;
     // VERIFIED (Q11/Q14): success returns exactly 2 values
-    // (FactionGroup.Name, FactionGroup.InternalName); unknown race,
-    // missing FactionTemplate row, or no FactionGroup match returns
-    // ZERO values. No roster check and no 'Alliance' fallback.
+    // (FactionGroup.Name, FactionGroup.InternalName). Q26: an unknown
+    // race returns ZERO values. Q36 (template miss): the handler
+    // publishes its two initial empty strings (push count UNKNOWN),
+    // modelled here as exactly those two; no 'Alliance' fallback.
     let Some((name, internal)) = faction_pair(race_id) else {
         return Ok(0);
     };
