@@ -436,7 +436,7 @@ fn hook_script_original_error_stops_all_hooks_and_propagates() {
     assert!(error.contains("original boom"), "error was: {error}");
     assert_eq!(success, "original,hook1,hook2");
     assert_eq!(show, "original");
-    assert_eq!(order, "original,original");
+    assert_eq!(order, "original");
     assert_eq!(errors, 1, "dispatch error should report once");
 }
 
@@ -711,6 +711,8 @@ fn xml_scoped_modifier_chain_preserves_addon_environment() {
             local p, a = HookScopedPrependFrame, HookScopedAppendFrame
             assert(type(p:GetScript('OnShow')) == 'function')
             assert(type(a:GetScript('OnShow')) == 'function')
+            p.order, p.baseValue, p.newValue = nil, nil, nil
+            a.order, a.baseValue, a.newValue = nil, nil, nil
             p:GetScript('OnShow')(p)
             a:GetScript('OnShow')(a)
             return p.order .. '|' .. tostring(p.baseValue) .. '|' .. tostring(p.newValue),
