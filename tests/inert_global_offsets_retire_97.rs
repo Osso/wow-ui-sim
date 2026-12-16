@@ -13,11 +13,10 @@
 //! Forever, and base preservation elsewhere. See
 //! docs/specs/inert-global-offsets-retire-workarounds-97.md.
 //!
-//! RED note: fresh-env absence selectors and the commentator body selector
-//! fail on 3df8993f50 code (fabricated defaults and unconditional success).
-//! Real-frame Y-offset selectors pass at 3df8993f50 on Retail (toast -190,
-//! clock untouched) except Forever clock ends at 0 via Camelot; they are
-//! preservation-of-consumer-wiring selectors, labelled as such. PTR and
+//! RED note: only the four-default absence check and the commentator sender
+//! body check fail on 3df8993f50 code (fabricated defaults and unconditional
+//! success). The two-offset real-frame test already passes there on Retail
+//! and Forever; it is a preservation-of-consumer-wiring selector. PTR and
 //! Classic selectors are preservation checks (pass at base).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
