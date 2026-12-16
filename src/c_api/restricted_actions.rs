@@ -27,6 +27,12 @@ const FORCED_CVARS: [&str; 6] = [
     "addonChatRestrictionsForced",
 ];
 
+pub(crate) fn any_restriction_active(sim: &crate::lua_api::state::SimState) -> bool {
+    sim.restricted_actions
+        .iter()
+        .any(|&state| state == ACTIVE_STATE)
+}
+
 pub(crate) fn supported() -> bool {
     matches!(
         ACTIVE,

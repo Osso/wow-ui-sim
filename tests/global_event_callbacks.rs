@@ -444,10 +444,10 @@ fn global_event_callback_accepts_lowercase_member_via_uppercase_folding() {
     env.exec(
         r#"
         local callback = function() end
-        assert(select('#', RegisterEventCallback('minimap_ping', callback)) == 1)
-        assert(select('#', UnregisterEventCallback('minimap_ping', callback)) == 0)
-        assert(select('#', RegisterUnitEventCallback('minimap_ping', callback, 'player')) == 1)
-        assert(select('#', UnregisterUnitEventCallback('minimap_ping', callback, 'player')) == 0)
+        assert(RegisterEventCallback('minimap_ping', callback) == true)
+        assert(UnregisterEventCallback('minimap_ping', callback) == true)
+        assert(RegisterUnitEventCallback('minimap_ping', callback, 'player') == true)
+        assert(UnregisterUnitEventCallback('minimap_ping', callback, 'player') == true)
         "#,
     )
     .expect("lowercase members fold to uppercase before the gate");
@@ -459,16 +459,17 @@ fn global_event_callback_restricted_member_returns_false() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
+        A_Admin.SetAddOnRestrictionActive(1, true)
         local callback = function() end
-        assert(select('#', RegisterEventCallback('MINIMAP_PING', callback)) == 1)
-        assert(RegisterEventCallback('MINIMAP_PING', callback) == false)
-        assert(select('#', UnregisterEventCallback('MINIMAP_PING', callback)) == 0)
-        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', callback, 'player')) == 1)
-        assert(RegisterUnitEventCallback('MINIMAP_PING', callback, 'player') == false)
-        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', callback, 'player')) == 0)
+        local function denied(...)
+            assert(select('#', ...) == 1)
+            assert((...) == false)
+        end
+        denied(RegisterEventCallback('MINIMAP_PING', callback))
+        denied(RegisterUnitEventCallback('MINIMAP_PING', callback, 'player'))
         "#,
     )
-    .expect("restricted members return one false on register and unregister");
+    .expect("restricted members return one false on register");
 }
 
 #[cfg(not(feature = "client-ptr"))]
@@ -477,16 +478,44 @@ fn restricted_registration_never_delivers() {
     let env = WowLuaEnv::new().expect("create callback environment");
     env.exec(
         r#"
+        A_Admin.SetAddOnRestrictionActive(1, true)
         local n = 0
-        local ok = RegisterEventCallback('minimap_ping', function() n = n + 1 end)
-        local okUnit = RegisterUnitEventCallback(
-            'minimap_ping', function() n = n + 1 end, 'player')
+        local function denied(...)
+            assert(select('#', ...) == 1)
+            assert((...) == false)
+        end
+        denied(RegisterEventCallback('minimap_ping', function() n = n + 1 end))
+        denied(RegisterUnitEventCallback(
+            'minimap_ping', function() n = n + 1 end, 'player'))
+        A_Admin.SetAddOnRestrictionActive(1, false)
         FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
-        assert(ok == false and okUnit == false and n == 0,
-            'rejected registration must not deliver')
+        assert(n == 0, 'rejected registration must not deliver after restriction clears')
         "#,
     )
     .expect("restricted registration stores nothing");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn combat_log_callback_denied_under_combat_lockdown() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        A_Admin.SetInCombat(true)
+        local n = 0
+        local function denied(...)
+            assert(select('#', ...) == 1)
+            assert((...) == false)
+        end
+        denied(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', function()
+            n = n + 1
+        end))
+        A_Admin.SetInCombat(false)
+        FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
+        assert(n == 0, 'denied combat-log registration stores nothing')
+        "#,
+    )
+    .expect("combat-log callbacks deny under combat lockdown");
 }
 
 #[test]

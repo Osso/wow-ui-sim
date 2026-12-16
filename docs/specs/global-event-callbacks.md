@@ -14,7 +14,7 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 - [x] Load pinned `Blizzard_SharedXMLBase/Event.lua` unchanged and deliver its callback payload through both dispatch paths until `handle:Unregister()`.
 - [x] Preserve container identity, cancellation and registry-only GC survival; invoke existing container `Invoke(nil, ...payload)` behavior.
 - [x] VERIFIED (Retail 70688 / Forever 70707, W26): the global and frame callback selectors match the eleven entries in `crates/sim-event/src/valid_events.rs::CALLBACK_EVENTS`, with ASCII uppercase folding. The [unit form](unit-event-callbacks.md) accepts only `MINIMAP_PING`.
-- [x] VERIFIED: nonmembers raise an unknown-event error. The ordinary unregister error uses “register”; the unit unregister error uses “unregister”. On STRICT profiles a restricted registration returns one false and stores nothing; success returns one true. PTR keeps its base store-and-deliver behavior. The native restriction predicate is UNKNOWN. INFERRED: unrestricted duplicate adds return false and missing removals return no values.
+- [x] VERIFIED: nonmembers raise an unknown-event error. The ordinary unregister error uses “register”; the unit unregister error uses “unregister”. Retail and Forever restricted registrations now follow host restriction state (cleanroom-answer 2026-12-16), not taint: `MINIMAP_PING` reads the existing restricted-actions state (INFERRED: any active restriction type), `COMBAT_LOG_EVENT_UNFILTERED` reads combat lockdown, and the default inactive host state allows. A denied call returns one false and stores nothing; the remaining callback-event membership is UNKNOWN and keeps the existing predicate. Success returns one true; PTR keeps its base store-and-deliver behavior. Duplicate adds return false and missing removals leave the unknown missing-remove outcome (no asserted zero count). Ordinary addon runtime restriction values outside combat remain UNKNOWN.
 
 - [x] VERIFIED (W28, Retail 70688 / Forever 70707): the global unknown-event builder appends `\nLua Taint: <name>` or, without a taint name, `\nNo Lua Taint` before raising. INFERRED: `pcall` catches that text, the executing stack supplies the name, and unit unregister uses the same builder. Frame methods use a different raiser and keep their existing text. Empty-name and source-prefix behavior are UNKNOWN.
 
@@ -39,6 +39,7 @@ PTR keeps its previous validation and return counts. Insertion order, snapshot d
 ## Known gaps (current cycle)
 
 - [ ] Identify the native error builder per other C API before changing any of its error text.
+- [ ] Ordinary addon host-restriction runtime values outside combat and the remaining 11-event restrictions are UNKNOWN.
 - [ ] Callback-time mutation, recursion and error recovery remain untested.
 
 ## Out of scope

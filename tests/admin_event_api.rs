@@ -145,8 +145,7 @@ const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
-        local expected = __EXPECTED_PREFIX__
-        assert(table.concat(calls, ',') == expected .. 'frame-unit,pre,normal,post',
+        assert(table.concat(calls, ',') == 'global,global-unit,frame-unit,pre,normal,post',
             'order=' .. table.concat(calls, ','))
 "#;
 
@@ -154,15 +153,7 @@ const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
 #[test]
 fn test_fire_event_global_callbacks_precede_frame_bindings() {
     let env = env_with_intrinsic_event_frame();
-    // STRICT profiles (Retail/Forever) reject restricted global callbacks;
-    // PTR keeps its base store-and-deliver behavior for both forms.
-    let expected = if cfg!(feature = "client-ptr") {
-        "'global,global-unit,'"
-    } else {
-        "''"
-    };
-    let script = GLOBAL_CALLBACKS_ORDER_SCRIPT.replace("__EXPECTED_PREFIX__", expected);
-    env.exec(&script)
+    env.exec(GLOBAL_CALLBACKS_ORDER_SCRIPT)
         .expect("existing global and per-frame callback ordering precedes all script bindings");
 }
 
@@ -543,19 +534,20 @@ fn test_fire_event_string_arg() {
 #[test]
 fn test_fire_event_runs_matching_unit_event_callback() {
     let env = env();
-    env.exec(
+    let expected = !cfg!(feature = "client-ptr");
+    env.exec(&format!(
         r#"
-        local calls, f = {}, CreateFrame('Frame')
+        local calls, f = {{}}, CreateFrame('Frame')
         local registered = f:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == f)
             table.insert(calls, unit)
         end, 'player')
-        assert(registered == false, 'the existing predicate marks this event restricted')
+        assert(registered == {expected})
         FireEvent('MINIMAP_PING','target')
         FireEvent('MINIMAP_PING','player')
         assert(#calls == 1 and calls[1] == 'player')
     "#,
-    )
+    ))
     .unwrap();
 }
 

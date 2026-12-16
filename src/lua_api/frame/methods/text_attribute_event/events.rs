@@ -194,6 +194,12 @@ fn callback_name(state: &LuaState, unit: bool) -> LuaResult<Option<String>> {
     )))
 }
 
+fn callback_denied(state: &LuaState, event: &str) -> LuaResult<bool> {
+    use crate::event::valid_events::STRICT_CALLBACKS;
+    Ok(STRICT_CALLBACKS
+        && crate::lua_api::globals::real::event_callbacks::callback_event_restricted(state, event)?)
+}
+
 pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
@@ -206,11 +212,16 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     }
+    if callback_denied(state, &event)? {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
     borrow_state_mut(state)?
         .widgets
         .register_event_listener(id, &event);
     super::callbacks::register_frame_event_callback(state, id, &event, callback)?;
-    let restricted = crate::event::is_restricted_event(&event);
+    let restricted =
+        !crate::event::valid_events::STRICT_CALLBACKS && crate::event::is_restricted_event(&event);
     rilua_hlist_register_individual(state, id, &event)?;
     state.push(Val::Bool(!restricted));
     Ok(1)
@@ -227,13 +238,18 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
         state.push(Val::Bool(false));
         return Ok(1);
     }
+    if callback_denied(state, &event)? {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
     let unit_filter = val_to_string(state, stack_val(state, 4));
     borrow_state_mut(state)?
         .widgets
         .register_event_listener(id, &event);
     rilua_hlist_register_individual(state, id, &event)?;
     super::callbacks::register_unit_callback(state, id, &event, callback, unit_filter.as_deref())?;
-    let restricted = crate::event::is_restricted_event(&event);
+    let restricted =
+        !crate::event::valid_events::STRICT_CALLBACKS && crate::event::is_restricted_event(&event);
     state.push(Val::Bool(!restricted));
     Ok(1)
 }
