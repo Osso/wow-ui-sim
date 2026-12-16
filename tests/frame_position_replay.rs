@@ -78,9 +78,9 @@ fn load_captured_layout(env: &WowLuaEnv) {
         .expect("read preset layout count");
     let active = presets + 1.0;
     let character = format!("{active} {active} {active} {active} {active}\0");
+    env.state().borrow_mut().player.active_spec_index = 1;
     env.loader_env()
         .with_state(|state| {
-            state.player.active_spec_index = 1;
             wow_ui_sim::c_api::c_edit_mode_cache::load_caches(
                 state,
                 Some(account.as_str()),

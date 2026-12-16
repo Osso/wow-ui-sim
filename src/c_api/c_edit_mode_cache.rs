@@ -56,6 +56,7 @@ pub(crate) struct EditModeCacheState {
     forever_preferred_layout: u8,
     /// Global flag byte read by GetEditModeDefaultLayout: 1 selects 2.
     /// Its native writer is UNKNOWN; static capture observed 0.
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     forever_default_layout_flag: u8,
 }
 
@@ -69,6 +70,7 @@ impl Default for EditModeCacheState {
             character_slots: [0.0; 5],
             preset_count: 0.0,
             forever_preferred_layout: 0,
+            #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
             forever_default_layout_flag: 0,
         }
     }
@@ -146,12 +148,9 @@ impl EditModeCacheState {
         }
     }
 
-    pub(crate) fn preferred_layout(&self) -> u8 {
-        self.forever_preferred_layout
-    }
-
     /// VERIFIED Q8: 2 when the global flag byte is 1, otherwise the
     /// manager's +0x72 byte. Writers for either input are UNKNOWN.
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     pub(crate) fn default_layout_number(&self) -> f64 {
         if self.forever_default_layout_flag == 1 {
             2.0
