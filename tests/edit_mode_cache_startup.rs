@@ -114,11 +114,14 @@ fn open_edit_mode_through_game_menu(env: &WowLuaEnv) {
         r#"
         assert(GameMenuFrame:IsShown(), "Game Menu is shown")
         local editButton
-        for _, button in ipairs(GameMenuFrame.buttons) do
-            if button:GetText() == HUD_EDIT_MODE_MENU then
-                editButton = button
-                break
+        local pool = GameMenuFrame.buttonPool
+        if pool then
+            for button in pool:EnumerateActive() do
+                if button:GetText() == HUD_EDIT_MODE_MENU then editButton = button end
             end
+        end
+        for _, button in ipairs(GameMenuFrame.buttons or {}) do
+            if button:GetText() == HUD_EDIT_MODE_MENU then editButton = button end
         end
         assert(editButton, "Edit Mode button")
         editButton:Click()

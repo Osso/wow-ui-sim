@@ -417,7 +417,13 @@ mod tests {
             r#"
             assert(GameMenuFrame:IsShown(), "Game Menu is shown")
             local button
-            for _, candidate in ipairs(GameMenuFrame.buttons) do
+            local pool = GameMenuFrame.buttonPool
+            if pool then
+                for candidate in pool:EnumerateActive() do
+                    if candidate:GetText() == HUD_EDIT_MODE_MENU then button = candidate end
+                end
+            end
+            for _, candidate in ipairs(GameMenuFrame.buttons or {}) do
                 if candidate:GetText() == HUD_EDIT_MODE_MENU then button = candidate end
             end
             assert(button, "Edit Mode button")
