@@ -102,10 +102,12 @@ UNKNOWN).
 - `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
   when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). Unset `activeLayout`
   is 0 (VERIFIED Q7).
-- `GetEditModeDefaultLayout` (PTR/Forever only) reads the same manager +0x72 byte as the
-  GetLayouts fallback: it returns 2 when the global flag byte is 1, otherwise +0x72. Forever
-  static initialization sets +0x72 to 0 (VERIFIED C Q3 addendum); the flag writer is UNKNOWN
-  and modeled 0; PTR's initial +0x72 is UNKNOWN and shares the modeled 0.
+- `GetEditModeDefaultLayout` (PTR/Forever only) and the `GetLayouts` fallback read one
+  shared modeled pair: the global flag byte and manager +0x72. The default value is 2 when
+  the flag byte is 1, otherwise +0x72. Forever static initialization sets +0x72 to 0
+  (VERIFIED C Q3 addendum); the flag writer is UNKNOWN and modeled 0; PTR's initial +0x72 is
+  UNKNOWN and shares the modeled 0. Tests may seed the pair directly in Rust; no Lua-visible
+  setter or native host writer is modeled.
 
 ## Defaults (VERIFIED Q5, 70688 seed)
 
@@ -142,7 +144,7 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Decode the −1 setting escape and merge continuation settings into the previous system.
 - [x] Use the player spec as the single current-spec source, validate stored slots against
       the live visible list, and decode the full Q1 layout stream.
-- [x] Keep `GetLayouts` and `GetEditModeDefaultLayout` on one consistent +0x72 byte.
+- [x] Keep `GetLayouts` and `GetEditModeDefaultLayout` on one shared +0x72 and global-flag state.
 
 ## Implementation inventory
 

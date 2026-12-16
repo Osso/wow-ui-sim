@@ -362,6 +362,8 @@ fn empty_cache_edit_mode_opens_through_game_menu() {
              'manager copy keeps the unmodified raw sentinel')",
         )
         .expect("no manager-copy sentinel remap");
+        env.exec("A_Admin.SetManualClock(100)")
+            .expect("fixed clock for dropdown actions");
         open_edit_mode_through_game_menu(&env);
         open_new_layout_dialog_from_empty_cache(&env);
         let after: i32 = env

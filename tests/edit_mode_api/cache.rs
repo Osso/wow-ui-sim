@@ -885,7 +885,7 @@ fn edit_mode_filtered_character_bucket_does_not_count_hidden_rows() {
         C_EditMode.SetActiveLayout(index)
         assert(C_EditMode.GetLayouts().activeLayout == 1,
             'hidden character row must not extend the selectable range')
-        A_Admin.SetGameRuleByID(14, 1)
+        A_Admin.SetGameRule('CharacterlessLogin', 1)
         C_EditMode.SetActiveLayout(index)
         return C_EditMode.GetLayouts().activeLayout, index
     "#;
@@ -1004,6 +1004,30 @@ fn edit_mode_forever_rejected_selection_is_not_published() {
         (active, default_layout),
         (0, 0),
         "GetLayouts and GetEditModeDefaultLayout read one consistent +0x72 byte"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_default_layout_inputs_are_shared() {
+    let (_temp, env) = load_cache(&account_cache("", &[]), "4 4 4 4 4\0", 3);
+    env.seed_edit_mode_default_layout_fixture(1, 0);
+    let (active, default_layout): (i32, i32) = env
+        .eval("return C_EditMode.GetLayouts().activeLayout, C_EditMode.GetEditModeDefaultLayout()")
+        .expect("read seeded preferred byte");
+    assert_eq!(
+        (active, default_layout),
+        (1, 1),
+        "shared +0x72 fallback byte seeds both readers"
+    );
+    env.seed_edit_mode_default_layout_fixture(1, 1);
+    let (active, default_layout): (i32, i32) = env
+        .eval("return C_EditMode.GetLayouts().activeLayout, C_EditMode.GetEditModeDefaultLayout()")
+        .expect("read seeded global flag byte");
+    assert_eq!(
+        (active, default_layout),
+        (2, 2),
+        "shared global flag byte forces 2 for both readers"
     );
 }
 

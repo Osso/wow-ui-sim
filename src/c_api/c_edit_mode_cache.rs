@@ -54,9 +54,8 @@ pub(crate) struct EditModeCacheState {
     /// Forever manager +0x72 preferred fallback byte; static startup
     /// initializes it to 0 (C Q3 addendum). No host writer is modeled.
     forever_preferred_layout: u8,
-    /// Global flag byte read by GetEditModeDefaultLayout: 1 selects 2.
-    /// Its native writer is UNKNOWN; static capture observed 0.
-    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+    /// Global flag byte shared by GetEditModeDefaultLayout and the
+    /// GetLayouts fallback: 1 selects 2. Its writer is UNKNOWN (modeled 0).
     forever_default_layout_flag: u8,
 }
 
@@ -70,7 +69,6 @@ impl Default for EditModeCacheState {
             character_slots: [0.0; 5],
             preset_count: 0.0,
             forever_preferred_layout: 0,
-            #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
             forever_default_layout_flag: 0,
         }
     }
@@ -150,13 +148,20 @@ impl EditModeCacheState {
 
     /// VERIFIED Q8: 2 when the global flag byte is 1, otherwise the
     /// manager's +0x72 byte. Writers for either input are UNKNOWN.
-    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     pub(crate) fn default_layout_number(&self) -> f64 {
         if self.forever_default_layout_flag == 1 {
             2.0
         } else {
             f64::from(self.forever_preferred_layout)
         }
+    }
+
+    /// Test-only Rust fixture seed for the two shared default-layout
+    /// inputs; no Lua-visible setter or native host writer is modeled.
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+    pub(crate) fn seed_default_layout_fixture(&mut self, preferred: u8, flag: u8) {
+        self.forever_preferred_layout = preferred;
+        self.forever_default_layout_flag = flag;
     }
 
     fn live_max_index(&self, rule_14: bool) -> f64 {
@@ -251,23 +256,25 @@ impl EditModeCacheState {
     /// the mapped visible row exists and its spec byte matches; otherwise
     /// the preferred byte is published, except slot index 1 forces 2.
     fn forever_refreshed(&self, spec: usize, selected: f64, rule_14: bool) -> f64 {
-        let preferred = if spec == 1 {
+        let fallback = if spec == 1 {
             2.0
         } else {
-            f64::from(self.forever_preferred_layout)
+            self.default_layout_number()
         };
         if selected < 0.0 {
             return 0.0;
         }
-        if selected < 3.0 {
-            return if spec == 1 { 2.0 } else { selected };
+        if selected >= 3.0 {
+            let index = (selected - 3.0) as usize;
+            let visible = self.visible_raw_indices(rule_14);
+            let matched = visible.get(index).is_some_and(|&raw| {
+                self.layout_spec_bytes.get(raw).copied().unwrap_or(0.0) == spec as f64
+            });
+            if matched {
+                return selected;
+            }
         }
-        let index = (selected - 3.0) as usize;
-        let visible = self.visible_raw_indices(rule_14);
-        let matched = visible.get(index).is_some_and(|&raw| {
-            self.layout_spec_bytes.get(raw).copied().unwrap_or(0.0) == spec as f64
-        });
-        if matched { selected } else { preferred }
+        fallback
     }
 }
 
