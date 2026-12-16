@@ -45,18 +45,44 @@ return one boolean, so the original selected consumers (for example
 Retail `PVEFrame.lua` `ToggleLFDParentFrame`, Forever `BlizzCon2026/Utils.lua`
 `IsColdSwapEnabled`) keep their behavior.
 
+Active branch (cleanroom-answer 2026-12-16, Forever VERIFIED; Retail has no
+native reconstruction and shares the same branch only for methods its
+declarations show, INFERRED):
+
+- `enabled` is the gate; while inactive every gated method still returns 0
+  values and changes no state.
+- VERIFIED (Forever): active `StartSession` parses `durationSeconds`, resets
+  elapsed time to 0, sets threshold bits 300.0 and 60.0, sets mode 1 and the
+  duration, and sets each threshold-active byte by checking >300 and >60
+  seconds; it returns 0 values. INFERRED (Retail): `StartSession` reads no Lua
+  argument and uses a zero duration for the same branch. The exact native
+  start condition is UNKNOWN; the simulator requires a finite nonnegative
+  Forever duration.
+- VERIFIED (Forever): active `ShutdownSession` returns 0 values, resets
+  elapsed time and mode to 0, sets threshold bits 300.0 and 60.0 and clears
+  both threshold-active bytes; it does not write `enabled` or the pending
+  byte. The native shutdown callback with reason 5 and its packet sends are
+  not modeled (UNKNOWN).
+- VERIFIED (Forever): active `IsExpired` returns one boolean `(mode == 2)`,
+  `IsInLobby` returns one boolean `(mode == 0)`, and `IsHousingResetPending`
+  returns one boolean from the pending byte. Active `RequestHousingReset`
+  returns 0 values; its pending-byte effect is UNKNOWN in the supplied answer
+  and is not invented.
+- INFERRED: active `EnableGodMode` returns 0 values and changes no state; its
+  native return values are UNKNOWN. Consumers (Retail `Blizzard_Kiosk/Housing/Game.lua`)
+  only call it for its packet effect, so the simulator uses a no-op best guess
+  and no test asserts its return.
+- Active Forever-only methods (`GetCharacterTemplateSetID`,
+  `GetSessionDuration`, `GetSecondsRemaining`, `IsSessionTimed`,
+  `ShouldDeleteAllCharacters`) and Retail `GetCharacterTemplateSetIndex` keep
+  the 0-value no-op result; their active returns are UNKNOWN and no test
+  asserts them.
+
 Unresolved, not invented:
 
 - The native state byte is not modeled. While a supplied session is enabled,
   `IsEnabled`/`IsCompetitiveModeEnabled` return booleans, not the native byte.
-- Active `StartSession`, `EnableGodMode`, `RequestHousingReset`,
-  `ShutdownSession`, `GetSecondsRemaining`, `IsSessionTimed`,
-  `ShouldDeleteAllCharacters`, `GetCharacterTemplateSetIndex`,
-  `GetCharacterTemplateSetID`, `GetSessionDuration`, `IsInLobby`, `IsExpired`
-  and `IsHousingResetPending` effects are packet sends with UNKNOWN returns.
-  The simulator reports an unresolved native outcome for active gated calls and
-  does not clear the supplied session; tests do not encode active arity or
-  success. Offline they return 0 values and change no state.
+- The native shutdown callback and packet sends are not modeled.
 - `Enum.KioskExperience` values are not published by this change; the offline
   gate ignores the experience argument.
 
@@ -66,4 +92,4 @@ and no Rust `Kiosk` registration on PTR.
 
 ## Tests
 
-`tests/wowless_kiosk.rs`: per-build publication and 0-value inactive returns, including `IsSessionActive` when no session is supplied. `tests/stub_o_navigation.rs` covers the supplied session.
+`tests/wowless_kiosk.rs`: per-build publication, 0-value inactive returns including `IsSessionActive` when no session is supplied, and the verified active branch (`IsExpired`, `IsInLobby`, `IsHousingResetPending`, `StartSession`, `RequestHousingReset`, `ShutdownSession`). `tests/stub_o_navigation.rs` covers the supplied session.

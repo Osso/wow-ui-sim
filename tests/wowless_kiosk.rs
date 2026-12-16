@@ -37,6 +37,31 @@ fn enabled_session_reports_supplied_state() {
     .unwrap();
 }
 
+#[test]
+fn enabled_session_runs_verified_active_branch() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetKioskSession({enabled = true, competitive = false})
+        assert(Kiosk.IsEnabled() == true)
+        assert(select('#', Kiosk.IsExpired()) == 1 and Kiosk.IsExpired() == false)
+        assert(select('#', Kiosk.IsInLobby()) == 1 and Kiosk.IsInLobby() == true)
+        assert(select('#', Kiosk.IsHousingResetPending()) == 1)
+        assert(type(Kiosk.IsHousingResetPending()) == 'boolean')
+        assert(select('#', Kiosk.StartSession(400)) == 0)
+        assert(Kiosk.IsInLobby() == false)
+        assert(Kiosk.IsExpired() == false)
+        assert(Kiosk.IsEnabled() == true)
+        assert(select('#', Kiosk.RequestHousingReset()) == 0)
+        assert(select('#', Kiosk.ShutdownSession()) == 0)
+        assert(Kiosk.IsInLobby() == true)
+        assert(Kiosk.IsExpired() == false)
+        assert(Kiosk.IsEnabled() == true)
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn explicit_kiosk_session_is_independent_of_event_activity() {

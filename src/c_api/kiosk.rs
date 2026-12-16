@@ -4,20 +4,37 @@
 //! sets. Host-supplied session inputs remain simulator scenario state.
 //!
 //! INFERRED (R88fd (native evidence pending)): host-supplied kiosk session inputs.
+//! Active-branch Forever behavior follows cleanroom-answer (2026-12-16);
+//! Retail has no native reconstruction, so the same branch is INFERRED there.
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use rilua::vm::closure::RustFn;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+const LOBBY_MODE: u8 = 0;
+const ACTIVE_MODE: u8 = 1;
+const EXPIRED_MODE: u8 = 2;
+const THRESHOLD1: f32 = 300.0;
+const THRESHOLD2: f32 = 60.0;
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct KioskSession {
     pub enabled: bool,
     pub competitive: bool,
     pub login_info: Option<KioskLoginInfo>,
+    mode: u8,
+    elapsed_time: f32,
+    duration: f32,
+    threshold1: f32,
+    threshold1_active: bool,
+    threshold2: f32,
+    threshold2_active: bool,
+    housing_reset_pending: bool,
     #[cfg(feature = "client-wowforever")]
     blizzcon: blizzcon::Session,
 }
@@ -49,19 +66,30 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    for name in [
-        "StartSession",
-        "IsExpired",
-        "EnableGodMode",
-        "IsInLobby",
-        "RequestHousingReset",
-        "IsHousingResetPending",
-        "ShutdownSession",
-        #[cfg(feature = "client-retail")]
-        "GetCharacterTemplateSetIndex",
-    ] {
-        table_set_rust_fn_static(state, namespace, name, inactive_zero)?;
+    let methods: [(&str, RustFn); 7] = [
+        ("StartSession", start_session),
+        ("IsExpired", is_expired),
+        // INFERRED best guess: active EnableGodMode sends a packet, arity UNKNOWN.
+        ("EnableGodMode", zero_result),
+        ("IsInLobby", is_in_lobby),
+        ("RequestHousingReset", zero_result),
+        ("IsHousingResetPending", is_housing_reset_pending),
+        ("ShutdownSession", shutdown_session),
+    ];
+    for (name, func) in methods {
+        table_set_rust_fn_static(state, namespace, name, func)?;
     }
+    register_profile_gated(state, namespace)
+}
+
+fn register_profile_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetCharacterTemplateSetIndex",
+        zero_result,
+    )?;
     #[cfg(feature = "client-wowforever")]
     for name in [
         "GetCharacterTemplateSetID",
@@ -70,22 +98,99 @@ fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()
         "IsSessionTimed",
         "ShouldDeleteAllCharacters",
     ] {
-        table_set_rust_fn_static(state, namespace, name, inactive_zero)?;
+        table_set_rust_fn_static(state, namespace, name, zero_result)?;
     }
     Ok(())
 }
 
-/// Gated methods return 0 values while the kiosk is inactive
-/// (cleanroom-answer-3, VERIFIED). Active-branch return counts and effects are
-/// UNKNOWN, so active calls report an unresolved native outcome without
-/// clearing the supplied session state.
-fn inactive_zero(state: &mut LuaState) -> LuaResult<u32> {
-    if borrow_state(state)?.kiosk_session.enabled {
-        return Err(runtime_error(
-            "native-unknown: kiosk gated method active outcome is unestablished",
-        ));
-    }
+fn zero_result(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
+}
+
+fn start_session(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(duration) = parse_start_duration(state) else {
+        return Ok(0);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let session = &mut sim.kiosk_session;
+    if !session.enabled {
+        return Ok(0);
+    }
+    // VERIFIED (Forever): condition passed; Retail shares this branch INFERRED.
+    session.elapsed_time = 0.0;
+    session.threshold1 = THRESHOLD1;
+    session.threshold2 = THRESHOLD2;
+    session.mode = ACTIVE_MODE;
+    session.duration = duration;
+    session.threshold1_active = duration > THRESHOLD1;
+    session.threshold2_active = duration > THRESHOLD2;
+    Ok(0)
+}
+
+fn parse_start_duration(state: &LuaState) -> Option<f32> {
+    #[cfg(feature = "client-wowforever")]
+    {
+        match stack_val(state, 1) {
+            Val::Num(value) if value.is_finite() && value >= 0.0 => Some(value as f32),
+            _ => None,
+        }
+    }
+    #[cfg(not(feature = "client-wowforever"))]
+    {
+        let _ = state;
+        Some(0.0)
+    }
+}
+
+fn shutdown_session(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let session = &mut sim.kiosk_session;
+    if !session.enabled {
+        return Ok(0);
+    }
+    session.elapsed_time = 0.0;
+    session.mode = LOBBY_MODE;
+    session.threshold1 = THRESHOLD1;
+    session.threshold1_active = false;
+    session.threshold2 = THRESHOLD2;
+    session.threshold2_active = false;
+    // VERIFIED: ShutdownSession does not write `enabled` or `pending`.
+    Ok(0)
+}
+
+fn is_expired(state: &mut LuaState) -> LuaResult<u32> {
+    let expired = active_session_field(state, |session| session.mode == EXPIRED_MODE)?;
+    let Some(expired) = expired else {
+        return Ok(0);
+    };
+    state.push(Val::Bool(expired));
+    Ok(1)
+}
+
+fn is_in_lobby(state: &mut LuaState) -> LuaResult<u32> {
+    let in_lobby = active_session_field(state, |session| session.mode == LOBBY_MODE)?;
+    let Some(in_lobby) = in_lobby else {
+        return Ok(0);
+    };
+    state.push(Val::Bool(in_lobby));
+    Ok(1)
+}
+
+fn is_housing_reset_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let pending = active_session_field(state, |session| session.housing_reset_pending)?;
+    let Some(pending) = pending else {
+        return Ok(0);
+    };
+    state.push(Val::Bool(pending));
+    Ok(1)
+}
+
+fn active_session_field<T>(
+    state: &LuaState,
+    read: impl FnOnce(&KioskSession) -> T,
+) -> LuaResult<Option<T>> {
+    let sim = borrow_state(state)?;
+    Ok(sim.kiosk_session.enabled.then(|| read(&sim.kiosk_session)))
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -135,8 +240,7 @@ fn read_kiosk_session(state: &mut LuaState, value: Val) -> LuaResult<KioskSessio
         enabled: read_boolean(state, table, "enabled")?,
         competitive: read_boolean(state, table, "competitive")?,
         login_info: read_login_info(state, table)?,
-        #[cfg(feature = "client-wowforever")]
-        blizzcon: Default::default(),
+        ..Default::default()
     })
 }
 
