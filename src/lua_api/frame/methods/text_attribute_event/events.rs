@@ -195,9 +195,22 @@ fn callback_name(state: &LuaState, unit: bool) -> LuaResult<Option<String>> {
 }
 
 fn callback_denied(state: &LuaState, event: &str) -> LuaResult<bool> {
-    use crate::event::valid_events::STRICT_CALLBACKS;
-    Ok(STRICT_CALLBACKS
-        && crate::lua_api::globals::real::event_callbacks::callback_event_restricted(state, event)?)
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "retail-12-0-0"
+    ))]
+    {
+        use crate::event::valid_events::STRICT_CALLBACKS;
+        if STRICT_CALLBACKS {
+            return crate::lua_api::globals::real::event_callbacks::callback_event_restricted(
+                state, event,
+            );
+        }
+    }
+    let _ = (state, event);
+    Ok(false)
 }
 
 pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
