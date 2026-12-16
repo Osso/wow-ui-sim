@@ -18,9 +18,12 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 
 const LOBBY_MODE: u8 = 0;
+#[cfg(feature = "client-wowforever")]
 const ACTIVE_MODE: u8 = 1;
 const EXPIRED_MODE: u8 = 2;
+#[cfg(feature = "client-wowforever")]
 const THRESHOLD1: f32 = 300.0;
+#[cfg(feature = "client-wowforever")]
 const THRESHOLD2: f32 = 60.0;
 
 #[derive(Clone, Debug, Default, PartialEq)]
