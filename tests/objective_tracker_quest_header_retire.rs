@@ -79,6 +79,7 @@ struct HeaderSurface {
     text_visible: bool,
     text: String,
     text_alpha: f64,
+    text_effective_alpha: f64,
     text_r: f64,
     text_g: f64,
     text_b: f64,
@@ -109,6 +110,7 @@ type SurfaceValues = (
     f64,
     f64,
     f64,
+    f64,
     bool,
     bool,
     f64,
@@ -118,14 +120,17 @@ type SurfaceValues = (
 fn surface_lua() -> &'static str {
     r#"
             local m = QuestObjectiveTracker
-            if not m or not m.Header or not m.Header.Text then return false, false, false, -1, false, "", -1, 0, 0, 0, 0, -1, -1, -1, -1, false, false, 0, 0 end
+            assert(m, "QuestObjectiveTracker XML group must exist before startup events")
+            assert(m.Header, "QuestObjectiveTracker.Header XML group must exist")
             local h = m.Header
+            assert(h.Text, "QuestObjectiveTracker.Header.Text must exist")
+            assert(h.AddAnim, "QuestObjectiveTracker.Header.AddAnim group must exist")
             local text_region = h.Text
             local attached = m.parentContainer ~= nil and m.parentContainer == ObjectiveTrackerFrame
             local visible_blocks = 0
             if m.usedBlocks then for _, blocks in pairs(m.usedBlocks) do if type(blocks) == "table" then for _, block in pairs(blocks) do if block.IsVisible and block:IsVisible() then visible_blocks = visible_blocks + 1 end end end end end
             local r, g, b, a = text_region:GetTextColor()
-            return attached, m:IsVisible(), h:IsVisible(), h:GetAlpha() or -1, text_region:IsVisible(), text_region:GetText() or "", text_region:GetAlpha() or -1, r or 0, g or 0, b or 0, a or 0, h.Background:GetAlpha() or -1, h.Shine:GetAlpha() or -1, h.Glow:GetAlpha() or -1, h.MinimizeButton:GetAlpha() or -1, h.AddAnim:IsPlaying(), h.AddAnim:IsDone(), h.AddAnim:GetProgress() or 0, visible_blocks
+            return attached, m:IsVisible(), h:IsVisible(), h:GetAlpha(), text_region:IsVisible(), text_region:GetText(), text_region:GetAlpha(), text_region:GetEffectiveAlpha(), r, g, b, a, h.Background:GetAlpha(), h.Shine:GetAlpha(), h.Glow:GetAlpha(), h.MinimizeButton:GetAlpha(), h.AddAnim:IsPlaying(), h.AddAnim:IsDone(), h.AddAnim:GetProgress(), visible_blocks
     "#
 }
 
@@ -142,18 +147,19 @@ fn surface_from_values(v: SurfaceValues) -> HeaderSurface {
         text_visible: v.4,
         text: v.5,
         text_alpha: v.6,
-        text_r: v.7,
-        text_g: v.8,
-        text_b: v.9,
-        text_color_a: v.10,
-        background_alpha: v.11,
-        shine_alpha: v.12,
-        glow_alpha: v.13,
-        minimize_alpha: v.14,
-        add_anim_playing: v.15,
-        add_anim_done: v.16,
-        add_anim_progress: v.17,
-        block_visible_count: v.18,
+        text_effective_alpha: v.7,
+        text_r: v.8,
+        text_g: v.9,
+        text_b: v.10,
+        text_color_a: v.11,
+        background_alpha: v.12,
+        shine_alpha: v.13,
+        glow_alpha: v.14,
+        minimize_alpha: v.15,
+        add_anim_playing: v.16,
+        add_anim_done: v.17,
+        add_anim_progress: v.18,
+        block_visible_count: v.19,
     }
 }
 
@@ -168,10 +174,10 @@ fn assert_header_visible(surface: &HeaderSurface) {
 }
 
 fn assert_effective_alpha(surface: &HeaderSurface) {
-    let effective = surface.header_alpha * surface.text_alpha;
     assert!(
-        effective > 0.0,
-        "header text effective alpha must be readable (header alpha {}, text alpha {})",
+        surface.text_effective_alpha > 0.0,
+        "header text effective alpha must be readable (effective {}, header alpha {}, text alpha {})",
+        surface.text_effective_alpha,
         surface.header_alpha,
         surface.text_alpha
     );
