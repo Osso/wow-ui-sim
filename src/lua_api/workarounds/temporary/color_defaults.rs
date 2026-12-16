@@ -455,6 +455,7 @@ mod tests {
                 return "setter_changed"
                 "#;
 
+    #[cfg(not(feature = "client-wrath"))]
     const SELECTED_COLOR_PROBE: &str = r#"
                 if type(ColorMixin) ~= "table" then return "mixin" end
                 local color = CreateColor(0.2, 0.4, 0.6, 0.8)
@@ -480,6 +481,7 @@ mod tests {
                 return "ok"
                 "#;
 
+    #[cfg(not(feature = "client-wrath"))]
     const PVP_DEFAULT_PROBE: &str = r#"
                 if C_PvP.IsInBrawl() ~= false then return "brawl" end
                 if C_PvP.IsSoloShuffle() ~= false then return "shuffle" end
