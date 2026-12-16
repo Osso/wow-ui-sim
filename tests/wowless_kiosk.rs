@@ -24,15 +24,13 @@ fn offline_kiosk_methods_return_no_values() {
 }
 
 #[test]
-fn enabled_session_is_not_cleared_by_gated_calls() {
+fn enabled_session_reports_supplied_state() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         A_Admin.SetKioskSession({enabled = true, competitive = false})
         assert(Kiosk.IsEnabled())
-        assert(select('#', Kiosk.StartSession(120)) == 0)
-        assert(select('#', Kiosk.ShutdownSession()) == 0)
-        assert(Kiosk.IsEnabled(), 'unmodeled active calls must not clear supplied state')
+        assert(not Kiosk.IsCompetitiveModeEnabled())
         "#,
     )
     .unwrap();

@@ -76,12 +76,15 @@ fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()
 }
 
 /// Gated methods return 0 values while the kiosk is inactive
-/// (cleanroom-answer-3, VERIFIED). While a supplied session is enabled the
-/// native active branches send packets with UNKNOWN return counts, so they
-/// also return 0 values here without claiming the packet was sent; the
-/// supplied session state is never cleared by an unmodeled active call.
+/// (cleanroom-answer-3, VERIFIED). Active-branch return counts and effects are
+/// UNKNOWN, so active calls report an unresolved native outcome without
+/// clearing the supplied session state.
 fn inactive_zero(state: &mut LuaState) -> LuaResult<u32> {
-    let _enabled = borrow_state(state)?.kiosk_session.enabled;
+    if borrow_state(state)?.kiosk_session.enabled {
+        return Err(runtime_error(
+            "native-unknown: kiosk gated method active outcome is unestablished",
+        ));
+    }
     Ok(0)
 }
 
