@@ -1,7 +1,10 @@
 use super::*;
 
 use tempfile::tempdir;
-use wow_ui_sim::loader::load_addon_with_saved_vars;
+use wow_ui_sim::loader::{
+    BlizzardAddonOverride, discover_blizzard_addon_closure_for_screen_with_overrides,
+    load_addon_with_saved_vars,
+};
 use wow_ui_sim::saved_variables::SavedVariablesManager;
 
 prefork_full_ui_case! {
@@ -183,15 +186,110 @@ fn c_action_bar_reads_configured_default_bar_indices() {
     }
 }
 
+fn load_console_closure(env: &WowLuaEnv) -> (Vec<String>, Vec<String>) {
+    let ui = blizzard_ui_dir();
+    let addons = discover_blizzard_addon_closure_for_screen_with_overrides(
+        &ui,
+        wow_ui_sim::screen::ScreenKind::Game,
+        &["Blizzard_Console"],
+        &[BlizzardAddonOverride {
+            addon: "Blizzard_Console",
+            extra_roots: &["Blizzard_SharedXMLBase"],
+        }],
+    );
+    let (mut loaded, mut warnings) = (Vec::new(), Vec::new());
+    for (name, toc_path) in addons {
+        let result = load_addon(&env.loader_env(), &toc_path)
+            .unwrap_or_else(|error| panic!("{name} should load: {error}"));
+        warnings.extend(result.warnings);
+        loaded.push(name);
+    }
+    (loaded, warnings)
+}
+
+fn assert_console_pool_provider_order(loaded: &[String]) {
+    let owner = loaded
+        .iter()
+        .position(|name| name == "Blizzard_SharedXMLBase")
+        .unwrap();
+    let consumer = loaded
+        .iter()
+        .position(|name| name == "Blizzard_Console")
+        .unwrap();
+    assert!(
+        owner < consumer,
+        "CreateFramePool owner must load before Console consumer"
+    );
+}
+
+fn assert_no_console_pool_diagnostics(env: &WowLuaEnv, warnings: &[String]) {
+    let hits: Vec<&String> = warnings
+        .iter()
+        .filter(|w| w.contains("CreateFramePool"))
+        .collect();
+    assert!(
+        hits.is_empty(),
+        "Console CreateFramePool warnings:\n{}",
+        hits.iter()
+            .map(|w| w.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    let errors: Vec<String> = env
+        .state()
+        .borrow()
+        .lua_errors
+        .iter()
+        .filter(|e| e.contains("CreateFramePool"))
+        .cloned()
+        .collect();
+    assert!(errors.is_empty(), "Console Lua errors: {errors:?}");
+}
+
+fn assert_console_consumer_source(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local source = debug.getinfo(DeveloperConsoleAutoCompleteMixin.OnLoad, 'S').source:gsub('\\', '/')
+        assert(source:find('Blizzard_Console_AutoComplete.lua', 1, true))
+    "#,
+    )
+    .expect("loaded Console autocomplete consumer must be the selected Lua file");
+}
+
+fn assert_console_pool_lifecycle(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local pool = assert(DeveloperConsole.AutoComplete.entryPool)
+        local first, is_new = pool:Acquire()
+        assert(is_new == true and first:GetObjectType() == "Frame")
+        assert(pool:GetNumActive() == 1)
+        pool:Release(first)
+        assert(pool:GetNumActive() == 0)
+        local reused, reused_is_new = pool:Acquire()
+        assert(reused == first and reused_is_new == false)
+        pool:ReleaseAll()
+        assert(pool:GetNumActive() == 0)
+    "#,
+    )
+    .expect("shipped pool must create, release and reuse autocomplete entries");
+}
+
+fn assert_console_autocomplete_pool_ready(env: &WowLuaEnv, loaded: &[String], warnings: &[String]) {
+    assert_console_pool_provider_order(loaded);
+    assert_no_console_pool_diagnostics(env, warnings);
+    assert_console_consumer_source(env);
+    assert_console_pool_lifecycle(env);
+}
+
+post_wrath_ui_fixture! {
 #[test]
 fn blizzard_console_saved_variables_machine_seed_without_saved_vars_manager() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
         env.set_screen_size(1024.0, 768.0);
 
-        let toc_path = blizzard_ui_dir().join("Blizzard_Console/Blizzard_Console.toc");
-        load_addon(&env.loader_env(), &toc_path)
-            .expect("Blizzard_Console should load without a saved vars manager");
+        let (loaded, warnings) = load_console_closure(&env);
+        assert_console_autocomplete_pool_ready(&env, &loaded, &warnings);
 
         let saved_vars_type: String = env
             .eval("return type(Blizzard_Console_SavedVars)")
@@ -202,6 +300,7 @@ fn blizzard_console_saved_variables_machine_seed_without_saved_vars_manager() {
             "SavedVariablesMachine globals should still be seeded when persistence is disabled"
         );
     }
+}
 }
 
 post_wrath_ui_fixture! {

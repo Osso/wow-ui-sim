@@ -31,35 +31,9 @@ local function ensure_child_frame(parent, key)
     return child
 end
 
-local function ensure_game_menu_button_pool(gameMenu)
-    if gameMenu == nil
-        or gameMenu.buttonPool ~= nil
-        or type(CreateFramePool) ~= "function" then
-        return
-    end
-
-    local buttonPool = CreateFramePool("Button", gameMenu)
-    local function ensure_button_text(text)
-        local button = buttonPool:Acquire()
-        if type(button.SetText) == "function" then
-            button:SetText(text)
-        end
-        if type(button.Show) == "function" then
-            button:Show()
-        end
-    end
-
-    ensure_button_text(GAMEMENU_OPTIONS or "Options")
-    ensure_button_text(LOGOUT or "Logout")
-    gameMenu.buttonPool = buttonPool
-end
-
 local gameMenu = ensure_named_frame("Frame", "GameMenuFrame", UIParent)
-if type(gameMenu) == "table" then
-    if type(gameMenu.Hide) == "function" then
-        gameMenu:Hide()
-    end
-    ensure_game_menu_button_pool(gameMenu)
+if type(gameMenu) == "table" and type(gameMenu.Hide) == "function" then
+    gameMenu:Hide()
 end
 
 local objective = rawget(_G, "ObjectiveTrackerFrame")
@@ -111,19 +85,7 @@ mod tests {
                 r#"
                 if type(GameMenuFrame) ~= "table" then return "game_menu" end
                 if GameMenuFrame:IsVisible() then return "game_menu_visible" end
-                if type(CreateFramePool) == "function" then
-                    if GameMenuFrame.buttonPool == nil then return "button_pool" end
-                    if type(GameMenuFrame.buttonPool.EnumerateActive) ~= "function" then return "button_pool_iter" end
-
-                    local buttonCount = 0
-                    for button in GameMenuFrame.buttonPool:EnumerateActive() do
-                        buttonCount = buttonCount + 1
-                        if button:GetText() == nil or button:GetText() == "" then
-                            return "button_text"
-                        end
-                    end
-                    if buttonCount == 0 then return "buttons" end
-                end
+                if GameMenuFrame.buttonPool ~= nil then return "button_pool" end
 
                 if ObjectiveTrackerFrame == nil then return "objective_absent" end
                 if type(ObjectiveTrackerFrame) ~= "table" then return "objective" end

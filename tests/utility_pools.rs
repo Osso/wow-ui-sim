@@ -112,6 +112,27 @@ fn assert_pool_collection_behavior(env: &WowLuaEnv) {
 }
 
 #[test]
+fn bare_env_has_no_fallback_pool_constructors() {
+    let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    let present: String = env
+        .eval(
+            r#"
+            local names = {}
+            for _, name in ipairs({"CreateFramePool", "CreateTexturePool", "CreateFontStringPool", "CreateFramePoolCollection", "CreateFrameFactory", "PartyMemberFramePool"}) do
+                if rawget(_G, name) ~= nil then names[#names + 1] = name end
+            end
+            return table.concat(names, ",")
+            "#,
+        )
+        .expect("bare pool constructor probe should run");
+    assert!(
+        present.is_empty(),
+        "fallback pool constructors must be absent before SharedXMLBase loads, found: {present}"
+    );
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
 fn create_frame_pool_supports_release_all_and_reset_callback() {
     let env = pool_test_env();
     assert_pool_release_all_behavior(&env);
@@ -133,6 +154,7 @@ fn create_frame_pool_supports_release_all_and_reset_callback() {
     assert!(enum_empty);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn create_frame_pool_collection_can_create_and_release_by_template() {
     let env = pool_test_env();

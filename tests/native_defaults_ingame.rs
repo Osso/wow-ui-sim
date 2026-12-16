@@ -121,9 +121,7 @@ fn approved_native_defaults_guild_locale_consumer() {
         local f = CommunitiesGuildPreferredPlaySettingsFrameMixin.InitializeLocaleDropdown
         local source = debug.getinfo(f, 'S').source:gsub('\\', '/')
         assert(source:find('GuildPreferredPlaySettings.lua', 1, true))
-        local root = {count=0, CreateButton=function(self) self.count=self.count+1 end}
-        local dropdown = {SetupMenu=function(self, generator) generator(self, root) end}
-        f({LocaleDropdown=dropdown})
+        local root = {count=0, CreateButton=function(self) self.count=self.count+1 end}; local dropdown = {SetupMenu=function(self, generator) generator(self, root) end}; f({LocaleDropdown=dropdown})
         assert(root.count == 0)
         assert(select('#', C_AccountServices.GetPreferredLocales()) == 2)
         local ids, names = C_AccountServices.GetPreferredLocales()
