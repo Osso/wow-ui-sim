@@ -226,7 +226,7 @@ fn test_clear_all_points_invalidates_resolved_rect() {
     t.assert_lua_true("return VALID_BEFORE", "geometry getter caches a valid rect");
     assert_eq!(
         t.env.eval::<bool>("return VALID_CACHED").unwrap(),
-        !crate::client_profile::ACTIVE.shares_retail_12_api()
+        !crate::client_profile::ACTIVE.uses_wowless_pass_geometry()
     );
     assert!(!t.env.eval::<bool>("return VALID_AFTER_QUERY").unwrap());
 }

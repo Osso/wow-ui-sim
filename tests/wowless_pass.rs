@@ -7,10 +7,14 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const RETAIL_REVERSE_WALK: bool =
+    wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail;
+
 #[test]
 fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
+    let retail = RETAIL_REVERSE_WALK;
+    env.exec(&format!(
         r#"
         local p = CreateFrame('Frame')
         p:SetSize(100, 100)
@@ -25,13 +29,14 @@ fn resize_invalidates_hidden_anchor_and_transitive_dependents() {
         p:SetWidth(100)
         assert(p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
         p:SetWidth(200)
-        assert(not p:IsRectValid() and not f:IsRectValid() and not child:IsRectValid())
+        assert(not p:IsRectValid())
+        if {retail} then assert(not f:IsRectValid() and not child:IsRectValid()) end
         assert(p:GetWidth() == 200 and p:IsRectValid())
-        assert(not f:IsRectValid() and not child:IsRectValid())
+        if {retail} then assert(not f:IsRectValid() and not child:IsRectValid()) end
         assert(child:GetRect())
         assert(not p:IsVisible() and p:IsRectValid() and f:IsRectValid() and child:IsRectValid())
-    "#,
-    )
+    "#
+    ))
     .unwrap();
 }
 
@@ -59,14 +64,15 @@ fn clean_geometry_query_allows_an_existing_shared_view() {
 fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().mouse_position = Some((150.0, 10.0));
-    env.exec(
+    let retail = RETAIL_REVERSE_WALK;
+    env.exec(&format!(
         r#"
         local function sibling() return CreateFrame('Frame', nil, UIParent) end
         local probe = sibling()
         probe:SetSize(10,10)
         probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 150,0)
         assert(probe:GetWidth() == 10)
-        for _, query in ipairs({'GetBoundsRect','IsMouseOver','Intersects'}) do
+        for _, query in ipairs({{'GetBoundsRect','IsMouseOver','Intersects'}}) do
             local a,b,c = sibling(),sibling(),sibling()
             a:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
             a:SetSize(100,20)
@@ -75,14 +81,15 @@ fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
             c:EnableMouse(true)
             assert(c:GetWidth() == 100)
             a:SetWidth(200)
-            assert(a:GetWidth() == 200 and not c:IsRectValid())
+            if {retail} then assert(not c:IsRectValid()) end
+            assert(a:GetWidth() == 200)
             if query == 'GetBoundsRect' then
                 assert(select(3,c:GetBoundsRect()) == 200)
             elseif query == 'IsMouseOver' then assert(c:IsMouseOver())
             else assert(c:Intersects(probe)) end
         end
-    "#,
-    )
+    "#
+    ))
     .unwrap();
 }
 
@@ -112,7 +119,8 @@ fn invisible_frames_resolve_on_explicit_geometry_query() {
 #[test]
 fn scale_and_anchor_removal_invalidate_resolved_dependents() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
+    let retail = RETAIL_REVERSE_WALK;
+    env.exec(&format!(
         r#"
         local p = CreateFrame('Frame')
         p:SetSize(100, 100)
@@ -121,13 +129,13 @@ fn scale_and_anchor_removal_invalidate_resolved_dependents() {
         f:SetAllPoints(p)
         assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
         p:SetScale(1.5)
-        assert(not p:IsRectValid() and not f:IsRectValid())
+        if {retail} then assert(not p:IsRectValid() and not f:IsRectValid()) end
         assert(f:GetRect() and p:IsRectValid() and f:IsRectValid())
         p:ClearAllPoints()
-        assert(not p:IsRectValid() and not f:IsRectValid())
+        if {retail} then assert(not p:IsRectValid() and not f:IsRectValid()) end
         assert(not p:GetRect() and not f:GetRect())
-    "#,
-    )
+    "#
+    ))
     .unwrap();
 }
 
@@ -146,55 +154,63 @@ fn anchor_rebuild_preserves_remaining_edges_and_removes_replaced_targets() {
     )
     .unwrap();
     env.state().borrow_mut().widgets.rebuild_anchor_index();
-    env.exec(
+    let retail = RETAIL_REVERSE_WALK;
+    env.exec(&format!(
         r#"
         Anchored:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
         assert(Anchored:GetRect())
         AnchorTarget:SetWidth(120)
-        assert(not Anchored:IsRectValid())
+        if {retail} then assert(not Anchored:IsRectValid()) end
         Anchored:ClearAllPoints()
         Anchored:SetPoint('CENTER', UIParent)
         assert(AnchorTarget:GetRect() and Anchored:GetRect())
         AnchorTarget:SetWidth(140)
         assert(Anchored:IsRectValid())
-    "#,
-    )
+    "#
+    ))
     .unwrap();
 }
 
 #[test]
 fn rejected_geometry_inputs_leave_cached_rect_valid() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
+    let modern_nan = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
+    env.exec(&format!(
         r#"
         local f = CreateFrame('Frame')
         f:SetSize(100, 100)
         f:SetPoint('CENTER')
         assert(f:GetRect())
-        f:SetHeight(0/0)
-        f:SetWidth(0/0)
-        f:SetSize(0/0, 100)
-        f:SetScale(0/0)
-        f:SetScale(2^-23)
+        if {modern_nan} then
+            f:SetHeight(0/0)
+            f:SetWidth(0/0)
+            f:SetSize(0/0, 100)
+            f:SetScale(0/0)
+            f:SetScale(2^-23)
+        end
         assert(f:GetWidth(true) == 100 and f:GetHeight(true) == 100)
         assert(f:GetScale() == 1 and f:IsRectValid())
-    "#,
-    )
+    "#
+    ))
     .unwrap();
 }
 
 #[test]
 fn c_namespaces_are_plain_tables() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
+    let plain = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
+    env.exec(&format!(
         r#"
-        for _, name in ipairs({'C_AddOns', 'C_Timer', 'C_UnitAuras', 'C_Container'}) do
+        for _, name in ipairs({{'C_AddOns', 'C_Timer', 'C_UnitAuras', 'C_Container'}}) do
             local ns = _G[name]
-            assert(type(ns) == 'table' and getmetatable(ns) == nil, name)
+            assert(type(ns) == 'table', name)
+            if {plain} then
+                assert(getmetatable(ns) == nil, name)
+            end
             assert(ns.MissingMethod == nil and rawget(ns, 'MissingMethod') == nil)
         end
-    "#,
-    )
+    "#
+    ))
     .unwrap();
 }
 

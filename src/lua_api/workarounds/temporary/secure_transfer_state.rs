@@ -127,8 +127,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         return Ok(());
     }
     lua.exec(SECURE_TRANSFER_STATE_LUA)?;
-    // Ptr shares the modern Retail 12 API: plain table, no diagnostic metatable.
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    // Retail and Forever expose plain tables without a diagnostic metatable.
+    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         lua.exec(SECURE_TRANSFER_DIAGNOSTIC_LUA)?;
     }
     Ok(())

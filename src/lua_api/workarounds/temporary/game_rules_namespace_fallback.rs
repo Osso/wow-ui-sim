@@ -40,7 +40,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(GAME_RULES_NAMESPACE_LUA)?;
     // Modern Retail-family profiles expose plain C_* tables without a
     // diagnostic metatable; classic profiles keep missing-member logging.
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         lua.exec(GAME_RULES_NAMESPACE_DIAGNOSTIC_LUA)?;
     }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

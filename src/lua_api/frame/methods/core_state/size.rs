@@ -109,11 +109,16 @@ fn read_size_input(state: &LuaState, index: i32) -> LuaResult<(f32, bool)> {
     Ok((number, secret))
 }
 
+fn is_nan_rejected(width: f32, height: f32) -> bool {
+    crate::client_profile::ACTIVE.uses_wowless_pass_geometry()
+        && (width.is_nan() || height.is_nan())
+}
+
 pub fn set_size(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let (width, secret_width) = read_size_input(state, 2)?;
     let (height, secret_height) = read_size_input(state, 3)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() && (width.is_nan() || height.is_nan()) {
+    if is_nan_rejected(width, height) {
         return Ok(0);
     }
     if !can_change_protected_state_for(state, id) {
@@ -234,7 +239,7 @@ pub fn set_fixed_size(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let (width, secret_width) = read_size_input(state, 2)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() && width.is_nan() {
+    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() && width.is_nan() {
         return Ok(0);
     }
     if !can_change_protected_state_for(state, id) {
@@ -272,7 +277,7 @@ fn finish_width_change(state: &mut LuaState, id: u64, changed: bool) -> LuaResul
 pub fn set_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let (height, secret_height) = read_size_input(state, 2)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() && height.is_nan() {
+    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() && height.is_nan() {
         return Ok(0);
     }
     if !can_change_protected_state_for(state, id) {

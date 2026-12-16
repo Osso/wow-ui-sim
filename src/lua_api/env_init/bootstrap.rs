@@ -100,7 +100,7 @@ fn runtime_surface_arguments() -> [Val; 11] {
         Val::Bool(retire_glue_owner_defaults),
         Val::Bool(retire_map_canvas_repairs),
         Val::Bool(retire_map_canvas_repairs),
-        Val::Bool(ACTIVE.shares_retail_12_api()),
+        Val::Bool(ACTIVE.uses_wowless_pass_geometry()),
     ]
 }
 

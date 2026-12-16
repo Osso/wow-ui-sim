@@ -67,7 +67,7 @@ fn missing_c_namespace_lookup_follows_profile_diagnostics() {
     .expect("missing namespace lookup should not error");
 
     let records = env.state().borrow().nil_symbol_accesses.clone();
-    if wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
+    if wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         assert!(records.is_empty());
         return;
     }

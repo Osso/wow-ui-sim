@@ -32,12 +32,20 @@ impl WidgetRegistry {
         self.mark_rect_dirty(id);
     }
 
-    /// W1: invalidation follows both containment and reverse anchor edges.
+    /// W1 (cleanroom-answer-1): size/scale invalidation runs synchronously over
+    /// the frame and its children on Retail and Forever. Only Retail also walks
+    /// frames anchored to this frame; Forever size/scale bodies do not.
     /// Queueing remains separate: only the initiating frame is a layout root.
     pub(crate) fn invalidate_rect_chain(&mut self, id: u64) {
-        if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        let profile = crate::client_profile::ACTIVE;
+        if !matches!(
+            profile,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
             return;
         }
+        let walk_dependents = profile == crate::client_profile::ClientProfile::Retail;
         let mut pending = vec![id];
         while let Some(id) = pending.pop() {
             let Some(frame) = self.widgets.get_mut(&id) else {
@@ -49,7 +57,7 @@ impl WidgetRegistry {
             frame.rect_needs_resolution = true;
             frame.rect_valid = false;
             pending.extend_from_slice(&frame.children);
-            if let Some(dependents) = self.get_anchor_dependents(id) {
+            if walk_dependents && let Some(dependents) = self.get_anchor_dependents(id) {
                 pending.extend(dependents.iter().copied());
             }
         }

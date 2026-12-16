@@ -73,7 +73,7 @@ fn apply_scale_change(state: &LuaState, id: u64, scale: f32) -> LuaResult<()> {
 }
 
 fn scale_changed(current: f32, requested: f32) -> bool {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         requested > f32::EPSILON && (current - requested).abs() > f32::EPSILON
     } else {
         current != requested

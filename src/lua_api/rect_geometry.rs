@@ -50,7 +50,7 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
         return Ok(false);
     }
     let mut sim = borrow_state_mut(state)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() && (needs_resolve || force) {
+    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() && (needs_resolve || force) {
         sim.resolve_queried_layout(id);
     } else if is_dirty {
         sim.resolve_rect_if_dirty(id);
@@ -154,7 +154,7 @@ pub(crate) fn refresh_cached_rect(state: &mut LuaState, id: u64) -> LuaResult<()
     if !pending {
         return Ok(());
     }
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         resolve_anchor_targets(state, id, &mut FxHashSet::default())?;
     } else {
         borrow_state_mut(state)?.resolve_rect_if_dirty(id);

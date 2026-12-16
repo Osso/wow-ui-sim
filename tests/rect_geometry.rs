@@ -289,7 +289,7 @@ fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
 
     assert_eq!(
         cached_validity,
-        !wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api()
+        !wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry()
     );
     assert_eq!((width, height), (10.0, 12.0));
     assert!(!after_query);
