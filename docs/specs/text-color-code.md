@@ -17,7 +17,11 @@ VERIFIED: Retail, PTR and Forever `ColorUtilDocumentation.lua:91,107,124`, and E
 - `tests/api_gaps36_consumers.rs`: selected Retail and Forever ColorMixin and wrappers with two distinct inputs.
 - `tests/patch_5_5_0_publication_sweep.rs`: selected Mists ColorMixin and wrappers with two distinct inputs.
 - `tests/ptr_startup_color_difficulty.rs`: PTR `GenerateTextColorCode`/`WrapTextInColor`/`WrapTextInColorCode` with two distinct colors and strings.
-- `src/lua_api/workarounds/temporary/color_defaults.rs`: preload factory formatting/equality, capability-gated GetHSL, and profile-selected `Color.lua` factory tests.
+- `src/lua_api/workarounds/temporary/color_defaults.rs`: preload factory formatting/equality with two distinct RGB triples and unequal cases, `false` alpha normalization, empty-`CreateColor()` producer hex, capability-gated GetHSL, Wrath equality omission, and profile-selected `Color.lua` factory tests.
+
+## Preservation checks
+
+- `retire98c_arena_cc_default_returns_zero_values` and `installs_pvp_defaults_without_replacing_state_backed_methods` verify existing fallback defaults. They are preservation checks, not RED proofs against their producers.
 
 ## Out of scope
 

@@ -6,13 +6,16 @@
 // factory is pure Lua in `Blizzard_SharedXMLBase/Color.lua` (Retail, PTR,
 // Forever, Mists, Era, Anniversary). A Lua bootstrap closure is kept only
 // so simulator bootstrap code that runs before addon load can call it;
-// addon load then overwrites it unconditionally. The closure formats hex
-// directly and exposes GetHSL only when C_ColorUtil conversions exist.
-// With no cache provider (Wrath, UNKNOWN), the closure remains the only
-// factory without OnLoad or unsupported conversion methods.
+// addon load then overwrites it unconditionally. Hex formatting delegates
+// to the modeled C_ColorUtil producer when present; the fallback mirrors
+// its absent-channel rule (color_byte unwrap_or(1.0)). GetHSL is exposed
+// only when C_ColorUtil conversions exist. Wrath has no cache provider or
+// declaration, so its factory omits OnLoad, equality and conversions.
 const CREATE_COLOR_BOOTSTRAP_LUA: &str = r#"
 local function __wow_hex_byte(value)
-  local byte = math.floor((value or 0) * 255)
+  -- Mirrors c_api::color_conversions::color_byte (absent channel -> 1.0).
+  local channel = type(value) == "number" and value or 1
+  local byte = math.floor(channel * 255)
   if byte < 0 then return 0 end
   if byte > 255 then return 255 end
   return byte
@@ -30,13 +33,18 @@ local function __wow_make_color(r, g, b, a)
       return h, s, l, self.a or 1
     end
   end
-  function color:IsRGBEqualTo(otherColor)
-    return self.r == otherColor.r and self.g == otherColor.g and self.b == otherColor.b
-  end
-  function color:IsEqualTo(otherColor)
-    return self:IsRGBEqualTo(otherColor) and self.a == otherColor.a
+  if __wow_color_equality then
+    function color:IsRGBEqualTo(otherColor)
+      return self.r == otherColor.r and self.g == otherColor.g and self.b == otherColor.b
+    end
+    function color:IsEqualTo(otherColor)
+      return self:IsRGBEqualTo(otherColor) and self.a == otherColor.a
+    end
   end
   function color:GenerateHexColor()
+    if C_ColorUtil ~= nil and C_ColorUtil.GenerateTextColorCode ~= nil then
+      return C_ColorUtil.GenerateTextColorCode(self)
+    end
     return string.format("ff%02x%02x%02x", __wow_hex_byte(self.r), __wow_hex_byte(self.g), __wow_hex_byte(self.b))
   end
   function color:GenerateHexColorNoAlpha() return string.format("%02X%02X%02X", self:GetRGBAsBytes()) end
@@ -260,7 +268,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if lua_color_fallback_profiles() {
         lua.exec(COLOR_DEFAULTS_LUA)?;
     }
-    lua.exec(CREATE_COLOR_BOOTSTRAP_LUA)?;
+    let equality = !cfg!(feature = "client-wrath");
+    let bootstrap =
+        format!("local __wow_color_equality = {equality}\n{CREATE_COLOR_BOOTSTRAP_LUA}");
+    lua.exec(&bootstrap)?;
     if !has_modeled_arena_crowd_control() {
         lua.exec(ARENA_CROWD_CONTROL_DEFAULT_LUA)?;
     }
@@ -297,8 +308,11 @@ mod tests {
         let result: String = env
             .eval(
                 r#"
-                if C_ColorUtil.GenerateTextColorCode({ r = 1, g = 0.5, b = 0 }) ~= "ffff7f00" then return "text_code" end
-                if C_ColorUtil.WrapTextInColorCode("Ready", "ff112233") ~= "|cff112233Ready|r" then return "wrap" end
+                if C_ColorUtil ~= nil then
+                  if C_ColorUtil.GenerateTextColorCode({ r = 1, g = 0.5, b = 0 }) ~= "ffff7f00" then return "text_code" end
+                  if C_ColorUtil.GenerateTextColorCode({ r = 0.25, g = 0.5, b = 0.75 }) ~= "ff3f7fbf" then return "text_code_second" end
+                  if C_ColorUtil.WrapTextInColorCode("Ready", "ff112233") ~= "|cff112233Ready|r" then return "wrap" end
+                end
                 local color = CreateColor(0.25, 0.5, 0.75, 0.8)
                 local r, g, b, a = color:GetRGBA()
                 if r ~= 0.25 or g ~= 0.5 or b ~= 0.75 or a ~= 0.8 then return "rgba" end
@@ -416,10 +430,47 @@ mod tests {
 
     const PRELOAD_ORANGE_PROBE: &str = r#"return ("label"):SetColorOrange()"#;
 
+    const PRELOAD_DEFAULTS_PROBE: &str = r#"
+                local c = CreateColor(1, 0, 0, false)
+                local cr, cg, cb, ca = c:GetRGBA()
+                if cr ~= 1 or cg ~= 0 or cb ~= 0 or ca ~= 1 then return "alpha_false" end
+                local first = CreateColor(0.25, 0.5, 0.75)
+                if first:GenerateHexColor() ~= "ff3f7fbf" then return "hex_first" end
+                local second = CreateColor(1, 0.5, 0)
+                if second:GenerateHexColor() ~= "ffff7f00" then return "hex_second" end
+                local empty = CreateColor()
+                local r, g, b, a = empty:GetRGBA()
+                if r ~= nil or g ~= nil or b ~= nil or a ~= 1 then return "defaults" end
+                local hex = empty:GenerateHexColor()
+                if C_ColorUtil ~= nil and C_ColorUtil.GenerateTextColorCode ~= nil then
+                  local produced = C_ColorUtil.GenerateTextColorCode(empty)
+                  if hex ~= produced then return "producer" end
+                end
+                if hex ~= "ffffffff" then return "hex_empty" end
+                return "ok"
+                "#;
+
+    #[cfg(not(feature = "client-wrath"))]
     const PRELOAD_EQUALITY_PROBE: &str = r#"
                 local c = CreateColor(0.2, 0.4, 0.6, 0.8)
                 local d = CreateColor(0.2, 0.4, 0.6, 0.8)
-                return tostring(c:IsRGBEqualTo(d)) .. ":" .. tostring(c:IsEqualTo(d))
+                if not c:IsRGBEqualTo(d) or not c:IsEqualTo(d) then return "equal" end
+                local other = CreateColor(0.8, 0.4, 0.2, 0.8)
+                if c:IsRGBEqualTo(other) then return "rgb_false" end
+                if c:IsEqualTo(other) then return "full_false" end
+                if not other:IsRGBEqualTo(CreateColor(0.8, 0.4, 0.2, 1)) then return "rgb_true" end
+                local alpha = CreateColor(0.2, 0.4, 0.6, 0.7)
+                if not c:IsRGBEqualTo(alpha) then return "alpha_rgb" end
+                if c:IsEqualTo(alpha) then return "alpha_false" end
+                return "ok"
+                "#;
+
+    #[cfg(feature = "client-wrath")]
+    const WRATH_PRELOAD_FACTORY_PROBE: &str = r#"
+                local color = CreateColor(0.2, 0.4, 0.6, 0.8)
+                if rawget(color, "IsRGBEqualTo") ~= nil then return "rgb_equal" end
+                if rawget(color, "IsEqualTo") ~= nil then return "equal" end
+                return "ok"
                 "#;
 
     const PRELOAD_ONLOAD_PROBE: &str = r#"
@@ -449,9 +500,10 @@ mod tests {
 
     const RUST_SETTER_FALSE_PROBE: &str = r#"
                 local color = NORMAL_FONT_COLOR
-                color:SetRGBA(1, 0, 0, false)
-                local _, _, _, a = color:GetRGBA()
-                if a == 1 then return "ok" end
+                color.r, color.g, color.b, color.a = 0.2, 0.4, 0.6, 0.8
+                color:SetRGBA(0.8, 0.6, 0.4, false)
+                local r, g, b, a = color:GetRGBA()
+                if r == 0.8 and g == 0.6 and b == 0.4 and a == 1 then return "ok" end
                 return "setter_changed"
                 "#;
 
@@ -462,9 +514,17 @@ mod tests {
                 local r, g, b, a = color:GetRGBA()
                 if r ~= 0.2 or g ~= 0.4 or b ~= 0.6 or a ~= 0.8 then return "rgba" end
                 if color:GenerateHexColor() ~= "ff336699" then return "hex" end
+                local other = CreateColor(0.8, 0.6, 0.4, 0.8)
+                local or_, og, ob, oa = other:GetRGBA()
+                if or_ ~= 0.8 or og ~= 0.6 or ob ~= 0.4 or oa ~= 0.8 then return "rgba_second" end
+                if other:GenerateHexColor() ~= "ffcc9966" then return "hex_second" end
                 local same = CreateColor(0.2, 0.4, 0.6, 0.8)
                 if not color:IsRGBEqualTo(same) or not color:IsEqualTo(same) then return "equality" end
-                if color:IsEqualTo(CreateColor(0.2, 0.4, 0.6, 0.7)) then return "alpha" end
+                local changed = CreateColor(0.2, 0.4, 0.61, 0.8)
+                if color:IsRGBEqualTo(changed) or color:IsEqualTo(changed) then return "rgb_unequal" end
+                local alpha = CreateColor(0.2, 0.4, 0.6, 0.7)
+                if color:IsEqualTo(alpha) then return "alpha" end
+                if not color:IsRGBEqualTo(alpha) then return "alpha_rgb_equal" end
                 return "ok"
                 "#;
 
@@ -506,10 +566,28 @@ mod tests {
     }
 
     #[test]
+    fn retire98d_preload_create_color_defaults_alpha_and_empty_hex() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(PRELOAD_DEFAULTS_PROBE).expect("defaults probe");
+        assert_eq!(result, "ok");
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
     fn retire98c_preload_create_color_exposes_equality_methods() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let result: String = env.eval(PRELOAD_EQUALITY_PROBE).expect("equality probe");
-        assert_eq!(result, "true:true");
+        assert_eq!(result, "ok");
+    }
+
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn retire98d_wrath_preload_create_color_omits_equality_methods() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env
+            .eval(WRATH_PRELOAD_FACTORY_PROBE)
+            .expect("wrath factory probe");
+        assert_eq!(result, "ok");
     }
 
     #[test]
@@ -560,6 +638,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    // Preservation check, not RED: the fallback keeps its bare zero-value return.
     #[test]
     fn retire98c_arena_cc_default_returns_zero_values() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -574,6 +653,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    // Preservation check, not RED: the fallback keeps its constant false predicates.
     #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn installs_pvp_defaults_without_replacing_state_backed_methods() {
