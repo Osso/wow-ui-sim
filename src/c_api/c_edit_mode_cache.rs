@@ -256,7 +256,7 @@ impl EditModeCacheState {
     /// the mapped visible row exists and its spec byte matches; otherwise
     /// the preferred byte is published, except slot index 1 forces 2.
     fn forever_refreshed(&self, spec: usize, selected: f64, rule_14: bool) -> f64 {
-        let fallback = if spec == 1 {
+        let preferred = if spec == 1 {
             2.0
         } else {
             self.default_layout_number()
@@ -264,17 +264,18 @@ impl EditModeCacheState {
         if selected < 0.0 {
             return 0.0;
         }
-        if selected >= 3.0 {
-            let index = (selected - 3.0) as usize;
-            let visible = self.visible_raw_indices(rule_14);
-            let matched = visible.get(index).is_some_and(|&raw| {
-                self.layout_spec_bytes.get(raw).copied().unwrap_or(0.0) == spec as f64
-            });
-            if matched {
-                return selected;
-            }
+        if selected == 0.0 {
+            return preferred;
         }
-        fallback
+        if selected < 3.0 {
+            return if spec == 1 { 2.0 } else { selected };
+        }
+        let index = (selected - 3.0) as usize;
+        let visible = self.visible_raw_indices(rule_14);
+        let matched = visible.get(index).is_some_and(|&raw| {
+            self.layout_spec_bytes.get(raw).copied().unwrap_or(0.0) == spec as f64
+        });
+        if matched { selected } else { preferred }
     }
 }
 

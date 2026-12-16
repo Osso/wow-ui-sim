@@ -579,6 +579,21 @@ fn save_one_layout(env: &WowLuaEnv) {
     .expect("save one layout");
 }
 
+fn save_two_layouts(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        C_EditMode.SaveLayouts({
+            activeLayout = 1,
+            layouts = {
+                { layoutName = 'A', layoutType = Enum.EditModeLayoutType.Account, systems = {} },
+                { layoutName = 'B', layoutType = Enum.EditModeLayoutType.Account, systems = {} },
+            },
+        })
+        "#,
+    )
+    .expect("save two layouts");
+}
+
 fn no_cache_expected_active(profile: wow_ui_sim::client_profile::ClientProfile) -> i32 {
     use wow_ui_sim::client_profile::ClientProfile;
     match profile {
@@ -600,8 +615,12 @@ fn edit_mode_cache_without_files_presets_still_initialize() {
         .expect("read unset active layout");
     assert!(five_ok && four_ok, "VERIFIED (Q7): unset active is 0");
     // Trigger: no cache files. SetActiveLayout(4) is valid only with
-    // three presets plus the saved custom row (PTR/Forever).
-    save_one_layout(&env);
+    // three presets plus saved custom rows (PTR/Forever).
+    if is_forever() {
+        save_two_layouts(&env);
+    } else {
+        save_one_layout(&env);
+    }
     env.exec("C_EditMode.SetActiveLayout(4)")
         .expect("set active");
     let active: i32 = env
@@ -811,16 +830,21 @@ fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
     );
 }
 
+fn rule_14_character_offset() -> i32 {
+    if is_forever() { 1 } else { 2 }
+}
+
 fn select_rule_14_character_row(env: &WowLuaEnv) {
-    env.exec(
+    let offset = rule_14_character_offset();
+    env.exec(&format!(
         r#"
         A_Admin.SetGameRule('CharacterlessLogin', 1)
         local presets = Enum.EditModePresetLayoutsMeta.NumValues
-        local index = presets + 2
+        local index = presets + {offset}
         C_EditMode.SetActiveLayout(index)
         assert(C_EditMode.GetLayouts().activeLayout == index, "rule-14 row selected")
         "#,
-    )
+    ))
     .expect("select visible character row");
 }
 
@@ -846,13 +870,14 @@ fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
     select_rule_14_character_row(&env);
     env.exec("A_Admin.SetGameRule('CharacterlessLogin', 0)")
         .expect("store zero rule 14 value");
+    let offset = rule_14_character_offset();
     let (rule_active, active, index): (bool, i32, i32) = env
-        .eval(
+        .eval(&format!(
             r#"
             local presets = Enum.EditModePresetLayoutsMeta.NumValues
-            return C_GameRules.IsGameRuleActive(14), C_EditMode.GetLayouts().activeLayout, presets + 2
+            return C_GameRules.IsGameRuleActive(14), C_EditMode.GetLayouts().activeLayout, presets + {offset}
             "#,
-        )
+        ))
         .expect("read rule activity and active layout");
     if rule_active {
         assert_eq!(active, index, "presence-active rule keeps the row visible");
