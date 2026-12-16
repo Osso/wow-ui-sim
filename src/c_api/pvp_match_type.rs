@@ -198,7 +198,7 @@ const PVP_PREDICATE_PROBE: &str = r##"
         A_Admin.SetBattlefieldArena(false)
     "##;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "client-mists"))]
 const MISTS_GATE_PROBE: &str = r##"
         assert(type(rawget(A_Admin, "SetBattlefieldScoreboard")) == "nil")
         assert(type(rawget(A_Admin, "SetBattlefieldWinner")) == "nil")

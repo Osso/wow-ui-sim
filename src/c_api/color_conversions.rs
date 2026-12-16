@@ -218,6 +218,8 @@ const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         ih, is, iv = C_ColorUtil.ConvertRGBToHSV(0/0, 1, 1)
         assert(ih == -1 and is == 0 and iv == 0)
         local ir, ig, ib = C_ColorUtil.ConvertHSVToRGB(720, 1, 1)
+        assert(ir == 1 and ig == 0 and ib == 0)
+        ir, ig, ib = C_ColorUtil.ConvertHSVToRGB(-1, 1, 1)
         assert(ir == 0 and ig == 0 and ib == 0)
         local r, g, b = C_ColorUtil.ConvertHSVToRGB(0, 1, 1)
         near(r, 1); near(g, 0); near(b, 0)
