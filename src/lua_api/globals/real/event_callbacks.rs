@@ -232,13 +232,7 @@ fn unit_list(state: &mut LuaState, registry: Val, event: &str) -> Val {
     units
 }
 
-fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
-    let message = if add {
-        "RegisterUnitEventCallback Attempt to register unknown event"
-    } else {
-        "UnregisterUnitEventCallback Attempt to unregister unknown event"
-    };
-    let (event, callback) = arguments(state, message, true)?;
+fn read_unit_callback_unit(state: &LuaState) -> LuaResult<String> {
     let unit = stack_val(state, 3);
     // Simulator policy: one nonempty unit token, without aliases or lists.
     if !matches!(unit, Val::Str(_)) {
@@ -248,13 +242,24 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     if unit.is_empty() {
         return Err(runtime_error("unit must be a nonempty string"));
     }
+    Ok(unit)
+}
+
+fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
+    let message = if add {
+        "RegisterUnitEventCallback Attempt to register unknown event"
+    } else {
+        "UnregisterUnitEventCallback Attempt to unregister unknown event"
+    };
+    let (event, callback) = arguments(state, message, true)?;
+    let unit = read_unit_callback_unit(state)?;
+    if STRICT_CALLBACKS && add && crate::event::is_restricted_event(&event) {
+        return push_result(state, &event, false, true);
+    }
     let registry = registry_table_or_create(state, UNIT_REGISTRY_KEY);
     let units = unit_list(state, registry, &event);
-    if STRICT_CALLBACKS && add && !crate::event::is_restricted_event(&event) {
-        let duplicate = contains_callback(state, units, &unit, callback);
-        if duplicate {
-            return push_result(state, &event, false, false);
-        }
+    if STRICT_CALLBACKS && add && contains_callback(state, units, &unit, callback) {
+        return push_result(state, &event, false, false);
     }
     if STRICT_CALLBACKS && !add && !contains_callback(state, units, &unit, callback) {
         return Ok(0);

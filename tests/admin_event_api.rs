@@ -127,16 +127,8 @@ fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
 }
 
-#[cfg(feature = "retail-12-0-0")]
-#[test]
-fn test_fire_event_global_callbacks_precede_frame_bindings() {
-    let env = env_with_intrinsic_event_frame();
-    // STRICT profiles (Retail/Forever) store nothing for a restricted
-    // ordinary registration; PTR keeps its base store-and-deliver behavior.
-    let expected_global = cfg!(feature = "client-ptr");
-    env.exec(&format!(
-        r#"
-        local calls = {{}}
+const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
+        local calls = {}
         RegisterEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == nil and unit == 'player')
             calls[#calls + 1] = 'global'
@@ -153,13 +145,25 @@ fn test_fire_event_global_callbacks_precede_frame_bindings() {
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
-        local expected = ''
-        if {expected_global} then expected = 'global,' end
+        local expected = __EXPECTED_GLOBAL__
         assert(table.concat(calls, ',') == expected .. 'global-unit,frame-unit,pre,normal,post',
             'order=' .. table.concat(calls, ','))
-    "#
-    ))
-    .expect("existing global and per-frame callback ordering precedes all script bindings");
+"#;
+
+#[cfg(feature = "retail-12-0-0")]
+#[test]
+fn test_fire_event_global_callbacks_precede_frame_bindings() {
+    let env = env_with_intrinsic_event_frame();
+    // STRICT profiles (Retail/Forever) store nothing for a restricted
+    // ordinary registration; PTR keeps its base store-and-deliver behavior.
+    let expected = if cfg!(feature = "client-ptr") {
+        "'global,'"
+    } else {
+        "''"
+    };
+    let script = GLOBAL_CALLBACKS_ORDER_SCRIPT.replace("__EXPECTED_GLOBAL__", expected);
+    env.exec(&script)
+        .expect("existing global and per-frame callback ordering precedes all script bindings");
 }
 
 #[test]
