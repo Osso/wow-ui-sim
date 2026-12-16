@@ -848,10 +848,13 @@ fn hook_error_message(state: &mut LuaState, err: &rilua::LuaError) -> String {
         Val::Str(r)
     });
     let description = describe_hook_error(state, error_val, err);
-    let message_ref = state.gc.intern_string(description.as_bytes());
+    let message = match error_val {
+        Val::Str(_) => error_val,
+        _ => Val::Str(state.gc.intern_string(description.as_bytes())),
+    };
     let debug = table_get_static(state, Val::Table(state.global), "debug");
     let traceback = table_get_static(state, debug, "traceback");
-    match call_function_state(state, traceback, &[Val::Str(message_ref)]) {
+    match call_function_state(state, traceback, &[message]) {
         Ok(value) => val_to_string(state, value).unwrap_or(description),
         Err(_) => description,
     }

@@ -442,6 +442,41 @@ fn hook_script_numeric_hook_error_preserves_value_and_traceback() {
     }
 }
 
+const NON_UTF8_HOOK_ERROR_LUA: &str = r#"
+NonUtf8HookErrors = {}
+seterrorhandler(function(msg) table.insert(NonUtf8HookErrors, msg) end)
+NonUtf8HookOrder = {}
+local frame = CreateFrame('Frame')
+frame:SetScript('OnShow', function() table.insert(NonUtf8HookOrder, 'original') end)
+frame:HookScript('OnShow', function()
+    table.insert(NonUtf8HookOrder, 'hook1')
+    RunScript("error(string.char(98, 111, 111, 109, 255), 0)")
+end)
+frame:HookScript('OnShow', function() table.insert(NonUtf8HookOrder, 'hook2') end)
+frame:GetScript('OnShow')(frame)
+"#;
+
+#[test]
+fn hook_script_non_utf8_string_hook_error_preserves_readable_frames() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(NON_UTF8_HOOK_ERROR_LUA).unwrap();
+    let order: String = env
+        .eval("return table.concat(NonUtf8HookOrder, ',')")
+        .unwrap();
+    let error_count: i32 = env.eval("return #NonUtf8HookErrors").unwrap();
+    let error: String = env.eval("return NonUtf8HookErrors[1] or ''").unwrap();
+    assert_eq!(order, "original,hook1,hook2");
+    assert_eq!(error_count, 1, "non-UTF-8 hook error should report once");
+    let logged = env.state().borrow().lua_errors.join("\n");
+    for report in [&logged, &error] {
+        assert!(report.starts_with("boom"), "readable prefix lost: {report}");
+        assert!(
+            report.contains("(string):9: in function <(string):7>"),
+            "missing hook frame: {report}"
+        );
+    }
+}
+
 const THREAD_HOOK_ERROR_LUA: &str = r#"
 ThreadHookOrder = {}
 ThreadHookErrors = {}
