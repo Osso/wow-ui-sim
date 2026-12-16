@@ -152,7 +152,7 @@ fn color_rgb_raw(state: &mut LuaState, this: Val) -> (Val, Val, Val) {
 
 fn color_alpha_raw(state: &mut LuaState, this: Val) -> Val {
     match color_channel_raw(state, this, "a") {
-        Val::Nil | Val::Bool(false) => Val::Num(1.0),
+        Val::Nil => Val::Num(1.0),
         value => value,
     }
 }
@@ -206,6 +206,7 @@ fn register_color_access_methods(state: &mut LuaState, t_ref: ColorTableRef) -> 
 }
 
 fn register_color_byte_methods(state: &mut LuaState, t_ref: ColorTableRef) -> LuaResult<()> {
+    #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(state, t_ref, "GetHSL", |state| {
         let this = stack_val(state, 1);
         color_hsl(state, this)
@@ -246,6 +247,7 @@ fn set_color_rgb(state: &mut LuaState, this: Val) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn color_hsl(state: &mut LuaState, this: Val) -> LuaResult<u32> {
     // VERIFIED (cache Color.lua GetHSL):
     // ConvertHSVToHSL(ConvertRGBToHSV(r, g, b)) then append `a or 1`.

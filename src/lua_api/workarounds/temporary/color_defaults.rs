@@ -6,35 +6,44 @@
 // factory is pure Lua in `Blizzard_SharedXMLBase/Color.lua` (Retail, PTR,
 // Forever, Mists, Era, Anniversary). A Lua bootstrap closure is kept only
 // so simulator bootstrap code that runs before addon load can call it;
-// addon load then overwrites it unconditionally. With no cache provider
-// (Wrath, UNKNOWN), the Lua closure remains the only factory.
+// addon load then overwrites it unconditionally. The closure formats hex
+// directly and exposes GetHSL only when C_ColorUtil conversions exist.
+// With no cache provider (Wrath, UNKNOWN), the closure remains the only
+// factory without OnLoad or unsupported conversion methods.
 const CREATE_COLOR_BOOTSTRAP_LUA: &str = r#"
+local function __wow_hex_byte(value)
+  local byte = math.floor((value or 0) * 255)
+  if byte < 0 then return 0 end
+  if byte > 255 then return 255 end
+  return byte
+end
 local function __wow_make_color(r, g, b, a)
   local color = { r = r, g = g, b = b, a = a or 1 }
   function color:GetRGB() return self.r, self.g, self.b end
   function color:GetRGBA() return self.r, self.g, self.b, self.a end
   local function channel_byte(value) return math.floor((value or 0) * 255 + 0.5) end
-  function color:GetRGBAsBytes()
-    return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b)
+  function color:GetRGBAsBytes() return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b) end
+  function color:GetRGBAAsBytes() return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b), channel_byte(self.a or 1) end
+  if C_ColorUtil ~= nil and C_ColorUtil.ConvertRGBToHSV ~= nil and C_ColorUtil.ConvertHSVToHSL ~= nil then
+    function color:GetHSL()
+      local h, s, l = C_ColorUtil.ConvertHSVToHSL(C_ColorUtil.ConvertRGBToHSV(self.r, self.g, self.b))
+      return h, s, l, self.a or 1
+    end
   end
-  function color:GetRGBAAsBytes()
-    return channel_byte(self.r), channel_byte(self.g), channel_byte(self.b), channel_byte(self.a or 1)
+  function color:IsRGBEqualTo(otherColor)
+    return self.r == otherColor.r and self.g == otherColor.g and self.b == otherColor.b
   end
-  function color:GetHSL()
-    local h, s, l = C_ColorUtil.ConvertHSVToHSL(C_ColorUtil.ConvertRGBToHSV(self.r, self.g, self.b))
-    return h, s, l, self.a or 1
+  function color:IsEqualTo(otherColor)
+    return self:IsRGBEqualTo(otherColor) and self.a == otherColor.a
   end
-  function color:GenerateHexColor() return C_ColorUtil.GenerateTextColorCode(self) end
-  function color:GenerateHexColorNoAlpha()
-    return string.format("%02X%02X%02X", self:GetRGBAsBytes())
+  function color:GenerateHexColor()
+    return string.format("ff%02x%02x%02x", __wow_hex_byte(self.r), __wow_hex_byte(self.g), __wow_hex_byte(self.b))
   end
+  function color:GenerateHexColorNoAlpha() return string.format("%02X%02X%02X", self:GetRGBAsBytes()) end
   function color:GenerateHexColorMarkup() return "|c" .. self:GenerateHexColor() end
-  function color:WrapTextInColorCode(text)
-    return self:GenerateHexColorMarkup() .. tostring(text or "") .. "|r"
-  end
+  function color:WrapTextInColorCode(text) return self:GenerateHexColorMarkup() .. tostring(text or "") .. "|r" end
   function color:SetRGBA(r, g, b, a) self.r, self.g, self.b, self.a = r, g, b, a or 1 end
   function color:SetRGB(r, g, b) self.r, self.g, self.b, self.a = r, g, b, 1 end
-  function color:OnLoad(r, g, b, a) self:SetRGBA(r, g, b, a) end
   return color
 end
 function CreateColor(r, g, b, a)
@@ -47,11 +56,10 @@ function CreateColor(r, g, b, a)
 end
 "#;
 
-//
-// The Lua conversions below remain only for profiles without the modeled
-// Rust surface (PTR keeps base: its ConvertHSVToRGB head diverges, Q4/Q7;
-// Era/Anniversary/Wrath are UNKNOWN/base). Retail, Forever and Mists use
-// `c_api::color_conversions` (degrees, Q4) and `c_api::pvp_match_type`.
+// The Lua conversions/predicates below remain for PTR (its ConvertHSVToRGB
+// head diverges, Q4/Q7) and Era/Anniversary (declared Generate/Wrap live in
+// `c_api::color_conversions`; conversions keep their Lua payload). Retail,
+// Forever and Mists use the Rust conversions; Wrath has no declared surface.
 const COLOR_DEFAULTS_LUA: &str = r#"
 local function __wow_color_merge_namespace(existing, defaults)
   local namespace = type(existing) == "table" and existing or {}
