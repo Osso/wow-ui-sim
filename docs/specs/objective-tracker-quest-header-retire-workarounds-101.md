@@ -1,4 +1,4 @@
-# Objective Tracker quest header — retire temporary workaround (101/101b)
+# Objective Tracker quest header — retire temporary workaround (101/101b/101c)
 
 ## Goal
 
@@ -90,11 +90,17 @@ The clean-room findings are limited to their stated scope and labels.
 
 - `tests/objective_tracker_quest_header_retire.rs` (optional-tests,
   Retail/PTR/Forever): normal Game startup with seeded watched quests.
-  `quest_header_settles_visible_after_normal_startup` checks the attached
-  module, a visible quest block, the shipped layout starting `AddAnim`,
-  completion (`IsPlaying()` false after the startup settle), header/text
-  visibility and readable text, Background/MinimizeButton = 1 and
-  Shine/Glow = 0. `collapsed_quest_module_hides_contents_after_layout`
+  `quest_header_settles_visible_after_normal_startup` samples the attached
+  module before the startup events (AddAnim stopped, not done, progress 0),
+  then after the startup events and one layout tick requires `AddAnim`
+  playing and at least one `usedBlocks` entry with `block:IsVisible()`,
+  then after the startup settle requires the group finished (not playing,
+  done, progress 1 — a stopped group keeps progress 0, so completion is
+  distinguished from `Stop()`), the settled block still visible, header and
+  text visibility, `Header:GetAlpha() == 1` and readable effective text
+  alpha (`Header alpha × Text alpha > 0`), and Background/MinimizeButton = 1
+  and Shine/Glow = 0. Constant `IsPlaying()`/`IsDone()`/`GetProgress()`
+  answers fail the stopped/playing/finished observations. `collapsed_quest_module_hides_contents_after_layout`
   clicks the shipped MinimizeButton `OnClick` and checks `IsCollapsed()`,
   hidden contents and shown module/header after layout (preservation).
   `empty_quest_module_hides_after_layout` removes every quest watch
@@ -102,11 +108,14 @@ The clean-room findings are limited to their stated scope and labels.
   (INFERRED: stops at `EndLayout`; no independent RED for the empty case).
 - `tests/objective_tracker_tree.rs`
   `objective_tracker_quest_module_header_recovers_after_runtime_corruption`
-  (registered as a libtest on PTR/Forever/Wrath/Mists/Era/Anniversary):
+  (registered as a libtest on PTR/Forever only, the profiles that select
+  `QuestObjectiveTracker`):
   asserts shipped no-repair behaviour after a required manager `UpdateAll`
   (preservation). Retail keeps the prefork case, which returns early.
 - Animation primitive regression checks (`animation_*`, vertex-color)
-  run at head; no primitive change was made.
+  run at this head; no primitive change was made. Earlier receipts at
+  `156a7abe00` (`rw101-retail-anim-regress{1,2}`, slot 0) are superseded by
+  the head runs cited in the 101c report.
 
 ## Per-profile verdict
 
