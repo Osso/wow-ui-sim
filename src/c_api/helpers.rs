@@ -158,7 +158,8 @@ pub(crate) fn read_untainted_truthy_argument(
     function: &str,
     usage: &str,
 ) -> LuaResult<bool> {
-    let (value, _) = read_untainted_value(state, index, function, usage)?;
+    let (value, _) = require_untainted_value(state, index, usage)
+        .map_err(|reason| bad_argument(index, function, &reason))?;
     if matches!(value, Val::Nil) {
         return Err(bad_argument(index, function, usage));
     }
