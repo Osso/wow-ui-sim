@@ -202,6 +202,7 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_addon_chat_senders_gated(state: &mut LuaState) -> LuaResult<()> {
+    let _ = state;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     register_addon_chat_senders(state)?;
     #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
