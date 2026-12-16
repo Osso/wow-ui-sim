@@ -163,7 +163,8 @@ fn rebuild_callbacks(
 fn contains_callback(state: &mut LuaState, registry: Val, key: &str, callback: Val) -> bool {
     let mut index = 1;
     loop {
-        let existing = callback_at(state, table_get(state, registry, key), index);
+        let list = table_get(state, registry, key);
+        let existing = callback_at(state, list, index);
         if matches!(existing, Val::Nil) {
             return false;
         }
