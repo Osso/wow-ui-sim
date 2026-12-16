@@ -79,10 +79,12 @@ fn build_action_bar_env() -> WowLuaEnv {
         }
     }
 
-    env.apply_post_load_workarounds();
-    // Fixture selects preset 1 explicitly; empty-cache manager selection is UNKNOWN.
+    // Fixture selects preset 1 before the manager copy is initialized;
+    // empty-cache manager selection is UNKNOWN.
+    #[cfg(not(feature = "client-wrath"))]
     env.exec("C_EditMode.SetActiveLayout(1)")
         .expect("select fixture preset");
+    env.apply_post_load_workarounds();
     common::supply_watched_reputation(&env);
     fire_startup_events(&env);
     env
