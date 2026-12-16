@@ -2036,6 +2036,11 @@ impl SimState {
     }
 
     /// Change class and update its forms and Camelot talent configuration.
+    pub fn sync_edit_mode_spec_slot(&mut self) {
+        let slot = f64::from(self.player.active_spec_index.max(1) - 1);
+        self.edit_mode_cache.set_active_spec_index(slot);
+    }
+
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         #[cfg(feature = "client-wowforever")]

@@ -555,10 +555,7 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
-    let spec = state.player.active_spec_index;
-    state
-        .edit_mode_cache
-        .set_active_spec_index(f64::from(spec.max(1) - 1));
+    state.sync_edit_mode_spec_slot();
     Ok(())
 }
 
