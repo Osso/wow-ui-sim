@@ -787,7 +787,7 @@ fn edit_mode_live_spec_change_reselects_character_slot() {
     assert_eq!(before, 1);
     // Player default spec is profile-dependent (Retail 2, Forever 1):
     // move to spec 1 first so the switch to 2 is a real change.
-    env.exec("A_Admin.SetSpec(1); A_Admin.SetSpec(2)")
+    env.exec("A_Admin.SetSpec(1); A_Admin.SetSpec(3)")
         .expect("switch spec");
     let after: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
@@ -854,7 +854,7 @@ fn edit_mode_cache_merges_minus_one_continuation_settings() {
         .eval(
             r#"
             local systems = C_EditMode.GetLayouts().layouts[1].systems
-            local settings = systems[1].settings
+            local settings = systems[2].settings
             local value = nil
             for _, row in ipairs(settings) do
                 if row.setting == 1 then value = row.value end
