@@ -208,8 +208,13 @@ fn assert_alpha(actual: f64, expected: f64, name: &str) {
 }
 
 fn assert_initial_add_anim(surface: &HeaderSurface) {
-    assert!(surface.attached, "quest module must attach before startup events");
+    // The shipped manager attaches the module in `Init`, which runs after
+    // both `PLAYER_ENTERING_WORLD` and `VARIABLES_LOADED`
+    // (`Blizzard_ObjectiveTrackerManager.lua:190-216,230`). Before the
+    // startup events the module is therefore not attached yet, but its XML
+    // `AddAnim` group already exists and must be stopped at progress 0.
     assert!(
+        !surface.add_anim_playing,
         !surface.add_anim_playing,
         "AddAnim must be stopped before the startup events"
     );
@@ -225,6 +230,10 @@ fn assert_initial_add_anim(surface: &HeaderSurface) {
 
 fn assert_playing_add_anim(surface: &HeaderSurface) {
     assert!(surface.add_anim_playing, "shipped layout must start AddAnim");
+    assert!(
+        surface.attached,
+        "quest module must attach to ObjectiveTrackerFrame after startup events"
+    );
     assert!(
         surface.block_visible_count > 0,
         "seeded watched quest must produce a visible quest block"
