@@ -361,27 +361,51 @@ fn test_set_script_allows_ondoubleclick_on_plain_frame() {
     assert!(has_script, "Plain Frame should accept OnDoubleClick");
 }
 
+const HOOK_ERROR_LUA: &str = r#"
+HookScriptErrors = {}
+seterrorhandler(function(msg) table.insert(HookScriptErrors, msg) end)
+HookScriptOrder = {}
+local frame = CreateFrame('Frame')
+frame:SetScript('OnShow', function() table.insert(HookScriptOrder, 'original') end)
+frame:HookScript('OnShow', function()
+    table.insert(HookScriptOrder, 'hook1')
+    error('hook1 boom')
+end)
+frame:HookScript('OnShow', function() table.insert(HookScriptOrder, 'hook2') end)
+local handler = frame:GetScript('OnShow')
+assert(type(handler) == 'function')
+handler(frame)
+"#;
+
+const NUMERIC_HOOK_ERROR_LUA: &str = r#"
+NumericHookErrors = {}
+seterrorhandler(function(msg) table.insert(NumericHookErrors, msg) end)
+NumericHookOrder = {}
+local frame = CreateFrame('Frame')
+frame:SetScript('OnShow', function() table.insert(NumericHookOrder, 'original') end)
+frame:HookScript('OnShow', function()
+    table.insert(NumericHookOrder, 'hook1')
+    error(42, 0)
+end)
+frame:HookScript('OnShow', function() table.insert(NumericHookOrder, 'hook2') end)
+frame:GetScript('OnShow')(frame)
+"#;
+
+fn assert_hook_error_frames(report: &str) {
+    assert!(
+        report.contains("[C]: in function 'error'"),
+        "missing error frame: {report}"
+    );
+    assert!(
+        report.contains("(string):9: in function <(string):7>"),
+        "missing hook frame: {report}"
+    );
+}
+
 #[test]
 fn hook_script_hook_error_is_reported_and_outer_hooks_continue() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        HookScriptErrors = {}
-        seterrorhandler(function(msg) table.insert(HookScriptErrors, msg) end)
-        HookScriptOrder = {}
-        local frame = CreateFrame('Frame')
-        frame:SetScript('OnShow', function() table.insert(HookScriptOrder, 'original') end)
-        frame:HookScript('OnShow', function()
-            table.insert(HookScriptOrder, 'hook1')
-            error('hook1 boom')
-        end)
-        frame:HookScript('OnShow', function() table.insert(HookScriptOrder, 'hook2') end)
-        local handler = frame:GetScript('OnShow')
-        assert(type(handler) == 'function')
-        handler(frame)
-        "#,
-    )
-    .unwrap();
+    env.exec(HOOK_ERROR_LUA).unwrap();
     let order: String = env
         .eval("return table.concat(HookScriptOrder, ',')")
         .unwrap();
@@ -389,7 +413,33 @@ fn hook_script_hook_error_is_reported_and_outer_hooks_continue() {
     let error: String = env.eval("return HookScriptErrors[1] or ''").unwrap();
     assert_eq!(order, "original,hook1,hook2");
     assert_eq!(error_count, 1, "hook error should report once");
-    assert!(error.contains("hook1 boom"), "error was: {error}");
+    let logged = env.state().borrow().lua_errors.join("\n");
+    for report in [&logged, &error] {
+        assert!(report.contains("hook1 boom"), "error was: {report}");
+        assert_hook_error_frames(report);
+    }
+}
+
+#[test]
+fn hook_script_numeric_hook_error_preserves_value_and_traceback() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(NUMERIC_HOOK_ERROR_LUA).unwrap();
+    let order: String = env
+        .eval("return table.concat(NumericHookOrder, ',')")
+        .unwrap();
+    let error_count: i32 = env.eval("return #NumericHookErrors").unwrap();
+    let error: String = env.eval("return NumericHookErrors[1] or ''").unwrap();
+    assert_eq!(order, "original,hook1,hook2");
+    assert_eq!(error_count, 1, "numeric hook error should report once");
+    let logged = env.state().borrow().lua_errors.join("\n");
+    for report in [&logged, &error] {
+        assert!(
+            report.starts_with("42\nstack traceback:"),
+            "value lost: {report}"
+        );
+        assert!(!report.contains("script error"), "substitution: {report}");
+        assert_hook_error_frames(report);
+    }
 }
 
 const HOOK_SCRIPT_ORIGINAL_ERROR_LUA: &str = r#"
@@ -759,11 +809,14 @@ const ADDON_XML_CHAIN_PROBE: &str = r#"
     HookTaintAddonCleanHookRan = false
     local frame = CreateFrame('Frame', 'HookTaintAddonInstance', UIParent, 'HookTaintAddonNewTemplate')
     frame:Hide()
-    frame:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedScriptExecution)
+    frame:Show()
+    local baseRan, newRan = frame.baseRan == true, frame.newRan == true
+    frame:Hide()
     frame.baseRan, frame.newRan = nil, nil
+    frame:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedScriptExecution)
     frame:HookScript('OnShow', function() HookTaintAddonCleanHookRan = true end)
     frame:Show()
-    return frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
+    return baseRan, newRan, frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
 "#;
 
 #[test]
@@ -778,9 +831,20 @@ fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
         "-- fixture",
         UNTRUSTED_XML_TEMPLATES,
     );
-    let (base, new, hook): (Option<bool>, Option<bool>, bool) =
+    let (base_before, new_before, base, new, hook): (bool, bool, Option<bool>, Option<bool>, bool) =
         env.eval(ADDON_XML_CHAIN_PROBE).unwrap();
-    assert!(!base.unwrap_or(false), "addon base chain ran");
-    assert!(!new.unwrap_or(false), "addon new chain ran");
+    assert!(
+        base_before,
+        "addon base chain did not run before restriction"
+    );
+    assert!(new_before, "addon new chain did not run before restriction");
+    assert!(
+        !base.unwrap_or(false),
+        "addon base chain ran after restriction"
+    );
+    assert!(
+        !new.unwrap_or(false),
+        "addon new chain ran after restriction"
+    );
     assert!(hook, "clean hook must run");
 }

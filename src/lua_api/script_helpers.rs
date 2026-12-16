@@ -11,7 +11,7 @@ use rilua::vm::string::LuaString;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-use crate::lua_api::methods::{call_function_state, val_to_string};
+use crate::lua_api::methods::{call_function_state, table_get_static, val_to_string};
 
 mod event_dispatch;
 mod on_update_cache;
@@ -808,17 +808,57 @@ pub(crate) fn call_script_hook_protected(state: &mut LuaState, hook: Val, args: 
     if let Some(frame) = state.call_stack.get_mut(state.ci) {
         frame.taint = hook_taint;
     }
-    let result = protected_call_state(state, hook, args);
+    let result = protected_hook_call_state(state, hook, args);
     crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
-    if let Err(error) = result {
-        report_hook_error(state, error);
+    if let Err(message) = result {
+        call_error_handler_state(state, &message);
     }
 }
 
-fn report_hook_error(state: &mut LuaState, error: Val) {
-    let message = val_to_string(state, error)
-        .unwrap_or_else(|| format!("script error ({})", error.type_name()));
-    call_error_handler_state(state, &message);
+fn protected_hook_call_state(
+    state: &mut LuaState,
+    hook: Val,
+    args: &[Val],
+) -> Result<Vec<Val>, String> {
+    let call_base = state.top;
+    let saved = (call_base, state.ci, state.n_ccalls, state.call_depth);
+    prepare_protected_call_stack(state, call_base, hook, args);
+    match state.call_function(call_base, LUA_MULTRET) {
+        Ok(()) => Ok(finish_hook_call(state, call_base)),
+        Err(err) => {
+            let message = hook_error_message(state, &err);
+            let _ = recover_call_state(state, saved.1, saved.2, saved.3, call_base, err);
+            state.top = call_base;
+            Err(message)
+        }
+    }
+}
+
+fn finish_hook_call(state: &mut LuaState, call_base: usize) -> Vec<Val> {
+    let results = (call_base..state.top)
+        .map(|idx| state.stack_get(idx))
+        .collect();
+    state.top = call_base;
+    results
+}
+
+fn hook_error_message(state: &mut LuaState, err: &rilua::LuaError) -> String {
+    let slot = state.top;
+    let error_val = state.error_object.take().unwrap_or_else(|| {
+        let r = state.gc.intern_string(err.to_string().as_bytes());
+        Val::Str(r)
+    });
+    state.ensure_stack(slot + 1);
+    state.stack_set(slot, error_val);
+    state.top = slot + 1;
+    let debug = table_get_static(state, Val::Table(state.global), "debug");
+    let traceback = table_get_static(state, debug, "traceback");
+    let message = match call_function_state(state, traceback, &[error_val]) {
+        Ok(value) => val_to_string(state, value).unwrap_or_else(|| err.to_string()),
+        Err(_) => err.to_string(),
+    };
+    state.top = slot;
+    message
 }
 
 pub(crate) fn new_rust_script_closure(
