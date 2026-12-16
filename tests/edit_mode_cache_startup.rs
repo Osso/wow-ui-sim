@@ -17,8 +17,16 @@ use wow_ui_sim::screen::ScreenKind;
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
 
+#[cfg(feature = "client-wowforever")]
+const ACCOUNT_CACHE: &[u8] =
+    include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account-forever.txt");
+#[cfg(not(feature = "client-wowforever"))]
 const ACCOUNT_CACHE: &[u8] =
     include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
+#[cfg(feature = "client-wowforever")]
+const FIRST_LAYOUT_TOKENS: usize = 457;
+#[cfg(not(feature = "client-wowforever"))]
+const FIRST_LAYOUT_TOKENS: usize = 561;
 const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
 const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 2 4 0\0";
 
@@ -119,7 +127,7 @@ fn dispatch_specialization_change(env: &WowLuaEnv) {
 fn truncated_account_cache_does_not_fabricate_layouts() {
     test_timeout! {
         let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
-        let cache = text.split_whitespace().take(561).collect::<Vec<_>>().join(" ");
+        let cache = text.split_whitespace().take(FIRST_LAYOUT_TOKENS).collect::<Vec<_>>().join(" ");
         for name in ["LayoutOne", "LayoutTwo"] {
             let cache = cache.replace("Ultrawide", name);
             let temp = tempfile::tempdir().expect("isolated cache");
@@ -143,45 +151,60 @@ fn truncated_account_cache_does_not_fabricate_layouts() {
     }
 }
 
+fn run_truncated_startup(
+    temp: &tempfile::TempDir,
+    wtf: &Path,
+    cache: String,
+) -> std::process::Output {
+    let account = wtf.join("Account/TestAccount");
+    let character = account.join("Test Realm/Testchar");
+    std::fs::create_dir_all(&character).expect("create cache tree");
+    std::fs::write(account.join("edit-mode-cache-account.txt"), cache).expect("write cache");
+    std::fs::write(
+        character.join("edit-mode-cache-character.txt"),
+        CHARACTER_CACHE,
+    )
+    .expect("write character cache");
+    bounded_process::output(
+        90,
+        Command::new(env!("CARGO_BIN_EXE_wow-sim"))
+            .arg("--session-wtf-path")
+            .arg(temp.path().join("data/wow-sim"))
+            .args(["--no-addons", "--no-saved-vars", "lua-errors"])
+            .env("WOW_SIM_WTF_PATH", wtf)
+            .env("WOW_SIM_WTF_ACCOUNT", "TestAccount")
+            .env("WOW_SIM_WTF_REALM", "Test Realm")
+            .env("WOW_SIM_WTF_CHARACTER", "Testchar")
+            .env_remove("RUST_LOG"),
+    )
+    .expect("run default startup")
+}
+
+fn assert_truncated_startup_warns(keep: usize, header: &[&str]) {
+    let temp = tempfile::tempdir().expect("isolated cache");
+    let wtf = temp.path().join("WTF");
+    let cache = header[..keep].join(" ");
+    let output = run_truncated_startup(&temp, &wtf, cache);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "startup failed for keep {keep}: {stderr}"
+    );
+    assert!(
+        stderr.contains("EditMode account cache declares layout rows that are missing"),
+        "missing default warning for keep {keep}: {stderr}"
+    );
+}
+
 #[test]
 fn truncated_account_cache_warns_during_default_startup() {
     test_timeout! {
         let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
-        // VERIFIED (Q2): token0=version 2, token1=36 setting values, so
-        // the first layout header starts at token 38 (9 Ultrawide 52).
-        // Prefixes below cut inside that layout; the 38-token settings-only
-        // prefix declares no layout rows and must not warn.
+        // VERIFIED (Q2): token0 is version 2, token1 is 36 setting values, so
+        // the first layout header starts at token 38.
         let header = text.split_whitespace().take(120).collect::<Vec<_>>();
         for keep in [39usize, 120] {
-            let temp = tempfile::tempdir().expect("isolated cache");
-            let wtf = temp.path().join("WTF");
-            let account = wtf.join("Account/TestAccount");
-            let character = account.join("Test Realm/Testchar");
-            std::fs::create_dir_all(&character).expect("create cache tree");
-            let cache = header[..keep].join(" ");
-            std::fs::write(account.join("edit-mode-cache-account.txt"), cache).expect("write cache");
-            std::fs::write(character.join("edit-mode-cache-character.txt"), CHARACTER_CACHE).expect("write character cache");
-            let output =bounded_process::output(
-                90,
-                Command::new(env!("CARGO_BIN_EXE_wow-sim"))
-                .arg("--session-wtf-path")
-                .arg(temp.path().join("data/wow-sim"))
-                .args(["--no-addons", "--no-saved-vars", "lua-errors"])
-                .env("WOW_SIM_WTF_PATH", &wtf)
-                .env("WOW_SIM_WTF_ACCOUNT", "TestAccount")
-                .env("WOW_SIM_WTF_REALM", "Test Realm")
-                .env("WOW_SIM_WTF_CHARACTER", "Testchar")
-                .env_remove("RUST_LOG")
-
-                ).expect("run default startup");
-            assert!(output.status.success(),
-                "startup failed for keep {keep}: {}\nstdout: {}\nstderr: {}",
-                output.status,
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr));
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            assert!(stderr.contains("EditMode account cache declares layout rows that are missing"),
-                "missing default warning for keep {keep}: {stderr}");
+            assert_truncated_startup_warns(keep, &header);
         }
     }
 }

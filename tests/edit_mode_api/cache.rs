@@ -1,24 +1,69 @@
 use super::*;
 use std::path::Path;
 
-#[test]
-fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
-    let env = WowLuaEnv::new().expect("create Lua environment");
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 
-    let (initial_active, initial_count): (i32, i32) = env
-        .eval(
-            r#"
-            local info = C_EditMode.GetLayouts()
-            return info.activeLayout, #info.layouts
-            "#,
+fn is_forever() -> bool {
+    ACTIVE == ClientProfile::WowForever
+}
+
+// Retail/PTR fixtures carry the verified 10-token row (point + relativePoint).
+// Forever rows carry 4 ints, relativeTo string, two floats, then settings;
+// the secondary block is only present for layout type >= 5.
+fn system_row(
+    system: i32,
+    index: i32,
+    default: i32,
+    point: i32,
+    relative_point: i32,
+    relative_to: &str,
+    x: f64,
+    y: f64,
+    secondary: i32,
+    settings: &str,
+) -> String {
+    if is_forever() {
+        format!("{system} {index} {default} {point} {relative_to} {x} {y} {settings}")
+    } else {
+        format!(
+            "{system} {index} {default} {point} {relative_point} {relative_to} {x} {y} {secondary} {settings}"
         )
-        .expect("read initial edit mode layouts");
+    }
+}
 
-    assert_eq!(initial_active, 0, "VERIFIED (Q7): unset active layout is 0");
-    assert_eq!(initial_count, 0);
+// Layout header numeric field is not published. Forever uses it as the layout
+// type (2 keeps the Retail-shaped fixtures in the type<4 path).
+fn layout_entry(token1: i32, name: &str, systems: &[String]) -> String {
+    let head = if is_forever() {
+        format!("2 {name} {}", systems.len())
+    } else {
+        format!("{token1} {name} {}", systems.len())
+    };
+    if systems.is_empty() {
+        head
+    } else {
+        format!("{head} {}", systems.join(" "))
+    }
+}
 
-    env.exec(
-        r#"
+fn account_cache(settings: &str, layouts: &[String]) -> String {
+    let mut parts = vec!["2".to_owned()];
+    if settings.is_empty() {
+        parts.push("0".to_owned());
+    } else {
+        let count = settings.split_whitespace().count();
+        parts.push(count.to_string());
+        parts.push(settings.to_owned());
+    }
+    parts.extend(layouts.iter().cloned());
+    format!("{}\0", parts.join(" "))
+}
+
+fn load_cache(account: &str, character: &str, spec: i32) -> (tempfile::TempDir, WowLuaEnv) {
+    load_env_with_caches(account, character, spec)
+}
+
+const SAVE_CUSTOM_LAYOUT_LUA: &str = r#"
         C_EditMode.SaveLayouts({
             activeLayout = 3,
             layouts = {
@@ -50,13 +95,9 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
         })
         C_EditMode.SetActiveLayout(2)
         C_EditMode.SetActiveLayout(9)
-        "#,
-    )
-    .expect("save edit mode layout state");
+"#;
 
-    let (active, count, name, offset_x, icon_size): (i32, i32, String, i32, i32) = env
-        .eval(
-            r#"
+const READ_CUSTOM_LAYOUT_LUA: &str = r#"
             local info = C_EditMode.GetLayouts()
             local system = info.layouts[1].systems[1]
             return info.activeLayout,
@@ -64,194 +105,142 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
                 info.layouts[1].layoutName,
                 system.anchorInfo.offsetX,
                 system.settings[1].value
-            "#,
-        )
-        .expect("read saved edit mode layout state");
-
-    // VERIFIED (Q10): 2 selects the only custom layout; 9 is out of
-    // range for one saved layout and must be a silent no-op.
-    assert_eq!(active, 2);
-    assert_eq!(count, 1);
-    assert_eq!(name, "Custom");
-    assert_eq!(offset_x, 42);
-    assert_eq!(icon_size, 4);
-}
+"#;
 
 #[test]
-fn edit_mode_layout_api_loads_wtf_cache_files() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        concat!(
-            "2 2 1 100 ",
-            "9 Custom 1 ",
-            "0 0 0 4 4 UIParent 12.5 -34.0 -1 ##$$",
-            "\0"
-        ),
-    )
-    .expect("write account edit mode cache");
-    // Five slots, no count token (VERIFIED Q3); spec index 2 selects slot 2 = 3.
-    std::fs::write(
-        character_path.join("edit-mode-cache-character.txt"),
-        "3 3 3 3 3\0",
-    )
-    .expect("write character edit mode cache");
-
+fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 2))
-        .expect("load edit mode cache");
+    let (initial_active, initial_count): (i32, i32) = env
+        .eval("local info = C_EditMode.GetLayouts() return info.activeLayout, #info.layouts")
+        .expect("read initial edit mode layouts");
+    assert_eq!(initial_active, 0, "VERIFIED (Q7): unset active layout is 0");
+    assert_eq!(initial_count, 0);
+    env.exec(SAVE_CUSTOM_LAYOUT_LUA).expect("save layout state");
+    let (active, count, name, offset_x, icon_size): (i32, i32, String, i32, i32) = env
+        .eval(READ_CUSTOM_LAYOUT_LUA)
+        .expect("read saved layout state");
+    // VERIFIED (Q10): 2 selects the only custom layout; 9 is out of
+    // range for one saved layout and must be a silent no-op.
+    assert_eq!(
+        (active, count, name.as_str(), offset_x, icon_size),
+        (2, 1, "Custom", 42, 4)
+    );
+}
 
-    let (
-        active,
-        layout_count,
-        grid_spacing,
-        damage_meter_default,
-        external_defensives_default,
-        totem_action_bar_default,
-        show_grid_default,
-        settings_expanded_default,
-        name,
-        system,
-        system_index,
-        point,
-        offset_x,
-        setting_value,
-    ): (
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        String,
-        i32,
-        i32,
-        String,
-        f64,
-        i32,
-    ) = env
-        .eval(
-            r#"
+type CacheMap = std::collections::BTreeMap<String, String>;
+
+const READ_ACCOUNT_CACHE_LUA: &str = r#"
             local info = C_EditMode.GetLayouts()
-            local settings = C_EditMode.GetAccountSettings()
-            local accountSettingMap = {}
-            for _, settingInfo in ipairs(settings) do
-                accountSettingMap[settingInfo.setting] = settingInfo.value
+            local settings = {}
+            for _, settingInfo in ipairs(C_EditMode.GetAccountSettings()) do
+                settings[settingInfo.setting] = settingInfo.value
             end
             local system = info.layouts[1].systems[1]
-            return info.activeLayout,
-                #info.layouts,
-                accountSettingMap[Enum.EditModeAccountSetting.GridSpacing],
-                accountSettingMap[Enum.EditModeAccountSetting.ShowDamageMeter],
-                accountSettingMap[Enum.EditModeAccountSetting.ShowExternalDefensives],
-                accountSettingMap[Enum.EditModeAccountSetting.ShowTotemActionBar],
-                accountSettingMap[Enum.EditModeAccountSetting.ShowGrid],
-                accountSettingMap[Enum.EditModeAccountSetting.SettingsExpanded],
-                info.layouts[1].layoutName,
-                system.system,
-                system.systemIndex,
-                system.anchorInfo.point,
-                system.anchorInfo.offsetX,
-                system.settings[2].value
-            "#,
-        )
-        .expect("read imported edit mode cache");
+            return {
+                active = tostring(info.activeLayout),
+                layout_count = tostring(#info.layouts),
+                grid_spacing = tostring(settings[Enum.EditModeAccountSetting.GridSpacing]),
+                damage_meter_default = tostring(settings[Enum.EditModeAccountSetting.ShowDamageMeter]),
+                external_defensives_default = tostring(settings[Enum.EditModeAccountSetting.ShowExternalDefensives]),
+                totem_action_bar_default = tostring(settings[Enum.EditModeAccountSetting.ShowTotemActionBar]),
+                show_grid_default = tostring(settings[Enum.EditModeAccountSetting.ShowGrid]),
+                settings_expanded_default = tostring(settings[Enum.EditModeAccountSetting.SettingsExpanded]),
+                name = info.layouts[1].layoutName,
+                system = tostring(system.system),
+                system_index = tostring(system.systemIndex),
+                point = system.anchorInfo.point,
+                offset_x = tostring(system.anchorInfo.offsetX),
+                setting_value = tostring(system.settings[2].value),
+            }
+"#;
 
+fn read_account_cache(env: &WowLuaEnv) -> CacheMap {
+    env.eval(READ_ACCOUNT_CACHE_LUA)
+        .expect("read imported cache")
+}
+
+fn cache_num(cache: &CacheMap, key: &str) -> i32 {
+    cache[key].parse().expect("numeric cache field")
+}
+
+fn assert_account_cache_defaults(c: &CacheMap) {
     // Retail (EM2 literal 2): slot 3 with 1 custom resets to 0.
-    // Forever (EM2): spec byte 0 != slot 2 -> preferred, modeled keep 3.
-    // PTR (UNKNOWN): preset formula keeps 3. See spec.
-    let expected_active = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-    ) {
+    // Forever (EM2): spec byte 0 != slot 2 keeps 3. PTR (UNKNOWN): keeps 3.
+    let expected_active = if ACTIVE == ClientProfile::Retail {
         0
     } else {
         3
     };
-    assert_eq!(active, expected_active);
-    assert_eq!(layout_count, 1);
-    assert_eq!(grid_spacing, 100);
     assert_eq!(
-        damage_meter_default, 1,
-        "missing newer account settings should be filled from defaults"
+        cache_num(c, "active"),
+        expected_active,
+        "profile reset rule"
     );
     assert_eq!(
-        external_defensives_default, 1,
-        "missing newer account settings should be filled from defaults"
+        (cache_num(c, "layout_count"), cache_num(c, "grid_spacing")),
+        (1, 100)
     );
     assert_eq!(
-        totem_action_bar_default, 0,
-        "VERIFIED (Q5): ids without a seed default to 0"
+        (
+            cache_num(c, "damage_meter_default"),
+            cache_num(c, "external_defensives_default")
+        ),
+        (1, 1)
     );
     assert_eq!(
-        show_grid_default, 1,
-        "cache-supplied ShowGrid value wins over the 0 seed (VERIFIED Q5 merge)"
+        cache_num(c, "totem_action_bar_default"),
+        0,
+        "VERIFIED (Q5): no seed is 0"
     );
     assert_eq!(
-        settings_expanded_default, 1,
-        "VERIFIED (Q5): SettingsExpanded (id 2) seeds 1"
+        cache_num(c, "show_grid_default"),
+        1,
+        "cache ShowGrid wins over seed (Q5)"
     );
-    assert_eq!(name, "Custom");
-    assert_eq!(system, 0);
     assert_eq!(
-        system_index, 1,
-        "WTF cache stores system indices zero-based, but Lua layout state must use EditMode enum values"
+        cache_num(c, "settings_expanded_default"),
+        1,
+        "VERIFIED (Q5): id 2 seeds 1"
     );
-    assert_eq!(point, "CENTER");
-    assert_eq!(offset_x, 12.5);
-    assert_eq!(setting_value, 1);
+    assert_eq!(
+        (
+            c["name"].as_str(),
+            cache_num(c, "system"),
+            cache_num(c, "system_index")
+        ),
+        ("Custom", 0, 1)
+    );
+    assert_eq!(
+        (
+            c["point"].as_str(),
+            c["offset_x"].as_str(),
+            cache_num(c, "setting_value")
+        ),
+        ("CENTER", "12.5", 1)
+    );
+}
+
+#[test]
+fn edit_mode_layout_api_loads_wtf_cache_files() {
+    let row = system_row(0, 0, 0, 4, 4, "UIParent", 12.5, -34.0, -1, "##$$");
+    let account = account_cache("1 100", &[layout_entry(9, "Custom", &[row])]);
+    // Five slots, no count token (VERIFIED Q3); spec 2 selects slot 2 = 3.
+    let (_temp, env) = load_cache(&account, "3 3 3 3 3\0", 2);
+    assert_account_cache_defaults(&read_account_cache(&env));
 }
 
 #[test]
 fn edit_mode_cache_reads_layout_names_and_systems() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    // Version 2: <numericField> <name> <systemCount>; space-containing
-    // names are legacy (< 2) byte-counted form (VERIFIED Q2).
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        concat!(
-            "2 0 ",
-            "15 Ellesmere 1 8 -1 1 6 6 UIParent 2.6 27.1 -1 ## ",
-            "5 Empty 0 ",
-            "8 Adjusted 1 8 -1 1 6 6 UIParent 35.0 145.0 -1 ##",
-            "\0"
-        ),
-    )
-    .expect("write account edit mode cache");
-    std::fs::write(
-        character_path.join("edit-mode-cache-character.txt"),
-        "0 0 0 0 4\0",
-    )
-    .expect("write character edit mode cache");
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 1))
-        .expect("load edit mode cache");
+    let row = |system: i32, point: i32, x: f64, y: f64| {
+        system_row(system, -1, 1, point, 6, "UIParent", x, y, -1, "##")
+    };
+    let layouts = [
+        layout_entry(15, "Ellesmere", &[row(8, 1, 2.6, 27.1)]),
+        layout_entry(5, "Empty", &[]),
+        layout_entry(8, "Adjusted", &[row(8, 6, 35.0, 145.0)]),
+    ];
+    let account = account_cache("", &layouts);
+    let (_temp, env) = load_cache(&account, "0 0 0 0 4\0", 1);
     env.exec(
         r##"
         local info = C_EditMode.GetLayouts()
@@ -267,37 +256,16 @@ fn edit_mode_cache_reads_layout_names_and_systems() {
         assert(anchor.relativeTo == "UIParent" and anchor.offsetX == 35 and anchor.offsetY == 145)
         "##,
     )
-    .expect("decode the Forever account cache");
+    .expect("decode the profile account cache");
 }
 
 #[test]
 fn edit_mode_cache_keeps_complete_layout_before_truncated_record() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        "2 0 4 Matt 1 8 -1 1 6 6 UIParent 35 145 -1 ## 3 New 1",
-    )
-    .expect("write truncated account edit mode cache");
-    std::fs::write(
-        character_path.join("edit-mode-cache-character.txt"),
-        "0 0 0 0 0\0",
-    )
-    .expect("write character edit mode cache");
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 1))
-        .expect("load edit mode cache");
+    let row = system_row(8, -1, 1, 6, 6, "UIParent", 35.0, 145.0, -1, "##");
+    let mut account = account_cache("", &[layout_entry(4, "Matt", &[row])]);
+    account.pop();
+    account.push_str(" 3 New 1");
+    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
     assert_truncated_cache_layout(&env);
 }
 
@@ -316,41 +284,13 @@ fn assert_truncated_cache_layout(env: &WowLuaEnv) {
 
 #[test]
 fn edit_mode_wtf_cache_decodes_frame_point_numbers_like_wow() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        concat!(
-            "2 0 ",
-            "9 Ultrawide 3 ",
-            "2 -1 0 2 2 UIParent 0.0 0.0 -1 ## ",
-            "0 0 0 8 8 UIParent 0.0 0.0 -1 ## ",
-            "1 -1 0 4 4 UIParent 0.0 0.0 -1 ##",
-            "\0"
-        ),
-    )
-    .expect("write account edit mode cache");
-    std::fs::write(
-        character_path.join("edit-mode-cache-character.txt"),
-        "1 1 1 1 1\0",
-    )
-    .expect("write character edit mode cache");
-
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 1))
-        .expect("load edit mode cache");
-
+    let systems = [
+        system_row(2, -1, 0, 2, 2, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(0, 0, 0, 8, 8, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(1, -1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+    ];
+    let account = account_cache("", &[layout_entry(9, "Ultrawide", &systems)]);
+    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
     let (minimap_point, action_bar_point, cast_bar_point): (String, String, String) = env
         .eval(
             r#"
@@ -361,121 +301,66 @@ fn edit_mode_wtf_cache_decodes_frame_point_numbers_like_wow() {
             "#,
         )
         .expect("read decoded frame points");
-
-    assert_eq!(minimap_point, "TOPRIGHT");
-    assert_eq!(action_bar_point, "BOTTOMRIGHT");
-    assert_eq!(cast_bar_point, "CENTER");
+    assert_eq!(
+        (
+            minimap_point.as_str(),
+            action_bar_point.as_str(),
+            cast_bar_point.as_str()
+        ),
+        ("TOPRIGHT", "BOTTOMRIGHT", "CENTER")
+    );
 }
 
 post_wrath_ui_fixture! {
-#[test]
-fn edit_mode_account_cache_preserves_all_legacy_values_and_fills_new_defaults() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        concat!(
-            "2 29 ",
-            "1 20 1 1 0 0 0 1 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1",
-            "\0"
-        ),
-    )
-    .expect("write account edit mode cache");
-    std::fs::write(character_path.join("edit-mode-cache-character.txt"), "1\0")
-        .expect("write character edit mode cache");
-
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 1))
-        .expect("load edit mode cache");
-
-    let saved_values: String = env
-        .eval(
-            r#"
+const READ_LEGACY_SETTINGS_LUA: &str = r#"
             local settingMap = {}
             for _, settingInfo in ipairs(C_EditMode.GetAccountSettings()) do
                 settingMap[settingInfo.setting] = settingInfo.value
             end
-
             local values = {}
             local maxSetting = Enum.EditModeAccountSetting.ShowSwingTimer or Enum.EditModeAccountSetting.ShowExternalDefensives
             for setting = Enum.EditModeAccountSetting.ShowGrid, maxSetting do
                 table.insert(values, tostring(setting) .. "=" .. tostring(settingMap[setting]))
             end
             return table.concat(values, ",")
-            "#,
-        )
-        .expect("read account settings");
+"#;
 
+fn expected_legacy_settings() -> String {
     // Cached ids 0..28 keep their values; ids 29..35 fill from the
-    // VERIFIED Q5 seed (30,31,32 = 1; others 0). With a cache loaded,
-    // PTR/Forever ids 36 and 37 (ShowLossOfControl, ShowSwingTimer)
-    // also seed 0 (blocker 3: rows must survive the cached path).
-    let expected = "0=1,1=20,2=1,3=1,4=0,5=0,6=0,7=1,8=0,9=1,10=0,11=0,12=1,13=0,14=0,15=0,16=0,17=0,18=0,19=0,20=0,21=0,22=0,23=1,24=0,25=0,26=0,27=0,28=1,29=0,30=1,31=1,32=1";
-    // PTR/Forever declare ids 33..37; Retail declares only 0..32.
-    let expected = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Ptr
-            | wow_ui_sim::client_profile::ClientProfile::WowForever
-    ) {
-        format!("{expected},33=0,34=0,35=0,36=0,37=0")
+    // VERIFIED Q5 seed. PTR/Forever declare ids 33..37; Retail only 0..32.
+    let base = "0=1,1=20,2=1,3=1,4=0,5=0,6=0,7=1,8=0,9=1,10=0,11=0,12=1,13=0,14=0,15=0,16=0,17=0,18=0,19=0,20=0,21=0,22=0,23=1,24=0,25=0,26=0,27=0,28=1,29=0,30=1,31=1,32=1";
+    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+        format!("{base},33=0,34=0,35=0,36=0,37=0")
     } else {
-        expected.to_owned()
-    };
-    assert_eq!(saved_values, expected, "legacy values and new defaults");
+        base.to_owned()
+    }
 }
+
+post_wrath_ui_fixture! {
+#[test]
+fn edit_mode_account_cache_preserves_all_legacy_values_and_fills_new_defaults() {
+    let settings = "1 20 1 1 0 0 0 1 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1";
+    let account = account_cache(settings, &[]);
+    let (_temp, env) = load_cache(&account, "1\0", 1);
+    let saved_values: String = env.eval(READ_LEGACY_SETTINGS_LUA).expect("read settings");
+    assert_eq!(saved_values, expected_legacy_settings(), "legacy values and defaults");
+}
+}
+
 }
 
 #[test]
 fn edit_mode_wtf_cache_normalizes_indexed_system_rows() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        concat!(
-            "2 0 ",
-            "10 Widescreen 6 ",
-            "0 0 0 4 4 UIParent 0.0 0.0 -1 ## ",
-            "3 7 0 4 4 UIParent 0.0 0.0 -1 ## ",
-            "6 1 0 4 4 UIParent 0.0 0.0 -1 ## ",
-            "15 1 0 4 4 UIParent 0.0 0.0 -1 ## ",
-            "20 3 0 4 4 UIParent 0.0 0.0 -1 ## ",
-            "1 -1 0 4 4 UIParent 0.0 0.0 -1 ##",
-            "\0"
-        ),
-    )
-    .expect("write account edit mode cache");
-    std::fs::write(
-        character_path.join("edit-mode-cache-character.txt"),
-        "1 1 1 1 1\0",
-    )
-    .expect("write character edit mode cache");
-
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 2))
-        .expect("load edit mode cache");
-
+    let systems = [
+        system_row(0, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(3, 7, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(6, 1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(15, 1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(20, 3, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+        system_row(1, -1, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##"),
+    ];
+    let account = account_cache("", &[layout_entry(10, "Widescreen", &systems)]);
+    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 2);
     let (layout_name, indices): (String, String) = env
         .eval(
             r#"
@@ -489,62 +374,25 @@ fn edit_mode_wtf_cache_normalizes_indexed_system_rows() {
             "#,
         )
         .expect("read normalized edit mode indices");
-
     assert_eq!(layout_name, "Widescreen");
-    // VERIFIED (shipped EditModeManagerDocumentation.lua:196): systemIndex
-    // is Nilable. A singleton system has no index, so the v2 fixture's -1
-    // sentinel reads nil rather than leaking the wire sentinel.
-    assert_eq!(
-        indices, "1,8,2,2,4,nil",
-        "indexed WTF rows are zero-based, but singleton rows read nil"
-    );
+    // VERIFIED (EditModeManagerDocumentation.lua:196): systemIndex is
+    // Nilable; -1 reads nil, other stored indices are zero-based.
+    assert_eq!(indices, "1,8,2,2,4,nil");
 }
 
 #[test]
 fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        concat!(
-            "2 0 ",
-            "1 Custom 1 ",
-            "20 0 0 0 0 UIParent 0.0 0.0 -1 (-($",
-            "\0"
-        ),
-    )
-    .expect("write account edit mode cache");
-    std::fs::write(
-        character_path.join("edit-mode-cache-character.txt"),
-        "1 1 1 1 1\0",
-    )
-    .expect("write character edit mode cache");
-
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 2))
-        .expect("load edit mode cache");
-
+    let row = system_row(20, 0, 0, 0, 0, "UIParent", 0.0, 0.0, -1, "(-($");
+    let account = account_cache("", &[layout_entry(1, "Custom", std::slice::from_ref(&row))]);
+    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 2);
     let (settings_count, setting, value): (i32, i32, i32) = env
         .eval(
             r#"
-            local info = C_EditMode.GetLayouts()
-            local settings = info.layouts[1].systems[1].settings
+            local settings = C_EditMode.GetLayouts().layouts[1].systems[1].settings
             return #settings, settings[1].setting, settings[1].value
             "#,
         )
         .expect("read decoded edit mode settings");
-
     assert_eq!(settings_count, 1);
     assert_eq!(setting, 5);
     // VERIFIED (Q2): radix-93 most-significant-first: 10*93 + 1 = 931.
@@ -553,36 +401,9 @@ fn edit_mode_cache_decodes_repeated_setting_chunks_as_large_value() {
 
 #[test]
 fn edit_mode_wtf_cache_marks_hidden_status_tracking_bar_systems() {
-    let temp = tempfile::tempdir().expect("create temp dir");
-    let wtf_path = temp.path().join("WTF");
-    let account_path = wtf_path.join("Account/TestAccount");
-    let character_path = account_path.join("Test Realm/Testchar");
-    std::fs::create_dir_all(&character_path).expect("create WTF dirs");
-    std::fs::write(
-        account_path.join("edit-mode-cache-account.txt"),
-        concat!(
-            "2 0 ",
-            "1 Hidden 1 ",
-            "15 0 0 4 4 UIParent 0.0 0.0 -1 #",
-            "\0"
-        ),
-    )
-    .expect("write account edit mode cache");
-    std::fs::write(character_path.join("edit-mode-cache-character.txt"), "1\0")
-        .expect("write character edit mode cache");
-
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let mut saved_vars = SavedVariablesManager::with_storage_dir(temp.path().join("local-sv"));
-    saved_vars.set_wtf_config(WtfConfig::new(
-        &wtf_path,
-        "TestAccount",
-        "Test Realm",
-        "Testchar",
-    ));
-    env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, 1))
-        .expect("load edit mode cache");
-
+    let row = system_row(15, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "#");
+    let account = account_cache("", &[layout_entry(1, "Hidden", &[row])]);
+    let (_temp, env) = load_cache(&account, "1\0", 1);
     let (system, system_index, hidden): (i32, i32, bool) = env
         .eval(
             r#"
@@ -591,12 +412,11 @@ fn edit_mode_wtf_cache_marks_hidden_status_tracking_bar_systems() {
             "#,
         )
         .expect("read hidden status tracking system");
-
     assert_eq!(system, 15);
     assert_eq!(system_index, 1);
     assert!(
         hidden,
-        "StatusTrackingBar1 should preserve the WTF profile hidden marker"
+        "StatusTrackingBar1 should preserve the WTF hidden marker"
     );
 }
 
@@ -843,13 +663,10 @@ fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
 #[test]
 fn edit_mode_cache_merges_minus_one_continuation_settings() {
     // VERIFIED (Q2): systemId -1 merges settings into the previous entry.
-    // Row: sys 0 idx 0 def 0 point 4 relPt 4 relTo UIParent 0 0 secondary -1
-    // settings "##", then a -1 continuation with secondary -1 and "$#".
-    let (_temp, env) = load_env_with_caches(
-        "2 0 1 A 2 0 0 0 4 4 UIParent 0 0 -1 ## -1 0 0 -1 $#\0",
-        "0 0 0 0 0\0",
-        1,
-    );
+    let row = system_row(0, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "##");
+    let systems = [row, "-1 0 0 -1 $#".to_owned()];
+    let account = account_cache("", &[layout_entry(1, "A", &systems)]);
+    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
     let (count, setting_one): (i32, i32) = env
         .eval(
             r#"
@@ -871,26 +688,39 @@ fn edit_mode_cache_merges_minus_one_continuation_settings() {
 #[test]
 fn edit_mode_invalid_setting_digit_bytes_are_dropped() {
     // UNKNOWN native rejection; the model drops out-of-range pairs
-    // instead of producing negative values (REVIEW coverage row).
+    // instead of producing negative values.
     let env = WowLuaEnv::new().expect("create Lua environment");
-    env.exec(
-        r#"
-        local layouts = C_EditMode.GetLayouts().layouts
-        assert(#layouts == 0)
-        "#,
-    )
-    .expect("empty env");
-    let (_temp, env) =
-        load_env_with_caches("2 0 1 A 1 0 0 0 4 4 UIParent 0 0 -1 #!\0", "0 0 0 0 0\0", 1);
-    let (count, value): (i32, i32) = env
+    env.exec("assert(#C_EditMode.GetLayouts().layouts == 0)")
+        .expect("empty env");
+    let row = system_row(1, 0, 0, 4, 4, "UIParent", 0.0, 0.0, -1, "#!");
+    let account = account_cache("", &[layout_entry(1, "A", &[row])]);
+    let (_temp, env) = load_cache(&account, "0 0 0 0 0\0", 1);
+    let count: i32 = env
         .eval(
             r#"
             local settings = C_EditMode.GetLayouts().layouts[1].systems[1].settings
             assert(#settings == 0, "out-of-range digit pair dropped")
-            return #settings, 0
+            return #settings
             "#,
         )
         .expect("read dropped settings");
     assert_eq!(count, 0);
-    assert_eq!(value, 0);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_type_five_reads_secondary_block_without_overwriting_anchor() {
+    // VERIFIED EM1: Forever type>=5 secondary fills anchorInfo2 only.
+    let row = "0 1 0 4 UIParent 1.5 2.5 2 8 UIParent 3.5 4.5 #";
+    let account = format!("2 0 5 Secondary 1 {row}\0");
+    let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
+    env.exec(
+        r#"
+        local system = C_EditMode.GetLayouts().layouts[1].systems[1]
+        local anchor = system.anchorInfo
+        assert(anchor.point == "CENTER" and anchor.relativeTo == "UIParent")
+        assert(anchor.offsetX == 1.5 and anchor.offsetY == 2.5)
+        "#,
+    )
+    .expect("type 5 secondary block");
 }
