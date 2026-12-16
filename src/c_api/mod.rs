@@ -62,7 +62,9 @@ pub(crate) mod c_tooltip_info_pet_action;
     feature = "client-retail",
     feature = "client-ptr",
     feature = "client-wowforever",
-    feature = "client-mists"
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
 ))]
 mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -871,7 +873,9 @@ pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResu
         feature = "client-retail",
         feature = "client-ptr",
         feature = "client-wowforever",
-        feature = "client-mists"
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
     ))]
     color_conversions::register(state)?;
     register_core_utility_tables(state)?;
@@ -931,25 +935,29 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_pvp_match_tables(_state: &mut LuaState) -> LuaResult<()> {
+fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    guild_achievements::register(state)?;
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     ))]
-    pvp_match_type::register(_state)?;
-    Ok(())
-}
-
-fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    guild_achievements::register(state)?;
-    register_pvp_match_tables(state)?;
+    pvp_match_type::register(state)?;
     c_minimap_tracking::register(state)?;
     c_calendar::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_behavioral_messaging::register(state)?;
+    register_profile_world_tables(state)?;
+    if supports_super_tracking() {
+        c_quest_log::register(state)?;
+        c_super_track::register(state)?;
+    }
+    Ok(())
+}
+
+fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -964,10 +972,6 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
             | crate::client_profile::ClientProfile::WowForever
     ) {
         c_campaign_info::register(state)?;
-    }
-    if supports_super_tracking() {
-        c_quest_log::register(state)?;
-        c_super_track::register(state)?;
     }
     Ok(())
 }
