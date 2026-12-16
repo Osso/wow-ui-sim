@@ -37,8 +37,10 @@ const RACE_ROWS_LUA: &str = r#"
     for _, row in ipairs(C_CharacterCreation.GetAvailableRaces()) do found[row.raceID] = row end
     assert(found[27].isAlliedRace and not found[52].isNeutralRace and not found[52].isAlliedRace,
         "Q35 FINAL: 52 mask3 -> not neutral; bit19 clear -> not allied")
-    assert(type(found[1].disabledReason) == "number" and found[1].disabledReason == found[52].disabledReason,
-        "available-list rows publish the same default disabledReason")
+    assert(type(found[1].disabledReason) == "number"
+        and found[1].disabledReason == race.disabledReason
+        and found[52].disabledReason == race.disabledReason,
+        "available-list rows publish the same disabledReason as the ID lookup")
     assert(found[27].uiDisplayOrder == 1, "allied row publishes the pinned order column")
     assert(found[10].uiDisplayOrder == 9)
     assert(found[27].hasHeritageArmor == false, "roster allied row keeps the base-supplied heritage value")
@@ -420,6 +422,9 @@ const EVOKER_POPUP_OPENER_LUA: &str = r##"
 // No CharacterServicesMasterNextButton_OnClick /
 // CharacterServicesMaster_Advance call is made; the frame's bound
 // OnClick (CharacterServicesOnClick) is dispatched directly.
+// The pcall success flag is checked: only the known downstream
+// genderID arithmetic failure in step-2 setup is contained, and
+// only after step-1 advancement is verified; any other error fails.
 // CharacterUpgradeFlow:OnAdvance reads the advancing character's
 // faction group via C_CharacterServices.GetFactionGroupByIndex,
 // which the headless simulator leaves nil; the documented upstream
@@ -451,12 +456,15 @@ const HERITAGE_STEP_ADVANCES_LUA: &str = r##"
     local bound = chosen:GetScript("OnClick")
     assert(bound ~= nil, "selector must bind the character OnClick script")
     local before = CharacterUpgradeFlow.step
-    local _, clickErr = pcall(bound, chosen)
+    local ok, clickErr = pcall(bound, chosen)
     assert(block.charid ~= nil, "SaveResultInfo must record the clicked character")
     assert(CharacterUpgradeFlow.step > before,
         "eligible-character click must auto-advance past step 1 (step=" ..
         tostring(CharacterUpgradeFlow.step) .. " before=" .. tostring(before) ..
-        ", contained downstream error=" .. tostring(clickErr) .. ")")
+        ", click ok=" .. tostring(ok) .. " error=" .. tostring(clickErr) .. ")")
+    assert(ok or tostring(clickErr):find("genderID", 1, true) ~= nil,
+        "only the known downstream genderID failure may be contained, got: " ..
+        tostring(clickErr))
     local shown = StaticPopup_Visible("BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING")
     assert(not shown, "heritage warning must not show on the disabled path")
 "##;
