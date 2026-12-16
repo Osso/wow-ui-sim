@@ -97,7 +97,7 @@ fn find_child_by_key(
 
 pub(super) fn get_animation_groups(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let ag_frame_ids: Vec<u64> = {
+    let mut groups: Vec<(u64, u64)> = {
         let sim = borrow_state(state)?;
         sim.anim_frame_to_group
             .iter()
@@ -106,11 +106,12 @@ pub(super) fn get_animation_groups(state: &mut LuaState) -> LuaResult<u32> {
                     .get(&gid)
                     .is_some_and(|g| g.owner_frame_id == id)
             })
-            .map(|(&fid, _)| fid)
+            .map(|(&fid, &gid)| (gid, fid))
             .collect()
     };
-    let count = ag_frame_ids.len() as u32;
-    for fid in ag_frame_ids {
+    groups.sort_unstable_by_key(|&(gid, _)| gid);
+    let count = groups.len() as u32;
+    for (_, fid) in groups {
         let val = frame_ref(state, fid)?;
         state.push(val);
     }
