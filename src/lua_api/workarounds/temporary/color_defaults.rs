@@ -231,7 +231,8 @@ fn apply_color_override_stub(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         return Ok(());
     }
-    lua.exec(NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA)
+    lua.exec(NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA)?;
+    Ok(())
 }
 
 fn apply_nonretail_color_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -243,7 +244,8 @@ fn apply_nonretail_color_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         return Ok(());
     }
-    lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)
+    lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
+    Ok(())
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
