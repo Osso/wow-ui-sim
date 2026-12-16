@@ -41,7 +41,7 @@ impl Default for EditModeValue {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct EditModeCacheState {
     layouts: Vec<EditModeValue>,
     /// Forever row spec bytes (EM2: header byte when type>=4, else 0);
@@ -54,9 +54,32 @@ pub(crate) struct EditModeCacheState {
     /// boundary from the one-based player spec index.
     active_spec_index: f64,
     preset_count: f64,
-    /// Manager +0x72 preferred fallback byte. Native initial value is
-    /// UNKNOWN, so this host input has no default.
-    forever_preferred_layout: Option<u8>,
+    /// Forever manager +0x72 preferred fallback byte; static startup
+    /// initializes it to 0. Later host writers can change it.
+    forever_preferred_layout: u8,
+}
+
+impl Default for EditModeCacheState {
+    fn default() -> Self {
+        Self {
+            layouts: Vec::new(),
+            layout_spec_bytes: Vec::new(),
+            active_layout: EditModeValue::Nil,
+            account_settings: None,
+            character_slots: [0.0; 5],
+            active_spec_index: default_player_spec_slot(),
+            preset_count: 0.0,
+            forever_preferred_layout: 0,
+        }
+    }
+}
+
+fn default_player_spec_slot() -> f64 {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        0.0
+    } else {
+        1.0
+    }
 }
 
 impl EditModeCacheState {
@@ -75,8 +98,8 @@ impl EditModeCacheState {
 
     /// VERIFIED (Q10): slot `spec_idx` wins; `spec_idx == 4` or a `-1` slot
     /// writes all five; otherwise only slot `spec_idx` (and `-1` slots).
-    pub(crate) fn set_active_layout(&mut self, index: f64) {
-        if !self.accept_set_active(index) {
+    pub(crate) fn set_active_layout(&mut self, index: f64, rule_14: bool) {
+        if !self.accept_set_active(index, rule_14) {
             return;
         }
         self.active_layout = EditModeValue::Number(index);
@@ -93,12 +116,19 @@ impl EditModeCacheState {
     /// saved rows); equal-to-current is a no-op (VERIFIED Q10/EM2).
     /// The character-cache reset is a separate rule (see
     /// `retail_refreshed`/`forever_refreshed`).
-    fn accept_set_active(&self, index: f64) -> bool {
+    fn accept_set_active(&self, index: f64, rule_14: bool) -> bool {
         if index < 0.0 || index.fract() != 0.0 {
             return false;
         }
-        let custom = self.layouts.len() as f64;
+        let custom = self.visible_layout_count(rule_14) as f64;
         index != self.current_active() && index <= self.preset_count() + custom
+    }
+
+    pub(super) fn visible_layout_count(&self, rule_14: bool) -> usize {
+        self.layouts
+            .iter()
+            .filter(|row| rule_14 || row.layout_type() != Some(2.0))
+            .count()
     }
 
     fn current_active(&self) -> f64 {
@@ -138,8 +168,11 @@ impl EditModeCacheState {
         self.refresh_active_layout();
     }
 
-    pub(crate) fn set_forever_preferred_layout(&mut self, value: Option<u8>) {
+    pub(crate) fn set_forever_preferred_layout(&mut self, value: u8) {
         self.forever_preferred_layout = value;
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            self.refresh_active_layout();
+        }
     }
 
     fn refresh_active_layout(&mut self) {
@@ -153,38 +186,43 @@ impl EditModeCacheState {
         self.active_layout = EditModeValue::Number(active);
     }
 
-    /// VERIFIED EM2 (Retail literal 2): reset to 0 iff the slot is not
-    /// `-1`, is `>= 2`, and `value - 2 >= customCount`. `-1` reads 0.
-    fn retail_refreshed(&mut self, slot: usize, value: f64) -> f64 {
-        if value == -1.0 {
-            return 0.0;
-        }
-        if value >= 2.0 && value - 2.0 >= self.layouts.len() as f64 {
-            self.character_slots[slot] = 0.0;
-            return 0.0;
-        }
-        value
+    /// Live Retail refresh reads the slot as written; `-1` reads 0.
+    /// The file-only reset rule runs once when the cache is imported.
+    fn retail_refreshed(&self, _slot: usize, value: f64) -> f64 {
+        if value == -1.0 { 0.0 } else { value }
     }
 
-    /// VERIFIED EM2 (Forever ApplyLayoutInfo, literal 3): `selected < 3`
-    /// keeps (spec 1 -> 2); otherwise keep iff the custom row matches
-    /// (flag is always 1; spec byte compared). The `preferred` fallback
-    /// for spec != 1 is unmodeled (UNKNOWN): keep the selected value.
+    fn reset_retail_file_slots(&mut self) {
+        if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+            return;
+        }
+        let custom = self.layouts.len() as f64;
+        for value in &mut self.character_slots {
+            if *value >= 2.0 && *value - 2.0 >= custom {
+                *value = 0.0;
+            }
+        }
+    }
+
+    /// Forever ApplyLayoutInfo: selected >= 3 keeps the index only when
+    /// the mapped row is present and its spec byte matches; otherwise
+    /// the preferred byte is published, except slot index 1 forces 2.
     fn forever_refreshed(&self, spec: usize, selected: f64) -> f64 {
         if selected < 0.0 {
             return 0.0;
         }
-        if selected < 3.0 {
-            return if spec == 1 { 2.0 } else { selected };
+        if selected >= 3.0 {
+            let index = (selected - 3.0) as usize;
+            let matched = index < self.layouts.len()
+                && self.layout_spec_bytes.get(index).copied().unwrap_or(0.0) == spec as f64;
+            if matched {
+                return selected;
+            }
         }
-        let index = (selected - 3.0) as usize;
-        let row_spec = self.layout_spec_bytes.get(index).copied().unwrap_or(0.0);
-        if index < self.layouts.len() && row_spec == spec as f64 {
-            selected
-        } else if spec == 1 {
+        if spec == 1 {
             2.0
         } else {
-            selected
+            f64::from(self.forever_preferred_layout)
         }
     }
 
@@ -292,15 +330,16 @@ impl EditModeCacheState {
     }
 }
 
-fn game_rule_14_active(state: &mut LuaState) -> bool {
-    // VERIFIED (Q4): the kind-2 bucket needs game rule 14. Its native
-    // source is UNKNOWN; accept either the name-keyed or id-keyed row.
+pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
+    // VERIFIED (Q4): the kind-2 bucket needs game rule 14 active.
+    // Accept either the name-keyed or id-keyed row and check its value.
     let named = crate::c_api::c_game_rules::key_from_id(state, 14);
     borrow_state(state).is_ok_and(|sim| {
-        sim.game_rules
-            .rules
-            .contains_key(&crate::lua_api::state::GameRuleKey::Id(14))
-            || named.is_some_and(|key| sim.game_rules.rules.contains_key(&key))
+        let rules = &sim.game_rules.rules;
+        rules
+            .get(&crate::lua_api::state::GameRuleKey::Id(14))
+            .or_else(|| named.as_ref().and_then(|key| rules.get(key)))
+            .is_some_and(crate::c_api::c_game_rules::is_rule_value_active)
     })
 }
 
@@ -328,9 +367,10 @@ fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(index) = stack_val(state, 1) else {
         return Err(rilua::runtime_error("SetActiveLayout requires a number"));
     };
+    let rule_14 = game_rule_14_active(state);
     borrow_state_mut(state)?
         .edit_mode_cache
-        .set_active_layout(index);
+        .set_active_layout(index, rule_14);
     Ok(0)
 }
 
@@ -377,6 +417,7 @@ pub fn load_caches(
     model.layout_spec_bytes = spec_bytes;
     model.account_settings = Some(merge_account_settings(account.settings, defaults));
     model.character_slots = parse_character_slots(character_cache);
+    model.reset_retail_file_slots();
     model.active_spec_index = active_spec_index;
     model.preset_count = presets;
     model.refresh_active_layout();
@@ -950,14 +991,20 @@ fn read_systems(
     let count = reader.read_count()?;
     let mut systems = Vec::new();
     for _ in 0..count {
-        systems.push(read_system(
-            reader,
-            effective_type,
-            version,
-            systems.last(),
-        )?);
+        match read_system(reader, effective_type, version)? {
+            ParsedSystem::Row(row) => systems.push(row),
+            ParsedSystem::Continuation(encoded) => {
+                let previous = systems.last_mut()?;
+                merge_settings_into(previous, &encoded);
+            }
+        }
     }
     Some(systems)
+}
+
+enum ParsedSystem {
+    Row(EditModeValue),
+    Continuation(String),
 }
 
 struct CachedSystem {
@@ -983,13 +1030,12 @@ fn read_system(
     reader: &mut CacheReader<'_>,
     effective_type: i64,
     version: f64,
-    previous: Option<&EditModeValue>,
-) -> Option<EditModeValue> {
+) -> Option<ParsedSystem> {
     let system = reader.read_int()? as f64;
     let raw_index = reader.read_int()? as f64;
     let default_position = reader.read_int()? as f64;
     if system == -1.0 {
-        return merge_continuation(reader, version, previous);
+        return read_continuation(reader, version).map(ParsedSystem::Continuation);
     }
     let (point, relative_point, relative_to, offset_x, offset_y) =
         read_anchor_tokens(reader, version)?;
@@ -1005,7 +1051,7 @@ fn read_system(
         encoded_settings: String::new(),
     };
     cached.encoded_settings = read_system_tail(reader, effective_type, version, &mut cached)?;
-    Some(build_system_info(cached))
+    Some(ParsedSystem::Row(build_system_info(cached)))
 }
 
 type AnchorTokens = (String, String, String, f64, f64);
@@ -1096,16 +1142,12 @@ fn read_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
     Some(())
 }
 
-/// `-1` continuation (VERIFIED Q2): skip anchor reads, merge settings
-/// into the previous entry. The remaining tokens are the secondary int
-/// (Retail v2 only) and the settings string. Which prefix tokens the
-/// native `-1` row carries beyond system/index/default is INFERRED.
-fn merge_continuation(
-    reader: &mut CacheReader<'_>,
-    version: f64,
-    previous: Option<&EditModeValue>,
-) -> Option<EditModeValue> {
-    let previous = previous?;
+/// `-1` continuation (INFERRED Q2): skip anchor reads and fold its
+/// settings into the previous entry. The remaining tokens are the
+/// optional secondary int (v2) and the settings string. Which prefix
+/// tokens the native `-1` row carries beyond system/index/default is
+/// INFERRED.
+fn read_continuation(reader: &mut CacheReader<'_>, version: f64) -> Option<String> {
     // Optional secondary token before the settings string (shape INFERRED;
     // present in the existing v2 fixtures on every profile).
     if version >= 2.0
@@ -1116,10 +1158,7 @@ fn merge_continuation(
     {
         reader.read_int()?;
     }
-    let encoded = reader.read_token()?.to_owned();
-    let mut merged = previous.clone();
-    merge_settings_into(&mut merged, &encoded);
-    Some(merged)
+    reader.read_token().map(str::to_owned)
 }
 
 fn merge_settings_into(target: &mut EditModeValue, encoded: &str) {
@@ -1213,10 +1252,11 @@ fn build_layout(name: String, systems: Vec<EditModeValue>) -> EditModeValue {
     ])
 }
 
-/// VERIFIED (Q2): digit = byte - 35, valid bytes 35..=127; radix-93
-/// most-significant-first on a repeated setting; setting == -1 folds
-/// into the previous value (+= 90 * chunk). Out-of-range bytes drop the
-/// pair (native rejection is UNKNOWN).
+/// VERIFIED (Q2): digit = byte - 35, valid value bytes 35..=127;
+/// radix-93 most-significant-first on a repeated setting; setting byte
+/// 34 is the -1 escape that folds into the previous value
+/// (+= 90 * chunk). Out-of-range bytes drop the pair (native rejection
+/// is UNKNOWN).
 fn decode_setting_chunks(encoded: &str) -> Vec<EditModeValue> {
     let mut settings: Vec<(f64, f64)> = Vec::new();
     for pair in encoded.as_bytes().chunks_exact(2) {
@@ -1232,8 +1272,15 @@ fn decode_setting_chunks(encoded: &str) -> Vec<EditModeValue> {
 }
 
 fn setting_pair(pair: &[u8]) -> Option<(f64, f64)> {
-    let valid = |byte: u8| (35..=127).contains(&byte).then(|| f64::from(byte) - 35.0);
-    Some((valid(pair[0])?, valid(pair[1])?))
+    let setting = match pair[0] {
+        34 => -1.0,
+        byte @ 35..=127 => f64::from(byte) - 35.0,
+        _ => return None,
+    };
+    let chunk = (35..=127)
+        .contains(&pair[1])
+        .then(|| f64::from(pair[1]) - 35.0)?;
+    Some((setting, chunk))
 }
 
 fn apply_setting_chunk(settings: &mut Vec<(f64, f64)>, setting: f64, chunk: f64) {

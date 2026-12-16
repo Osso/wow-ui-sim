@@ -246,7 +246,7 @@ impl WowLuaEnv {
     }
 
     /// Select which UI surface should be loaded.
-    pub fn set_edit_mode_preferred_layout(&self, value: Option<u8>) {
+    pub fn set_edit_mode_preferred_layout(&self, value: u8) {
         self.state()
             .borrow_mut()
             .edit_mode_cache

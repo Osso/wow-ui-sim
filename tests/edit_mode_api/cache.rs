@@ -164,14 +164,19 @@ fn cache_num(cache: &CacheMap, key: &str) -> i32 {
 }
 
 fn assert_account_cache_defaults(c: &CacheMap) {
-    // Retail (EM2 literal 2): slot 3 with 1 custom resets to 0.
-    // Forever (EM2): spec byte 0 != slot 2 keeps 3. PTR (UNKNOWN): keeps 3.
+    // Retail file import resets slot 3 with 1 custom to 0.
+    // Forever spec byte 0 keeps 3; PTR keeps 3.
     let active = if ACTIVE == ClientProfile::Retail {
         0
     } else {
         3
     };
     assert_eq!(cache_num(c, "active"), active, "profile reset rule");
+    assert_account_cache_settings(c);
+    assert_account_cache_system(c);
+}
+
+fn assert_account_cache_settings(c: &CacheMap) {
     assert_eq!(
         (cache_num(c, "layout_count"), cache_num(c, "grid_spacing")),
         (1, 100)
@@ -188,6 +193,9 @@ fn assert_account_cache_defaults(c: &CacheMap) {
         "cache ShowGrid wins over seed"
     );
     assert_eq!(cache_num(c, "settings_expanded_default"), 1);
+}
+
+fn assert_account_cache_system(c: &CacheMap) {
     let sys = (
         c["name"].as_str(),
         cache_num(c, "system"),
@@ -611,10 +619,7 @@ fn layout_names(env: &WowLuaEnv) -> String {
     .expect("read visible layouts")
 }
 
-#[test]
-fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
-    // VERIFIED (Q4): kind-2 rows need active game rule 14; kind-1 always shown.
-    let env = WowLuaEnv::new().expect("create Lua environment");
+fn save_mixed_buckets(env: &WowLuaEnv) {
     env.exec(
         r#"
         C_EditMode.SaveLayouts({
@@ -635,20 +640,26 @@ fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
         "#,
     )
     .expect("save mixed buckets");
-    let names = layout_names(&env);
-    assert_eq!(names, "Acct", "kind-2 hidden without rule 14");
+}
+
+#[test]
+fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
+    // VERIFIED (Q4): kind-2 rows need active game rule 14; kind-1 always shown.
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    save_mixed_buckets(&env);
+    assert_eq!(layout_names(&env), "Acct", "kind-2 hidden without rule 14");
     env.exec("A_Admin.SetGameRuleByID(14, 0)")
         .expect("set inactive rule 14");
-    let names = layout_names(&env);
     assert_eq!(
-        names, "Acct",
+        layout_names(&env),
+        "Acct",
         "zero rule 14 is inactive, not merely present"
     );
     env.exec("A_Admin.SetGameRuleByID(14, 1)")
         .expect("set active rule 14");
-    let names = layout_names(&env);
     assert_eq!(
-        names, "Acct,Char",
+        layout_names(&env),
+        "Acct,Char",
         "kind-1 first, kind-2 with active rule 14"
     );
 }
@@ -775,14 +786,15 @@ fn edit_mode_set_active_layout_seeds_current_spec_slot() {
         (1, 2)
     };
     let env = WowLuaEnv::new().expect("create Lua environment");
+    save_one_layout(&env);
     env.exec(&format!(
-        "C_EditMode.SetActiveLayout(1); A_Admin.SetSpec({other}); A_Admin.SetSpec({back})"
+        "C_EditMode.SetActiveLayout(3); A_Admin.SetSpec({other}); A_Admin.SetSpec({back})"
     ))
     .expect("set active and switch specs");
     let active: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active on original spec");
-    assert_eq!(active, 1, "current spec slot receives the write");
+    assert_eq!(active, 3, "current spec slot receives the write");
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -804,7 +816,7 @@ fn edit_mode_forever_rejected_selection_is_not_published() {
         .expect("read forced active");
     assert_eq!(active, 2, "slot index 1 forces preset 2");
     let (_temp, env) = load_cache(&account_cache("", &[]), "4 4 4 4 4\0", 3);
-    env.set_edit_mode_preferred_layout(Some(1));
+    env.set_edit_mode_preferred_layout(1);
     let active: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read preferred active");

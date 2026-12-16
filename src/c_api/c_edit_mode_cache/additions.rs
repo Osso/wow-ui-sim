@@ -19,7 +19,8 @@ fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
     let added = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
     let activate = read_untainted_truthy_argument(state, 2, NAME, USAGE)?;
     read_untainted_truthy_argument(state, 3, NAME, USAGE)?;
-    if !accept_added_layout(state, f64::from(added), activate)? {
+    let rule_14 = super::game_rule_14_active(state);
+    if !accept_added_layout(state, f64::from(added), activate, rule_14)? {
         return Ok(0);
     }
     let layout_info = build_layout_info(state)?;
@@ -32,12 +33,17 @@ fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn accept_added_layout(state: &LuaState, added: f64, activate: bool) -> LuaResult<bool> {
+fn accept_added_layout(
+    state: &LuaState,
+    added: f64,
+    activate: bool,
+    rule_14: bool,
+) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let cache = &mut sim.edit_mode_cache;
     let presets = cache.preset_count();
     let first = presets + 1.0;
-    let end = presets + cache.layouts.len() as f64;
+    let end = presets + cache.visible_layout_count(rule_14) as f64;
     if !(first..=end).contains(&added) {
         return Ok(false);
     }
