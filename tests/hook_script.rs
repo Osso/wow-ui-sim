@@ -442,6 +442,76 @@ fn hook_script_numeric_hook_error_preserves_value_and_traceback() {
     }
 }
 
+const THREAD_HOOK_ERROR_LUA: &str = r#"
+ThreadHookOrder = {}
+ThreadHookErrors = {}
+seterrorhandler(function(msg) table.insert(ThreadHookErrors, msg) end)
+local frame = CreateFrame('Frame')
+frame:SetScript('OnShow', function() table.insert(ThreadHookOrder, 'original') end)
+frame:HookScript('OnShow', function()
+    table.insert(ThreadHookOrder, 'hook1')
+    error(coroutine.create(function() end), 0)
+end)
+frame:HookScript('OnShow', function() table.insert(ThreadHookOrder, 'hook2') end)
+frame:GetScript('OnShow')(frame)
+"#;
+
+const FALSE_HOOK_ERROR_LUA: &str = r#"
+FalseHookOrder = {}
+FalseHookErrors = {}
+seterrorhandler(function(msg) table.insert(FalseHookErrors, msg) end)
+local frame = CreateFrame('Frame')
+frame:SetScript('OnShow', function() table.insert(FalseHookOrder, 'original') end)
+frame:HookScript('OnShow', function()
+    table.insert(FalseHookOrder, 'hook1')
+    error(false, 0)
+end)
+frame:HookScript('OnShow', function() table.insert(FalseHookOrder, 'hook2') end)
+frame:GetScript('OnShow')(frame)
+"#;
+
+#[test]
+fn hook_script_thread_hook_error_preserves_traceback_frames() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(THREAD_HOOK_ERROR_LUA).unwrap();
+    let order: String = env
+        .eval("return table.concat(ThreadHookOrder, ',')")
+        .unwrap();
+    let error_count: i32 = env.eval("return #ThreadHookErrors").unwrap();
+    let error: String = env.eval("return ThreadHookErrors[1] or ''").unwrap();
+    assert_eq!(order, "original,hook1,hook2");
+    assert_eq!(error_count, 1, "thread hook error should report once");
+    let logged = env.state().borrow().lua_errors.join("\n");
+    for report in [&logged, &error] {
+        assert!(
+            report.starts_with("script error (thread)\nstack traceback:"),
+            "value lost: {report}"
+        );
+        assert_hook_error_frames(report);
+    }
+}
+
+#[test]
+fn hook_script_false_hook_error_preserves_traceback_frames() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FALSE_HOOK_ERROR_LUA).unwrap();
+    let order: String = env
+        .eval("return table.concat(FalseHookOrder, ',')")
+        .unwrap();
+    let error_count: i32 = env.eval("return #FalseHookErrors").unwrap();
+    let error: String = env.eval("return FalseHookErrors[1] or ''").unwrap();
+    assert_eq!(order, "original,hook1,hook2");
+    assert_eq!(error_count, 1, "false hook error should report once");
+    let logged = env.state().borrow().lua_errors.join("\n");
+    for report in [&logged, &error] {
+        assert!(
+            report.starts_with("script error (boolean)\nstack traceback:"),
+            "value lost: {report}"
+        );
+        assert_hook_error_frames(report);
+    }
+}
+
 const HOOK_SCRIPT_ORIGINAL_ERROR_LUA: &str = r#"
 HookScriptOriginalErrors = {}
 seterrorhandler(function(msg) table.insert(HookScriptOriginalErrors, msg) end)

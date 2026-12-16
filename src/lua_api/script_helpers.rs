@@ -843,22 +843,26 @@ fn finish_hook_call(state: &mut LuaState, call_base: usize) -> Vec<Val> {
 }
 
 fn hook_error_message(state: &mut LuaState, err: &rilua::LuaError) -> String {
-    let slot = state.top;
     let error_val = state.error_object.take().unwrap_or_else(|| {
         let r = state.gc.intern_string(err.to_string().as_bytes());
         Val::Str(r)
     });
-    state.ensure_stack(slot + 1);
-    state.stack_set(slot, error_val);
-    state.top = slot + 1;
+    let description = describe_hook_error(state, error_val, err);
+    let message_ref = state.gc.intern_string(description.as_bytes());
     let debug = table_get_static(state, Val::Table(state.global), "debug");
     let traceback = table_get_static(state, debug, "traceback");
-    let message = match call_function_state(state, traceback, &[error_val]) {
-        Ok(value) => val_to_string(state, value).unwrap_or_else(|| err.to_string()),
-        Err(_) => err.to_string(),
-    };
-    state.top = slot;
-    message
+    match call_function_state(state, traceback, &[Val::Str(message_ref)]) {
+        Ok(value) => val_to_string(state, value).unwrap_or(description),
+        Err(_) => description,
+    }
+}
+
+fn describe_hook_error(state: &LuaState, error: Val, err: &rilua::LuaError) -> String {
+    match error {
+        Val::Str(_) => val_to_string(state, error).unwrap_or_else(|| err.to_string()),
+        Val::Num(_) => error.to_string(),
+        _ => format!("script error ({})", error.type_name()),
+    }
 }
 
 pub(crate) fn new_rust_script_closure(
