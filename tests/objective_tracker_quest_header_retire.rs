@@ -233,6 +233,20 @@ fn assert_initial_add_anim(surface: &HeaderSurface) {
     );
 }
 
+fn assert_alpha_differs(actual: f64, endpoint: f64, name: &str) {
+    assert!(
+        (actual - endpoint).abs() > 0.001,
+        "{name} alpha must be mid-animation, not endpoint {endpoint} (got {actual})"
+    );
+}
+
+fn assert_playing_header_alphas(surface: &HeaderSurface) {
+    assert_alpha_differs(surface.background_alpha, 1.0, "Background");
+    assert_alpha_differs(surface.minimize_alpha, 1.0, "MinimizeButton");
+    assert_alpha_differs(surface.shine_alpha, 0.0, "Shine");
+    assert_alpha_differs(surface.glow_alpha, 0.0, "Glow");
+}
+
 fn assert_playing_add_anim(surface: &HeaderSurface) {
     assert!(
         surface.add_anim_playing,
@@ -273,7 +287,9 @@ fn quest_header_settles_visible_after_normal_startup() {
     assert_initial_add_anim(&read_surface(&env));
     fire_game_startup(&env);
     tick(&env);
-    assert_playing_add_anim(&read_surface(&env));
+    let playing = read_surface(&env);
+    assert_playing_add_anim(&playing);
+    assert_playing_header_alphas(&playing);
     settle_startup_animation_groups(&env);
     let after = read_surface(&env);
     assert_finished_add_anim(&after);

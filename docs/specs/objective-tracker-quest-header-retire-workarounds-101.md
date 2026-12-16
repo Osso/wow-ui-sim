@@ -93,9 +93,12 @@ The clean-room findings are limited to their stated scope and labels.
   `quest_header_settles_visible_after_normal_startup` samples the XML
   group before the startup events (AddAnim stopped, not done, progress 0;
   the module is attached to `ObjectiveTrackerFrame` only after the events),
-  then after the startup events and one layout tick requires `AddAnim`
-  playing and at least one `usedBlocks` entry with `block:IsVisible()`,
-  then after the startup settle requires the group finished (not playing,
+  then after the startup events and one layout tick, before settlement,
+  requires `AddAnim` playing, at least one `usedBlocks` entry with
+  `block:IsVisible()`, and Background/MinimizeButton/Shine/Glow alphas
+  differing from their settled endpoints (1/1/0/0), so a no-op alpha
+  writer fails while playback still advances, then after the startup
+  settle requires the group finished (not playing,
   done, progress 1 — a stopped group keeps progress 0, so completion is
   distinguished from `Stop()`), the settled block still visible, header and
   text visibility, `Header:GetAlpha() == 1` and readable effective text
