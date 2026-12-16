@@ -788,13 +788,19 @@ fn edit_mode_set_active_layout_seeds_current_spec_slot() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_forever_rejected_selection_is_not_published() {
-    // Three presets, no saved rows: file slot 4 is rejected. Preferred
-    // fallback value is UNKNOWN; model leaves active unencoded (getter 0).
+    // Three presets, no saved rows: file slot 4 is rejected. Spec 1 forces
+    // 2; another spec uses the explicit host preferred byte (no default).
     let (_temp, env) = load_cache(&account_cache("", &[]), "4 4 4 4 4\0", 1);
     let active: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active");
-    assert_eq!(active, 0, "rejected index must not be published");
+    assert_eq!(active, 2, "spec 1 forces preset 2, not the rejected index");
+    let (_temp, env) = load_cache(&account_cache("", &[]), "4 4 4 4 4\0", 2);
+    env.set_edit_mode_preferred_layout(Some(1));
+    let active: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read preferred active");
+    assert_eq!(active, 1, "host preferred byte replaces rejected index");
 }
 
 #[cfg(feature = "client-wowforever")]

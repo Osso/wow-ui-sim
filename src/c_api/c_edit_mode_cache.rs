@@ -54,6 +54,9 @@ pub(crate) struct EditModeCacheState {
     /// boundary from the one-based player spec index.
     active_spec_index: f64,
     preset_count: f64,
+    /// Manager +0x72 preferred fallback byte. Native initial value is
+    /// UNKNOWN, so this host input has no default.
+    forever_preferred_layout: Option<u8>,
 }
 
 impl EditModeCacheState {
@@ -133,6 +136,10 @@ impl EditModeCacheState {
     pub(crate) fn set_active_spec_index(&mut self, spec_index: f64) {
         self.active_spec_index = spec_index;
         self.refresh_active_layout();
+    }
+
+    pub(crate) fn set_forever_preferred_layout(&mut self, value: Option<u8>) {
+        self.forever_preferred_layout = value;
     }
 
     fn refresh_active_layout(&mut self) {

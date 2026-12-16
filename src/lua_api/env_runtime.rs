@@ -246,6 +246,13 @@ impl WowLuaEnv {
     }
 
     /// Select which UI surface should be loaded.
+    pub fn set_edit_mode_preferred_layout(&self, value: Option<u8>) {
+        self.state()
+            .borrow_mut()
+            .edit_mode_cache
+            .set_forever_preferred_layout(value);
+    }
+
     pub fn set_screen_mode(&self, screen_kind: ScreenKind) {
         self.state.borrow_mut().set_screen_kind(screen_kind);
         self.update_screen_mode_workarounds(screen_kind);
