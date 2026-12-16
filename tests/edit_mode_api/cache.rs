@@ -127,6 +127,22 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
     );
 }
 
+#[test]
+fn edit_mode_set_specialization_uses_current_spec_slot() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r#"
+        assert(SetSpecialization(1))
+        C_EditMode.SetActiveLayout(1)
+        A_Admin.SetSpec(2)
+        A_Admin.SetSpec(1)
+        local active = C_EditMode.GetLayouts().activeLayout
+        assert(active == 1, "legacy spec switch must use current spec slot, got " .. tostring(active))
+        "#,
+    )
+    .expect("legacy specialization writes the current spec slot");
+}
+
 type CacheMap = std::collections::BTreeMap<String, String>;
 
 const READ_ACCOUNT_CACHE_LUA: &str = r#"
@@ -220,18 +236,7 @@ fn edit_mode_layout_api_loads_wtf_cache_files() {
     assert_account_cache_defaults(&read_account_cache(&env));
 }
 
-#[test]
-fn edit_mode_cache_reads_layout_names_and_systems() {
-    let row = |system: i32, point: i32, x: f64, y: f64| {
-        system_row(system, -1, 1, point, 6, "UIParent", x, y, -1, "##")
-    };
-    let layouts = [
-        layout_entry(15, "Ellesmere", &[row(8, 1, 2.6, 27.1)]),
-        layout_entry(5, "Empty", &[]),
-        layout_entry(8, "Adjusted", &[row(8, 6, 35.0, 145.0)]),
-    ];
-    let account = account_cache("", &layouts);
-    let (_temp, env) = load_cache(&account, "0 0 0 0 4\0", 1);
+fn assert_decoded_layouts(env: &WowLuaEnv) {
     env.exec(
         r##"
         local info = C_EditMode.GetLayouts()
@@ -248,6 +253,30 @@ fn edit_mode_cache_reads_layout_names_and_systems() {
         "##,
     )
     .expect("decode the profile account cache");
+    if !is_forever() {
+        env.exec(
+            r##"
+            local anchor = C_EditMode.GetLayouts().layouts[3].systems[1].anchorInfo
+            assert(anchor.relativePoint == "BOTTOMLEFT", "Retail t5 relativePoint")
+            "##,
+        )
+        .expect("Retail relativePoint token is decoded");
+    }
+}
+
+#[test]
+fn edit_mode_cache_reads_layout_names_and_systems() {
+    let row = |system: i32, point: i32, x: f64, y: f64| {
+        system_row(system, -1, 1, point, 6, "UIParent", x, y, -1, "##")
+    };
+    let layouts = [
+        layout_entry(15, "Ellesmere", &[row(8, 1, 2.6, 27.1)]),
+        layout_entry(5, "Empty", &[]),
+        layout_entry(8, "Adjusted", &[row(8, 6, 35.0, 145.0)]),
+    ];
+    let account = account_cache("", &layouts);
+    let (_temp, env) = load_cache(&account, "0 0 0 0 4\0", 1);
+    assert_decoded_layouts(&env);
 }
 
 #[test]
@@ -420,8 +449,9 @@ fn load_caches_from_wtf(temp: &tempfile::TempDir, wtf_path: &Path, spec: i32) ->
         "Test Realm",
         "Testchar",
     ));
+    env.state().borrow_mut().player.active_spec_index = spec;
     env.loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, spec))
+        .with_state(|state| saved_vars.load_edit_mode_cache(state))
         .expect("load edit mode cache");
     env
 }
@@ -465,6 +495,24 @@ fn edit_mode_cache_stops_at_nul_terminator() {
         )
         .expect("read NUL-bounded layouts");
     assert_eq!(names, "A,B");
+}
+
+#[test]
+fn edit_mode_cache_preserves_both_rows_under_three_token_grammar() {
+    let (_temp, env) = load_env_with_caches("2 0 4 7 0 0 B 0\0", "0 0 0 0 0\0", 1);
+    let names: String = env
+        .eval(
+            r#"
+            local info = C_EditMode.GetLayouts()
+            local values = {}
+            for _, layout in ipairs(info.layouts) do
+                table.insert(values, layout.layoutName)
+            end
+            return table.concat(values, ",")
+            "#,
+        )
+        .expect("read recovered layout stream");
+    assert_eq!(names, "7,B", "full stream keeps both complete rows");
 }
 
 #[test]
@@ -624,12 +672,45 @@ fn edit_mode_live_selection_survives_spec_switch_after_file_import() {
     let layouts = [layout_entry(1, "A", &[]), layout_entry(2, "B", &[])];
     let account = account_cache("", &layouts);
     let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
-    env.exec("C_EditMode.SetActiveLayout(4); A_Admin.SetSpec(3); A_Admin.SetSpec(1)")
-        .expect("select last custom index and return to spec 1");
+    env.exec(
+        "C_EditMode.SetActiveLayout(4); A_Admin.SetSpec(3); C_EditMode.SetActiveLayout(3); A_Admin.SetSpec(1)",
+    )
+    .expect("select spec-owned indices and return to spec 1");
     let active: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active after spec round-trip");
-    assert_eq!(active, 4, "live selection must survive a spec switch");
+    assert_eq!(
+        active, 4,
+        "live spec reselection must restore the spec 1 slot"
+    );
+}
+
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
+#[test]
+fn edit_mode_deleted_layout_clears_obsolete_spec_slot() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r#"
+        A_Admin.SetSpec(1)
+        C_EditMode.SaveLayouts({
+            activeLayout = 1,
+            layouts = {{
+                layoutName = 'A',
+                layoutType = Enum.EditModeLayoutType.Account,
+                systems = {{}},
+            }},
+        })
+        C_EditMode.SetActiveLayout(3)
+        A_Admin.SetSpec(2)
+        C_EditMode.SetActiveLayout(1)
+        C_EditMode.SaveLayouts({activeLayout = 1, layouts = {}})
+        C_EditMode.OnLayoutDeleted(3)
+        A_Admin.SetSpec(1)
+        local active = C_EditMode.GetLayouts().activeLayout
+        assert(active == 0, 'deleted layout index must clear to 0, got ' .. tostring(active))
+        "#,
+    )
+    .expect("deleted layout index does not return");
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -690,26 +771,94 @@ fn save_mixed_buckets(env: &WowLuaEnv) {
     .expect("save mixed buckets");
 }
 
+fn assert_rule_14_zero_visibility(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetGameRule('CharacterlessLogin', 0)")
+        .expect("store zero rule 14 value");
+    let rule_active: bool = env
+        .eval("return C_GameRules.IsGameRuleActive(14)")
+        .expect("read rule 14 activity");
+    let expected = if rule_active { "Acct,Char" } else { "Acct" };
+    assert_eq!(
+        layout_names(env),
+        expected,
+        "GetLayouts matches C_GameRules"
+    );
+    assert_eq!(
+        rule_active,
+        ACTIVE != ClientProfile::WowForever,
+        "zero value is presence-active only outside Forever"
+    );
+}
+
 #[test]
 fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
-    // VERIFIED (Q4): kind-2 rows need active game rule 14; kind-1 always shown.
+    // VERIFIED (Q4): kind-2 rows need active game rule 14; C_GameRules
+    // tests the value on Forever and presence on other profiles.
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_mixed_buckets(&env);
     assert_eq!(layout_names(&env), "Acct", "kind-2 hidden without rule 14");
-    env.exec("A_Admin.SetGameRuleByID(14, 0)")
-        .expect("set inactive rule 14");
-    assert_eq!(
-        layout_names(&env),
-        "Acct",
-        "zero rule 14 is inactive, not merely present"
-    );
-    env.exec("A_Admin.SetGameRuleByID(14, 1)")
+    assert_rule_14_zero_visibility(&env);
+    env.exec("A_Admin.SetGameRule('CharacterlessLogin', nil)")
+        .expect("remove rule 14");
+    assert_eq!(layout_names(&env), "Acct", "removed rule hides kind-2");
+    env.exec("A_Admin.SetGameRule('CharacterlessLogin', 1)")
         .expect("set active rule 14");
     assert_eq!(
         layout_names(&env),
         "Acct,Char",
         "kind-1 first, kind-2 with active rule 14"
     );
+}
+
+fn select_rule_14_character_row(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        A_Admin.SetGameRule('CharacterlessLogin', 1)
+        local presets = Enum.EditModePresetLayoutsMeta.NumValues
+        local index = presets + 2
+        C_EditMode.SetActiveLayout(index)
+        assert(C_EditMode.GetLayouts().activeLayout == index, "rule-14 row selected")
+        "#,
+    )
+    .expect("select visible character row");
+}
+
+fn assert_rule_14_removal_clears(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetGameRule('CharacterlessLogin', nil)")
+        .expect("remove rule 14");
+    let (rule_active, active, count): (bool, i32, i32) = env
+        .eval(
+            r#"
+            local info = C_EditMode.GetLayouts()
+            return C_GameRules.IsGameRuleActive(14), info.activeLayout, #info.layouts
+            "#,
+        )
+        .expect("read after rule removal");
+    assert!(!rule_active);
+    assert_eq!((active, count), (0, 1), "removed rule clears hidden index");
+}
+
+#[test]
+fn edit_mode_rule_14_deactivation_does_not_publish_hidden_index() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    save_mixed_buckets(&env);
+    select_rule_14_character_row(&env);
+    env.exec("A_Admin.SetGameRule('CharacterlessLogin', 0)")
+        .expect("store zero rule 14 value");
+    let (rule_active, active, index): (bool, i32, i32) = env
+        .eval(
+            r#"
+            local presets = Enum.EditModePresetLayoutsMeta.NumValues
+            return C_GameRules.IsGameRuleActive(14), C_EditMode.GetLayouts().activeLayout, presets + 2
+            "#,
+        )
+        .expect("read rule activity and active layout");
+    if rule_active {
+        assert_eq!(active, index, "presence-active rule keeps the row visible");
+    } else {
+        assert_eq!(active, 0, "hidden out-of-range selection clears to 0");
+    }
+    assert_rule_14_removal_clears(&env);
 }
 
 #[test]
@@ -820,13 +969,13 @@ fn edit_mode_set_active_layout_seeds_current_spec_slot() {
     let env = WowLuaEnv::new().expect("create Lua environment");
     save_one_layout(&env);
     env.exec(&format!(
-        "C_EditMode.SetActiveLayout(3); A_Admin.SetSpec({other}); A_Admin.SetSpec({back})"
+        "C_EditMode.SetActiveLayout(3); A_Admin.SetSpec({other}); C_EditMode.SetActiveLayout(2); A_Admin.SetSpec({back})"
     ))
     .expect("set active and switch specs");
     let active: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active on original spec");
-    assert_eq!(active, 3, "current spec slot receives the write");
+    assert_eq!(active, 3, "returning must reselect the original spec slot");
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -848,11 +997,33 @@ fn edit_mode_forever_rejected_selection_is_not_published() {
         .expect("read forced active");
     assert_eq!(active, 2, "slot index 1 forces preset 2");
     let (_temp, env) = load_cache(&account_cache("", &[]), "4 4 4 4 4\0", 3);
-    env.set_edit_mode_preferred_layout(1);
+    let (active, default_layout): (i32, i32) = env
+        .eval("return C_EditMode.GetLayouts().activeLayout, C_EditMode.GetEditModeDefaultLayout()")
+        .expect("read shared preferred byte");
+    assert_eq!(
+        (active, default_layout),
+        (0, 0),
+        "GetLayouts and GetEditModeDefaultLayout read one consistent +0x72 byte"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_getter_validates_row_on_every_read() {
+    let account = "2 0 4 1 A 0 4 1 B 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
     let active: i32 = env
-        .eval("return C_EditMode.GetLayouts().activeLayout")
-        .expect("read preferred active");
-    assert_eq!(active, 1, "host preferred byte replaces rejected index");
+        .eval(
+            r#"
+            C_EditMode.SetActiveLayout(4)
+            return C_EditMode.GetLayouts().activeLayout
+            "#,
+        )
+        .expect("read validated active layout");
+    assert_eq!(
+        active, 0,
+        "mismatched row must publish the preferred byte on every read"
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -870,7 +1041,7 @@ fn edit_mode_forever_type_above_five_is_rejected_with_zero_systems() {
 fn edit_mode_forever_type_five_reads_secondary_block_without_overwriting_anchor() {
     // Q2: Forever type>=5 secondary token count is consumed; its
     // anchorInfo2 mapping is UNKNOWN and primary anchor fields stay intact.
-    let row = "0 1 0 4 UIParent 1.5 2.5 2 8 UIParent 3.5 4.5 #";
+    let row = "0 1 0 4 UIParent 1.5 2.5 2 8 UIParent 3.5 4.5 #$";
     let account = format!("2 0 5 Secondary 1 {row}\0");
     let (_temp, env) = load_cache(&account, "1 1 1 1 1\0", 1);
     env.exec(
@@ -879,6 +1050,8 @@ fn edit_mode_forever_type_five_reads_secondary_block_without_overwriting_anchor(
         local anchor = system.anchorInfo
         assert(anchor.point == "CENTER" and anchor.relativeTo == "UIParent")
         assert(anchor.offsetX == 1.5 and anchor.offsetY == 2.5)
+        assert(#system.settings == 1, "trailing setting proves secondary tokens consumed")
+        assert(system.settings[1].setting == 0 and system.settings[1].value == 1)
         "#,
     )
     .expect("type 5 secondary block");

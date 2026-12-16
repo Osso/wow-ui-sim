@@ -38,10 +38,9 @@ pub fn load_edit_mode_cache(env: &WowLuaEnv, saved_vars: Option<&SavedVariablesM
         return;
     };
 
-    let active_spec_index = env.state().borrow().player.active_spec_index;
     match env
         .loader_env()
-        .with_state(|state| saved_vars.load_edit_mode_cache(state, active_spec_index))
+        .with_state(|state| saved_vars.load_edit_mode_cache(state))
     {
         Ok(true) => logging::println_elapsed("Loaded EditMode layout cache from WTF"),
         Ok(false) => {}

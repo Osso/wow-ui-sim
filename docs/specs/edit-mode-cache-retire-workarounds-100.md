@@ -47,9 +47,11 @@ UNKNOWN).
   rejected even when the system count is zero, and type >= 4 has the optional second int
   (row spec byte = low byte if <= 1 else 0, else 0). **UNKNOWN (Q1, Retail and Forever):**
   the order of the optional integer and the layout name. `2 0 1 7 0` has no authoritative
-  reading. The reader retries the supported grammar without the optional int when the
-  optional-int parse fails, so an evidence-backed row is not dropped; it makes no native claim
-  for the ambiguous reading and no test asserts either reading. Legacy (< 2) is
+  reading. The reader tries the optional-int grammar for the full layout stream; when that
+  stream truncates it retries the whole stream without the optional int, so a complete
+  stream such as `2 0 4 7 0 0 B 0` keeps both three-token rows (`7`, `B`) instead of
+  committing the first row and dropping the second. It makes no native precedence claim and
+  no test asserts either reading as native. Legacy (< 2) is
   `<len> <name> <numericField> <systemCount>` with the byte-counted name (length 1..=50).
 - System row token order (VERIFIED EM1/EM3):
   - t1 int → `system`; t2 optional int → `systemIndex` (+1; absent/-1 → nil);
@@ -72,26 +74,38 @@ UNKNOWN).
   UNKNOWN).
 - Character cache: exactly five integer tokens, no count token, stopping at NUL; slot
   `specIdx` (zero-based, converted from the one-based player spec) selects (fallback 4).
-  Missing/`-1` reads active 0. A fresh model seeds the slot from the current player spec so
-  the first live write targets the current spec; explicit CLI spec seeding syncs it.
+  Missing/`-1` reads active 0. The player's `active_spec_index` is the single source of the
+  current spec: startup seeding, `A_Admin.SetSpec`, `SetSpecialization`, cast completion and
+  class-talent switches all read/write that field and resync the card slot from it; no second
+  cache copy is stored.
   - Retail file import resets a slot to 0 when its value >= 2 and value − 2 >= customCount
     (EM2 literal 2; the one-custom value 3 case resets). This file rule is not re-applied to
     live selections; selecting the last custom index after import survives a spec round-trip.
-  - Live Retail refresh reads the written slot (and `-1` as 0).
-  - Forever live refresh: selected >= 3 keeps the index only when the mapped row exists and
-    its spec byte matches the slot; otherwise it publishes the manager's preferred fallback
-    byte (VERIFIED Q3), except spec slot index 1 forces 2. The preferred byte's static
-    initialization is 0 (VERIFIED Q3); later host writers may change it through
-    `WowLuaEnv::set_edit_mode_preferred_layout`. No field writer is invented.
-  - PTR keeps the preset-derived strict `>` reset (bytes UNKNOWN).
+  - Live refresh and every `GetLayouts` read validate the stored selection against the live
+    visible combined list (`presets + visible custom rows`). Out-of-range clears the current
+    spec slot to 0 and publishes 0 (base clear behaviour); no replacement preset is invented.
+    This also applies when deactivating rule 14 hides a selected Character row; the native
+    replacement choice is **UNKNOWN**, but the model never publishes an index with no row.
+  - Forever Q3 validation runs on every `GetLayouts` read and refresh: selected >= 3 keeps the
+    index only when the mapped visible row exists and its spec byte matches the slot;
+    otherwise it publishes the manager's preferred fallback byte (VERIFIED Q3), except spec
+    slot index 1 forces 2. The preferred byte's static initialization is 0 (VERIFIED Q3).
+    No host writer is modeled; the unevidenced host setter was removed.
+  - PTR bytes are UNKNOWN; PTR uses the same live visible-list validation/clear model.
 - `SetActiveLayout` accepts the combined 1-based range `0..=presets + visibleCustomCount`;
-  `visibleCustomCount` excludes the kind-2 Character bucket unless game rule 14 is active
-  (value nonzero, `C_GameRules` activity semantics; presence alone is inactive). An equal
-  current index is a silent no-op and must not write `-1` slots; a non-equal write updates the
-  current spec slot (and `-1` slots per Q10).
+  `visibleCustomCount` excludes the kind-2 Character bucket unless game rule 14 is active.
+  Rule-14 activity matches `C_GameRules.IsGameRuleActive` on each profile: Forever tests the
+  numeric rule value (`zero` inactive); other profiles treat key presence as active. The
+  simulator uses the same profile-neutral key resolution as `C_GameRules` (`Id` on Forever,
+  enum-name key elsewhere). An equal current index is a silent no-op and must not write `-1`
+  slots; a non-equal write updates the current spec slot (and `-1` slots per Q10).
 - `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
-  when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN; the model accepts
-  either the id-keyed or name-keyed rule row). Unset `activeLayout` is 0 (VERIFIED Q7).
+  when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). Unset `activeLayout`
+  is 0 (VERIFIED Q7).
+- `GetEditModeDefaultLayout` (PTR/Forever only) reads the same manager +0x72 byte as the
+  GetLayouts fallback: it returns 2 when the global flag byte is 1, otherwise +0x72. Forever
+  static initialization sets +0x72 to 0 (VERIFIED C Q3 addendum); the flag writer is UNKNOWN
+  and modeled 0; PTR's initial +0x72 is UNKNOWN and shares the modeled 0.
 
 ## Defaults (VERIFIED Q5, 70688 seed)
 
@@ -120,12 +134,15 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Keep file-import reset separate from live selection; seed live spec slot; live
       selection survives spec round-trips after file import.
 - [x] Exclude hidden Character rows from both `GetLayouts` and the selectable index range;
-      rule 14 must be active (zero value is inactive).
-- [x] Forever rejected/mismatched selections publish the preferred byte (default 0, host
-      mutable, slot index 1 forces 2), reject type > 5 even with zero systems, and do not
-      publish a rejected index.
+      rule 14 activity matches `C_GameRules.IsGameRuleActive` on each profile (presence on
+      non-Forever, value on Forever).
+- [x] Forever rejected/mismatched selections publish the preferred byte (static 0, no host
+      writer, slot index 1 forces 2), validate on every `GetLayouts` read, reject type > 5
+      even with zero systems, and do not publish a rejected index.
 - [x] Decode the −1 setting escape and merge continuation settings into the previous system.
-- [x] Expose explicit host preferred-byte state and sync startup player spec selection.
+- [x] Use the player spec as the single current-spec source, validate stored slots against
+      the live visible list, and decode the full Q1 layout stream.
+- [x] Keep `GetLayouts` and `GetEditModeDefaultLayout` on one consistent +0x72 byte.
 
 ## Implementation inventory
 
@@ -136,7 +153,7 @@ and uncached paths); the cache overwrites supplied ids.
 - `src/saved_variables.rs` — host import + truncation warning.
 - `src/lua_api/workarounds/editmode/setup_layout_info.lua` — prepends presets only; no
   unset-sentinel remap.
-- `src/lua_api/env_runtime.rs` — explicit host preferred-byte setter.
+- `src/lua_api/env_runtime.rs` — no preferred-byte host setter (writer UNKNOWN).
 - `src/bin/wow_sim/startup.rs` — initial spec sync and profile-specific GUI reload fixture.
 
 ## Tests asserting this spec
@@ -155,16 +172,21 @@ and uncached paths); the cache overwrites supplied ids.
 ## Known gaps
 
 - [ ] Q1 (Retail and Forever): header optional-int versus numeric-name order is UNKNOWN.
-  Parser fallback recovery is not a native claim; `2 0 1 7 0` has no asserted reading.
+  Full-stream fallback recovery is not a native precedence claim; `2 0 1 7 0` has no
+  asserted reading.
 - [ ] Q2 (Retail and Forever): Forever `anchorInfo.relativePoint` default is UNKNOWN (field
   omitted, no invented nil/point value) and the five-token `anchorInfo2` mapping is UNKNOWN
   (no `anchorInfo2` field is published from the consumed tokens).
 - [ ] Legacy numeric-field meaning is UNKNOWN (kept internal only).
 - [ ] Id→name mapping for account settings is INFERRED from the shipped sequential enum.
 - [ ] Per-profile default seeds beyond 70688 are UNKNOWN; the 70688 seed applies to all six.
-- [ ] `GetLayouts` kind-2 bucket flag source is UNKNOWN (game rule 14 accepted with active
-  value semantics).
-- [ ] `GetEditModeDefaultLayout` inputs (flag byte, manager byte) are UNKNOWN.
+- [ ] `GetLayouts` kind-2 bucket flag source is UNKNOWN (game rule 14 matches
+  `C_GameRules.IsGameRuleActive` per profile).
+- [ ] `GetEditModeDefaultLayout` inputs (flag byte, manager +0x72 byte) are UNKNOWN; writers
+  are not modeled, and PTR initial +0x72 is UNKNOWN.
+- [ ] Rule-14 deactivation replacement when a selected Character row becomes hidden is
+  UNKNOWN; the model clears the out-of-range slot to 0 instead of publishing an index with
+  no row.
 - [ ] `OnEditModeExit` native side-effects beyond callability are UNKNOWN.
 - [ ] `systemId == -1` continuation prefix token shape is INFERRED; the settings merge is
   INFERRED native behavior.

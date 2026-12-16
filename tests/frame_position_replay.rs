@@ -80,11 +80,11 @@ fn load_captured_layout(env: &WowLuaEnv) {
     let character = format!("{active} {active} {active} {active} {active}\0");
     env.loader_env()
         .with_state(|state| {
+            state.player.active_spec_index = 1;
             wow_ui_sim::c_api::c_edit_mode_cache::load_caches(
                 state,
                 Some(account.as_str()),
                 Some(character.as_str()),
-                0.0,
             );
             Ok::<bool, wow_ui_sim::Error>(true)
         })

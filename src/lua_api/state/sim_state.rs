@@ -2035,10 +2035,11 @@ impl SimState {
         }
     }
 
-    /// Change class and update its forms and Camelot talent configuration.
+    /// Synchronize Edit Mode selection from the player's current spec slot.
     pub fn sync_edit_mode_spec_slot(&mut self) {
-        let slot = f64::from(self.player.active_spec_index.max(1) - 1);
-        self.edit_mode_cache.set_active_spec_index(slot);
+        let slot = crate::c_api::c_edit_mode_cache::spec_slot_for(self.player.active_spec_index);
+        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active_sim(self);
+        self.edit_mode_cache.refresh_active_layout(slot, rule_14);
     }
 
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
@@ -2066,6 +2067,7 @@ impl SimState {
             if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
                 self.talents.switch_camelot_class(spec.id);
             }
+            self.sync_edit_mode_spec_slot();
         }
         changed
     }

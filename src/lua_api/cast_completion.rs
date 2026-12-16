@@ -83,8 +83,7 @@ pub(crate) fn apply_spec_change(
         let mut s = state.borrow_mut();
         s.player.pending_spec_change.take().map(|idx| {
             s.player.active_spec_index = idx;
-            s.edit_mode_cache
-                .set_active_spec_index(f64::from(idx.max(1) - 1));
+            s.sync_edit_mode_spec_slot();
             #[cfg(feature = "retail-12-0-5")]
             {
                 let spec_id = crate::specializations::specs_for_class(s.player.class_index as u32)

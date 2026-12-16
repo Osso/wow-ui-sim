@@ -49,9 +49,10 @@ fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_ca
         "Test Realm",
         "Testchar",
     ));
+    env.state().borrow_mut().player.active_spec_index = 2;
     let loaded = env
         .loader_env()
-        .with_state(|state| manager.load_edit_mode_cache(state, 2))
+        .with_state(|state| manager.load_edit_mode_cache(state))
         .expect("production file-cache import");
     assert!(loaded, "provided cache must be imported");
 }
@@ -314,6 +315,37 @@ fn original_edit_mode_consumer_switches_to_saved_layout_after_startup() {
     }
 }
 
+fn open_new_layout_dialog_from_empty_cache(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local function menuRow(text)
+            local f = EnumerateFrames()
+            while f do
+                if f:IsVisible() and f:IsObjectType('Button') then
+                    if f:GetText() == text then return f end
+                    for _, region in ipairs({f:GetRegions()}) do
+                        if region:IsObjectType('FontString') and region:GetText() == text then
+                            return f
+                        end
+                    end
+                end
+                f = EnumerateFrames(f)
+            end
+        end
+        local frame, dialog = EditModeManagerFrame, EditModeLayoutDialog
+        frame.LayoutDropdown:OpenMenu()
+        A_Admin.AdvanceTime(.3)
+        local row = assert(menuRow(EditModeLayoutManagerUtil.GetNewLayoutText(false)),
+            'original New Layout row missing')
+        row:Click('LeftButton')
+        A_Admin.AdvanceTime(.3)
+        assert(dialog:IsVisible(), 'original New Layout dialog did not open')
+        dialog:Hide()
+        "#,
+    )
+    .expect("original New Layout dialog opens from the empty cache");
+}
+
 #[test]
 fn empty_cache_edit_mode_opens_through_game_menu() {
     test_timeout! {
@@ -331,6 +363,7 @@ fn empty_cache_edit_mode_opens_through_game_menu() {
         )
         .expect("no manager-copy sentinel remap");
         open_edit_mode_through_game_menu(&env);
+        open_new_layout_dialog_from_empty_cache(&env);
         let after: i32 = env
             .eval("return C_EditMode.GetLayouts().activeLayout")
             .expect("raw unset active after opening");

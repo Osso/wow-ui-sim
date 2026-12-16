@@ -55,8 +55,7 @@ pub(super) fn set_spec(state: &mut LuaState) -> LuaResult<u32> {
         }
         sim.player.active_spec_index = spec_index;
         // Keep the EditMode active layout in step with the live spec.
-        sim.edit_mode_cache
-            .set_active_spec_index(f64::from(spec_index.max(1) - 1));
+        sim.sync_edit_mode_spec_slot();
     }
     if ACTIVE != ClientProfile::Wrath {
         let player = create_string(state, "player");

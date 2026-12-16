@@ -359,12 +359,8 @@ impl SavedVariablesManager {
 
     /// Load the EditMode layout caches host-side (no native Lua loader;
     /// see `c_edit_mode_cache::load_caches`). The active layout comes
-    /// from the character cache slot for `active_spec_index`.
-    pub fn load_edit_mode_cache(
-        &self,
-        state: &mut LuaState,
-        active_spec_index: i32,
-    ) -> crate::Result<bool> {
+    /// from the character cache slot for the player's current spec.
+    pub fn load_edit_mode_cache(&self, state: &mut LuaState) -> crate::Result<bool> {
         let Some(config) = self.wtf_config.as_ref() else {
             return Ok(false);
         };
@@ -373,12 +369,10 @@ impl SavedVariablesManager {
         let character_cache = read_optional_file(&config.edit_mode_character_cache_file())?;
         // VERIFIED (Q3/EM2): initialize the preset count even when both
         // files are absent, so SetActiveLayout(4) works without caches.
-        let spec_slot = f64::from(active_spec_index.max(1) - 1);
         let truncated = crate::c_api::c_edit_mode_cache::load_caches(
             state,
             account_cache.as_deref(),
             character_cache.as_deref(),
-            spec_slot,
         );
         if truncated {
             crate::logging::eprintln_elapsed(

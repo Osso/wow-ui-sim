@@ -50,13 +50,13 @@ pub(crate) struct EditModeCacheState {
     active_layout: EditModeValue,
     account_settings: Option<Vec<EditModeValue>>,
     character_slots: [f64; 5],
-    /// Zero-based spec slot (0..=4); converted at the saved-variables
-    /// boundary from the one-based player spec index.
-    active_spec_index: f64,
     preset_count: f64,
     /// Forever manager +0x72 preferred fallback byte; static startup
-    /// initializes it to 0. Later host writers can change it.
+    /// initializes it to 0 (C Q3 addendum). No host writer is modeled.
     forever_preferred_layout: u8,
+    /// Global flag byte read by GetEditModeDefaultLayout: 1 selects 2.
+    /// Its native writer is UNKNOWN; static capture observed 0.
+    forever_default_layout_flag: u8,
 }
 
 impl Default for EditModeCacheState {
@@ -67,19 +67,17 @@ impl Default for EditModeCacheState {
             active_layout: EditModeValue::Nil,
             account_settings: None,
             character_slots: [0.0; 5],
-            active_spec_index: default_player_spec_slot(),
             preset_count: 0.0,
             forever_preferred_layout: 0,
+            forever_default_layout_flag: 0,
         }
     }
 }
 
-fn default_player_spec_slot() -> f64 {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        0.0
-    } else {
-        1.0
-    }
+/// Map the player's one-based spec index to the zero-based character-cache slot.
+pub(crate) fn spec_slot_for(active_spec_index: i32) -> usize {
+    let slot = active_spec_index.max(1) - 1;
+    if slot <= 4 { slot as usize } else { 4 }
 }
 
 impl EditModeCacheState {
@@ -96,16 +94,15 @@ impl EditModeCacheState {
         self.account_settings.get_or_insert(defaults).clone()
     }
 
-    /// VERIFIED (Q10): slot `spec_idx` wins; `spec_idx == 4` or a `-1` slot
-    /// writes all five; otherwise only slot `spec_idx` (and `-1` slots).
-    pub(crate) fn set_active_layout(&mut self, index: f64, rule_14: bool) {
+    /// VERIFIED (Q10): slot `spec_slot` wins; `spec_slot == 4` or a `-1`
+    /// slot writes all five; otherwise only that slot (and `-1` slots).
+    pub(crate) fn set_active_layout(&mut self, index: f64, rule_14: bool, spec_slot: usize) {
         if !self.accept_set_active(index, rule_14) {
             return;
         }
         self.active_layout = EditModeValue::Number(index);
-        let spec = self.spec_slot();
         for (slot, value) in self.character_slots.iter_mut().enumerate() {
-            if spec == 4 || slot == spec || *value == -1.0 {
+            if spec_slot == 4 || slot == spec_slot || *value == -1.0 {
                 *value = index;
             }
         }
@@ -149,47 +146,74 @@ impl EditModeCacheState {
         }
     }
 
-    fn spec_slot(&self) -> usize {
-        // VERIFIED (Q3): no spec falls back to slot 4. Valid specs are 0..=4.
-        if self.active_spec_index >= 0.0
-            && self.active_spec_index <= 4.0
-            && self.active_spec_index.fract() == 0.0
-        {
-            self.active_spec_index as usize
+    pub(crate) fn preferred_layout(&self) -> u8 {
+        self.forever_preferred_layout
+    }
+
+    /// VERIFIED Q8: 2 when the global flag byte is 1, otherwise the
+    /// manager's +0x72 byte. Writers for either input are UNKNOWN.
+    pub(crate) fn default_layout_number(&self) -> f64 {
+        if self.forever_default_layout_flag == 1 {
+            2.0
         } else {
-            4
+            f64::from(self.forever_preferred_layout)
         }
     }
 
-    /// Reselect the active layout for a live spec change (the manager's
-    /// PLAYER_SPECIALIZATION_CHANGED handler re-reads GetLayouts()).
-    pub(crate) fn set_active_spec_index(&mut self, spec_index: f64) {
-        self.active_spec_index = spec_index;
-        self.refresh_active_layout();
+    fn live_max_index(&self, rule_14: bool) -> f64 {
+        self.preset_count() + self.visible_layout_count(rule_14) as f64
     }
 
-    pub(crate) fn set_forever_preferred_layout(&mut self, value: u8) {
-        self.forever_preferred_layout = value;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            self.refresh_active_layout();
+    fn forever_row_missing(&self, value: f64, rule_14: bool) -> bool {
+        crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+            && value >= 3.0
+            && (value - 3.0) as usize >= self.visible_layout_count(rule_14)
+    }
+
+    /// Validate a stored selection against the live visible combined list.
+    /// Out-of-range values clear the spec slot to 0 (base behaviour).
+    fn clear_out_of_range(&mut self, spec_slot: usize, value: f64, rule_14: bool) -> f64 {
+        if value == -1.0 {
+            return 0.0;
+        }
+        let invalid = !value.is_finite()
+            || value < 0.0
+            || value.fract() != 0.0
+            || value > self.live_max_index(rule_14)
+            || self.forever_row_missing(value, rule_14);
+        if invalid {
+            self.character_slots[spec_slot] = 0.0;
+            0.0
+        } else {
+            value
         }
     }
 
-    fn refresh_active_layout(&mut self) {
-        let slot = self.spec_slot();
-        let value = self.character_slots[slot];
-        let active = match crate::client_profile::ACTIVE {
-            crate::client_profile::ClientProfile::WowForever => self.forever_refreshed(slot, value),
-            crate::client_profile::ClientProfile::Retail => self.retail_refreshed(slot, value),
-            _ => self.preset_refreshed(slot, value),
-        };
+    fn effective_active(&self, spec_slot: usize, selected: f64, rule_14: bool) -> f64 {
+        match crate::client_profile::ACTIVE {
+            crate::client_profile::ClientProfile::WowForever => {
+                self.forever_refreshed(spec_slot, selected, rule_14)
+            }
+            _ => selected,
+        }
+    }
+
+    /// Re-read the current spec slot, validate it against the live visible
+    /// list, and publish the profile-specific result.
+    pub(crate) fn refresh_active_layout(&mut self, spec_slot: usize, rule_14: bool) {
+        let stored = self.character_slots[spec_slot];
+        let selected = self.clear_out_of_range(spec_slot, stored, rule_14);
+        let active = self.effective_active(spec_slot, selected, rule_14);
         self.active_layout = EditModeValue::Number(active);
     }
 
-    /// Live Retail refresh reads the slot as written; `-1` reads 0.
-    /// The file-only reset rule runs once when the cache is imported.
-    fn retail_refreshed(&self, _slot: usize, value: f64) -> f64 {
-        if value == -1.0 { 0.0 } else { value }
+    /// Validate the current selection on every GetLayouts read. This
+    /// clears an out-of-range spec slot and applies Forever Q3 row checks.
+    pub(crate) fn validate_active_on_read(&mut self, spec_slot: usize, rule_14: bool) {
+        let active = self.initial_active_layout().number().unwrap_or(0.0);
+        let selected = self.clear_out_of_range(spec_slot, active, rule_14);
+        let published = self.effective_active(spec_slot, selected, rule_14);
+        self.active_layout = EditModeValue::Number(published);
     }
 
     fn reset_retail_file_slots(&mut self) {
@@ -204,39 +228,47 @@ impl EditModeCacheState {
         }
     }
 
+    fn visible_raw_indices(&self, rule_14: bool) -> Vec<usize> {
+        let mut indices: Vec<usize> = self
+            .layouts
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.layout_type() != Some(2.0))
+            .map(|(index, _)| index)
+            .collect();
+        if rule_14 {
+            indices.extend(
+                self.layouts
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, row)| row.layout_type() == Some(2.0))
+                    .map(|(index, _)| index),
+            );
+        }
+        indices
+    }
+
     /// Forever ApplyLayoutInfo: selected >= 3 keeps the index only when
-    /// the mapped row is present and its spec byte matches; otherwise
+    /// the mapped visible row exists and its spec byte matches; otherwise
     /// the preferred byte is published, except slot index 1 forces 2.
-    fn forever_refreshed(&self, spec: usize, selected: f64) -> f64 {
-        if selected < 0.0 {
-            return 0.0;
-        }
-        if selected >= 3.0 {
-            let index = (selected - 3.0) as usize;
-            let matched = index < self.layouts.len()
-                && self.layout_spec_bytes.get(index).copied().unwrap_or(0.0) == spec as f64;
-            if matched {
-                return selected;
-            }
-        }
-        if spec == 1 {
+    fn forever_refreshed(&self, spec: usize, selected: f64, rule_14: bool) -> f64 {
+        let preferred = if spec == 1 {
             2.0
         } else {
             f64::from(self.forever_preferred_layout)
+        };
+        if selected < 0.0 {
+            return 0.0;
         }
-    }
-
-    /// PTR/Mists (bytes UNKNOWN): preset-derived reset, strict `>`.
-    fn preset_refreshed(&mut self, slot: usize, value: f64) -> f64 {
-        let presets = self.preset_count();
-        if value < 0.0 {
-            0.0
-        } else if value >= presets && value - presets > self.layouts.len() as f64 {
-            self.character_slots[slot] = 0.0;
-            0.0
-        } else {
-            value
+        if selected < 3.0 {
+            return if spec == 1 { 2.0 } else { selected };
         }
+        let index = (selected - 3.0) as usize;
+        let visible = self.visible_raw_indices(rule_14);
+        let matched = visible.get(index).is_some_and(|&raw| {
+            self.layout_spec_bytes.get(raw).copied().unwrap_or(0.0) == spec as f64
+        });
+        if matched { selected } else { preferred }
     }
 }
 
@@ -300,10 +332,16 @@ fn get_layouts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn build_layout_info(state: &mut LuaState) -> LuaResult<Val> {
-    let model = borrow_state(state)?.edit_mode_cache.clone();
-    let active_layout = model.initial_active_layout();
-    let layouts = EditModeValue::array(model.visible_layouts(game_rule_14_active(state)));
-    let result = EditModeValue::object([("layouts", layouts), ("activeLayout", active_layout)]);
+    let rule_14 = game_rule_14_active(state);
+    let result = {
+        let mut sim = borrow_state_mut(state)?;
+        let spec_slot = spec_slot_for(sim.player.active_spec_index);
+        let cache = &mut sim.edit_mode_cache;
+        cache.validate_active_on_read(spec_slot, rule_14);
+        let active = cache.initial_active_layout();
+        let layouts = EditModeValue::array(cache.visible_layouts(rule_14));
+        EditModeValue::object([("layouts", layouts), ("activeLayout", active)])
+    };
     value_to_lua(state, &result)
 }
 
@@ -332,15 +370,35 @@ impl EditModeCacheState {
 
 pub(super) fn game_rule_14_active(state: &mut LuaState) -> bool {
     // VERIFIED (Q4): the kind-2 bucket needs game rule 14 active.
-    // Accept either the name-keyed or id-keyed row and check its value.
-    let named = crate::c_api::c_game_rules::key_from_id(state, 14);
-    borrow_state(state).is_ok_and(|sim| {
-        let rules = &sim.game_rules.rules;
-        rules
-            .get(&crate::lua_api::state::GameRuleKey::Id(14))
-            .or_else(|| named.as_ref().and_then(|key| rules.get(key)))
-            .is_some_and(crate::c_api::c_game_rules::is_rule_value_active)
+    // Match C_GameRules.IsGameRuleActive on each profile: Forever tests
+    // the stored value; other profiles treat presence as active.
+    let key = crate::c_api::c_game_rules::key_from_id(state, 14);
+    borrow_state(state).is_ok_and(|sim| match key {
+        Some(key) => sim
+            .game_rules
+            .rules
+            .get(&key)
+            .is_some_and(|value| rule_value_active_for_profile(value)),
+        None => false,
     })
+}
+
+fn rule_value_active_for_profile(value: &crate::lua_api::state::GameRuleValue) -> bool {
+    crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
+        || crate::c_api::c_game_rules::is_rule_value_active(value)
+}
+
+pub(crate) fn game_rule_14_active_sim(sim: &crate::lua_api::state::SimState) -> bool {
+    use crate::lua_api::state::GameRuleKey;
+    let key = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        GameRuleKey::Id(14)
+    } else {
+        GameRuleKey::Name("CharacterlessLogin".to_owned())
+    };
+    sim.game_rules
+        .rules
+        .get(&key)
+        .is_some_and(rule_value_active_for_profile)
 }
 
 impl EditModeValue {
@@ -368,9 +426,10 @@ fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("SetActiveLayout requires a number"));
     };
     let rule_14 = game_rule_14_active(state);
-    borrow_state_mut(state)?
-        .edit_mode_cache
-        .set_active_layout(index, rule_14);
+    let mut sim = borrow_state_mut(state)?;
+    let spec_slot = spec_slot_for(sim.player.active_spec_index);
+    sim.edit_mode_cache
+        .set_active_layout(index, rule_14, spec_slot);
     Ok(0)
 }
 
@@ -401,7 +460,6 @@ pub fn load_caches(
     state: &mut LuaState,
     account_cache: Option<&str>,
     character_cache: Option<&str>,
-    active_spec_index: f64,
 ) -> bool {
     let account = decode_account_cache(account_cache);
     let layouts = account.layouts.clone();
@@ -412,15 +470,16 @@ pub fn load_caches(
         Ok(sim) => sim,
         Err(_) => return false,
     };
+    let spec_slot = spec_slot_for(sim.player.active_spec_index);
+    let rule_14 = game_rule_14_active_sim(&sim);
     let model = &mut sim.edit_mode_cache;
     model.layouts = layouts;
     model.layout_spec_bytes = spec_bytes;
     model.account_settings = Some(merge_account_settings(account.settings, defaults));
     model.character_slots = parse_character_slots(character_cache);
     model.reset_retail_file_slots();
-    model.active_spec_index = active_spec_index;
     model.preset_count = presets;
-    model.refresh_active_layout();
+    model.refresh_active_layout(spec_slot, rule_14);
     account.missing_layouts
 }
 
@@ -899,11 +958,26 @@ fn read_all_layouts(
     reader: &mut CacheReader<'_>,
     version: f64,
 ) -> (Vec<EditModeValue>, Vec<f64>, bool) {
+    let start = reader.cursor;
+    let first = read_layout_stream(reader, version, true);
+    if !first.2 {
+        return first;
+    }
+    reader.cursor = start;
+    let retry = read_layout_stream(reader, version, false);
+    if !retry.2 { retry } else { first }
+}
+
+fn read_layout_stream(
+    reader: &mut CacheReader<'_>,
+    version: f64,
+    allow_optional: bool,
+) -> (Vec<EditModeValue>, Vec<f64>, bool) {
     let mut layouts = Vec::new();
     let mut spec_bytes = Vec::new();
     let mut truncated = false;
     while reader.has_token() {
-        match read_layout(reader, version) {
+        match read_layout(reader, version, allow_optional) {
             Some((layout, spec_byte)) => {
                 layouts.push(layout);
                 spec_bytes.push(spec_byte);
@@ -972,17 +1046,16 @@ fn peek_int(reader: &mut CacheReader<'_>) -> Option<i64> {
         .and_then(|token| token.parse::<i64>().ok())
 }
 
-fn read_layout(reader: &mut CacheReader<'_>, version: f64) -> Option<(EditModeValue, f64)> {
+fn read_layout(
+    reader: &mut CacheReader<'_>,
+    version: f64,
+    allow_optional: bool,
+) -> Option<(EditModeValue, f64)> {
     let token1 = reader.read_int()?;
     if version < 2.0 {
         return read_legacy_layout(reader, token1);
     }
-    let after_header = reader.cursor;
-    if let Some(layout) = read_v2_layout(reader, token1, version, true) {
-        return Some(layout);
-    }
-    reader.cursor = after_header;
-    read_v2_layout(reader, token1, version, false)
+    read_v2_layout(reader, token1, version, allow_optional)
 }
 
 fn read_v2_layout(
