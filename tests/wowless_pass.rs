@@ -84,10 +84,12 @@ fn bounds_and_hit_queries_follow_transitive_anchor_changes() {
             a:SetWidth(200)
             if {retail} then assert(not c:IsRectValid()) end
             assert(a:GetWidth() == 200)
-            if query == 'GetBoundsRect' then
-                assert(select(3,c:GetBoundsRect()) == 200)
-            elseif query == 'IsMouseOver' then assert(c:IsMouseOver())
-            else assert(c:Intersects(probe)) end
+            if {retail} then
+                if query == 'GetBoundsRect' then
+                    assert(select(3,c:GetBoundsRect()) == 200)
+                elseif query == 'IsMouseOver' then assert(c:IsMouseOver())
+                else assert(c:Intersects(probe)) end
+            end
         end
     "#
     ))

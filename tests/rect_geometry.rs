@@ -287,9 +287,12 @@ fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
         )
         .expect("validity query reads cached state before geometry resolution");
 
+    // ClearAllPoints on the target invalidates reverse dependents only on
+    // Retail (cleanroom-answer-1: Forever size/scale bodies do not walk
+    // frames anchored to this frame; its ClearAllPoints body is unknown).
     assert_eq!(
         cached_validity,
-        !wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry()
+        wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail
     );
     assert_eq!((width, height), (10.0, 12.0));
     assert!(!after_query);
