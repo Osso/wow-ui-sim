@@ -145,8 +145,8 @@ const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
         A_Admin.FireEvent('MINIMAP_PING', 'player')
-        local expected = __EXPECTED_GLOBAL__
-        assert(table.concat(calls, ',') == expected .. 'global-unit,frame-unit,pre,normal,post',
+        local expected = __EXPECTED_PREFIX__
+        assert(table.concat(calls, ',') == expected .. 'frame-unit,pre,normal,post',
             'order=' .. table.concat(calls, ','))
 "#;
 
@@ -154,14 +154,14 @@ const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
 #[test]
 fn test_fire_event_global_callbacks_precede_frame_bindings() {
     let env = env_with_intrinsic_event_frame();
-    // STRICT profiles (Retail/Forever) store nothing for a restricted
-    // ordinary registration; PTR keeps its base store-and-deliver behavior.
+    // STRICT profiles (Retail/Forever) reject restricted global callbacks;
+    // PTR keeps its base store-and-deliver behavior for both forms.
     let expected = if cfg!(feature = "client-ptr") {
-        "'global,'"
+        "'global,global-unit,'"
     } else {
         "''"
     };
-    let script = GLOBAL_CALLBACKS_ORDER_SCRIPT.replace("__EXPECTED_GLOBAL__", expected);
+    let script = GLOBAL_CALLBACKS_ORDER_SCRIPT.replace("__EXPECTED_PREFIX__", expected);
     env.exec(&script)
         .expect("existing global and per-frame callback ordering precedes all script bindings");
 }

@@ -29,8 +29,9 @@ fn enabled_session_reports_supplied_state() {
     env.exec(
         r#"
         A_Admin.SetKioskSession({enabled = true, competitive = false})
-        assert(Kiosk.IsEnabled())
-        assert(not Kiosk.IsCompetitiveModeEnabled())
+        assert(Kiosk.IsEnabled() == true and select('#', Kiosk.IsEnabled()) == 1)
+        assert(Kiosk.IsCompetitiveModeEnabled() == false
+            and select('#', Kiosk.IsCompetitiveModeEnabled()) == 1)
         "#,
     )
     .unwrap();
