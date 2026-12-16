@@ -90,12 +90,13 @@ HTTP 400, consistent with the array not being DB2 data.
 
 `GetFactionForRace` (VERIFIED Q11/Q14): exactly 2 values on success
 (FactionGroup.Name, FactionGroup.InternalName), ZERO values for
-unknown IDs only;
+unknown IDs;
 no roster check, no 'Alliance' fallback. A known race whose
 FactionID has no FactionTemplate row (the Q36 template miss) instead
 publishes the handler's two initial empty strings `""`, `""` — VERIFIED
 by pointer initialization, push count UNKNOWN — and a template row
-with no matching FactionGroup yields zero values. Mechanism (VERIFIED Q14):
+with no matching FactionGroup yields zero values (absent Lua values,
+distinct from the two published empty strings). Mechanism (VERIFIED Q14):
 `FactionGroup.MaskID` is a bit index — a row matches when
 `(1<<MaskID) & mask != 0`, the Player row (MaskID 0) is skipped on
 the general path, and matches only when mask == 1 exactly, returning
@@ -126,7 +127,8 @@ Dracthyr (52) is non-neutral Alliance, so its only button is the
 Alliance one and the details agree — the 95c contradiction (roster
 `neutral=true` plus Alliance faction) came from simulator row data,
 not from the native-derived fields. Forever races with `FactionID` 0
-(10, 11, 22, 24, 27, 30, 35 on the roster) derive no faction pair;
+(10, 11, 22, 24, 27, 30, 35 on the roster) publish the two empty strings
+as their faction pair (see above; push count UNKNOWN);
 the shipped Lua then places them under Horde and a class-click
 refresh clears the tracked faction. Q36 confirms this is native
 given the pinned data: the template lookup misses (Forever has no
