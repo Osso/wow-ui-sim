@@ -406,44 +406,177 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    const CREATE_COLOR_PROBE: &str = r#"
-                if debug.iscfunction(CreateColor) then return "native" end
-                local c = CreateColor(1, 0, 0, false)
-                local _, _, _, a = c:GetRGBA()
-                if a ~= 1 then return "alpha_false" end
-                local d = CreateColor()
-                local r, g, b, da = d:GetRGBA()
-                if r ~= nil or g ~= nil or b ~= nil or da ~= 1 then return "defaults" end
+    const PRELOAD_ORANGE_PROBE: &str = r#"return ("label"):SetColorOrange()"#;
+
+    const PRELOAD_EQUALITY_PROBE: &str = r#"
+                local c = CreateColor(0.2, 0.4, 0.6, 0.8)
+                local d = CreateColor(0.2, 0.4, 0.6, 0.8)
+                return tostring(c:IsRGBEqualTo(d)) .. ":" .. tostring(c:IsEqualTo(d))
+                "#;
+
+    const PRELOAD_ONLOAD_PROBE: &str = r#"
+                return type(rawget(CreateColor(1, 0, 0), "OnLoad"))
+                "#;
+
+    const PRELOAD_HSL_PROBE: &str = r#"
+                local color = CreateColor(1, 0, 0)
+                local named = NORMAL_FONT_COLOR
+                if rawget(color, "GetHSL") == nil then
+                  if rawget(named, "GetHSL") ~= nil then return "named_present" end
+                  return "absent"
+                end
+                if type(rawget(named, "GetHSL")) ~= "function" then return "named_absent" end
+                local h, s, l, a = color:GetHSL()
+                if h ~= 0 or s ~= 1 or l ~= 0.5 or a ~= 1 then return "hsl" end
+                return "present"
+                "#;
+
+    const RUST_GETTER_FALSE_PROBE: &str = r#"
+                local color = NORMAL_FONT_COLOR
+                color.a = false
+                local _, _, _, a = color:GetRGBA()
+                if a == false then return "ok" end
+                return "getter_changed"
+                "#;
+
+    const RUST_SETTER_FALSE_PROBE: &str = r#"
+                local color = NORMAL_FONT_COLOR
+                color:SetRGBA(1, 0, 0, false)
+                local _, _, _, a = color:GetRGBA()
+                if a == 1 then return "ok" end
+                return "setter_changed"
+                "#;
+
+    const SELECTED_COLOR_PROBE: &str = r#"
+                if type(ColorMixin) ~= "table" then return "mixin" end
+                local color = CreateColor(0.2, 0.4, 0.6, 0.8)
+                local r, g, b, a = color:GetRGBA()
+                if r ~= 0.2 or g ~= 0.4 or b ~= 0.6 or a ~= 0.8 then return "rgba" end
+                if color:GenerateHexColor() ~= "ff336699" then return "hex" end
+                local same = CreateColor(0.2, 0.4, 0.6, 0.8)
+                if not color:IsRGBEqualTo(same) or not color:IsEqualTo(same) then return "equality" end
+                if color:IsEqualTo(CreateColor(0.2, 0.4, 0.6, 0.7)) then return "alpha" end
+                return "ok"
+                "#;
+
+    const ARENA_CC_PROBE: &str = r#"
+                if select('#', C_PvP.GetArenaCrowdControlInfo("player")) ~= 0 then
+                  return "cc"
+                end
+                return "ok"
+                "#;
+
+    const LOCKLIST_PROBE: &str = r#"
+                C_PvP.SetLocklistMap(566)
+                if C_PvP.GetLocklistMap(1) ~= 566 then return "state" end
+                return "ok"
+                "#;
+
+    const PVP_DEFAULT_PROBE: &str = r#"
+                if C_PvP.IsInBrawl() ~= false then return "brawl" end
+                if C_PvP.IsSoloShuffle() ~= false then return "shuffle" end
+                return "ok"
+                "#;
+
+    #[cfg(feature = "client-wrath")]
+    const WRATH_PVP_PROBE: &str = r#"
+                if rawget(C_PvP, "IsInBrawl") ~= nil then return "brawl" end
+                if rawget(C_PvP, "IsSoloShuffle") ~= nil then return "shuffle" end
+                if select('#', C_PvP.GetArenaCrowdControlInfo("player")) ~= 0 then return "cc" end
+                C_PvP.SetLocklistMap(566)
+                if C_PvP.GetLocklistMap(1) ~= 566 then return "state" end
                 return "ok"
                 "#;
 
     #[test]
-    fn create_color_is_lua_with_or_one_alpha() {
+    fn retire98c_preload_set_color_orange_formats_early_text() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        let result: String = env.eval(CREATE_COLOR_PROBE).expect("create color probe");
+        let result: String = env.eval(PRELOAD_ORANGE_PROBE).expect("orange probe");
+        assert_eq!(result, "|cffff7f3flabel|r");
+    }
+
+    #[test]
+    fn retire98c_preload_create_color_exposes_equality_methods() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(PRELOAD_EQUALITY_PROBE).expect("equality probe");
+        assert_eq!(result, "true:true");
+    }
+
+    #[test]
+    fn retire98c_preload_create_color_omits_onload() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(PRELOAD_ONLOAD_PROBE).expect("onload probe");
+        assert_eq!(result, "nil");
+    }
+
+    #[test]
+    fn retire98c_color_get_hsl_matches_profile_capability() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(PRELOAD_HSL_PROBE).expect("hsl probe");
+        #[cfg(feature = "client-wrath")]
+        assert_eq!(result, "absent");
+        #[cfg(not(feature = "client-wrath"))]
+        assert_eq!(result, "present");
+    }
+
+    #[test]
+    fn retire98c_rust_color_get_rgba_preserves_stored_false_alpha() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(RUST_GETTER_FALSE_PROBE).expect("getter probe");
         assert_eq!(result, "ok");
     }
 
     #[test]
+    fn retire98c_rust_color_set_rgba_normalizes_false_alpha() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(RUST_SETTER_FALSE_PROBE).expect("setter probe");
+        assert_eq!(result, "ok");
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn retire98c_create_color_uses_profile_selected_color_lua() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let path = crate::blizzard_ui_sync::default_cache_addons_path()
+            .expect("Blizzard UI cache")
+            .join("Blizzard_SharedXMLBase/Color.lua");
+        let source = std::fs::read_to_string(path).expect("profile Color.lua should exist");
+        env.exec("CreateColor = function() error('stale bootstrap factory') end")
+            .expect("sentinel should install");
+        env.exec(&source).expect("profile Color.lua should load");
+        let result: String = env
+            .eval(SELECTED_COLOR_PROBE)
+            .expect("selected color probe");
+        assert_eq!(result, "ok");
+    }
+
+    #[test]
+    fn retire98c_arena_cc_default_returns_zero_values() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(ARENA_CC_PROBE).expect("arena cc probe");
+        assert_eq!(result, "ok");
+    }
+
+    #[test]
+    fn retire98c_locklist_default_roundtrips_state() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(LOCKLIST_PROBE).expect("locklist probe");
+        assert_eq!(result, "ok");
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
     fn installs_pvp_defaults_without_replacing_state_backed_methods() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        // VERIFIED (Q3): no-CC returns zero values on modeled and fallback
-        // profiles alike.
-        let result: String = env
-            .eval(
-                r##"
-                if C_PvP.IsInBrawl() ~= false then return "brawl" end
-                if C_PvP.IsSoloShuffle() ~= false then return "shuffle" end
-                if select("#", C_PvP.GetArenaCrowdControlInfo("player")) ~= 0 then
-                    return "cc"
-                end
-                C_PvP.SetLocklistMap(566)
-                if C_PvP.GetLocklistMap(1) ~= 566 then return "state-backed" end
-                return "ok"
-                "##,
-            )
-            .expect("PvP defaults should be callable");
+        let result: String = env.eval(PVP_DEFAULT_PROBE).expect("PvP defaults");
+        assert_eq!(result, "ok");
+    }
 
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn wrath_pvp_surface_omits_predicates_and_retains_cc_locklist() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env.eval(WRATH_PVP_PROBE).expect("wrath pvp probe");
         assert_eq!(result, "ok");
     }
 
