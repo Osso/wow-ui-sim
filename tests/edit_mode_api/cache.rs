@@ -224,8 +224,9 @@ fn assert_account_cache_defaults(c: &CacheMap) {
 fn edit_mode_layout_api_loads_wtf_cache_files() {
     let row = system_row(0, 0, 0, 4, 4, "UIParent", 12.5, -34.0, -1, "##$$");
     let account = account_cache("1 100", &[layout_entry(9, "Custom", &[row])]);
-    // Five slots, no count token (VERIFIED Q3); spec 2 selects slot 2 = 3.
-    let (_temp, env) = load_cache(&account, "3 3 3 3 3\0", 2);
+    // Five slots, no count token (VERIFIED Q3); spec 1 selects slot 0 = 3,
+    // whose Forever header spec byte 0 keeps the selected layout.
+    let (_temp, env) = load_cache(&account, "3 3 3 3 3\0", 1);
     assert_account_cache_defaults(&read_account_cache(&env));
 }
 
