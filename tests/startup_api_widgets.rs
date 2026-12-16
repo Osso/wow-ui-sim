@@ -448,7 +448,10 @@ fn player_is_timerunning_returns_false() {
 /// Retail and Forever read Classic's cap from the Rust client model
 /// (d1bdbb7f54, EXPANSION_LEVEL_CAPS (0, 60)).
 fn expansion_zero_max_level() -> f64 {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         60.0
     } else {
         80.0
@@ -459,7 +462,10 @@ fn expansion_zero_max_level() -> f64 {
 /// (default 2: group or instance) and the default party fixture is a group
 /// (b929905c1d, INFERRED R88dz). Other profiles keep the disabled stub.
 fn threat_warning_enabled_by_default() -> bool {
-    cfg!(any(feature = "client-retail", feature = "client-wowforever"))
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ))
 }
 
 const STARTUP_EXPANSION_AND_THREAT_PROBE: &str = r#"
@@ -480,13 +486,14 @@ const STARTUP_EXPANSION_AND_THREAT_PROBE: &str = r#"
 #[test]
 fn startup_expansion_and_threat_stubs_return_safe_values() {
     let env = env();
-    let result: (f64, f64, f64, f64, f64, f64, bool, bool, f64, f64, f64) = env
-        .eval(
-            STARTUP_EXPANSION_AND_THREAT_PROBE,
-        )
-        .unwrap();
+    let result: (f64, f64, f64, f64, f64, f64, bool, bool, f64, f64, f64) =
+        env.eval(STARTUP_EXPANSION_AND_THREAT_PROBE).unwrap();
     assert_eq!(result.0, 0.0);
-    let (display, cap) = if cfg!(feature = "client-retail") { (11.0, 90.0) } else { (10.0, 80.0) };
+    let (display, cap) = if cfg!(feature = "client-retail") {
+        (11.0, 90.0)
+    } else {
+        (10.0, 80.0)
+    };
     assert_eq!(result.1, display);
     assert_eq!(result.2, display);
     assert_eq!(result.3, display);
