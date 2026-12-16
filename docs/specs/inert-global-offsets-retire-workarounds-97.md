@@ -27,7 +27,7 @@ them.
 - **VERIFIED (startup order, base):** on base the guarded block ran after `register_globals`/C API tables and the runtime surface but before `region::register` (`env_init/mod.rs`). Eight producers were already registered, so their base guards were no-ops; `GetCurrentRegionName` registered later and overwrote unconditionally, owning the final value. **VERIFIED (head):** on Retail/Forever that block is compiled out, so those guards do not execute there at all.
 - **VERIFIED (known absence):** absence of the four defaults above is known only on the examined builds (Retail 70688, Forever 70707).
 - **UNKNOWN (other builds):** native registration of `C_Commentator.SendAddonMessage` on Retail 70783 and Forever is unknown. On Retail 70688 it is VERIFIED absent from `C_Commentator` (both names are registered in `C_ChatInfo` there).
-- **VERIFIED (conditional plain caller):** `Blizzard_CooldownBroadcaster/MessageQueue.lua:20-27` calls the plain method and ignores the result. On Retail/PTR/Forever the loader bootstrap calls `CooldownBroadcaster_LoadUI()` under the unrestricted-message condition, so a callable plain method is kept for consumer compatibility. **VERIFIED (Classic):** Mists/Era/Anniversary/Camelot declaration files omit `SendAddonMessage` and no shipped loader calls `LoadAddOn`/`CooldownBroadcaster_LoadUI` for the broadcaster, so the consumer is not runtime-selected there and the method stays nil (no declaration, no consumer).
+- **VERIFIED (conditional plain caller):** `Blizzard_CooldownBroadcaster/MessageQueue.lua:20-27` calls the plain method and ignores the result. On Retail/PTR/Forever the loader bootstrap calls `CooldownBroadcaster_LoadUI()` under the unrestricted-message condition, so a callable plain method is kept for consumer compatibility. **VERIFIED (Classic):** Mists/Era/Anniversary declaration files omit `SendAddonMessage`, and no shipped loader calls `LoadAddOn`/`CooldownBroadcaster_LoadUI` for the broadcaster; Wrath has neither the declaration file nor the broadcaster in its manifest. The consumer is not runtime-selected there and the method stays nil (no declaration, no consumer). Forever selects Camelot for `[Game]` and Mainline for `[Family]`: its declaration file includes both names and the Mainline event handler reaches `CooldownBroadcaster_LoadUI()`.
 - **VERIFIED (actual Logged gate):** `SendAddonMessageLogged` is published only where the interface version is `>= 120005` (Retail and PTR qualify; Forever `16001` does not).
 
 ### C_Commentator.SendAddonMessage body semantics
@@ -65,7 +65,7 @@ them.
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: any native C-side writer or startup seeding of either override global. No shipped-Lua evidence establishes one.
+- [x] **VERIFIED (native absence, examined builds):** `EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE` and `CLOCK_TICKER_Y_OVERRIDE` are absent natively with no native default on Retail 70688 and Forever 70707 (cleanroom Q4). **UNKNOWN:** native seeding or writers on other builds, including Retail 70783.
 - [ ] UNKNOWN: the Plunderstorm `-100` toast writer result on either selected game type (game-type gating excludes Plunderstorm here).
 - [ ] UNKNOWN: `C_Commentator` send registration on Retail 70783 and Forever; secret-argument mode for the commentator senders; which subsystem sets the native restriction state behind the lockdown gate.
 - [ ] UNKNOWN: `BNGetFriendInfo` and the three binding globals on builds other than Retail 70688 / Forever 70707 (Retail 70783: UNKNOWN; INFERRED same family).
@@ -74,4 +74,4 @@ them.
 
 - Modeling commentator addon-message delivery or tournament-realm comms beyond the body result codes above.
 - Keybinding category constants and Battle.net friend-info tuples beyond leaving them absent.
-- Any Classic-profile behavior change beyond leaving `C_Commentator.SendAddonMessage` nil where no declaration or runtime-selected consumer exists: older profiles keep the exact base inert bootstrap otherwise.
+- Any Classic-profile behavior change beyond leaving `C_Commentator.SendAddonMessage` and `C_Commentator.SendAddonMessageLogged` nil where no declaration or runtime-selected consumer exists: Wrath used the base temporary `GetBuildInfo` value `120007`, and the base inert defaults installed both names; head installs neither and neither needs a replacement. Older profiles keep the exact base inert bootstrap otherwise.
