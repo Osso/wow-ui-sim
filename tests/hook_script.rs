@@ -809,15 +809,35 @@ const ADDON_XML_CHAIN_PROBE: &str = r#"
     HookTaintAddonCleanHookRan = false
     local frame = CreateFrame('Frame', 'HookTaintAddonInstance', UIParent, 'HookTaintAddonNewTemplate')
     frame:Hide()
-    frame:Show()
-    local baseRan, newRan = frame.baseRan == true, frame.newRan == true
-    frame:Hide()
-    frame.baseRan, frame.newRan = nil, nil
-    frame:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedScriptExecution)
     frame:HookScript('OnShow', function() HookTaintAddonCleanHookRan = true end)
     frame:Show()
-    return baseRan, newRan, frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
+    local baseRan, newRan = frame.baseRan == true, frame.newRan == true
+    local hookBefore = HookTaintAddonCleanHookRan == true
+    frame:Hide()
+    frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan = nil, nil, false
+    frame:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedScriptExecution)
+    frame:Show()
+    return baseRan, newRan, hookBefore, frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
 "#;
+
+fn assert_addon_xml_chain_probe(state: (bool, bool, bool, Option<bool>, Option<bool>, bool)) {
+    let (base_before, new_before, hook_before, base, new, hook) = state;
+    assert!(
+        base_before,
+        "addon base chain did not run before restriction"
+    );
+    assert!(new_before, "addon new chain did not run before restriction");
+    assert!(hook_before, "clean hook did not run before restriction");
+    assert!(
+        !base.unwrap_or(false),
+        "addon base chain ran after restriction"
+    );
+    assert!(
+        !new.unwrap_or(false),
+        "addon new chain ran after restriction"
+    );
+    assert!(hook, "clean hook must run");
+}
 
 #[test]
 fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
@@ -831,20 +851,6 @@ fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
         "-- fixture",
         UNTRUSTED_XML_TEMPLATES,
     );
-    let (base_before, new_before, base, new, hook): (bool, bool, Option<bool>, Option<bool>, bool) =
-        env.eval(ADDON_XML_CHAIN_PROBE).unwrap();
-    assert!(
-        base_before,
-        "addon base chain did not run before restriction"
-    );
-    assert!(new_before, "addon new chain did not run before restriction");
-    assert!(
-        !base.unwrap_or(false),
-        "addon base chain ran after restriction"
-    );
-    assert!(
-        !new.unwrap_or(false),
-        "addon new chain ran after restriction"
-    );
-    assert!(hook, "clean hook must run");
+    let result = env.eval(ADDON_XML_CHAIN_PROBE).unwrap();
+    assert_addon_xml_chain_probe(result);
 }
