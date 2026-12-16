@@ -142,7 +142,12 @@ fn clean_transitive_anchor_query_visits_each_target_once() {
     env.exec("assert(ChainedTarget:IsMouseOver() == false)")
         .unwrap();
     let visits = env.state().borrow().geometry_resolver_visits.get() - before;
-    assert_eq!(visits, 13, "clean chain resolves each target once");
+    let expected = if wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        13
+    } else {
+        0
+    };
+    assert_eq!(visits, expected, "clean chain resolves each target once");
 }
 
 #[test]
