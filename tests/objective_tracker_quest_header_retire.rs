@@ -215,7 +215,6 @@ fn assert_initial_add_anim(surface: &HeaderSurface) {
     // `AddAnim` group already exists and must be stopped at progress 0.
     assert!(
         !surface.add_anim_playing,
-        !surface.add_anim_playing,
         "AddAnim must be stopped before the startup events"
     );
     assert!(
@@ -229,7 +228,10 @@ fn assert_initial_add_anim(surface: &HeaderSurface) {
 }
 
 fn assert_playing_add_anim(surface: &HeaderSurface) {
-    assert!(surface.add_anim_playing, "shipped layout must start AddAnim");
+    assert!(
+        surface.add_anim_playing,
+        "shipped layout must start AddAnim"
+    );
     assert!(
         surface.attached,
         "quest module must attach to ObjectiveTrackerFrame after startup events"
@@ -245,7 +247,10 @@ fn assert_finished_add_anim(surface: &HeaderSurface) {
         !surface.add_anim_playing,
         "AddAnim must finish after the startup settle"
     );
-    assert!(surface.add_anim_done, "AddAnim must be done after the settle");
+    assert!(
+        surface.add_anim_done,
+        "AddAnim must be done after the settle"
+    );
     assert_eq!(
         surface.add_anim_progress, 1.0,
         "finished AddAnim progress must be 1 (a stopped group keeps 0)"
