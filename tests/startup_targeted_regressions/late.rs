@@ -246,14 +246,39 @@ fn assert_no_console_pool_diagnostics(env: &WowLuaEnv, warnings: &[String]) {
     assert!(errors.is_empty(), "Console Lua errors: {errors:?}");
 }
 
+fn assert_console_consumer_source(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local source = debug.getinfo(DeveloperConsoleAutoCompleteMixin.OnLoad, 'S').source:gsub('\\', '/')
+        assert(source:find('Blizzard_Console_AutoComplete.lua', 1, true))
+    "#,
+    )
+    .expect("loaded Console autocomplete consumer must be the selected Lua file");
+}
+
+fn assert_console_pool_lifecycle(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local pool = assert(DeveloperConsole.AutoComplete.entryPool)
+        local first, is_new = pool:Acquire()
+        assert(is_new == true and first:GetObjectType() == "Frame")
+        assert(pool:GetNumActive() == 1)
+        pool:Release(first)
+        assert(pool:GetNumActive() == 0)
+        local reused, reused_is_new = pool:Acquire()
+        assert(reused == first and reused_is_new == false)
+        pool:ReleaseAll()
+        assert(pool:GetNumActive() == 0)
+    "#,
+    )
+    .expect("shipped pool must create, release and reuse autocomplete entries");
+}
+
 fn assert_console_autocomplete_pool_ready(env: &WowLuaEnv, loaded: &[String], warnings: &[String]) {
     assert_console_pool_provider_order(loaded);
     assert_no_console_pool_diagnostics(env, warnings);
-    let pool_ready: bool = env.eval("return DeveloperConsole and DeveloperConsole.AutoComplete and DeveloperConsole.AutoComplete.entryPool ~= nil").expect("autocomplete pool probe should run");
-    assert!(
-        pool_ready,
-        "DeveloperConsole.AutoComplete.entryPool must initialise"
-    );
+    assert_console_consumer_source(env);
+    assert_console_pool_lifecycle(env);
 }
 
 post_wrath_ui_fixture! {
