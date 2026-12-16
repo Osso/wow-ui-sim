@@ -521,8 +521,7 @@ return "ok"
     #[test]
     fn preserves_existing_members() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        expected_override(&env, "TOAST_OVERRIDE");
-        expected_override(&env, "CLOCK_OVERRIDE");
+        configure_expected_defaults(&env);
         install_preservation_fixture(&env);
         reapply_bootstrap_preserving_members(&env);
         assert_preservation_probe(&env);
