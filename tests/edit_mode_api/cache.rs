@@ -408,7 +408,8 @@ fn edit_mode_account_cache_preserves_all_legacy_values_and_fills_new_defaults() 
             end
 
             local values = {}
-            for setting = Enum.EditModeAccountSetting.ShowGrid, Enum.EditModeAccountSetting.ShowSwingTimer do
+            local maxSetting = Enum.EditModeAccountSetting.ShowSwingTimer or Enum.EditModeAccountSetting.ShowExternalDefensives
+            for setting = Enum.EditModeAccountSetting.ShowGrid, maxSetting do
                 table.insert(values, tostring(setting) .. "=" .. tostring(settingMap[setting]))
             end
             return table.concat(values, ",")
@@ -783,7 +784,10 @@ fn edit_mode_live_spec_change_reselects_character_slot() {
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active at spec 1");
     assert_eq!(before, 1);
-    env.exec("A_Admin.SetSpec(2)").expect("switch spec");
+    // Player default spec is profile-dependent (Retail 2, Forever 1):
+    // move to spec 1 first so the switch to 2 is a real change.
+    env.exec("A_Admin.SetSpec(1); A_Admin.SetSpec(2)")
+        .expect("switch spec");
     let after: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active at spec 2");
@@ -829,7 +833,8 @@ fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
     .expect("save mixed buckets");
     let names = layout_names(&env);
     assert_eq!(names, "Acct", "kind-2 hidden without rule 14");
-    env.exec("A_Admin.SetGameRule(14, 1)").expect("set rule 14");
+    env.exec("A_Admin.SetGameRuleByID(14, 1)")
+        .expect("set rule 14");
     let names = layout_names(&env);
     assert_eq!(names, "Acct,Char", "kind-1 first, kind-2 with rule 14");
 }

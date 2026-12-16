@@ -982,22 +982,15 @@ fn read_system(
     version: f64,
     previous: Option<&EditModeValue>,
 ) -> Option<EditModeValue> {
-    let mut cached = read_system_head(reader, version)?;
-    if cached.system == -1.0 {
-        return merge_continuation(reader, effective_type, version, previous, &mut cached);
-    }
-    let encoded = read_system_tail(reader, effective_type, version, &mut cached)?;
-    cached.encoded_settings = encoded;
-    Some(build_system_info(cached))
-}
-
-fn read_system_head(reader: &mut CacheReader<'_>, version: f64) -> Option<CachedSystem> {
     let system = reader.read_int()? as f64;
     let raw_index = reader.read_int()? as f64;
     let default_position = reader.read_int()? as f64;
+    if system == -1.0 {
+        return merge_continuation(reader, version, previous);
+    }
     let (point, relative_point, relative_to, offset_x, offset_y) =
         read_anchor_tokens(reader, version)?;
-    Some(CachedSystem {
+    let mut cached = CachedSystem {
         system,
         index: adjust_system_index(raw_index),
         default_position,
@@ -1007,7 +1000,9 @@ fn read_system_head(reader: &mut CacheReader<'_>, version: f64) -> Option<Cached
         offset_x,
         offset_y,
         encoded_settings: String::new(),
-    })
+    };
+    cached.encoded_settings = read_system_tail(reader, effective_type, version, &mut cached)?;
+    Some(build_system_info(cached))
 }
 
 type AnchorTokens = (String, String, String, f64, f64);
@@ -1098,27 +1093,22 @@ fn read_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
     Some(())
 }
 
-/// `-1` continuation (VERIFIED Q2): skip anchor reads, merge settings.
-/// The head still consumed 3 ints before this point; the remaining
-/// tokens are the secondary int (v2) and the settings string. Which
-/// prefix tokens the native `-1` row carries is INFERRED from the
-/// fixture shape; the merge itself is VERIFIED.
+/// `-1` continuation (VERIFIED Q2): skip anchor reads, merge settings
+/// into the previous entry. The remaining tokens are the secondary int
+/// (Retail v2 only) and the settings string. Which prefix tokens the
+/// native `-1` row carries beyond system/index/default is INFERRED.
 fn merge_continuation(
     reader: &mut CacheReader<'_>,
-    effective_type: i64,
     version: f64,
     previous: Option<&EditModeValue>,
-    cached: &mut CachedSystem,
 ) -> Option<EditModeValue> {
     let previous = previous?;
-    let _ = effective_type;
     if version >= 2.0
         && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
     {
         reader.read_int()?;
     }
     let encoded = reader.read_token()?.to_owned();
-    cached.encoded_settings = encoded.clone();
     let mut merged = previous.clone();
     merge_settings_into(&mut merged, &encoded);
     Some(merged)
