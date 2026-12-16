@@ -13,17 +13,21 @@ Simulator-owned `HookScript` and `hooksecurefunc` adapters must not acquire the 
 
 ## How it works
 
+- [Hook taint and error semantics](hook-taint.md)
 - [Event system](../event-system.md)
 - [Closure taint lifetime](closure-taint-lifetime.md)
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — protected creation of the fixed HookScript adapter.
+- `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — fixed HookScript composite adapter with per-level error and taint rules.
+- `src/lua_api/script_helpers.rs` — scoped hook taint call and XML chain builder.
+- `src/lua_api/taint.rs` — tagged Lua closure lookup and stack taint helpers.
 - `src/lua_api/env_init/shared_bootstrap.lua` — bootstrap-owned secure-hook factory, without runtime loadstring generation.
+- `src/lua_api/env_init/registry.rs`, `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain/builders.rs` — shared XML chain adapter.
 
 ## Tests asserting this spec
 
-- `tests/hook_script.rs` — original/hook/caller taint, result preservation and existing chaining behavior.
+- `tests/hook_script.rs` — original/hook/caller taint, hook error continuation, original error stop, hooksecurefunc caller/own/original tag rules, result preservation and XML inherit chain behavior.
 - `tests/security_api.rs` — existing global/table hook consumers.
 - `tests/secure_hook_target.rs` and `tests/fixtures/ellesmere_hook_consumers.lua` — inherited/copied target isolation, ordering/nil returns, and real extracted Ellesmere consumers driven by a timer.
 

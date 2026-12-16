@@ -500,9 +500,7 @@ fn chain_optional_handlers(
     second: Option<Val>,
 ) -> LuaResult<Option<Val>> {
     match (first, second) {
-        (Some(first), Some(second)) => {
-            build_chained_handler(state, first, second, "inline-sequence", false).map(Some)
-        }
+        (Some(first), Some(second)) => build_chained_handler(state, first, second, false).map(Some),
         (Some(first), None) => Ok(Some(first)),
         (None, Some(second)) => Ok(Some(second)),
         (None, None) => Ok(None),
@@ -590,7 +588,7 @@ fn install_chained_handler(
         set_script(state, frame_id, handler_name, new_handler);
         return Ok(());
     };
-    let chained = build_chained_handler(state, old_handler, new_handler, handler_name, new_first)?;
+    let chained = build_chained_handler(state, old_handler, new_handler, new_first)?;
     set_script(state, frame_id, handler_name, chained);
     Ok(())
 }
@@ -599,7 +597,6 @@ pub(super) fn build_chained_handler(
     state: &mut LuaState,
     old_handler: Val,
     new_handler: Val,
-    handler_name: &str,
     new_first: bool,
 ) -> LuaResult<Val> {
     let (first, second) = if new_first {
@@ -607,65 +604,5 @@ pub(super) fn build_chained_handler(
     } else {
         (old_handler, new_handler)
     };
-    // Root both handlers before any allocation so the returned closure cannot
-    // capture a dangling function ref in its upvalues.
-    let stack_slot = root_vals_on_stack(state, first, second);
-    let result = invoke_chained_template(state, handler_name, first, second);
-    state.top = stack_slot;
-    result
-}
-
-/// Push two values onto the Lua stack to root them for GC safety.
-/// Returns the original stack top so the caller can restore it.
-fn root_vals_on_stack(state: &mut LuaState, first: Val, second: Val) -> usize {
-    let stack_slot = state.top;
-    state.ensure_stack(stack_slot + 2);
-    state.stack_set(stack_slot, first);
-    state.stack_set(stack_slot + 1, second);
-    state.top = stack_slot + 2;
-    stack_slot
-}
-
-/// Load the chained-handler template and call it with `(handler_name, first, second)`.
-fn invoke_chained_template(
-    state: &mut LuaState,
-    handler_name: &str,
-    first: Val,
-    second: Val,
-) -> LuaResult<Val> {
-    let (source, tag) = chained_handler_template();
-    let builder = load_template(state, source, tag)?;
-    let handler_name = create_string(state, handler_name);
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[handler_name, first, second],
-    )
-}
-
-fn chained_handler_template() -> (&'static str, &'static str) {
-    (
-        r#"
-            local handler_name, first, second = ...
-            local report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
-            return function(self, ...)
-                if securecall then
-                    securecall(first, self, ...)
-                    securecall(second, self, ...)
-                else
-                    local ok1, err1 = pcall(first, self, ...)
-                    local ok2, err2 = pcall(second, self, ...)
-                    if not ok1 then
-                        local name = self.GetName and self:GetName() or "?"
-                        report("[script:" .. handler_name .. "] " .. name .. ": " .. tostring(err1))
-                    end
-                    if not ok2 then
-                        local name = self.GetName and self:GetName() or "?"
-                        report("[script:" .. handler_name .. "] " .. name .. ": " .. tostring(err2))
-                    end
-                end
-            end
-        "#,
-        "template-chained-handler",
-    )
+    Ok(crate::lua_api::script_helpers::build_chained_script_handler(state, first, second))
 }

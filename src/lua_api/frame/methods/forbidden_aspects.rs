@@ -89,19 +89,18 @@ pub(crate) fn uses_forbidden_object_table(state: &mut LuaState, frame_id: u64) -
     table_get(state, frame, "__wowUseForbiddenObjectTable") == Val::Bool(true)
 }
 
-/// HookScript chain gate `(frameId, layoutHandler, component) -> allowed`. A chain mixes
-/// handlers installed by different callers, so each component is checked when it runs.
-pub(crate) fn hooked_script_component_allowed(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = match crate::lua_bridge::stack_val(state, 1) {
-        Val::Num(id) => id as u64,
-        _ => return Err(runtime_error("hook gate requires a frame id")),
-    };
-    let layout_handler = matches!(crate::lua_bridge::stack_val(state, 2), Val::Bool(true));
-    let component = crate::lua_bridge::stack_val(state, 3);
-    let allowed = !suppresses_untrusted_handler(state, frame_id, layout_handler)?
-        || !is_addon_installed_handler(state, component);
-    state.push(Val::Bool(allowed));
-    Ok(1)
+/// HookScript chain gate. A chain mixes handlers installed by different callers,
+/// so each component is checked when it runs.
+pub(crate) fn hook_component_allowed(
+    state: &mut LuaState,
+    frame_id: u64,
+    layout_handler: bool,
+    component: Val,
+) -> LuaResult<bool> {
+    Ok(
+        !suppresses_untrusted_handler(state, frame_id, layout_handler)?
+            || !is_addon_installed_handler(state, component),
+    )
 }
 
 /// AlwaysPropagateInput forces mouse and keyboard propagation for this frame.
