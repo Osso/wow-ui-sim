@@ -645,3 +645,25 @@ fn restart_resets_and_plays() {
     )
     .unwrap();
 }
+
+#[test]
+fn get_animation_groups_returns_creation_order() {
+    let env = setup();
+    let order: String = env
+        .eval(
+            r#"
+            local f = CreateFrame("Frame", "TestAnimGroupOrder", UIParent)
+            local p = f:CreateAnimationGroup()
+            local q = f:CreateAnimationGroup()
+            local r = f:CreateAnimationGroup()
+            local names = { [p] = "p", [q] = "q", [r] = "r" }
+            local ordered = {}
+            for i, group in ipairs({ f:GetAnimationGroups() }) do
+                ordered[i] = names[group] or tostring(group)
+            end
+            return table.concat(ordered, ",")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(order, "p,q,r");
+}
