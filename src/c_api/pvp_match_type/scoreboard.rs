@@ -174,10 +174,12 @@ const QUERIES: &[(&str, rilua::RustFn)] = &[
     }),
 ];
 
+#[cfg(not(feature = "client-mists"))]
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetBattlefieldScoreboard", supply_scoreboard)
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn supply_scoreboard(state: &mut LuaState) -> LuaResult<u32> {
     let input = String::from_stack(state, 1)?;
     let scoreboard: Scoreboard = serde_json::from_str(&input)
@@ -188,6 +190,7 @@ fn supply_scoreboard(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn validate_snapshot(scoreboard: &Scoreboard) -> LuaResult<()> {
     let invalid_faction = scoreboard.arena_faction.is_some_and(|faction| faction > 1)
         || scoreboard.scores.iter().any(|row| row.faction > 1);
@@ -199,6 +202,7 @@ fn validate_snapshot(scoreboard: &Scoreboard) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn replace_snapshot(sim: &mut SimState, mut scoreboard: Scoreboard) {
     scoreboard.dirty = true;
     scoreboard.faction = sim.scoreboard.faction;
@@ -241,6 +245,7 @@ fn player_faction(sim: &SimState) -> u32 {
     u32::from(!race.is_some_and(|(_, _, faction)| *faction == "Horde"))
 }
 
+#[cfg(not(feature = "client-mists"))]
 pub(crate) fn active_match_state(state: &mut LuaState) -> LuaResult<u32> {
     let stage = borrow_state(state)?.scoreboard.stage;
     state.push(Val::Num(stage.into()));

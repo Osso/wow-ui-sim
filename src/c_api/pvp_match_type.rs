@@ -16,6 +16,9 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 mod scoreboard;
+#[cfg(feature = "client-mists")]
+pub(crate) use scoreboard::Scoreboard;
+#[cfg(not(feature = "client-mists"))]
 pub(crate) use scoreboard::{Scoreboard, active_match_state};
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -164,11 +167,13 @@ fn register_predicate_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetPvPMatch", set_pvp_match_flags)
 }
 
+#[cfg(not(feature = "client-mists"))]
 pub(crate) fn register_extended_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = scoreboard::register_admin(builder)?;
     builder.set_function("SetBattlefieldWinner", set_battlefield_winner)
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn set_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
     let winner = Option::<i32>::from_stack(state, 1)?;
     borrow_state_mut(state)?.pvp_match_winner = winner;
