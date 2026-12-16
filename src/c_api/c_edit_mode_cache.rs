@@ -265,7 +265,7 @@ fn get_layouts(state: &mut LuaState) -> LuaResult<u32> {
 fn build_layout_info(state: &mut LuaState) -> LuaResult<Val> {
     let model = borrow_state(state)?.edit_mode_cache.clone();
     let active_layout = model.initial_active_layout();
-    let layouts = EditModeValue::array(model.visible_layouts(state));
+    let layouts = EditModeValue::array(model.visible_layouts(game_rule_14_active(state)));
     let result = EditModeValue::object([("layouts", layouts), ("activeLayout", active_layout)]);
     value_to_lua(state, &result)
 }
@@ -274,32 +274,26 @@ impl EditModeCacheState {
     /// VERIFIED (Q4): kind-1 (Account) bucket first; the kind-2 bucket is
     /// included only when game rule 14 is set. Stored order is the decode
     /// order; the visible order groups type 1 before type 2 (stable).
-    fn visible_layouts(&self, state: &LuaState) -> Vec<EditModeValue> {
-        if !game_rule_14_active(state) {
-            return self
-                .layouts
-                .iter()
-                .filter(|row| row.layout_type() != Some(2.0))
-                .cloned()
-                .collect();
-        }
+    fn visible_layouts(&self, rule_14: bool) -> Vec<EditModeValue> {
         let mut visible: Vec<EditModeValue> = self
             .layouts
             .iter()
             .filter(|row| row.layout_type() != Some(2.0))
             .cloned()
             .collect();
-        visible.extend(
-            self.layouts
-                .iter()
-                .filter(|row| row.layout_type() == Some(2.0))
-                .cloned(),
-        );
+        if rule_14 {
+            visible.extend(
+                self.layouts
+                    .iter()
+                    .filter(|row| row.layout_type() == Some(2.0))
+                    .cloned(),
+            );
+        }
         visible
     }
 }
 
-fn game_rule_14_active(state: &LuaState) -> bool {
+fn game_rule_14_active(state: &mut LuaState) -> bool {
     // VERIFIED (Q4): the kind-2 bucket needs game rule 14. Its native
     // source is UNKNOWN; read the simulator's rule store by numeric id.
     let Some(key) = crate::c_api::c_game_rules::key_from_id(state, 14) else {
