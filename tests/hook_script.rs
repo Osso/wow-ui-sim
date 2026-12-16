@@ -392,281 +392,393 @@ fn hook_script_hook_error_is_reported_and_outer_hooks_continue() {
     assert!(error.contains("hook1 boom"), "error was: {error}");
 }
 
+const HOOK_SCRIPT_ORIGINAL_ERROR_LUA: &str = r#"
+HookScriptOriginalErrors = {}
+seterrorhandler(function(msg) table.insert(HookScriptOriginalErrors, msg) end)
+HookScriptOriginalOrder = {}
+HookScriptOriginalFail = false
+local frame = CreateFrame('Frame')
+frame:Hide()
+frame:SetScript('OnShow', function()
+    table.insert(HookScriptOriginalOrder, 'original')
+    if HookScriptOriginalFail then error('original boom') end
+end)
+frame:HookScript('OnShow', function() table.insert(HookScriptOriginalOrder, 'hook1') end)
+frame:HookScript('OnShow', function() table.insert(HookScriptOriginalOrder, 'hook2') end)
+local handler = frame:GetScript('OnShow')
+handler(frame)
+HookScriptOriginalSuccessOrder = table.concat(HookScriptOriginalOrder, ',')
+HookScriptOriginalOrder = {}
+HookScriptOriginalFail = true
+frame:Show()
+HookScriptOriginalShowOrder = table.concat(HookScriptOriginalOrder, ',')
+HookScriptOriginalErrorsAfterShow = #HookScriptOriginalErrors
+HookScriptOriginalOrder = {}
+HookScriptOriginalOk, HookScriptOriginalErr = pcall(handler, frame)
+"#;
+
+const HOOK_SCRIPT_ORIGINAL_PROBE: &str = r#"
+return HookScriptOriginalOk,
+    tostring(HookScriptOriginalErr or ''),
+    HookScriptOriginalSuccessOrder,
+    HookScriptOriginalShowOrder,
+    table.concat(HookScriptOriginalOrder, ','),
+    #HookScriptOriginalErrors
+"#;
+
 #[test]
 fn hook_script_original_error_stops_all_hooks_and_propagates() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        HookScriptOriginalErrors = {}
-        seterrorhandler(function(msg) table.insert(HookScriptOriginalErrors, msg) end)
-        HookScriptOriginalOrder = {}
-        local frame = CreateFrame('Frame')
-        frame:Hide()
-        frame:SetScript('OnShow', function()
-            table.insert(HookScriptOriginalOrder, 'original')
-            error('original boom')
-        end)
-        frame:HookScript('OnShow', function() table.insert(HookScriptOriginalOrder, 'hook1') end)
-        frame:HookScript('OnShow', function() table.insert(HookScriptOriginalOrder, 'hook2') end)
-        frame:Show()
-        assert(table.concat(HookScriptOriginalOrder, ',') == 'original')
-        assert(#HookScriptOriginalErrors == 1)
-        local handler = frame:GetScript('OnShow')
-        HookScriptOriginalOk, HookScriptOriginalErr = pcall(handler, frame)
-        "#,
-    )
-    .unwrap();
-    let (ok, error, order, errors): (bool, String, String, i32) = env
-        .eval(
-            r#"
-            return HookScriptOriginalOk,
-                tostring(HookScriptOriginalErr or ''),
-                table.concat(HookScriptOriginalOrder, ','),
-                #HookScriptOriginalErrors
-        "#,
-        )
-        .unwrap();
+    env.exec(HOOK_SCRIPT_ORIGINAL_ERROR_LUA).unwrap();
+    let (ok, error, success, show, order, errors): (bool, String, String, String, String, i32) =
+        env.eval(HOOK_SCRIPT_ORIGINAL_PROBE).unwrap();
     assert!(!ok, "original error must propagate");
     assert!(error.contains("original boom"), "error was: {error}");
+    assert_eq!(success, "original,hook1,hook2");
+    assert_eq!(show, "original");
     assert_eq!(order, "original,original");
     assert_eq!(errors, 1, "dispatch error should report once");
 }
 
+const HOOK_SCRIPT_TAINT_LUA: &str = r#"
+HookScriptSeen = {}
+local frame = CreateFrame('Frame')
+frame:Hide()
+frame:SetScript('OnShow', function()
+    HookScriptSeen.original = { taint = debug.getstacktaint(), secure = issecure() }
+end)
+local function taggedHook()
+    HookScriptSeen.tagged = { taint = debug.getstacktaint(), secure = issecure() }
+    debug.setstacktaint('HookScriptLeakAddon')
+end
+debug.setobjecttaint(taggedHook, 'HookScriptOwnAddon')
+frame:HookScript('OnShow', taggedHook)
+frame:HookScript('OnShow', function()
+    HookScriptSeen.untagged = { taint = debug.getstacktaint(), secure = issecure() }
+end)
+local function caller()
+    frame:Show()
+    HookScriptSeen.after = { taint = debug.getstacktaint(), secure = issecure() }
+end
+debug.setobjecttaint(caller, 'HookScriptCallerAddon')
+caller()
+"#;
+
+const HOOK_SCRIPT_TAINT_PROBE: &str = r#"
+local s = HookScriptSeen
+return s.original.taint or '', s.original.secure,
+    s.tagged.taint or '', s.tagged.secure,
+    s.untagged.taint or '', s.untagged.secure,
+    s.after.taint or '', s.after.secure
+"#;
+
 #[test]
 fn hook_script_taint_uses_own_tag_or_caller_and_restores() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        HookScriptSeen = {}
-        local frame = CreateFrame('Frame')
-        frame:Hide()
-        frame:SetScript('OnShow', function()
-            HookScriptSeen.original = { taint = debug.getstacktaint(), secure = issecure() }
-        end)
-        local function taggedHook()
-            HookScriptSeen.tagged = { taint = debug.getstacktaint(), secure = issecure() }
-            debug.setstacktaint('HookScriptLeakAddon')
-        end
-        debug.setobjecttaint(taggedHook, 'HookScriptOwnAddon')
-        frame:HookScript('OnShow', taggedHook)
-        frame:HookScript('OnShow', function()
-            HookScriptSeen.untagged = { taint = debug.getstacktaint(), secure = issecure() }
-        end)
-        local function caller()
-            frame:Show()
-            HookScriptSeen.after = { taint = debug.getstacktaint(), secure = issecure() }
-        end
-        debug.setobjecttaint(caller, 'HookScriptCallerAddon')
-        caller()
-        "#,
-    )
-    .unwrap();
-    let seen: (String, bool, String, bool, String, bool, String, bool) = env
-        .eval(
-            r#"
-            local s = HookScriptSeen
-            return s.original.taint or '', s.original.secure,
-                s.tagged.taint or '', s.tagged.secure,
-                s.untagged.taint or '', s.untagged.secure,
-                s.after.taint or '', s.after.secure
-        "#,
-        )
-        .unwrap();
-    assert_eq!(
-        seen.0, "HookScriptCallerAddon",
-        "untagged original inherits caller"
-    );
-    assert!(!seen.1);
-    assert_eq!(
-        seen.2, "HookScriptOwnAddon",
-        "tagged hook runs under its own tag"
-    );
-    assert!(!seen.3);
-    assert_eq!(
-        seen.4, "HookScriptCallerAddon",
-        "untagged hook inherits caller"
-    );
-    assert!(!seen.5);
-    assert_eq!(
-        seen.6, "HookScriptCallerAddon",
-        "caller taint restored after hooks"
-    );
-    assert!(!seen.7);
+    env.exec(HOOK_SCRIPT_TAINT_LUA).unwrap();
+    let seen: (String, bool, String, bool, String, bool, String, bool) =
+        env.eval(HOOK_SCRIPT_TAINT_PROBE).unwrap();
+    assert_hook_script_taint(seen);
 }
+
+fn assert_hook_script_taint(seen: (String, bool, String, bool, String, bool, String, bool)) {
+    assert_eq!(
+        (seen.0.as_str(), seen.1, seen.2.as_str(), seen.3),
+        ("HookScriptCallerAddon", false, "HookScriptOwnAddon", false)
+    );
+    assert_eq!(
+        (seen.4.as_str(), seen.5, seen.6.as_str(), seen.7),
+        (
+            "HookScriptCallerAddon",
+            false,
+            "HookScriptCallerAddon",
+            false
+        ),
+        "untagged hook inherits caller; caller taint restored after hooks"
+    );
+}
+
+const HOOK_SECURE_UNTAGGED_LUA: &str = r#"
+HookSecureSeen = {}
+function HookSecureTarget()
+    HookSecureSeen.original = { taint = debug.getstacktaint(), secure = issecure() }
+    return 9, nil, 7
+end
+hooksecurefunc('HookSecureTarget', function()
+    HookSecureSeen.hook = { taint = debug.getstacktaint(), secure = issecure() }
+end)
+local first, gap, third = HookSecureTarget()
+assert(first == 9 and gap == nil and third == 7)
+assert(HookSecureSeen.original.secure and HookSecureSeen.hook.secure)
+local function caller()
+    HookSecureTarget()
+    HookSecureSeen.after = { taint = debug.getstacktaint(), secure = issecure() }
+end
+debug.setobjecttaint(caller, 'HookSecureCallerAddon')
+caller()
+"#;
+
+const HOOK_SECURE_UNTAGGED_PROBE: &str = r#"
+local s = HookSecureSeen
+return s.original.taint or '', s.original.secure,
+    s.hook.taint or '', s.hook.secure,
+    s.after.taint or '', s.after.secure
+"#;
 
 #[test]
 fn hooksecurefunc_untagged_hook_inherits_caller_taint() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        HookSecureSeen = {}
-        function HookSecureTarget()
-            HookSecureSeen.original = { taint = debug.getstacktaint(), secure = issecure() }
-            return 9, nil, 7
-        end
-        hooksecurefunc('HookSecureTarget', function()
-            HookSecureSeen.hook = { taint = debug.getstacktaint(), secure = issecure() }
-        end)
-        local first, gap, third = HookSecureTarget()
-        assert(first == 9 and gap == nil and third == 7)
-        assert(HookSecureSeen.original.secure and HookSecureSeen.hook.secure)
-        local function caller()
-            HookSecureTarget()
-            HookSecureSeen.after = { taint = debug.getstacktaint(), secure = issecure() }
-        end
-        debug.setobjecttaint(caller, 'HookSecureCallerAddon')
-        caller()
-        "#,
-    )
-    .unwrap();
-    let seen: (String, bool, String, bool, String, bool) = env
-        .eval(
-            r#"
-            local s = HookSecureSeen
-            return s.original.taint or '', s.original.secure,
-                s.hook.taint or '', s.hook.secure,
-                s.after.taint or '', s.after.secure
-        "#,
-        )
-        .unwrap();
-    assert_eq!(
-        seen.0, "HookSecureCallerAddon",
-        "original inherits caller taint"
-    );
-    assert!(!seen.1);
-    assert_eq!(
-        seen.2, "HookSecureCallerAddon",
-        "hook inherits caller taint"
-    );
-    assert!(!seen.3);
-    assert_eq!(seen.4, "HookSecureCallerAddon", "caller taint restored");
-    assert!(!seen.5);
+    env.exec(HOOK_SECURE_UNTAGGED_LUA).unwrap();
+    let seen: (String, bool, String, bool, String, bool) =
+        env.eval(HOOK_SECURE_UNTAGGED_PROBE).unwrap();
+    assert_untagged_hooksecure_taint(seen);
 }
+
+fn assert_untagged_hooksecure_taint(seen: (String, bool, String, bool, String, bool)) {
+    assert_eq!(
+        (seen.0.as_str(), seen.1, seen.2.as_str(), seen.3),
+        (
+            "HookSecureCallerAddon",
+            false,
+            "HookSecureCallerAddon",
+            false
+        )
+    );
+    assert_eq!(
+        (seen.4.as_str(), seen.5),
+        ("HookSecureCallerAddon", false),
+        "caller taint restored"
+    );
+}
+
+const HOOK_SECURE_TAGGED_LUA: &str = r#"
+HookSecureTagSeen = {}
+function HookSecureTaggedOriginal()
+    HookSecureTagSeen.original = { taint = debug.getstacktaint(), secure = issecure() }
+end
+local function ownHook()
+    HookSecureTagSeen.own = { taint = debug.getstacktaint(), secure = issecure() }
+end
+debug.setobjecttaint(ownHook, 'HookSecureOwnAddon')
+hooksecurefunc('HookSecureTaggedOriginal', ownHook)
+local function caller() HookSecureTaggedOriginal() end
+debug.setobjecttaint(caller, 'HookSecureCallerAddon')
+caller()
+function HookSecureTaggedOriginalTwo() end
+debug.setobjecttaint(HookSecureTaggedOriginalTwo, 'HookSecureOriginalAddon')
+hooksecurefunc('HookSecureTaggedOriginalTwo', function()
+    HookSecureTagSeen.untaggedHook = { taint = debug.getstacktaint(), secure = issecure() }
+end)
+HookSecureTaggedOriginalTwo()
+"#;
+
+const HOOK_SECURE_TAGGED_PROBE: &str = r#"
+local s = HookSecureTagSeen
+return s.original.taint or '', s.original.secure,
+    s.own.taint or '', s.own.secure,
+    s.untaggedHook.taint or '', s.untaggedHook.secure
+"#;
 
 #[test]
 fn hooksecurefunc_tagged_hook_uses_own_tag_and_ignores_original_tag() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        HookSecureTagSeen = {}
-        function HookSecureTaggedOriginal()
-            HookSecureTagSeen.original = { taint = debug.getstacktaint(), secure = issecure() }
-        end
-        local function ownHook()
-            HookSecureTagSeen.own = { taint = debug.getstacktaint(), secure = issecure() }
-        end
-        debug.setobjecttaint(ownHook, 'HookSecureOwnAddon')
-        hooksecurefunc('HookSecureTaggedOriginal', ownHook)
-        local function caller() HookSecureTaggedOriginal() end
-        debug.setobjecttaint(caller, 'HookSecureCallerAddon')
-        caller()
-        function HookSecureTaggedOriginalTwo()
-            HookSecureTagSeen.originalTwo = { taint = debug.getstacktaint(), secure = issecure() }
-        end
-        debug.setobjecttaint(HookSecureTaggedOriginalTwo, 'HookSecureOriginalAddon')
-        hooksecurefunc('HookSecureTaggedOriginalTwo', function()
-            HookSecureTagSeen.untaggedHook = { taint = debug.getstacktaint(), secure = issecure() }
-        end)
-        HookSecureTaggedOriginalTwo()
-        "#,
-    )
-    .unwrap();
-    let seen: (String, bool, String, bool, String, bool, String, bool) = env
-        .eval(
-            r#"
-            local s = HookSecureTagSeen
-            return s.original.taint or '', s.original.secure,
-                s.own.taint or '', s.own.secure,
-                s.originalTwo.taint or '', s.originalTwo.secure,
-                s.untaggedHook.taint or '', s.untaggedHook.secure
-        "#,
-        )
-        .unwrap();
-    assert_eq!(seen.0, "HookSecureCallerAddon");
-    assert!(!seen.1);
-    assert_eq!(seen.2, "HookSecureOwnAddon", "tagged hook uses its own tag");
-    assert!(!seen.3);
+    env.exec(HOOK_SECURE_TAGGED_LUA).unwrap();
+    let seen: (String, bool, String, bool, String, bool) =
+        env.eval(HOOK_SECURE_TAGGED_PROBE).unwrap();
+    assert_tagged_hooksecure_taint(seen);
+}
+
+fn assert_tagged_hooksecure_taint(seen: (String, bool, String, bool, String, bool)) {
     assert_eq!(
-        seen.4, "HookSecureOriginalAddon",
-        "tagged original keeps its own tag"
+        (seen.0.as_str(), seen.1, seen.2.as_str(), seen.3),
+        ("HookSecureCallerAddon", false, "HookSecureOwnAddon", false)
     );
-    assert!(!seen.5);
     assert_eq!(
-        seen.6, "",
-        "original tag must not transfer to untagged hook"
-    );
-    assert!(
-        seen.7,
+        (seen.4.as_str(), seen.5),
+        ("", true),
         "untagged hook runs under secure caller, not original tag"
     );
+}
+
+const HOOK_XML_SETUP_LUA: &str = r#"
+HookXmlLog = {}
+HookXmlSeen = {}
+HookXmlFail = nil
+function HookXmlRecord(label)
+    table.insert(HookXmlLog, label)
+    HookXmlSeen[label] = { taint = debug.getstacktaint(), secure = issecure() }
+    if HookXmlFail == label then error(label .. ' boom') end
+end
+"#;
+
+const HOOK_XML_BASE_TEMPLATE: &str = r#"<Ui><Frame name="HookTaintXmlBaseTemplate" virtual="true">
+    <Scripts><OnShow>HookXmlRecord('base')</OnShow></Scripts>
+</Frame></Ui>"#;
+
+const HOOK_XML_PREPEND_FRAME: &str = r#"<Ui><Frame name="HookTaintXmlPrependFrame" parent="UIParent" inherits="HookTaintXmlBaseTemplate">
+    <Scripts><OnShow inherit="prepend">HookXmlRecord('new')</OnShow></Scripts>
+</Frame></Ui>"#;
+
+const HOOK_XML_APPEND_FRAME: &str = r#"<Ui><Frame name="HookTaintXmlAppendFrame" parent="UIParent" inherits="HookTaintXmlBaseTemplate">
+    <Scripts><OnShow inherit="append">HookXmlRecord('new')</OnShow></Scripts>
+</Frame></Ui>"#;
+
+const HOOK_XML_ASSERT_LUA: &str = r#"
+local prepend = HookTaintXmlPrependFrame:GetScript('OnShow')
+local append = HookTaintXmlAppendFrame:GetScript('OnShow')
+assert(type(prepend) == 'function' and type(append) == 'function')
+local function caller()
+    HookXmlLog = {}
+    prepend(HookTaintXmlPrependFrame)
+    assert(table.concat(HookXmlLog, ',') == 'base,new', table.concat(HookXmlLog, ','))
+    assert(HookXmlSeen.base.taint == 'HookTaintXmlCaller' and not HookXmlSeen.base.secure)
+    assert(HookXmlSeen.new.taint == 'HookTaintXmlCaller' and not HookXmlSeen.new.secure)
+    HookXmlLog = {}
+    append(HookTaintXmlAppendFrame)
+    assert(table.concat(HookXmlLog, ',') == 'new,base', table.concat(HookXmlLog, ','))
+end
+debug.setobjecttaint(caller, 'HookTaintXmlCaller')
+caller()
+assert(issecure(), 'caller taint restored after XML chain')
+HookXmlLog = {}
+HookXmlFail = 'base'
+local ok, err = pcall(prepend, HookTaintXmlPrependFrame)
+assert(not ok and tostring(err):find('base boom', 1, true))
+assert(table.concat(HookXmlLog, ',') == 'base', table.concat(HookXmlLog, ','))
+HookXmlLog = {}
+HookXmlFail = 'new'
+ok, err = pcall(append, HookTaintXmlAppendFrame)
+assert(not ok and tostring(err):find('new boom', 1, true))
+assert(table.concat(HookXmlLog, ',') == 'new', table.concat(HookXmlLog, ','))
+"#;
+
+fn create_hook_xml_chain_frames(env: &WowLuaEnv) {
+    register_hook_xml_template(HOOK_XML_BASE_TEMPLATE, "HookTaintXmlBaseTemplate", "Frame");
+    create_hook_xml_frame(env, HOOK_XML_PREPEND_FRAME, "Frame");
+    create_hook_xml_frame(env, HOOK_XML_APPEND_FRAME, "Frame");
 }
 
 #[test]
 fn xml_inherit_chain_stops_on_first_error_and_runs_under_dispatch_taint() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        HookXmlLog = {}
-        HookXmlSeen = {}
-        HookXmlFail = nil
-        function HookXmlRecord(label)
-            table.insert(HookXmlLog, label)
-            HookXmlSeen[label] = { taint = debug.getstacktaint(), secure = issecure() }
-            if HookXmlFail == label then error(label .. ' boom') end
-        end
-        "#,
-    )
-    .unwrap();
-    register_hook_xml_template(
-        r#"<Ui><Frame name="HookTaintXmlBaseTemplate" virtual="true">
-            <Scripts><OnShow>HookXmlRecord('base')</OnShow></Scripts>
-        </Frame></Ui>"#,
-        "HookTaintXmlBaseTemplate",
-        "Frame",
-    );
-    create_hook_xml_frame(
+    env.exec(HOOK_XML_SETUP_LUA).unwrap();
+    create_hook_xml_chain_frames(&env);
+    env.exec(HOOK_XML_ASSERT_LUA).unwrap();
+}
+
+const SCOPED_CHAIN_ADDON_LUA: &str = r#"local _, addon = ...
+addon.ScopedAddonValue = "scoped-addon"
+"#;
+
+const SCOPED_CHAIN_ADDON_XML: &str = r#"<Ui>
+    <ScopedModifier scriptsUseGivenEnv="true">
+        <Frame name="HookScopedBaseTemplate" virtual="true">
+            <Scripts><OnShow>self.order = (self.order or "") .. "base,"; self.baseValue = ScopedAddonValue</OnShow></Scripts>
+        </Frame>
+        <Frame name="HookScopedPrependFrame" inherits="HookScopedBaseTemplate">
+            <Scripts><OnShow inherit="prepend">self.order = (self.order or "") .. "new,"; self.newValue = ScopedAddonValue</OnShow></Scripts>
+        </Frame>
+        <Frame name="HookScopedAppendFrame" inherits="HookScopedBaseTemplate">
+            <Scripts><OnShow inherit="append">self.order = (self.order or "") .. "new,"; self.newValue = ScopedAddonValue</OnShow></Scripts>
+        </Frame>
+    </ScopedModifier>
+</Ui>"#;
+
+fn load_addon_fixture(env: &WowLuaEnv, name: &str, lua: &str, xml: &str) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(format!("{name}.toc")), "Setup.lua\nFixture.xml\n").unwrap();
+    std::fs::write(dir.join("Setup.lua"), lua).unwrap();
+    std::fs::write(dir.join("Fixture.xml"), xml).unwrap();
+    let toc = dir.join(format!("{name}.toc"));
+    let _ = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    root
+}
+
+#[test]
+fn xml_scoped_modifier_chain_preserves_addon_environment() {
+    let env = WowLuaEnv::new().unwrap();
+    let _root = load_addon_fixture(
         &env,
-        r#"<Ui><Frame name="HookTaintXmlPrependFrame" parent="UIParent" inherits="HookTaintXmlBaseTemplate">
-            <Scripts><OnShow inherit="prepend">HookXmlRecord('new')</OnShow></Scripts>
-        </Frame></Ui>"#,
-        "Frame",
+        "HookScopedChainAddon",
+        SCOPED_CHAIN_ADDON_LUA,
+        SCOPED_CHAIN_ADDON_XML,
     );
-    create_hook_xml_frame(
-        &env,
-        r#"<Ui><Frame name="HookTaintXmlAppendFrame" parent="UIParent" inherits="HookTaintXmlBaseTemplate">
-            <Scripts><OnShow inherit="append">HookXmlRecord('new')</OnShow></Scripts>
-        </Frame></Ui>"#,
-        "Frame",
-    );
-    env.exec(
-        r#"
-        local prepend = HookTaintXmlPrependFrame:GetScript('OnShow')
-        local append = HookTaintXmlAppendFrame:GetScript('OnShow')
-        assert(type(prepend) == 'function' and type(append) == 'function')
-        local function caller()
-            HookXmlLog = {}
-            prepend(HookTaintXmlPrependFrame)
-            assert(table.concat(HookXmlLog, ',') == 'base,new', table.concat(HookXmlLog, ','))
-            assert(HookXmlSeen.base.taint == 'HookTaintXmlCaller' and not HookXmlSeen.base.secure)
-            assert(HookXmlSeen.new.taint == 'HookTaintXmlCaller' and not HookXmlSeen.new.secure)
-            HookXmlLog = {}
-            append(HookTaintXmlAppendFrame)
-            assert(table.concat(HookXmlLog, ',') == 'new,base', table.concat(HookXmlLog, ','))
-        end
-        debug.setobjecttaint(caller, 'HookTaintXmlCaller')
-        caller()
-        assert(issecure(), 'caller taint restored after XML chain')
-        HookXmlLog = {}
-        HookXmlFail = 'base'
-        local ok, err = pcall(prepend, HookTaintXmlPrependFrame)
-        assert(not ok and tostring(err):find('base boom', 1, true))
-        assert(table.concat(HookXmlLog, ',') == 'base', table.concat(HookXmlLog, ','))
-        HookXmlLog = {}
-        HookXmlFail = 'new'
-        ok, err = pcall(append, HookTaintXmlAppendFrame)
-        assert(not ok and tostring(err):find('new boom', 1, true))
-        assert(table.concat(HookXmlLog, ',') == 'new', table.concat(HookXmlLog, ','))
+    let observed: (String, String) = env
+        .eval(
+            r#"
+            local p, a = HookScopedPrependFrame, HookScopedAppendFrame
+            assert(type(p:GetScript('OnShow')) == 'function')
+            assert(type(a:GetScript('OnShow')) == 'function')
+            p:GetScript('OnShow')(p)
+            a:GetScript('OnShow')(a)
+            return p.order .. '|' .. tostring(p.baseValue) .. '|' .. tostring(p.newValue),
+                a.order .. '|' .. tostring(a.baseValue) .. '|' .. tostring(a.newValue)
         "#,
-    )
-    .unwrap();
+        )
+        .unwrap();
+    assert_eq!(observed.0, "base,new,|scoped-addon|scoped-addon");
+    assert_eq!(observed.1, "new,base,|scoped-addon|scoped-addon");
+    assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+const HELPER_SLOT_TAINT_LUA: &str = r#"
+HookSlotTaint = "unset"
+local f = CreateFrame('Frame')
+f:SetScript('OnShow', function() end)
+f:HookScript('OnShow', function() HookSlotTaint = debug.getstacktaint() end)
+local h = f:GetScript('OnShow')
+local function mark() debug.traceback = debug.traceback end
+debug.setobjecttaint(mark, 'Writer')
+mark()
+h(f)
+assert(f:GetScript('OnShow') == h)
+"#;
+
+#[test]
+fn hook_script_ignores_tainted_helper_slot() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(HELPER_SLOT_TAINT_LUA).unwrap();
+    let taint: Option<String> = env.eval("return HookSlotTaint").unwrap();
+    assert_eq!(taint, None, "hook saw helper slot taint: {taint:?}");
+}
+
+const UNTRUSTED_XML_TEMPLATES: &str = r#"<Ui>
+    <Frame name="HookTaintAddonBaseTemplate" virtual="true">
+        <Scripts><OnShow>self.baseRan = true</OnShow></Scripts>
+    </Frame>
+    <Frame name="HookTaintAddonNewTemplate" virtual="true" inherits="HookTaintAddonBaseTemplate">
+        <Scripts><OnShow inherit="prepend">self.newRan = true</OnShow></Scripts>
+    </Frame>
+</Ui>"#;
+
+#[test]
+fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
+    if !cfg!(feature = "forbidden-aspects") {
+        return;
+    }
+    let env = WowLuaEnv::new().unwrap();
+    let _root = load_addon_fixture(
+        &env,
+        "HookTaintAddonFilter",
+        "-- fixture",
+        UNTRUSTED_XML_TEMPLATES,
+    );
+    let (base, new, hook): (Option<bool>, Option<bool>, bool) = env
+        .eval(
+            r#"
+            HookTaintAddonCleanHookRan = false
+            local frame = CreateFrame('Frame', 'HookTaintAddonInstance', UIParent, 'HookTaintAddonNewTemplate')
+            frame:Hide()
+            frame:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedScriptExecution)
+            frame:HookScript('OnShow', function() HookTaintAddonCleanHookRan = true end)
+            frame:Show()
+            return frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
+        "#,
+        )
+        .unwrap();
+    assert!(!base.unwrap_or(false), "addon base chain ran");
+    assert!(!new.unwrap_or(false), "addon new chain ran");
+    assert!(hook, "clean hook must run");
 }

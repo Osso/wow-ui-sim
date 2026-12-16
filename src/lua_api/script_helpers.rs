@@ -808,11 +808,17 @@ pub(crate) fn call_script_hook_protected(state: &mut LuaState, hook: Val, args: 
     if let Some(frame) = state.call_stack.get_mut(state.ci) {
         frame.taint = hook_taint;
     }
-    let result = protected_lua_pcall_state(state, hook, args);
+    let result = protected_call_state(state, hook, args);
     crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
     if let Err(error) = result {
-        call_error_handler_state(state, &error);
+        report_hook_error(state, error);
     }
+}
+
+fn report_hook_error(state: &mut LuaState, error: Val) {
+    let message = val_to_string(state, error)
+        .unwrap_or_else(|| format!("script error ({})", error.type_name()));
+    call_error_handler_state(state, &message);
 }
 
 pub(crate) fn new_rust_script_closure(
@@ -842,15 +848,30 @@ pub(crate) fn current_rust_args(state: &LuaState) -> Vec<Val> {
         .collect()
 }
 
+const CHAINED_SCRIPT_HANDLER_NAME: &str = "ChainedScriptHandler";
+
 /// VERIFIED (C3b/F4): XML inherit chains call each part directly in one
 /// untagged function under dispatch taint; the first error propagates.
+/// The third upvalue records addon eligibility without stamping execution taint.
 pub(crate) fn build_chained_script_handler(state: &mut LuaState, first: Val, second: Val) -> Val {
+    let addon_installed = crate::lua_api::taint::current_stack_taint(state).is_some();
     new_rust_script_closure(
         state,
         call_chained_script_handler,
-        "ChainedScriptHandler",
-        vec![first, second],
+        CHAINED_SCRIPT_HANDLER_NAME,
+        vec![first, second, Val::Bool(addon_installed)],
     )
+}
+
+pub(crate) fn chained_handler_is_addon_installed(state: &LuaState, value: Val) -> bool {
+    let Val::Function(func_ref) = value else {
+        return false;
+    };
+    let Some(Closure::Rust(closure)) = state.gc.closures.get(func_ref) else {
+        return false;
+    };
+    closure.name == CHAINED_SCRIPT_HANDLER_NAME
+        && matches!(closure.upvalues.get(2), Some(Val::Bool(true)))
 }
 
 fn call_chained_script_handler(state: &mut LuaState) -> LuaResult<u32> {

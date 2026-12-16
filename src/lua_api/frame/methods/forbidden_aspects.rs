@@ -74,10 +74,11 @@ pub(crate) fn suppresses_untrusted_handler(
 /// the handler closure being untainted; the dispatching stack is not consulted, because
 /// Blizzard intrinsic OnLoad handlers must still run for frames created by addons.
 pub(crate) fn is_addon_installed_handler(state: &mut LuaState, handler: Val) -> bool {
-    match handler {
-        Val::Function(closure) => rilua::stdlib::taint::get_closure_taint(state, closure).is_some(),
-        _ => false,
-    }
+    let Val::Function(closure) = handler else {
+        return false;
+    };
+    rilua::stdlib::taint::get_closure_taint(state, closure).is_some()
+        || crate::lua_api::script_helpers::chained_handler_is_addon_installed(state, handler)
 }
 
 /// Whether the frame was created in a `useForbiddenObjectTable` scope, i.e. its

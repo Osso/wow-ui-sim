@@ -357,6 +357,12 @@ pub(crate) fn apply_loading_scoped_fenv_state(state: &mut LuaState, func: &Funct
     let Some(Val::Table(env_ref)) = scoped_env else {
         return Ok(());
     };
+    if !matches!(
+        state.gc.closures.get(func.gc_ref()),
+        Some(rilua::vm::closure::Closure::Lua(_))
+    ) {
+        return Ok(());
+    }
     let env = rilua::Table::from_gc_ref(env_ref);
     rilua::api::state_set_fenv(state, func, &env)?;
     Ok(())
