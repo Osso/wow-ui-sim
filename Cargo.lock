@@ -5425,6 +5425,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "clap",
+ "dirs",
  "iced",
  "iced-dynamic",
  "iced-layout-inspector",
