@@ -378,7 +378,8 @@ fn new_instance(state: &mut LuaState) -> LuaResult<u32> {
     };
     let mut object = Userdata::with_metatable(Box::new(()), metatable);
     object.set_env(Some(env_ref));
-    state.push(Val::Userdata(state.gc.alloc_userdata(object)));
+    let instance = state.gc.alloc_userdata(object);
+    state.push(Val::Userdata(instance));
     Ok(1)
 }
 
