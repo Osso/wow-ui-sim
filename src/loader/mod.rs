@@ -60,9 +60,9 @@ pub(crate) type TocEntry = (PathBuf, Rc<TocFile>);
 
 pub use startup_addons::{
     StartupAddon, StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen,
-    discover_blizzard_startup_addons_with_tocs, load_startup_addon, register_load_with_addons,
-    register_load_with_declarations, resolves_load_with_children, startup_bootstrap_eligible,
-    uses_verified_load_with_semantics,
+    discover_blizzard_startup_addons_with_tocs, load_blizzard_startup_addons_for_screen,
+    load_startup_addon, register_load_with_addons, register_load_with_declarations,
+    resolves_load_with_children, startup_bootstrap_eligible, uses_verified_load_with_semantics,
 };
 mod simple_html;
 pub use xml_frame::create_frame_from_xml;
