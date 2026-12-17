@@ -47,8 +47,8 @@ pub(crate) use runtime_surfaces::patch_account_store_set_storefront;
 pub use runtime_surfaces::patch_uiparent_managed_frame_mixin;
 use runtime_surfaces::*;
 pub(crate) use runtime_surfaces::{
-    patch_glueparent_uiparent_attributes, patch_playerspells_onload_backfill,
-    patch_quest_log_mixin, patch_shared_xml_anim_mixins, patch_unit_position_frame_mixin,
+    patch_glueparent_uiparent_attributes, patch_quest_log_mixin, patch_shared_xml_anim_mixins,
+    patch_unit_position_frame_mixin,
 };
 
 struct WorkaroundStep {
@@ -269,7 +269,6 @@ fn apply_account_and_social_state_bootstrap(lua: &mut rilua::Lua) -> crate::Resu
 }
 
 fn apply_player_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::player_spells_onload_backfill::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::possess_info_defaults::apply_bootstrap(lua)?;
     Ok(())
