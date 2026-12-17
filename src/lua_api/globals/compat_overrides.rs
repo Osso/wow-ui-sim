@@ -24,13 +24,17 @@
 //!   Verified by the `frame_mixin_index` test below.
 
 use crate::lua_api::SimState;
+use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{
     borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
     table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::stdlib::base::{lua_ipairs, lua_next};
+use rilua::table_security::{TableAccess, check_table_access};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -348,7 +352,129 @@ fn install_next(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
-    lua_next(state)
+    if state.top.saturating_sub(state.base) < 1 {
+        return lua_next(state);
+    }
+    let Val::Table(table_ref) = stack_val(state, 1) else {
+        return lua_next(state);
+    };
+    let key = stack_val(state, 2);
+    check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
+    match table_next_cursor(state, table_ref, key) {
+        Some(cursor) => next_cached_table(state, table_ref, cursor),
+        None => {
+            clear_table_next_cache(state);
+            next_via_table(state, table_ref, key)
+        }
+    }
+}
+
+fn table_next_cursor(state: &LuaState, table_ref: GcRef<RiluaTable>, key: Val) -> Option<u64> {
+    if key.is_nil() {
+        return Some(0);
+    }
+    let (table, last_key, cursor) = state.app_data::<WowLuaAppData>()?.table_next_cache?;
+    if table != table_ref || last_key != key {
+        return None;
+    }
+    cursor_after_key(state, table_ref, key, cursor).then_some(cursor)
+}
+
+fn cursor_after_key(state: &LuaState, table_ref: GcRef<RiluaTable>, key: Val, cursor: u64) -> bool {
+    let Some(table) = state.gc.tables.get(table_ref) else {
+        return false;
+    };
+    let array_pos = (cursor >> 32) as u32;
+    let hash_pos = cursor as u32;
+    if array_pos != u32::MAX {
+        return array_pos > 0
+            && (array_pos as usize) <= table.array_len()
+            && key == Val::Num(f64::from(array_pos));
+    }
+    hash_pos > 0
+        && table
+            .hash_node_kv(hash_pos - 1)
+            .is_some_and(|(stored_key, _)| stored_key == key)
+}
+
+fn clear_table_next_cache(state: &mut LuaState) {
+    if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
+        app.table_next_cache = None;
+    }
+}
+
+fn next_cached_table(
+    state: &mut LuaState,
+    table_ref: GcRef<RiluaTable>,
+    mut cursor: u64,
+) -> LuaResult<u32> {
+    loop {
+        let Some((next_key, next_value, next_cursor)) =
+            next_table_raw_entry(state, table_ref, cursor)
+        else {
+            clear_table_next_cache(state);
+            state.push(Val::Nil);
+            return Ok(1);
+        };
+        cursor = next_cursor;
+        if next_value.is_nil() {
+            continue;
+        }
+        if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
+            app.table_next_cache = Some((table_ref, next_key, cursor));
+        }
+        state.push(next_key);
+        state.push(next_value);
+        return Ok(2);
+    }
+}
+
+fn next_via_table(state: &mut LuaState, table_ref: GcRef<RiluaTable>, key: Val) -> LuaResult<u32> {
+    let next = {
+        let table = state
+            .gc
+            .tables
+            .get(table_ref)
+            .ok_or_else(|| runtime_error("bad argument #1 to 'next' (invalid table)"))?;
+        table.next(key, &state.gc.string_arena)?
+    };
+    let Some((next_key, next_value)) = next else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    state.push(next_key);
+    state.push(next_value);
+    Ok(2)
+}
+
+fn next_table_raw_entry(
+    state: &LuaState,
+    table_ref: GcRef<RiluaTable>,
+    cursor: u64,
+) -> Option<(Val, Val, u64)> {
+    let array_pos = (cursor >> 32) as u32;
+    let hash_pos = cursor as u32;
+    let table = state.gc.tables.get(table_ref)?;
+    let array = table.array_slice();
+    if array_pos != u32::MAX {
+        for index in (array_pos as usize)..array.len() {
+            if !array[index].is_nil() {
+                let next = (u64::from((index + 1) as u32) << 32) | 0;
+                return Some((Val::Num((index + 1) as f64), array[index], next));
+            }
+        }
+    }
+    let start = if array_pos == u32::MAX { hash_pos } else { 0 };
+    for index in start..table.hash_node_count() {
+        let Some((key, value)) = table.hash_node_kv(index) else {
+            continue;
+        };
+        if !value.is_nil() {
+            let next = (u64::from(u32::MAX) << 32) | u64::from(index + 1);
+            return Some((key, value, next));
+        }
+    }
+    None
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────

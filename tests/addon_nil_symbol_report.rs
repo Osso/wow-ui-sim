@@ -390,7 +390,8 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
     let dir = create_test_secure_addon_with_late_symbol_publication();
     let toc_path = dir.path().join("TestSecureLatePublication.toc");
 
-    let result = load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
+    let result =
+        load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
 
     let (public_type, secure_type, handler_executed): (String, String, bool) = env
         .eval(
@@ -401,9 +402,15 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
             "#,
         )
         .expect("secure publication state should be queryable");
-    assert_eq!(public_type, "nil", "secure publication must not leak into _G");
+    assert_eq!(
+        public_type, "nil",
+        "secure publication must not leak into _G"
+    );
     assert_eq!(secure_type, "function");
-    assert!(handler_executed, "late secure XML function handler should execute");
+    assert!(
+        handler_executed,
+        "late secure XML function handler should execute"
+    );
 
     assert!(result.warnings.is_empty());
     assert!(

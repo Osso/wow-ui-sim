@@ -29,7 +29,8 @@ type Entered = (f64, bool, f64, f64, bool, f64);
 
 fn enter(env: &WowLuaEnv, mode: i32, player_type: i32) -> Entered {
     let chunk = format!("return (function(...) {ENTER} end)({mode}, {player_type})");
-    env.eval(&chunk).expect("the editor request should complete")
+    env.eval(&chunk)
+        .expect("the editor request should complete")
 }
 
 #[test]
