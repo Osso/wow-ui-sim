@@ -15,10 +15,13 @@ historical workaround contract.
   `Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua`. Mists, Era, Anniversary and
   Wrath manifests contain zero `Blizzard_PlayerSpells` entries and no
   `PlayerSpellsUtil.lua` entry.
-- **VERIFIED:** Retail and PTR `Blizzard_PlayerSpells.toc` list the Mainline
-  `ClassSpecializations` and `ClassTalents` files plus the common
-  `Blizzard_PlayerSpellsFrame.xml`; Forever resolves `[Family]`/`[Game]` to
-  `Camelot/*`, whose `ClassSpecFrameTemplate` is an empty stub
+- **VERIFIED:** Retail `Blizzard_PlayerSpells.toc` uses the addon-root
+  `Blizzard_PlayerSpellsFrame.xml` and `ClassSpecializations`/`ClassTalents` files.
+  PTR selects `Mainline/Blizzard_PlayerSpellsFrame.xml` and its `Mainline/`
+  specialization/talent files. Forever resolves `[Family]` to `Mainline` and
+  `[Game]` to `Camelot`, selecting `Camelot/Blizzard_PlayerSpellsFrame.xml` and
+  `Camelot/` specialization/talent files, whose `ClassSpecFrameTemplate` is an empty
+  stub
   (`wowforever/AddOns/Blizzard_PlayerSpells/Camelot/ClassSpecializations/Blizzard_ClassSpecializationsFrame.xml`).
 - **INFERRED:** Only Retail, PTR and Forever need a PlayerSpells load-order contract;
   classic caches have no PlayerSpells producer or consumer to order.
