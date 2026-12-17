@@ -307,23 +307,46 @@ fn assert_startup_consumer_layout(env: &WowLuaEnv) {
     .expect("original startup consumer selects cached Classic");
 }
 
-fn switch_to_saved_layout_after_startup(env: &WowLuaEnv) {
-    assert_startup_consumer_layout(env);
-    let select = if cfg!(feature = "client-wowforever") {
-        "C_EditMode.SetActiveLayout(savedIndex)"
-    } else {
-        "EditModeManagerFrame:SelectLayout(savedIndex)"
-    };
-    env.exec(&format!(
+fn call_original_layout_selector(env: &WowLuaEnv) -> (bool, String, i32) {
+    env.eval(
         r#"
         local presetCount = #EditModePresetLayoutManager:GetCopyOfPresetLayouts()
         local savedIndex = presetCount + 2
-        {select}
-        assert(C_EditMode.GetLayouts().activeLayout == savedIndex,
-            "original layout selector stores the combined index")
-        "#
-    ))
-    .expect("original EditMode layout selection");
+        local ok, err = pcall(
+            EditModeManagerFrame.SelectLayout,
+            EditModeManagerFrame,
+            savedIndex
+        )
+        return ok, tostring(err or ""), savedIndex
+        "#,
+    )
+    .expect("call original EditMode layout selector")
+}
+
+fn assert_original_selector_result(ok: bool, error: &str) {
+    if cfg!(feature = "client-wowforever") {
+        eprintln!("KNOWN GAP (native SetActiveLayout notification timing UNKNOWN): {error}");
+        assert!(!ok, "Forever original selector hits the recorded gap");
+        assert!(
+            error.contains("EditModeManager.lua:") && error.contains("nil value"),
+            "observable manager notify error: {error}"
+        );
+        return;
+    }
+    assert!(ok, "original selector succeeds: {error}");
+}
+
+fn switch_to_saved_layout_after_startup(env: &WowLuaEnv) {
+    assert_startup_consumer_layout(env);
+    let (ok, error, saved_index) = call_original_layout_selector(env);
+    assert_original_selector_result(ok, &error);
+    let active: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read active after original selector");
+    assert_eq!(
+        active, saved_index,
+        "original selector stores the combined index"
+    );
     dispatch_specialization_change(env);
     env.exec(
         r#"

@@ -194,6 +194,13 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
+- [ ] Forever startup through the original `EditModeManagerFrame:SelectLayout` hits a nil
+  dereference in `NotifyChatOfLayoutChange` because the manager reads its stale
+  `layoutInfo.layouts[0]` after `C_EditMode.SetActiveLayout` while `activeLayout` was
+  published as 0. Native `SetActiveLayout` notification/refresh timing is **UNKNOWN**; the
+  original selector stores the combined index in Rust state first, then the observable
+  manager notify error is recorded as a KNOWN GAP. No workaround and no direct setter
+  bypass are used.
 - [ ] Empty-cache New Layout native manager choice and fresh-account first `GetLayouts`
   ordering are UNKNOWN: no evidence shows native code writes 0 or 1 before the UI reads it.
   Manager +0x72 (layout-kind choice) is not proof the active ID is 0; Retail GetActiveLayout
