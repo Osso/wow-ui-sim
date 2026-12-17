@@ -143,7 +143,7 @@ Set viewport and scissor to widget bounds, bind pipeline/uniforms/textures, draw
 
 ## Iced Integration
 
-**File:** `src/iced_app/render.rs`
+**File:** `crates/sim-gui/src/iced_app/render.rs`
 
 ### shader::Program Implementation
 
@@ -360,7 +360,7 @@ frame-level sort.
 
 ## Mouse Hit Testing
 
-**File:** `src/iced_app/view.rs`
+**File:** `crates/sim-gui/src/iced_app/view.rs`
 
 ### Excluded Frames (lines 21-25)
 
@@ -378,7 +378,7 @@ Iterate in reverse render order. Return first frame containing the point.
 
 ## Alpha Propagation
 
-**File:** `src/iced_app/render.rs` lines 344-376
+**File:** `crates/sim-gui/src/iced_app/render.rs` lines 344-376
 
 ```rust
 fn collect_ancestor_visible_ids(registry) -> HashMap<u64, f32> {
@@ -446,8 +446,8 @@ Framebuffer (presented by iced)
 | Shader Source | `src/render/shader/quad.wgsl` | WGSL vertex/fragment shaders |
 | Texture Atlas | `src/render/shader/atlas.rs` | Tiered atlases, UV computation |
 | Primitive | `src/render/shader/primitive.rs` | WowUiPrimitive, texture resolution |
-| Rendering | `src/iced_app/render.rs` | Frame traversal, quad emission |
-| Hit Testing | `src/iced_app/view.rs` | Strata sorting, containment tests |
+| Rendering | `crates/sim-gui/src/iced_app/render.rs` | Frame traversal, quad emission |
+| Hit Testing | `crates/sim-gui/src/iced_app/view.rs` | Strata sorting, containment tests |
 | Glyphs | `src/render/glyph.rs` | GlyphAtlas, text emission |
 | Fonts | `src/render/font.rs` | cosmic-text integration |
 | Headless Render | `src/render/headless.rs` | Single-image and shared-atlas screenshot pipeline |
