@@ -483,27 +483,25 @@ fn custom_pairs(state: &mut LuaState) -> LuaResult<u32> {
 fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
     let (table_ref, control) = filtered_global_args(state)?;
     check_table_access(state, table_ref, Some(control), TableAccess::Iterate)?;
-    if !prepare_global_iteration(state, table_ref, control)? {
+    let Some(mut cursor) = global_next_cursor(state, table_ref, control) else {
         return scan_global_from_control(state, table_ref, control);
-    }
+    };
     loop {
-        let Some(key) = next_snapshot_key(state) else {
+        let Some((next_key, next_value, next_cursor)) =
+            next_table_raw_entry(state, table_ref, cursor)
+        else {
             state.push(Val::Nil);
             return Ok(1);
         };
-        let value = state
-            .gc
-            .tables
-            .get(table_ref)
-            .map_or(Val::Nil, |table| table.get(key, &state.gc.string_arena));
-        if value.is_nil() || is_passive_global_value(state, key, value) {
+        cursor = next_cursor;
+        if is_passive_global_value(state, next_key, next_value) {
             continue;
         }
         if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
-            app.filtered_global_last_key = Some(key);
+            app.filtered_global_cursor = Some((table_ref, next_key, cursor));
         }
-        state.push(key);
-        state.push(value);
+        state.push(next_key);
+        state.push(next_value);
         return Ok(2);
     }
 }
@@ -515,50 +513,12 @@ fn filtered_global_args(state: &LuaState) -> LuaResult<(GcRef<RiluaTable>, Val)>
     Ok((table_ref, stack_val(state, 2)))
 }
 
-fn prepare_global_iteration(
-    state: &mut LuaState,
-    table_ref: GcRef<RiluaTable>,
-    control: Val,
-) -> LuaResult<bool> {
+fn global_next_cursor(state: &LuaState, table_ref: GcRef<RiluaTable>, control: Val) -> Option<u64> {
     if control.is_nil() {
-        begin_global_snapshot(state, table_ref);
-        return Ok(true);
+        return Some(0);
     }
-    let matched = state
-        .app_data::<WowLuaAppData>()
-        .and_then(|app| app.filtered_global_last_key)
-        .is_some_and(|key| key == control);
-    Ok(matched)
-}
-
-fn begin_global_snapshot(state: &mut LuaState, table_ref: GcRef<RiluaTable>) {
-    let mut keys = Vec::new();
-    if let Some(table) = state.gc.tables.get(table_ref) {
-        for (index, value) in table.array_slice().iter().enumerate() {
-            let key = Val::Num((index + 1) as f64);
-            if !value.is_nil() && !is_passive_global_value(state, key, *value) {
-                keys.push(key);
-            }
-        }
-        for (key, value) in table.hash_entries() {
-            if !value.is_nil() && !is_passive_global_value(state, key, value) {
-                keys.push(key);
-            }
-        }
-    }
-    if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
-        app.filtered_global_snapshot = keys;
-        app.filtered_global_snapshot_index = 0;
-        app.filtered_global_last_key = None;
-    }
-}
-
-fn next_snapshot_key(state: &mut LuaState) -> Option<Val> {
-    let app = state.app_data_mut::<WowLuaAppData>()?;
-    let index = app.filtered_global_snapshot_index;
-    let key = *app.filtered_global_snapshot.get(index)?;
-    app.filtered_global_snapshot_index = index + 1;
-    Some(key)
+    let (table, last_key, cursor) = state.app_data::<WowLuaAppData>()?.filtered_global_cursor?;
+    (table == table_ref && last_key == control).then_some(cursor)
 }
 
 fn scan_global_from_control(
