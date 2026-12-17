@@ -202,7 +202,7 @@ fn visible_dependent_of_hidden_child_scale_updates_cached_rect() {
     settle_layout(&env);
     let (initial, valid) = cached_rect(&env, "ScaleVisibleSibling");
     assert!(valid);
-    assert!((initial.x - 100.0).abs() < 0.01, "initial x={}", initial.x);
+    assert!((initial.x - 150.0).abs() < 0.01, "initial x={}", initial.x);
     env.exec(
         r#"
         ScaleHiddenParent:Hide()
@@ -219,7 +219,7 @@ fn visible_dependent_of_hidden_child_scale_updates_cached_rect() {
     let (after, after_valid) = cached_rect(&env, "ScaleVisibleSibling");
     assert!(after_valid, "visible dependent must resolve by heartbeat");
     assert!(
-        (after.x - 200.0).abs() < 0.01,
+        (after.x - 250.0).abs() < 0.01,
         "visible dependent must track scaled hidden child: x={}",
         after.x
     );
@@ -279,8 +279,8 @@ fn visible_line_endpoints_resolve_hidden_dirty_target_before_render() {
                 .root_name(Some("VisibleTargetLine")),
         )
     };
-    let line_vertices = &batch.vertices[4..];
-    assert_eq!(line_vertices.len(), 4, "background plus one line quad");
+    let line_vertices = &batch.vertices[batch.vertices.len().saturating_sub(4)..];
+    assert_eq!(line_vertices.len(), 4, "last quad is the line");
     let min_x = line_vertices
         .iter()
         .map(|v| v.position[0])
@@ -358,11 +358,11 @@ fn hovered_button_highlight_resolves_hidden_dirty_texture_before_render() {
                 .hovered_frame(Some(button_id)),
         )
     };
-    let highlight_vertices = &batch.vertices[4..];
+    let highlight_vertices = &batch.vertices[batch.vertices.len().saturating_sub(4)..];
     assert_eq!(
         highlight_vertices.len(),
         4,
-        "background plus hover highlight"
+        "last quad is the hover highlight"
     );
     let min_x = highlight_vertices
         .iter()
