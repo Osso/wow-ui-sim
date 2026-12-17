@@ -30,17 +30,20 @@ const CHILD_ONLOAD_STATE: &str = r#"
     local talents = PlayerSpellsFrame.TalentsFrame
     assert(type(talents.initialBasePanOffsetX) == 'number')
     assert(type(talents.FxModelScene.cameras) == 'table')
-    local slots = talents.PvPTalentSlotTray.Slots
+    local book = PlayerSpellsFrame.SpellBookFrame
+    assert(type(book.internalTabTracker) == 'table')
+    assert(type(book.categoryMixins) == 'table' and #book.categoryMixins > 0)
+    assert(type(book.PagedSpellsFrame) == 'table')
+"#;
+
+const PVP_SLOT_STATE: &str = r#"
+    local slots = PlayerSpellsFrame.TalentsFrame.PvPTalentSlotTray.Slots
     assert(type(slots) == 'table' and #slots == 3)
     for index, slot in ipairs(slots) do
         assert(slot.slotIndex == index)
         assert(type(slot.predictedSetting) == 'table')
         assert(slot.slotNewState == 1)
     end
-    local book = PlayerSpellsFrame.SpellBookFrame
-    assert(type(book.internalTabTracker) == 'table')
-    assert(type(book.categoryMixins) == 'table' and #book.categoryMixins > 0)
-    assert(type(book.PagedSpellsFrame) == 'table')
 "#;
 
 const OPEN_TABS: &str = r#"
@@ -76,7 +79,10 @@ fn assert_no_lua_errors(env: &WowLuaEnv, stage: &str) {
     assert!(errors.is_empty(), "{stage} Lua errors: {errors:?}");
 }
 
-fn assert_spec_frame_owner(env: &WowLuaEnv) {
+fn assert_profile_frame_owners(env: &WowLuaEnv) {
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    env.exec(PVP_SLOT_STATE)
+        .expect("original PvP tray and slot OnLoad handlers should initialize slots");
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     env.exec("assert(type(PlayerSpellsFrame.SpecFrame.SpecContentFramePool) == 'table')")
         .expect("original ClassSpecFrameMixin OnLoad should create the spec pool");
@@ -112,7 +118,7 @@ fn original_playerspells_load_runs_child_onloads_before_tab_use() {
         .expect("shipped PlayerSpells bootstrap and util own the load entry points");
     env.exec(CHILD_ONLOAD_STATE)
         .expect("XML OnLoad initializes child frames before TrySetTab");
-    assert_spec_frame_owner(&env);
+    assert_profile_frame_owners(&env);
     assert_no_lua_errors(&env, "post-load");
     env.exec(OPEN_TABS)
         .expect("original openers switch to the original tabs");

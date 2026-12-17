@@ -75,9 +75,12 @@ historical workaround contract.
    `PvPTalentSlotButtonMixin:OnLoad` sets `slotNewState`
    (`PvPTalentSlotTemplates.lua:8-11`), and `PvPTalentSlotTrayMixin:OnLoad` calls
    `slot:SetUp(i)` (`:231-236`) which sets `slotIndex` and `predictedSetting`
-   (`:46-62`). The replacement test checks all three slots and the model scene before
-   opening the talents tab; PvP defaults remain in the separate
-   `pvp_talent_defaults.rs` model.
+   (`:46-62`). Retail/PTR `ClassTalentsFrameTemplate` includes `PvPTalentSlotTray`
+   (`ClassTalents/Blizzard_ClassTalentsFrame.xml:331`); Forever's Camelot variant has
+   no PvP tray (`Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml`), so no PvP slot
+   setup is needed there. The replacement test checks all three slots and the model
+   scene before opening the talents tab on Retail/PTR, and checks the model scene on
+   Forever; PvP defaults remain in the separate `pvp_talent_defaults.rs` model.
 9. **Bootstrap `PlayerSpellsUtil` table/global publication: DELETE.** **VERIFIED:** Fresh
    environments now leave `PlayerSpellsUtil`, `PlayerSpellsFrame_LoadUI` and
    `TogglePlayerSpellsFrame` nil until their shipped producers load; updated
