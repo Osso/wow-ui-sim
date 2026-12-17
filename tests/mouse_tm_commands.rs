@@ -49,7 +49,10 @@ fn tm_condition_uses_current_combat_state_and_dispatches_marker_events() {
         1.0
     );
     assert_eq!(env.eval::<f64>("return markerEvents").unwrap(), 1.0);
-    assert_eq!(env.state().borrow().events.pending()[0].name, "RAID_TARGET_UPDATE");
+    assert_eq!(
+        env.state().borrow().events.pending()[0].name,
+        "RAID_TARGET_UPDATE"
+    );
 
     env.state().borrow_mut().player.in_combat = false;
     env.exec("C_Macro.RunMacroText('/tm [combat] 2')").unwrap();

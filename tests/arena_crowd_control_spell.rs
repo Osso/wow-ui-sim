@@ -34,5 +34,6 @@ const CROWD_CONTROL: &str = r##"
 #[test]
 fn arena_crowd_control_spell_follows_the_supplied_spell() {
     let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(CROWD_CONTROL).expect("crowd-control spell follows the input");
+    env.exec(CROWD_CONTROL)
+        .expect("crowd-control spell follows the input");
 }
