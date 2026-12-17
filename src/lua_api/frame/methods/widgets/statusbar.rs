@@ -341,11 +341,6 @@ pub(super) fn set_to_target_value(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_timer_duration(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let duration = stack_val(state, 2);
-    if cfg!(feature = "client-wowforever") && matches!(duration, Val::Userdata(_)) {
-        return Err(rilua::runtime_error(
-            "expected duration object, not userdata",
-        ));
-    }
     let secret = duration_has_secret_values(state, duration);
     require_readable(state, secret)?;
     let fields = get_or_create_frame_fields(state, id);

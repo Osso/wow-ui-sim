@@ -107,18 +107,14 @@ fn duration_core_secret_inputs_store_wrappers_and_preserve_lifecycle() {
         assert(d:HasSecretValues() and d:GetStartTime() == 20)
         assert(d:GetEndTime() == 50 and d:GetTotalDuration() == 30)
         assert(d:GetRemainingDuration() == 25 and d:GetModRate() == 1)
-        for _, slot in ipairs({-1, -2, -3}) do
-            assert(issecretvalue(rawget(d, slot)), 'timing must not leak through rawget')
-        end
+        assert(not pcall(rawget, d, -1), 'userdata timing must not be raw-readable')
         local copy = d:Copy()
         local assigned = C_DurationUtil.CreateDuration()
         assigned:Assign(d)
         for _, other in ipairs({copy, assigned}) do
             assert(other ~= d and other:HasSecretValues())
             assert(other:GetClock() == clock and other:GetStartTime() == 20)
-            for _, slot in ipairs({-1, -2, -3}) do
-                assert(issecretvalue(rawget(other, slot)), 'copy must not expose plain timing')
-            end
+            assert(not pcall(rawget, other, -1), 'copy must not be raw-readable')
         end
         d:SetTimeFromStart(10, 20, 2)
         assert(d:HasSecretValues() and d:GetEndTime() == 20)
@@ -126,7 +122,6 @@ fn duration_core_secret_inputs_store_wrappers_and_preserve_lifecycle() {
         assert(d:GetTotalDuration() == 6 and d:HasSecretValues())
         d:Reset()
         assert(d:IsZero() and d:HasSecretValues() and d:GetClock() == clock)
-        for _, slot in ipairs({-1, -2, -3}) do assert(issecretvalue(rawget(d, slot))) end
         local plain = C_DurationUtil.CreateDuration()
         plain:SetTimeFromStart(3, 4)
         d:Assign(plain)
@@ -134,7 +129,7 @@ fn duration_core_secret_inputs_store_wrappers_and_preserve_lifecycle() {
         assert(d:GetClock() == nil and d:GetTotalDuration() == 4)
         d:SetToDefaults()
         assert(not d:HasSecretValues() and d:IsZero() and d:GetClock() == nil)
-        for _, slot in ipairs({-1, -2, -3}) do assert(type(rawget(d, slot)) == 'number') end
+        assert(d:GetStartTime() == 0 and d:GetTotalDuration() == 0)
         assert(copy:HasSecretValues() and copy:GetStartTime() == 20)
         assert(assigned:HasSecretValues() and assigned:GetTotalDuration() == 30)
     "#,
@@ -155,7 +150,6 @@ fn duration_core_secret_tainted_queries_and_mutations_reject_atomically() {
         local wrapped = secretwrap(12)
         local plain = C_DurationUtil.CreateDuration()
         plain:SetTimeFromStart(2, 3)
-        local saved = {rawget(d,-1), rawget(d,-2), rawget(d,-3)}
         local function tainted()
             assert(not issecure() and d:HasSecretValues())
             local copied = d:Copy()
@@ -182,10 +176,9 @@ fn duration_core_secret_tainted_queries_and_mutations_reject_atomically() {
             }) do assert(not pcall(mutate), 'tainted mutation accepted') end
             assert(not plain:HasSecretValues() and plain:GetStartTime() == 2)
             assert(plain:GetTotalDuration() == 3)
-            for index, slot in ipairs({-1,-2,-3}) do
-                assert(rawget(d,slot) == saved[index], 'rejection mutated timing')
-                assert(not pcall(secretunwrap, rawget(d,slot)), 'raw slot bypass')
-            end
+            assert(d:HasSecretValues(), 'rejection preserved secret timing')
+            assert(not pcall(rawget, d, -1), 'secret timing must not be raw-readable')
+            assert(not pcall(d.GetStartTime, d), 'rejection kept timing secret')
         end
         debug.setobjecttaint(tainted, 'DurationCoreProbe')
         tainted()
@@ -204,7 +197,6 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
         r#"
         local d = C_DurationUtil.CreateDuration()
         d:SetTimeFromStart(secretwrap(20,30,2))
-        local saved = {rawget(d,-1),rawget(d,-2),rawget(d,-3)}
         local invalid = newproxy(true)
         for _, mutate in ipairs({
             function() d:SetTimeFromStart(invalid, 2) end,
@@ -217,7 +209,6 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
         }) do
             assert(not pcall(mutate))
             assert(d:HasSecretValues())
-            for index,slot in ipairs({-1,-2,-3}) do assert(rawget(d,slot) == saved[index]) end
             assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 15 and d:GetModRate() == 2)
         end
         local plain = C_DurationUtil.CreateDuration()
