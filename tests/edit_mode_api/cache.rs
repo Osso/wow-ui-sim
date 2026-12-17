@@ -1462,12 +1462,12 @@ const MIXED_EQUAL_DELETE_LUA: &str = r#"
     A_Admin.SetGameRule('CharacterlessLogin', {rule})
     local info = C_EditMode.GetLayouts()
     local a0, a1 = info.layouts[1], info.layouts[2]
-    local char = {{
+    local char = {
         layoutName = 'Char',
         layoutType = Enum.EditModeLayoutType.Character,
-        systems = {{}},
-    }}
-    C_EditMode.SaveLayouts({{ activeLayout = 1, layouts = {{ a0, char, a1 }} }})
+        systems = {},
+    }
+    C_EditMode.SaveLayouts({ activeLayout = 1, layouts = { a0, char, a1 } })
     local t = C_EditMode.GetLayouts()
     table.remove(t.layouts, {delete_visible})
     t.activeLayout = 1
@@ -1506,11 +1506,9 @@ const EXACT_EQUAL_DELETE_LUA: &str = r#"
 fn delete_equal_account_scenario(rule_active: bool, delete_visible: i32, spec: i32) -> (i32, i32) {
     let account = "2 0 4 0 A 0 4 1 A 0\0";
     let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", spec);
-    let lua = format!(
-        MIXED_EQUAL_DELETE_LUA,
-        rule = i32::from(rule_active),
-        delete_visible = delete_visible
-    );
+    let lua = MIXED_EQUAL_DELETE_LUA
+        .replace("{rule}", &i32::from(rule_active).to_string())
+        .replace("{delete_visible}", &delete_visible.to_string());
     env.eval(&lua)
         .expect("delete equal Account in mixed storage")
 }
