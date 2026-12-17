@@ -8,61 +8,6 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 
-pub(crate) fn frame_is_shown(env: &WowLuaEnv, frame_name: &str) -> bool {
-    let code = format!("return {frame_name} ~= nil and {frame_name}:IsShown() == true");
-    env.eval::<bool>(&code).unwrap_or(false)
-}
-
-pub(crate) fn install_test_error_handler(env: &WowLuaEnv) {
-    env.exec(
-        r#"
-        _G.__test_errors = {}
-        seterrorhandler(function(msg)
-            local trace = ""
-            if type(debugstack) == "function" then
-                trace = "\n" .. tostring(debugstack())
-            end
-            table.insert(_G.__test_errors, tostring(msg) .. trace)
-        end)
-        "#,
-    )
-    .expect("Failed to install test error handler");
-}
-
-pub(crate) fn drain_test_errors(env: &WowLuaEnv) -> Vec<String> {
-    const SEP: char = '\u{1f}';
-    let joined = env
-        .eval::<String>(
-            r#"
-            local values = _G.__test_errors
-            if type(values) ~= "table" then
-                return ""
-            end
-            local parts = {}
-            for i = 1, #values do
-                parts[#parts + 1] = tostring(values[i])
-            end
-            _G.__test_errors = {}
-            return table.concat(parts, string.char(31))
-            "#,
-        )
-        .unwrap_or_default();
-    if joined.is_empty() {
-        return Vec::new();
-    }
-    joined.split(SEP).map(|entry| entry.to_string()).collect()
-}
-
-/// Prefork parent preload: bypass the bytecode cache, load, then seal it.
-/// Call once per process; in-process tests use [`load_full_game_ui`].
-pub(crate) fn preload_full_game_ui() -> Result<WowLuaEnv, String> {
-    wow_ui_sim::loader::enter_bytecode_cache_parent_bypass_mode();
-    let env = load_full_game_ui()?;
-    wow_ui_sim::loader::release_prefork_parent_bytecode_cache_memory()
-        .map_err(|error| format!("release prefork parent bytecode cache memory: {error}"))?;
-    Ok(env)
-}
-
 /// Full Game-screen UI load without touching the process-wide bytecode cache
 /// mode, so several tests in one test process can each build their own UI.
 pub(crate) fn load_full_game_ui() -> Result<WowLuaEnv, String> {

@@ -23,6 +23,8 @@
 //!    original illusion slot button after `ToggleCollectionsJournal(5)`.
 #![cfg(all(feature = "gui", feature = "client-retail"))]
 
+#[path = "common/prefork_full_ui_helpers.rs"]
+mod prefork_full_ui_helpers;
 #[path = "common/prefork_full_ui_preload.rs"]
 mod prefork_full_ui_preload;
 
@@ -182,10 +184,10 @@ const WARDROBE_CAMERA_SCRIPT: &str = r#"
 
 prefork_full_ui_case! {
 fn retail86_professions_frame_closes_without_survey_namespace_error(env: &WowLuaEnv) {
-    prefork_full_ui_preload::install_test_error_handler(env);
-    let before = prefork_full_ui_preload::drain_test_errors(env).len();
+    prefork_full_ui_helpers::install_test_error_handler(env);
+    let before = prefork_full_ui_helpers::drain_test_errors(env).len();
     env.exec(PROFESSIONS_CLOSE_SCRIPT).unwrap();
-    let fresh = prefork_full_ui_preload::drain_test_errors(env);
+    let fresh = prefork_full_ui_helpers::drain_test_errors(env);
     let fresh = &fresh[before.min(fresh.len())..];
     assert!(
         fresh.is_empty(),
@@ -197,14 +199,14 @@ fn retail86_professions_frame_closes_without_survey_namespace_error(env: &WowLua
 
 fn load_retail_ui86_env() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &[]);
-    prefork_full_ui_preload::install_test_error_handler(&env);
-    prefork_full_ui_preload::drain_test_errors(&env);
+    prefork_full_ui_helpers::install_test_error_handler(&env);
+    prefork_full_ui_helpers::drain_test_errors(&env);
     env
 }
 
 fn exec_and_assert_clean(env: &WowLuaEnv, script: &str, context: &str) {
     env.exec(script).unwrap();
-    let errors = prefork_full_ui_preload::drain_test_errors(env);
+    let errors = prefork_full_ui_helpers::drain_test_errors(env);
     assert!(
         errors.is_empty(),
         "{context} must not error: {}",

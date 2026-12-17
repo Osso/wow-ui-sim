@@ -3,7 +3,7 @@
 #[cfg(feature = "client-mists")]
 use super::{drain_test_errors, install_test_error_handler};
 #[cfg(feature = "client-retail")]
-use crate::prefork_full_ui_preload::{
+use crate::prefork_full_ui_helpers::{
     drain_test_errors, frame_is_shown, install_test_error_handler,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
