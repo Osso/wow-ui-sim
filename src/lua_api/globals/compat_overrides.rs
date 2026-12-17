@@ -500,8 +500,8 @@ fn next_global_entry(
     table_ref: GcRef<RiluaTable>,
     cursor: u64,
 ) -> Option<(Val, Val, u64)> {
-    let array_pos = (cursor >> 32) as u32;
-    let hash_pos = cursor as u32;
+    let array_pos = (cursor >> 21) as u32;
+    let hash_pos = (cursor & ((1 << 21) - 1)) as u32;
     let table = state.gc.tables.get(table_ref)?;
     let array = table.array_slice();
     if array_pos != u32::MAX {
@@ -525,7 +525,7 @@ fn next_global_entry(
 }
 
 fn encode_global_cursor(array_pos: u32, hash_pos: u32) -> u64 {
-    (u64::from(array_pos) << 32) | u64::from(hash_pos)
+    (u64::from(array_pos) << 21) | u64::from(hash_pos & ((1 << 21) - 1))
 }
 
 fn is_passive_global_value(state: &LuaState, value: Val) -> bool {
