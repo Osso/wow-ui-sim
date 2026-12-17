@@ -29,7 +29,8 @@ use crate::lua_api::methods::{
     table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use rilua::stdlib::base::{lua_ipairs, lua_next};
+use rilua::stdlib::base::{lua_ipairs, lua_next, lua_pairs};
+use rilua::table_security::{TableAccess, check_table_access};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::cell::RefCell;
@@ -39,6 +40,7 @@ const SIM_PRINT_KEY: &str = "__sim_print";
 const ORIGINAL_NEXT_KEY: &str = "__original_next";
 const ORIGINAL_IPAIRS_KEY: &str = "__original_ipairs";
 const FRAME_CHILDREN_ITER_KEY: &str = "__frame_children_iter";
+const FILTERED_GLOBAL_ITER_KEY: &str = "__filtered_global_iter";
 
 const A_PRINT_LUA: &str = r#"
 function A_Print(...)
@@ -120,6 +122,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     install_nil_symbol_logger(lua)?;
     install_next(lua)?;
     install_ipairs(lua)?;
+    install_pairs(lua)?;
     Ok(())
 }
 
@@ -349,6 +352,64 @@ fn install_next(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
     lua_next(state)
+}
+
+// ── pairs(_G) passive-value filtering ───────────────────────────────────────
+
+fn install_pairs(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "__filtered_global_iter", filtered_global_iter)?;
+    let iter_fn = LuaApiMut::get_global_val(lua, "__filtered_global_iter");
+    registry_set(lua.state_mut(), FILTERED_GLOBAL_ITER_KEY, iter_fn);
+    LuaApiMut::set_global_val(lua, "__filtered_global_iter", Val::Nil)?;
+    LuaApiMut::register_function(lua, "pairs", custom_pairs)?;
+    Ok(())
+}
+
+fn custom_pairs(state: &mut LuaState) -> LuaResult<u32> {
+    let is_global = matches!(stack_val(state, 1), Val::Table(table) if table == state.global);
+    let result_base = state.top;
+    let count = lua_pairs(state)?;
+    if is_global && count == 3 {
+        let iter_fn = registry_get(state, FILTERED_GLOBAL_ITER_KEY);
+        state.stack_set(result_base, iter_fn);
+    }
+    Ok(count)
+}
+
+fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Table(table_ref) = stack_val(state, 1) else {
+        return Err(runtime_error("bad argument #1 to 'next' (table expected)"));
+    };
+    let mut key = stack_val(state, 2);
+    check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
+    loop {
+        let next = {
+            let table = state
+                .gc
+                .tables
+                .get(table_ref)
+                .ok_or_else(|| runtime_error("table has been collected"))?;
+            table.next(key, &state.gc.string_arena)?
+        };
+        let Some((next_key, next_value)) = next else {
+            state.push(Val::Nil);
+            return Ok(1);
+        };
+        if !is_passive_global_value(state, next_value) {
+            state.push(next_key);
+            state.push(next_value);
+            return Ok(2);
+        }
+        key = next_key;
+    }
+}
+
+fn is_passive_global_value(state: &LuaState, value: Val) -> bool {
+    match value {
+        Val::Str(_) => true,
+        Val::Table(_) => extract_frame_id(state, value).is_some(),
+        _ => false,
+    }
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────
