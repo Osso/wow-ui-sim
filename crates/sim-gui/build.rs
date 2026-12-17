@@ -29,6 +29,10 @@ fn embed_windows_icon() {
         return;
     }
     let mut res = winresource::WindowsResource::new();
+    // The simulator binaries originate from package wow-ui-sim; keep that
+    // identity instead of winresource's sim-gui package name.
+    res.set("ProductName", "wow-ui-sim");
+    res.set("FileDescription", "wow-ui-sim");
     res.set_icon(icon.to_str().expect("icon path is UTF-8"));
     if let Err(error) = res.compile() {
         println!("cargo:warning=failed to embed Windows icon resource: {error}");

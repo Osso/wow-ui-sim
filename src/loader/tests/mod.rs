@@ -98,7 +98,7 @@ fn val_to_rust_string(env: &WowLuaEnv, value: Val) -> String {
 post_wrath_ui_fixture! {
 fn blizzard_ui_dir() -> PathBuf {
     crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_SOURCE_ROOT"
     )))
 }
 }
@@ -107,7 +107,7 @@ fn blizzard_ui_dir() -> PathBuf {
 /// bootstrap copies were removed by 6a786fbd81.
 pub(super) fn load_blizzard_shared_xml_base(env: &WowLuaEnv) {
     let addons = crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_SOURCE_ROOT"
     )));
     let toc = find_toc_file(&addons.join("Blizzard_SharedXMLBase"))
         .expect("Blizzard_SharedXMLBase TOC should resolve");

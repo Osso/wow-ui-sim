@@ -1,35 +1,39 @@
 //! Shared private ICU duration and number backend; C_Intl publication is separate.
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const WINDOWS_TRIPLET: &str = "x64-windows-static-md";
+const NATIVE_INPUTS: &[&str] = &[
+    "build/intl_native.rs",
+    "native/intl/bridge.h",
+    "native/intl/text.c",
+    "native/intl/number_format.c",
+    "native/intl/currency_metadata.c",
+    "native/intl/date_format.c",
+    "native/intl/display_transliteration.c",
+    "native/intl/string_search.c",
+    "native/intl/duration_units.c",
+];
 
-pub(super) fn build() {
-    for path in [
-        "build/intl_native.rs",
-        "native/intl/bridge.h",
-        "native/intl/text.c",
-        "native/intl/number_format.c",
-        "native/intl/currency_metadata.c",
-        "native/intl/date_format.c",
-        "native/intl/display_transliteration.c",
-        "native/intl/string_search.c",
-        "native/intl/duration_units.c",
-    ] {
-        println!("cargo:rerun-if-changed={path}");
+pub(super) fn build(root: &Path) {
+    for path in NATIVE_INPUTS {
+        println!("cargo:rerun-if-changed={}", root.join(path).display());
     }
     let mut compiler = cc::Build::new();
-    compiler.files(["native/intl/text.c", "native/intl/duration_units.c"]);
+    compiler.files([
+        root.join("native/intl/text.c"),
+        root.join("native/intl/duration_units.c"),
+    ]);
     // Forever 70707 publishes BreakUpLargeNumbers through the number formatter.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     compiler.files([
-        "native/intl/number_format.c",
-        "native/intl/currency_metadata.c",
-        "native/intl/date_format.c",
-        "native/intl/display_transliteration.c",
-        "native/intl/string_search.c",
+        root.join("native/intl/number_format.c"),
+        root.join("native/intl/currency_metadata.c"),
+        root.join("native/intl/date_format.c"),
+        root.join("native/intl/display_transliteration.c"),
+        root.join("native/intl/string_search.c"),
     ]);
-    compiler.include("native/intl").std("c11");
+    compiler.include(root.join("native/intl")).std("c11");
     let target = env::var("TARGET").expect("Cargo TARGET is required for ICU4C");
     if target == "x86_64-pc-windows-msvc" {
         build_windows_icu(compiler);

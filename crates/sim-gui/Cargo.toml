@@ -25,7 +25,7 @@ path = "src/bin/bench_steady_state.rs"
 required-features = ["gui", "tools"]
 
 [dependencies]
-wow-ui-sim = { path = "../..", default-features = false }
+wow-ui-sim = { package = "wow-ui-sim-core", path = "../wow-ui-sim-core", default-features = false }
 clap = { version = "4", features = ["derive"] }
 dirs = "5.0"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

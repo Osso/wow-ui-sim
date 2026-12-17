@@ -12,7 +12,7 @@ use crate::screen::ScreenKind;
 post_wrath_ui_fixture! {
 fn blizzard_ui_dir() -> PathBuf {
     crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_SOURCE_ROOT"
     )))
 }
 
