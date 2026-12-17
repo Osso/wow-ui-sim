@@ -44,6 +44,10 @@ bytemuck = { version = "1.21", features = ["derive"], optional = true }
 pollster = { version = "0.4", optional = true }
 webp = { version = "0.3.1", optional = true }
 winapi = { version = "0.3", features = ["winuser"], optional = true }
+asset-resolver = { git = "https://github.com/world-of-osso/asset-resolver", rev = "33bfe439df82cd2f69257798fd163abc42f8f4a3", optional = true }
+cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
+cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
+cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
@@ -57,6 +61,7 @@ tempfile = "3"
 pollster = "0.4"
 serde = { version = "1.0", features = ["derive"] }
 sha2 = "0.10"
+tracing = "0.1"
 wow-ui-sim-test-harness = { path = "../test-harness" }
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
@@ -87,7 +92,7 @@ ellesmere-acceptance = ["wow-ui-sim/ellesmere-acceptance", "client-wowforever"]
 default = ["sound", "gui", "casc", "client-retail"]
 sound = ["wow-ui-sim/sound", "casc"]
 gui = ["wow-ui-sim/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:iced-layout-inspector", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
-casc = ["wow-ui-sim/casc"]
+casc = ["wow-ui-sim/casc", "dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats"]
 fast-build = ["gui", "wow-ui-sim/fast-build", "dep:iced-dynamic"]
 rehash-stats = ["wow-ui-sim/rehash-stats"]
 intern-stats = ["wow-ui-sim/intern-stats"]

@@ -5423,7 +5423,11 @@ version = "0.1.0"
 name = "sim-gui"
 version = "0.1.0"
 dependencies = [
+ "asset-resolver",
  "bytemuck",
+ "cascette-client-storage",
+ "cascette-crypto",
+ "cascette-formats",
  "clap",
  "dirs",
  "iced",
@@ -5446,6 +5450,7 @@ dependencies = [
  "sim-toc",
  "tempfile",
  "tokio",
+ "tracing",
  "tracing-subscriber",
  "webp",
  "wgpu",
