@@ -362,19 +362,25 @@ fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
     };
     let key = stack_val(state, 2);
     check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
-    let cached = state
-        .app_data::<WowLuaAppData>()
-        .and_then(|app| app.table_next_cache);
-    let cursor = match (key, cached) {
-        (Val::Nil, _) => Some(0),
-        (_, Some((table, last_key, cursor))) if table == table_ref && last_key == key => {
-            Some(cursor)
-        }
-        _ => None,
-    };
-    let Some(mut cursor) = cursor else {
-        return next_via_table(state, table_ref, key);
-    };
+    match table_next_cursor(state, table_ref, key) {
+        Some(cursor) => next_cached_table(state, table_ref, cursor),
+        None => next_via_table(state, table_ref, key),
+    }
+}
+
+fn table_next_cursor(state: &LuaState, table_ref: GcRef<RiluaTable>, key: Val) -> Option<u64> {
+    if key.is_nil() {
+        return Some(0);
+    }
+    let (table, last_key, cursor) = state.app_data::<WowLuaAppData>()?.table_next_cache?;
+    (table == table_ref && last_key == key).then_some(cursor)
+}
+
+fn next_cached_table(
+    state: &mut LuaState,
+    table_ref: GcRef<RiluaTable>,
+    mut cursor: u64,
+) -> LuaResult<u32> {
     loop {
         let Some((next_key, next_value, next_cursor)) =
             next_table_raw_entry(state, table_ref, cursor)
