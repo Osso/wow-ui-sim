@@ -93,7 +93,7 @@ return table.concat(report, "\n")
 "#;
 
 fn repo_path(relative: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(relative)
+    Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative)
 }
 
 fn read_text(path: &Path) -> String {

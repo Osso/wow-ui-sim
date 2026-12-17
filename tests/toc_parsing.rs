@@ -5,9 +5,7 @@ use wow_ui_sim::toc::TocFile;
 mod toc_layout;
 
 fn blizzard_shared_xml_base_toc() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
+    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")))
     .join("Blizzard_SharedXMLBase/Blizzard_SharedXMLBase.toc")
 }
 
@@ -115,9 +113,7 @@ fn metadata_game_type_accepts_mixed_token_lists_after_other_annotations() {
 #[cfg(feature = "client-ptr")]
 #[test]
 fn metadata_game_type_excludes_classic_edges_in_pinned_ptr_addons() {
-    let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )));
+    let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")));
     let parse_addon = |name: &str| {
         TocFile::from_file(&root.join(name).join(format!("{name}.toc")))
             .unwrap_or_else(|error| panic!("parse pinned PTR {name}: {error}"))

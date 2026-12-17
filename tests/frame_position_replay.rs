@@ -76,7 +76,7 @@ fn load_captured_layout(env: &WowLuaEnv) {
 }
 
 fn load_replay_addons(env: &WowLuaEnv) {
-    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")));
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     for (name, path) in discover_blizzard_addons(&ui) {
         load_addon(&env.loader_env(), &path)

@@ -202,7 +202,7 @@ fn consumer_env(relative: &str) -> WowLuaEnv {
         &[],
     );
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")),
     );
     let source = std::fs::read_to_string(addons.join(relative)).expect("cached Blizzard consumer");
     env.exec(&source).expect("unmodified Blizzard consumer loads");

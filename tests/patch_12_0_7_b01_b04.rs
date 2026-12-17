@@ -217,7 +217,7 @@ fn b02_numeric_invitation_requests_replace_live_input_without_fake_friendship() 
 fn b02_cached_deprecated_dispatch_forwards_numeric_account_and_zero_results() {
     let env = new_env();
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     let source = std::fs::read_to_string(
         addons.join("Blizzard_DeprecatedBattleNet/Deprecated_BattleNet.lua"),

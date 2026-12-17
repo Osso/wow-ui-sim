@@ -75,7 +75,7 @@ fn merchant_product_info_reports_the_indexed_quality_color() {
         .unwrap();
 
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")),
     );
     let consumer_path = addons.join("Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua");
     let source = std::fs::read_to_string(&consumer_path)
@@ -127,7 +127,7 @@ fn mists_ui_parent_builds_colors_from_current_globals() {
     )
     .unwrap();
     let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     let source =
         std::fs::read_to_string(root.join("Blizzard_UIParent/Mists/UIParent.lua")).unwrap();

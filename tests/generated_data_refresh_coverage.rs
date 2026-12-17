@@ -19,7 +19,7 @@ struct GeneratedFileEntry {
 }
 
 fn manifest_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
 }
 
 fn manifest_path() -> PathBuf {

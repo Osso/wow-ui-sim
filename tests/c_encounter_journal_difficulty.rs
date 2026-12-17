@@ -5,9 +5,7 @@ use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load_encounter_journal(env: &WowLuaEnv) {
-    let addon_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
+    let addon_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")))
     .join("Blizzard_EncounterJournal");
     let toc = find_toc_file(&addon_dir).expect("Encounter Journal TOC should resolve");
     load_addon(&env.loader_env(), &toc).expect("Encounter Journal TOC should load");

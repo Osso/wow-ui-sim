@@ -477,7 +477,7 @@ fn timer_util_env() -> WowLuaEnv {
 #[cfg(not(feature = "client-wowforever"))]
 fn timer_util_path() -> std::path::PathBuf {
     std::path::PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
         "/data/ptr-fixtures/TimerUtil-12.1.5.69594.lua"
     ))
 }
