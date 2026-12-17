@@ -5,6 +5,8 @@
 #[path = "common/prefork_full_ui_preload.rs"]
 mod prefork_full_ui_preload;
 
+use rilua::{LuaApi, Val};
+use std::collections::HashSet;
 use std::path::Path;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -32,17 +34,25 @@ local function assertValue(actual, expected)
   end
 end
 
-local function runGlobalsBuilder()
-  local firstSeen, secondSeen, passiveSeen, markers = 0, 0, 0, 0
-  local function observe(k, v)
-    if k == '__globals_test_passive_string' and v == 'passive-string' then
-      markers = markers + 1
-    elseif k == '__globals_test_passive_table' and type(v) == 'table' and v.marker == 'passive-table' then
-      markers = markers + 1
-    elseif k == '__globals_test_passive_number' and v == 424242 then
-      markers = markers + 1
-    end
+local function markerObservation(k, v)
+  if k == '__globals_test_passive_string' and v == 'passive-string' then
+    return 1
   end
+  if k == '__globals_test_passive_table' and type(v) == 'table' and v.marker == 'passive-table' then
+    return 1
+  end
+  if k == '__globals_test_passive_number' and v == 424242 then
+    return 1
+  end
+  return 0
+end
+
+local function isPassiveValue(v)
+  local ty = type(v)
+  return ty == 'string' or ty == 'table' or ty == 'number'
+end
+
+local function buildTests()
   local tests = {
     Enum = function()
       assertValue(_G.Enum, expectedEnum)
@@ -55,13 +65,18 @@ local function runGlobalsBuilder()
       end
     end
   end
-  local genums = {}
+  return tests
+end
+
+local function scanFirstGlobals(tests)
+  local genums, keys = {}, {}
+  local seen, passive, markers = 0, 0, 0
   for k, v in pairs(_G) do
-    firstSeen = firstSeen + 1
-    observe(k, v)
-    local ty = type(v)
-    if ty == 'string' or ty == 'table' or ty == 'number' then
-      passiveSeen = passiveSeen + 1
+    seen = seen + 1
+    keys[seen] = k
+    markers = markers + markerObservation(k, v)
+    if isPassiveValue(v) then
+      passive = passive + 1
     end
     if k:sub(1, 7) == 'NUM_LE_' then
       genums[k:sub(5, -2)] = true
@@ -70,6 +85,10 @@ local function runGlobalsBuilder()
       end
     end
   end
+  return genums, keys, seen, passive, markers
+end
+
+local function addExceptionPrefixes(genums)
   local exceptions = {
     LE_EXPANSION = true,
     LE_GAME_ERR = true,
@@ -77,9 +96,18 @@ local function runGlobalsBuilder()
   for k in pairs(exceptions) do
     genums[k] = true
   end
+end
+
+local function scanSecondGlobals(tests, genums)
+  local keys = {}
+  local seen, passive, markers = 0, 0, 0
   for k, v in pairs(_G) do
-    secondSeen = secondSeen + 1
-    observe(k, v)
+    seen = seen + 1
+    keys[seen] = k
+    markers = markers + markerObservation(k, v)
+    if isPassiveValue(v) then
+      passive = passive + 1
+    end
     for gk in pairs(genums) do
       if k:sub(1, #gk) == gk then
         tests[k] = tests[k] or function()
@@ -88,24 +116,55 @@ local function runGlobalsBuilder()
       end
     end
   end
-  return tests, firstSeen, secondSeen, passiveSeen, markers
+  return keys, seen, passive, markers
+end
+
+local function runGlobalsBuilder()
+  local tests = buildTests()
+  local genums, firstKeys, firstSeen, firstPassive, firstMarkers = scanFirstGlobals(tests)
+  addExceptionPrefixes(genums)
+  local secondKeys, secondSeen, secondPassive, secondMarkers = scanSecondGlobals(tests, genums)
+  return tests, firstKeys, secondKeys, {
+    firstSeen = firstSeen,
+    secondSeen = secondSeen,
+    firstPassive = firstPassive,
+    secondPassive = secondPassive,
+    firstMarkers = firstMarkers,
+    secondMarkers = secondMarkers,
+  }
 end
 
 _G.__globals_workload_run = function()
-  local tests, firstSeen, secondSeen, passiveSeen, markers = runGlobalsBuilder()
+  local tests, firstKeys, secondKeys, stats = runGlobalsBuilder()
   local count = 0
   for _, check in pairs(tests) do
     check()
     count = count + 1
   end
-  _G.GlobalsWorkloadStats = {
-    checks = count,
-    firstSeen = firstSeen,
-    secondSeen = secondSeen,
-    passiveSeen = passiveSeen,
-    markers = markers,
-  }
+  stats.checks = count
+  _G.GlobalsWorkloadKeys = { first = firstKeys, second = secondKeys }
+  _G.GlobalsWorkloadStats = stats
 end
+"#;
+
+const NEXT_CURSOR_PROBE: &str = r#"
+local t = { [true] = 1 }
+local k, v = next(t)
+if k ~= true or v ~= 1 then return "first" end
+local ek, ev = next(t, k)
+if ek ~= nil or ev ~= nil then return "completed" end
+t[false] = 2
+local nk, nv = next(t, true)
+if nk ~= nil or nv ~= nil then return "completed-stale" end
+local t2 = { [true] = 1 }
+local k2, v2 = next(t2)
+if k2 ~= true or v2 ~= 1 then return "fresh-first" end
+t2[false] = 2
+local lk, lv = next(t2, k2)
+if lk ~= nil or lv ~= nil then return "live-rehash-stale" end
+local fk, fv = next(t2, false)
+if fk ~= true or fv ~= 1 then return "constant-continuation" end
+return "ok"
 "#;
 
 fn create_workload_addon(root: &Path) -> std::path::PathBuf {
@@ -147,31 +206,93 @@ fn prepare_globals_fixture(env: &WowLuaEnv) {
     .expect("seed globals workload fixture");
 }
 
-fn global_surface_counts(env: &WowLuaEnv) -> (i64, i64) {
-    let total: i64 = env
-        .eval(
-            r#"
-            local n = 0
-            for _ in pairs(_G) do n = n + 1 end
-            return n
-            "#,
-        )
-        .expect("count globals");
-    let passive: i64 = env
-        .eval(
-            r#"
-            local n = 0
-            for _, v in pairs(_G) do
-                local ty = type(v)
-                if ty == 'string' or ty == 'table' or ty == 'number' then
-                    n = n + 1
-                end
-            end
-            return n
-            "#,
-        )
-        .expect("count passive globals");
-    (total, passive)
+fn value_key_label(state: &rilua::vm::state::LuaState, value: Val) -> String {
+    match value {
+        Val::Nil => "nil".to_owned(),
+        Val::Bool(b) => format!("bool:{b}"),
+        Val::Num(n) => format!("num:{:016x}", n.to_bits()),
+        Val::Str(r) => format!("str:{:?}", state.gc.string_arena.get(r).map(|s| s.data())),
+        other => format!("{other:?}"),
+    }
+}
+
+fn is_passive_value(value: Val) -> bool {
+    matches!(value, Val::Str(_) | Val::Table(_) | Val::Num(_))
+}
+
+fn raw_global_snapshot(env: &WowLuaEnv) -> (HashSet<String>, i64) {
+    let lua = env.rilua();
+    let state = lua.state();
+    let table = state
+        .gc
+        .tables
+        .get(state.global)
+        .expect("global table present");
+    let mut keys = HashSet::new();
+    let mut passive = 0;
+    for (index, value) in table.array_slice().iter().enumerate() {
+        if !value.is_nil() {
+            keys.insert(value_key_label(state, Val::Num((index + 1) as f64)));
+            if is_passive_value(*value) {
+                passive += 1;
+            }
+        }
+    }
+    for (key, value) in table.hash_entries() {
+        if !value.is_nil() {
+            keys.insert(value_key_label(state, key));
+            if is_passive_value(value) {
+                passive += 1;
+            }
+        }
+    }
+    (keys, passive)
+}
+
+fn lua_table_values(env: &WowLuaEnv, value: Val) -> Vec<Val> {
+    let Val::Table(table_ref) = value else {
+        panic!("expected Lua table");
+    };
+    let lua = env.rilua();
+    let state = lua.state();
+    let table = state.gc.tables.get(table_ref).expect("Lua table alive");
+    let mut values: Vec<Val> = table
+        .array_slice()
+        .iter()
+        .copied()
+        .filter(|value| !value.is_nil())
+        .collect();
+    values.extend(
+        table
+            .hash_entries()
+            .into_iter()
+            .map(|(_, value)| value)
+            .filter(|value| !value.is_nil()),
+    );
+    values
+}
+
+fn scan_key_labels(env: &WowLuaEnv, scan: &str) -> Vec<String> {
+    let table: Val = env
+        .eval(&format!("return GlobalsWorkloadKeys.{scan}"))
+        .expect("read workload key table");
+    let values = lua_table_values(env, table);
+    let lua = env.rilua();
+    let state = lua.state();
+    values
+        .iter()
+        .map(|&value| value_key_label(state, value))
+        .collect()
+}
+
+fn assert_scan_matches(env: &WowLuaEnv, scan: &str, reference: &HashSet<String>) {
+    let labels = scan_key_labels(env, scan);
+    let unique: HashSet<String> = labels.iter().cloned().collect();
+    assert_eq!(labels.len(), unique.len(), "duplicate keys in {scan} scan");
+    assert_eq!(
+        &unique, reference,
+        "{scan} scan key set differs from raw _G snapshot"
+    );
 }
 
 fn workload_stat(env: &WowLuaEnv, field: &str) -> i64 {
@@ -191,35 +312,24 @@ fn globals_workload_enumerates_every_global_with_passive_values() {
     let loader = env.loader_env();
     let loaded = wow_ui_sim::loader::load_addon(&loader, &toc).expect("load workload addon");
     assert_eq!(loaded.lua_files, 1);
-    let (total, passive) = global_surface_counts(&env);
+    let (reference, passive) = raw_global_snapshot(&env);
+    let total = reference.len() as i64;
     env.eval::<()>("__globals_workload_run()")
         .expect("run tainted globals workload");
-
+    assert_scan_matches(&env, "first", &reference);
+    assert_scan_matches(&env, "second", &reference);
     assert_eq!(workload_stat(&env, "firstSeen"), total);
     assert_eq!(workload_stat(&env, "secondSeen"), total);
-    assert_eq!(workload_stat(&env, "passiveSeen"), passive);
-    // Three marker globals are observed by both full scans.
-    assert_eq!(workload_stat(&env, "markers"), 6);
+    assert_eq!(workload_stat(&env, "firstPassive"), passive);
+    assert_eq!(workload_stat(&env, "secondPassive"), passive);
+    assert_eq!(workload_stat(&env, "firstMarkers"), 3);
+    assert_eq!(workload_stat(&env, "secondMarkers"), 3);
     assert_eq!(workload_stat(&env, "checks"), expected_checks);
 }
 
 #[test]
 fn next_cursor_is_not_reused_after_completed_traversal_and_rehash() {
     let env = WowLuaEnv::new().expect("lua env should initialize");
-    let result: String = env
-        .eval(
-            r#"
-            local t = { [true] = 1 }
-            local k = next(t)
-            if k ~= true then return "first" end
-            if next(t, k) ~= nil then return "end" end
-            t[false] = 2
-            local nk, nv = next(t, true)
-            if nk == true then return "stale" end
-            if nk ~= nil and nv ~= 2 then return "value" end
-            return "ok"
-            "#,
-        )
-        .expect("run stale cursor probe");
+    let result: String = env.eval(NEXT_CURSOR_PROBE).expect("run stale cursor probe");
     assert_eq!(result, "ok");
 }
