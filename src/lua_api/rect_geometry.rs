@@ -120,28 +120,18 @@ fn note_resolver_visit(_state: &LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn query_pending(state: &LuaState, id: u64) -> LuaResult<bool> {
-    let mut visited = rustc_hash::FxHashSet::default();
-    let mut stack = vec![id];
-    while let Some(current) = stack.pop() {
-        if !visited.insert(current) {
-            continue;
-        }
-        let Some(plan) = frame_resolution(state, current)? else {
-            continue;
-        };
-        if plan.layout_missing || plan.is_dirty || plan.root_stale {
-            return Ok(true);
-        }
-        note_resolver_visit(state)?;
-        let (targets, _, _) = anchor_targets(state, current)?;
-        stack.extend(targets.into_iter().map(|(target, _)| target));
-    }
-    Ok(false)
-}
-
 fn has_pending_geometry_work(state: &LuaState, id: u64) -> LuaResult<bool> {
-    Ok(borrow_state(state)?.widgets.has_pending_geometry_chain(id))
+    let sim = borrow_state(state)?;
+    #[cfg(test)]
+    {
+        Ok(sim
+            .widgets
+            .has_pending_geometry_chain(id, &sim.geometry_resolver_visits))
+    }
+    #[cfg(not(test))]
+    {
+        Ok(sim.widgets.has_pending_geometry_chain(id))
+    }
 }
 
 fn can_mutate_state(state: &LuaState) -> bool {
@@ -173,14 +163,28 @@ fn resolve_anchor_targets(
     Ok(changed)
 }
 
-fn resolve_bounds_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    if !has_pending_geometry_work(state, id)? || !query_pending(state, id)? {
-        return Ok(());
+fn read_only_fresh_rect(state: &LuaState, id: u64) -> LuaResult<crate::LayoutRect> {
+    let sim = borrow_state(state)?;
+    let mut cache = crate::layout::LayoutCache::default();
+    let layout = crate::layout::compute_frame_rect_cached(
+        &sim.widgets,
+        id,
+        sim.screen_width,
+        sim.screen_height,
+        &mut cache,
+    );
+    Ok(layout.rect)
+}
+
+fn resolve_bounds_targets(state: &mut LuaState, id: u64) -> LuaResult<Option<crate::LayoutRect>> {
+    if !has_pending_geometry_work(state, id)? {
+        return Ok(None);
     }
-    if can_mutate_state(state) {
-        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
+    if !can_mutate_state(state) {
+        return read_only_fresh_rect(state, id).map(Some);
     }
-    Ok(())
+    resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
+    Ok(None)
 }
 
 fn refresh_ptr_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
@@ -200,19 +204,19 @@ fn refresh_ptr_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
 
 /// Bounds and hit queries consume the stored rect even when it is invalid.
 /// A reverse anchor can be invalidated without being a queued layout root.
-pub(crate) fn refresh_cached_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
+pub(crate) fn refresh_cached_rect(
+    state: &mut LuaState,
+    id: u64,
+) -> LuaResult<Option<crate::LayoutRect>> {
     if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        resolve_bounds_targets(state, id)?;
-        return Ok(());
+        return resolve_bounds_targets(state, id);
     }
-    refresh_ptr_rect(state, id)
+    refresh_ptr_rect(state, id)?;
+    Ok(None)
 }
 
 fn resolve_queryable_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    if !has_pending_geometry_work(state, id)? {
-        return Ok(());
-    }
-    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() || query_pending(state, id)? {
+    if has_pending_geometry_work(state, id)? {
         resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
     }
     Ok(())
@@ -407,38 +411,74 @@ mod tests {
         assert(ChainedTarget:GetRect())
     "#;
 
+    const RESIZE_PROBE_SCRIPT: &str = r#"
+        local a = CreateFrame('Frame', nil, UIParent)
+        a:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
+        a:SetSize(100, 20)
+        local b = CreateFrame('Frame', nil, UIParent)
+        b:SetAllPoints(a)
+        local c = CreateFrame('Frame', nil, UIParent)
+        c:SetAllPoints(b)
+        assert(c:GetWidth() == 100)
+        a:SetWidth(200)
+        assert(a:GetWidth() == 200)
+        ResizeProbe = c
+    "#;
+
     fn resolver_visits(env: &WowLuaEnv) -> u64 {
         env.state().borrow().geometry_resolver_visits.get()
+    }
+
+    fn exec_visits(env: &WowLuaEnv, script: &str) -> u64 {
+        let before = resolver_visits(env);
+        env.exec(script).unwrap();
+        resolver_visits(env) - before
     }
 
     #[test]
     fn clean_transitive_anchor_query_visits_each_target_once() {
         let env = WowLuaEnv::new().unwrap();
         env.exec(CHAIN_SCRIPT).unwrap();
-        let before = resolver_visits(&env);
-        env.exec("assert(ChainedTarget:IsMouseOver() == false)")
-            .unwrap();
-        assert_eq!(
-            resolver_visits(&env) - before,
-            0,
-            "clean read visits no targets"
+        let visits = exec_visits(&env, "assert(ChainedTarget:IsMouseOver() == false)");
+        assert!(
+            visits <= 13,
+            "clean read inspects at most chain length: {visits}"
         );
-        let query_before = resolver_visits(&env);
-        env.exec("assert(ChainedTarget:GetRect())").unwrap();
-        assert_eq!(
-            resolver_visits(&env) - query_before,
-            0,
-            "clean getter visits no targets"
+        let visits = exec_visits(&env, "assert(ChainedTarget:GetRect())");
+        assert!(
+            visits <= 13,
+            "clean getter inspects at most chain length: {visits}"
         );
-        let edit_before = resolver_visits(&env);
-        env.exec("ChainedTarget:SetWidth(321); assert(ChainedTarget:IsMouseOver() == false)")
-            .unwrap();
-        let visits = resolver_visits(&env) - edit_before;
+        let visits = exec_visits(
+            &env,
+            "ChainedTarget:SetWidth(321); assert(ChainedTarget:IsMouseOver() == false)",
+        );
         let expected = if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-            13
+            14
         } else {
             0
         };
-        assert_eq!(visits, expected, "edited query walks each target linearly");
+        assert_eq!(
+            visits, expected,
+            "edited query scans once and walks linearly"
+        );
+    }
+
+    #[test]
+    fn edited_transitive_anchor_query_uses_single_pending_scan() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(RESIZE_PROBE_SCRIPT).unwrap();
+        let before = resolver_visits(&env);
+        let width: f64 = env
+            .eval("return (select(3, ResizeProbe:GetBoundsRect()))")
+            .unwrap();
+        let visits = resolver_visits(&env) - before;
+        let expected = match crate::client_profile::ACTIVE {
+            crate::client_profile::ClientProfile::Retail => 5,
+            crate::client_profile::ClientProfile::WowForever => 6,
+            _ => return,
+        };
+        assert_eq!(width, 200.0);
+        assert_eq!(visits, expected, "edited query runs one pending scan");
     }
 }

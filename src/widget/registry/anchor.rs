@@ -380,13 +380,24 @@ impl WidgetRegistry {
     }
 
     /// Whether the frame or any cached anchor target needs geometry work.
+    #[cfg(test)]
+    pub fn has_pending_geometry_chain(&self, id: u64, visits: &std::cell::Cell<u64>) -> bool {
+        self.walk_pending_geometry(id, || visits.set(visits.get() + 1))
+    }
+
+    #[cfg(not(test))]
     pub fn has_pending_geometry_chain(&self, id: u64) -> bool {
+        self.walk_pending_geometry(id, || {})
+    }
+
+    fn walk_pending_geometry(&self, id: u64, mut inspect: impl FnMut()) -> bool {
         let mut stack = vec![id];
         let mut visited = FxHashSet::default();
         while let Some(current) = stack.pop() {
             if !visited.insert(current) {
                 continue;
             }
+            inspect();
             if self.frame_needs_geometry(current) {
                 return true;
             }

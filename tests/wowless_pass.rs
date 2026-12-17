@@ -128,20 +128,28 @@ fn dirty_sibling_keeps_clean_bounds_query_shared_view() {
     env.exec(
         r#"
         local a = CreateFrame('Frame', nil, UIParent)
+        a:SetPoint('TOPLEFT', UIParent, 'TOPLEFT')
         a:SetSize(100, 20)
-        a:SetPoint('CENTER')
         local b = CreateFrame('Frame', nil, UIParent)
         b:SetAllPoints(a)
-        assert(b:GetRect())
-        a:SetAllPoints(UIParent)
-        DirtySiblingBounds = b
+        local c = CreateFrame('Frame', nil, UIParent)
+        c:SetAllPoints(b)
+        assert(c:GetWidth() == 100)
+        a:SetWidth(200)
+        assert(a:GetWidth() == 200)
+        DirtySiblingBounds = c
     "#,
     )
     .unwrap();
+    let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
     let view = env.state().borrow();
-    env.eval::<f64>("return (select(3, DirtySiblingBounds:GetBoundsRect()))")
+    let width = env
+        .eval::<f64>("return (select(3, DirtySiblingBounds:GetBoundsRect()))")
         .unwrap();
     drop(view);
+    if modern {
+        assert_eq!(width, 200.0);
+    }
 }
 
 #[test]
