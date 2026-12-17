@@ -5437,14 +5437,23 @@ dependencies = [
  "pollster",
  "rilua",
  "rustc-hash 2.1.4",
+ "serde",
  "serde_json",
+ "sha2",
+ "sim-data",
+ "sim-data-profile",
+ "sim-texture",
+ "sim-toc",
  "tempfile",
  "tokio",
  "tracing-subscriber",
  "webp",
  "wgpu",
  "winapi",
+ "winresource",
  "wow-ui-sim",
+ "wow-ui-sim-dylib",
+ "wow-ui-sim-test-harness",
 ]
 
 [[package]]
@@ -7710,7 +7719,6 @@ dependencies = [
  "webp",
  "wgpu",
  "winapi",
- "winresource",
  "wow-ui-sim-dylib",
  "wow-ui-sim-test-harness",
 ]

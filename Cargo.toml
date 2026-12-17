@@ -1,6 +1,9 @@
+[workspace.package]
+version = "0.1.0"
+
 [package]
 name = "wow-ui-sim"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 description = "World of Warcraft UI simulator for addon development"
 license = "GPL-3.0-only"
@@ -119,7 +122,7 @@ optional-tests = ["sim-gui/optional-tests"]
 # Non-test utility binaries; integration tests need only wow-sim.
 tools = []
 # Opt-in installed Ellesmere AuraKit acceptance test; requires ELLESMERE_AURA_KIT_PATH.
-ellesmere-acceptance = ["client-wowforever"]
+ellesmere-acceptance = ["client-wowforever", "sim-gui/ellesmere-acceptance"]
 # fast-build is opt-in because the iced dylib hits MSVC's LNK1189 object limit
 # on Windows. Local Linux dev/debug builds can use `--features fast-build` for
 # faster incremental rebuilds. Release builds should use:
@@ -130,152 +133,152 @@ sound = ["rodio", "casc", "sim-gui/sound"]
 gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:iced-layout-inspector", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi", "sim-gui/gui"]
 casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract", "sim-gui/casc"]
 fast-build = ["gui", "dep:iced-dynamic", "sim-gui/fast-build"]
-rehash-stats = ["rilua/rehash-stats"]
-intern-stats = ["rilua/intern-stats"]
+rehash-stats = ["rilua/rehash-stats", "sim-gui/rehash-stats"]
+intern-stats = ["rilua/intern-stats", "sim-gui/intern-stats"]
 # Retail API epoch features are cumulative patch gates. Client-channel
 # features select one runtime profile and point at the current API epoch for
 # that channel.
 # Housing room/layout queries and blueprint/decor-pet surfaces: Retail 12.0.7/12.1
 # and Forever (HousingLayout/HousingBlueprint/HousingDecor docs are byte-identical).
-housing-room-queries = []
-housing-blueprints = ["housing-room-queries"]
+housing-room-queries = ["sim-gui/housing-room-queries"]
+housing-blueprints = ["housing-room-queries", "sim-gui/housing-blueprints"]
 # Housing location snapshot (12.0.0) and decor inspect mode (12.0.5): Forever's
 # HousingUI/HousingDecorUI/HousingInspectModeUI docs are byte-identical.
-housing-host-state = []
+housing-host-state = ["sim-gui/housing-host-state"]
 # C_ProfSpecs path/perk/tab queries over supplied inputs: Retail 12.1.5 and
 # Forever (ProfessionSpecUIDocumentation.lua is byte-identical).
-profession-spec-paths = []
-housing-inspect-mode = []
+profession-spec-paths = ["sim-gui/profession-spec-paths"]
+housing-inspect-mode = ["sim-gui/housing-inspect-mode"]
 # C_HouseExterior selection/fixture-point model: Retail 12.0.5 and Forever
 # (HouseExteriorUIDocumentation.lua and HouseExteriorConstantsDocumentation.lua
 # are byte-identical).
-house-exterior-model = []
+house-exterior-model = ["sim-gui/house-exterior-model"]
 # C_UnitAuras 12.0.5 instance/spell queries, durations and altered form:
 # Retail 12.0.5 and Forever (each function block in UnitAuraDocumentation.lua
 # is byte-identical).
-unit-aura-queries = []
+unit-aura-queries = ["sim-gui/unit-aura-queries"]
 # C_UnitAuras.CancelAuraByInstanceID and its incremental UNIT_AURA removal
 # payload: Retail 12.1.0 and Forever (byte-identical UnitAuraDocumentation block).
-aura-instance-cancel = []
+aura-instance-cancel = ["sim-gui/aura-instance-cancel"]
 # C_BattleNet.SendWhisper/SetCustomMessage: Retail 12.0.0 and Forever
 # (byte-identical BattleNetDocumentation blocks).
-bnet-chat = []
+bnet-chat = ["sim-gui/bnet-chat"]
 # C_BattleNet.SetAFK/SetDND local presence: Retail 12.0.5 and Forever.
-bnet-presence = []
+bnet-presence = ["sim-gui/bnet-presence"]
 # C_BattleNet title-friend, tag and search model with the friendLevel/friendTags/
 # classFilename struct fields: Retail 12.1.0 and Forever (byte-identical blocks).
-bnet-friend-social = []
+bnet-friend-social = ["sim-gui/bnet-friend-social"]
 # SimulateMouseClick/Down/Up/Wheel queue: Retail 12.0.7 and Forever
 # (byte-identical InputDocumentation blocks).
 simulated-mouse-input = ["sim-gui/simulated-mouse-input"]
 # C_EncounterWarnings availability/sound kits (12.0.0), shown/custom-sound
 # toggles (12.0.5) and severity color/Edit Mode preview (12.1.0): Retail and
 # Forever (byte-identical EncounterWarningsDocumentation blocks).
-encounter-warning-settings = []
-encounter-warning-visibility = []
-encounter-warning-previews = []
+encounter-warning-settings = ["sim-gui/encounter-warning-settings"]
+encounter-warning-visibility = ["sim-gui/encounter-warning-visibility"]
+encounter-warning-previews = ["sim-gui/encounter-warning-previews"]
 # C_LFGList endgame-edit host policy: Retail 12.0.5 and Forever
 # (byte-identical LFGListInfoDocumentation blocks).
-lfg-endgame-edit-policy = []
+lfg-endgame-edit-policy = ["sim-gui/lfg-endgame-edit-policy"]
 # C_NamePlate size and C_NamePlateManager behind-camera/simplified
 # configuration (12.0.0) and hit-test insets (12.0.5): Retail and Forever
 # (byte-identical NamePlate/NamePlateManagerDocumentation blocks).
-nameplate-configuration = []
+nameplate-configuration = ["sim-gui/nameplate-configuration"]
 # Host-supplied GetMastery/GetSturdiness/GetPowerRegen(ForPowerType)/
 # PlayerEffectiveAttackPower/GetPetMeleeHaste/UnitWeaponAttackPower inputs:
 # Retail and Forever (byte-identical PlayerScript/UnitDocumentation blocks).
-explicit-stat-inputs = []
+explicit-stat-inputs = ["sim-gui/explicit-stat-inputs"]
 # C_Garrison talent-tree context and landing-page minimap visibility host inputs:
 # Retail and Forever (byte-identical GarrisonInfoDocumentation blocks).
-garrison-host-inputs = []
+garrison-host-inputs = ["sim-gui/garrison-host-inputs"]
 # Byte-identical Retail 12.1.0 / Forever doc blocks over neutral host state:
 # C_DelvesUI lair queries and C_LFGInfo.IsInMatchmadeRaidWithoutRoleRequirements.
-lair-state-queries = []
+lair-state-queries = ["sim-gui/lair-state-queries"]
 # C_PaperDollInfo.CancelTemporaryEnchantment over the weapon-enchant model.
-temporary-enchant-cancel = []
+temporary-enchant-cancel = ["sim-gui/temporary-enchant-cancel"]
 # C_QuestHub.IsQuestCurrentlyRelatedToHub over host hub relations.
-quest-hub-relations = []
+quest-hub-relations = ["sim-gui/quest-hub-relations"]
 # Permanent no-op C_Browser.CloseFullscreenBrowser (no embedded browser).
-fullscreen-browser-close = []
+fullscreen-browser-close = ["sim-gui/fullscreen-browser-close"]
 # Retail 12.0.0 / Forever host flags: C_CombatLog.IsCombatLogRestricted,
 # C_StableInfo.IsBonusPetSlotAvailable, C_LimitedInput.LimitedInputAllowed and
 # C_CatalogShop.GetNewProducts.
-rest-policy-flags = []
+rest-policy-flags = ["sim-gui/rest-policy-flags"]
 # C_CurveUtil.EvaluateColor{,Value}FromBoolean selectors (Retail 12.0.0 / Forever).
-boolean-color-selection = []
-nameplate-hit-test-insets = []
+boolean-color-selection = ["sim-gui/boolean-color-selection"]
+nameplate-hit-test-insets = ["sim-gui/nameplate-hit-test-insets"]
 # C_CooldownViewer.GetValidAlertTypes host alert capabilities: Retail 12.0.0
 # and Forever (byte-identical CooldownViewerDocumentation block).
-cooldown-alert-types = []
+cooldown-alert-types = ["sim-gui/cooldown-alert-types"]
 # C_Spell host classification queries: Retail 12.0.0 and Forever.
 # IsSpellImportant/IsConsumableSpell/IsExternalDefensive blocks are
 # byte-identical; Forever IsSpellCrowdControl differs only by SecretArguments
 # AllowedWhenUntainted, which the shared reader applies outside
 # profile-retail/PTR.
-spell-classification-queries = []
+spell-classification-queries = ["sim-gui/spell-classification-queries"]
 # Byte-identical Retail/Forever doc blocks over shared simulator state (api-gaps-9):
 # PlayerIsInCombat and RemoveRaidTargets (Retail 12.0.0), GetTotemDuration
 # (Retail 12.0.5), table.getcountinfo and C_Weather (Retail 12.1.5).
-player-combat-query = []
-raid-target-removal = []
+player-combat-query = ["sim-gui/player-combat-query"]
+raid-target-removal = ["sim-gui/raid-target-removal"]
 # PlaceRaidMarker uses the byte-identical Retail/Forever RaidMarkersDocumentation contract.
-world-marker-placement = []
-totem-duration = []
-table-count-info = []
-weather-state = []
+world-marker-placement = ["sim-gui/world-marker-placement"]
+totem-duration = ["sim-gui/totem-duration"]
+table-count-info = ["sim-gui/table-count-info"]
+weather-state = ["sim-gui/weather-state"]
 # CinematicStarted/CinematicFinished/GetCurrentCinematicSummary: client-retail and
 # Forever (byte-identical CinematicDocumentation blocks); PTR keeps its surface.
-cinematic-summary = []
+cinematic-summary = ["sim-gui/cinematic-summary"]
 # Vehicle seats/indicators (UnitDocumentation, byte-identical Retail/Forever blocks).
-vehicle-seats = []
+vehicle-seats = ["sim-gui/vehicle-seats"]
 # UnitSetRole/UnitSetRoleEnum (UnitDocumentation, byte-identical Retail/Forever blocks).
-unit-role-assignment = []
+unit-role-assignment = ["sim-gui/unit-role-assignment"]
 # GetUnitChargedPowerPoints uses byte-identical Retail/Forever UnitDocumentation blocks.
-charged-power-points = []
-retail-12-0-0 = ["rest-policy-flags", "player-combat-query", "raid-target-removal", "boolean-color-selection", "bnet-chat", "nameplate-configuration", "cooldown-alert-types", "spell-classification-queries", "encounter-warning-settings", "aura-instance-enumeration", "action-spell-range", "housing-host-state"]
+charged-power-points = ["sim-gui/charged-power-points"]
+retail-12-0-0 = ["rest-policy-flags", "player-combat-query", "raid-target-removal", "boolean-color-selection", "bnet-chat", "nameplate-configuration", "cooldown-alert-types", "spell-classification-queries", "encounter-warning-settings", "aura-instance-enumeration", "action-spell-range", "housing-host-state", "sim-gui/retail-12-0-0"]
 retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model", "sim-gui/retail-12-0-5"]
-retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries"]
+retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries", "sim-gui/retail-12-0-7"]
 retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "sim-gui/retail-12-1-0"]
 retail-12-1-5 = ["retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-data-profile/retail-12-1-5", "sim-gui/retail-12-1-5"]
 # Private ICU duration rendering; this capability does not publish C_Intl.
-native-duration-formatting = ["dep:cc", "dep:pkg-config", "dep:vcpkg"]
+native-duration-formatting = ["dep:cc", "dep:pkg-config", "dep:vcpkg", "sim-gui/native-duration-formatting"]
 # Existing specialization relationship model shared by Retail 12.0.5+ and Forever.
-base-spell-relationships = []
+base-spell-relationships = ["sim-gui/base-spell-relationships"]
 # Host-declared Maw power inputs and their two publication eras.
-maw-power-model = []
-maw-power-rarity-info = ["maw-power-model"]
+maw-power-model = ["sim-gui/maw-power-model"]
+maw-power-rarity-info = ["maw-power-model", "sim-gui/maw-power-rarity-info"]
 # Supplied spell/target range observations shared by native and legacy adapters.
-action-spell-range = []
+action-spell-range = ["sim-gui/action-spell-range"]
 # Explicit defensive spell classification shared by Retail, Forever and vanilla profiles.
-aura-spell-classifications = []
+aura-spell-classifications = ["sim-gui/aura-spell-classifications"]
 # Shared keyed timer capability used by PTR and Forever.
-timed-signal-maps = []
+timed-signal-maps = ["sim-gui/timed-signal-maps"]
 # Shared XML aliases and intrinsic mappings for aura frames/buttons.
-aura-xml-widgets = ["sim-xml/aura-xml-widgets"]
+aura-xml-widgets = ["sim-xml/aura-xml-widgets", "sim-gui/aura-xml-widgets"]
 # Shared modeled AuraContainer option processors, enums and base aura secrecy queries.
-aura-containers = ["aura-instance-enumeration", "sim-data-profile/aura-containers"]
+aura-containers = ["aura-instance-enumeration", "sim-data-profile/aura-containers", "sim-gui/aura-containers"]
 # Public aura ID queries shared by Retail 12.0+ and native aura containers.
-aura-instance-enumeration = []
+aura-instance-enumeration = ["sim-gui/aura-instance-enumeration"]
 # Shared numeric frame update scheduling for Mainline and Forever.
-on-update-modes = []
+on-update-modes = ["sim-gui/on-update-modes"]
 # Shared modeled player cast/channel lifecycle, identity tuples and duration queries.
-player-cast-durations = []
+player-cast-durations = ["sim-gui/player-cast-durations"]
 # Shared forbidden-aspect state/query surface; animation bits arrived after Retail 12.1.
-forbidden-aspects = []
-forbidden-animation-aspects = ["forbidden-aspects"]
+forbidden-aspects = ["sim-gui/forbidden-aspects"]
+forbidden-animation-aspects = ["forbidden-aspects", "sim-gui/forbidden-animation-aspects"]
 # Shared modeled numeric formatting rules for Retail 12.1+ and Forever.
 numeric-rule-formatters = ["sim-gui/numeric-rule-formatters"]
 # Instance countdowns (byte-identical Retail/Forever declarations) and
 # Retail-only item text, petition and duel-decline publication rows.
-interaction-dialogs = []
+interaction-dialogs = ["sim-gui/interaction-dialogs"]
 # AcceptQuest/DeclineQuest/GetQuestReward over the modeled quest offer and reward
 # dialog (Retail publication rows only; Forever declares none of them).
-quest-giver-requests = []
+quest-giver-requests = ["sim-gui/quest-giver-requests"]
 # InitiateRolePoll/BeginTrade player requests, declared
 # byte-identically by Retail and Forever PlayerScript/UnitRole documentation.
-player-requests = ["interaction-dialogs"]
+player-requests = ["interaction-dialogs", "sim-gui/player-requests"]
 # Dedicated prefork target admission for its supported Retail/Mists fixtures.
-prefork-full-ui = []
+prefork-full-ui = ["sim-gui/prefork-full-ui"]
 
 # Client profile features — exactly one profile marker must be enabled. The
 # public client-retail bundle preserves the current retail epoch; profile-retail
@@ -315,14 +318,6 @@ debug = 0
 [[test]]
 name = "frame_positions"
 harness = false
-
-[[test]]
-name = "integration"
-path = "tests/integration.rs"
-
-[[test]]
-name = "run_tests_cli"
-path = "tests/cli/run_tests.rs"
 
 [[test]]
 name = "patch_12_1_7_toc"
@@ -498,7 +493,6 @@ iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.g
 cc = { version = "=1.2.52", optional = true }
 pkg-config = { version = "=0.3.32", optional = true }
 vcpkg = { version = "=0.2.15", optional = true }
-winresource = "0.1"
 
 [patch.crates-io]
 iced_wgpu = { path = "iced-wgpu-patched" }
