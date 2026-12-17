@@ -175,8 +175,14 @@ fn query_pending(state: &LuaState, id: u64) -> LuaResult<bool> {
     Ok(false)
 }
 
-fn has_pending_geometry_work(state: &LuaState) -> LuaResult<bool> {
-    Ok(borrow_state(state)?.widgets.has_pending_layout_work())
+fn has_pending_geometry_work(state: &LuaState, id: u64) -> LuaResult<bool> {
+    if borrow_state(state)?.widgets.has_any_rect_dirty() {
+        return Ok(true);
+    }
+    let Some(plan) = frame_resolution(state, id)? else {
+        return Ok(false);
+    };
+    Ok(plan.layout_missing || plan.is_dirty || plan.root_stale)
 }
 
 fn can_mutate_state(state: &LuaState) -> bool {
@@ -209,7 +215,7 @@ fn resolve_anchor_targets(
 }
 
 fn resolve_bounds_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    if !has_pending_geometry_work(state)? || !query_pending(state, id)? {
+    if !has_pending_geometry_work(state, id)? || !query_pending(state, id)? {
         return Ok(());
     }
     if can_mutate_state(state) {
@@ -244,7 +250,7 @@ pub(crate) fn refresh_cached_rect(state: &mut LuaState, id: u64) -> LuaResult<()
 }
 
 fn resolve_queryable_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    if !has_pending_geometry_work(state)? {
+    if !has_pending_geometry_work(state, id)? {
         return Ok(());
     }
     if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() || query_pending(state, id)? {
