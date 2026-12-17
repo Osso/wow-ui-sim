@@ -433,14 +433,18 @@ fn c_loot_history_empty_state_has_retail_shapes() {
     assert!(result.5 && result.6 && result.7 && result.8 && result.9);
 }
 
+fn source_path(relative_path: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
+
 fn c_api_temporary_shims_source() -> String {
-    fs::read_to_string("src/c_api/temporary_shims/mod.rs").unwrap_or_default()
+    fs::read_to_string(source_path("src/c_api/temporary_shims/mod.rs")).unwrap_or_default()
 }
 
 #[test]
 fn c_api_temporary_shims_module_is_removed() {
     assert!(
-        !std::path::Path::new("src/c_api/temporary_shims/mod.rs").exists(),
+        !source_path("src/c_api/temporary_shims/mod.rs").exists(),
         "temporary compatibility defaults should live under lua_api::workarounds, not c_api::temporary_shims"
     );
 }

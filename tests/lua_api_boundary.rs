@@ -1,5 +1,9 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn source_path(relative_path: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
@@ -7,7 +11,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn lua_api_globals_temporary_shims_module_is_removed() {
     assert!(
-        !std::path::Path::new("src/lua_api/globals/temporary_shims/mod.rs").exists(),
+        !source_path("src/lua_api/globals/temporary_shims/mod.rs").exists(),
         "temporary Lua compatibility defaults should register directly from missing_surface or lua_api::workarounds, not through globals::temporary_shims"
     );
 }
@@ -27,11 +31,11 @@ fn modeled_c_lfg_info_reports_inactive_unknown_follower_dungeon() {
 #[test]
 fn modeled_c_death_recap_lives_in_c_api() {
     assert!(
-        !std::path::Path::new("src/lua_api/globals/missing_surface/death_recap.rs").exists(),
+        !source_path("src/lua_api/globals/missing_surface/death_recap.rs").exists(),
         "modeled C_DeathRecap state belongs under src/c_api, not lua_api::globals::missing_surface"
     );
     assert!(
-        std::path::Path::new("src/c_api/c_death_recap.rs").exists(),
+        source_path("src/c_api/c_death_recap.rs").exists(),
         "C_DeathRecap should have an explicit C API owner"
     );
 }

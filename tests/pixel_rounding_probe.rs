@@ -1,10 +1,14 @@
 use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const ADDON_NAME: &str = "PixelRoundingProbe";
 const ADDON_SOURCE: &str = "docs/addons/PixelRoundingProbe/PixelRoundingProbe.lua";
+
+fn source_path(relative_path: &str) -> PathBuf {
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
 
 #[test]
 fn pixel_rounding_probe_records_read_only_cases_and_capture_errors() {
@@ -411,7 +415,9 @@ fn bootstrap_probe_records_explicit_load_and_repeat_without_loading_blizzard() {
         end
     "#).unwrap();
     for (function, file) in [("probeBefore", "Before.lua"), ("probeBootstrap", "Bootstrap.lua"), ("probeAfter", "Normal.lua")] {
-        let source = fs::read_to_string(format!("docs/addons/BootstrapOrderProbe_B/{file}")).unwrap();
+        let source =
+            fs::read_to_string(source_path(&format!("docs/addons/BootstrapOrderProbe_B/{file}")))
+                .unwrap();
         env.exec(&format!("function {function}()\n{source}\nend")).unwrap();
     }
     load_bootstrap_file(&env, "A", "A.lua");
@@ -518,13 +524,13 @@ fn save_bootstrap_capture(env: &WowLuaEnv) -> String {
 }
 
 fn load_bootstrap_file(env: &WowLuaEnv, addon: &str, file: &str) {
-    let path = format!("docs/addons/BootstrapOrderProbe_{addon}/{file}");
+    let path = source_path(&format!("docs/addons/BootstrapOrderProbe_{addon}/{file}"));
     let source = fs::read_to_string(&path).unwrap();
     env.exec(&source).unwrap();
 }
 
 fn load_probe_source(env: &WowLuaEnv) {
-    let source = fs::read_to_string(Path::new(ADDON_SOURCE))
+    let source = fs::read_to_string(source_path(ADDON_SOURCE))
         .unwrap_or_else(|error| panic!("read {ADDON_SOURCE}: {error}"));
     let addon_table = env.create_addon_table().expect("create addon table");
     env.loader_env()
