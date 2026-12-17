@@ -60,6 +60,7 @@ pub(crate) mod essence;
     feature = "retail-12-0-0"
 ))]
 pub mod event_callbacks;
+pub(crate) mod fast_string_sub;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_difficulty_info;
 #[cfg(feature = "client-wowforever")]

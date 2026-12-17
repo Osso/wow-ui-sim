@@ -43,6 +43,12 @@ pub(crate) struct WowLuaAppData {
     /// `init_lua_state`. `None` on a fresh VM before bootstrap runs.
     pub(crate) global_slots: Option<crate::lua_api::global_slots::GlobalSlotTable>,
     pub(crate) addon_modules: Option<crate::loader::addon_modules::ModuleRegistry>,
+    /// Sequential `next` raw cursor cache, validated against table layout.
+    pub(crate) table_next_cache: Option<(
+        rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+        rilua::Val,
+        u64,
+    )>,
 }
 
 impl WowLuaAppData {
@@ -56,6 +62,7 @@ impl WowLuaAppData {
             hot_literals: None,
             global_slots: None,
             addon_modules: None,
+            table_next_cache: None,
         }
     }
 }

@@ -510,3 +510,7 @@ fn diff_enums_extra_is_empty_and_removed_runtime_enums_stay_absent() {
 
     assert_eq!(result, "ok");
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[path = "wowless_globals.rs"]
+mod wowless_globals;
