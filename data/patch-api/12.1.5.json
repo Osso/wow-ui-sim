@@ -11161,7 +11161,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
+          "reference": "git:97e6714468:tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
           "summary": "Focused PTR capture-replay proof verifies default/updated flags and Frame, Texture, and FontString layout behavior against the received rounding fixture.",
           "source_hash": "a023a87b30b5b1864c5e2e44f14ddfc79b30804c96e6398b7b6a2ad88079044d"
         },
@@ -11205,7 +11205,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
+          "reference": "git:97e6714468:tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
           "summary": "Focused PTR capture-replay proof verifies default/updated flags and Frame, Texture, and FontString layout behavior against the received rounding fixture.",
           "source_hash": "a023a87b30b5b1864c5e2e44f14ddfc79b30804c96e6398b7b6a2ad88079044d"
         },

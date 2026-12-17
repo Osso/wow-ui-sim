@@ -86692,7 +86692,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/tooltip_text.rs",
+          "reference": "git:97e6714468:tests/tooltip_text.rs",
           "summary": "Focused tooltip tests verify left-line FontString type, first/second line text, and nil for out-of-range or zero indexes.",
           "source_hash": "68c51a24e4be77ee23813ead79dce5fa4fdc521148aa6e2f6a409dadfac0c4a1"
         }
@@ -86731,7 +86731,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/tooltip_text.rs",
+          "reference": "git:97e6714468:tests/tooltip_text.rs",
           "summary": "Focused tooltip tests verify right-line text for a double line and nil/empty text for a left-only line.",
           "source_hash": "68c51a24e4be77ee23813ead79dce5fa4fdc521148aa6e2f6a409dadfac0c4a1"
         }
@@ -92198,7 +92198,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/mouse_probes.rs",
+          "reference": "git:97e6714468:tests/mouse_probes.rs",
           "source_hash": "d11a1b8b97efac9d66329b89e266f6cf4e15ad3a6de58be90c9f7847d2ca0b50",
           "summary": "Retail adds a public two-number cursor setter. The simulator has GetCursorPosition and an admin-only state setter, but no public setter or proven coordinate mutation contract."
         },
@@ -92497,7 +92497,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_server.rs",
+          "reference": "git:97e6714468:src/lua_server.rs",
           "source_hash": "7844c38644e55fe4a5fd19c42cb5a0dcbbc490caaad59fd8216bf7ee8395fc91",
           "summary": "Retail adds a one-string no-return mouse-click injector. The simulator has external mouse-click paths but no public Lua global or proven button-specific script dispatch."
         },
