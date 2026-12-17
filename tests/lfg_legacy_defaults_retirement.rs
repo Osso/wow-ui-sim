@@ -73,17 +73,63 @@ fn assert_replaced_and_cleared_queue_rows(env: &WowLuaEnv) {
             { { categoryID = 8, entryID = 555, hideName = false } },
             { { lfgID = 555, reason = 3, hideEntry = true } }
         )
-        local entries = C_LFGInfo.GetAllEntriesForCategory(8)
-        assert(#entries == 1 and entries[1] == 555)
-        assert(not C_LFGInfo.HideNameFromUI(1203) and not C_LFGInfo.HideNameFromUI(555))
-        local locks = C_LFGInfo.GetLFDLockStates()
-        assert(#locks == 1 and locks[1].lfgID == 555 and locks[1].reason == 3 and locks[1].hideEntry)
-        A_Admin.SetLfgQueueData({}, {})
-        entries = C_LFGInfo.GetAllEntriesForCategory(8)
-        assert(#entries == 0 and #C_LFGInfo.GetLFDLockStates() == 0)
         "#,
     )
     .unwrap();
+    assert_replaced_queue_entries(env);
+    assert_replaced_queue_visibility(env);
+    assert_replaced_queue_locks(env);
+    assert_cleared_queue_rows(env);
+}
+
+fn assert_replaced_queue_entries(env: &WowLuaEnv) {
+    let ok: bool = env
+        .eval(
+            r#"
+            local entries = C_LFGInfo.GetAllEntriesForCategory(8)
+            return #entries == 1 and entries[1] == 555
+            "#,
+        )
+        .unwrap();
+    assert!(ok, "queue entries did not follow replacement");
+}
+
+fn assert_replaced_queue_visibility(env: &WowLuaEnv) {
+    let ok: bool = env
+        .eval(
+            r#"
+            return not C_LFGInfo.HideNameFromUI(1203)
+                and not C_LFGInfo.HideNameFromUI(555)
+            "#,
+        )
+        .unwrap();
+    assert!(ok, "queue visibility did not follow replacement");
+}
+
+fn assert_replaced_queue_locks(env: &WowLuaEnv) {
+    let ok: bool = env
+        .eval(
+            r#"
+            local locks = C_LFGInfo.GetLFDLockStates()
+            return #locks == 1 and locks[1].lfgID == 555
+                and locks[1].reason == 3 and locks[1].hideEntry
+            "#,
+        )
+        .unwrap();
+    assert!(ok, "queue locks did not follow replacement");
+}
+
+fn assert_cleared_queue_rows(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetLfgQueueData({}, {})").unwrap();
+    let ok: bool = env
+        .eval(
+            r#"
+            local entries = C_LFGInfo.GetAllEntriesForCategory(8)
+            return #entries == 0 and #C_LFGInfo.GetLFDLockStates() == 0
+            "#,
+        )
+        .unwrap();
+    assert!(ok, "queue rows did not clear");
 }
 
 #[test]
@@ -205,28 +251,77 @@ fn get_lfg_role_update_reads_supplied_check() {
 #[cfg(not(feature = "client-wrath"))]
 fn ready_check_update_reads_supplied_state() {
     let env = env();
-    let has_info: bool = env
+    let registered: bool = env
         .eval("return GetLFGReadyCheckUpdateBattlegroundInfo ~= nil")
         .unwrap();
-    assert_eq!(has_info, cfg!(feature = "client-retail"));
-    env.exec(
-        r#"
-        local active, battles = GetLFGReadyCheckUpdate()
-        assert(active == false and battles == false)
-        local info = rawget(_G, "GetLFGReadyCheckUpdateBattlegroundInfo")
-        if info ~= nil then assert(info() == nil) end
-        A_Admin.SetLFGReadyCheck(true, '["Alterac Valley"]')
-        active, battles = GetLFGReadyCheckUpdate()
-        assert(active == true and battles == true)
-        if info ~= nil then assert(info() == "Alterac Valley") end
-        A_Admin.SetLFGReadyCheck(false, "[]")
-        active, battles = GetLFGReadyCheckUpdate()
-        assert(active == false and battles == false)
-        if info ~= nil then assert(info() == nil) end
-        "#,
-    )
-    .unwrap();
+    assert!(
+        registered,
+        "ready-check battleground query must be registered"
+    );
+    assert_ready_check_idle(&env);
+    env.exec(r#"A_Admin.SetLFGReadyCheck(true, '["Alterac Valley"]')"#)
+        .unwrap();
+    assert_ready_check_supplied(&env);
+    env.exec(r#"A_Admin.SetLFGReadyCheck(false, "[]")"#)
+        .unwrap();
+    assert_ready_check_idle(&env);
 }
+
+fn assert_ready_check_idle(env: &WowLuaEnv) {
+    let (active, battles, name): (bool, bool, Option<String>) = env
+        .eval(
+            r#"
+            local active, battles = GetLFGReadyCheckUpdate()
+            return active, battles, GetLFGReadyCheckUpdateBattlegroundInfo()
+            "#,
+        )
+        .unwrap();
+    assert!(!active && !battles, "idle ready-check must be inactive");
+    assert_eq!(name, None, "idle battleground name must be nil");
+}
+
+fn assert_ready_check_supplied(env: &WowLuaEnv) {
+    let (active, battles, name): (bool, bool, Option<String>) = env
+        .eval(
+            r#"
+            local active, battles = GetLFGReadyCheckUpdate()
+            return active, battles, GetLFGReadyCheckUpdateBattlegroundInfo()
+            "#,
+        )
+        .unwrap();
+    assert!(
+        active && battles,
+        "supplied ready-check state must be active with a battleground"
+    );
+    assert_eq!(
+        name.as_deref(),
+        Some("Alterac Valley"),
+        "supplied battleground name must be read back"
+    );
+}
+
+#[test]
+#[cfg(feature = "client-ptr")]
+fn ptr_selected_ready_check_popup_names_supplied_battleground() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+    use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_GroupFinder"));
+        clear_recorded_lua_errors(env);
+        env.exec(PTR_READY_CHECK_POPUP).unwrap();
+        let errors = recorded_lua_errors(env);
+        assert!(errors.is_empty(), "PTR popup Lua errors: {errors:?}");
+    });
+}
+
+#[cfg(feature = "client-ptr")]
+const PTR_READY_CHECK_POPUP: &str = r#"
+    local popup = assert(LFGReadyCheckPopup, "selected PTR popup must load")
+    A_Admin.SetLFGReadyCheck(true, '["Alterac Valley"]')
+    A_Admin.FireEvent("LFG_READY_CHECK_SHOW", false)
+    assert(popup:IsVisible(), "ready-check popup must open")
+    assert(popup.Text:GetText() == CONFIRM_YOU_ARE_READY:format("Alterac Valley"))
+"#;
 
 #[test]
 #[cfg(any(

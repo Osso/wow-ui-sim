@@ -333,12 +333,17 @@ fn startup_lfg_world_timer_and_bn_surfaces_return_empty_safe_shapes() {
 }
 
 fn assert_ready_check_registration(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    let present: bool = env.eval("return GetLFGReadyCheckUpdate ~= nil").unwrap();
-    assert_eq!(
-        present,
-        !cfg!(feature = "client-wrath"),
-        "ready-check query belongs to profiles with selected consumers"
-    );
+    for name in [
+        "GetLFGReadyCheckUpdate",
+        "GetLFGReadyCheckUpdateBattlegroundInfo",
+    ] {
+        let present: bool = env.eval(&format!("return {name} ~= nil")).unwrap();
+        assert_eq!(
+            present,
+            !cfg!(feature = "client-wrath"),
+            "{name} belongs to profiles with selected consumers"
+        );
+    }
 }
 
 fn lfg_world_bn_probe(env: &wow_ui_sim::lua_api::WowLuaEnv) -> LfgWorldBnProbe {

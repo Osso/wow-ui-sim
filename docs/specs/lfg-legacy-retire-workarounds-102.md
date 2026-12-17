@@ -26,7 +26,7 @@ profile TOCs/load filters that select the files.
 | `C_LFGInfo.CanPlayerUseLFR` | `LFGInfoDocumentation.lua` on Retail, PTR, Mists, Era, Anniversary, Forever; `PVEFrame.lua` consumer on Retail/PTR/Mists; no Wrath hit. | non-Wrath |
 | `GetLFGRoleUpdate` | Selected consumers on all seven profiles: Retail/PTR/Forever/Mists/Era/Anniversary GroupFinder/QueueStatus/UI files; Wrath `FrameXML/LFDFrame.lua` and `FrameXML/UIParent.lua`. | all profiles |
 | `GetLFGReadyCheckUpdate` | Retail, PTR, Forever, Mists, Era, Anniversary `QueueStatusFrame.lua` / `LFGReadyCheck.lua`; no Wrath hit. | non-Wrath |
-| `GetLFGReadyCheckUpdateBattlegroundInfo` | Retail selected `QueueStatusFrame.lua` / `LFGReadyCheck.lua` callers; no profile-specific declaration or selected caller established elsewhere. | Retail |
+| `GetLFGReadyCheckUpdateBattlegroundInfo` | Observed selected callers: `QueueStatusFrame.lua` on Retail, PTR, Forever (Mainline) and Mists, Era, Anniversary (Classic); `Shared/LFGReadyCheck.lua`/`.xml` on Retail, PTR, Mists (Forever excludes GroupFinder at its TOC line 10; Era/Anniversary do not select that addon). Declarations: none found in pinned profile sources. No Wrath hit. | Retail, PTR, Forever, Mists, Era, Anniversary |
 | `GetLFGDeserterExpiration` | Retail, PTR, Mists GroupFinder `LFGFrame.lua`/`LFDFrame.lua`/`RaidFinder.lua`; Wrath `FrameXML/LFDFrame.lua`. Forever's calls are only in `Blizzard_GroupFinder.toc`, which line 10 excludes for camelot (not loaded on Forever). Era/Anniversary cache files with calls are in the unselected `Blizzard_GroupFinder_Classic.toc`; their active vanilla TOC selects only `PVPHelper`/`LFGEye`/`LFGFrame_Minimap`. | Retail, PTR, Mists, Wrath |
 | `GetLFGRoleShortageRewards` | Retail, PTR, Mists GroupFinder `LFDFrame.lua`/`RaidFinder.lua`/`LFGFrame.lua`. Forever's same files are excluded with GroupFinder; Era/Anniversary GroupFinder TOC does not select the LFD files; no Wrath hit. | Retail, PTR, Mists |
 | `GetLFDRoleRestrictions` | Retail, PTR, Mists GroupFinder `LFDFrame.lua`/`RaidFinder.lua`. Forever's GroupFinder is excluded; no Wrath hit. | Retail, PTR, Mists |
@@ -117,13 +117,13 @@ registered on all seven profiles (previously Retail/PTR only). Its admin
 `get_lfg_role_update_reads_supplied_check`.
 
 ### 10. `GetLFGReadyCheckUpdate` fallback — VERIFIED
-Deleted the `false,false` fallback. Split `lfg_ready_check.rs::register` into
-`register_queries` (`GetLFGReadyCheckUpdate` plus admin on non-Wrath profiles)
-and `register` (Retail-only `GetLFGReadyCheckUpdateBattlegroundInfo` and
-completion response), with the main registration selecting `register` on
-Retail and `register_queries` on Retail's other non-Wrath profiles.
-`LfgReadyCheck` state is ungated. Covered by
-`ready_check_update_reads_supplied_state`.
+Deleted the `false,false` fallback. `lfg_ready_check.rs::register_queries`
+registers both `GetLFGReadyCheckUpdate` and
+`GetLFGReadyCheckUpdateBattlegroundInfo` on all non-Wrath profiles, matching
+the selected consumers above; `register` adds Retail's `CompleteLFGReadyCheck`
+completion response. `LfgReadyCheck` state is ungated. Covered by
+`ready_check_update_reads_supplied_state` and the PTR selected popup test
+`ptr_selected_ready_check_popup_names_supplied_battleground`.
 
 ### 11. `C_LFGInfo.CanPlayerUseLFR` fallback — VERIFIED
 Deleted the `true,nil` fallback. `CanPlayerUseLFR` now registers on all
