@@ -11,7 +11,6 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashMap;
 
 mod additions;
 mod share_codec;
@@ -800,29 +799,59 @@ impl EditModeCacheState {
 
     /// Preserve a surviving row occurrence across DeleteLayout: the shipped
     /// manager saves after table.remove, then calls OnLayoutDeleted(index).
-    pub(super) fn preserve_deleted_row_bytes(&mut self, deleted_custom_index: usize) {
+    /// The index addresses the prior visible order, not storage order.
+    pub(super) fn preserve_deleted_row_bytes(
+        &mut self,
+        deleted_custom_index: usize,
+        rule_14: bool,
+    ) {
         let previous = std::mem::take(&mut self.pre_save_rows);
         if previous.len() != self.layouts.len() + 1 {
             return;
         }
-        let Some(index) = deleted_custom_index.checked_sub(1) else {
+        let Some(visible_index) = deleted_custom_index.checked_sub(1) else {
             return;
         };
-        if index >= previous.len() {
+        let order = visible_storage_order(&previous, rule_14);
+        let Some(&storage_index) = order.get(visible_index) else {
             return;
-        }
+        };
         let survivors: Vec<LayoutRow> = previous
             .into_iter()
             .enumerate()
-            .filter(|(position, _)| *position != index)
+            .filter(|(position, _)| *position != storage_index)
             .map(|(_, row)| row)
             .collect();
+        self.rematch_spec_bytes(&survivors);
+    }
+
+    fn rematch_spec_bytes(&mut self, existing: &[LayoutRow]) {
         let values: Vec<EditModeValue> = self.layouts.iter().map(|row| row.value.clone()).collect();
-        let bytes = match_spec_bytes(&survivors, &values);
+        let bytes = match_spec_bytes(existing, &values);
         for (row, byte) in self.layouts.iter_mut().zip(bytes) {
             row.spec_byte = byte;
         }
     }
+}
+
+/// Storage positions in published visible order: Account rows first, then
+/// Character rows only when game rule 14 exposes them.
+fn visible_storage_order(rows: &[LayoutRow], rule_14: bool) -> Vec<usize> {
+    let mut order: Vec<usize> = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| row.value.layout_type() != Some(2.0))
+        .map(|(position, _)| position)
+        .collect();
+    if rule_14 {
+        order.extend(
+            rows.iter()
+                .enumerate()
+                .filter(|(_, row)| row.value.layout_type() == Some(2.0))
+                .map(|(position, _)| position),
+        );
+    }
+    order
 }
 
 /// Saved Lua rows do not publish the header byte. Match each saved row
@@ -1035,6 +1064,17 @@ impl<'a> CacheReader<'a> {
 }
 
 fn read_counted_name(bytes: &[u8], cursor: &mut usize, byte_count: usize) -> Option<String> {
+    let (start, end) = counted_name_span(bytes, cursor, byte_count)?;
+    std::str::from_utf8(bytes.get(start..end)?)
+        .ok()
+        .map(str::to_owned)
+}
+
+fn counted_name_span(
+    bytes: &[u8],
+    cursor: &mut usize,
+    byte_count: usize,
+) -> Option<(usize, usize)> {
     if byte_count == 0 || byte_count > 50 {
         return None;
     }
@@ -1046,9 +1086,8 @@ fn read_counted_name(bytes: &[u8], cursor: &mut usize, byte_count: usize) -> Opt
     if !bytes.get(end).is_some_and(u8::is_ascii_whitespace) {
         return None;
     }
-    let name = std::str::from_utf8(bytes.get(start..end)?).ok()?.to_owned();
     *cursor = end;
-    Some(name)
+    Some((start, end))
 }
 
 #[derive(Clone, Copy)]
@@ -1057,45 +1096,531 @@ struct Continuation {
     clean: bool,
 }
 
-struct RowCandidate {
-    row: LayoutRow,
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SystemKind {
+    RetailV1,
+    RetailV2,
+    ForeverV1,
+    ForeverV2Low,
+    ForeverV2High,
+}
+
+impl SystemKind {
+    fn from_layout(version: f64, effective_type: i64) -> Self {
+        let v2 = version >= 2.0;
+        let forever =
+            crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+        match (forever, v2) {
+            (true, true) if effective_type == 5 => Self::ForeverV2High,
+            (true, true) => Self::ForeverV2Low,
+            (true, false) => Self::ForeverV1,
+            (false, true) => Self::RetailV2,
+            (false, false) => Self::RetailV1,
+        }
+    }
+
+    fn v2(self) -> bool {
+        !matches!(self, Self::RetailV1 | Self::ForeverV1)
+    }
+
+    fn forever(self) -> bool {
+        matches!(
+            self,
+            Self::ForeverV1 | Self::ForeverV2Low | Self::ForeverV2High
+        )
+    }
+}
+
+struct TokenNodes {
+    cursors: Vec<usize>,
+    by_cursor: Vec<u32>,
+}
+
+impl TokenNodes {
+    fn new(bytes: &[u8]) -> Self {
+        let mut cursors = vec![0];
+        let mut by_cursor = vec![u32::MAX; bytes.len() + 1];
+        by_cursor[0] = 0;
+        let mut cursor = 0;
+        while cursor < bytes.len() {
+            while bytes.get(cursor).is_some_and(u8::is_ascii_whitespace) {
+                cursor += 1;
+            }
+            if cursor >= bytes.len() {
+                break;
+            }
+            while bytes
+                .get(cursor)
+                .is_some_and(|byte| !byte.is_ascii_whitespace())
+            {
+                cursor += 1;
+            }
+            let node = cursors.len();
+            cursors.push(cursor);
+            by_cursor[cursor] = node as u32;
+        }
+        Self { cursors, by_cursor }
+    }
+
+    fn len(&self) -> usize {
+        self.cursors.len()
+    }
+
+    fn cursor(&self, node: usize) -> usize {
+        self.cursors[node]
+    }
+
+    fn node_at(&self, cursor: usize) -> Option<usize> {
+        let node = *self.by_cursor.get(cursor)?;
+        (node != u32::MAX).then_some(node as usize)
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RowEdge {
+    after_header: usize,
+    token1: i64,
+    optional: bool,
     next: usize,
 }
 
-fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<LayoutRow>, bool) {
-    let start = reader.cursor;
-    let mut recovery = Recovery::new(reader.bytes, version);
-    let plan = recovery.run(start);
-    let mut rows = Vec::new();
-    let mut cursor = start;
-    while let Some(choice) = recovery.choices.remove(&cursor) {
-        cursor = choice.next;
-        rows.push(choice.row);
+impl RowEdge {
+    fn from_pending(pending: &PendingEdge, next: usize) -> Self {
+        Self {
+            after_header: pending.after_header,
+            token1: pending.token1,
+            optional: pending.optional,
+            next,
+        }
     }
+}
+
+#[derive(Clone, Copy, Default)]
+struct NodeEdges {
+    optional: Option<RowEdge>,
+    fallback: Option<RowEdge>,
+    optional_header: bool,
+}
+
+#[derive(Clone, Copy, Default)]
+struct PendingNode {
+    optional: Option<PendingEdge>,
+    fallback: Option<PendingEdge>,
+    optional_header: bool,
+}
+
+#[derive(Clone, Copy)]
+struct PendingEdge {
+    after_header: usize,
+    token1: i64,
+    optional: bool,
+    systems_start: usize,
+    count: usize,
+    kind: SystemKind,
+}
+
+struct SystemForest {
+    next: Vec<Option<usize>>,
+    continuation: Vec<bool>,
+}
+
+impl SystemForest {
+    fn build(bytes: &[u8], tokens: &TokenNodes, kind: SystemKind) -> Self {
+        let count = tokens.len();
+        let mut next = vec![None; count];
+        let mut continuation = vec![false; count];
+        for node in 0..count {
+            let mut reader = CacheReader {
+                bytes,
+                cursor: tokens.cursor(node),
+            };
+            if let Some(is_continuation) = scan_system(&mut reader, kind)
+                && let Some(next_node) = tokens.node_at(reader.cursor)
+            {
+                next[node] = Some(next_node);
+                continuation[node] = is_continuation;
+            }
+        }
+        Self { next, continuation }
+    }
+}
+
+struct PendingQuery {
+    node: usize,
+    optional: bool,
+    edge: PendingEdge,
+    forest_index: usize,
+    start: usize,
+    steps: usize,
+}
+
+struct EdgeResolver<'a> {
+    kinds: &'a [SystemKind],
+    forests: &'a [SystemForest],
+    edges: Vec<NodeEdges>,
+    queries: Vec<PendingQuery>,
+}
+
+impl<'a> EdgeResolver<'a> {
+    fn new(size: usize, kinds: &'a [SystemKind], forests: &'a [SystemForest]) -> Self {
+        Self {
+            kinds,
+            forests,
+            edges: vec![NodeEdges::default(); size],
+            queries: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, node: usize, optional: bool, pending: PendingEdge) {
+        if pending.count == 0 {
+            let edge = RowEdge::from_pending(&pending, pending.systems_start);
+            self.set(node, optional, edge);
+            return;
+        }
+        let Some(forest_index) = self.kinds.iter().position(|&kind| kind == pending.kind) else {
+            return;
+        };
+        if self.forests[forest_index].continuation[pending.systems_start] {
+            return;
+        }
+        self.queries.push(PendingQuery {
+            node,
+            optional,
+            edge: pending,
+            forest_index,
+            start: pending.systems_start,
+            steps: pending.count,
+        });
+    }
+
+    fn set(&mut self, node: usize, optional: bool, edge: RowEdge) {
+        if optional {
+            self.edges[node].optional = Some(edge);
+        } else {
+            self.edges[node].fallback = Some(edge);
+        }
+    }
+
+    fn finish(mut self) -> Vec<NodeEdges> {
+        for forest_index in 0..self.forests.len() {
+            let indices: Vec<usize> = (0..self.queries.len())
+                .filter(|&index| self.queries[index].forest_index == forest_index)
+                .collect();
+            let queries: Vec<(usize, usize)> = indices
+                .iter()
+                .map(|&index| (self.queries[index].start, self.queries[index].steps))
+                .collect();
+            let answers = resolve_ancestors(&self.forests[forest_index].next, &queries);
+            self.apply_answers(&indices, &answers);
+        }
+        self.edges
+    }
+
+    fn apply_answers(&mut self, indices: &[usize], answers: &[Option<usize>]) {
+        for (position, answer) in answers.iter().enumerate() {
+            let Some(next) = *answer else {
+                continue;
+            };
+            let query = &self.queries[indices[position]];
+            let node = query.node;
+            let optional = query.optional;
+            let edge = RowEdge::from_pending(&query.edge, next);
+            self.set(node, optional, edge);
+        }
+    }
+}
+
+struct QueryTable<'a> {
+    queries: &'a [(usize, usize)],
+    head: Vec<u32>,
+    next: Vec<u32>,
+}
+
+impl<'a> QueryTable<'a> {
+    fn new(node_count: usize, queries: &'a [(usize, usize)]) -> Self {
+        let mut head = vec![u32::MAX; node_count];
+        let mut next = vec![u32::MAX; queries.len()];
+        for (index, (node, _)) in queries.iter().enumerate() {
+            next[index] = head[*node];
+            head[*node] = index as u32;
+        }
+        Self {
+            queries,
+            head,
+            next,
+        }
+    }
+
+    fn answer(&self, node: usize, path: &[usize], results: &mut [Option<usize>]) {
+        let depth = path.len() - 1;
+        let mut index = self.head[node];
+        while index != u32::MAX {
+            let query = index as usize;
+            let steps = self.queries[query].1;
+            if steps <= depth {
+                results[query] = Some(path[depth - steps]);
+            }
+            index = self.next[query];
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum WalkStep {
+    Enter(usize),
+    Exit,
+}
+
+struct LayoutGraph {
+    tokens: TokenNodes,
+    edges: Vec<NodeEdges>,
+}
+
+impl LayoutGraph {
+    fn build(bytes: &[u8], version: f64) -> Self {
+        let tokens = TokenNodes::new(bytes);
+        let pending = build_pending_nodes(bytes, version, &tokens);
+        let kinds = pending_kinds(&pending);
+        let forests: Vec<SystemForest> = kinds
+            .iter()
+            .map(|&kind| SystemForest::build(bytes, &tokens, kind))
+            .collect();
+        let edges = resolve_edges(pending, &kinds, &forests);
+        Self { tokens, edges }
+    }
+}
+
+fn build_pending_nodes(bytes: &[u8], version: f64, tokens: &TokenNodes) -> Vec<PendingNode> {
+    (0..tokens.len())
+        .map(|node| pending_node_edges(bytes, version, node, tokens))
+        .collect()
+}
+
+fn pending_node_edges(bytes: &[u8], version: f64, node: usize, tokens: &TokenNodes) -> PendingNode {
+    let mut reader = CacheReader {
+        bytes,
+        cursor: tokens.cursor(node),
+    };
+    let Some(token1) = reader.read_int() else {
+        return PendingNode::default();
+    };
+    let after_header = reader.cursor;
+    if version < 2.0 {
+        let fallback = pending_legacy_edge(bytes, after_header, token1, tokens);
+        return PendingNode {
+            fallback,
+            ..PendingNode::default()
+        };
+    }
+    pending_v2_node(bytes, version, after_header, token1, tokens)
+}
+
+fn pending_v2_node(
+    bytes: &[u8],
+    version: f64,
+    after_header: usize,
+    token1: i64,
+    tokens: &TokenNodes,
+) -> PendingNode {
+    let mut probe = CacheReader {
+        bytes,
+        cursor: after_header,
+    };
+    let optional_header = optional_header_present(&mut probe, token1);
+    let optional = optional_header
+        .then(|| pending_v2_edge(bytes, after_header, token1, true, version, tokens))
+        .flatten();
+    let fallback = pending_v2_edge(bytes, after_header, token1, false, version, tokens);
+    PendingNode {
+        optional,
+        fallback,
+        optional_header,
+    }
+}
+
+fn pending_v2_edge(
+    bytes: &[u8],
+    after_header: usize,
+    token1: i64,
+    optional: bool,
+    version: f64,
+    tokens: &TokenNodes,
+) -> Option<PendingEdge> {
+    let mut reader = CacheReader {
+        bytes,
+        cursor: after_header,
+    };
+    let (_spec_byte, effective) = header_spec_byte(&mut reader, token1, optional)?;
+    reader.read_token()?;
+    let count = reader.read_count()?;
+    let systems_start = tokens.node_at(reader.cursor)?;
+    Some(PendingEdge {
+        after_header,
+        token1,
+        optional,
+        systems_start,
+        count,
+        kind: SystemKind::from_layout(version, effective),
+    })
+}
+
+fn pending_legacy_edge(
+    bytes: &[u8],
+    after_header: usize,
+    token1: i64,
+    tokens: &TokenNodes,
+) -> Option<PendingEdge> {
+    if token1 < 0 {
+        return None;
+    }
+    let mut reader = CacheReader {
+        bytes,
+        cursor: after_header,
+    };
+    counted_name_span(bytes, &mut reader.cursor, token1 as usize)?;
+    reader.read_int()?;
+    let count = reader.read_count()?;
+    let systems_start = tokens.node_at(reader.cursor)?;
+    Some(PendingEdge {
+        after_header,
+        token1,
+        optional: false,
+        systems_start,
+        count,
+        kind: SystemKind::from_layout(1.0, 0),
+    })
+}
+
+fn pending_kinds(pending: &[PendingNode]) -> Vec<SystemKind> {
+    let mut kinds = Vec::new();
+    for node in pending {
+        for edge in [node.optional, node.fallback].into_iter().flatten() {
+            if !kinds.contains(&edge.kind) {
+                kinds.push(edge.kind);
+            }
+        }
+    }
+    kinds
+}
+
+fn resolve_edges(
+    pending: Vec<PendingNode>,
+    kinds: &[SystemKind],
+    forests: &[SystemForest],
+) -> Vec<NodeEdges> {
+    let mut resolver = EdgeResolver::new(pending.len(), kinds, forests);
+    for (node, pending_node) in pending.into_iter().enumerate() {
+        resolver.edges[node].optional_header = pending_node.optional_header;
+        if let Some(edge) = pending_node.optional {
+            resolver.push(node, true, edge);
+        }
+        if let Some(edge) = pending_node.fallback {
+            resolver.push(node, false, edge);
+        }
+    }
+    resolver.finish()
+}
+
+fn child_adjacency(next: &[Option<usize>]) -> (Vec<u32>, Vec<u32>) {
+    let mut head = vec![u32::MAX; next.len()];
+    let mut sibling = vec![u32::MAX; next.len()];
+    for (node, parent) in next.iter().enumerate() {
+        if let Some(parent) = parent {
+            sibling[node] = head[*parent];
+            head[*parent] = node as u32;
+        }
+    }
+    (head, sibling)
+}
+
+fn resolve_ancestors(next: &[Option<usize>], queries: &[(usize, usize)]) -> Vec<Option<usize>> {
+    let (head, sibling) = child_adjacency(next);
+    let table = QueryTable::new(next.len(), queries);
+    let mut results = vec![None; queries.len()];
+    let mut path = Vec::new();
+    let mut todo: Vec<WalkStep> = (0..next.len())
+        .rev()
+        .filter(|&node| next[node].is_none())
+        .map(WalkStep::Enter)
+        .collect();
+    while let Some(step) = todo.pop() {
+        match step {
+            WalkStep::Exit => {
+                path.pop();
+            }
+            WalkStep::Enter(node) => {
+                path.push(node);
+                table.answer(node, &path, &mut results);
+                todo.push(WalkStep::Exit);
+                let mut child = head[node];
+                while child != u32::MAX {
+                    todo.push(WalkStep::Enter(child as usize));
+                    child = sibling[child as usize];
+                }
+            }
+        }
+    }
+    results
+}
+
+fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<LayoutRow>, bool) {
+    let graph = LayoutGraph::build(reader.bytes, version);
+    let Some(start) = graph.tokens.node_at(reader.cursor) else {
+        return (Vec::new(), has_tokens(reader.bytes, reader.cursor));
+    };
+    let mut recovery = Recovery::new(&graph);
+    let plan = recovery.run(start);
+    let rows = build_planned_rows(reader.bytes, version, &recovery, start);
     (rows, !plan.clean)
 }
 
-struct Recovery<'a> {
-    bytes: &'a [u8],
+fn build_planned_rows(
+    bytes: &[u8],
     version: f64,
-    scores: HashMap<usize, Continuation>,
-    choices: HashMap<usize, RowCandidate>,
+    recovery: &Recovery<'_>,
+    start: usize,
+) -> Vec<LayoutRow> {
+    let mut rows = Vec::new();
+    let mut node = start;
+    while let Some(edge) = recovery.choice(node) {
+        node = edge.next;
+        let row = candidate_reading(
+            bytes,
+            edge.after_header,
+            edge.token1,
+            version,
+            edge.optional,
+        )
+        .expect("validated layout edge builds");
+        rows.push(row);
+    }
+    rows
+}
+
+struct Recovery<'a> {
+    graph: &'a LayoutGraph,
+    scores: Vec<Option<Continuation>>,
+    choices: Vec<Option<RowEdge>>,
     stack: Vec<RecoveryFrame>,
 }
 
 impl<'a> Recovery<'a> {
-    fn new(bytes: &'a [u8], version: f64) -> Self {
+    fn new(graph: &'a LayoutGraph) -> Self {
+        let count = graph.edges.len();
         Self {
-            bytes,
-            version,
-            scores: HashMap::new(),
-            choices: HashMap::new(),
+            graph,
+            scores: vec![None; count],
+            choices: vec![None; count],
             stack: Vec::new(),
         }
     }
 
+    fn choice(&self, node: usize) -> Option<RowEdge> {
+        self.choices[node]
+    }
+
     fn run(&mut self, start: usize) -> Continuation {
-        if let Some(&score) = self.scores.get(&start) {
+        if let Some(score) = self.scores[start] {
             return score;
         }
         let mut descend = Some(start);
@@ -1112,12 +1637,12 @@ impl<'a> Recovery<'a> {
         descend: &mut Option<usize>,
         returned: &mut Option<Continuation>,
     ) -> Option<Continuation> {
-        if let Some(cursor) = descend.take() {
-            return self.descend(cursor, descend, returned);
+        if let Some(node) = descend.take() {
+            return self.descend(node, descend, returned);
         }
         let score = returned.take().expect("settled child continuation");
         let frame = self.stack.last_mut().expect("awaiting recovery frame");
-        if let Some(next) = frame.absorb_child(score, self.bytes, self.version) {
+        if let Some(next) = frame.absorb_child(score, &self.graph.edges) {
             *descend = Some(next);
             return None;
         }
@@ -1127,15 +1652,15 @@ impl<'a> Recovery<'a> {
 
     fn descend(
         &mut self,
-        cursor: usize,
+        node: usize,
         descend: &mut Option<usize>,
         returned: &mut Option<Continuation>,
     ) -> Option<Continuation> {
-        if let Some(&score) = self.scores.get(&cursor) {
+        if let Some(score) = self.scores[node] {
             *returned = Some(score);
             return None;
         }
-        let (frame, child) = RecoveryFrame::open(self.bytes, cursor, self.version);
+        let (frame, child) = RecoveryFrame::open(node, &self.graph.edges);
         if let Some(next) = child {
             self.stack.push(frame);
             *descend = Some(next);
@@ -1149,10 +1674,8 @@ impl<'a> Recovery<'a> {
         frame: RecoveryFrame,
         returned: &mut Option<Continuation>,
     ) -> Option<Continuation> {
-        self.scores.insert(frame.cursor, frame.best_score);
-        if let Some(choice) = frame.best_choice {
-            self.choices.insert(frame.cursor, choice);
-        }
+        self.scores[frame.node] = Some(frame.best_score);
+        self.choices[frame.node] = frame.best_choice;
         if self.stack.is_empty() {
             Some(frame.best_score)
         } else {
@@ -1171,114 +1694,65 @@ enum FrameMode {
 }
 
 struct RecoveryFrame {
-    cursor: usize,
-    token1: i64,
-    after_header: usize,
+    node: usize,
     mode: FrameMode,
-    pending: Option<RowCandidate>,
+    pending: Option<RowEdge>,
     best_score: Continuation,
-    best_choice: Option<RowCandidate>,
+    best_choice: Option<RowEdge>,
 }
 
 impl RecoveryFrame {
-    fn open(bytes: &[u8], cursor: usize, version: f64) -> (Self, Option<usize>) {
-        let mut scan = CacheReader { bytes, cursor };
-        let Some(token1) = scan.read_int() else {
-            return (Self::leaf(bytes, cursor), None);
-        };
-        let after_header = scan.cursor;
-        if version >= 2.0 {
-            let mut probe = CacheReader {
-                bytes,
-                cursor: after_header,
-            };
-            if optional_header_present(&mut probe, token1)
-                && let Some(candidate) =
-                    candidate_reading(bytes, after_header, token1, version, true)
-            {
-                let mode = FrameMode::WaitingOptional;
-                return Self::from_candidate(cursor, token1, after_header, mode, candidate);
-            }
+    fn open(node: usize, edges: &[NodeEdges]) -> (Self, Option<usize>) {
+        let node_edges = edges[node];
+        if node_edges.optional_header {
+            #[cfg(test)]
+            record_parse_attempt();
         }
-        Self::open_reading(bytes, cursor, token1, after_header, version)
-    }
-
-    fn open_reading(
-        bytes: &[u8],
-        cursor: usize,
-        token1: i64,
-        after_header: usize,
-        version: f64,
-    ) -> (Self, Option<usize>) {
-        match candidate_reading(bytes, after_header, token1, version, false) {
-            Some(candidate) => Self::from_candidate(
-                cursor,
-                token1,
-                after_header,
-                FrameMode::WaitingOnly,
-                candidate,
-            ),
-            None => (Self::leaf(bytes, cursor), None),
+        if let Some(edge) = node_edges.optional {
+            return Self::waiting(node, FrameMode::WaitingOptional, edge);
+        }
+        #[cfg(test)]
+        record_parse_attempt();
+        match node_edges.fallback {
+            Some(edge) => Self::waiting(node, FrameMode::WaitingOnly, edge),
+            None => (Self::leaf(node, edges.len() - 1), None),
         }
     }
 
-    fn from_candidate(
-        cursor: usize,
-        token1: i64,
-        after_header: usize,
-        mode: FrameMode,
-        candidate: RowCandidate,
-    ) -> (Self, Option<usize>) {
-        let next = candidate.next;
-        (
-            Self::waiting(cursor, token1, after_header, mode, candidate),
-            Some(next),
-        )
-    }
-
-    fn waiting(
-        cursor: usize,
-        token1: i64,
-        after_header: usize,
-        mode: FrameMode,
-        candidate: RowCandidate,
-    ) -> Self {
-        Self {
-            cursor,
-            token1,
-            after_header,
+    fn waiting(node: usize, mode: FrameMode, edge: RowEdge) -> (Self, Option<usize>) {
+        let frame = Self {
+            node,
             mode,
-            pending: Some(candidate),
+            pending: Some(edge),
             best_score: Continuation {
                 rows: 0,
                 clean: false,
             },
             best_choice: None,
-        }
+        };
+        (frame, Some(edge.next))
     }
 
-    fn leaf(bytes: &[u8], cursor: usize) -> Self {
+    fn leaf(node: usize, end_node: usize) -> Self {
         Self {
-            cursor,
-            token1: 0,
-            after_header: cursor,
+            node,
             mode: FrameMode::Done,
             pending: None,
             best_score: Continuation {
                 rows: 0,
-                clean: !has_tokens(bytes, cursor),
+                clean: node == end_node,
             },
             best_choice: None,
         }
     }
 
-    fn absorb_child(&mut self, child: Continuation, bytes: &[u8], version: f64) -> Option<usize> {
+    fn absorb_child(&mut self, child: Continuation, edges: &[NodeEdges]) -> Option<usize> {
         let score = Continuation {
             rows: child.rows + 1,
             clean: child.clean,
         };
         match self.mode {
-            FrameMode::WaitingOptional => self.finish_optional(child, score, bytes, version),
+            FrameMode::WaitingOptional => self.absorb_optional(score, edges),
             FrameMode::WaitingNonOptional => {
                 if continuation_better(score, self.best_score) {
                     self.best_score = score;
@@ -1297,24 +1771,26 @@ impl RecoveryFrame {
         }
     }
 
-    fn finish_optional(
-        &mut self,
-        child: Continuation,
-        score: Continuation,
-        bytes: &[u8],
-        version: f64,
-    ) -> Option<usize> {
+    fn absorb_optional(&mut self, score: Continuation, edges: &[NodeEdges]) -> Option<usize> {
         self.best_score = score;
         self.best_choice = self.pending.take();
-        if score.clean || child.rows > 0 {
+        if score.clean {
             self.mode = FrameMode::Done;
             return None;
         }
-        let candidate = candidate_reading(bytes, self.after_header, self.token1, version, false)?;
-        let next = candidate.next;
-        self.pending = Some(candidate);
-        self.mode = FrameMode::WaitingNonOptional;
-        Some(next)
+        #[cfg(test)]
+        record_parse_attempt();
+        match edges[self.node].fallback {
+            Some(edge) => {
+                self.pending = Some(edge);
+                self.mode = FrameMode::WaitingNonOptional;
+                Some(edge.next)
+            }
+            None => {
+                self.mode = FrameMode::Done;
+                None
+            }
+        }
     }
 }
 
@@ -1337,17 +1813,14 @@ fn candidate_reading(
     token1: i64,
     version: f64,
     optional: bool,
-) -> Option<RowCandidate> {
+) -> Option<LayoutRow> {
     let mut scan = CacheReader { bytes, cursor };
     let (value, spec_byte) = if version < 2.0 {
         read_legacy_layout(&mut scan, token1)?
     } else {
         read_v2_layout(&mut scan, token1, version, optional)?
     };
-    Some(RowCandidate {
-        row: LayoutRow { value, spec_byte },
-        next: scan.cursor,
-    })
+    Some(LayoutRow { value, spec_byte })
 }
 
 fn optional_header_present(reader: &mut CacheReader<'_>, token1: i64) -> bool {
@@ -1489,104 +1962,111 @@ fn read_system(
 ) -> Option<ParsedSystem> {
     #[cfg(test)]
     record_system_read();
+    let kind = SystemKind::from_layout(version, effective_type);
     let system = reader.read_int()? as f64;
     let raw_index = reader.read_int()? as f64;
     let default_position = reader.read_int()? as f64;
     if system == -1.0 {
         return read_continuation(reader, version).map(ParsedSystem::Continuation);
     }
-    let (point, relative_point, relative_to, offset_x, offset_y) =
-        read_anchor_tokens(reader, version)?;
-    let mut cached = CachedSystem {
+    let anchor = scan_anchor(reader, kind)?;
+    scan_secondary(reader, kind)?;
+    let encoded_settings = reader.read_token()?.to_owned();
+    let cached = cached_system(
         system,
-        index: adjust_system_index(raw_index),
+        raw_index,
         default_position,
-        point,
-        relative_point,
-        relative_to,
-        offset_x,
-        offset_y,
-        encoded_settings: String::new(),
-    };
-    cached.encoded_settings = read_system_tail(reader, effective_type, version, &mut cached)?;
+        anchor,
+        encoded_settings,
+    );
     Some(ParsedSystem::Row(build_system_info(cached)))
 }
 
-type AnchorTokens = (String, Option<String>, String, f64, f64);
-
-fn read_anchor_tokens(reader: &mut CacheReader<'_>, version: f64) -> Option<AnchorTokens> {
-    if version >= 2.0
-        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-    {
-        return read_forever_anchor(reader);
+fn cached_system(
+    system: f64,
+    raw_index: f64,
+    default_position: f64,
+    anchor: RawAnchor<'_>,
+    encoded_settings: String,
+) -> CachedSystem {
+    CachedSystem {
+        system,
+        index: adjust_system_index(raw_index),
+        default_position,
+        point: frame_point(anchor.point),
+        relative_point: anchor.relative_point.map(frame_point),
+        relative_to: anchor.relative_to.to_owned(),
+        offset_x: anchor.offset_x,
+        offset_y: anchor.offset_y,
+        encoded_settings,
     }
-    read_retail_anchor(reader)
 }
 
-fn read_retail_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
-    let point = frame_point(reader.read_int()? as f64);
-    let relative_point = frame_point(reader.read_int()? as f64);
-    let relative_to = reader.read_token()?.to_owned();
+struct RawAnchor<'a> {
+    point: f64,
+    relative_point: Option<f64>,
+    relative_to: &'a str,
+    offset_x: f64,
+    offset_y: f64,
+}
+
+fn scan_anchor<'a>(reader: &mut CacheReader<'a>, kind: SystemKind) -> Option<RawAnchor<'a>> {
+    if kind.v2() && kind.forever() {
+        return scan_forever_anchor(reader);
+    }
+    scan_retail_anchor(reader)
+}
+
+fn scan_retail_anchor<'a>(reader: &mut CacheReader<'a>) -> Option<RawAnchor<'a>> {
+    let point = reader.read_int()? as f64;
+    let relative_point = reader.read_int()? as f64;
+    let relative_to = reader.read_token()?;
     if relative_to.parse::<f64>().is_ok() {
         return None;
     }
     let offset_x = reader.read_number()?;
     let offset_y = reader.read_number()?;
-    Some((point, Some(relative_point), relative_to, offset_x, offset_y))
+    Some(RawAnchor {
+        point,
+        relative_point: Some(relative_point),
+        relative_to,
+        offset_x,
+        offset_y,
+    })
 }
 
 /// Forever (VERIFIED EM3): t4 int -> point, t5 string -> relativeTo,
 /// t6/t7 floats -> offsets. The relativePoint default is UNKNOWN (Q2);
 /// do not fabricate a value.
-fn read_forever_anchor(reader: &mut CacheReader<'_>) -> Option<AnchorTokens> {
-    let point = frame_point(reader.read_int()? as f64);
-    let relative_to = reader.read_token()?.to_owned();
+fn scan_forever_anchor<'a>(reader: &mut CacheReader<'a>) -> Option<RawAnchor<'a>> {
+    let point = reader.read_int()? as f64;
+    let relative_to = reader.read_token()?;
     if relative_to.parse::<f64>().is_ok() {
         return None;
     }
     let offset_x = reader.read_number()?;
     let offset_y = reader.read_number()?;
-    Some((point, None, relative_to, offset_x, offset_y))
-}
-
-fn read_system_tail(
-    reader: &mut CacheReader<'_>,
-    effective_type: i64,
-    version: f64,
-    cached: &mut CachedSystem,
-) -> Option<String> {
-    read_secondary(reader, effective_type, version, cached)?;
-    reader.read_token().map(str::to_owned)
+    Some(RawAnchor {
+        point,
+        relative_point: None,
+        relative_to,
+        offset_x,
+        offset_y,
+    })
 }
 
 /// Secondary token handling (Q2): the destination mapping into
 /// anchorInfo2 is UNKNOWN, so consume the verified token count without
 /// publishing an invented field or overwriting the primary anchor.
 /// Retail v2 reads it always; Forever only when type >= 5.
-fn read_secondary(
-    reader: &mut CacheReader<'_>,
-    effective_type: i64,
-    version: f64,
-    _cached: &mut CachedSystem,
-) -> Option<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        if effective_type > 5 {
-            return None;
-        }
-        if effective_type < 5 {
-            return Some(());
-        }
-        return read_secondary_block(reader);
-    }
-    // PTR/Mists/Classics bytes are UNKNOWN; keep the Retail-shaped
-    // v2 secondary token so the existing modeled grammar parses.
-    if version >= 2.0 {
-        return read_secondary_block(reader);
+fn scan_secondary(reader: &mut CacheReader<'_>, kind: SystemKind) -> Option<()> {
+    if matches!(kind, SystemKind::RetailV2 | SystemKind::ForeverV2High) {
+        return scan_secondary_block(reader);
     }
     Some(())
 }
 
-fn read_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
+fn scan_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
     let secondary = reader.read_int()?;
     if secondary == -1 {
         return Some(());
@@ -1598,23 +2078,34 @@ fn read_secondary_block(reader: &mut CacheReader<'_>) -> Option<()> {
     Some(())
 }
 
+fn scan_system(reader: &mut CacheReader<'_>, kind: SystemKind) -> Option<bool> {
+    let system = reader.read_int()?;
+    reader.read_int()?;
+    reader.read_int()?;
+    if system == -1 {
+        scan_continuation(reader, kind.v2())?;
+        return Some(true);
+    }
+    scan_anchor(reader, kind)?;
+    scan_secondary(reader, kind)?;
+    reader.read_token()?;
+    Some(false)
+}
+
 /// `-1` continuation (INFERRED Q2): skip anchor reads and fold its
 /// settings into the previous entry. The remaining tokens are the
 /// optional secondary int (v2) and the settings string. Which prefix
 /// tokens the native `-1` row carries beyond system/index/default is
 /// INFERRED.
-fn read_continuation(reader: &mut CacheReader<'_>, version: f64) -> Option<String> {
-    // Optional secondary token before the settings string (shape INFERRED;
-    // present in the existing v2 fixtures on every profile).
-    if version >= 2.0
-        && reader
-            .peek_token()
-            .and_then(|t| t.parse::<i64>().ok())
-            .is_some()
-    {
+fn scan_continuation<'a>(reader: &mut CacheReader<'a>, v2: bool) -> Option<&'a str> {
+    if v2 && peek_int(reader).is_some() {
         reader.read_int()?;
     }
-    reader.read_token().map(str::to_owned)
+    reader.read_token()
+}
+
+fn read_continuation(reader: &mut CacheReader<'_>, version: f64) -> Option<String> {
+    scan_continuation(reader, version >= 2.0).map(str::to_owned)
 }
 
 fn merge_settings_into(target: &mut EditModeValue, encoded: &str) {
@@ -1860,6 +2351,36 @@ mod tests {
         }
     }
 
+    fn layout_systems(row: &LayoutRow) -> Vec<EditModeValue> {
+        row.value
+            .field("systems")
+            .cloned()
+            .and_then(EditModeValue::table_values)
+            .unwrap_or_default()
+    }
+
+    fn parsed_layout_names(parsed: &ParsedCache) -> Vec<String> {
+        parsed
+            .layouts
+            .iter()
+            .map(|row| layout_name(row).to_owned())
+            .collect()
+    }
+
+    fn ambiguous_block_stream(
+        blocks: usize,
+        count_for: impl Fn(usize) -> usize,
+        tail: &str,
+    ) -> String {
+        let mut text = String::from("2 0 2 A 0 2 B 0");
+        for index in 0..blocks {
+            let count = count_for(blocks - index);
+            text.push_str(&format!(" 4 7 0 {count} 8 2 0 4 1 X 0 0 3 0"));
+        }
+        text.push_str(tail);
+        text
+    }
+
     #[test]
     fn ambiguous_recovery_system_reads_stay_linear() {
         let blocks = 100;
@@ -1884,5 +2405,70 @@ mod tests {
                 "bounded truncated recovery"
             );
         }
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn complete_short_stream_preferred_over_incomplete_optional_rows() {
+        let input = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##\0";
+        let parsed = decode_account_cache(Some(input));
+        assert!(
+            !parsed.missing_layouts,
+            "complete short stream is not truncated"
+        );
+        let expected: Vec<_> = ["7", "1", "B"].into_iter().map(str::to_owned).collect();
+        assert_eq!(parsed_layout_names(&parsed), expected);
+        let systems = layout_systems(&parsed.layouts[2]);
+        assert_eq!(systems.len(), 1);
+        assert_eq!(
+            systems[0].field("system").and_then(EditModeValue::number),
+            Some(8.0)
+        );
+        let damaged = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145\0";
+        assert!(decode_account_cache(Some(damaged)).missing_layouts);
+    }
+
+    #[cfg(not(feature = "client-wowforever"))]
+    #[test]
+    fn reviewer_ambiguous_blocks_system_reads_stay_linear() {
+        let blocks = 99;
+        let text = ambiguous_block_stream(blocks, |k| k, " 4 7 0 0 X 0\0");
+        reset_system_reads();
+        let parsed = decode_account_cache(Some(&text));
+        assert!(system_read_count() <= 2 * blocks, "bounded system scans");
+        assert!(!parsed.missing_layouts);
+        assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
+        let names: Vec<_> = parsed_layout_names(&parsed);
+        let names: Vec<_> = names.iter().map(String::as_str).collect();
+        assert_eq!(&names[..6], ["A", "B", "7", "2", "X", "3"]);
+        assert_eq!(&names[names.len() - 2..], ["7", "X"]);
+        assert!(
+            parsed
+                .layouts
+                .iter()
+                .all(|row| layout_systems(row).is_empty())
+        );
+    }
+
+    #[cfg(not(feature = "client-wowforever"))]
+    #[test]
+    fn adversarial_ambiguous_blocks_system_reads_stay_linear() {
+        let blocks = 137;
+        let text = ambiguous_block_stream(blocks, |_| blocks + 50, " 4 7 0 0 X 0\0");
+        reset_system_reads();
+        let parsed = decode_account_cache(Some(&text));
+        assert!(system_read_count() <= 2 * blocks, "bounded system scans");
+        assert!(!parsed.missing_layouts);
+        assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
+        let names: Vec<_> = parsed_layout_names(&parsed);
+        let names: Vec<_> = names.iter().map(String::as_str).collect();
+        assert_eq!(&names[..6], ["A", "B", "7", "2", "X", "3"]);
+        assert_eq!(&names[names.len() - 2..], ["7", "X"]);
+        assert!(
+            parsed
+                .layouts
+                .iter()
+                .all(|row| layout_systems(row).is_empty())
+        );
     }
 }

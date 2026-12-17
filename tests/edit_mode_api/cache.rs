@@ -1428,3 +1428,115 @@ fn edit_mode_cache_deleting_equal_row_keeps_survivor_bytes() {
         "deleting last equal row keeps the second survivor byte 0"
     );
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_cache_forever_complete_short_stream_beats_incomplete_optional_rows() {
+    let account = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let names: String = env
+        .eval(
+            r#"
+            local layouts = C_EditMode.GetLayouts().layouts
+            assert(#layouts == 3, "three complete layouts")
+            local names = {}
+            for _, layout in ipairs(layouts) do table.insert(names, layout.layoutName) end
+            assert(table.concat(names, ",") == "7,1,B")
+            local system = layouts[3].systems[1]
+            assert(system.system == 8 and system.systemIndex == 1)
+            assert(system.isInDefaultPosition == true and system.hidden == false)
+            local anchor = system.anchorInfo
+            assert(anchor.point == "BOTTOMLEFT" and anchor.relativeTo == "UIParent")
+            assert(anchor.offsetX == 35 and anchor.offsetY == 145)
+            return table.concat(names, ",")
+            "#,
+        )
+        .expect("read complete short stream");
+    assert_eq!(names, "7,1,B");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_cache_forever_deleting_character_keeps_account_spec_byte() {
+    let account = "2 0 4 1 Acct 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
+    let (name, count, active, presets): (String, i32, i32, i32) = env
+        .eval(
+            r#"
+            A_Admin.SetGameRule('CharacterlessLogin', 1)
+            local acct = C_EditMode.GetLayouts().layouts[1]
+            local char = { layoutName = 'Char', layoutType = Enum.EditModeLayoutType.Character, systems = {} }
+            C_EditMode.SaveLayouts({ activeLayout = 1, layouts = { char, acct } })
+            local t = C_EditMode.GetLayouts()
+            assert(t.layouts[1].layoutName == 'Acct' and t.layouts[2].layoutName == 'Char')
+            assert(table.remove(t.layouts, 2).layoutName == 'Char')
+            t.activeLayout = 1
+            C_EditMode.SaveLayouts(t)
+            C_EditMode.OnLayoutDeleted(5)
+            C_EditMode.SetActiveLayout(4)
+            local info = C_EditMode.GetLayouts()
+            return info.layouts[1].layoutName, #info.layouts, info.activeLayout,
+                Enum.EditModePresetLayoutsMeta.NumValues
+            "#,
+        )
+        .expect("delete visible character row");
+    assert_eq!(presets, 3);
+    assert_eq!((name.as_str(), count), ("Acct", 1));
+    assert_eq!(active, presets + 1, "surviving Account layout keeps byte 1");
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn ambiguous_account_stream(
+    blocks: usize,
+    count_for: impl Fn(usize) -> usize,
+    tail: &str,
+) -> String {
+    let mut text = String::from("2 0 2 A 0 2 B 0");
+    for index in 0..blocks {
+        let count = count_for(blocks - index);
+        text.push_str(&format!(" 4 7 0 {count} 8 2 0 4 1 X 0 0 3 0"));
+    }
+    text.push_str(tail);
+    text
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn assert_ambiguous_rows(env: &WowLuaEnv, blocks: usize) {
+    env.exec(&format!(
+        r#"
+        local layouts = C_EditMode.GetLayouts().layouts
+        assert(#layouts == {total}, "all ambiguous rows parse")
+        local names = {{"A", "B"}}
+        for _ = 1, {blocks} do
+            for _, name in ipairs({{"7", "2", "X", "3"}}) do table.insert(names, name) end
+        end
+        table.insert(names, "7")
+        table.insert(names, "X")
+        for index, name in ipairs(names) do
+            assert(layouts[index].layoutName == name, "row name at " .. index)
+            assert(#layouts[index].systems == 0, "zero systems at " .. index)
+        end
+        "#,
+        total = 2 + 4 * blocks + 2,
+        blocks = blocks,
+    ))
+    .expect("read ambiguous rows");
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear() {
+    let blocks = 99;
+    let account = ambiguous_account_stream(blocks, |k| k, " 4 7 0 0 X 0\0");
+    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0\0", 1);
+    assert_ambiguous_rows(&env, blocks);
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear() {
+    let blocks = 137;
+    let account = ambiguous_account_stream(blocks, |_| blocks + 50, " 4 7 0 0 X 0\0");
+    let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0\0", 1);
+    assert_ambiguous_rows(&env, blocks);
+}

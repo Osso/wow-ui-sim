@@ -52,18 +52,26 @@ UNKNOWN).
   stream (clean end) over a recovered prefix: a complete parse cannot lose to two incomplete
   rows (Forever `2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##` keeps system 8 without truncation;
   Retail/PTR add the relativePoint token before `UIParent`). After an optional row its
-  continuation is resolved before the non-optional reading: if the continuation is complete
-  or recovers at least one further row, the non-optional reading is not tried; only an
-  unparseable trailing remainder tries it. That reading wins only when it is complete or
-  recovers more rows (optional wins ties). Thus `2 0 4 7 0 0 B 0`, `2 0 4 7 0 0 8 0`, and
+  continuation is resolved before the non-optional reading. If that continuation is
+  complete, the non-optional reading is not tried. If it is incomplete, the non-optional
+  reading is compared even when the optional path recovered rows: the non-optional reading
+  wins only when its stream is complete over an incomplete stream or recovers more rows
+  (optional wins ties). Thus `2 0 4 7 0 0 B 0`, `2 0 4 7 0 0 8 0`, and
   `2 0 4 7 0 0 8 0 3 New 1` keep both complete rows (`7, B` and `7, 8`), mixed headers
-  `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`), and `2 0 4 1 A 0 3 New 1` keeps
-  validated `A` before the truncated row. Candidate rows are read lazily (a rejected
-  alternative is not built) and continuation results are memoized by token cursor in an
-  explicit-stack solver, so attempts and system reads stay linear: 21 attempts for the
-  20-row truncated fixture, and 100 blocks of `4 1 k 0 8 1 0 4 X 0 0 3 0 0` (400 zero-system
-  rows) do not build `k` speculative systems (`n(n-1)/2 = 4,950`) even with a truncated
-  `3 New 1` tail.
+  `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`), `2 0 4 1 A 0 3 New 1` keeps
+  validated `A` before the truncated row, and Forever
+  `2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##` keeps the complete short reading
+  `7,1,B` (including system 8) instead of two incomplete optional rows. The parser precomputes
+  one deterministic system transition per token cursor for each used system kind, answers
+  all candidate system-run endpoints with an offline linear level-ancestor walk, memoizes
+  continuation scores by token cursor, and builds row values only along the chosen path.
+  Header parsing, system transitions, ancestor queries and recovery are therefore linear in
+  tokens for every input: 21 attempts for the 20-row truncated fixture, and 100 blocks of
+  `4 1 k 0 8 1 0 4 X 0 0 3 0 0` (400 zero-system rows) do not build `k` speculative systems
+  (`n(n-1)/2 = 4,950`) even with a truncated `3 New 1` tail. The Retail v2 stream
+  `2 0 2 A 0 2 B 0` plus blocks `4 7 0 k 8 2 0 4 1 X 0 0 3 0` for k=99..1 plus suffix
+  `4 7 0 0 X 0` parses 400 zero-system rows with no speculative system construction; a
+  generalized stream with overlong constant counts also parses its fallback rows linearly.
   It makes no native precedence claim and no test asserts either reading as native.
   Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
   (length 1..=50).
@@ -117,10 +125,13 @@ UNKNOWN).
     matches its decoded row. Otherwise the byte defaults to 0 (native SaveLayouts byte
     derivation is UNKNOWN). When `SaveLayouts` reduces the row count, the prior occurrence
     list is retained until `OnLayoutDeleted(index)`: the shipped manager calls
-    `table.remove`, `SaveLayouts`, then `OnLayoutDeleted` with the combined index; the model
-    removes the deleted custom occurrence from the prior list and rematches the saved rows
-    against the survivors. Thus deleting the middle or last of three equal rows (`[1,0,1]`)
-    leaves `[1,1]` or `[1,0]` respectively, not the deleted occurrence's byte.
+    `table.remove`, `SaveLayouts`, then `OnLayoutDeleted` with the combined index. The
+    deletion index addresses the prior visible order (`Account` rows before `Character` rows
+    when rule 14 is active), not storage order: the model resolves that visible index to the
+    prior storage occurrence, removes it, and rematches the saved rows against the survivors.
+    Thus deleting the middle or last of three equal rows (`[1,0,1]`) leaves `[1,1]` or `[1,0]`
+    respectively, not the deleted occurrence's byte, and deleting a visible `Character` row
+    after a mixed `{Char, Acct}` save preserves the surviving `Acct` row's byte.
     `OnLayoutDeleted` clears every spec slot that references the deleted index to 0 and
     shifts higher spec slots by -1 because the shipped `EditModeManager:DeleteLayout` calls
     `table.remove` and shifts higher indices.
@@ -205,10 +216,15 @@ and uncached paths); the cache overwrites supplied ids.
   preset counts, equal-index no-op preserving `-1` slots, live selection survival after file
   import and spec changes, kind-2 active-rule and filtered range, continuation merge, invalid
   digits, Forever rejected-index fallback and type>5 rejection, complete-stream recovery
-  (`edit_mode_cache_prefers_complete_stream_over_incomplete_rows`), and equal-row deletion
-  bytes (`edit_mode_cache_deleting_equal_row_keeps_survivor_bytes`).
+  (`edit_mode_cache_prefers_complete_stream_over_incomplete_rows`), Forever complete
+  short-stream recovery (`edit_mode_cache_forever_complete_short_stream_beats_incomplete_optional_rows`),
+  mixed-bucket deletion bytes (`edit_mode_cache_forever_deleting_character_keeps_account_spec_byte`),
+  equal-row deletion bytes (`edit_mode_cache_deleting_equal_row_keeps_survivor_bytes`), and
+  ambiguous Retail/PTR block rows (`edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear`,
+  `edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear`).
 - `src/c_api/c_edit_mode_cache.rs` unit tests — linear truncated attempts, complete-stream
-  truncation status, and bounded system reads for ambiguous blocks.
+  truncation status, bounded system reads for ambiguous blocks, Forever short-stream recovery,
+  and reviewer/adversarial ambiguous-block linear scans.
 - `tests/edit_mode_profile_registration.rs` — published member surface by profile.
 - `tests/edit_mode_cache_startup.rs` — file-cache import through real startup (Retail/PTR/
   Forever), empty-cache and file-backed Game Menu opener, original consumer switch.

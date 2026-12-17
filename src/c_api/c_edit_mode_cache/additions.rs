@@ -59,7 +59,8 @@ fn on_layout_deleted(state: &mut LuaState) -> LuaResult<u32> {
     const NAME: &str = "OnLayoutDeleted";
     const USAGE: &str = "Usage: C_EditMode.OnLayoutDeleted(deletedLayoutIndex)";
     let deleted = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
-    if !update_deleted_layout(state, f64::from(deleted))? {
+    let rule_14 = super::game_rule_14_active(state);
+    if !update_deleted_layout(state, f64::from(deleted), rule_14)? {
         return Ok(0);
     }
     let layout_info = build_layout_info(state)?;
@@ -71,7 +72,7 @@ fn on_layout_deleted(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn update_deleted_layout(state: &LuaState, deleted: f64) -> LuaResult<bool> {
+fn update_deleted_layout(state: &LuaState, deleted: f64, rule_14: bool) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let cache = &mut sim.edit_mode_cache;
     let presets = cache.preset_count();
@@ -79,7 +80,7 @@ fn update_deleted_layout(state: &LuaState, deleted: f64) -> LuaResult<bool> {
     if deleted <= presets || deleted > end + 1.0 {
         return Ok(false);
     }
-    cache.preserve_deleted_row_bytes((deleted - presets) as usize);
+    cache.preserve_deleted_row_bytes((deleted - presets) as usize, rule_14);
     let active = cache.initial_active_layout().number().unwrap_or(0.0);
     // PRESERVATION (base shim additions): deleting the active custom row
     // selects index 1 (first preset), not the Q7 unset sentinel 0.
