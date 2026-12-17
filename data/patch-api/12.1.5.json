@@ -20815,8 +20815,8 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast producer proof covers state/query/payload behavior, callback replacement or completion boundary, on PTR and earlier retail."
         },
         {
@@ -20827,7 +20827,7 @@
         }
       ],
       "tests": [
-        "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
         "tests/spell_casting.rs::spellcast_input_blizzard_bar_observes_delay_and_failure"
       ],
       "assertions": [],
@@ -21090,8 +21090,8 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast producer proof covers state/query/payload behavior, callback replacement or completion boundary, on PTR and earlier retail."
         },
         {
@@ -21102,7 +21102,7 @@
         }
       ],
       "tests": [
-        "src/iced_app/casting/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
         "tests/spell_casting.rs::spellcast_input_blizzard_bar_observes_delay_and_failure"
       ],
       "assertions": [],
@@ -21146,8 +21146,8 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast producer proof covers state/query/payload behavior, callback replacement or completion boundary, on PTR and earlier retail."
         },
         {
@@ -21158,7 +21158,7 @@
         }
       ],
       "tests": [
-        "src/iced_app/casting/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_failure_preserves_reentrant_cast_and_cancels_old_effects",
         "tests/spell_casting.rs::spellcast_input_blizzard_bar_observes_delay_and_failure"
       ],
       "assertions": [],
@@ -21208,27 +21208,27 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes",
+          "reference": "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes",
           "summary": "Real timed-cast cancellation proof covers five payload fields, resolved player GUID, cleared state, repeat false/no notifications, and no later completion or effect.",
-          "source_hash": "881614978a79a0996b46bb968a295678f73fee5f56ff71af5472a36c5c7e24ce"
+          "source_hash": "f2353b295b6eeca59f18534cd69f8bff1f9b005b5abff3e1b590d07e41ba269a"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_handler_can_start_a_replacement_cast",
+          "reference": "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_handler_can_start_a_replacement_cast",
           "summary": "Real interruption-handler reentrancy proof covers a replacement cast with a new identity surviving the old paired STOP and completing once.",
-          "source_hash": "881614978a79a0996b46bb968a295678f73fee5f56ff71af5472a36c5c7e24ce"
+          "source_hash": "f2353b295b6eeca59f18534cd69f8bff1f9b005b5abff3e1b590d07e41ba269a"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_stop_handler_can_start_a_replacement_cast",
+          "reference": "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_stop_handler_can_start_a_replacement_cast",
           "summary": "Real paired-STOP-handler reentrancy proof covers a replacement cast with a new identity surviving cancellation and completing once.",
-          "source_hash": "881614978a79a0996b46bb968a295678f73fee5f56ff71af5472a36c5c7e24ce"
+          "source_hash": "f2353b295b6eeca59f18534cd69f8bff1f9b005b5abff3e1b590d07e41ba269a"
         }
       ],
       "tests": [
-        "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes",
-        "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_handler_can_start_a_replacement_cast",
-        "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_stop_handler_can_start_a_replacement_cast"
+        "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes",
+        "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_handler_can_start_a_replacement_cast",
+        "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_stop_handler_can_start_a_replacement_cast"
       ],
       "assertions": [],
       "commit": "6278d87a9",
@@ -21283,27 +21283,27 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         }
       ],
       "tests": [
-        "src/iced_app/casting/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
-        "src/iced_app/casting/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
-        "src/iced_app/casting/tests.rs::spellcast_payload_spec_change_preserves_deferred_state"
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_spec_change_preserves_deferred_state"
       ],
       "assertions": [],
       "commit": "f474fb2f9",
@@ -21358,34 +21358,34 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes",
+          "reference": "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes",
           "summary": "Focused real producer proof covers self-cancel interruption followed by paired STOP, cleared state, resolved player GUID, repeat false/no notifications, and no later completion/effect. Proof commits c89d475e1 and 6278d87a9.",
-          "source_hash": "881614978a79a0996b46bb968a295678f73fee5f56ff71af5472a36c5c7e24ce"
+          "source_hash": "f2353b295b6eeca59f18534cd69f8bff1f9b005b5abff3e1b590d07e41ba269a"
         }
       ],
       "tests": [
-        "src/iced_app/casting/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
-        "src/iced_app/casting/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
-        "src/iced_app/casting/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
-        "src/iced_app/casting/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes"
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
+        "src/lua_api/cast_completion/interrupted_tests.rs::spellcast_interrupted_self_cancel_reports_actor_and_never_completes"
       ],
       "assertions": [],
       "commit": "6278d87a9",
@@ -21440,27 +21440,27 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
+          "reference": "src/lua_api/cast_completion/tests.rs::spellcast_payload_spec_change_preserves_deferred_state",
           "summary": "Focused real producer proof covers the action, crafting, and specialization cast paths with stable synthetic identity through timed completion. Proof commits f474fb2f9 and c09027a2d.",
           "source_hash": "a2219ae4a9668a36351386f20c0023c585c51e95c333205c7b586202718cc89f"
         }
       ],
       "tests": [
-        "src/iced_app/casting/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
-        "src/iced_app/casting/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
-        "src/iced_app/casting/tests.rs::spellcast_payload_spec_change_preserves_deferred_state"
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_action_and_timed_completion_share_identity",
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_crafting_uses_allocated_identity",
+        "src/lua_api/cast_completion/tests.rs::spellcast_payload_spec_change_preserves_deferred_state"
       ],
       "assertions": [],
       "commit": "f474fb2f9",
@@ -21515,15 +21515,15 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast input proof verifies state-preserving delay updates and milliseconds at casting slot 11 without changing slots 7 or 10."
         }
       ],
       "tests": [
         "tests/cast_bar_id.rs::cast_bar_id_cast_lifecycle_preserves_tuple_and_identity",
         "tests/cast_bar_id.rs::cast_bar_id_channel_uses_allocated_identity_across_updates",
-        "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
       ],
       "assertions": [],
       "commit": "70e681266",
@@ -21578,15 +21578,15 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast input proof verifies state-preserving delay updates and milliseconds at casting slot 11 without changing slots 7 or 10."
         }
       ],
       "tests": [
         "tests/cast_bar_id.rs::cast_bar_id_cast_lifecycle_preserves_tuple_and_identity",
         "tests/cast_bar_id.rs::cast_bar_id_channel_uses_allocated_identity_across_updates",
-        "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
       ],
       "assertions": [],
       "commit": "70e681266",
@@ -21641,15 +21641,15 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast input proof verifies state-preserving delay updates and milliseconds at casting slot 11 without changing slots 7 or 10."
         }
       ],
       "tests": [
         "tests/cast_bar_id.rs::cast_bar_id_cast_lifecycle_preserves_tuple_and_identity",
         "tests/cast_bar_id.rs::cast_bar_id_channel_uses_allocated_identity_across_updates",
-        "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
       ],
       "assertions": [],
       "commit": "70e681266",
@@ -21704,15 +21704,15 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast input proof verifies state-preserving delay updates and milliseconds at casting slot 11 without changing slots 7 or 10."
         }
       ],
       "tests": [
         "tests/cast_bar_id.rs::cast_bar_id_cast_lifecycle_preserves_tuple_and_identity",
         "tests/cast_bar_id.rs::cast_bar_id_channel_uses_allocated_identity_across_updates",
-        "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
       ],
       "assertions": [],
       "commit": "70e681266",
@@ -21767,15 +21767,15 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast input proof verifies state-preserving delay updates and milliseconds at casting slot 11 without changing slots 7 or 10."
         }
       ],
       "tests": [
         "tests/cast_bar_id.rs::cast_bar_id_cast_lifecycle_preserves_tuple_and_identity",
         "tests/cast_bar_id.rs::cast_bar_id_channel_uses_allocated_identity_across_updates",
-        "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
       ],
       "assertions": [],
       "commit": "70e681266",
@@ -21830,15 +21830,15 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
-          "source_hash": "8b247e2377564abb2be394703b544b017781466a3de5dd5dd01aff9d36a705f5",
+          "reference": "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically",
+          "source_hash": "d27a6605bcb286e8a49492538dac29d1fe04d01f8c924851204a7ba575a2a2bd",
           "summary": "Focused real timed-cast input proof verifies state-preserving delay updates and milliseconds at casting slot 11 without changing slots 7 or 10."
         }
       ],
       "tests": [
         "tests/cast_bar_id.rs::cast_bar_id_cast_lifecycle_preserves_tuple_and_identity",
         "tests/cast_bar_id.rs::cast_bar_id_channel_uses_allocated_identity_across_updates",
-        "src/iced_app/casting/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
+        "src/lua_api/cast_completion/input_tests.rs::spellcast_input_delay_updates_query_and_deadline_atomically"
       ],
       "assertions": [],
       "commit": "70e681266",

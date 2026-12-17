@@ -92491,7 +92491,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/iced_app/update_servers.rs",
+          "reference": "git:97e6714468:src/iced_app/update_servers.rs",
           "source_hash": "a2b16357f0afda340ce1f2f6478584648d0f72e93aac409b1fb99507c6498e79",
           "summary": "Retail adds a one-string no-return mouse-click injector. The simulator has external mouse-click paths but no public Lua global or proven button-specific script dispatch."
         },
@@ -92503,8 +92503,8 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/mouse_tests.rs",
-          "source_hash": "7547737232f4e1779763829b063d0fdc49506472412a6307b5b24bc449c92c4d",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests.rs",
+          "source_hash": "13bdd5b4f3f0373b163eb13d323533b8e02cd977ac393a83bed3d5d4300121aa",
           "summary": "This Rust test module exercises physical GUI mouse input; it does not publish or prove the requested public Lua injection globals."
         },
         {
@@ -92632,14 +92632,14 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/iced_app/mouse.rs",
-          "source_hash": "c0438d0d7a09aa15e0bc8c3fe9650b4197942131e3e486a968a2db4fefc65587",
+          "reference": "crates/sim-gui/src/iced_app/mouse.rs",
+          "source_hash": "b039f652bcad61446ac6827ac72f0e4378363bb8e91a820236a077e60b86289e",
           "summary": "Retail adds a numeric no-return wheel injector. Physical wheel dispatch exists internally, but the simulator lacks the public Lua global and proven injection path."
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/mouse_tests.rs",
-          "source_hash": "7547737232f4e1779763829b063d0fdc49506472412a6307b5b24bc449c92c4d",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests.rs",
+          "source_hash": "13bdd5b4f3f0373b163eb13d323533b8e02cd977ac393a83bed3d5d4300121aa",
           "summary": "This Rust test module exercises physical GUI mouse input; it does not publish or prove the requested public Lua injection globals."
         }
       ],
