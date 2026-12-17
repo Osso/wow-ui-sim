@@ -41,12 +41,18 @@ impl Default for EditModeValue {
     }
 }
 
+/// One saved account row with its Forever header spec byte (EM2: header
+/// byte when type>=4, else 0). The byte stays attached to the row through
+/// SaveLayouts and deletion shifting.
+#[derive(Clone)]
+struct LayoutRow {
+    value: EditModeValue,
+    spec_byte: f64,
+}
+
 #[derive(Clone)]
 pub(crate) struct EditModeCacheState {
-    layouts: Vec<EditModeValue>,
-    /// Forever row spec bytes (EM2: header byte when type>=4, else 0);
-    /// parallel to `layouts`, 0 on other profiles.
-    layout_spec_bytes: Vec<f64>,
+    layouts: Vec<LayoutRow>,
     active_layout: EditModeValue,
     account_settings: Option<Vec<EditModeValue>>,
     character_slots: [f64; 5],
@@ -54,8 +60,9 @@ pub(crate) struct EditModeCacheState {
     /// Forever manager +0x72 preferred fallback byte; static startup
     /// initializes it to 0 (C Q3 addendum). No host writer is modeled.
     forever_preferred_layout: u8,
-    /// Global flag byte shared by GetEditModeDefaultLayout and the
-    /// GetLayouts fallback: 1 selects 2. Its writer is UNKNOWN (modeled 0).
+    /// Global flag byte used only by GetEditModeDefaultLayout (Q8):
+    /// 1 selects 2. Its writer is UNKNOWN (modeled 0).
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     forever_default_layout_flag: u8,
 }
 
@@ -63,12 +70,12 @@ impl Default for EditModeCacheState {
     fn default() -> Self {
         Self {
             layouts: Vec::new(),
-            layout_spec_bytes: Vec::new(),
             active_layout: EditModeValue::Nil,
             account_settings: None,
             character_slots: [0.0; 5],
             preset_count: 0.0,
             forever_preferred_layout: 0,
+            #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
             forever_default_layout_flag: 0,
         }
     }
@@ -118,18 +125,15 @@ impl EditModeCacheState {
             return false;
         }
         let custom = self.visible_layout_count(rule_14) as f64;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-            && index >= 3.0
-        {
-            return index - 3.0 < custom;
-        }
+        // Base manager combined-list contract: presets + saved rows.
+        // UNKNOWN: how native Forever customCount relates to this list.
         index <= self.preset_count() + custom
     }
 
     pub(super) fn visible_layout_count(&self, rule_14: bool) -> usize {
         self.layouts
             .iter()
-            .filter(|row| rule_14 || row.layout_type() != Some(2.0))
+            .filter(|row| rule_14 || row.value.layout_type() != Some(2.0))
             .count()
     }
 
@@ -153,6 +157,7 @@ impl EditModeCacheState {
 
     /// VERIFIED Q8: 2 when the global flag byte is 1, otherwise the
     /// manager's +0x72 byte. Writers for either input are UNKNOWN.
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     pub(crate) fn default_layout_number(&self) -> f64 {
         if self.forever_default_layout_flag == 1 {
             2.0
@@ -174,9 +179,10 @@ impl EditModeCacheState {
     }
 
     fn forever_row_missing(&self, value: f64, rule_14: bool) -> bool {
+        let presets = self.preset_count();
         crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-            && value >= 3.0
-            && (value - 3.0) as usize >= self.visible_layout_count(rule_14)
+            && value > presets
+            && (value - presets - 1.0) as usize >= self.visible_layout_count(rule_14)
     }
 
     /// Validate a stored selection against the live visible combined list.
@@ -237,50 +243,50 @@ impl EditModeCacheState {
         }
     }
 
-    fn visible_raw_indices(&self, rule_14: bool) -> Vec<usize> {
-        let mut indices: Vec<usize> = self
+    fn visible_rows(&self, rule_14: bool) -> Vec<&LayoutRow> {
+        let mut rows: Vec<&LayoutRow> = self
             .layouts
             .iter()
-            .enumerate()
-            .filter(|(_, row)| row.layout_type() != Some(2.0))
-            .map(|(index, _)| index)
+            .filter(|row| row.value.layout_type() != Some(2.0))
             .collect();
         if rule_14 {
-            indices.extend(
+            rows.extend(
                 self.layouts
                     .iter()
-                    .enumerate()
-                    .filter(|(_, row)| row.layout_type() == Some(2.0))
-                    .map(|(index, _)| index),
+                    .filter(|row| row.value.layout_type() == Some(2.0)),
             );
         }
-        indices
+        rows
     }
 
-    /// Forever ApplyLayoutInfo: selected >= 3 keeps the index only when
-    /// the mapped visible row exists and its spec byte matches; otherwise
-    /// the preferred byte is published, except slot index 1 forces 2.
+    /// Forever ApplyLayoutInfo: selected < 3 publishes the preferred byte
+    /// (+0x72 only) except slot 1 forces 2 and selected 2 uses preferred;
+    /// selected >= 3 keeps the index only when the mapped visible row
+    /// exists and its spec byte matches; otherwise preferred (or 2 for slot 1).
     fn forever_refreshed(&self, spec: usize, selected: f64, rule_14: bool) -> f64 {
-        let preferred = if spec == 1 {
-            2.0
-        } else {
-            self.default_layout_number()
-        };
         if selected < 0.0 {
             return 0.0;
         }
-        if selected == 0.0 {
-            return preferred;
-        }
+        let preferred = f64::from(self.forever_preferred_layout);
         if selected < 3.0 {
-            return if spec == 1 { 2.0 } else { selected };
+            if spec == 1 {
+                return 2.0;
+            }
+            return if selected == 1.0 { selected } else { preferred };
         }
-        let index = (selected - 3.0) as usize;
-        let visible = self.visible_raw_indices(rule_14);
-        let matched = visible.get(index).is_some_and(|&raw| {
-            self.layout_spec_bytes.get(raw).copied().unwrap_or(0.0) == spec as f64
-        });
-        if matched { selected } else { preferred }
+        let presets = self.preset_count();
+        if selected <= presets {
+            return selected;
+        }
+        let index = (selected - presets - 1.0) as usize;
+        let visible = self.visible_rows(rule_14);
+        if visible
+            .get(index)
+            .is_some_and(|row| row.spec_byte == spec as f64)
+        {
+            return selected;
+        }
+        if spec == 1 { 2.0 } else { preferred }
     }
 }
 
@@ -362,21 +368,10 @@ impl EditModeCacheState {
     /// included only when game rule 14 is set. Stored order is the decode
     /// order; the visible order groups type 1 before type 2 (stable).
     fn visible_layouts(&self, rule_14: bool) -> Vec<EditModeValue> {
-        let mut visible: Vec<EditModeValue> = self
-            .layouts
-            .iter()
-            .filter(|row| row.layout_type() != Some(2.0))
-            .cloned()
-            .collect();
-        if rule_14 {
-            visible.extend(
-                self.layouts
-                    .iter()
-                    .filter(|row| row.layout_type() == Some(2.0))
-                    .cloned(),
-            );
-        }
-        visible
+        self.visible_rows(rule_14)
+            .into_iter()
+            .map(|row| row.value.clone())
+            .collect()
     }
 }
 
@@ -475,7 +470,6 @@ pub fn load_caches(
 ) -> bool {
     let account = decode_account_cache(account_cache);
     let layouts = account.layouts.clone();
-    let spec_bytes = account.spec_bytes.clone();
     let presets = preset_count_for(state);
     let defaults = build_default_account_settings(state);
     let mut sim = match borrow_state_mut(state) {
@@ -486,7 +480,6 @@ pub fn load_caches(
     let rule_14 = game_rule_14_active_sim(&sim);
     let model = &mut sim.edit_mode_cache;
     model.layouts = layouts;
-    model.layout_spec_bytes = spec_bytes;
     model.account_settings = Some(merge_account_settings(account.settings, defaults));
     model.character_slots = parse_character_slots(character_cache);
     model.reset_retail_file_slots();
@@ -784,12 +777,25 @@ impl EditModeCacheState {
             .filter(|row| {
                 row.field("layoutType").and_then(EditModeValue::number) != Some(PRESET_LAYOUT_TYPE)
             })
+            .map(|value| LayoutRow {
+                spec_byte: self.carry_spec_byte(&value),
+                value,
+            })
             .collect();
         let active = EditModeValue::from_table_field(&save_info, "activeLayout")
             .filter(|value| !matches!(value, EditModeValue::Nil | EditModeValue::Boolean(false)))
             .unwrap_or_else(|| self.initial_active_layout());
         self.layouts = layouts;
         self.active_layout = active;
+    }
+
+    /// Saved Lua rows do not publish the header byte; keep an existing
+    /// row's byte when its value matches, otherwise default 0.
+    fn carry_spec_byte(&self, value: &EditModeValue) -> f64 {
+        self.layouts
+            .iter()
+            .find(|row| row.value == *value)
+            .map_or(0.0, |row| row.spec_byte)
     }
 }
 
@@ -813,8 +819,7 @@ impl EditModeValue {
 }
 
 struct ParsedCache {
-    layouts: Vec<EditModeValue>,
-    spec_bytes: Vec<f64>,
+    layouts: Vec<LayoutRow>,
     settings: Vec<EditModeValue>,
     missing_layouts: bool,
 }
@@ -822,7 +827,6 @@ struct ParsedCache {
 fn empty_cache() -> ParsedCache {
     ParsedCache {
         layouts: Vec::new(),
-        spec_bytes: Vec::new(),
         settings: Vec::new(),
         missing_layouts: false,
     }
@@ -850,11 +854,10 @@ fn decode_account_cache(text: Option<&str>) -> ParsedCache {
     if !complete {
         return incomplete_cache(settings);
     }
-    let (layouts, spec_bytes, truncated) = read_all_layouts(&mut reader, version);
+    let (layouts, truncated) = read_all_layouts(&mut reader, version);
     ParsedCache {
         missing_layouts: truncated,
         layouts,
-        spec_bytes,
         settings,
     }
 }
@@ -862,7 +865,6 @@ fn decode_account_cache(text: Option<&str>) -> ParsedCache {
 fn incomplete_cache(settings: Vec<EditModeValue>) -> ParsedCache {
     ParsedCache {
         layouts: Vec::new(),
-        spec_bytes: Vec::new(),
         settings,
         missing_layouts: true,
     }
@@ -966,41 +968,97 @@ fn read_counted_name(bytes: &[u8], cursor: &mut usize, byte_count: usize) -> Opt
     Some(name)
 }
 
-fn read_all_layouts(
-    reader: &mut CacheReader<'_>,
-    version: f64,
-) -> (Vec<EditModeValue>, Vec<f64>, bool) {
-    let start = reader.cursor;
-    let first = read_layout_stream(reader, version, true);
-    if !first.2 {
-        return first;
-    }
-    reader.cursor = start;
-    let retry = read_layout_stream(reader, version, false);
-    if !retry.2 { retry } else { first }
+struct LayoutChoice {
+    row_count: usize,
+    after_header: usize,
+    token1: i64,
 }
 
-fn read_layout_stream(
-    reader: &mut CacheReader<'_>,
-    version: f64,
-    allow_optional: bool,
-) -> (Vec<EditModeValue>, Vec<f64>, bool) {
-    let mut layouts = Vec::new();
-    let mut spec_bytes = Vec::new();
-    let mut truncated = false;
+fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<LayoutRow>, bool) {
+    let mut rows = Vec::new();
+    let mut choices = Vec::new();
     while reader.has_token() {
-        match read_layout(reader, version, allow_optional) {
-            Some((layout, spec_byte)) => {
-                layouts.push(layout);
-                spec_bytes.push(spec_byte);
-            }
-            None => {
-                truncated = true;
-                break;
-            }
+        if parse_next_layout(reader, version, &mut rows, &mut choices) {
+            continue;
+        }
+        if !backtrack_layout(reader, version, &mut rows, &mut choices) {
+            return (rows, true);
         }
     }
-    (layouts, spec_bytes, truncated)
+    (rows, false)
+}
+
+/// Choose the optional-int header reading per row; a later row failure
+/// rolls back to the most recent row that has a non-optional alternative.
+fn parse_next_layout(
+    reader: &mut CacheReader<'_>,
+    version: f64,
+    rows: &mut Vec<LayoutRow>,
+    choices: &mut Vec<LayoutChoice>,
+) -> bool {
+    let Some(token1) = reader.read_int() else {
+        return false;
+    };
+    if version < 2.0 {
+        return push_legacy_layout(reader, token1, rows);
+    }
+    let after_header = reader.cursor;
+    if let Some((value, spec_byte)) = read_v2_layout(reader, token1, version, true) {
+        let row_count = rows.len();
+        choices.push(LayoutChoice {
+            row_count,
+            after_header,
+            token1,
+        });
+        rows.push(LayoutRow { value, spec_byte });
+        return true;
+    }
+    reader.cursor = after_header;
+    push_v2_layout(reader, token1, version, false, rows)
+}
+
+fn push_legacy_layout(
+    reader: &mut CacheReader<'_>,
+    token1: i64,
+    rows: &mut Vec<LayoutRow>,
+) -> bool {
+    let Some((value, spec_byte)) = read_legacy_layout(reader, token1) else {
+        return false;
+    };
+    rows.push(LayoutRow { value, spec_byte });
+    true
+}
+
+fn push_v2_layout(
+    reader: &mut CacheReader<'_>,
+    token1: i64,
+    version: f64,
+    allow_optional: bool,
+    rows: &mut Vec<LayoutRow>,
+) -> bool {
+    let Some((value, spec_byte)) = read_v2_layout(reader, token1, version, allow_optional) else {
+        return false;
+    };
+    rows.push(LayoutRow { value, spec_byte });
+    true
+}
+
+fn backtrack_layout(
+    reader: &mut CacheReader<'_>,
+    version: f64,
+    rows: &mut Vec<LayoutRow>,
+    choices: &mut Vec<LayoutChoice>,
+) -> bool {
+    while let Some(choice) = choices.pop() {
+        rows.truncate(choice.row_count);
+        reader.cursor = choice.after_header;
+        let Some((value, spec_byte)) = read_v2_layout(reader, choice.token1, version, false) else {
+            continue;
+        };
+        rows.push(LayoutRow { value, spec_byte });
+        return true;
+    }
+    false
 }
 
 /// Header EM2: token1 is kept internal (low byte). Forever: token1 is
@@ -1008,7 +1066,7 @@ fn read_layout_stream(
 /// second int consumed (!= -1), whose low byte (<= 1 else 0) is the row
 /// spec byte. Retail: an optional second int (!= -1) is consumed.
 /// Q1: the order of this optional int versus a numeric name is UNKNOWN;
-/// the caller retries without the optional int when parsing fails.
+/// each row tries the optional reading first and backtracks without it.
 fn header_spec_byte(
     reader: &mut CacheReader<'_>,
     token1: i64,
@@ -1056,18 +1114,6 @@ fn peek_int(reader: &mut CacheReader<'_>) -> Option<i64> {
     reader
         .peek_token()
         .and_then(|token| token.parse::<i64>().ok())
-}
-
-fn read_layout(
-    reader: &mut CacheReader<'_>,
-    version: f64,
-    allow_optional: bool,
-) -> Option<(EditModeValue, f64)> {
-    let token1 = reader.read_int()?;
-    if version < 2.0 {
-        return read_legacy_layout(reader, token1);
-    }
-    read_v2_layout(reader, token1, version, allow_optional)
 }
 
 fn read_v2_layout(

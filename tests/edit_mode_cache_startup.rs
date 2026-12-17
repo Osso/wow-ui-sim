@@ -28,7 +28,7 @@ const FIRST_LAYOUT_TOKENS: usize = 457;
 #[cfg(not(feature = "client-wowforever"))]
 const FIRST_LAYOUT_TOKENS: usize = 561;
 const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
-const MISALIGNED_CHARACTER_CACHE: &[u8] = b"2 2 2 4 0\0";
+const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 2 4 0\0";
 
 fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_cache: &[u8]) {
     let wtf = root.join("WTF");
@@ -49,7 +49,7 @@ fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_ca
         "Test Realm",
         "Testchar",
     ));
-    env.state().borrow_mut().player.active_spec_index = 1;
+    env.state().borrow_mut().player.active_spec_index = 2;
     let loaded = env
         .loader_env()
         .with_state(|state| manager.load_edit_mode_cache(state))
@@ -286,28 +286,25 @@ fn native_preset_index_two_keeps_classic_and_horizontal_micro_menu() {
 }
 
 fn switch_to_saved_layout_after_startup(env: &WowLuaEnv) {
-    let forever = cfg!(feature = "client-wowforever");
-    let saved_index = if forever { "4" } else { "presetCount + 2" };
-    let expected_name = if forever { "Ultrawide" } else { "Widescreen" };
-    env.exec(&format!(
+    env.exec(
         r#"
         local presetCount = #EditModePresetLayoutManager:GetCopyOfPresetLayouts()
-        local savedIndex = {saved_index}
+        local savedIndex = presetCount + 2
         assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Classic",
             "original startup consumer selects cached Classic")
         EditModeManagerFrame:SelectLayout(savedIndex)
         assert(C_EditMode.GetLayouts().activeLayout == savedIndex,
             "original layout selector stores the combined index")
-        "#
-    ))
+        "#,
+    )
     .expect("original EditMode startup and layout selection");
     dispatch_specialization_change(env);
-    env.exec(&format!(
+    env.exec(
         r#"
-        assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "{expected_name}",
+        assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Widescreen",
             "original manager applies the saved layout after specialization change")
-        "#
-    ))
+        "#,
+    )
     .expect("original EditMode layout switch");
 }
 

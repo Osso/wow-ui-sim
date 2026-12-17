@@ -47,12 +47,12 @@ UNKNOWN).
   rejected even when the system count is zero, and type >= 4 has the optional second int
   (row spec byte = low byte if <= 1 else 0, else 0). **UNKNOWN (Q1, Retail and Forever):**
   the order of the optional integer and the layout name. `2 0 1 7 0` has no authoritative
-  reading. The reader tries the optional-int grammar for the full layout stream; when that
-  stream truncates it retries the whole stream without the optional int, so a complete
-  stream such as `2 0 4 7 0 0 B 0` keeps both three-token rows (`7`, `B`) instead of
-  committing the first row and dropping the second. It makes no native precedence claim and
-  no test asserts either reading as native. Legacy (< 2) is
-  `<len> <name> <numericField> <systemCount>` with the byte-counted name (length 1..=50).
+  reading. The reader chooses the optional-int reading per row and backtracks to the
+  non-optional reading when a later row fails, so `2 0 4 7 0 0 B 0` keeps both three-token
+  rows (`7`, `B`) and mixed headers `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`).
+  It makes no native precedence claim and no test asserts either reading as native.
+  Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
+  (length 1..=50).
 - System row token order (VERIFIED EM1/EM3):
   - t1 int → `system`; t2 optional int → `systemIndex` (+1; absent/-1 → nil);
     t3 → `isInDefaultPosition`.
@@ -86,14 +86,24 @@ UNKNOWN).
     spec slot to 0 and publishes 0 (base clear behaviour); no replacement preset is invented.
     This also applies when deactivating rule 14 hides a selected Character row; the native
     replacement choice is **UNKNOWN**, but the model never publishes an index with no row.
-  - Forever Q3 validation runs on every `GetLayouts` read and refresh: selected >= 3 keeps the
-    index only when the mapped visible row exists and its spec byte matches the slot;
-    otherwise it publishes the manager's preferred fallback byte (VERIFIED Q3), except spec
-    slot index 1 forces 2. The preferred byte's static initialization is 0 (VERIFIED Q3).
-    No host writer is modeled; the unevidenced host setter was removed.
+  - Forever Q3 validation runs on every `GetLayouts` read and refresh: selected < 3 publishes
+    the preferred byte, except spec slot index 1 forces 2 and selected 2 uses the preferred
+    byte; selected >= 3 keeps the index only when the mapped visible row exists and its spec
+    byte matches the slot, otherwise it publishes the preferred byte (or 2 for slot 1). The
+    preferred fallback reads only manager +0x72 (not the global Q8 flag). Its static
+    initialization is 0 (VERIFIED Q3). No host writer is modeled.
+  - Per-row spec bytes stay attached to their rows across `SaveLayouts` and
+    `OnLayoutDeleted`, so validation reads the row that exists at that index. A saved row
+    matching an existing modeled row keeps its byte; otherwise the byte defaults to 0
+    (native SaveLayouts byte derivation is UNKNOWN). `OnLayoutDeleted` clears every spec slot
+    that references the deleted index to 0 and shifts higher spec slots by -1 because the
+    shipped `EditModeManager:DeleteLayout` calls `table.remove` and shifts higher indices.
   - PTR bytes are UNKNOWN; PTR uses the same live visible-list validation/clear model.
-- `SetActiveLayout` accepts the combined 1-based range `0..=presets + visibleCustomCount`;
-  `visibleCustomCount` excludes the kind-2 Character bucket unless game rule 14 is active.
+- `SetActiveLayout` accepts the combined manager-list 1-based range
+  `0..=presets + visibleCustomCount`; `visibleCustomCount` excludes the kind-2 Character
+  bucket unless game rule 14 is active. **UNKNOWN:** how native Forever `customCount` in
+  ApplyLayoutInfo relates to the manager combined list; the model keeps the base
+  manager-list range contract instead of using the EM2 `selected-3 < customCount` form.
   Rule-14 activity matches `C_GameRules.IsGameRuleActive` on each profile: Forever tests the
   numeric rule value (`zero` inactive); other profiles treat key presence as active. The
   simulator uses the same profile-neutral key resolution as `C_GameRules` (`Id` on Forever,
@@ -101,14 +111,15 @@ UNKNOWN).
   slots; a non-equal write updates the current spec slot (and `-1` slots per Q10).
 - `GetLayouts` returns kind-1 (Account) rows first, followed by kind-2 (Character) rows only
   when game rule 14 is active (VERIFIED Q4; native flag source UNKNOWN). Unset `activeLayout`
-  is 0 (VERIFIED Q7).
-- `GetEditModeDefaultLayout` (PTR/Forever only) and the `GetLayouts` fallback read one
-  shared modeled pair: the global flag byte and manager +0x72. The default value is 2 when
-  the flag byte is 1, otherwise +0x72. Forever static initialization sets +0x72 to 0
-  (VERIFIED C Q3 addendum); +0x72 is the layout-kind byte, not proof that the active ID is 0.
-  The flag writer is UNKNOWN and modeled 0; PTR's initial +0x72 is UNKNOWN and shares the
-  modeled 0. Tests may seed the pair directly in Rust; no Lua-visible setter or native host
-  writer is modeled.
+  is 0 (VERIFIED Q7). Visible rows are ordered Account before Character, so the manager puts
+  the first Account row at combined index presets+1 and the Character row after it.
+- `GetEditModeDefaultLayout` (PTR/Forever only) reads one shared modeled pair: the global
+  flag byte and manager +0x72; it returns 2 when the flag byte is 1, otherwise +0x72.
+  `GetLayouts`' Q3 fallback reads only +0x72; a native flag effect on `GetLayouts` is
+  UNKNOWN. Forever static initialization sets +0x72 to 0 (VERIFIED C Q3 addendum); +0x72 is
+  the layout-kind byte, not proof that the active ID is 0. The flag writer is UNKNOWN and
+  modeled 0; PTR's initial +0x72 is UNKNOWN and shares the modeled 0. Tests may seed the
+  pair directly in Rust; no Lua-visible setter or native host writer is modeled.
 
 ## Defaults (VERIFIED Q5, 70688 seed)
 
@@ -146,7 +157,8 @@ and uncached paths); the cache overwrites supplied ids.
 - [x] Decode the −1 setting escape and merge continuation settings into the previous system.
 - [x] Use the player spec as the single current-spec source, validate stored slots against
       the live visible list, and decode the full Q1 layout stream.
-- [x] Keep `GetLayouts` and `GetEditModeDefaultLayout` on one shared +0x72 and global-flag state.
+- [x] Keep one shared +0x72 state; only `GetEditModeDefaultLayout` applies the Q8 global
+      flag override, while `GetLayouts` Q3 fallback reads +0x72 alone.
 
 ## Implementation inventory
 
@@ -184,8 +196,11 @@ and uncached paths); the cache overwrites supplied ids.
   `activeLayout` stays 0 and no row 0 exists. No fallback value is invented; the startup test
   records and labels this observable error as UNKNOWN native.
 - [ ] Q1 (Retail and Forever): header optional-int versus numeric-name order is UNKNOWN.
-  Full-stream fallback recovery is not a native precedence claim; `2 0 1 7 0` has no
-  asserted reading.
+  Per-row fallback recovery is not a native precedence claim; `2 0 1 7 0` has no asserted
+  reading.
+- [ ] Native relation between Forever `customCount` (EM2 setter/ApplyLayoutInfo guard) and
+  the manager combined list (`presets + saved rows`) is UNKNOWN; the model preserves the
+  base manager-list setter contract.
 - [ ] Q2 (Retail and Forever): Forever `anchorInfo.relativePoint` default is UNKNOWN (field
   omitted, no invented nil/point value) and the five-token `anchorInfo2` mapping is UNKNOWN
   (no `anchorInfo2` field is published from the consumed tokens).

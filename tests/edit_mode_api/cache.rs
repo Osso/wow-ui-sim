@@ -517,6 +517,13 @@ fn edit_mode_cache_preserves_both_rows_under_three_token_grammar() {
 }
 
 #[test]
+fn edit_mode_cache_recovers_mixed_optional_header_rows() {
+    let (_temp, env) = load_env_with_caches("2 0 4 1 A 0 4 7 0\0", "0 0 0 0 0\0", 1);
+    let names = layout_names(&env);
+    assert_eq!(names, "A,7", "per-row optional reading keeps complete rows");
+}
+
+#[test]
 fn edit_mode_legacy_cache_reads_counted_name_with_numeric_field() {
     // INFERRED legacy form: <len> <name> <numericField> <systemCount>.
     // "1 0 1 1 1 0" = len 1, name "1", numeric field 1, zero systems.
@@ -579,21 +586,6 @@ fn save_one_layout(env: &WowLuaEnv) {
     .expect("save one layout");
 }
 
-fn save_two_layouts(env: &WowLuaEnv) {
-    env.exec(
-        r#"
-        C_EditMode.SaveLayouts({
-            activeLayout = 1,
-            layouts = {
-                { layoutName = 'A', layoutType = Enum.EditModeLayoutType.Account, systems = {} },
-                { layoutName = 'B', layoutType = Enum.EditModeLayoutType.Account, systems = {} },
-            },
-        })
-        "#,
-    )
-    .expect("save two layouts");
-}
-
 fn no_cache_expected_active(profile: wow_ui_sim::client_profile::ClientProfile) -> i32 {
     use wow_ui_sim::client_profile::ClientProfile;
     match profile {
@@ -615,12 +607,8 @@ fn edit_mode_cache_without_files_presets_still_initialize() {
         .expect("read unset active layout");
     assert!(five_ok && four_ok, "VERIFIED (Q7): unset active is 0");
     // Trigger: no cache files. SetActiveLayout(4) is valid only with
-    // three presets plus saved custom rows (PTR/Forever).
-    if is_forever() {
-        save_two_layouts(&env);
-    } else {
-        save_one_layout(&env);
-    }
+    // three presets plus the saved custom row (PTR/Forever).
+    save_one_layout(&env);
     env.exec("C_EditMode.SetActiveLayout(4)")
         .expect("set active");
     let active: i32 = env
@@ -703,6 +691,72 @@ fn edit_mode_live_selection_survives_spec_switch_after_file_import() {
         active, 4,
         "live spec reselection must restore the spec 1 slot"
     );
+}
+
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
+#[test]
+fn edit_mode_deleted_layout_clears_and_shifts_in_range_slots() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r#"
+        local presets = Enum.EditModePresetLayoutsMeta.NumValues
+        local function save(names, active)
+            local layouts = {}
+            for _, name in ipairs(names) do
+                table.insert(layouts, {
+                    layoutName = name,
+                    layoutType = Enum.EditModeLayoutType.Account,
+                    systems = {},
+                })
+            end
+            C_EditMode.SaveLayouts({ activeLayout = active, layouts = layouts })
+        end
+        A_Admin.SetSpec(1)
+        save({'A', 'B'}, 1)
+        C_EditMode.SetActiveLayout(presets + 1)
+        A_Admin.SetSpec(2)
+        save({'B'}, 1)
+        C_EditMode.OnLayoutDeleted(presets + 1)
+        A_Admin.SetSpec(1)
+        local active = C_EditMode.GetLayouts().activeLayout
+        assert(active == 0, 'deleted in-range index must clear to 0, got ' .. tostring(active))
+        "#,
+    )
+    .expect("deleted in-range index clears");
+}
+
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
+#[test]
+fn edit_mode_deleted_earlier_layout_shifts_higher_spec_slots() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r#"
+        local presets = Enum.EditModePresetLayoutsMeta.NumValues
+        local function save(names, active)
+            local layouts = {}
+            for _, name in ipairs(names) do
+                table.insert(layouts, {
+                    layoutName = name,
+                    layoutType = Enum.EditModeLayoutType.Account,
+                    systems = {},
+                })
+            end
+            C_EditMode.SaveLayouts({ activeLayout = active, layouts = layouts })
+        end
+        A_Admin.SetSpec(1)
+        save({'A', 'B'}, 1)
+        C_EditMode.SetActiveLayout(presets + 2)
+        A_Admin.SetSpec(2)
+        save({'B'}, 1)
+        C_EditMode.OnLayoutDeleted(presets + 1)
+        A_Admin.SetSpec(1)
+        local info = C_EditMode.GetLayouts()
+        assert(info.activeLayout == presets + 1,
+            'higher selection must shift with surviving row, got ' .. tostring(info.activeLayout))
+        assert(info.layouts[1].layoutName == 'B', 'shifted selection is B')
+        "#,
+    )
+    .expect("deleted earlier layout shifts higher slots");
 }
 
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
@@ -831,7 +885,7 @@ fn edit_mode_get_layouts_hides_character_bucket_without_rule() {
 }
 
 fn rule_14_character_offset() -> i32 {
-    if is_forever() { 1 } else { 2 }
+    2
 }
 
 fn select_rule_14_character_row(env: &WowLuaEnv) {
@@ -842,7 +896,10 @@ fn select_rule_14_character_row(env: &WowLuaEnv) {
         local presets = Enum.EditModePresetLayoutsMeta.NumValues
         local index = presets + {offset}
         C_EditMode.SetActiveLayout(index)
-        assert(C_EditMode.GetLayouts().activeLayout == index, "rule-14 row selected")
+        local info = C_EditMode.GetLayouts()
+        assert(info.activeLayout == index, "rule-14 row selected")
+        assert(info.layouts[index - presets].layoutName == "Char",
+            "combined index selects the Character row")
         "#,
     ))
     .expect("select visible character row");
@@ -1052,8 +1109,8 @@ fn edit_mode_default_layout_inputs_are_shared() {
         .expect("read seeded global flag byte");
     assert_eq!(
         (active, default_layout),
-        (2, 2),
-        "shared global flag byte forces 2 for both readers"
+        (1, 2),
+        "GetLayouts reads +0x72 only; Q8 flag applies to GetEditModeDefaultLayout"
     );
 }
 
@@ -1073,6 +1130,70 @@ fn edit_mode_forever_getter_validates_row_on_every_read() {
     assert_eq!(
         active, 0,
         "mismatched row must publish the preferred byte on every read"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_small_selection_two_uses_preferred_byte() {
+    let account = account_cache("", &[layout_entry(2, "A", &[])]);
+    let (_temp, env) = load_cache(&account, "2 2 2 4 0\0", 1);
+    let active: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read selected 2 on slot 0");
+    assert_eq!(active, 0, "selected 2 publishes preferred +0x72");
+    let (_temp, env) = load_cache(&account, "2 2 2 4 0\0", 1);
+    env.seed_edit_mode_default_layout_fixture(1, 0);
+    let active: i32 = env
+        .eval(
+            r#"
+            C_EditMode.SetActiveLayout(2)
+            return C_EditMode.GetLayouts().activeLayout
+            "#,
+        )
+        .expect("read selected 2 with preferred seed");
+    assert_eq!(active, 1, "selected 2 publishes +0x72 on non-forced slot");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_spec_bytes_follow_saved_rows_and_deletion() {
+    let account = "2 0 4 0 A 0 4 1 B 0 4 0 C 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let active: i32 = env
+        .eval(
+            r#"
+            local t = C_EditMode.GetLayouts()
+            table.remove(t.layouts, 2)
+            t.activeLayout = 1
+            C_EditMode.SaveLayouts(t)
+            C_EditMode.OnLayoutDeleted(5)
+            C_EditMode.SetActiveLayout(4)
+            return C_EditMode.GetLayouts().activeLayout
+            "#,
+        )
+        .expect("read surviving row after save and deletion");
+    assert_eq!(active, 4, "validation checks C's row byte, not removed B's");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_get_layouts_fallback_ignores_default_flag() {
+    let account = "2 0 4 1 A 0 4 1 B 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    env.seed_edit_mode_default_layout_fixture(1, 1);
+    let (active, default_layout): (i32, i32) = env
+        .eval(
+            r#"
+            C_EditMode.SetActiveLayout(4)
+            return C_EditMode.GetLayouts().activeLayout, C_EditMode.GetEditModeDefaultLayout()
+            "#,
+        )
+        .expect("read fallback and default layout");
+    assert_eq!(
+        (active, default_layout),
+        (1, 2),
+        "Q3 fallback reads +0x72; Q8 flag only changes GetEditModeDefaultLayout"
     );
 }
 

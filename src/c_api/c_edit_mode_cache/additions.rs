@@ -90,5 +90,13 @@ fn update_deleted_layout(state: &LuaState, deleted: f64) -> LuaResult<bool> {
         active
     };
     cache.active_layout = EditModeValue::Number(next);
+    // Vendor DeleteLayout removes the row and shifts higher indices.
+    for slot in &mut cache.character_slots {
+        if *slot == deleted {
+            *slot = 0.0;
+        } else if *slot > deleted {
+            *slot -= 1.0;
+        }
+    }
     Ok(true)
 }

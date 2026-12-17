@@ -7,8 +7,8 @@ use rilua::{LuaResult, Val};
 
 /// VERIFIED (Q8): a native `GetEditModeDefaultLayout` exists on Forever
 /// and PTR only and returns one number: 2 when the global flag byte == 1,
-/// otherwise the manager's +0x72 byte. Both inputs are shared with the
-/// GetLayouts fallback; their native writers are UNKNOWN. Forever static
+/// otherwise the manager's +0x72 byte. GetLayouts' Q3 fallback reads +0x72
+/// only (no flag override); both native writers are UNKNOWN. Forever static
 /// initialization sets +0x72 to 0 (C Q3 addendum); PTR initial byte is
 /// UNKNOWN and shares the modeled 0 until evidence distinguishes it.
 
