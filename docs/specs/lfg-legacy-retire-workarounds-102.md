@@ -170,4 +170,22 @@ module; existing model tests in `tests/lfd_globals.rs` and
 
 ## Verification performed
 
-Verification is recorded with the final lane HEAD build after all review fixes.
+Verified code head: `e2cb2cb3c26b709d79e9286e7ccf8f7e9b54d91d`.
+
+- Slot 0 green integration receipts:
+  `rw102b-green-{retail,ptr,forever,mists,era,anniversary,wrath}-e2cb`,
+  each `Success=true` and `Warnings=0`; changed tests ran one per process with
+  `--exact` on Retail (16), PTR (15), Forever (14), Mists (14), Era (11),
+  Anniversary (11), and Wrath (6), all `1 passed; 0 failed`.
+- Classic checks: `rw102b-check-{wrath,mists,era,anniversary}-e2cb` with
+  `cargo check -j 1 --lib --tests` and matching features, each `Warnings=0`.
+- Library regression test:
+  `loader::tests::wow_api_globals::startup_globals::test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path`
+  passed on Retail (`rw102b-lib-retail-e2cb`) and Wrath
+  (`rw102b-lib-wrath-e2cb`), `1 passed; 0 failed`.
+- Producer-specific RED selectors were compiled from the same head plus
+  `red-evidence/red-selectors.patch` on PTR, Wrath, and Forever; all 18 failed
+  at the injected constant producer or missing registration assertions.
+- Full artifact hashes, exact commands, stock `lua-errors` `[]` results, and
+  transcript paths are recorded in
+  `/home/osso/wow-ui-sim/.local/state/wow-ui-sim/handoff/retire-workarounds-102b/REPORT.md`.
