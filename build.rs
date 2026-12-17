@@ -7,8 +7,7 @@ mod intl_native;
 mod locked_rilua;
 
 fn main() {
-    let manifest_dir =
-        PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir"));
+    let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir"));
     let root = repository_root(&manifest_dir);
     println!("cargo:rerun-if-changed={}", root.join("build.rs").display());
     let package = std::env::var("CARGO_PKG_NAME").unwrap_or_default();
@@ -32,10 +31,7 @@ fn repository_root(manifest_dir: &Path) -> PathBuf {
 }
 
 fn publish_core_build_env(root: &Path) {
-    println!(
-        "cargo:rustc-env=WOW_UI_SIM_SOURCE_ROOT={}",
-        root.display()
-    );
+    println!("cargo:rustc-env=WOW_UI_SIM_SOURCE_ROOT={}", root.display());
     publish_rilua_compiler_revision(root);
     #[cfg(feature = "native-duration-formatting")]
     intl_native::build(root);

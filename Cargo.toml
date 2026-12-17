@@ -422,3 +422,7 @@ required-features = ["client-retail"]
 [[test]]
 name = "runtime_persistence_paths"
 path = "tests/runtime_persistence_paths.rs"
+
+[[test]]
+name = "root_facade_exports"
+path = "patch-tests/root_facade_exports.rs"
