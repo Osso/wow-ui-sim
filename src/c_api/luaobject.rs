@@ -73,6 +73,9 @@ function luaobject.make_type(ty, methods, shared, options)
       public[name] = luaobject.wrap_method(fn, ty .. "." .. name)
     end
   end
+  if shared then
+    for name, fn in pairs(shared) do public[name] = fn end
+  end
   local fields = setmetatable({}, {__mode='k'})
   local ids = setmetatable({}, {__mode='k'})
   local nextId = 0

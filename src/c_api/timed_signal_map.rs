@@ -9,7 +9,7 @@ use rilua::vm::value::Val;
 use rilua::{LuaResult, runtime_error};
 use std::collections::BTreeMap;
 
-const METATABLE: &str = "TimedSignalMap";
+const METATABLE: &str = "LuaTimedSignalMapObject";
 
 #[derive(Debug)]
 struct TimedSignalMap {
