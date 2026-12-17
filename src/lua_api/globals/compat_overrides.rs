@@ -579,8 +579,7 @@ fn table_is_passive(state: &LuaState, tainted: bool, key: Val, value: Val) -> bo
     let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
         return false;
     };
-    let keep_mixin = !tainted && text.ends_with(b"Mixin");
-    !(text.starts_with(b"C_") || keep_mixin || text == b"Enum" || text == b"Constants")
+    !(!tainted && text.ends_with(b"Mixin"))
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────
