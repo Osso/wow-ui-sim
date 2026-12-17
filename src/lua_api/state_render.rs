@@ -358,6 +358,8 @@ impl SimState {
     /// Called when layout-affecting properties change (anchors, size, scale, parent).
     /// Stores the computed rect on each Frame so the renderer can use it directly.
     pub fn invalidate_layout(&mut self, id: u64) {
+        #[cfg(test)]
+        self.note_layout_computation();
         let sw = self.screen_width;
         let sh = self.screen_height;
         let mut cache = crate::layout::LayoutCache::default();
@@ -551,9 +553,17 @@ impl SimState {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn note_layout_computation(&self) {
+        let count = self.geometry_layout_computations.get();
+        self.geometry_layout_computations.set(count + 1);
+    }
+
     /// A modern geometry getter commits just its target. Leave dependent
     /// rectangles for their own queries or the regular layout pass (W3).
     pub(crate) fn resolve_queried_layout(&mut self, id: u64) {
+        #[cfg(test)]
+        self.note_layout_computation();
         let mut cache = crate::layout::LayoutCache::default();
         let layout = crate::layout::compute_frame_rect_cached(
             &self.widgets,
@@ -593,6 +603,8 @@ impl SimState {
         if !self.widgets.is_rect_dirty(id) {
             return;
         }
+        #[cfg(test)]
+        self.note_layout_computation();
         let dirty_roots = self.widgets.collect_dirty_ancestor_roots(id);
         // Fast path: only `id` itself is dirty, so no ancestor layout can be stale.
         if dirty_roots.len() == 1 && dirty_roots[0] == id {

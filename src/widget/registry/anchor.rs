@@ -365,13 +365,18 @@ impl WidgetRegistry {
         (targets, unresolved_name)
     }
 
+    fn geometry_target_ids(&self, frame: &crate::widget::Frame, id: u64) -> (Vec<u64>, bool, bool) {
+        let has_layout_path = crate::layout::frame_has_layout_anchor(self, frame, id)
+            || crate::layout::has_sized_slider_thumb_binding(self, frame);
+        let (ids, unresolved_name) = self.frame_anchor_target_ids(frame, has_layout_path);
+        (ids, unresolved_name, has_layout_path)
+    }
+
     pub fn anchor_geometry_targets(&self, id: u64) -> (Vec<(u64, bool)>, bool, bool) {
         let Some(frame) = self.widgets.get(&id) else {
             return (Vec::new(), true, false);
         };
-        let has_layout_path = crate::layout::frame_has_layout_anchor(self, frame, id)
-            || crate::layout::has_sized_slider_thumb_binding(self, frame);
-        let (ids, unresolved_name) = self.frame_anchor_target_ids(frame, has_layout_path);
+        let (ids, unresolved_name, has_layout_path) = self.geometry_target_ids(frame, id);
         let targets = ids
             .into_iter()
             .map(|target_id| (target_id, self.target_needs_resolve(target_id)))
@@ -379,30 +384,25 @@ impl WidgetRegistry {
         (targets, unresolved_name, has_layout_path)
     }
 
+    fn anchor_geometry_target_ids(&self, id: u64) -> Vec<u64> {
+        let Some(frame) = self.widgets.get(&id) else {
+            return Vec::new();
+        };
+        self.geometry_target_ids(frame, id).0
+    }
+
     /// Whether the frame or any cached anchor target needs geometry work.
-    #[cfg(test)]
-    pub fn has_pending_geometry_chain(&self, id: u64, visits: &std::cell::Cell<u64>) -> bool {
-        self.walk_pending_geometry(id, || visits.set(visits.get() + 1))
-    }
-
-    #[cfg(not(test))]
     pub fn has_pending_geometry_chain(&self, id: u64) -> bool {
-        self.walk_pending_geometry(id, || {})
-    }
-
-    fn walk_pending_geometry(&self, id: u64, mut inspect: impl FnMut()) -> bool {
         let mut stack = vec![id];
         let mut visited = FxHashSet::default();
         while let Some(current) = stack.pop() {
             if !visited.insert(current) {
                 continue;
             }
-            inspect();
             if self.frame_needs_geometry(current) {
                 return true;
             }
-            let (targets, _, _) = self.anchor_geometry_targets(current);
-            stack.extend(targets.into_iter().map(|(target, _)| target));
+            stack.extend(self.anchor_geometry_target_ids(current));
         }
         false
     }

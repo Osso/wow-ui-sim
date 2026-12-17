@@ -148,6 +148,10 @@ macro_rules! build_empty_sim_state {
             ),
             #[cfg(test)]
             geometry_resolver_visits: std::cell::Cell::new(0),
+            #[cfg(test)]
+            geometry_pending_scans: std::cell::Cell::new(0),
+            #[cfg(test)]
+            geometry_layout_computations: std::cell::Cell::new(0),
             source_location_exclusions: Vec::new(),
             events: EventQueue::default(),
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
