@@ -111,7 +111,7 @@ fn get_current_time(state: &mut LuaState) -> LuaResult<u32> {
 
 // ── Method bodies ─────────────────────────────────────────────────────────────
 
-fn is_duration_object(state: &LuaState, object: Val) -> bool {
+pub(crate) fn is_duration_object(state: &LuaState, object: Val) -> bool {
     let Val::Userdata(reference) = object else {
         return false;
     };

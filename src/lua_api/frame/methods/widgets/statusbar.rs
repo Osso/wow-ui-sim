@@ -2,7 +2,9 @@
 
 use super::shared::{opt_f32, rgba_from_stack, val_to_bool, val_to_f64};
 use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
-use crate::lua_api::globals::lua_duration_object::duration_has_secret_values;
+use crate::lua_api::globals::lua_duration_object::{
+    duration_has_secret_values, is_duration_object,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
     get_or_create_frame_fields, sync_child_to_rilua, table_get_static, table_set_static,
@@ -341,6 +343,14 @@ pub(super) fn set_to_target_value(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_timer_duration(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let duration = stack_val(state, 2);
+    if cfg!(feature = "client-wowforever")
+        && matches!(duration, Val::Userdata(_))
+        && !is_duration_object(state, duration)
+    {
+        return Err(rilua::runtime_error(
+            "expected duration object, not userdata",
+        ));
+    }
     let secret = duration_has_secret_values(state, duration);
     require_readable(state, secret)?;
     let fields = get_or_create_frame_fields(state, id);

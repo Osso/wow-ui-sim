@@ -46,3 +46,34 @@ fn numeric_curve_copy_preserves_ordered_values_and_point_isolation() {
     )
     .expect("copied numeric curves retain ordered interpolation and independent points");
 }
+
+#[test]
+fn curves_reject_out_of_range_remove_without_mutation() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local curve = C_CurveUtil.CreateCurve()
+        curve:AddPoint(0, 7)
+        curve:AddPoint(5, 9)
+        for _, index in ipairs({ -1, 0, 3, 4, 1.5, 0 / 0, math.huge, "1" }) do
+            local ok = pcall(curve.RemovePoint, curve, index)
+            assert(not ok, "accepted out of range index " .. tostring(index))
+            assert(curve:GetPointCount() == 2)
+            local first, second = curve:GetPoint(1), curve:GetPoint(2)
+            assert(first.x == 0 and first.y == 7)
+            assert(second.x == 5 and second.y == 9)
+        end
+        local single = C_CurveUtil.CreateCurve()
+        single:AddPoint(0, 7)
+        assert(not pcall(single.RemovePoint, single, 2))
+        assert(single:GetPointCount() == 1 and single:GetPoint(1).y == 7)
+        local color = C_CurveUtil.CreateColorCurve()
+        color:AddPoint(0, CreateColor(1, 0, 0, 1))
+        assert(not pcall(color.RemovePoint, color, 2))
+        assert(color:GetPointCount() == 1)
+        curve:RemovePoint(2)
+        assert(curve:GetPointCount() == 1 and curve:GetPoint(1).y == 7)
+        "#,
+    )
+    .expect("out-of-range point removal leaves curve contents unchanged");
+}

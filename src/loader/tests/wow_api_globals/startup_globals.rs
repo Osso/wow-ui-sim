@@ -103,21 +103,16 @@ fn test_patch_12_0_7_duration_objects_and_text_binding() {
             if binding:GetTimeModifier() ~= 1 then return "DurationTextBinding.SetTimeModifier" end
             binding:SetUpdateInterval(0.25)
             if binding:GetUpdateInterval() ~= 0.25 then return "DurationTextBinding.SetUpdateInterval" end
-            binding:SetClock(clock)
-            if binding:GetClock() ~= clock then return "DurationTextBinding clock" end
+            if binding.SetClock ~= nil or binding.GetClock ~= nil or binding.IsActive ~= nil then
+                return "DurationTextBinding undeclared clock or active methods"
+            end
 
             binding:Disable()
-            if binding:IsEnabled() ~= false or binding:IsActive() ~= false then
-                return "DurationTextBinding.Disable"
-            end
+            if binding:IsEnabled() ~= false then return "DurationTextBinding.Disable" end
             binding:Enable()
-            if binding:IsEnabled() ~= true or binding:IsActive() ~= true then
-                return "DurationTextBinding.Enable"
-            end
+            if binding:IsEnabled() ~= true then return "DurationTextBinding.Enable" end
             binding:SetEnabled(false)
-            if binding:IsEnabled() ~= false or binding:IsActive() ~= false then
-                return "DurationTextBinding.SetEnabled false"
-            end
+            if binding:IsEnabled() ~= false then return "DurationTextBinding.SetEnabled false" end
             binding:SetEnabled(true)
             if binding:IsEnabled() ~= true then return "DurationTextBinding.SetEnabled true" end
             if binding:HasSecretValues() ~= false then return "DurationTextBinding.HasSecretValues" end

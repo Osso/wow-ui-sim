@@ -12,7 +12,6 @@ use rilua::{LuaResult, Val, runtime_error};
 #[derive(Clone, Copy)]
 pub(crate) enum FormatterKind {
     Abbreviated,
-    #[cfg(feature = "numeric-rule-formatters")]
     NumericRule,
     Seconds,
 }
@@ -21,7 +20,6 @@ pub(crate) fn identify_formatter(state: &mut LuaState, object: Val) -> LuaResult
     if abbreviated_number_formatter::is_formatter(state, object) {
         return Ok(FormatterKind::Abbreviated);
     }
-    #[cfg(feature = "numeric-rule-formatters")]
     if crate::c_api::numeric_rule_formatter::is_formatter(state, object) {
         return Ok(FormatterKind::NumericRule);
     }
@@ -78,7 +76,6 @@ pub(crate) fn format_number(
                 abbreviated_number_formatter::format_value(state, object, number)?;
             Ok(native_text(state, &text, secret || configuration_secret))
         }
-        #[cfg(feature = "numeric-rule-formatters")]
         FormatterKind::NumericRule => {
             let (number, secret) = read_number(state, input)?;
             let result = crate::c_api::numeric_rule_formatter::format_value(state, object, number)?;

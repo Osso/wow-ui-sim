@@ -43,6 +43,16 @@ local expected = {
   UnitHealPredictionCalculator = { EvaluateCurrentHealthPercent = true, EvaluateMissingHealthPercent = true, GetCurrentHealth = true, GetCurrentHealthPercent = true, GetDamageAbsorbClampMode = true, GetDamageAbsorbs = true, GetHealAbsorbClampMode = true, GetHealAbsorbMode = true, GetHealAbsorbs = true, GetIncomingHealClampMode = true, GetIncomingHealOverflowPercent = true, GetIncomingHeals = true, GetMaximumDamageAbsorbs = true, GetMaximumHealAbsorbs = true, GetMaximumHealth = true, GetMaximumHealthMode = true, GetMaximumIncomingHeals = true, GetMissingHealth = true, GetMissingHealthPercent = true, GetPredictedValues = true, GetTotalDamageAbsorbs = true, GetTotalHealAbsorbs = true, GetTotalIncomingHeals = true, GetTotalIncomingHealsFromHealer = true, HasSecretValues = true, Reset = true, ResetPredictedValues = true, SetDamageAbsorbClampMode = true, SetHealAbsorbClampMode = true, SetHealAbsorbMode = true, SetIncomingHealClampMode = true, SetIncomingHealOverflowPercent = true, SetMaximumHealthMode = true, SetPredictedValues = true, SetToDefaults = true },
 }
 
+local all_method_names = {}
+for _, names in pairs(expected) do
+  for name in pairs(names) do all_method_names[name] = true end
+end
+
+local function assert_readonly_error(err, key)
+  local message = "Attempted to assign to read-only key " .. key
+  assert(string.sub(tostring(err), -#message) == message, tostring(err))
+end
+
 local metamethods = { __eq = true, __index = true, __metatable = true, __newindex = true, __tostring = true }
 local unknown_candidates = { "GetEffectiveHealth", "SetClock", "GetPoint", "GetTime", "WowlessStuff", "type" }
 
@@ -60,7 +70,7 @@ for ty, factory in pairs(factories) do
     assert(o1[key] == nil, ty .. " exposes metamethod " .. key)
     local ok, err = pcall(function() o1[key] = 1 end)
     assert(not ok, ty .. " accepted metamethod write " .. key)
-    assert(tostring(err):find("Attempted to assign to read-only key " .. key, 1, true), tostring(err))
+    assert_readonly_error(err, key)
   end
   local seen = {}
   for name in pairs(expected[ty]) do
@@ -72,7 +82,17 @@ for ty, factory in pairs(factories) do
     seen[method] = name
     local ok, err = pcall(function() o1[name] = function() end end)
     assert(not ok, ty .. " accepted method write " .. name)
-    assert(tostring(err):find("Attempted to assign to read-only key " .. name, 1, true), tostring(err))
+    assert_readonly_error(err, name)
+  end
+  for name in pairs(all_method_names) do
+    if not expected[ty][name] then
+      assert(o1[name] == nil, ty .. " exposes undeclared method " .. name)
+      o1[name] = "field:" .. name
+      assert(o1[name] == "field:" .. name, ty .. " lost undeclared field " .. name)
+      assert(o2[name] == nil, ty .. " leaked undeclared field " .. name)
+      o1[name] = nil
+      assert(o1[name] == nil, ty .. " could not clear undeclared field " .. name)
+    end
   end
   for _, name in ipairs(unknown_candidates) do
     if not expected[ty][name] then
@@ -105,6 +125,8 @@ assert(scalar.GetType == color.GetType)
 assert(scalar.SetType == color.SetType)
 assert(scalar.HasSecretValues == color.HasSecretValues)
 assert(scalar.Evaluate ~= color.Evaluate)
+assert(not pcall(scalar.AddPoint, color, 0, 7), "scalar method accepted color receiver")
+assert(not pcall(color.AddPoint, scalar, 0, CreateColor(1, 0, 0, 1)), "color method accepted scalar receiver")
 
 -- Scalar curve behavior and collection methods must be live, not placeholders.
 local curve = C_CurveUtil.CreateCurve()
@@ -115,6 +137,8 @@ assert(curve:GetPointCount() == 2)
 assert(curve:Evaluate(5) == 15)
 local point = curve:GetPoint(1)
 assert(point.x == 0 and point.y == 10)
+local pointX, pointY = point:GetXY()
+assert(pointX == 0 and pointY == 10, "scalar point must expose Vector2DMixin GetXY")
 local points = curve:GetPoints()
 assert(#points == 2 and points[2].x == 10 and points[2].y == 20)
 local copied = curve:Copy()
@@ -129,6 +153,16 @@ curve:RemovePoint(1)
 assert(curve:GetPointCount() == 1 and curve:GetPoint(1).x == 10)
 curve:ClearPoints()
 assert(curve:GetPoint(1) == nil and curve:GetPointCount() == 0)
+local secret_curve = C_CurveUtil.CreateCurve()
+secret_curve:SetPoints({ { x = 0, y = secretwrap(7) }, { x = 1, y = 9 } })
+assert(secret_curve:HasSecretValues() == true)
+local secret_value = secret_curve:Evaluate(2)
+assert(issecretvalue(secret_value) and secretunwrap(secret_value) == 9,
+  "secret configured curve produced a public result")
+secret_curve:SetPoints({ { x = 0, y = 7 }, { x = 1, y = 9 } })
+assert(secret_curve:HasSecretValues() == false)
+local public_value = secret_curve:Evaluate(2)
+assert(not issecretvalue(public_value) and public_value == 9, "plain curve remained secret")
 
 local color_curve = C_CurveUtil.CreateColorCurve()
 color_curve:AddPoint(0, CreateColor(1, 0, 0, 1))
@@ -155,7 +189,8 @@ assert(duration:GetTotalDuration() == 12)
 local formatter = C_StringUtil.CreateSecondsFormatter()
 formatter:SetDefaultAbbreviation(2)
 formatter:SetStripIntervalWhitespace(1)
-duration:FormatTotalDuration(formatter)
+local formatted = duration:FormatTotalDuration(formatter)
+assert(formatted == "12s", tostring(formatted))
 
 -- Heal prediction includes the 12.0.1 methods and computes from stored state.
 local prediction = CreateUnitHealPredictionCalculator()

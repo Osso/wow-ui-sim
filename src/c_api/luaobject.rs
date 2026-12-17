@@ -44,6 +44,13 @@ pub(crate) fn register_runtime(lua: &mut rilua::Lua) -> crate::Result<()> {
         "shared_format_number",
         shared_format_number,
     )?;
+    for (name, function) in [
+        ("new_instance", new_instance as rilua::RustFn),
+        ("field_get", field_get),
+        ("field_set", field_set),
+    ] {
+        crate::lua_bridge::table_set_rust_fn_static(state, helper_ref, name, function)?;
+    }
     lua.exec(MAKE_TYPE_LUA)?;
     Ok(())
 }
@@ -58,6 +65,7 @@ const MAKE_TYPE_LUA: &str = r#"
 local luaobject = debug.getregistry().__wow_luaobject
 local metamethods = {
   __eq = true,
+  __gc = true,
   __index = true,
   __metatable = true,
   __newindex = true,
@@ -65,7 +73,7 @@ local metamethods = {
 }
 luaobject.metamethods = metamethods
 
-function luaobject.make_type(ty, methods, shared, options)
+function luaobject.build_public(ty, methods, shared)
   local public = {}
   for name, fn in pairs(methods) do
     if shared and shared[name] ~= nil then
@@ -77,47 +85,55 @@ function luaobject.make_type(ty, methods, shared, options)
   if shared then
     for name, fn in pairs(shared) do public[name] = fn end
   end
-  local fields = setmetatable({}, {__mode='k'})
-  local ids = setmetatable({}, {__mode='k'})
-  local nextId = 0
-  local proto = newproxy(true)
-  local mt = getmetatable(proto)
-  local lookup = options and options.lookup
-  local store = options and options.store
+  return public
+end
+
+function luaobject.install_index(mt, public, lookup)
   mt.__index = function(object, key)
-    local field = fields[object]
-    if not field then return nil end
     local method = public[key]
     if method ~= nil then return method end
     if lookup then
       local value = lookup(object, key)
       if value ~= nil then return value end
     end
-    return field[key]
+    return luaobject.field_get(object, key)
   end
+end
+
+function luaobject.install_newindex(mt, public, metamethods, store)
   mt.__newindex = function(object, key, value)
     if public[key] ~= nil or metamethods[key] then
       error("Attempted to assign to read-only key " .. tostring(key), 2)
     end
-    if store then return store(object, key, value) end
-    local field = fields[object]
-    if not field then
-      field = {}
-      fields[object] = field
-    end
-    field[key] = value
+    if store and store(object, key, value) then return end
+    luaobject.field_set(object, key, value)
   end
+end
+
+function luaobject.install_tostring(mt, ty, ids)
   mt.__tostring = function(object)
     return ty .. ": 0x" .. string.format("%x", ids[object] or 0)
   end
   mt.__wow_luaobject_type = ty
   mt.__metatable = false
+end
+
+function luaobject.make_type(ty, methods, shared, options)
+  local public = luaobject.build_public(ty, methods, shared)
+  local ids = setmetatable({}, {__mode='k'})
+  local nextId = 0
+  local proto = newproxy(true)
+  local mt = getmetatable(proto)
+  local lookup = options and options.lookup
+  local store = options and options.store
+  luaobject.install_index(mt, public, lookup)
+  luaobject.install_newindex(mt, public, metamethods, store)
+  luaobject.install_tostring(mt, ty, ids)
   return {
     new = function()
-      local object = newproxy(proto)
+      local object = luaobject.new_instance(proto)
       nextId = nextId + 1
       ids[object] = nextId
-      fields[object] = {}
       return object
     end,
     methods = public,
@@ -228,6 +244,74 @@ pub(crate) fn is_type(state: &mut LuaState, value: Val, type_name: &str) -> bool
         .is_some_and(|string| string.data() == type_name.as_bytes())
 }
 
+fn install_mt_index_newindex(state: &mut LuaState, mt: Val, methods_value: Val) -> LuaResult<()> {
+    let index = rust_closure(
+        state,
+        luaobject_index,
+        "luaobject.index",
+        vec![methods_value],
+    );
+    let newindex = rust_closure(
+        state,
+        luaobject_newindex,
+        "luaobject.newindex",
+        vec![methods_value],
+    );
+    table_set(state, mt, "__index", index);
+    table_set(state, mt, "__newindex", newindex);
+    Ok(())
+}
+
+fn install_mt_tostring(state: &mut LuaState, mt: Val, type_name: &str) -> LuaResult<()> {
+    let type_name_value = create_string(state, type_name);
+    let tostring = rust_closure(
+        state,
+        luaobject_tostring,
+        "luaobject.tostring",
+        vec![type_name_value],
+    );
+    table_set(state, mt, "__tostring", tostring);
+    table_set(state, mt, "__wow_luaobject_type", type_name_value);
+    table_set(state, mt, "__metatable", Val::Bool(false));
+    Ok(())
+}
+
+fn install_type_metatable(
+    state: &mut LuaState,
+    metatable: rilua::vm::gc::arena::GcRef<Table>,
+    methods: rilua::vm::gc::arena::GcRef<Table>,
+    type_name: &str,
+) -> LuaResult<()> {
+    let mt = Val::Table(metatable);
+    let methods_value = Val::Table(methods);
+    install_mt_index_newindex(state, mt, methods_value)?;
+    install_mt_tostring(state, mt, type_name)?;
+    Ok(())
+}
+
+fn cache_prepared_type(
+    state: &mut LuaState,
+    type_name: &str,
+    metatable: rilua::vm::gc::arena::GcRef<Table>,
+    methods: rilua::vm::gc::arena::GcRef<Table>,
+) -> LuaResult<()> {
+    let entry = create_table(state);
+    let Val::Table(entry_ref) = entry else {
+        unreachable!()
+    };
+    table_set_num(state, entry_ref, 1.0, Val::Table(metatable));
+    table_set_num(state, entry_ref, 2.0, Val::Table(methods));
+    let cache = registry_table_or_create(state, TYPES_KEY);
+    let key = create_string(state, type_name);
+    if let Val::Table(cache_ref) = cache {
+        if let Some(table) = state.gc.tables.get_mut(cache_ref) {
+            table.raw_set(key, entry, &state.gc.string_arena)?;
+        }
+        state.gc.barrier_back(cache_ref);
+    }
+    Ok(())
+}
+
 pub(crate) fn prepare_type(
     state: &mut LuaState,
     type_name: &str,
@@ -237,48 +321,8 @@ pub(crate) fn prepare_type(
     }
     let metatable = state.gc.alloc_table(Table::new());
     let methods = state.gc.alloc_table(Table::new());
-    let mt = Val::Table(metatable);
-    let methods_value = Val::Table(methods);
-
-    let index = rust_closure(
-        state,
-        luaobject_index,
-        "__wow_luaobject_index",
-        vec![methods_value],
-    );
-    let newindex = rust_closure(
-        state,
-        luaobject_newindex,
-        "__wow_luaobject_newindex",
-        vec![methods_value],
-    );
-    let type_name_value = create_string(state, type_name);
-    let tostring = rust_closure(
-        state,
-        luaobject_tostring,
-        "__wow_luaobject_tostring",
-        vec![type_name_value],
-    );
-    table_set(state, mt, "__index", index);
-    table_set(state, mt, "__newindex", newindex);
-    table_set(state, mt, "__tostring", tostring);
-    table_set(state, mt, "__wow_luaobject_type", type_name_value);
-    table_set(state, mt, "__metatable", Val::Bool(false));
-
-    let entry = create_table(state);
-    let Val::Table(entry_ref) = entry else {
-        unreachable!()
-    };
-    table_set_num(state, entry_ref, 1.0, mt);
-    table_set_num(state, entry_ref, 2.0, methods_value);
-    let cache = registry_table_or_create(state, TYPES_KEY);
-    let key = create_string(state, type_name);
-    if let Val::Table(cache_ref) = cache {
-        if let Some(table) = state.gc.tables.get_mut(cache_ref) {
-            table.raw_set(key, entry, &state.gc.string_arena)?;
-        }
-        state.gc.barrier_back(cache_ref);
-    }
+    install_type_metatable(state, metatable, methods, type_name)?;
+    cache_prepared_type(state, type_name, metatable, methods)?;
     Ok(Some(PreparedType {
         #[cfg(feature = "timed-signal-maps")]
         metatable,
@@ -314,6 +358,50 @@ pub(crate) fn object_env(
         return None;
     };
     state.gc.userdata.get(reference)?.env()
+}
+
+fn new_instance(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Userdata(reference) = stack_val(state, 1) else {
+        return Err(runtime_error("luaobject prototype must be userdata"));
+    };
+    let Some(metatable) = state
+        .gc
+        .userdata
+        .get(reference)
+        .and_then(|object| object.metatable())
+    else {
+        return Err(runtime_error("luaobject prototype has no metatable"));
+    };
+    let env = create_table(state);
+    let Val::Table(env_ref) = env else {
+        unreachable!()
+    };
+    let mut object = Userdata::with_metatable(Box::new(()), metatable);
+    object.set_env(Some(env_ref));
+    state.push(Val::Userdata(state.gc.alloc_userdata(object)));
+    Ok(1)
+}
+
+fn field_get(state: &mut LuaState) -> LuaResult<u32> {
+    let object = stack_val(state, 1);
+    let key = stack_val(state, 2);
+    let value = object_env(state, object)
+        .map(|env| raw_table_get(state, env, key))
+        .unwrap_or(Val::Nil);
+    state.push(value);
+    Ok(1)
+}
+
+fn field_set(state: &mut LuaState) -> LuaResult<u32> {
+    let object = stack_val(state, 1);
+    let key = stack_val(state, 2);
+    let value = stack_val(state, 3);
+    let env = object_env(state, object).ok_or_else(|| runtime_error("missing luaobject fields"))?;
+    if let Some(table) = state.gc.tables.get_mut(env) {
+        table.raw_set(key, value, &state.gc.string_arena)?;
+    }
+    state.gc.barrier_back(env);
+    Ok(0)
 }
 
 fn raw_table_get(state: &LuaState, table: rilua::vm::gc::arena::GcRef<Table>, key: Val) -> Val {

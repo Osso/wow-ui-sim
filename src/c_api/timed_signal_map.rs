@@ -69,21 +69,30 @@ pub(crate) fn new_timed_signal_map(state: &mut LuaState) -> LuaResult<u32> {
     );
     drop(sim);
 
-    if let Some(prepared) = crate::c_api::luaobject::prepare_type(state, METATABLE)? {
-        let methods = prepared.methods;
-        table_set_rust_fn_static(state, methods, "CancelAllSignals", cancel_all_signals)?;
-        table_set_rust_fn_static(state, methods, "CancelSignal", cancel_signal)?;
-        table_set_rust_fn_static(state, methods, "GetNextSignal", get_next_signal)?;
-        table_set_rust_fn_static(state, methods, "GetSignalCount", get_signal_count)?;
-        table_set_rust_fn_static(state, methods, "GetSignalTime", get_signal_time)?;
-        table_set_rust_fn_static(state, methods, "HasSignal", has_signal)?;
-        table_set_rust_fn_static(state, methods, "SignalAfter", signal_after)?;
-        table_set_rust_fn_static(state, methods, "SignalAt", signal_at)?;
-        table_set_rust_fn_static(state, prepared.metatable, "__gc", finalize)?;
-    }
+    install_signal_map_type(state)?;
     let object = crate::c_api::luaobject::allocate_object(state, METATABLE, TimedSignalMap { id })?;
     state.push(object);
     Ok(1)
+}
+
+fn install_signal_map_type(state: &mut LuaState) -> LuaResult<()> {
+    let Some(prepared) = crate::c_api::luaobject::prepare_type(state, METATABLE)? else {
+        return Ok(());
+    };
+    let methods = prepared.methods;
+    for (name, method) in [
+        ("CancelAllSignals", cancel_all_signals as rilua::RustFn),
+        ("CancelSignal", cancel_signal),
+        ("GetNextSignal", get_next_signal),
+        ("GetSignalCount", get_signal_count),
+        ("GetSignalTime", get_signal_time),
+        ("HasSignal", has_signal),
+        ("SignalAfter", signal_after),
+        ("SignalAt", signal_at),
+    ] {
+        table_set_rust_fn_static(state, methods, name, method)?;
+    }
+    table_set_rust_fn_static(state, prepared.metatable, "__gc", finalize)
 }
 
 fn map_id(state: &LuaState) -> LuaResult<u64> {

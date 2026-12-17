@@ -115,29 +115,35 @@ mod storage {
         !locale.is_empty() && !locale.contains(&0)
     }
 
+    fn prepare_locale_context_type(state: &mut LuaState) -> LuaResult<()> {
+        let Some(prepared) =
+            crate::c_api::luaobject::prepare_type(state, "LuaLocaleContext")?
+        else {
+            return Ok(());
+        };
+        let methods = prepared.methods;
+        table_set_rust_fn_static(state, methods, "GetLocale", get_locale)?;
+        table_set_rust_fn_static(state, methods, "SetLocale", set_locale)?;
+        table_set_rust_fn_static(state, methods, "Length", context_length)?;
+        super::casing::register_context(state, methods)?;
+        super::breaks::register_context(state, methods)?;
+        super::transform::register_context(state, methods)?;
+        super::collation::register_context(state, methods)?;
+        super::plurals::register_context(state, methods)?;
+        super::number_formatting::register_context(state, methods)?;
+        super::date_formatting::register_context(state, methods)?;
+        super::display_transliteration::register_context(state, methods)?;
+        super::currency_metadata::register_context(state, methods)?;
+        super::string_matches::register_context(state, methods)?;
+        Ok(())
+    }
+
     fn create(state: &mut LuaState) -> LuaResult<u32> {
         let locale = identifier(state, 1)?;
         if !valid_identifier(&locale) {
             return Err(runtime_error("locale must be nonempty and NUL-free"));
         }
-        if let Some(prepared) =
-            crate::c_api::luaobject::prepare_type(state, "LuaLocaleContext")?
-        {
-            let methods = prepared.methods;
-            table_set_rust_fn_static(state, methods, "GetLocale", get_locale)?;
-            table_set_rust_fn_static(state, methods, "SetLocale", set_locale)?;
-            table_set_rust_fn_static(state, methods, "Length", context_length)?;
-            super::casing::register_context(state, methods)?;
-            super::breaks::register_context(state, methods)?;
-            super::transform::register_context(state, methods)?;
-            super::collation::register_context(state, methods)?;
-            super::plurals::register_context(state, methods)?;
-            super::number_formatting::register_context(state, methods)?;
-            super::date_formatting::register_context(state, methods)?;
-            super::display_transliteration::register_context(state, methods)?;
-            super::currency_metadata::register_context(state, methods)?;
-            super::string_matches::register_context(state, methods)?;
-        }
+        prepare_locale_context_type(state)?;
         let object = crate::c_api::luaobject::allocate_object(
             state,
             "LuaLocaleContext",

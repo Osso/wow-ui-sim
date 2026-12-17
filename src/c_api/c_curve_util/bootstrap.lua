@@ -64,6 +64,17 @@ local function evaluate_curve(s, x)
     return evaluate_linear(points, target, s.isColor)
 end
 
+local function point_has_secret(point)
+    return hasSecretValue(point.x) or hasSecretValue(point.y)
+end
+
+local function curve_has_secret(s)
+    for _, point in ipairs(s.points) do
+        if point_has_secret(point) then return true end
+    end
+    return false
+end
+
 local function insert_numeric_point(points, x, y)
     local point = {x=x or 0, y=y or 0}
     local low, high = 1, #points + 1
@@ -78,89 +89,139 @@ local function insert_numeric_point(points, x, y)
     table.insert(points, low, point)
 end
 
+local fallbackVectorMixin = {}
+function fallbackVectorMixin:GetXY() return self.x, self.y end
+
+local function make_vector(x, y)
+    if type(CreateVector2D) == 'function' then return CreateVector2D(x, y) end
+    return setmetatable({x=x, y=y}, {__index=fallbackVectorMixin})
+end
+
+local function copy_point(point, isColor)
+    return make_vector(point.x, copy_value(point.y, isColor))
+end
+
+local function valid_index(index, count)
+    return type(index) == 'number' and index == math.floor(index)
+        and index >= 1 and index <= count
+end
+
 local baseImpl = {}
 function baseImpl:GetType() return state(self).curveType end
 function baseImpl:SetType(value) state(self).curveType = value or 0 end
-function baseImpl:HasSecretValues()
-    local s = state(self)
-    for _, point in ipairs(s.points) do
-        if hasSecretValue(point.x) or hasSecretValue(point.y) then return true end
-    end
-    return false
-end
+function baseImpl:HasSecretValues() return curve_has_secret(state(self)) end
 
 local sharedBase = {}
 for _, name in ipairs({'GetType', 'SetType', 'HasSecretValues'}) do
     sharedBase[name] = luaobject.wrap_method(baseImpl[name], 'LuaCurveObjectBase.' .. name)
 end
 
-local function make_methods(isColor, create)
-    local methods = {}
-    local function point_copy(point)
-        return {x=point.x, y=copy_value(point.y, isColor)}
+local function install_query_methods(methods, kind, isColor)
+    local function curve(self) return state(self, kind) end
+    function methods:ClearPoints() curve(self).points = {} end
+    function methods:GetPointCount() return #curve(self).points end
+    function methods:GetPoints()
+        local points = {}
+        for index, point in ipairs(curve(self).points) do
+            points[index] = copy_point(point, isColor)
+        end
+        return points
     end
+    function methods:GetPoint(index)
+        local point = curve(self).points[index]
+        if not point then return nil end
+        return copy_point(point, isColor)
+    end
+end
+
+local function install_add_point(methods, curve, isColor)
     function methods:AddPoint(x, y)
-        local s = state(self)
+        local s = curve(self)
         if isColor then
             s.points[#s.points + 1] = {x=x or 0, y=copy_value(y or CreateColor(0, 0, 0, 0), true)}
         else
             insert_numeric_point(s.points, x, y)
         end
     end
-    function methods:ClearPoints() state(self).points = {} end
-    function methods:GetPointCount() return #state(self).points end
+end
+
+local function install_set_points(methods, curve, isColor)
+    function methods:SetPoints(points)
+        local replacement = {}
+        for index, point in ipairs(points) do
+            replacement[index] = {x=point.x, y=copy_value(point.y, isColor)}
+        end
+        curve(self).points = replacement
+    end
+end
+
+local function install_remove_point(methods, curve)
+    function methods:RemovePoint(index)
+        local s = curve(self)
+        if not valid_index(index, #s.points) then
+            error('Point index out of range', 2)
+        end
+        table.remove(s.points, index)
+    end
+end
+
+local function install_defaults(methods, curve)
+    function methods:SetToDefaults()
+        local s = curve(self)
+        s.points = {}
+        s.curveType = 0
+    end
+end
+
+local function install_copy(methods, kind, isColor, create)
     function methods:Copy()
-        local s = state(self)
+        local s = state(self, kind)
         local result = create()
-        local copy = state(result)
+        local copy = state(result, kind)
         copy.curveType = s.curveType
         for index, point in ipairs(s.points) do
-            copy.points[index] = point_copy(point)
+            copy.points[index] = {x=point.x, y=copy_value(point.y, isColor)}
         end
         return result
     end
+end
+
+local function install_mutation_methods(methods, kind, isColor, create)
+    local function curve(self) return state(self, kind) end
+    install_add_point(methods, curve, isColor)
+    install_set_points(methods, curve, isColor)
+    install_remove_point(methods, curve)
+    install_defaults(methods, curve)
+    install_copy(methods, kind, isColor, create)
+end
+
+local function install_scalar_evaluate(methods, kind)
     function methods:Evaluate(x)
-        local s = state(self)
-        if isColor then return evaluate_curve(s, x) end
-        -- Secret inputs evaluate on their payload and yield a secret result.
-        local input, secret = readCurveInput(x)
+        local s = state(self, kind)
+        local input, inputSecret = readCurveInput(x)
+        local secret = inputSecret or curve_has_secret(s)
         local value = evaluate_curve(s, input)
         if secret then return wrapCurveOutput(value) end
         return value
     end
-    function methods:SetPoints(points)
-        local replacement = {}
-        for index, point in ipairs(points) do
-            replacement[index] = point_copy(point)
-        end
-        state(self).points = replacement
+end
+
+local function install_color_evaluate(methods, kind)
+    function methods:Evaluate(x) return evaluate_curve(state(self, kind), x) end
+    function methods:EvaluateUnpacked(x)
+        local color = evaluate_curve(state(self, kind), x)
+        return color.r, color.g, color.b, color.a
     end
-    function methods:RemovePoint(index)
-        -- Best-effort: valid one-based indices compact stored points.
-        table.remove(state(self).points, index)
-    end
-    function methods:GetPoints()
-        local points = {}
-        for index, point in ipairs(state(self).points) do
-            points[index] = point_copy(point)
-        end
-        return points
-    end
-    function methods:GetPoint(index)
-        local point = state(self).points[index]
-        if not point then return nil end
-        return point_copy(point)
-    end
-    function methods:SetToDefaults()
-        local s = state(self)
-        s.points = {}
-        s.curveType = 0
-    end
+end
+
+local function make_methods(kind, isColor, create)
+    local methods = {}
+    install_query_methods(methods, kind, isColor)
+    install_mutation_methods(methods, kind, isColor, create)
     if isColor then
-        function methods:EvaluateUnpacked(x)
-            local color = evaluate_curve(state(self), x)
-            return color.r, color.g, color.b, color.a
-        end
+        install_color_evaluate(methods, kind)
+    else
+        install_scalar_evaluate(methods, kind)
     end
     return methods
 end
@@ -172,7 +233,7 @@ local function make_factory(kind, isColor)
         objects[object] = {kind=kind, isColor=isColor, points={}, curveType=0}
         return object
     end
-    local methods = make_methods(isColor, create)
+    local methods = make_methods(kind, isColor, create)
     type_obj = luaobject.make_type(kind, methods, sharedBase)
     return create
 end

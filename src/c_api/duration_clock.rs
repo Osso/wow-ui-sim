@@ -1,4 +1,5 @@
 //! Host-owned manual duration clocks; numeric policies are documented as inferred.
+use crate::c_api::luaobject::rust_closure;
 use crate::lua_api::methods::{create_string, create_table, table_get, table_set_static};
 use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
@@ -34,35 +35,24 @@ pub(crate) fn create(state: &mut LuaState) -> LuaResult<u32> {
 fn ensure_metatable(state: &mut LuaState) -> LuaResult<GcRef<Table>> {
     let metatable = rilua::stdlib::new_metatable(state, METATABLE)?;
     if table_get(state, Val::Table(metatable), "__index") == Val::Nil {
-        let methods = create_table(state);
-        install_methods(state, methods)?;
-        let methods_value = methods;
-        let index = crate::c_api::luaobject::rust_closure(
-            state,
-            clock_index,
-            "LuaDurationManualClock.index",
-            vec![methods_value],
-        );
-        let newindex = crate::c_api::luaobject::rust_closure(
-            state,
-            clock_newindex,
-            "LuaDurationManualClock.newindex",
-            vec![methods_value],
-        );
-        let type_name = create_string(state, METATABLE);
-        let tostring = crate::c_api::luaobject::rust_closure(
-            state,
-            clock_tostring,
-            "LuaDurationManualClock.tostring",
-            vec![type_name],
-        );
-        let mt = Val::Table(metatable);
-        table_set_static(state, mt, "__index", index);
-        table_set_static(state, mt, "__newindex", newindex);
-        table_set_static(state, mt, "__tostring", tostring);
-        table_set_static(state, mt, "__metatable", Val::Bool(false));
+        install_clock_metatable(state, metatable)?;
     }
     Ok(metatable)
+}
+
+fn install_clock_metatable(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
+    let methods = create_table(state);
+    install_methods(state, methods)?;
+    let index = rust_closure(state, clock_index, "clock.index", vec![methods]);
+    let newindex = rust_closure(state, clock_newindex, "clock.newindex", vec![methods]);
+    let type_name = create_string(state, METATABLE);
+    let tostring = rust_closure(state, clock_tostring, "clock.tostring", vec![type_name]);
+    let mt = Val::Table(metatable);
+    table_set_static(state, mt, "__index", index);
+    table_set_static(state, mt, "__newindex", newindex);
+    table_set_static(state, mt, "__tostring", tostring);
+    table_set_static(state, mt, "__metatable", Val::Bool(false));
+    Ok(())
 }
 
 fn install_methods(state: &mut LuaState, methods: Val) -> LuaResult<()> {

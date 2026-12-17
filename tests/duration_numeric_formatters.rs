@@ -1,5 +1,8 @@
 //! Common documented NumericFormatter consumption; simulator policy, not native parity.
-#![cfg(all(feature = "retail-12-0-5", feature = "numeric-rule-formatters"))]
+#![cfg(any(
+    all(feature = "retail-12-0-5", feature = "numeric-rule-formatters"),
+    feature = "client-wowforever"
+))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SETUP: &str = r#"

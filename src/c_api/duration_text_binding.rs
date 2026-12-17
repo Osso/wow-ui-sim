@@ -78,7 +78,6 @@ do
         return text
     end
     local bindings = setmetatable({}, { __mode = "k" })
-    local configurations = setmetatable({}, { __mode = "k" })
     local nextBinding, protectedCall = next, pcall
     local create_duration_text_binding
     local configurationFields = {
@@ -324,37 +323,37 @@ do
     local binding_type = luaobject.make_type("DurationTextBinding", methods, nil, {
         lookup = function(binding, key)
             local schedule = bindings[binding]
-            if not schedule then return nil end
-            if scalarFields[key] then return readSetting(schedule.settings, key) end
-            local configuration = configurations[binding]
-            if configuration then return configuration[key] end
+            if schedule and scalarFields[key] then return readSetting(schedule.settings, key) end
             return nil
         end,
         store = function(binding, key, value)
             local schedule = assert(bindings[binding], "DurationTextBinding expected")
             if scalarFields[key] then
                 writeSetting(schedule.settings, key, value)
-            else
-                configurations[binding][key] = value
+            elseif not scheduledFields[key] then
+                return false
             end
             if scheduledFields[key] then schedule.dirty = true end
+            return scalarFields[key]
         end,
     })
-    create_duration_text_binding = function(duration, fontString)
+    local function initialize_binding(binding, duration, fontString)
+        -- INFERRED: nil default configuration follows later reset declaration.
         local configuration = {
-            -- INFERRED: nil default configuration follows later reset declaration.
             duration = duration, fontString = fontString, expiredText = nil,
             zeroDurationText = nil, formatter = nil, textFormat = nil,
             textFormatComponents = nil, clock = create_duration_clock(0),
         }
+        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
+        for _, field in ipairs(configurationFields) do luaobject.field_set(binding, field, configuration[field]) end
+        luaobject.field_set(binding, "textFormatComponents", configuration.textFormatComponents)
+    end
+    create_duration_text_binding = function(duration, fontString)
         -- Native handles survive securecopy(options); configuration tables do not.
         local binding = binding_type.new()
         local settings = createSettings()
-        -- Weak keys do not break cycles through values in Lua 5.1.
-        local schedule = {dirty = true, elapsed = 0, settings = settings}
-        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
-        configurations[binding] = configuration
-        bindings[binding] = schedule
+        bindings[binding] = {dirty = true, elapsed = 0, settings = settings}
+        initialize_binding(binding, duration, fontString)
         return binding
     end
     durationUtil.CreateDurationTextBinding = create_duration_text_binding

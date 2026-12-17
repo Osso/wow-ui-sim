@@ -486,3 +486,26 @@ pub(super) fn register(state: &mut LuaState, methods: Val) {
         install_method(state, methods, name, name, function);
     }
 }
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod tests {
+    use super::read_slots;
+    use crate::lua_api::WowLuaEnv;
+    use rilua::table_security::{is_secret_value, unwrap_secret};
+    use rilua::{LuaApiMut, Val};
+
+    #[test]
+    fn duration_secret_timing_protects_each_slot() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec("d = C_DurationUtil.CreateDuration(); d:SetTimeFromStart(secretwrap(20), 30, 1)")
+            .unwrap();
+        let mut lua = env.lua.borrow_mut();
+        let state = lua.state_mut();
+        let duration = crate::c_api::global_val(state, "d");
+        let slots = read_slots(state, duration);
+        for slot in slots {
+            assert!(is_secret_value(state, slot));
+            assert!(matches!(unwrap_secret(state, slot), Ok(Val::Num(_))));
+        }
+    }
+}
