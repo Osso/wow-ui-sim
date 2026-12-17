@@ -66,7 +66,7 @@ impl App {
 
     fn apply_pending_window_mode(&self) -> Task<Message> {
         use iced::window;
-        use wow_ui_sim::lua_api::globals::real::window_mode::WindowMode;
+        use wow_ui_sim::lua_api::globals::real::WindowMode;
         let requested = self
             .env
             .borrow()
@@ -558,13 +558,11 @@ impl App {
         }
     }
 
-    pub(super) fn fire_on_update(
-        &mut self,
-    ) -> wow_ui_sim::lua_api::on_update::OnUpdateStageTimings {
+    pub(super) fn fire_on_update(&mut self) -> wow_ui_sim::lua_api::OnUpdateStageTimings {
         let now = std::time::Instant::now();
         let elapsed = now.duration_since(self.last_on_update_time);
         if elapsed.as_millis() < 16 {
-            return wow_ui_sim::lua_api::on_update::OnUpdateStageTimings::default();
+            return wow_ui_sim::lua_api::OnUpdateStageTimings::default();
         }
         self.last_on_update_time = now;
         let env = self.env.borrow();
@@ -576,7 +574,7 @@ impl App {
             Err(e) => {
                 wow_ui_sim::logging::eprintln_elapsed(&format!("[OnUpdate] error: {e}"));
                 self.last_on_update_time = std::time::Instant::now();
-                wow_ui_sim::lua_api::on_update::OnUpdateStageTimings::default()
+                wow_ui_sim::lua_api::OnUpdateStageTimings::default()
             }
         }
     }
@@ -659,7 +657,7 @@ pub(super) struct TickStageTimings {
     pub(super) exec_lua: Duration,
     pub(super) timers: Duration,
     pub(super) layout: Duration,
-    pub(super) on_update: wow_ui_sim::lua_api::on_update::OnUpdateStageTimings,
+    pub(super) on_update: wow_ui_sim::lua_api::OnUpdateStageTimings,
     pub(super) party_health: Duration,
     pub(super) casting: Duration,
     pub(super) console: Duration,

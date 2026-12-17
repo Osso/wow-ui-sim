@@ -17,16 +17,8 @@ const DRAG_THRESHOLD: f32 = 5.0;
 fn refresh_hovered_button_fonts(env: &wow_ui_sim::lua_api::WowLuaEnv, hovered: [Option<u64>; 2]) {
     let mut lua = env.rilua_mut();
     for id in hovered.into_iter().flatten() {
-        if let Err(error) =
-            wow_ui_sim::lua_api::frame::methods::button_anchor_hierarchy::refresh_button_font(
-                lua.state_mut(),
-                id,
-            )
-        {
-            wow_ui_sim::lua_api::script_helpers::call_error_handler_state(
-                lua.state_mut(),
-                &error.to_string(),
-            );
+        if let Err(error) = wow_ui_sim::lua_api::refresh_button_font(lua.state_mut(), id) {
+            wow_ui_sim::lua_api::call_error_handler_state(lua.state_mut(), &error.to_string());
         }
     }
 }
@@ -72,16 +64,9 @@ impl App {
         if let Some(value) = value {
             let mut lua = env.rilua_mut();
             if let Err(error) =
-                wow_ui_sim::lua_api::frame::methods::widgets::set_slider_value_from_drag(
-                    lua.state_mut(),
-                    id,
-                    value,
-                )
+                wow_ui_sim::lua_api::set_slider_value_from_drag(lua.state_mut(), id, value)
             {
-                wow_ui_sim::lua_api::script_helpers::call_error_handler_state(
-                    lua.state_mut(),
-                    &error.to_string(),
-                );
+                wow_ui_sim::lua_api::call_error_handler_state(lua.state_mut(), &error.to_string());
             }
         }
         true
@@ -911,14 +896,12 @@ fn mark_button_state_visuals_dirty(
 /// AlwaysPropagateInput forces click propagation regardless of SetPropagateMouseClicks.
 fn mouse_propagation_forced(env: &wow_ui_sim::lua_api::WowLuaEnv, frame_id: u64) -> bool {
     let mut lua = env.rilua_mut();
-    wow_ui_sim::lua_api::frame::methods::forbidden_aspects::input_propagation_forced(
-        lua.state_mut(),
-        frame_id,
+    wow_ui_sim::lua_api::input_propagation_forced(lua.state_mut(), frame_id).unwrap_or_else(
+        |error| {
+            eprintln!("forbidden-aspect propagation check failed for frame {frame_id}: {error}");
+            false
+        },
     )
-    .unwrap_or_else(|error| {
-        eprintln!("forbidden-aspect propagation check failed for frame {frame_id}: {error}");
-        false
-    })
 }
 
 #[cfg(test)]

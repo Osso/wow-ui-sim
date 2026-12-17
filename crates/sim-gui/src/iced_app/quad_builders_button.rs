@@ -532,7 +532,7 @@ fn emit_editbox_caret(
 fn emit_editbox_text(
     batch: &mut QuadBatch,
     f: &wow_ui_sim::widget::Frame,
-    presentation: &wow_ui_sim::widget::editbox::EditBoxPresentation,
+    presentation: &wow_ui_sim::widget::EditBoxPresentation,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
         &mut wow_ui_sim::render::glyph::GlyphAtlas,
@@ -553,7 +553,7 @@ fn emit_editbox_text(
 
 fn editbox_text_request<'a>(
     f: &wow_ui_sim::widget::Frame,
-    presentation: &'a wow_ui_sim::widget::editbox::EditBoxPresentation,
+    presentation: &'a wow_ui_sim::widget::EditBoxPresentation,
     text_bounds: Rectangle,
     alpha: f32,
 ) -> Option<PreparedBufferTextRequest<'a>> {

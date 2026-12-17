@@ -1,15 +1,10 @@
 //! Tooltip visual rendering — sizing, data collection, and quad emission.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::atlas::{NineSliceAtlasInfo, get_nine_slice_atlas_info};
 use wow_ui_sim::lua_api::SimState;
-use wow_ui_sim::lua_api::tooltip::{
-    TOOLTIP_TEXTURE_REGION_RIGHT, attachment_overflow, attachment_width_groups,
-};
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::WowFontSystem;
 use wow_ui_sim::render::glyph::{
@@ -19,10 +14,8 @@ use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
-    TOOLTIP_BODY_FONT_SIZE, TOOLTIP_CENTER_OVERLAP, TOOLTIP_HEADER_FONT_SIZE, TOOLTIP_LINE_SPACING,
-    TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip,
-    measure_tooltip_content_width, measure_tooltip_text_width, scaled_tooltip_text_insets,
-    tooltip_column_gap, tooltip_line_font_size, tooltip_nine_slice, tooltip_text_insets,
+    TOOLTIP_LINE_SPACING, legacy_line_height, measure_tooltip, measure_tooltip_text_width,
+    scaled_tooltip_text_insets, tooltip_column_gap, tooltip_line_font_size, tooltip_nine_slice,
 };
 
 /// Pre-collected tooltip render data for a single tooltip frame.

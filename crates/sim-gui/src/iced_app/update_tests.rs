@@ -82,7 +82,7 @@ fn format_tick_stage_log_includes_nested_on_update_breakdown() {
             exec_lua: Duration::from_millis(1),
             timers: Duration::from_millis(2),
             layout: Duration::from_millis(30),
-            on_update: wow_ui_sim::lua_api::on_update::OnUpdateStageTimings {
+            on_update: wow_ui_sim::lua_api::OnUpdateStageTimings {
                 total: Duration::from_millis(40),
                 dispatch_handlers: Duration::from_millis(10),
                 animation_groups: Duration::from_millis(11),

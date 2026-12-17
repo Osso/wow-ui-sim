@@ -369,7 +369,7 @@ pub fn render_to_image(
     render_scene_to_image(batch, tex_mgr, width, height, glyph_atlas_data, None)
 }
 
-pub(crate) fn render_scene_to_image(
+pub fn render_scene_to_image(
     batch: &QuadBatch,
     tex_mgr: &mut TextureManager,
     width: u32,
@@ -383,7 +383,7 @@ pub(crate) fn render_scene_to_image(
     context.render(&mut primitive)
 }
 
-pub(crate) fn scene_viewport(
+pub fn scene_viewport(
     width: u32,
     height: u32,
     scene_size: Option<iced::Size>,

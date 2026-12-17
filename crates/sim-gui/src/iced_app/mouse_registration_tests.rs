@@ -34,9 +34,9 @@ fn load_click_xml_addon(app: &App, xml: &str) {
 // Observe the dispatch predicate during OnLoad without re-entering App input
 // while the loader holds the environment borrow.
 fn click_edges_during_xml_onload(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
-    let id = wow_ui_sim::lua_api::methods::frame_id_from_stack(state, 1)?;
+    let id = wow_ui_sim::lua_api::frame_id_from_stack(state, 1)?;
     let edges = {
-        let sim = wow_ui_sim::lua_api::methods::borrow_state(state)?;
+        let sim = wow_ui_sim::lua_api::borrow_state(state)?;
         let frame = sim.widgets.get(id).expect("OnLoad frame exists");
         [
             frame_click_registration_matches(frame, "LeftButton", true),

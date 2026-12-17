@@ -27,7 +27,7 @@ struct TimerReplySnapshot {
     pending_completions: usize,
 }
 // Blizzard SharedXML PixelUtil uses this reference height for pixel/UI conversion.
-pub(crate) const UI_REFERENCE_HEIGHT: f32 = 768.0;
+pub const UI_REFERENCE_HEIGHT: f32 = 768.0;
 const SCREEN_SIZE_GLOBALS_LUA: &str = r#"
 function GetScreenWidth()
     local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
@@ -612,7 +612,7 @@ impl WowLuaEnv {
     }
 
     /// Fire OnUpdate handlers and return stage timings for profiling.
-    pub(crate) fn fire_on_update_timed(
+    pub fn fire_on_update_timed(
         &self,
         elapsed: f64,
     ) -> Result<super::on_update::OnUpdateStageTimings> {

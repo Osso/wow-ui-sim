@@ -55,6 +55,7 @@ pub mod inspector_server_stub;
 pub mod install_paths;
 pub mod items;
 mod key_names;
+pub use key_names::ascii_control_key_to_letter;
 pub mod keybinding_cache;
 pub mod layout;
 pub mod limited_listfile;

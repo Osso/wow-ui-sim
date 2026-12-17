@@ -29,7 +29,7 @@ pub(super) fn iced_physical_key_to_wow(
 }
 
 fn iced_character_key_to_wow(key: &str, modifiers: iced::keyboard::Modifiers) -> Option<String> {
-    if let Some(control_key) = wow_ui_sim::key_names::ascii_control_key_to_letter(key) {
+    if let Some(control_key) = wow_ui_sim::ascii_control_key_to_letter(key) {
         return Some(apply_wow_modifiers(
             control_key.to_string(),
             modifiers | iced::keyboard::Modifiers::CTRL,

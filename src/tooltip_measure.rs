@@ -10,7 +10,6 @@ use crate::lua_api::tooltip::{
     TOOLTIP_TEXTURE_REGION_RIGHT, attachment_overflow, attachment_width_groups,
 };
 use crate::render::font::WowFontSystem;
-use crate::widget::WidgetRegistry;
 
 /// Cached nine-slice atlas info for the default tooltip border.
 pub fn tooltip_nine_slice() -> Option<&'static NineSliceAtlasInfo> {
@@ -508,7 +507,7 @@ pub fn measure_tooltip_text_width(
 
 /// Height of an unwrapped legacy tooltip line: `ceil(1.2 × font size)`, or
 /// more when an inline icon on either side is taller.
-fn legacy_line_height(
+pub fn legacy_line_height(
     font_system: &mut WowFontSystem,
     left: &str,
     right: Option<&str>,

@@ -3,6 +3,11 @@ use iced::{Point, Rectangle, Size};
 use super::*;
 use wow_ui_sim::lua_api::tooltip::{TooltipData, TooltipLine, TooltipTextSegment};
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, TextureRequest, WowFontSystem};
+use wow_ui_sim::tooltip_measure::{
+    TOOLTIP_BODY_FONT_SIZE, TOOLTIP_CENTER_OVERLAP, TOOLTIP_HEADER_FONT_SIZE, TOOLTIP_LINE_SPACING,
+    TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip_content_width,
+    tooltip_nine_slice, tooltip_text_insets,
+};
 use wow_ui_sim::widget::{Frame, WidgetType};
 
 fn request_bounds(batch: &QuadBatch, request: &TextureRequest) -> (f32, f32, f32, f32) {

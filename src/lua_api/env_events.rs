@@ -605,7 +605,7 @@ impl WowLuaEnv {
         flush
     }
 
-    pub(crate) fn dispatch_script_handler(
+    pub fn dispatch_script_handler(
         &self,
         widget_id: u64,
         handler_name: &str,
@@ -642,7 +642,7 @@ impl WowLuaEnv {
     }
 
     /// Resolve a clicked frame to the nearest EditBox in its parent chain.
-    pub(crate) fn resolve_editbox_focus_target(&self, clicked_frame: Option<u64>) -> Option<u64> {
+    pub fn resolve_editbox_focus_target(&self, clicked_frame: Option<u64>) -> Option<u64> {
         use crate::widget::WidgetType;
 
         let state = self.state.borrow();

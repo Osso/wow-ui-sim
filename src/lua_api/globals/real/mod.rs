@@ -336,6 +336,7 @@ pub mod vehicle_seats;
 pub mod voice_chat_probes;
 pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
+pub use window_mode::WindowMode;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;
 #[cfg(feature = "client-wrath")]

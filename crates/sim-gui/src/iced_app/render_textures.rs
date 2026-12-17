@@ -436,7 +436,7 @@ fn cursor_spell_icon_id(
         | CursorInfo::Mount { spell_id, .. } => Some(*spell_id),
         CursorInfo::Talent { talent_id, .. } => {
             let selected_entry_id = node_selections.get(talent_id).copied();
-            wow_ui_sim::c_api::talent_spell::spell_id_for_talent(*talent_id, selected_entry_id)
+            wow_ui_sim::c_api::spell_id_for_talent(*talent_id, selected_entry_id)
         }
         CursorInfo::Item { .. }
         | CursorInfo::ActionBar { .. }

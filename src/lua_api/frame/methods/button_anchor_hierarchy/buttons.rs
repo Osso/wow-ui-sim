@@ -453,7 +453,7 @@ fn active_button_font_slot(state: &LuaState, id: u64) -> LuaResult<Option<&'stat
     }))
 }
 
-pub(crate) fn refresh_button_font(state: &mut LuaState, id: u64) -> LuaResult<()> {
+pub fn refresh_button_font(state: &mut LuaState, id: u64) -> LuaResult<()> {
     let Some(slot) = active_button_font_slot(state, id)? else {
         return Ok(());
     };
