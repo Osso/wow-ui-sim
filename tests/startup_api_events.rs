@@ -72,19 +72,50 @@ fn map_util_helpers_exist_in_shared_bootstrap() {
 
 #[test]
 fn get_icon_for_role_enum_returns_expected_role_atlases() {
-    let env = env();
-    let (tank, healer_disabled, damage): (String, String, String) = env
+    let bare = env();
+    let synthetic: bool = bare
+        .eval("return GetIconForRole ~= nil or GetIconForRoleEnum ~= nil")
+        .unwrap();
+    assert!(
+        !synthetic,
+        "role-icon helpers must come from shipped TextureUtil"
+    );
+    if cfg!(feature = "client-wrath") {
+        return;
+    }
+    let (env, loaded) = shared_xmlbase_env();
+    assert!(loaded.iter().any(|name| name == "Blizzard_SharedXMLBase"));
+    assert_shipped_role_icons(&env);
+}
+
+fn assert_shipped_role_icons(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let icons: (String, String, String, String) = env
         .eval(
             r#"
             return GetIconForRoleEnum(Enum.LFGRole.Tank, false),
                    GetIconForRoleEnum(Enum.LFGRole.Healer, true),
-                   GetIconForRoleEnum(Enum.LFGRole.Damage, false)
+                   GetIconForRoleEnum(Enum.LFGRole.Damage, false),
+                   GetIconForRole("GUIDE", false)
             "#,
         )
-        .expect("role icon helper should be callable");
-    assert_eq!(tank, "UI-LFG-RoleIcon-Tank");
-    assert_eq!(healer_disabled, "UI-LFG-RoleIcon-Healer-Disabled");
-    assert_eq!(damage, "UI-LFG-RoleIcon-DPS");
+        .expect("shipped role icon helpers should be callable");
+    assert_eq!(
+        icons,
+        (
+            "UI-LFG-RoleIcon-Tank".to_string(),
+            "UI-LFG-RoleIcon-Healer-Disabled".to_string(),
+            "UI-LFG-RoleIcon-DPS".to_string(),
+            "UI-LFG-RoleIcon-Leader".to_string(),
+        )
+    );
+}
+
+fn shared_xmlbase_env() -> (wow_ui_sim::lua_api::WowLuaEnv, Vec<String>) {
+    crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &crate::common::blizzard_addon_harness::blizzard_ui_dir(),
+        &["Blizzard_SharedXMLBase"],
+        &[],
+    )
 }
 
 #[test]

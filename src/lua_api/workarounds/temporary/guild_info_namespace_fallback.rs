@@ -2,11 +2,13 @@
 //!
 //! Guild state methods are Rust-backed; unmodeled members remain nil.
 
-const GUILD_INFO_NAMESPACE_FALLBACK_LUA: &str = r#"
+const GUILD_INFO_NAMESPACE_LUA: &str = r#"
 if type(C_GuildInfo) ~= "table" then
     C_GuildInfo = {}
 end
+"#;
 
+const GUILD_INFO_NAMESPACE_DIAGNOSTIC_LUA: &str = r#"
 local function GuildInfoNamespaceFallback(t, key)
     if type(__wow_record_nil_symbol_access) == "function" then
         __wow_record_nil_symbol_access("C_GuildInfo", key, nil, nil)
@@ -23,7 +25,12 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(GUILD_INFO_NAMESPACE_FALLBACK_LUA)?;
+    lua.exec(GUILD_INFO_NAMESPACE_LUA)?;
+    // Modern Retail-family profiles expose plain C_* tables without a
+    // diagnostic metatable; classic profiles keep missing-member logging.
+    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        lua.exec(GUILD_INFO_NAMESPACE_DIAGNOSTIC_LUA)?;
+    }
     Ok(())
 }
 

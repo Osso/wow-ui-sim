@@ -430,6 +430,27 @@ fn p1207_solo_group_formed_requires_host_payload_and_observed_entry_and_reentry(
     );
 }
 
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_macro_manager_preserves_existing_party_marker(env: &WowLuaEnv) {
+    env.exec(r#"
+        TargetUnit('player')
+        SetRaidTarget('player',0)
+        local observer,changes = CreateFrame('Frame'),0
+        observer:RegisterEvent('RAID_TARGET_UPDATE')
+        observer:SetScript('OnEvent',function() changes=changes+1 end)
+        C_Macro.RunMacroText('/tm [@player,exists] ~7')
+        assert(GetRaidTargetIndex('player') == 7 and changes == 1)
+        C_Macro.RunMacroText('/tm ~5\n/tm ~0')
+        assert(GetRaidTargetIndex('player') == 7 and changes == 1)
+        SetRaidTarget('player',0)
+        changes = 0
+        C_Macro.RunMacroText('/tm ~~2')
+        assert(GetRaidTargetIndex('player') == 2 and changes == 1)
+    "#).unwrap();
+}
+}
+
 #[test]
 fn p1207_conditional_tm_and_cached_secure_action_observe_live_marker_state() {
     let env = audit_env(false);

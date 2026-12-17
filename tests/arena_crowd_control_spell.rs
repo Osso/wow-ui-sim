@@ -8,7 +8,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 const CROWD_CONTROL: &str = r##"
     local seen = {}
-    RegisterEventCallback("ARENA_CROWD_CONTROL_SPELL_UPDATE", function(_, unit, spellID)
+    local observer = CreateFrame("Frame")
+    observer:RegisterEvent("ARENA_CROWD_CONTROL_SPELL_UPDATE")
+    observer:SetScript("OnEvent", function(_, _, unit, spellID)
         seen[#seen + 1] = unit .. ":" .. spellID
     end)
     assert(select("#", C_PvP.GetArenaCrowdControlInfo("player")) == 0)
@@ -32,5 +34,6 @@ const CROWD_CONTROL: &str = r##"
 #[test]
 fn arena_crowd_control_spell_follows_the_supplied_spell() {
     let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(CROWD_CONTROL).expect("crowd-control spell follows the input");
+    env.exec(CROWD_CONTROL)
+        .expect("crowd-control spell follows the input");
 }

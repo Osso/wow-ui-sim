@@ -21,6 +21,48 @@ impl WidgetRegistry {
         stored_frame_size(frame, &self.layout_pixel_scale)
     }
 
+    pub(crate) fn queue_child_layout(&mut self, id: u64) {
+        if let Some(frame) = self.widgets.get(&id) {
+            self.rect_dirty_ids.extend(frame.children.iter().copied());
+        }
+    }
+
+    pub(crate) fn queue_geometry_change(&mut self, id: u64) {
+        self.invalidate_rect_chain(id);
+        self.mark_rect_dirty(id);
+    }
+
+    /// W1 (cleanroom-answer-1): size/scale invalidation runs synchronously over
+    /// the frame and its children on Retail and Forever. Only Retail also walks
+    /// frames anchored to this frame; Forever size/scale bodies do not.
+    /// Queueing remains separate: only the initiating frame is a layout root.
+    pub(crate) fn invalidate_rect_chain(&mut self, id: u64) {
+        let profile = crate::client_profile::ACTIVE;
+        if !matches!(
+            profile,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            return;
+        }
+        let walk_dependents = profile == crate::client_profile::ClientProfile::Retail;
+        let mut pending = vec![id];
+        while let Some(id) = pending.pop() {
+            let Some(frame) = self.widgets.get_mut(&id) else {
+                continue;
+            };
+            if frame.rect_needs_resolution {
+                continue;
+            }
+            frame.rect_needs_resolution = true;
+            frame.rect_valid = false;
+            pending.extend_from_slice(&frame.children);
+            if walk_dependents && let Some(dependents) = self.get_anchor_dependents(id) {
+                pending.extend(dependents.iter().copied());
+            }
+        }
+    }
+
     /// Write resolved geometry and schedule size notifications with one frame lookup.
     pub(crate) fn store_resolved_layout(
         &mut self,
@@ -33,6 +75,7 @@ impl WidgetRegistry {
         let frame = self.widgets.get_mut(&id)?;
         frame.layout_rect = Some(layout.rect);
         frame.rect_valid = layout.rect_valid;
+        frame.rect_needs_resolution = false;
         frame.anchor_invalidated = layout.anchor_invalidated;
         if update_reported_size(frame, &self.layout_pixel_scale) {
             self.size_changed_ids.insert(id);

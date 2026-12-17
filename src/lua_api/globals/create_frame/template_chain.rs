@@ -96,24 +96,18 @@ fn apply_runtime_template_chain_impl(
     fire_on_load: bool,
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
-    let Some(inherits) = inherits.filter(|value| !value.trim().is_empty()) else {
-        apply_runtime_template_overrides(state, frame_id, overrides)?;
-        return Ok(());
-    };
+    let inherits = inherits.unwrap_or("");
     let chain = crate::xml::get_template_chain(inherits);
     if chain.is_empty() {
-        apply_runtime_template_overrides(state, frame_id, overrides)?;
-        return Ok(());
+        return apply_runtime_template_overrides(state, frame_id, overrides);
     }
-
     let state_rc = sim_state_rc(state)?;
-    let frame_name = frame_lookup_name(state, frame_id);
+    let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
     apply_chain_entries(state, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     create_runtime_template_child_frames(state, &state_rc, frame_id, &frame_name, &chain)?;
-
     finalize_template_frame(
         state,
         &state_rc,
@@ -191,7 +185,7 @@ fn apply_runtime_template_loader_effects(
     runtime::apply_runtime_template_loader_effects(
         state,
         frame_id,
-        frame_name,
+        &frame_lookup_name(state, frame_id),
         frame_name,
         &runtime_frame,
         Some(inherits),
@@ -472,7 +466,15 @@ fn apply_template_scripts_impl(
         return Ok(());
     }
 
-    let chunk = format!("local frame = ...\n{script_code}");
+    install_generated_scripts(state, frame_id, &script_code)
+}
+
+fn install_generated_scripts(
+    state: &mut LuaState,
+    frame_id: u64,
+    script_code: &str,
+) -> LuaResult<()> {
+    let chunk = format!("local frame, __wow_evaluate_xml_wrapper = ...\n{script_code}");
     let saved_slots = state.global_slots.take();
     let func =
         crate::loader::chunk_cache::load_chunk(state, &chunk, "template-scripts-no-global-slots")
@@ -481,16 +483,15 @@ fn apply_template_scripts_impl(
     let func = func?;
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let frame = frame_ref(state, frame_id)?;
-    match crate::lua_api::script_helpers::call_void_function_state(
+    let evaluate =
+        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
+    let args = [frame_ref(state, frame_id)?, evaluate];
+    crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(func.gc_ref()),
-        &[frame],
-    ) {
-        Ok(_) => {}
-        Err(error) => return Err(rilua::runtime_error(error)),
-    }
-    Ok(())
+        &args,
+    )
+    .map_err(rilua::runtime_error)
 }
 
 pub(crate) fn scripts_support_fast_install(scripts: &crate::xml::ScriptsXml) -> bool {
@@ -887,6 +888,14 @@ pub(super) fn resolve_inherited_hidden(
         .iter()
         .find_map(|entry| entry.frame.hidden)
         .unwrap_or(false)
+}
+
+fn template_substitution_name(state: &LuaState, id: u64) -> LuaResult<String> {
+    if !crate::loader::helpers::private_xml_children() {
+        return Ok(frame_lookup_name(state, id));
+    }
+    let sim = borrow_state(state)?;
+    Ok(super::apply_parent_sub("$parent", Some(id), &sim))
 }
 
 pub(super) fn frame_lookup_name(state: &LuaState, frame_id: u64) -> String {

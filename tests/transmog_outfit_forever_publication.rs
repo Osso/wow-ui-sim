@@ -9,7 +9,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const OUTFIT_ROUND_TRIP: &str = r#"
 local unlocked, name, icon, renamed, option = ...
 local events = {}
-RegisterEventCallback("VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED", function(_, slot, value)
+local observer = CreateFrame("Frame")
+observer:RegisterEvent("VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED")
+observer:SetScript("OnEvent", function(_, _, slot, value)
     events[#events + 1] = slot .. ":" .. value
 end)
 A_Admin.SetUnlockedOutfitSlots(1, unlocked)
@@ -45,10 +47,28 @@ fn round_trip(unlocked: i32, name: &str, icon: i32, renamed: &str, option: i32) 
 fn forever_outfit_model_follows_supplied_slots_names_and_options() {
     assert_eq!(
         round_trip(2, "Copper", 123, "Bronze", 1),
-        (2, 22, 124, true, "false".into(), "12:1".into(), 1, "false".into())
+        (
+            2,
+            22,
+            124,
+            true,
+            "false".into(),
+            "12:1".into(),
+            1,
+            "false".into()
+        )
     );
     assert_eq!(
         round_trip(3, "Silver", 456, "Gold", 2),
-        (3, 23, 457, true, "true".into(), "12:2".into(), 2, "false".into())
+        (
+            3,
+            23,
+            457,
+            true,
+            "true".into(),
+            "12:2".into(),
+            2,
+            "false".into()
+        )
     );
 }

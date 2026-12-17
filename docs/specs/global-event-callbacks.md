@@ -7,15 +7,18 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 ## What it must do
 
 - [x] Register an ordinary callback for a known callback event and return one boolean.
-- [x] Deliver `nil, ...eventPayload` through both environment event firing and synchronous Lua/model event dispatch.
-- [x] Remove the same function identity with zero return values; removing another identity preserves the registration.
+- [x] Deliver `nil, ...eventPayload` through both Rust environment event firing and synchronous Lua/model event dispatch on Retail, PTR and Forever, including unit callbacks.
+- [x] Remove by function identity. Removing a different identity preserves the registration. PTR retains its zero-result removal.
 - [x] Isolate registrations between environments.
 - [x] Accept actual `C_FunctionContainers.CreateCallback` objects without invoking callbacks during validation; reject unrelated userdata without probing its methods.
 - [x] Load pinned `Blizzard_SharedXMLBase/Event.lua` unchanged and deliver its callback payload through both dispatch paths until `handle:Unregister()`.
 - [x] Preserve container identity, cancellation and registry-only GC survival; invoke existing container `Invoke(nil, ...payload)` behavior.
-- [ ] Preserve existing frame listeners and unit-callback APIs.
+- [x] VERIFIED (Retail 70688 / Forever 70707, W26): the global and frame callback selectors match the eleven entries in `crates/sim-event/src/valid_events.rs::CALLBACK_EVENTS`, with ASCII uppercase folding. The [unit form](unit-event-callbacks.md) accepts only `MINIMAP_PING`.
+- [x] VERIFIED: nonmembers raise an unknown-event error. The ordinary unregister error uses “register”; the unit unregister error uses “unregister”. Retail and Forever gate only `MINIMAP_PING` and `COMBAT_LOG_EVENT_UNFILTERED` on host restriction state (cleanroom-answer 2026-12-16), not taint: `MINIMAP_PING` reads the existing restricted-actions state (INFERRED: any active restriction type), and `COMBAT_LOG_EVENT_UNFILTERED` reads `C_RestrictedActions` restriction type 0 active (INFERRED mapping: the host combat-restriction state, including `addonCombatRestrictionsForced`, not `player.in_combat`). The default inactive host state allows. A denied call returns one false and stores nothing; an unrestricted registration returns one true and delivers. Other restricted callback events keep the prior registration and storage rules; their native gate outcome is UNKNOWN. Success returns one true; PTR keeps its base store-and-deliver behavior. Duplicate adds return false and missing removals leave the unknown missing-remove outcome (no asserted zero count). Ordinary addon runtime restriction values outside combat remain UNKNOWN.
 
-Insertion order, idempotent duplicate registration, nonempty string/function-or-modeled-container validation, accepted registration returning `true`, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error are explicit simulator policies, not verified native behavior. Errors propagate with event context. Native consumers in pinned `Blizzard_SharedXMLBase/Event.lua` establish the nil-owner callback convention.
+- [x] VERIFIED (W28, Retail 70688 / Forever 70707): the global unknown-event builder appends `\nLua Taint: <name>` or, without a taint name, `\nNo Lua Taint` before raising. INFERRED: `pcall` catches that text, the executing stack supplies the name, and unit unregister uses the same builder. Frame methods use a different raiser and keep their existing text. Empty-name and source-prefix behavior are UNKNOWN.
+
+PTR keeps its previous validation and return counts. Insertion order, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error remain simulator policies. The `*Global` names in Wowless `generated.lua` are test labels. The actual calls are to the ordinary globals, as in `Blizzard_SharedXMLBase/Event.lua`.
 
 ## How it works
 
@@ -31,12 +34,14 @@ Insertion order, idempotent duplicate registration, nonempty string/function-or-
 
 ## Tests asserting this spec
 
-`tests/global_event_callbacks.rs`: ordinary lifecycle through both dispatch boundaries, arity and environment isolation. Tests `2d43011c2` reached RED 0/4. Container regressions `55cec0a97` load actual cached `Event.lua`: targeted RED 5/8; correction `2ff787d41` passes 8/8 focused tests. Independent proof `/tmp/verify-global-event-callbacks-corrected-ledger.json` passes 8/8 on retail 12.0.0/12.0.5/12.0.7 (12.0.0 exact-byte reuse), plus fmt/check/default binary build and startup `[]`; the original two startup errors are gone. Metadata proof `/tmp/verify-global-event-callback-metadata-ledger.json` at `cf15e178e` records two credits, 118 renewals, 28 additions, 15,098 fresh hashes, zero stale hashes, six bindings, validator exit 0 and 3,410 matching rows. Totals **2348 / 1060 / 2**; snapshot **1,086 / 282**.
+`tests/global_event_callbacks.rs`: ordinary lifecycle through both dispatch boundaries, arity and environment isolation on Retail, PTR and Forever. Tests `2d43011c2` reached RED 0/4. Container regressions `55cec0a97` load actual cached `Event.lua`: targeted RED 5/8; correction `2ff787d41` passes 8/8 focused tests. Independent proof `/tmp/verify-global-event-callbacks-corrected-ledger.json` passes 8/8 on retail 12.0.0/12.0.5/12.0.7 (12.0.0 exact-byte reuse), plus fmt/check/default binary build and startup `[]`; the original two startup errors are gone. Metadata proof `/tmp/verify-global-event-callback-metadata-ledger.json` at `cf15e178e` records two credits, 118 renewals, 28 additions, 15,098 fresh hashes, zero stale hashes, six bindings, validator exit 0 and 3,410 matching rows. Totals **2348 / 1060 / 2**; snapshot **1,086 / 282**.
 
 ## Known gaps (current cycle)
 
+- [ ] Identify the native error builder per other C API before changing any of its error text.
+- [ ] Ordinary addon host-restriction runtime values outside combat, the forced-setting-to-type-0 native mapping, and the remaining restricted callback events are UNKNOWN.
 - [ ] Callback-time mutation, recursion and error recovery remain untested.
 
 ## Out of scope
 
-Native duplicate/order/error/validation behavior, callback eligibility and restricted events, secret/taint enforcement, unit callback variants and full-LoD behavior remain unverified. No changes to frame listener storage or VM semantics.
+Native order, secret/taint enforcement, and full-LoD behavior remain unverified. The 11 names and the unit-form `MINIMAP_PING` gate are VERIFIED (answer-10); the restricted predicate's runtime value is UNKNOWN. No changes to frame listener storage or VM semantics.

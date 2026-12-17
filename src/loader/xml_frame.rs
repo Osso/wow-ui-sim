@@ -123,16 +123,28 @@ fn create_prepared_frame_from_xml(
         parent_id,
         intrinsic_base,
     )?;
+    finalize_prepared_frame(env, frame, frame_id, prepared, timing)?;
+    Ok(frame_id)
+}
+
+fn finalize_prepared_frame(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    id: u64,
+    prepared: &PreparedFrameCreation,
+    timing: &mut LoadTiming,
+) -> Result<(), LoadError> {
+    let reference = format!("__frame_{id}");
+    let name = super::helpers::xml_frame_name(frame, &prepared.name).unwrap_or(&reference);
     finalize_frame(
         env,
         frame,
-        frame_id,
-        &prepared.name,
+        id,
+        name,
         &prepared.subst_parent,
         &prepared.inherits,
         timing,
-    )?;
-    Ok(frame_id)
+    )
 }
 
 fn resolve_xml_parent_id(

@@ -25,6 +25,14 @@ const SOLO_ROLE_STATE: &str = r#"
     }, ",")
 "#;
 
+fn with_forever_lua_errors(body: impl FnOnce(&WowLuaEnv)) {
+    let env = common::forever_game_env();
+    clear_recorded_lua_errors(&env);
+    body(&env);
+    let errors = recorded_lua_errors(&env);
+    assert!(errors.is_empty(), "Lua errors:\n{}", errors.join("\n"));
+}
+
 fn with_vanilla_style(body: fn(&WowLuaEnv)) {
     common::with_perf_lock(move || {
         common::with_timeout(240, move || {
@@ -42,8 +50,8 @@ fn with_vanilla_style(body: fn(&WowLuaEnv)) {
 
 #[test]
 fn group_finder_toggle_follows_supplied_style() {
-    let env = common::forever_game_env();
-    env.exec(
+    with_forever_lua_errors(|env| {
+        env.exec(
             r#"
             assert(C_LFGList.GetPremadeGroupFinderStyle() == Enum.PremadeGroupFinderStyle.Vanilla)
             assert(C_LFGInfo.IsGroupFinderEnabled())
@@ -60,15 +68,17 @@ fn group_finder_toggle_follows_supplied_style() {
             SetLookingForGroupUIAvailable(C_LFGInfo.IsGroupFinderEnabled())
             ToggleGroupFinderFrame()
             assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
-        "#,
-    )
-    .unwrap();
+            "#,
+        )
+        .unwrap();
+    });
 }
 
 #[test]
 fn listing_categories_and_level_brackets_follow_camelot_activity_rows() {
     let env = common::forever_game_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         SetCVar('disableSuggestedLevelActivityFilter', false)
         ToggleGroupFinderFrame()
         local view = LFGListingFrame.CategoryView
@@ -90,7 +100,9 @@ fn listing_categories_and_level_brackets_follow_camelot_activity_rows() {
         assert(high[2] == 'Dungeons' and high[114] == 'Raids')
         assert(not tContains(LFGUtil_GetFilteredActivities(2), 799))
         assert(tContains(LFGUtil_GetFilteredActivities(2), 797)) -- Scholomance
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -240,10 +252,13 @@ fn nav_bar_dropdown_maps_and_supplied_difficulty_redirects() {
 #[test]
 fn forever_expansion_for_level_reads_pinned_caps() {
     let env = common::forever_game_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(GetExpansionForLevel(20) == LE_EXPANSION_CLASSIC)
         assert(GetExpansionForLevel(60) == LE_EXPANSION_CLASSIC)
         assert(GetExpansionForLevel(68) == LE_EXPANSION_BURNING_CRUSADE)
         assert(select('#', GetExpansionForLevel(0)) == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

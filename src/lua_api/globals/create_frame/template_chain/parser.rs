@@ -31,6 +31,9 @@ pub(super) fn parse_inline_fast_handler<'a>(
     if stmt.is_empty() {
         return Some(FastHandlerRef::NoOp);
     }
+    if let Some(handler) = parse_parameter_assignment(handler_name, stmt) {
+        return Some(handler);
+    }
     if let Some(handler) = parse_parameter_prefix_method(handler_name, stmt) {
         return Some(handler);
     }
@@ -279,7 +282,8 @@ fn parse_inline_sequence<'a>(
     stmt: &'a str,
 ) -> Option<FastHandlerRef<'a>> {
     let parse = |part| {
-        parse_parameter_prefix_method(handler_name, part)
+        parse_parameter_assignment(handler_name, part)
+            .or_else(|| parse_parameter_prefix_method(handler_name, part))
             .or_else(|| parse_inline_single_fast_handler(part))
     };
     let parts = split_inline_sequence_parts(stmt);
@@ -544,6 +548,38 @@ fn is_fast_method_receiver(receiver: &str) -> bool {
 fn is_fast_global_path(path: &str) -> bool {
     let root = path.split('.').next();
     root != Some("self") && is_fast_handler_path(path)
+}
+
+/// A single assignment whose right-hand side is a bare handler-parameter
+/// name (`self.seen = value` for `OnAttributeChanged`) must not take the
+/// fast-literal path: `parse_fast_literal_value` would resolve the name in
+/// globals. Route it to the compiled inline wrapper, which binds real
+/// parameters, exactly like `parse_parameter_prefix_method`.
+fn parse_parameter_assignment<'a>(
+    handler_name: &'static str,
+    stmt: &'a str,
+) -> Option<FastHandlerRef<'a>> {
+    let (_, raw_value) = stmt.split_once('=')?;
+    let raw_value = raw_value.trim();
+    // Never introduce a new sequence boundary for a local, parameter write,
+    // or a partial statement. Only correct an existing fast assignment.
+    if !is_fast_identifier(raw_value) {
+        return None;
+    }
+    parse_assignment_family(stmt)?;
+    is_handler_parameter(handler_name, raw_value).then_some(FastHandlerRef::InlineMethod {
+        handler_name,
+        body: stmt,
+    })
+}
+
+fn is_handler_parameter(handler_name: &str, name: &str) -> bool {
+    let params = crate::loader::helpers::handler_params(handler_name);
+    let locals = crate::loader::helpers::inline_argument_locals(handler_name);
+    params.split(',').map(str::trim).any(|p| p == name)
+        || locals
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .any(|p| p == name)
 }
 
 fn parse_fast_literal_value(raw_value: &str) -> Option<FastLiteralValue<'_>> {

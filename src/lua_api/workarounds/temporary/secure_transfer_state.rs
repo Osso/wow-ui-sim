@@ -4,7 +4,7 @@
 //! small Lua-visible state table and action counters explicit instead of
 //! hiding them in the generic runtime bootstrap.
 
-const SECURE_TRANSFER_STATE_LUA: &str = r#"
+const SECURE_TRANSFER_DIAGNOSTIC_LUA: &str = r#"
 local function SecureTransferNamespaceFallback(t, key)
     if type(__wow_record_nil_symbol_access) == "function" then
         __wow_record_nil_symbol_access("C_SecureTransfer", key, nil, nil)
@@ -12,15 +12,17 @@ local function SecureTransferNamespaceFallback(t, key)
     return nil
 end
 
-if type(C_SecureTransfer) ~= "table" then
-    C_SecureTransfer = {}
-end
-
 local mt = getmetatable(C_SecureTransfer)
 if mt == nil then
     setmetatable(C_SecureTransfer, { __index = SecureTransferNamespaceFallback })
 elseif mt.__index == nil then
     mt.__index = SecureTransferNamespaceFallback
+end
+"#;
+
+const SECURE_TRANSFER_STATE_LUA: &str = r#"
+if type(C_SecureTransfer) ~= "table" then
+    C_SecureTransfer = {}
 end
 
 local state = rawget(C_SecureTransfer, "_state")
@@ -125,6 +127,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         return Ok(());
     }
     lua.exec(SECURE_TRANSFER_STATE_LUA)?;
+    // Retail and Forever expose plain tables without a diagnostic metatable.
+    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        lua.exec(SECURE_TRANSFER_DIAGNOSTIC_LUA)?;
+    }
     Ok(())
 }
 

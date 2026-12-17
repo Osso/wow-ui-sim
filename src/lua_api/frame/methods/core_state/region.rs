@@ -40,14 +40,9 @@ pub fn is_mouse_over(state: &mut LuaState) -> LuaResult<u32> {
     let right = opt_f32(state, 3);
     let top = opt_f32(state, 4);
     let bottom = opt_f32(state, 5);
-    {
-        let needs_resolve = borrow_state(state)?.widgets.is_rect_dirty(id);
-        if needs_resolve {
-            borrow_state_mut(state)?.resolve_rect_if_dirty(id);
-        }
-    }
+    let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
     let sim = borrow_state(state)?;
-    let result = is_mouse_over_bounds(&sim, id, left, right, top, bottom);
+    let result = is_mouse_over_bounds(&sim, id, fresh, left, right, top, bottom);
     drop(sim);
     state.push(Val::Bool(result));
     Ok(1)
@@ -56,6 +51,7 @@ pub fn is_mouse_over(state: &mut LuaState) -> LuaResult<u32> {
 fn is_mouse_over_bounds(
     state: &crate::lua_api::SimState,
     id: u64,
+    fresh: Option<crate::LayoutRect>,
     left: f32,
     right: f32,
     top: f32,
@@ -70,7 +66,7 @@ fn is_mouse_over_bounds(
     if !frame.visible || !can_query_pointer_geometry(frame) {
         return false;
     }
-    let Some(rect) = frame.layout_rect else {
+    let Some(rect) = fresh.or(frame.layout_rect) else {
         return false;
     };
     let rect = crate::layout::apply_scroll_offsets(&state.widgets, id, rect);
@@ -135,23 +131,14 @@ pub fn intersects(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.resolve_rect_if_dirty(this_id);
-        sim.resolve_rect_if_dirty(other_id);
-    }
+    let this_fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, this_id)?;
+    let other_fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, other_id)?;
     let sim = borrow_state(state)?;
-    let Some(this_rect) = sim.widgets.get(this_id).and_then(|f| f.layout_rect) else {
-        drop(sim);
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let Some(other_rect) = sim.widgets.get(other_id).and_then(|f| f.layout_rect) else {
-        drop(sim);
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let result = layout_rects_intersect(this_rect, other_rect);
+    let this_rect = this_fresh.or_else(|| sim.widgets.get(this_id).and_then(|f| f.layout_rect));
+    let other_rect = other_fresh.or_else(|| sim.widgets.get(other_id).and_then(|f| f.layout_rect));
+    let result = this_rect
+        .zip(other_rect)
+        .is_some_and(|(a, b)| layout_rects_intersect(a, b));
     drop(sim);
     state.push(Val::Bool(result));
     Ok(1)

@@ -248,8 +248,18 @@ impl WowLuaEnv {
     /// Select which UI surface should be loaded.
     pub fn set_screen_mode(&self, screen_kind: ScreenKind) {
         self.state.borrow_mut().set_screen_kind(screen_kind);
+        self.republish_db2_global_strings(screen_kind);
         self.update_screen_mode_workarounds(screen_kind);
         self.update_screen_mode_registrations(screen_kind);
+    }
+
+    fn republish_db2_global_strings(&self, screen_kind: ScreenKind) {
+        let mut lua = self.lua.borrow_mut();
+        crate::lua_api::globals::strings::republish_db2_global_strings_for_screen(
+            &mut lua,
+            screen_kind,
+        )
+        .expect("DB2 GlobalStrings republication should follow screen mode");
     }
 
     fn update_screen_mode_workarounds(&self, screen_kind: ScreenKind) {

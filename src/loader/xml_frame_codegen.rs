@@ -58,11 +58,9 @@ fn build_create_frame_code(
     if is_engine_root_frame(name) {
         return format!("\n        local frame = {}\n        ", lua_global_ref(name));
     }
-    let inherits_arg = if inherits.is_empty() {
-        "nil".to_string()
-    } else {
-        format!("\"{}\"", inherits)
-    };
+    let name = super::helpers::lua_name_argument(super::helpers::xml_frame_name(frame, name));
+    let inherits_arg =
+        super::helpers::lua_name_argument((!inherits.is_empty()).then_some(inherits));
     let parent_arg = parent.map_or_else(
         || "UIParent".to_owned(),
         |_| format!("{parent_ref_expr} or UIParent"),
@@ -73,7 +71,7 @@ fn build_create_frame_code(
         .unwrap_or_default();
     format!(
         r#"
-        local frame = CreateFrame("{widget_type}", "{name}", {parent_arg}, {inherits_arg}{template_initializer_arg}){orphan_code}
+        local frame = CreateFrame("{widget_type}", {name}, {parent_arg}, {inherits_arg}{template_initializer_arg}){orphan_code}
         "#,
     )
 }

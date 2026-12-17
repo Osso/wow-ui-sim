@@ -6,7 +6,7 @@
 
 - [x] Deliver a matching frame event to intrinsic precall, normal, and intrinsic postcall bindings, in that order, with the original receiver and payload, including nil arguments.
 - [x] Apply the frame's unit filter to all three script bindings; a missing or different unit must not reach those scripts.
-- [x] Preserve global callback delivery before per-frame delivery. Per-frame callbacks retain their independent unit filters and run before that frame's scripts; a mismatched frame-script filter must not suppress a matching callback.
+- [x] Preserve global callback delivery before per-frame delivery. Per-frame callbacks retain their independent unit filters and run before that frame's scripts; a mismatched frame-script filter must not suppress a matching callback. The same-event `UNIT_HEALTH` fixture remains valid on PTR. Retail and Forever exercise `MINIMAP_PING` callbacks alongside ordinary `UNIT_HEALTH` scripts because [unit callback registration](unit-event-callbacks.md) rejects `UNIT_HEALTH` there.
 - [x] Report handler failures through the existing error path and continue later script bindings.
 This preserves existing simulator dispatch ordering and exact unit-token matching; it does not establish new native ordering or alias semantics. Aura producer lifecycle is separately exercised through the existing named-event route, not as proof of this synchronous-route correction.
 

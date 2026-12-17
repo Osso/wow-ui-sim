@@ -1,3 +1,11 @@
+## [2026-12-15] implementation | XML and callback boundaries
+
+Recorded [XML identity, macro setter lifetime, and event eligibility](systems/addon-loading.md#xml-identity-and-startup-callbacks).
+
+## [2026-12-15] implementation | Observable frame and namespace state
+
+Recorded the [stalled hidden-anchor assertion](investigations/rect-query-validity.md#setter-invalidation-and-read-scope) and the change to [modern C namespace diagnostics](systems/addon-loading.md#missing-c-members-f0-2026-10-20).
+
 ## [2026-12-12] documentation | Session TOC locale
 
 Recorded the [locale input and cache lifetime](systems/addon-loading.md#session-toc-locale-and-cache), including XML and secure dependency selection. The [regional locale contract](../specs/toc-regional-text-locale.md) distinguishes profile rules from pending execution proof.

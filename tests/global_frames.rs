@@ -377,14 +377,19 @@ group_finder_ui_fixture! {
 #[test]
 fn test_lfg_list_frame_search_panel() {
     let env = env();
-    let exists: bool = env.eval("return LFGListFrame.SearchPanel ~= nil").unwrap();
-    assert!(exists, "LFGListFrame.SearchPanel should exist");
-    let box_exists: bool = env
-        .eval("return LFGListFrame.SearchPanel.SearchBox ~= nil")
+    let (frame_exists, panel_exists, box_exists): (bool, bool, bool) = env
+        .eval(
+            r#"
+            local frame = rawget(_G, "LFGListFrame")
+            local panel = frame and frame.SearchPanel
+            return frame ~= nil, panel ~= nil, panel ~= nil and panel.SearchBox ~= nil
+            "#,
+        )
         .unwrap();
+    assert!(frame_exists, "builtin LFGListFrame stub should exist");
     assert!(
-        box_exists,
-        "LFGListFrame.SearchPanel.SearchBox should exist"
+        !panel_exists && !box_exists,
+        "LFGListFrame children must come from selected Blizzard_GroupFinder XML"
     );
 }
 
@@ -588,8 +593,17 @@ fn test_minimap_retired_texture_method_surface_follows_epoch() {
     let expected = "function";
     #[cfg(feature = "retail-12-0-7")]
     let expected = "nil";
-    for method in ["SetBlipTexture","SetIconTexture","SetPOIArrowTexture","SetCorpsePOIArrowTexture","SetStaticPOIArrowTexture","SetPlayerTexture"] {
-        let actual: String = env.eval(&format!("return type(Minimap['{method}'])")).unwrap();
+    for method in [
+        "SetBlipTexture",
+        "SetIconTexture",
+        "SetPOIArrowTexture",
+        "SetCorpsePOIArrowTexture",
+        "SetStaticPOIArrowTexture",
+        "SetPlayerTexture",
+    ] {
+        let actual: String = env
+            .eval(&format!("return type(Minimap['{method}'])"))
+            .unwrap();
         assert_eq!(actual, expected, "{method}");
     }
 }

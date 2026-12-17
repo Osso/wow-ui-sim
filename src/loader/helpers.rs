@@ -227,6 +227,38 @@ pub fn lua_global_ref(name: &str) -> String {
     format!("_G[\"{}\"]", escape_lua_string(name))
 }
 
+/// On these clients, anonymous children are addressed by their frame ID,
+/// not by publishing a loader-generated name in the Lua environment.
+pub(crate) fn private_xml_children() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+pub(crate) fn xml_frame_name<'a>(
+    frame: &crate::xml::FrameXml,
+    resolved: &'a str,
+) -> Option<&'a str> {
+    (frame.name.is_some() || !private_xml_children()).then_some(resolved)
+}
+
+pub(crate) fn lua_name_argument(name: Option<&str>) -> String {
+    name.map_or_else(
+        || "nil".into(),
+        |name| format!("\"{}\"", escape_lua_string(name)),
+    )
+}
+
+pub(crate) fn resolve_region_name(
+    name: Option<&str>,
+    parent: &str,
+    prefix: &str,
+) -> Option<String> {
+    if private_xml_children() && name.is_none() {
+        return None;
+    }
+    Some(resolve_child_name(name, parent, prefix))
+}
+
 /// Resolve a child widget name, replacing $parent with parent name.
 /// Returns the resolved name, or generates a random one with the given prefix.
 pub fn resolve_child_name(name: Option<&str>, parent_name: &str, prefix: &str) -> String {
@@ -408,39 +440,45 @@ fn append_script_handler_with_options(
     script: &crate::xml::ScriptBodyXml,
     default_binding: Option<u8>,
 ) {
-    let script_binding =
-        intrinsic_binding_index(script.intrinsic_order.as_deref()).or(default_binding);
+    let binding = intrinsic_binding_index(script.intrinsic_order.as_deref()).or(default_binding);
     if script_clears_handler(script) {
-        if let Some(binding) = script_binding {
-            emit_set_script_binding(code, target, handler_name, binding, "nil");
-        } else {
-            code.push_str(&format!(
-                "\n        {target}:SetScript(\"{handler_name}\", nil)\n        "
-            ));
-        }
+        emit_clear_handler(code, target, handler_name, binding);
         return;
     }
-
     let Some(new_handler) = build_handler_expr(target, handler_name, script) else {
-        code.push_str(&format!(
-            "\n        {target}:SetScript(\"{handler_name}\", nil)\n        "
-        ));
+        emit_clear_handler(code, target, handler_name, binding);
         return;
     };
-
-    if let Some(binding) = script_binding {
+    if let Some(binding) = binding {
         emit_set_script_binding(code, target, handler_name, binding, &new_handler);
-        return;
+    } else {
+        emit_ordinary(handler_name, script, target, code, &new_handler);
     }
+}
 
+fn emit_clear_handler(code: &mut String, target: &str, name: &str, binding: Option<u8>) {
+    if let Some(binding) = binding {
+        emit_set_script_binding(code, target, name, binding, "nil");
+    } else {
+        code.push_str(&format!(
+            "\n        {target}:SetScript(\"{name}\", nil)\n        "
+        ));
+    }
+}
+
+fn emit_ordinary(
+    handler_name: &str,
+    script: &crate::xml::ScriptBodyXml,
+    target: &str,
+    code: &mut String,
+    new_handler: &str,
+) {
     match script.inherit.as_deref() {
-        Some("prepend") => emit_chained_handler(code, target, handler_name, &new_handler, false),
-        Some("append") => emit_chained_handler(code, target, handler_name, &new_handler, true),
-        _ => {
-            code.push_str(&format!(
-                "\n        {target}:SetScript(\"{handler_name}\", {new_handler})\n        "
-            ));
-        }
+        Some("prepend") => emit_chained_handler(code, target, handler_name, new_handler, false),
+        Some("append") => emit_chained_handler(code, target, handler_name, new_handler, true),
+        _ => code.push_str(&format!(
+            "\n        {target}:SetScript(\"{handler_name}\", {new_handler})\n        "
+        )),
     }
 }
 
@@ -531,7 +569,19 @@ pub(crate) fn script_clears_handler(script: &crate::xml::ScriptBodyXml) -> bool 
 }
 
 /// WoW implicit parameter names for inline XML script bodies.
+///
+/// W13 (VERIFIED, Retail + Forever): native arg lists are per-handler,
+/// never a generic `function(self, ...)`; see `native_handler_params`.
+/// PTR (uncovered) and legacy profiles keep `legacy_handler_params`.
 pub(crate) fn handler_params(handler_name: &str) -> &'static str {
+    if uses_native_xml_wrapper_text() {
+        native_handler_params(handler_name)
+    } else {
+        legacy_handler_params(handler_name)
+    }
+}
+
+fn legacy_handler_params(handler_name: &str) -> &'static str {
     match handler_name {
         "OnUpdate" => "self, elapsed",
         "OnEvent" => "self, event, ...",
@@ -542,12 +592,33 @@ pub(crate) fn handler_params(handler_name: &str) -> &'static str {
         "OnValueChanged" => "self, value, userInput",
         // Blizzard_HelpFrame/HelpFrame.xml:32 forwards msg to its parent.
         "OnError" => "self, msg",
-        // Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml:163 forwards these three names.
+        // Blizzard_UIPanels_Game/Mainline/DressUpFrames.xml:163 forwards three names.
         "OnDressModel" => "self, itemModifiedAppearanceID, invSlot, removed",
         "OnTextChanged" => "self, userInput",
         "OnChar" => "self, text",
         _ => "self, ...",
     }
+}
+
+/// Only override signatures verified by W13. Other handlers retain their
+/// existing argument bindings, including scroll varargs.
+fn native_handler_params(handler_name: &str) -> &'static str {
+    match handler_name {
+        "OnAttributeChanged" => "self, name, value",
+        "OnSizeChanged" => "self, w, h",
+        _ => legacy_handler_params(handler_name),
+    }
+}
+
+/// Retail and Forever use the native single-line wrapper text (W13).
+/// PTR is not covered by the evidence and legacy profiles are unchanged;
+/// both preserve their existing wrapper verbatim.
+pub(crate) fn uses_native_xml_wrapper_text() -> bool {
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    )
 }
 
 /// Bind XML argument names without consuming the existing vararg payload.
@@ -563,31 +634,54 @@ pub(crate) fn inline_argument_locals(handler_name: &str) -> &'static str {
 }
 
 /// Build the Lua expression for a script handler (without setting it).
+/// `method` wins over `function`: a redeclared handler carrying both must
+/// keep the method binding even when `function` is empty (matches the
+/// fast-path `fast_handler_ref` order).
 fn build_handler_expr(
     target: &str,
     handler_name: &str,
     script: &crate::xml::ScriptBodyXml,
 ) -> Option<String> {
-    if let Some(func) = &script.function {
-        if func.is_empty() {
-            return None;
-        }
-        Some(func.clone())
-    } else if let Some(method) = &script.method {
-        Some(format!(
+    if let Some(method) = &script.method {
+        return Some(format!(
             "__wow_bind_xml_method({target}, \"{}\")",
             escape_lua_string(method)
-        ))
+        ));
+    }
+    if let Some(func) = &script.function {
+        return (!func.trim().is_empty()).then(|| func.clone());
+    }
+    build_inline_handler_expr(handler_name, script)
+}
+
+fn build_inline_handler_expr(
+    handler_name: &str,
+    script: &crate::xml::ScriptBodyXml,
+) -> Option<String> {
+    let body = script.body.as_deref()?;
+    if body.trim().is_empty() {
+        return None;
+    }
+    if uses_native_xml_wrapper_text() {
+        let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
+        let source = inline_wrapper_source(handler_name, body);
+        return Some(format!("{local}(\"{}\")", escape_lua_string(&source)));
+    }
+    let body = body.trim();
+    let params = handler_params(handler_name);
+    let locals = inline_argument_locals(handler_name);
+    Some(format!(
+        "function({params})\n            {locals}\n            {body}\n        end"
+    ))
+}
+
+pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
+    let params = handler_params(handler_name);
+    let locals = inline_argument_locals(handler_name);
+    if uses_native_xml_wrapper_text() {
+        format!("return function({params}) {locals}{body} end")
     } else {
-        let body = script.body.as_deref()?.trim();
-        if body.is_empty() {
-            return None;
-        }
-        let params = handler_params(handler_name);
-        let locals = inline_argument_locals(handler_name);
-        Some(format!(
-            "function({params})\n            {locals}\n            {body}\n        end"
-        ))
+        format!("return function({params}) {locals}\n{body}\nend")
     }
 }
 

@@ -100,9 +100,7 @@ pub(super) fn build_fast_handler(
     handler_ref: FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
     if let FastHandlerRef::InlineMethod { handler_name, body } = handler_ref {
-        let params = crate::loader::helpers::handler_params(handler_name);
-        let locals = crate::loader::helpers::inline_argument_locals(handler_name);
-        let source = format!("return function({params}) {locals}\n{body}\nend");
+        let source = crate::loader::helpers::inline_wrapper_source(handler_name, body);
         let builder = load_template(state, &source, "template-inline-method")?;
         return crate::lua_api::methods::call_function_state(
             state,

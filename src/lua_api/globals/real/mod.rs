@@ -157,15 +157,13 @@ pub(crate) mod legacy_guild_selection;
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
-#[cfg(feature = "client-retail")]
 pub(crate) mod lfd_deserter;
 #[cfg(feature = "client-retail")]
 pub mod lfd_lock_requests;
-#[cfg(feature = "client-retail")]
+pub(crate) mod lfd_role_restrictions;
 pub(crate) mod lfd_role_shortage;
 #[cfg(feature = "client-retail")]
 pub(crate) mod lfg_completion;
-#[cfg(feature = "client-retail")]
 pub mod lfg_ready_check;
 pub mod lfg_role_check;
 pub mod locale_info;
@@ -288,6 +286,8 @@ pub mod spell_flyout_legacy;
 pub mod spell_tabs;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod string_extensions;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod system_events;
 pub mod table_extensions;
 pub mod table_freeze;
 #[cfg(feature = "client-wowforever")]

@@ -180,6 +180,13 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// Wowless-pass W1/W4 gates with native evidence on Retail and Forever
+    /// only (cleanroom-answer-1/-2). PTR keeps its base behavior, including
+    /// nil-member diagnostics, until profile evidence is supplied.
+    pub const fn uses_wowless_pass_geometry(self) -> bool {
+        matches!(self, Self::Retail | Self::WowForever)
+    }
+
     /// Only Retail and Forever publish the Rust group-buff settings
     /// model (base gates). Ptr keeps its base Lua-local storage;
     /// Mists, Wrath, Era and Anniversary declare none of it.

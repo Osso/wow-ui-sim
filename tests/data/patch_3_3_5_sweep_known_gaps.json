@@ -23,6 +23,5 @@
   "wt-global-api-BNGetFriendInfo-16",
   "wt-global-api-BNReportPlayer-42",
   "wt-global-api-BNSendFriendInviteByID-46",
-  "wt-global-api-IsBNLogin-68",
-  "wt-global-api-SendSystemMessage-69"
+  "wt-global-api-IsBNLogin-68"
 ]

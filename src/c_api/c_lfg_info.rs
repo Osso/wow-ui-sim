@@ -13,9 +13,7 @@
 //!   when the category id is in `lfg_active_categories`, false otherwise.
 
 use crate::c_api::ensure_namespace;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::c_api::helpers::set_table_array;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -159,10 +157,9 @@ pub(crate) fn register_c_lfg_info_surface(state: &mut LuaState) -> LuaResult<()>
     register_access_methods(state, table_ref)?;
     register_category_methods(state, table_ref)?;
     register_dungeon_methods(state, table_ref)?;
-    #[cfg(feature = "client-retail")]
-    register_queue_state_methods(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
-    register_forever_queue_title_methods(state, table_ref)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        register_queue_state_methods(state, table_ref)?;
+    }
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -262,12 +259,8 @@ fn register_access_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
         can_player_use_group_finder,
     )?;
     table_set_rust_fn_static(state, table_ref, "CanPlayerUseLFD", can_player_use_lfd)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        // Retail/Forever LFGInfoDocumentation.lua:46–53.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        // LFGInfoDocumentation.lua:46–53 across non-Wrath profiles.
         table_set_rust_fn_static(state, table_ref, "CanPlayerUseLFR", can_player_use_lfr)?;
     }
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
@@ -318,23 +311,6 @@ fn register_category_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> L
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
-fn register_forever_queue_title_methods(
-    state: &mut LuaState,
-    table: GcRef<Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        table,
-        "GetAllEntriesForCategory",
-        get_all_entries_for_category,
-    )?;
-    // Forever 70707 LFGInfoDocumentation.lua:159.
-    table_set_rust_fn_static(state, table, "GetLFDLockStates", get_lfd_lock_states)?;
-    table_set_rust_fn_static(state, table, "HideNameFromUI", hide_name_from_ui)
-}
-
-#[cfg(feature = "client-retail")]
 fn register_queue_state_methods(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -342,6 +318,7 @@ fn register_queue_state_methods(state: &mut LuaState, table: GcRef<Table>) -> Lu
         "GetAllEntriesForCategory",
         get_all_entries_for_category,
     )?;
+    // LFGInfoDocumentation.lua:159.
     table_set_rust_fn_static(state, table, "GetLFDLockStates", get_lfd_lock_states)?;
     table_set_rust_fn_static(state, table, "HideNameFromUI", hide_name_from_ui)
 }
@@ -351,7 +328,6 @@ fn register_queue_state_methods(state: &mut LuaState, table: GcRef<Table>) -> Lu
 /// seeded `lfd_dungeons` catalog (positive IDs, split by group size) so the
 /// stock Dungeon/Raid Finder frames are non-empty. Other categories stay
 /// supplied-only.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
     let entries: Vec<i32> = {
@@ -363,7 +339,7 @@ fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
             .map(|entry| entry.entry_id)
             .collect();
         if supplied.is_empty() {
-            stock_lfg_entries(&sim, category)
+            stock_fallback_entries(&sim, category)
         } else {
             supplied
         }
@@ -381,7 +357,18 @@ fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn stock_fallback_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        stock_lfg_entries(sim, category)
+    } else {
+        Vec::new()
+    }
+}
+
 fn stock_lfg_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> {
     const LFD: i32 = 1;
     const RF: i32 = 3;
@@ -398,7 +385,6 @@ fn stock_lfg_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> 
 }
 
 /// INFERRED from Retail Blizzard_GroupFinder (R88da): return supplied lock rows.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_lfd_lock_states(state: &mut LuaState) -> LuaResult<u32> {
     let locks = borrow_state(state)?.lfg_lock_states.clone();
     let result = create_table(state);
@@ -424,7 +410,6 @@ fn get_lfd_lock_states(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED from the Retail model (R88da) and Forever docs: unsupplied IDs are visible; supplied rows set this flag.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn hide_name_from_ui(state: &mut LuaState) -> LuaResult<u32> {
     let entry_id = i32::from_stack(state, 1)?;
     let hide_name = borrow_state(state)?
@@ -436,18 +421,23 @@ fn hide_name_from_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Supplies queue entries and lock rows for selected Retail and Forever LFG consumers.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+/// Supplies queue entries and lock rows on each profile whose declarations or consumers select them.
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    let builder = if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        builder.set_function("SetLfgQueueData", set_lfg_queue_data)?
+    } else {
+        builder
+    };
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder
-        .set_function("SetLfgQueueData", set_lfg_queue_data)?
         .set_function("ShowLfgExpandSearchPrompt", show_expand_search_prompt)?
         .set_function("SetLfrAvailability", super::lfr_availability::supply)?
         .set_function("SetFinderAccess", set_finder_access)?;
     #[cfg(feature = "client-retail")]
     let builder = builder.set_function("SetLfgPartySlot", supply_party_slot)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder.set_function(
         "SetScenarioFinderAvailability",
         super::scenario_finder_availability::supply,
@@ -455,11 +445,19 @@ pub(crate) fn register_admin(
     Ok(builder)
 }
 
+pub(crate) fn register_party_identity_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    use rilua::LuaApiMut;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return Ok(());
+    }
+    LuaApiMut::register_function(lua, "GetPartyLFGID", party_slot_id)?;
+    LuaApiMut::register_function(lua, "GetLFGCategoryForID", category_for_slot)?;
+    Ok(())
+}
+
 #[cfg(feature = "client-retail")]
 pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
-    LuaApiMut::register_function(lua, "GetPartyLFGID", party_slot_id)?;
-    LuaApiMut::register_function(lua, "GetLFGCategoryForID", category_for_slot)?;
     LuaApiMut::register_function(lua, "IsAllowedToUserTeleport", party_teleport_allowed)?;
     LuaApiMut::register_function(lua, "LFGTeleport", request_party_teleport)?;
     LuaApiMut::register_function(lua, "IsLFGComplete", party_lfg_complete)?;
@@ -546,7 +544,6 @@ fn eligible_backfill_dungeon(
     Some((dungeon, category))
 }
 
-#[cfg(feature = "client-retail")]
 fn party_slot_id(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let slot = if sim.is_party_lfg {
@@ -559,7 +556,6 @@ fn party_slot_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
 fn category_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -573,7 +569,6 @@ fn category_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
 fn unique_queue_category(
     entries: &[crate::lua_api::state_types::collections::LfgQueueEntry],
     slot: i32,
@@ -720,7 +715,6 @@ fn show_expand_search_prompt(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_lfg_queue_data(state: &mut LuaState) -> LuaResult<u32> {
     let entry_rows = stack_val(state, 1);
     let lock_rows = stack_val(state, 2);
@@ -732,7 +726,6 @@ fn set_lfg_queue_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn read_lfg_queue_entries(
     state: &mut LuaState,
     value: Val,
@@ -774,7 +767,6 @@ fn read_launch_count(value: Val) -> LuaResult<Option<usize>> {
     Ok(Some(value as usize))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn read_lfg_lock_states(
     state: &mut LuaState,
     value: Val,
@@ -795,7 +787,6 @@ fn read_lfg_lock_states(
         .collect()
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn read_array(state: &LuaState, value: Val) -> LuaResult<Vec<Val>> {
     let Val::Table(reference) = value else {
         return Err(rilua::runtime_error("LFG supplied data must be an array"));
@@ -810,7 +801,6 @@ fn read_array(state: &LuaState, value: Val) -> LuaResult<Vec<Val>> {
         .collect())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn read_lfg_integer(value: Val, field: &str) -> LuaResult<i32> {
     match value {
         Val::Num(number) if number.is_finite() && number.fract() == 0.0 => {
@@ -824,6 +814,14 @@ fn read_lfg_integer(value: Val, field: &str) -> LuaResult<i32> {
 }
 
 fn register_dungeon_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "GetDungeonInfo",
+            crate::c_api::lfg_dungeon_catalog::dungeon_info,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         table_ref,
