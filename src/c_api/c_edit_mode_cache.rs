@@ -1891,8 +1891,6 @@ fn read_v2_layout(
     version: f64,
     allow_optional: bool,
 ) -> Option<(EditModeValue, f64)> {
-    #[cfg(test)]
-    record_parse_attempt();
     let (spec_byte, effective) = header_spec_byte(reader, token1, allow_optional)?;
     let name = reader.read_token()?.to_owned();
     let systems = read_systems(reader, effective, version)?;
