@@ -198,7 +198,8 @@ fn globals_workload_enumerates_every_global_with_passive_values() {
     assert_eq!(workload_stat(&env, "firstSeen"), total);
     assert_eq!(workload_stat(&env, "secondSeen"), total);
     assert_eq!(workload_stat(&env, "passiveSeen"), passive);
-    assert_eq!(workload_stat(&env, "markers"), 3);
+    // Three marker globals are observed by both full scans.
+    assert_eq!(workload_stat(&env, "markers"), 6);
     assert_eq!(workload_stat(&env, "checks"), expected_checks);
 }
 
