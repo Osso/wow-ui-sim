@@ -11,6 +11,7 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::HashMap;
 
 mod additions;
 mod share_codec;
@@ -806,9 +807,6 @@ impl EditModeCacheState {
         rule_14: bool,
     ) {
         let previous = std::mem::take(&mut self.pre_save_rows);
-        if previous.len() != self.layouts.len() + 1 {
-            return;
-        }
         let Some(visible_index) = deleted_custom_index.checked_sub(1) else {
             return;
         };
@@ -1915,21 +1913,20 @@ fn read_systems(
     version: f64,
 ) -> Option<Vec<EditModeValue>> {
     let count = reader.read_count()?;
-    let mut systems = Vec::new();
+    let mut systems: Vec<CachedSystem> = Vec::new();
     for _ in 0..count {
         match read_system(reader, effective_type, version)? {
-            ParsedSystem::Row(row) => systems.push(row),
+            ParsedSystem::Row(cached) => systems.push(cached),
             ParsedSystem::Continuation(encoded) => {
-                let previous = systems.last_mut()?;
-                merge_settings_into(previous, &encoded);
+                systems.last_mut()?.settings.merge_encoded(&encoded);
             }
         }
     }
-    Some(systems)
+    Some(systems.into_iter().map(build_system_info).collect())
 }
 
 enum ParsedSystem {
-    Row(EditModeValue),
+    Row(CachedSystem),
     Continuation(String),
 }
 
@@ -1942,7 +1939,51 @@ struct CachedSystem {
     relative_to: String,
     offset_x: f64,
     offset_y: f64,
-    encoded_settings: String,
+    settings: PendingSettings,
+}
+
+struct PendingSettings {
+    rows: Vec<(f64, f64)>,
+    first: HashMap<u64, usize>,
+}
+
+impl PendingSettings {
+    fn from_encoded(encoded: &str) -> Self {
+        let rows = decode_setting_pairs(encoded);
+        let mut first = HashMap::new();
+        for (index, &(setting, _)) in rows.iter().enumerate() {
+            first.entry(setting_key(setting)).or_insert(index);
+        }
+        #[cfg(test)]
+        record_setting_work(rows.len());
+        Self { rows, first }
+    }
+
+    fn merge_encoded(&mut self, encoded: &str) {
+        for (setting, value) in decode_setting_pairs(encoded) {
+            self.merge_pair(setting, value);
+        }
+    }
+
+    fn merge_pair(&mut self, setting: f64, value: f64) {
+        #[cfg(test)]
+        record_setting_work(1);
+        let key = setting_key(setting);
+        if let Some(&index) = self.first.get(&key) {
+            self.rows[index] = (setting, value);
+        } else {
+            self.first.insert(key, self.rows.len());
+            self.rows.push((setting, value));
+        }
+    }
+
+    fn into_records(self) -> Vec<EditModeValue> {
+        setting_records(self.rows)
+    }
+}
+
+fn setting_key(setting: f64) -> u64 {
+    if setting == 0.0 { 0 } else { setting.to_bits() }
 }
 
 /// VERIFIED EM1/EM3. Retail: t1 system, t2 systemIndex, t3 bool, t4 point,
@@ -1969,15 +2010,9 @@ fn read_system(
     }
     let anchor = scan_anchor(reader, kind)?;
     scan_secondary(reader, kind)?;
-    let encoded_settings = reader.read_token()?.to_owned();
-    let cached = cached_system(
-        system,
-        raw_index,
-        default_position,
-        anchor,
-        encoded_settings,
-    );
-    Some(ParsedSystem::Row(build_system_info(cached)))
+    let settings = PendingSettings::from_encoded(reader.read_token()?);
+    let cached = cached_system(system, raw_index, default_position, anchor, settings);
+    Some(ParsedSystem::Row(cached))
 }
 
 fn cached_system(
@@ -1985,7 +2020,7 @@ fn cached_system(
     raw_index: f64,
     default_position: f64,
     anchor: RawAnchor<'_>,
-    encoded_settings: String,
+    settings: PendingSettings,
 ) -> CachedSystem {
     CachedSystem {
         system,
@@ -1996,7 +2031,7 @@ fn cached_system(
         relative_to: anchor.relative_to.to_owned(),
         offset_x: anchor.offset_x,
         offset_y: anchor.offset_y,
-        encoded_settings,
+        settings,
     }
 }
 
@@ -2106,39 +2141,6 @@ fn read_continuation(reader: &mut CacheReader<'_>, version: f64) -> Option<Strin
     scan_continuation(reader, version >= 2.0).map(str::to_owned)
 }
 
-fn merge_settings_into(target: &mut EditModeValue, encoded: &str) {
-    let extra = decode_setting_chunks(encoded);
-    let settings = target.field("settings").cloned();
-    let combined = merge_setting_lists(settings, extra);
-    replace_field(target, "settings", combined);
-}
-
-fn merge_setting_lists(
-    existing: Option<EditModeValue>,
-    extra: Vec<EditModeValue>,
-) -> EditModeValue {
-    let mut combined = existing
-        .and_then(EditModeValue::table_values)
-        .unwrap_or_default();
-    for entry in extra {
-        replace_or_append_setting(&mut combined, entry);
-    }
-    EditModeValue::array(combined)
-}
-
-fn replace_field(target: &mut EditModeValue, name: &str, value: EditModeValue) {
-    let EditModeValue::Table(entries) = target else {
-        return;
-    };
-    for (key, slot) in entries.iter_mut() {
-        if matches!(key, EditModeKey::String(k) if k == name) {
-            *slot = value;
-            return;
-        }
-    }
-    entries.push((EditModeKey::String(name.to_owned()), value));
-}
-
 /// VERIFIED EM3: `-1` publishes nil; other indices publish stored + 1.
 fn adjust_system_index(raw: f64) -> Option<f64> {
     (raw != -1.0).then_some(raw + 1.0)
@@ -2152,6 +2154,8 @@ fn is_status_tracking_hidden(system: f64, default_position: f64) -> bool {
 
 fn build_system_info(cached: CachedSystem) -> EditModeValue {
     let hidden = is_status_tracking_hidden(cached.system, cached.default_position);
+    let anchor = build_anchor_info(&cached);
+    let settings = cached.settings.into_records();
     EditModeValue::object([
         ("system", EditModeValue::Number(cached.system)),
         (
@@ -2165,11 +2169,8 @@ fn build_system_info(cached: CachedSystem) -> EditModeValue {
             "isInDefaultPosition",
             EditModeValue::Boolean(cached.default_position != 0.0),
         ),
-        ("anchorInfo", build_anchor_info(&cached)),
-        (
-            "settings",
-            EditModeValue::array(decode_setting_chunks(&cached.encoded_settings)),
-        ),
+        ("anchorInfo", anchor),
+        ("settings", EditModeValue::array(settings)),
     ])
 }
 
@@ -2211,7 +2212,7 @@ fn build_layout(name: String, systems: Vec<EditModeValue>) -> EditModeValue {
 /// 34 is the -1 escape that folds into the previous value
 /// (+= 90 * chunk). Out-of-range bytes drop the pair (native rejection
 /// is UNKNOWN).
-fn decode_setting_chunks(encoded: &str) -> Vec<EditModeValue> {
+fn decode_setting_pairs(encoded: &str) -> Vec<(f64, f64)> {
     let mut settings: Vec<(f64, f64)> = Vec::new();
     for pair in encoded.as_bytes().chunks_exact(2) {
         let Some((setting, chunk)) = setting_pair(pair) else {
@@ -2219,9 +2220,17 @@ fn decode_setting_chunks(encoded: &str) -> Vec<EditModeValue> {
         };
         apply_setting_chunk(&mut settings, setting, chunk);
     }
+    #[cfg(test)]
+    record_setting_work(settings.len());
+    settings
+}
+
+fn setting_records(settings: Vec<(f64, f64)>) -> Vec<EditModeValue> {
+    #[cfg(test)]
+    record_setting_work(settings.len());
     settings
         .into_iter()
-        .map(|(s, v)| setting_record(s, v))
+        .map(|(setting, value)| setting_record(setting, value))
         .collect()
 }
 
@@ -2273,6 +2282,7 @@ fn frame_point(value: f64) -> String {
 thread_local! {
     static PARSE_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static SYSTEM_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SETTING_WORK: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[cfg(test)]
@@ -2303,6 +2313,21 @@ fn system_read_count() -> usize {
 #[cfg(test)]
 fn reset_system_reads() {
     SYSTEM_READS.with(|count| count.set(0));
+}
+
+#[cfg(test)]
+fn record_setting_work(amount: usize) {
+    SETTING_WORK.with(|count| count.set(count.get() + amount));
+}
+
+#[cfg(test)]
+fn reset_setting_work() {
+    SETTING_WORK.with(|count| count.set(0));
+}
+
+#[cfg(test)]
+fn setting_work_count() -> usize {
+    SETTING_WORK.with(std::cell::Cell::get)
 }
 
 #[cfg(test)]
@@ -2357,6 +2382,226 @@ mod tests {
             .unwrap_or_default()
     }
 
+    fn number_field(value: &EditModeValue, name: &str) -> Option<f64> {
+        value.field(name).and_then(EditModeValue::number)
+    }
+
+    fn bool_field(value: &EditModeValue, name: &str) -> Option<bool> {
+        match value.field(name) {
+            Some(EditModeValue::Boolean(flag)) => Some(*flag),
+            _ => None,
+        }
+    }
+
+    fn string_field<'a>(value: &'a EditModeValue, name: &str) -> Option<&'a str> {
+        match value.field(name) {
+            Some(EditModeValue::String(text)) => Some(text.as_str()),
+            _ => None,
+        }
+    }
+
+    fn setting_rows(system: &EditModeValue) -> Vec<EditModeValue> {
+        system
+            .field("settings")
+            .cloned()
+            .and_then(EditModeValue::table_values)
+            .unwrap_or_default()
+    }
+
+    fn setting_fields(row: &EditModeValue) -> (Option<f64>, Option<f64>) {
+        (number_field(row, "setting"), number_field(row, "value"))
+    }
+
+    fn required_system_stream() -> String {
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            "2 0 2 A 1 0 1 0 4 UIParent 12.5 -34 ##\0".to_owned()
+        } else {
+            "2 0 2 A 1 0 1 0 4 4 UIParent 12.5 -34 -1 ##\0".to_owned()
+        }
+    }
+
+    fn assert_positive_system_control() {
+        reset_system_reads();
+        let parsed = decode_account_cache(Some(&required_system_stream()));
+        assert!(
+            system_read_count() > 0,
+            "positive control measures system reads"
+        );
+        assert!(!parsed.missing_layouts);
+        assert_eq!(parsed.layouts.len(), 1);
+        assert_eq!(layout_name(&parsed.layouts[0]), "A");
+        let systems = layout_systems(&parsed.layouts[0]);
+        assert_eq!(systems.len(), 1);
+        let system = &systems[0];
+        assert_eq!(number_field(system, "system"), Some(0.0));
+        assert_eq!(number_field(system, "systemIndex"), Some(2.0));
+        assert_eq!(bool_field(system, "isInDefaultPosition"), Some(false));
+        assert_eq!(bool_field(system, "hidden"), Some(false));
+        let anchor = system.field("anchorInfo").expect("anchor");
+        assert_eq!(number_field(anchor, "offsetX"), Some(12.5));
+        assert_eq!(number_field(anchor, "offsetY"), Some(-34.0));
+        assert_eq!(string_field(anchor, "point"), Some("CENTER"));
+        assert_eq!(string_field(anchor, "relativeTo"), Some("UIParent"));
+        let settings = setting_rows(system);
+        assert_eq!(settings.len(), 1);
+        assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(0.0)));
+    }
+
+    fn continuation_prefix(n: usize) -> String {
+        let row =
+            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+                "0 1 0 0 UIParent 0.5 0"
+            } else {
+                "0 1 0 0 0 UIParent 0.5 0 -1"
+            };
+        format!("2 0 4 7 {} {row} ", n + 1)
+    }
+
+    fn reviewer_continuation_stream(n: usize) -> String {
+        let mut text = continuation_prefix(n);
+        text.push_str(&"##$#".repeat(n));
+        text.push_str(&" -1 0 0 -1 #$".repeat(n));
+        text.push('\0');
+        text
+    }
+
+    fn adversarial_continuation_stream(n: usize) -> String {
+        let mut text = continuation_prefix(n);
+        text.push_str(&"##$#".repeat(n));
+        text.push_str("%#");
+        text.push_str(&" -1 0 0 -1 %$".repeat(n));
+        text.push('\0');
+        text
+    }
+
+    fn parse_with_setting_work(stream: &str) -> (usize, ParsedCache) {
+        reset_setting_work();
+        let parsed = decode_account_cache(Some(stream));
+        (setting_work_count(), parsed)
+    }
+
+    fn reviewer_merged_settings(parsed: &ParsedCache, n: usize) {
+        assert!(!parsed.missing_layouts);
+        assert_eq!(parsed.layouts.len(), 1);
+        assert_eq!(layout_name(&parsed.layouts[0]), "7");
+        let systems = layout_systems(&parsed.layouts[0]);
+        assert_eq!(systems.len(), 1);
+        let settings = setting_rows(&systems[0]);
+        assert_eq!(settings.len(), 2 * n);
+        assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(1.0)));
+        assert_eq!(setting_fields(&settings[1]), (Some(1.0), Some(0.0)));
+        assert_eq!(setting_fields(&settings[2]), (Some(0.0), Some(0.0)));
+        assert_eq!(setting_fields(&settings[2 * n - 1]), (Some(1.0), Some(0.0)));
+    }
+
+    fn adversarial_merged_settings(parsed: &ParsedCache, n: usize) {
+        assert!(!parsed.missing_layouts);
+        assert_eq!(parsed.layouts.len(), 1);
+        assert_eq!(layout_name(&parsed.layouts[0]), "7");
+        let systems = layout_systems(&parsed.layouts[0]);
+        assert_eq!(systems.len(), 1);
+        let settings = setting_rows(&systems[0]);
+        assert_eq!(settings.len(), 2 * n + 1);
+        assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(0.0)));
+        assert_eq!(setting_fields(&settings[1]), (Some(1.0), Some(0.0)));
+        assert_eq!(setting_fields(&settings[2 * n - 1]), (Some(1.0), Some(0.0)));
+        assert_eq!(setting_fields(&settings[2 * n]), (Some(2.0), Some(1.0)));
+    }
+
+    #[test]
+    fn reviewer_continuation_settings_work_scales_linearly() {
+        let (work, parsed) = parse_with_setting_work(&reviewer_continuation_stream(100));
+        let (double_work, doubled) = parse_with_setting_work(&reviewer_continuation_stream(200));
+        reviewer_merged_settings(&parsed, 100);
+        reviewer_merged_settings(&doubled, 200);
+        assert!(
+            double_work <= work * 2 + 4,
+            "reviewer setting work {work} -> {double_work}"
+        );
+    }
+
+    #[test]
+    fn adversarial_continuation_settings_work_scales_linearly() {
+        let (work, parsed) = parse_with_setting_work(&adversarial_continuation_stream(100));
+        let (double_work, doubled) = parse_with_setting_work(&adversarial_continuation_stream(200));
+        adversarial_merged_settings(&parsed, 100);
+        adversarial_merged_settings(&doubled, 200);
+        assert!(
+            double_work <= work * 2 + 4,
+            "adversarial setting work {work} -> {double_work}"
+        );
+    }
+
+    fn test_row(name: &str, layout_type: f64, spec_byte: f64) -> LayoutRow {
+        LayoutRow {
+            value: EditModeValue::object([
+                ("layoutName", EditModeValue::String(name.to_owned())),
+                ("layoutType", EditModeValue::Number(layout_type)),
+            ]),
+            spec_byte,
+        }
+    }
+
+    fn permute_rows(rows: &mut Vec<LayoutRow>, start: usize, out: &mut Vec<Vec<LayoutRow>>) {
+        if start == rows.len() {
+            out.push(rows.clone());
+            return;
+        }
+        for index in start..rows.len() {
+            rows.swap(start, index);
+            permute_rows(rows, start + 1, out);
+            rows.swap(start, index);
+        }
+    }
+
+    fn assert_deletion_permutations(previous: &[LayoutRow], rule_14: bool) {
+        let order = visible_storage_order(previous, rule_14);
+        for visible_index in 1..=order.len() {
+            let saved: Vec<_> = order
+                .iter()
+                .enumerate()
+                .filter(|(position, _)| *position + 1 != visible_index)
+                .map(|(_, &storage)| previous[storage].value.clone())
+                .collect();
+            let expected: Vec<f64> = order
+                .iter()
+                .enumerate()
+                .filter(|(position, _)| *position + 1 != visible_index)
+                .map(|(_, &storage)| previous[storage].spec_byte)
+                .collect();
+            let mut cache = EditModeCacheState::default();
+            cache.pre_save_rows = previous.to_vec();
+            cache.layouts = saved
+                .into_iter()
+                .map(|value| LayoutRow {
+                    value,
+                    spec_byte: 99.0,
+                })
+                .collect();
+            cache.preserve_deleted_row_bytes(visible_index, rule_14);
+            let actual: Vec<f64> = cache.layouts.iter().map(|row| row.spec_byte).collect();
+            assert_eq!(actual, expected, "permutation deletion mapping");
+        }
+    }
+
+    #[test]
+    fn deletion_storage_mapping_preserves_visible_survivor_bytes_for_all_permutations() {
+        let mut seed = vec![
+            test_row("A", 1.0, 0.0),
+            test_row("A", 1.0, 1.0),
+            test_row("B", 1.0, 0.0),
+            test_row("C", 2.0, 0.0),
+            test_row("C", 2.0, 1.0),
+        ];
+        let mut permutations = Vec::new();
+        permute_rows(&mut seed, 0, &mut permutations);
+        for previous in permutations {
+            for rule_14 in [false, true] {
+                assert_deletion_permutations(&previous, rule_14);
+            }
+        }
+    }
+
     fn parsed_layout_names(parsed: &ParsedCache) -> Vec<String> {
         parsed
             .layouts
@@ -2404,6 +2649,7 @@ mod tests {
                 "bounded truncated recovery"
             );
         }
+        assert_positive_system_control();
     }
 
     #[cfg(feature = "client-wowforever")]
@@ -2447,6 +2693,7 @@ mod tests {
                 .iter()
                 .all(|row| layout_systems(row).is_empty())
         );
+        assert_positive_system_control();
     }
 
     #[cfg(not(feature = "client-wowforever"))]
@@ -2469,5 +2716,6 @@ mod tests {
                 .iter()
                 .all(|row| layout_systems(row).is_empty())
         );
+        assert_positive_system_control();
     }
 }

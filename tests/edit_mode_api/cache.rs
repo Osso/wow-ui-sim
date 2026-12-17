@@ -1364,32 +1364,46 @@ fn edit_mode_forever_type_five_reads_secondary_block_without_overwriting_anchor(
     .expect("type 5 secondary block");
 }
 
+const READ_STREAM_SUMMARY_LUA: &str = r#"
+    local layouts = C_EditMode.GetLayouts().layouts
+    local names = {}
+    for _, layout in ipairs(layouts) do table.insert(names, layout.layoutName) end
+    local system = layouts[#layouts].systems[1]
+    local anchor = system.anchorInfo
+    local setting = system.settings[1]
+    return table.concat(names, ",") .. "|" .. system.system .. "|" .. system.systemIndex
+        .. "|" .. tostring(system.isInDefaultPosition) .. "|" .. tostring(system.hidden)
+        .. "|" .. anchor.point .. "|" .. anchor.relativeTo
+        .. "|" .. anchor.offsetX .. "|" .. anchor.offsetY
+        .. "|" .. #system.settings .. "|" .. setting.setting .. "|" .. setting.value
+"#;
+
+fn read_stream_summary(account: &str) -> String {
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    env.eval(READ_STREAM_SUMMARY_LUA)
+        .expect("read layout stream summary")
+}
+
 #[test]
 fn edit_mode_cache_prefers_complete_stream_over_incomplete_rows() {
-    let account = if is_forever() {
+    let complete = if is_forever() {
         "2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##\0"
     } else {
         "2 0 4 1 0 1 8 0 1 6 6 UIParent 35 145 -1 ##\0"
     };
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
-    let count: i32 = env
-        .eval(
-            r#"
-            local layouts = C_EditMode.GetLayouts().layouts
-            assert(#layouts == 1, "one complete layout")
-            assert(layouts[1].layoutName == "0")
-            assert(#layouts[1].systems == 1, "system 8 survives")
-            local system = layouts[1].systems[1]
-            assert(system.system == 8 and system.systemIndex == 1)
-            assert(system.isInDefaultPosition == true and system.hidden == false)
-            local anchor = system.anchorInfo
-            assert(anchor.point == "BOTTOMLEFT" and anchor.relativeTo == "UIParent")
-            assert(anchor.offsetX == 35 and anchor.offsetY == 145)
-            return #layouts
-            "#,
-        )
-        .expect("read complete layout stream");
-    assert_eq!(count, 1);
+    let varied = if is_forever() {
+        "2 0 4 0 Varied 1 5 2 0 4 WorldFrame 12.5 -3 #$\0"
+    } else {
+        "2 0 4 0 Varied 1 5 2 0 4 4 WorldFrame 12.5 -3 -1 #$\0"
+    };
+    assert_eq!(
+        read_stream_summary(complete),
+        "0|8|1|true|false|BOTTOMLEFT|UIParent|35|145|1|0|0"
+    );
+    assert_eq!(
+        read_stream_summary(varied),
+        "Varied|5|3|false|false|CENTER|WorldFrame|12.5|-3|1|0|1"
+    );
 }
 
 fn delete_equal_row(remove: i32) -> (i32, i32, i32) {
@@ -1432,27 +1446,107 @@ fn edit_mode_cache_deleting_equal_row_keeps_survivor_bytes() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn edit_mode_cache_forever_complete_short_stream_beats_incomplete_optional_rows() {
-    let account = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
-    let names: String = env
-        .eval(
-            r#"
-            local layouts = C_EditMode.GetLayouts().layouts
-            assert(#layouts == 3, "three complete layouts")
-            local names = {}
-            for _, layout in ipairs(layouts) do table.insert(names, layout.layoutName) end
-            assert(table.concat(names, ",") == "7,1,B")
-            local system = layouts[3].systems[1]
-            assert(system.system == 8 and system.systemIndex == 1)
-            assert(system.isInDefaultPosition == true and system.hidden == false)
-            local anchor = system.anchorInfo
-            assert(anchor.point == "BOTTOMLEFT" and anchor.relativeTo == "UIParent")
-            assert(anchor.offsetX == 35 and anchor.offsetY == 145)
-            return table.concat(names, ",")
-            "#,
-        )
-        .expect("read complete short stream");
-    assert_eq!(names, "7,1,B");
+    assert_eq!(
+        read_stream_summary("2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145 ##\0"),
+        "7,1,B|8|1|true|false|BOTTOMLEFT|UIParent|35|145|1|0|0"
+    );
+    assert_eq!(
+        read_stream_summary("2 0 4 9 0 0 2 0 0 C 1 5 2 0 8 WorldFrame 12.5 -3 #$\0"),
+        "9,2,C|5|3|false|false|BOTTOMRIGHT|WorldFrame|12.5|-3|1|0|1"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+const MIXED_EQUAL_DELETE_LUA: &str = r#"
+    local presets = Enum.EditModePresetLayoutsMeta.NumValues
+    A_Admin.SetGameRule('CharacterlessLogin', {rule})
+    local info = C_EditMode.GetLayouts()
+    local a0, a1 = info.layouts[1], info.layouts[2]
+    local char = {{
+        layoutName = 'Char',
+        layoutType = Enum.EditModeLayoutType.Character,
+        systems = {{}},
+    }}
+    C_EditMode.SaveLayouts({{ activeLayout = 1, layouts = {{ a0, char, a1 }} }})
+    local t = C_EditMode.GetLayouts()
+    table.remove(t.layouts, {delete_visible})
+    t.activeLayout = 1
+    C_EditMode.SaveLayouts(t)
+    C_EditMode.OnLayoutDeleted(presets + {delete_visible})
+    C_EditMode.SetActiveLayout(presets + 1)
+    local info = C_EditMode.GetLayouts()
+    return info.activeLayout, #info.layouts
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const EXACT_EQUAL_DELETE_LUA: &str = r#"
+    local presets = Enum.EditModePresetLayoutsMeta.NumValues
+    local info = C_EditMode.GetLayouts()
+    local char = {
+        layoutName = 'Char',
+        layoutType = Enum.EditModeLayoutType.Character,
+        systems = {},
+    }
+    C_EditMode.SaveLayouts({
+        activeLayout = 1,
+        layouts = { char, info.layouts[1], info.layouts[2] },
+    })
+    A_Admin.SetGameRule('CharacterlessLogin', 0)
+    local t = C_EditMode.GetLayouts()
+    table.remove(t.layouts, 1)
+    t.activeLayout = 1
+    C_EditMode.SaveLayouts(t)
+    C_EditMode.OnLayoutDeleted(presets + 1)
+    C_EditMode.SetActiveLayout(presets + 1)
+    local info = C_EditMode.GetLayouts()
+    return info.activeLayout, #info.layouts, info.layouts[1].layoutName
+"#;
+
+#[cfg(feature = "client-wowforever")]
+fn delete_equal_account_scenario(rule_active: bool, delete_visible: i32, spec: i32) -> (i32, i32) {
+    let account = "2 0 4 0 A 0 4 1 A 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", spec);
+    let lua = format!(
+        MIXED_EQUAL_DELETE_LUA,
+        rule = i32::from(rule_active),
+        delete_visible = delete_visible
+    );
+    env.eval(&lua)
+        .expect("delete equal Account in mixed storage")
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_equal_account_delete_contrasts() {
+    let hidden_delete = delete_equal_account_scenario(false, 1, 2);
+    assert_eq!(
+        hidden_delete,
+        (4, 1),
+        "hidden Character storage deletes A0 and keeps survivor A1 byte 1"
+    );
+    let visible_first = delete_equal_account_scenario(true, 1, 2);
+    assert_eq!(
+        visible_first,
+        (4, 2),
+        "deleting visible A0 leaves A1 byte 1 in mixed storage"
+    );
+    let visible_second = delete_equal_account_scenario(true, 2, 1);
+    assert_eq!(
+        visible_second,
+        (4, 2),
+        "deleting visible A1 leaves A0 byte 0 in mixed storage"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_cache_forever_deleting_equal_account_with_hidden_character_keeps_survivor_byte() {
+    let account = "2 0 4 0 A 0 4 1 A 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
+    let (active, count, name): (i32, i32, String) = env
+        .eval(EXACT_EQUAL_DELETE_LUA)
+        .expect("delete equal Account with hidden Character");
+    assert_eq!((count, name.as_str()), (1, "A"));
+    assert_eq!(active, 4, "surviving second equal Account keeps byte 1");
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -1483,6 +1577,33 @@ fn edit_mode_cache_forever_deleting_character_keeps_account_spec_byte() {
     assert_eq!(presets, 3);
     assert_eq!((name.as_str(), count), ("Acct", 1));
     assert_eq!(active, presets + 1, "surviving Account layout keeps byte 1");
+    assert_equal_account_delete_contrasts();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+const REQUIRED_SYSTEM_ASSERT_LUA: &str = r#"
+    local layouts = C_EditMode.GetLayouts().layouts
+    assert(#layouts == 1 and layouts[1].layoutName == "A")
+    local system = layouts[1].systems[1]
+    assert(system.system == 0 and system.systemIndex == 2)
+    assert(system.isInDefaultPosition == false and system.hidden == false)
+    local anchor = system.anchorInfo
+    assert(anchor.point == "CENTER" and anchor.relativePoint == "CENTER")
+    assert(anchor.relativeTo == "UIParent")
+    assert(anchor.offsetX == 12.5 and anchor.offsetY == -34)
+    assert(#system.settings == 1 and system.settings[1].setting == 0
+        and system.settings[1].value == 0)
+"#;
+
+#[cfg(not(feature = "client-wowforever"))]
+fn assert_required_system_control() {
+    let (_temp, env) = load_env_with_caches(
+        "2 0 2 A 1 0 1 0 4 4 UIParent 12.5 -34 -1 ##\0",
+        "0 0 0 0 0\0",
+        1,
+    );
+    env.exec(REQUIRED_SYSTEM_ASSERT_LUA)
+        .expect("required system control");
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -1530,6 +1651,7 @@ fn edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear() {
     let account = ambiguous_account_stream(blocks, |k| k, " 4 7 0 0 X 0\0");
     let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0\0", 1);
     assert_ambiguous_rows(&env, blocks);
+    assert_required_system_control();
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -1539,4 +1661,5 @@ fn edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear() {
     let account = ambiguous_account_stream(blocks, |_| blocks + 50, " 4 7 0 0 X 0\0");
     let (_temp, env) = load_env_with_caches(&account, "0 0 0 0 0\0", 1);
     assert_ambiguous_rows(&env, blocks);
+    assert_required_system_control();
 }

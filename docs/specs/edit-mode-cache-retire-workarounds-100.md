@@ -65,14 +65,27 @@ UNKNOWN).
   one deterministic system transition per token cursor for each used system kind, answers
   all candidate system-run endpoints with an offline linear level-ancestor walk, memoizes
   continuation scores by token cursor, and builds row values only along the chosen path.
-  Header parsing, system transitions, ancestor queries and recovery are therefore linear in
-  tokens for every input: 21 attempts for the 20-row truncated fixture, and 100 blocks of
+  Continuation settings merge into the pending previous system in place: the row settings
+  token seeds the pending list and a first-occurrence index by setting id, each continuation
+  pair replaces that indexed first match or appends and records its first index, and the
+  record table is built once when the system is published. Order, duplicate rows and
+  first-match replacement semantics match sequential `replace_or_append_setting`; merge work
+  and copies are linear in decoded entries (no per-continuation list clone).
+  Header parsing, system transitions, ancestor queries, recovery and chosen-row settings
+  publication are therefore linear in tokens for every input: 21 attempts for the 20-row
+  truncated fixture, and 100 blocks of
   `4 1 k 0 8 1 0 4 X 0 0 3 0 0` (400 zero-system rows) do not build `k` speculative systems
   (`n(n-1)/2 = 4,950`) even with a truncated `3 New 1` tail. The Retail v2 stream
   `2 0 2 A 0 2 B 0` plus blocks `4 7 0 k 8 2 0 4 1 X 0 0 3 0` for k=99..1 plus suffix
   `4 7 0 0 X 0` parses 400 zero-system rows with no speculative system construction; a
   generalized stream with overlong constant counts also parses its fallback rows linearly.
-  It makes no native precedence claim and no test asserts either reading as native.
+  The Retail v2 continuation stream `2 0 4 7 {n+1} 0 1 0 0 0 UIParent 0.5 0 -1` plus
+  `##$#` repeated n plus ` -1 0 0 -1 #$` repeated n merges its alternating list in place and
+  preserves order/first-match value; the same shape on Forever drops the extra
+  relativePoint token. A per-setting work counter grows at most about 2x from n=100 to
+  n=200 for both that input and an adversarial stream with a long alternating list whose
+  trailing setting id is updated by every continuation. It makes no native precedence
+  claim and no test asserts either reading as native.
   Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
   (length 1..=50).
 - System row token order (VERIFIED EM1/EM3):
@@ -127,11 +140,17 @@ UNKNOWN).
     list is retained until `OnLayoutDeleted(index)`: the shipped manager calls
     `table.remove`, `SaveLayouts`, then `OnLayoutDeleted` with the combined index. The
     deletion index addresses the prior visible order (`Account` rows before `Character` rows
-    when rule 14 is active), not storage order: the model resolves that visible index to the
-    prior storage occurrence, removes it, and rematches the saved rows against the survivors.
-    Thus deleting the middle or last of three equal rows (`[1,0,1]`) leaves `[1,1]` or `[1,0]`
-    respectively, not the deleted occurrence's byte, and deleting a visible `Character` row
-    after a mixed `{Char, Acct}` save preserves the surviving `Acct` row's byte.
+    when rule 14 is active, with hidden Character rows omitted), not storage order: the model
+    resolves that visible index to the prior storage occurrence, removes it, and rematches
+    the saved rows against the survivors. No row-count equality precondition applies: hidden
+    Character rows can make the prior storage list longer than the saved rows plus one (for
+    example equal Accounts with different spec bytes in mixed `{Account, Character}` storage
+    where a hidden Character row is absent from the saved list). Thus deleting the middle or
+    last of three equal rows (`[1,0,1]`) leaves `[1,1]` or `[1,0]` respectively, not the
+    deleted occurrence's byte; deleting a visible `Character` row after a mixed `{Char, Acct}`
+    save preserves the surviving `Acct` row's byte; and deleting either equal Account in mixed
+    storage preserves the surviving Account's byte (including byte 0 when the later equal row
+    is deleted).
     `OnLayoutDeleted` clears every spec slot that references the deleted index to 0 and
     shifts higher spec slots by -1 because the shipped `EditModeManager:DeleteLayout` calls
     `table.remove` and shifts higher indices.
@@ -216,15 +235,23 @@ and uncached paths); the cache overwrites supplied ids.
   preset counts, equal-index no-op preserving `-1` slots, live selection survival after file
   import and spec changes, kind-2 active-rule and filtered range, continuation merge, invalid
   digits, Forever rejected-index fallback and type>5 rejection, complete-stream recovery
-  (`edit_mode_cache_prefers_complete_stream_over_incomplete_rows`), Forever complete
-  short-stream recovery (`edit_mode_cache_forever_complete_short_stream_beats_incomplete_optional_rows`),
-  mixed-bucket deletion bytes (`edit_mode_cache_forever_deleting_character_keeps_account_spec_byte`),
+  (`edit_mode_cache_prefers_complete_stream_over_incomplete_rows`, varied payload),
+  Forever complete short-stream recovery
+  (`edit_mode_cache_forever_complete_short_stream_beats_incomplete_optional_rows`, varied
+  payload), mixed-bucket deletion bytes
+  (`edit_mode_cache_forever_deleting_character_keeps_account_spec_byte`, including equal
+  Account contrasts in mixed storage), exact hidden-Character equal-Account deletion
+  (`edit_mode_cache_forever_deleting_equal_account_with_hidden_character_keeps_survivor_byte`),
   equal-row deletion bytes (`edit_mode_cache_deleting_equal_row_keeps_survivor_bytes`), and
   ambiguous Retail/PTR block rows (`edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear`,
-  `edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear`).
+  `edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear`, with required-system
+  controls).
 - `src/c_api/c_edit_mode_cache.rs` unit tests — linear truncated attempts, complete-stream
-  truncation status, bounded system reads for ambiguous blocks, Forever short-stream recovery,
-  and reviewer/adversarial ambiguous-block linear scans.
+  truncation status, bounded system reads for ambiguous blocks with positive required-system
+  controls and nonzero measured counts, Forever short-stream recovery, reviewer/adversarial
+  continuation settings value/order/work scaling from n to 2n, deletion-to-storage mapping
+  for all permutations of equal Accounts, mixed Character rows and both rule-14 states, and
+  reviewer/adversarial ambiguous-block linear scans.
 - `tests/edit_mode_profile_registration.rs` — published member surface by profile.
 - `tests/edit_mode_cache_startup.rs` — file-cache import through real startup (Retail/PTR/
   Forever), empty-cache and file-backed Game Menu opener, original consumer switch.
