@@ -119,11 +119,12 @@ fn edit_mode_layout_api_persists_active_layout_and_saved_layouts() {
     let (active, count, name, offset_x, icon_size): (i32, i32, String, i32, i32) = env
         .eval(READ_CUSTOM_LAYOUT_LUA)
         .expect("read saved layout state");
-    // VERIFIED (Q10): 2 selects the only custom layout; 9 is out of
-    // range for one saved layout and must be a silent no-op.
+    // VERIFIED (Q10): 2 is accepted; 9 is out of range and a no-op.
+    // Forever Q3 maps selected 2 on slot 0 to the preferred byte (0).
+    let expected_active = if is_forever() { 0 } else { 2 };
     assert_eq!(
         (active, count, name.as_str(), offset_x, icon_size),
-        (2, 1, "Custom", 42, 4)
+        (expected_active, 1, "Custom", 42, 4)
     );
 }
 
@@ -640,7 +641,8 @@ fn edit_mode_set_active_layout_equal_index_is_noop() {
     let active: i32 = env
         .eval("return C_EditMode.GetLayouts().activeLayout")
         .expect("read active");
-    assert_eq!(active, 2);
+    let expected = if is_forever() { 0 } else { 2 };
+    assert_eq!(active, expected);
 }
 
 #[test]

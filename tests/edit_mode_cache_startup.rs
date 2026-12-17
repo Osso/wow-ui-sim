@@ -28,7 +28,7 @@ const FIRST_LAYOUT_TOKENS: usize = 457;
 #[cfg(not(feature = "client-wowforever"))]
 const FIRST_LAYOUT_TOKENS: usize = 561;
 const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
-const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 2 4 0\0";
+const MISALIGNED_CHARACTER_CACHE: &[u8] = b"2 2 2 4 0\0";
 
 fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_cache: &[u8]) {
     let wtf = root.join("WTF");
@@ -49,7 +49,7 @@ fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_ca
         "Test Realm",
         "Testchar",
     ));
-    env.state().borrow_mut().player.active_spec_index = 2;
+    env.state().borrow_mut().player.active_spec_index = 1;
     let loaded = env
         .loader_env()
         .with_state(|state| manager.load_edit_mode_cache(state))
@@ -285,19 +285,40 @@ fn native_preset_index_two_keeps_classic_and_horizontal_micro_menu() {
     }
 }
 
+fn assert_startup_consumer_layout(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wowforever") {
+        env.exec(
+            r#"
+            assert(C_EditMode.GetLayouts().activeLayout == 0,
+                "Forever selected 2 publishes preferred 0")
+            assert(EditModeManagerFrame:GetActiveLayoutInfo() == nil,
+                "preferred 0 has no row 0")
+            "#,
+        )
+        .expect("original Forever startup consumer selection");
+        return;
+    }
+    env.exec(
+        r#"
+        assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Classic",
+            "original startup consumer selects cached Classic")
+        "#,
+    )
+    .expect("original startup consumer selects cached Classic");
+}
+
 fn switch_to_saved_layout_after_startup(env: &WowLuaEnv) {
+    assert_startup_consumer_layout(env);
     env.exec(
         r#"
         local presetCount = #EditModePresetLayoutManager:GetCopyOfPresetLayouts()
         local savedIndex = presetCount + 2
-        assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Classic",
-            "original startup consumer selects cached Classic")
         EditModeManagerFrame:SelectLayout(savedIndex)
         assert(C_EditMode.GetLayouts().activeLayout == savedIndex,
             "original layout selector stores the combined index")
         "#,
     )
-    .expect("original EditMode startup and layout selection");
+    .expect("original EditMode layout selection");
     dispatch_specialization_change(env);
     env.exec(
         r#"
