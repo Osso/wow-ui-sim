@@ -109,6 +109,7 @@ function luaobject.make_type(ty, methods, shared, options)
   mt.__tostring = function(object)
     return ty .. ": 0x" .. string.format("%x", ids[object] or 0)
   end
+  mt.__wow_luaobject_type = ty
   mt.__metatable = false
   return {
     new = function()
@@ -202,19 +203,28 @@ fn type_cache_entry(state: &mut LuaState, type_name: &str) -> LuaResult<Option<(
     Ok(Some((metatable, methods)))
 }
 
-pub(crate) fn is_type(state: &mut LuaState, value: Val, type_name: &str) -> LuaResult<bool> {
+pub(crate) fn is_type(state: &mut LuaState, value: Val, type_name: &str) -> bool {
     let Val::Userdata(reference) = value else {
-        return Ok(false);
+        return false;
     };
-    let Some((Val::Table(expected), _)) = type_cache_entry(state, type_name)? else {
-        return Ok(false);
-    };
-    Ok(state
+    let Some(metatable) = state
         .gc
         .userdata
         .get(reference)
         .and_then(|object| object.metatable())
-        == Some(expected))
+    else {
+        return false;
+    };
+    let key = create_string(state, "__wow_luaobject_type");
+    let marker = raw_table_get(state, metatable, key);
+    let Val::Str(string_ref) = marker else {
+        return false;
+    };
+    state
+        .gc
+        .string_arena
+        .get(string_ref)
+        .is_some_and(|string| string.data() == type_name.as_bytes())
 }
 
 pub(crate) fn prepare_type(
@@ -251,6 +261,7 @@ pub(crate) fn prepare_type(
     table_set(state, mt, "__index", index);
     table_set(state, mt, "__newindex", newindex);
     table_set(state, mt, "__tostring", tostring);
+    table_set(state, mt, "__wow_luaobject_type", type_name_value);
     table_set(state, mt, "__metatable", Val::Bool(false));
 
     let entry = create_table(state);

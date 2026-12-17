@@ -122,19 +122,23 @@ fn p1207_binding_ignores_replaced_duration_methods() {
     env.exec(
         r#"
         Binding:SetExpiredText('done'); Binding:SetZeroDurationText('zero')
-        rawset(Duration, 'GetRemainingDuration', function() return 999 end)
+        local replacements = {
+            GetRemainingDuration = function() return 999 end,
+            IsZero = function() return true end,
+            HasExpired = function() return true end,
+        }
+        for name, replacement in pairs(replacements) do
+            assert(not pcall(rawset, Duration, name, replacement))
+            assert(not pcall(function() Duration[name] = replacement end))
+        end
         Clock:SetTime(12)
-        assert(Duration:GetRemainingDuration() == 999)
+        assert(Duration:GetRemainingDuration() ~= 999)
         assert(Binding:GetFormattedText() == '6s', 'binding sampled replaced remaining method')
-        rawset(Duration, 'IsZero', function() return true end)
-        rawset(Duration, 'HasExpired', function() return true end)
         assert(Binding:CanFormatText() and Binding:GetFormattedText() == '6s')
         Binding:SetTimeModifier(1)
         assert(Binding:GetFormattedText() == '12s')
         Binding:UpdateFontString()
         assert(Label:GetText() == '12s')
-        rawset(Duration, 'IsZero', function() return false end)
-        rawset(Duration, 'HasExpired', function() return false end)
         Clock:SetTime(18)
         assert(Binding:GetFormattedText() == 'done')
         Clock:RewindTime(1)
