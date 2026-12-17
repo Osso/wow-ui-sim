@@ -106,8 +106,6 @@ use wow_ui_sim::saved_variables::SavedVariablesManager;
 
 #[cfg(feature = "gui")]
 pub use app::App;
-#[cfg(all(test, feature = "gui", unix))]
-pub(crate) use app::AppInit;
 #[cfg(feature = "gui")]
 pub use benchmark::{
     BenchmarkPhase, DurationStats, LfgPanelBenchmarkReport, PhaseStats, SpellbookBenchmarkReport,

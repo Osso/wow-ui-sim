@@ -48,6 +48,7 @@ winapi = { version = "0.3", features = ["winuser"], optional = true }
 iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
 
 [dev-dependencies]
+image-blp = "1"
 tempfile = "3"
 
 [features]

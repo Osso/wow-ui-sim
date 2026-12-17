@@ -110,7 +110,7 @@ impl TextureRequestTracker {
             .sum()
     }
 
-    pub(crate) fn staged_count(&self) -> usize {
+    pub fn staged_count(&self) -> usize {
         self.handles
             .values()
             .map(|handles| handles.iter().filter(|handle| handle.is_staged()).count())
