@@ -13,16 +13,16 @@ pub struct LfgReadyCheck {
 }
 
 pub(crate) fn register_queries(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetLFGReadyCheckUpdate", ready_check_update)?;
-    LuaApiMut::register_function(
-        lua,
-        "GetLFGReadyCheckUpdateBattlegroundInfo",
-        battleground_name,
-    )
+    LuaApiMut::register_function(lua, "GetLFGReadyCheckUpdate", ready_check_update)
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_queries(lua)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetLFGReadyCheckUpdateBattlegroundInfo",
+        battleground_name,
+    )?;
     LuaApiMut::register_function(lua, "CompleteLFGReadyCheck", record_response)
 }
 

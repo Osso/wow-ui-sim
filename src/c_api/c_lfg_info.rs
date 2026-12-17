@@ -339,7 +339,7 @@ fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
             .map(|entry| entry.entry_id)
             .collect();
         if supplied.is_empty() {
-            stock_lfg_entries(&sim, category)
+            stock_fallback_entries(&sim, category)
         } else {
             supplied
         }
@@ -355,6 +355,18 @@ fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(result);
     Ok(1)
+}
+
+fn stock_fallback_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        stock_lfg_entries(sim, category)
+    } else {
+        Vec::new()
+    }
 }
 
 fn stock_lfg_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> {

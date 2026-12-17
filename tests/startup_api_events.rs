@@ -83,14 +83,13 @@ fn get_icon_for_role_enum_returns_expected_role_atlases() {
     if cfg!(feature = "client-wrath") {
         return;
     }
-
-    let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
-        &crate::common::blizzard_addon_harness::blizzard_ui_dir(),
-        &["Blizzard_SharedXMLBase"],
-        &[],
-    );
+    let (env, loaded) = shared_xmlbase_env();
     assert!(loaded.iter().any(|name| name == "Blizzard_SharedXMLBase"));
-    let (tank, healer_disabled, damage, guide): (String, String, String, String) = env
+    assert_shipped_role_icons(&env);
+}
+
+fn assert_shipped_role_icons(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let icons: (String, String, String, String) = env
         .eval(
             r#"
             return GetIconForRoleEnum(Enum.LFGRole.Tank, false),
@@ -100,10 +99,23 @@ fn get_icon_for_role_enum_returns_expected_role_atlases() {
             "#,
         )
         .expect("shipped role icon helpers should be callable");
-    assert_eq!(tank, "UI-LFG-RoleIcon-Tank");
-    assert_eq!(healer_disabled, "UI-LFG-RoleIcon-Healer-Disabled");
-    assert_eq!(damage, "UI-LFG-RoleIcon-DPS");
-    assert_eq!(guide, "UI-LFG-RoleIcon-Leader");
+    assert_eq!(
+        icons,
+        (
+            "UI-LFG-RoleIcon-Tank".to_string(),
+            "UI-LFG-RoleIcon-Healer-Disabled".to_string(),
+            "UI-LFG-RoleIcon-DPS".to_string(),
+            "UI-LFG-RoleIcon-Leader".to_string(),
+        )
+    );
+}
+
+fn shared_xmlbase_env() -> (wow_ui_sim::lua_api::WowLuaEnv, Vec<String>) {
+    crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &crate::common::blizzard_addon_harness::blizzard_ui_dir(),
+        &["Blizzard_SharedXMLBase"],
+        &[],
+    )
 }
 
 #[test]

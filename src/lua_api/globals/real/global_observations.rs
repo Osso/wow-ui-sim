@@ -66,6 +66,7 @@ pub(crate) struct GlobalObservations {
     pvp_gear_stat_rules: bool,
     show_islands_weekly_poi: bool,
     player_difficulty_change: Option<(bool, bool)>,
+    #[cfg(feature = "client-retail")]
     lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,
     /// INFERRED R88h114: item IDs with supplied profession-bag classification.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -122,12 +123,20 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
-    let mut observation: GlobalObservations = serde_json::from_str(&json)
+    let observation: GlobalObservations = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("invalid global observation: {error}")))?;
-    let restrictions = std::mem::take(&mut observation.lfd_role_restrictions);
+    #[cfg(feature = "client-retail")]
+    let (observation, restrictions) = {
+        let mut observation = observation;
+        let restrictions = std::mem::take(&mut observation.lfd_role_restrictions);
+        (observation, restrictions)
+    };
     let mut sim = borrow_state_mut(state)?;
+    #[cfg(feature = "client-retail")]
+    {
+        sim.lfd_role_restrictions = restrictions;
+    }
     sim.global_observations = observation;
-    sim.lfd_role_restrictions = restrictions;
     Ok(0)
 }
 

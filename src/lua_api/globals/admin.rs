@@ -548,11 +548,9 @@ fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder>
     Ok(builder)
 }
 
-fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
+fn register_admin_location_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
-        builder = crate::c_api::scenario_observations::register_admin(builder)?;
-    }
+    let builder = crate::c_api::scenario_observations::register_admin(builder)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -560,9 +558,15 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
             | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
-        builder = crate::c_api::lfg_dungeon_catalog::register_admin(builder)?;
+        crate::c_api::lfg_dungeon_catalog::register_admin(builder)
+    } else {
+        Ok(builder)
     }
-    builder = crate::c_api::c_minimap_tracking::register_admin(builder)?;
+}
+
+fn register_admin_maps_tooltips(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = register_admin_location_observations(builder)?;
+    let builder = crate::c_api::c_minimap_tracking::register_admin(builder)?;
     let builder = crate::c_api::c_minimap_quest_blob::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::ui_widget_manager::register_admin(builder)?;

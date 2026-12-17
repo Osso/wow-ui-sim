@@ -324,15 +324,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::vehicle_seats::register_all(lua)?;
     #[cfg(feature = "client-retail")]
     super::real::lfd_lock_requests::register_all(lua)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Mists
-            | crate::client_profile::ClientProfile::Wrath
-    ) {
-        super::real::lfd_deserter::register(lua)?;
-    }
+    register_lfd_deserter(lua)?;
     #[cfg(feature = "interaction-dialogs")]
     super::real::interaction_dialogs::register_all(lua)?;
     #[cfg(feature = "quest-giver-requests")]
@@ -344,6 +336,19 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::session_logging::register_all(lua)?;
     super::real::merchant_buyback::register_all(lua)?;
+    Ok(())
+}
+
+fn register_lfd_deserter(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Wrath
+    ) {
+        super::real::lfd_deserter::register(lua)?;
+    }
     Ok(())
 }
 

@@ -22,10 +22,11 @@ profile TOCs/load filters that select the files.
 | `C_LFGInfo.GetAllEntriesForCategory` | `LFGInfoDocumentation.lua` declares it on Retail, PTR, Mists, Era, Anniversary, Forever; `QueueStatusFrame.lua` calls it on Retail, PTR, Forever, Mists, Era, Anniversary. No Wrath consumer/declaration. | non-Wrath |
 | `C_LFGInfo.GetLFDLockStates` | `LFGInfoDocumentation.lua` on same profiles; `LFGFrame.lua` consumer; no Wrath hit. | non-Wrath |
 | `C_LFGInfo.HideNameFromUI` | `LFGInfoDocumentation.lua` / queue-row consumer on non-Wrath profiles; no Wrath hit. | non-Wrath |
-| `C_LFGInfo.GetDungeonInfo` | `LFGInfoDocumentation.lua` on Retail, PTR, Mists, Era, Anniversary, Forever; Mists/Era/Anniversary `LevelUpDisplay.lua` calls it. No Wrath hit. | non-Wrath |
+| `C_LFGInfo.GetDungeonInfo` | `LFGInfoDocumentation.lua` on Retail, PTR, Mists, Era, Anniversary, Forever; Mists selects `Blizzard_LevelUpDisplay_Mists.toc` and its `LevelUpDisplay.lua` calls it. Era/Anniversary ship only unselected `_Cata`/`_Mists` TOCs. No Wrath hit. | non-Wrath |
 | `C_LFGInfo.CanPlayerUseLFR` | `LFGInfoDocumentation.lua` on Retail, PTR, Mists, Era, Anniversary, Forever; `PVEFrame.lua` consumer on Retail/PTR/Mists; no Wrath hit. | non-Wrath |
 | `GetLFGRoleUpdate` | Selected consumers on all seven profiles: Retail/PTR/Forever/Mists/Era/Anniversary GroupFinder/QueueStatus/UI files; Wrath `FrameXML/LFDFrame.lua` and `FrameXML/UIParent.lua`. | all profiles |
 | `GetLFGReadyCheckUpdate` | Retail, PTR, Forever, Mists, Era, Anniversary `QueueStatusFrame.lua` / `LFGReadyCheck.lua`; no Wrath hit. | non-Wrath |
+| `GetLFGReadyCheckUpdateBattlegroundInfo` | Retail selected `QueueStatusFrame.lua` / `LFGReadyCheck.lua` callers; no profile-specific declaration or selected caller established elsewhere. | Retail |
 | `GetLFGDeserterExpiration` | Retail, PTR, Mists GroupFinder `LFGFrame.lua`/`LFDFrame.lua`/`RaidFinder.lua`; Wrath `FrameXML/LFDFrame.lua`. Forever's calls are only in `Blizzard_GroupFinder.toc`, which line 10 excludes for camelot (not loaded on Forever). Era/Anniversary cache files with calls are in the unselected `Blizzard_GroupFinder_Classic.toc`; their active vanilla TOC selects only `PVPHelper`/`LFGEye`/`LFGFrame_Minimap`. | Retail, PTR, Mists, Wrath |
 | `GetLFGRoleShortageRewards` | Retail, PTR, Mists GroupFinder `LFDFrame.lua`/`RaidFinder.lua`/`LFGFrame.lua`. Forever's same files are excluded with GroupFinder; Era/Anniversary GroupFinder TOC does not select the LFD files; no Wrath hit. | Retail, PTR, Mists |
 | `GetLFDRoleRestrictions` | Retail, PTR, Mists GroupFinder `LFDFrame.lua`/`RaidFinder.lua`. Forever's GroupFinder is excluded; no Wrath hit. | Retail, PTR, Mists |
@@ -65,8 +66,8 @@ Deleted the `false,false,false,false,0,0,0` fallback. The modeled
 `ACTIVE` gate) and its `SetLfgRoleShortage` admin is available on those
 profiles. State is `SimState.lfd_shortage_offers` (no longer compile-gated to
 Retail). `tests/lfg_legacy_defaults_retirement.rs::role_shortage_rewards_follow_supplied_offer`
-checks unknown dungeon returns zero values and a supplied offer projects all
-eight values.
+checks unknown dungeon returns zero values and supplied offers project all
+eight values, including the eighth opaque reward value.
 
 ### 5. `GetLFGDeserterExpiration` fallback — VERIFIED
 Deleted `return 0`. The modeled `lfd_deserter` reader and admin are now
@@ -81,10 +82,13 @@ Deleted `false,false,false`. Added
 `src/lua_api/globals/real/lfd_role_restrictions.rs` registering the
 state-backed query on Retail, PTR, and Mists, reading
 `SimState.lfd_role_restrictions`. Retail's existing `SetGlobalObservations`
-supplies `lfdRoleRestrictions`; PTR's `PtrGlobalObservations` now carries the
-same field; Mists gets a dedicated `SetGlobalObservations` admin. The test
-`role_restrictions_follow_supplied_map` checks default, supplied, and cleared
-maps.
+supplies `lfdRoleRestrictions`; PTR's `PtrGlobalObservations` accepts the same
+field and rejects unknown keys; Mists gets a dedicated `SetGlobalObservations`
+admin. Forever's shared setter keeps the Retail-only key absent, so
+`lfdRoleRestrictions` errors before mutation and preserves prior observations.
+The test `role_restrictions_follow_supplied_map` checks default, supplied, and
+cleared maps; `global_observation_role_restrictions_are_retail_only` checks
+Retail acceptance and Forever rejection before mutation.
 
 ### 7. `C_LFGInfo.GetDungeonInfo` fallback — VERIFIED
 Deleted `return {}`. Added shared `src/c_api/lfg_dungeon_catalog.rs` with
@@ -100,9 +104,11 @@ Covered by `get_dungeon_info_projects_supplied_catalog`.
 Deleted the `{}`/false defaults and ungated the existing Rust readers,
 `LfgQueueEntry`, and `LfgLockState`. `C_LFGInfo` registers the queue-state
 methods on non-Wrath profiles; supplied rows come through
-`A_Admin.SetLfgQueueData`, and unsupplied category rows retain the existing
-seeded LFD/RF behavior on profiles that own that catalog. Covered by
-`queue_catalog_and_lock_queries_follow_supplied_rows`.
+`A_Admin.SetLfgQueueData`. The existing seeded LFD/RF stock fallback applies
+only to Retail and Forever; with no supplied rows PTR, Mists, Era, and
+Anniversary return `{}` as base did. Covered by
+`queue_catalog_and_lock_queries_follow_supplied_rows` (replaces and clears
+rows in the same selector) and `empty_category_fallback_is_retail_and_forever_only`.
 
 ### 9. `GetLFGRoleUpdate` fallback — VERIFIED
 Deleted the `false,0,0,0,0,false` fallback. The modeled role-update query is
@@ -111,11 +117,12 @@ registered on all seven profiles (previously Retail/PTR only). Its admin
 `get_lfg_role_update_reads_supplied_check`.
 
 ### 10. `GetLFGReadyCheckUpdate` fallback — VERIFIED
-Deleted the `false,false` fallback. Split
-`lfg_ready_check.rs::register` into `register_queries` (queries plus admin on
-non-Wrath profiles) and `register` (Retail-only completion response), with the
-main registration selecting `register` on Retail and `register_queries` on
-Retail's other non-Wrath profiles. `LfgReadyCheck` state is ungated. Covered by
+Deleted the `false,false` fallback. Split `lfg_ready_check.rs::register` into
+`register_queries` (`GetLFGReadyCheckUpdate` plus admin on non-Wrath profiles)
+and `register` (Retail-only `GetLFGReadyCheckUpdateBattlegroundInfo` and
+completion response), with the main registration selecting `register` on
+Retail and `register_queries` on Retail's other non-Wrath profiles.
+`LfgReadyCheck` state is ungated. Covered by
 `ready_check_update_reads_supplied_state`.
 
 ### 11. `C_LFGInfo.CanPlayerUseLFR` fallback — VERIFIED
@@ -138,10 +145,11 @@ module; existing model tests in `tests/lfd_globals.rs` and
   `src/lua_api/state/sim_state.rs`, and
   `src/lua_api/state_types/collections.rs`.
 - Added `lfg_dungeon_catalog` to `SimState` and `interaction_catalog` supply.
-- `A_Admin.SetGlobalObservations` now accepts `lfdRoleRestrictions` on Ptr
+- `A_Admin.SetGlobalObservations` accepts `lfdRoleRestrictions` on Ptr
   through the existing `PtrGlobalObservations` shape; the new Mists admin only
   owns that observation. Retail's existing `global_observations` drains the
-  field into the modeled restrictions map.
+  field into the modeled restrictions map; Forever's shared struct omits the
+  Retail-only field so serde rejects the key before mutation.
 - `src/lua_api/globals/admin.rs` gates `SetLFGDeserterExpiration`,
   `SetLfgRoleShortage`, `SetLFGReadyCheck`, `SetLfgQueueData`, and
   `SetInteractionCatalog` by profile rather than compile-time Retail-only
@@ -162,31 +170,4 @@ module; existing model tests in `tests/lfd_globals.rs` and
 
 ## Verification performed
 
-All named tests below ran `--exact` (each result: 1 passed, 0 failed) against
-profile integration binaries built from this commit through slot 4; each run
-used a fresh isolated `XDG_DATA_HOME` with the byte-exact persisted cvars file
-(sha256 `38127b9ebadb7d64a82ea17a43be197328d5a075bd9be7b3a0694bf4c4ffdc10`, size
-851) and the matching profile `libwow_ui_sim_dylib.so`.
-
-| Profile | New/changed tests passed | Build warnings |
-|---|---|---|
-| Retail | all 13 applicable (9 retirement tests + icon + LFG list frame + startup stubs + boundary test) | 0 |
-| PTR | all 13 applicable | 0 |
-| Forever | 9 applicable (excludes Group Finder frame fixture and Retail/PTR/Mists-only tests) | 0 |
-| Mists | all 13 applicable | 0 |
-| Era | 10 applicable | 0 |
-| Anniversary | 10 applicable | 0 |
-| Wrath | 6 applicable (icon, LFG list frame, startup stubs, boundary, role update, deserter) | 0 |
-
-Classic `cargo check --lib --tests` receipts (Mists, Wrath, Era, Anniversary)
-report `Success=true`, `Warnings=0`. Stock `wow-sim lua-errors` on Retail and
-Forever returned `[]` with status clean. Retail normal opener
-`blizzard_group_finder_loads::original_lfd_cooldown_tracks_supplied_deserter_deadline`
-and Forever normal openers
-`forever_lfg_vanilla_style_apis::group_finder_toggle_follows_supplied_style`
-and `forever_audit5_consumers::original_browse_rows_choose_the_activity_role_display`
-passed; the Retail LFD run had zero Lua error lines and the Forever openers
-asserted recorded Lua errors were empty. RED evidence files for every new or
-changed selector are retained in the handoff `red/` directory (base test
-binary runs on Retail/PTR/Wrath); the new tests fail on base closures and pass
-at this head.
+Verification is recorded with the final lane HEAD build after all review fixes.

@@ -13,10 +13,7 @@ fn party_identity_and_queue_queries_follow_supplied_state() {
     env.exec(
         r#"
         A_Admin.SetLfgQueueData(
-            {
-                { categoryID = 4, entryID = 555, hideName = false },
-            },
-            {}
+            { { categoryID = 4, entryID = 555, hideName = false } }, {}
         )
         "#,
     )
@@ -27,13 +24,7 @@ fn party_identity_and_queue_queries_follow_supplied_state() {
         sim.party_lfg_slot = Some((1203, 8));
     }
     let values: (i32, i32, i32) = env
-        .eval(
-            r#"
-            return GetPartyLFGID(),
-                   GetLFGCategoryForID(1203),
-                   GetLFGCategoryForID(555)
-            "#,
-        )
+        .eval("return GetPartyLFGID(), GetLFGCategoryForID(1203), GetLFGCategoryForID(555)")
         .unwrap();
     assert_eq!(values, (1203, 8, 4));
     env.state().borrow_mut().party_lfg_slot = None;
@@ -45,6 +36,11 @@ fn party_identity_and_queue_queries_follow_supplied_state() {
 #[cfg(not(feature = "client-wrath"))]
 fn queue_catalog_and_lock_queries_follow_supplied_rows() {
     let env = env();
+    assert_supplied_queue_rows(&env);
+    assert_replaced_and_cleared_queue_rows(&env);
+}
+
+fn assert_supplied_queue_rows(env: &WowLuaEnv) {
     env.exec(
         r#"
         A_Admin.SetLfgQueueData(
@@ -59,16 +55,64 @@ fn queue_catalog_and_lock_queries_follow_supplied_rows() {
         )
         local entries = C_LFGInfo.GetAllEntriesForCategory(8)
         assert(#entries == 2 and entries[1] == 1203 and entries[2] == 2693)
-        assert(C_LFGInfo.HideNameFromUI(1203) == true)
-        assert(C_LFGInfo.HideNameFromUI(2693) == false)
-        assert(C_LFGInfo.HideNameFromUI(9999) == false)
+        assert(C_LFGInfo.HideNameFromUI(1203) and not C_LFGInfo.HideNameFromUI(2693))
+        assert(not C_LFGInfo.HideNameFromUI(9999))
         local locks = C_LFGInfo.GetLFDLockStates()
-        assert(#locks == 2)
-        assert(locks[1].lfgID == 1203 and locks[1].reason == 1 and locks[1].hideEntry == true)
-        assert(locks[2].lfgID == 2693 and locks[2].reason == 2 and locks[2].hideEntry == false)
+        assert(#locks == 2 and locks[1].lfgID == 1203 and locks[1].reason == 1)
+        assert(locks[1].hideEntry and locks[2].lfgID == 2693 and locks[2].reason == 2)
+        assert(not locks[2].hideEntry)
         "#,
     )
     .unwrap();
+}
+
+fn assert_replaced_and_cleared_queue_rows(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        A_Admin.SetLfgQueueData(
+            { { categoryID = 8, entryID = 555, hideName = false } },
+            { { lfgID = 555, reason = 3, hideEntry = true } }
+        )
+        local entries = C_LFGInfo.GetAllEntriesForCategory(8)
+        assert(#entries == 1 and entries[1] == 555)
+        assert(not C_LFGInfo.HideNameFromUI(1203) and not C_LFGInfo.HideNameFromUI(555))
+        local locks = C_LFGInfo.GetLFDLockStates()
+        assert(#locks == 1 and locks[1].lfgID == 555 and locks[1].reason == 3 and locks[1].hideEntry)
+        A_Admin.SetLfgQueueData({}, {})
+        entries = C_LFGInfo.GetAllEntriesForCategory(8)
+        assert(#entries == 0 and #C_LFGInfo.GetLFDLockStates() == 0)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn empty_category_fallback_is_retail_and_forever_only() {
+    let env = env();
+    let stock = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    let unsupplied: bool = env
+        .eval("return next(C_LFGInfo.GetAllEntriesForCategory(1)) ~= nil")
+        .unwrap();
+    assert_eq!(unsupplied, stock);
+    env.exec(
+        r#"
+        A_Admin.SetLfgQueueData(
+            { { categoryID = 1, entryID = 777, hideName = false } }, {}
+        )
+        local entries = C_LFGInfo.GetAllEntriesForCategory(1)
+        assert(#entries == 1 and entries[1] == 777)
+        A_Admin.SetLfgQueueData({}, {})
+        "#,
+    )
+    .unwrap();
+    let cleared: bool = env
+        .eval("return next(C_LFGInfo.GetAllEntriesForCategory(1)) ~= nil")
+        .unwrap();
+    assert_eq!(cleared, stock);
 }
 
 #[test]
@@ -121,11 +165,17 @@ fn role_shortage_rewards_follow_supplied_offer() {
     env.exec(&format!(
         r#"
         assert(select('#', GetLFGRoleShortageRewards(0, 1)) == 0)
-        A_Admin.SetLfgRoleShortage({dungeon_id}, 1, true, true, false, false, 7, 1234, 0)
-        local eligible, tank, healer, damage, itemCount, money, xp = GetLFGRoleShortageRewards({dungeon_id}, 1)
-        assert(eligible == true and tank == true and healer == false and damage == false)
-        assert(itemCount == 7 and money == 1234 and xp == 0)
+        A_Admin.SetLfgRoleShortage({dungeon_id}, 1, true, true, false, false, 7, 1234, 0, 91)
+        local eligible, tank, healer, damage, itemCount, money, xp, opaque =
+            GetLFGRoleShortageRewards({dungeon_id}, 1)
+        assert(eligible and tank and not healer and not damage)
+        assert(itemCount == 7 and money == 1234 and xp == 0 and opaque == 91)
         assert(select('#', GetLFGRoleShortageRewards({dungeon_id}, 1)) == 8)
+        A_Admin.SetLfgRoleShortage({dungeon_id}, 2, false, false, true, true, 9, 4321, 5, 44)
+        eligible, tank, healer, damage, itemCount, money, xp, opaque =
+            GetLFGRoleShortageRewards({dungeon_id}, 2)
+        assert(not eligible and not tank and healer and damage)
+        assert(itemCount == 9 and money == 4321 and xp == 5 and opaque == 44)
         "#
     ))
     .unwrap();
@@ -155,18 +205,24 @@ fn get_lfg_role_update_reads_supplied_check() {
 #[cfg(not(feature = "client-wrath"))]
 fn ready_check_update_reads_supplied_state() {
     let env = env();
+    let has_info: bool = env
+        .eval("return GetLFGReadyCheckUpdateBattlegroundInfo ~= nil")
+        .unwrap();
+    assert_eq!(has_info, cfg!(feature = "client-retail"));
     env.exec(
         r#"
         local active, battles = GetLFGReadyCheckUpdate()
         assert(active == false and battles == false)
-        assert(GetLFGReadyCheckUpdateBattlegroundInfo() == nil)
+        local info = rawget(_G, "GetLFGReadyCheckUpdateBattlegroundInfo")
+        if info ~= nil then assert(info() == nil) end
         A_Admin.SetLFGReadyCheck(true, '["Alterac Valley"]')
         active, battles = GetLFGReadyCheckUpdate()
         assert(active == true and battles == true)
-        assert(GetLFGReadyCheckUpdateBattlegroundInfo() == "Alterac Valley")
+        if info ~= nil then assert(info() == "Alterac Valley") end
         A_Admin.SetLFGReadyCheck(false, "[]")
         active, battles = GetLFGReadyCheckUpdate()
         assert(active == false and battles == false)
+        if info ~= nil then assert(info() == nil) end
         "#,
     )
     .unwrap();
@@ -223,6 +279,33 @@ fn role_restrictions_follow_supplied_map() {
         "#,
     )
     .unwrap();
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn global_observation_role_restrictions_are_retail_only() {
+    let env = env();
+    let accepted: bool = env
+        .eval(
+            r#"
+            A_Admin.SetGlobalObservations('{"dualWieldAllowed":true}')
+            return pcall(
+                A_Admin.SetGlobalObservations,
+                '{"lfdRoleRestrictions":{"1203":[true,false,true]}}'
+            )
+            "#,
+        )
+        .unwrap();
+    if cfg!(feature = "client-wowforever") {
+        assert!(!accepted);
+        let dual_wield: bool = env.eval("return CanDualWield()").unwrap();
+        assert!(
+            dual_wield,
+            "rejected input must not mutate earlier observations"
+        );
+    } else {
+        assert!(accepted);
+    }
 }
 
 #[test]
