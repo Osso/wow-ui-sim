@@ -1845,7 +1845,10 @@ mod tests {
         let parsed = decode_account_cache(Some(complete));
         assert!(!parsed.missing_layouts, "complete stream is not truncated");
         assert_eq!(parsed.layouts.len(), 1);
-        assert_eq!(parsed.layouts[0].layout_type(), Some(ACCOUNT_LAYOUT_TYPE));
+        assert_eq!(
+            parsed.layouts[0].value.layout_type(),
+            Some(ACCOUNT_LAYOUT_TYPE)
+        );
         let truncated = decode_account_cache(Some("2 0 4 1 A 0 3 New 1\0"));
         assert!(truncated.missing_layouts, "damaged stream still warns");
     }
