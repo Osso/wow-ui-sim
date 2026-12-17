@@ -142,14 +142,10 @@ fn test_tooltip_produces_quads_after_hover() {
 
     let mut glyph_atlas = GlyphAtlas::new();
     let batch = sim_gui::iced_app::build_quad_batch_for_registry(
-        sim_gui::iced_app::RegistryQuadBatchParams::new(
-            &state.widgets,
-            (1024.0, 768.0),
-            &buckets,
-        )
-        .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
-        .message_frames(Some(&state.message_frames))
-        .tooltip_data(Some(&tooltip_data)),
+        sim_gui::iced_app::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+            .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
+            .message_frames(Some(&state.message_frames))
+            .tooltip_data(Some(&tooltip_data)),
     );
 
     // Tooltip renders via glyph quads (text) not texture quads.
@@ -237,14 +233,10 @@ fn test_character_slot_hover_tooltip_produces_quads() {
 
     let mut glyph_atlas = GlyphAtlas::new();
     let batch = sim_gui::iced_app::build_quad_batch_for_registry(
-        sim_gui::iced_app::RegistryQuadBatchParams::new(
-            &state.widgets,
-            (1024.0, 768.0),
-            &buckets,
-        )
-        .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
-        .message_frames(Some(&state.message_frames))
-        .tooltip_data(Some(&tooltip_data)),
+        sim_gui::iced_app::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+            .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
+            .message_frames(Some(&state.message_frames))
+            .tooltip_data(Some(&tooltip_data)),
     );
 
     assert!(
@@ -316,10 +308,8 @@ fn test_character_slot_hover_tooltip_is_positioned_to_right_of_slot() {
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-    let tooltip_rect =
-        sim_gui::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
-    let slot_rect =
-        sim_gui::iced_app::compute_frame_rect(&state.widgets, slot_id, 1024.0, 768.0);
+    let tooltip_rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
+    let slot_rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, slot_id, 1024.0, 768.0);
     let slot_right = slot_rect.x + slot_rect.width;
     let tooltip_center_y = tooltip_rect.y + tooltip_rect.height / 2.0;
     let slot_center_y = slot_rect.y + slot_rect.height / 2.0;
@@ -516,14 +506,10 @@ fn test_buff_icon_hover_tooltip_produces_quads() {
 
     let mut glyph_atlas = GlyphAtlas::new();
     let batch = sim_gui::iced_app::build_quad_batch_for_registry(
-        sim_gui::iced_app::RegistryQuadBatchParams::new(
-            &state.widgets,
-            (1024.0, 768.0),
-            &buckets,
-        )
-        .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
-        .message_frames(Some(&state.message_frames))
-        .tooltip_data(Some(&tooltip_data)),
+        sim_gui::iced_app::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+            .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
+            .message_frames(Some(&state.message_frames))
+            .tooltip_data(Some(&tooltip_data)),
     );
 
     assert!(

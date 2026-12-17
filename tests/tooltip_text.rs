@@ -5,9 +5,9 @@
 mod tooltip_full_env_helpers;
 
 #[cfg(not(feature = "client-wrath"))]
-use tooltip_full_env_helpers::setup_full_env;
-#[cfg(not(feature = "client-wrath"))]
 use sim_gui::iced_app::compute_frame_rect;
+#[cfg(not(feature = "client-wrath"))]
+use tooltip_full_env_helpers::setup_full_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 // --- GetLeftLine / GetRightLine tests ---

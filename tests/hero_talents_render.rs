@@ -6,8 +6,8 @@
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
-use wow_ui_sim::atlas::get_atlas_info;
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use wow_ui_sim::atlas::get_atlas_info;
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
