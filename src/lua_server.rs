@@ -270,7 +270,7 @@ fn send_command(
     }
 }
 
-fn handle_connection(
+pub fn handle_connection(
     mut stream: UnixStream,
     cmd_tx: &mpsc::Sender<LuaCommand>,
 ) -> std::io::Result<()> {
@@ -544,9 +544,6 @@ pub mod client {
         })
     }
 }
-
-#[cfg(all(test, feature = "gui"))]
-mod exec_tests;
 
 #[cfg(test)]
 mod screenshot_tests;

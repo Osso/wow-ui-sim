@@ -1,9 +1,7 @@
-use super::{LuaCommand, Response, client, handle_connection};
-use sim_gui::iced_app::{App, AppInit, Message};
-use crate::lua_api::WowLuaEnv;
-use crate::render::{GlyphAtlas, WowFontSystem};
-use crate::screen::ScreenKind;
-use crate::texture::TextureManager;
+use crate::iced_app::app::AppInit;
+use crate::iced_app::{App, Message};
+use wow_ui_sim::lua_server::{LuaCommand, Response, client, handle_connection};
+
 use std::cell::RefCell;
 use std::net::Shutdown;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -12,6 +10,10 @@ use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
+use wow_ui_sim::screen::ScreenKind;
+use wow_ui_sim::texture::TextureManager;
 
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -40,7 +42,7 @@ fn build_app(lua_rx: mpsc::Receiver<LuaCommand>) -> App {
         debug_borders: false,
         debug_anchors: false,
         saved_vars: None,
-        config: crate::config::SimConfig::default(),
+        config: wow_ui_sim::config::SimConfig::default(),
     });
     app.gui_startup_complete.set(true);
     app
