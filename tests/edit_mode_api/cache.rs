@@ -540,6 +540,26 @@ fn edit_mode_cache_recovers_mixed_optional_header_rows() {
 }
 
 #[test]
+fn edit_mode_cache_recovers_numeric_named_rows_without_truncation() {
+    let (_temp, env) = load_env_with_caches("2 0 4 7 0 0 8 0\0", "0 0 0 0 0\0", 1);
+    assert_eq!(
+        layout_names(&env),
+        "7,8",
+        "numeric names keep both complete rows"
+    );
+}
+
+#[test]
+fn edit_mode_cache_recovers_numeric_named_rows_before_truncated_row() {
+    let (_temp, env) = load_env_with_caches("2 0 4 7 0 0 8 0 3 New 1\0", "0 0 0 0 0\0", 1);
+    assert_eq!(
+        layout_names(&env),
+        "7,8",
+        "truncated row must not hide earlier numeric-named rows"
+    );
+}
+
+#[test]
 fn edit_mode_legacy_cache_reads_counted_name_with_numeric_field() {
     // INFERRED legacy form: <len> <name> <numericField> <systemCount>.
     // "1 0 1 1 1 0" = len 1, name "1", numeric field 1, zero systems.
@@ -1207,25 +1227,69 @@ fn edit_mode_forever_save_round_trip_preserves_spec_bytes() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn edit_mode_forever_spec_bytes_follow_saved_rows_and_deletion() {
-    let account = "2 0 4 0 A 0 4 0 B 0 4 1 C 0\0";
-    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
+fn edit_mode_forever_save_round_trip_keeps_equal_row_bytes() {
+    let account = "2 0 4 1 A 1 8 -1 1 6 UIParent 35 145 ## 4 0 A 1 8 -1 1 6 UIParent 35 145 ##\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
     let active: i32 = env
         .eval(
             r#"
-            local t = C_EditMode.GetLayouts()
-            table.remove(t.layouts, 2)
-            t.activeLayout = 1
-            C_EditMode.SaveLayouts(t)
-            C_EditMode.OnLayoutDeleted(5)
+            C_EditMode.SaveLayouts(C_EditMode.GetLayouts())
             C_EditMode.SetActiveLayout(5)
             return C_EditMode.GetLayouts().activeLayout
             "#,
         )
-        .expect("read surviving row byte after save and deletion");
+        .expect("read equal row bytes after round trip");
     assert_eq!(
         active, 5,
-        "saved row C keeps byte 1 for slot 1 after B is removed"
+        "equal rows consume separate occurrences and keep bytes 1 and 0"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+fn saved_after_deleting_b(spec: i32) -> (tempfile::TempDir, WowLuaEnv) {
+    let account = "2 0 4 0 A 0 4 0 B 0 4 1 C 0\0";
+    let (temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", spec);
+    env.exec(
+        r#"
+        local t = C_EditMode.GetLayouts()
+        table.remove(t.layouts, 2)
+        t.activeLayout = 1
+        C_EditMode.SaveLayouts(t)
+        C_EditMode.OnLayoutDeleted(5)
+        "#,
+    )
+    .expect("save and delete layout");
+    (temp, env)
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_spec_bytes_follow_saved_rows_and_deletion() {
+    let (_temp_a, env_a) = saved_after_deleting_b(1);
+    let active_a: i32 = env_a
+        .eval(
+            r#"
+            C_EditMode.SetActiveLayout(4)
+            return C_EditMode.GetLayouts().activeLayout
+            "#,
+        )
+        .expect("read surviving byte-0 row A");
+    assert_eq!(
+        active_a, 4,
+        "surviving byte-0 row A keeps slot 0 after save and deletion"
+    );
+    let (_temp_c, env_c) = saved_after_deleting_b(2);
+    let active_c: i32 = env_c
+        .eval(
+            r#"
+            C_EditMode.SetActiveLayout(5)
+            return C_EditMode.GetLayouts().activeLayout
+            "#,
+        )
+        .expect("read shifted byte-1 row C");
+    assert_eq!(
+        active_c, 5,
+        "shifted byte-1 row C keeps slot 1 after save and deletion"
     );
 }
 

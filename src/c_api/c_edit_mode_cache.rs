@@ -11,6 +11,7 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::HashMap;
 
 mod additions;
 mod share_codec;
@@ -767,33 +768,45 @@ impl EditModeValue {
 
 impl EditModeCacheState {
     fn save_layouts(&mut self, save_info: EditModeValue) {
-        let layouts = EditModeValue::from_table_field(&save_info, "layouts")
+        let values = EditModeValue::from_table_field(&save_info, "layouts")
             .and_then(EditModeValue::table_values)
             .unwrap_or_default();
-        let layouts = layouts
+        let saved: Vec<_> = values
             .into_iter()
             .filter(|row| {
                 row.field("layoutType").and_then(EditModeValue::number) != Some(PRESET_LAYOUT_TYPE)
             })
-            .map(|value| LayoutRow {
-                spec_byte: self.carry_spec_byte(&value),
-                value,
-            })
+            .collect();
+        let bytes = self.carry_spec_bytes(&saved);
+        self.layouts = saved
+            .into_iter()
+            .zip(bytes)
+            .map(|(value, spec_byte)| LayoutRow { value, spec_byte })
             .collect();
         let active = EditModeValue::from_table_field(&save_info, "activeLayout")
             .filter(|value| !matches!(value, EditModeValue::Nil | EditModeValue::Boolean(false)))
             .unwrap_or_else(|| self.initial_active_layout());
-        self.layouts = layouts;
         self.active_layout = active;
     }
 
-    /// Saved Lua rows do not publish the header byte; keep an existing
-    /// row's byte when its value matches, otherwise default 0.
-    fn carry_spec_byte(&self, value: &EditModeValue) -> f64 {
-        self.layouts
+    /// Saved Lua rows do not publish the header byte. Match each saved row
+    /// to an unused existing row occurrence in order; otherwise default 0.
+    fn carry_spec_bytes(&self, saved: &[EditModeValue]) -> Vec<f64> {
+        let mut used = vec![false; self.layouts.len()];
+        saved
             .iter()
-            .find(|row| lua_table_value_eq(&row.value, value))
-            .map_or(0.0, |row| row.spec_byte)
+            .map(|value| self.take_spec_byte(value, &mut used))
+            .collect()
+    }
+
+    fn take_spec_byte(&self, value: &EditModeValue, used: &mut [bool]) -> f64 {
+        for (index, row) in self.layouts.iter().enumerate() {
+            if !used[index] && lua_table_value_eq(&row.value, value) {
+                used[index] = true;
+                return row.spec_byte;
+            }
+        }
+        0.0
     }
 }
 
@@ -980,10 +993,6 @@ impl<'a> CacheReader<'a> {
         (value >= 0.0 && value.fract() == 0.0 && value <= usize::MAX as f64)
             .then_some(value as usize)
     }
-    fn has_token(&mut self) -> bool {
-        self.skip_space();
-        self.cursor < self.bytes.len()
-    }
     /// Legacy (version < 2): byte-counted name, length 1..=50 (VERIFIED Q2).
     fn read_counted_name(&mut self, byte_count: usize) -> Option<String> {
         read_counted_name(&self.bytes, &mut self.cursor, byte_count)
@@ -1007,55 +1016,139 @@ fn read_counted_name(bytes: &[u8], cursor: &mut usize, byte_count: usize) -> Opt
     Some(name)
 }
 
+#[derive(Clone, Copy)]
+struct Continuation {
+    rows: usize,
+    clean: bool,
+}
+
+struct RowCandidate {
+    row: LayoutRow,
+    next: usize,
+}
+
 fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<LayoutRow>, bool) {
+    let start = reader.cursor;
+    let mut scores = HashMap::new();
+    let mut choices = HashMap::new();
+    let plan = continuation(reader.bytes, start, version, &mut scores, &mut choices);
     let mut rows = Vec::new();
-    while reader.has_token() {
-        let Some(row) = parse_layout_row(reader, version) else {
-            return (rows, true);
+    let mut cursor = start;
+    while let Some(choice) = choices.remove(&cursor) {
+        cursor = choice.next;
+        rows.push(choice.row);
+    }
+    (rows, !plan.clean)
+}
+
+fn continuation(
+    bytes: &[u8],
+    cursor: usize,
+    version: f64,
+    scores: &mut HashMap<usize, Continuation>,
+    choices: &mut HashMap<usize, RowCandidate>,
+) -> Continuation {
+    if let Some(&score) = scores.get(&cursor) {
+        return score;
+    }
+    let candidates = row_candidates(bytes, cursor, version);
+    if candidates.is_empty() {
+        let score = Continuation {
+            rows: 0,
+            clean: !has_tokens(bytes, cursor),
         };
-        rows.push(row);
+        scores.insert(cursor, score);
+        return score;
     }
-    (rows, false)
+    let (best, choice) = best_candidate(bytes, candidates, version, scores, choices);
+    if let Some(choice) = choice {
+        choices.insert(cursor, choice);
+    }
+    scores.insert(cursor, best);
+    best
 }
 
-fn parse_layout_row(reader: &mut CacheReader<'_>, version: f64) -> Option<LayoutRow> {
-    let token1 = reader.read_int()?;
+fn best_candidate(
+    bytes: &[u8],
+    candidates: Vec<RowCandidate>,
+    version: f64,
+    scores: &mut HashMap<usize, Continuation>,
+    choices: &mut HashMap<usize, RowCandidate>,
+) -> (Continuation, Option<RowCandidate>) {
+    let mut best = Continuation {
+        rows: 0,
+        clean: false,
+    };
+    let mut chosen = None;
+    for candidate in candidates {
+        let child = continuation(bytes, candidate.next, version, scores, choices);
+        let score = Continuation {
+            rows: child.rows + 1,
+            clean: child.clean,
+        };
+        if continuation_better(score, best) {
+            best = score;
+            chosen = Some(candidate);
+        }
+    }
+    (best, chosen)
+}
+
+fn continuation_better(candidate: Continuation, best: Continuation) -> bool {
+    candidate.rows > best.rows || (candidate.rows == best.rows && candidate.clean && !best.clean)
+}
+
+fn has_tokens(bytes: &[u8], cursor: usize) -> bool {
+    bytes
+        .get(cursor..)
+        .is_some_and(|rest| rest.iter().any(|byte| !byte.is_ascii_whitespace()))
+}
+
+fn row_candidates(bytes: &[u8], start: usize, version: f64) -> Vec<RowCandidate> {
+    let mut scan = CacheReader {
+        bytes,
+        cursor: start,
+    };
+    let Some(token1) = scan.read_int() else {
+        return Vec::new();
+    };
+    let after_header = scan.cursor;
     if version < 2.0 {
-        let (value, spec_byte) = read_legacy_layout(reader, token1)?;
-        return Some(LayoutRow { value, spec_byte });
+        return legacy_candidate(bytes, after_header, token1)
+            .into_iter()
+            .collect();
     }
-    let after_header = reader.cursor;
-    let (value, spec_byte) = parse_v2_header(reader, token1, version, after_header)?;
-    Some(LayoutRow { value, spec_byte })
+    let allow_optional = optional_header_present(&mut scan, token1);
+    let mut candidates = Vec::new();
+    if allow_optional {
+        candidates.extend(v2_candidate(bytes, after_header, token1, version, true));
+    }
+    candidates.extend(v2_candidate(bytes, after_header, token1, version, false));
+    candidates
 }
 
-/// Choose the optional-int reading once per row. A reading that leaves no
-/// row boundary is retried only at this row; validated rows are never rolled back.
-fn parse_v2_header(
-    reader: &mut CacheReader<'_>,
+fn legacy_candidate(bytes: &[u8], cursor: usize, len: i64) -> Option<RowCandidate> {
+    let mut scan = CacheReader { bytes, cursor };
+    let (value, spec_byte) = read_legacy_layout(&mut scan, len)?;
+    Some(RowCandidate {
+        row: LayoutRow { value, spec_byte },
+        next: scan.cursor,
+    })
+}
+
+fn v2_candidate(
+    bytes: &[u8],
+    cursor: usize,
     token1: i64,
     version: f64,
-    after_header: usize,
-) -> Option<(EditModeValue, f64)> {
-    if !optional_header_present(reader, token1) {
-        return read_v2_layout(reader, token1, version, false);
-    }
-    let Some(optional) = read_v2_layout(reader, token1, version, true) else {
-        reader.cursor = after_header;
-        return read_v2_layout(reader, token1, version, false);
-    };
-    if leaves_row_boundary(reader) {
-        return Some(optional);
-    }
-    let optional_end = reader.cursor;
-    reader.cursor = after_header;
-    if let Some(non_optional) = read_v2_layout(reader, token1, version, false)
-        && leaves_row_boundary(reader)
-    {
-        return Some(non_optional);
-    }
-    reader.cursor = optional_end;
-    Some(optional)
+    optional: bool,
+) -> Option<RowCandidate> {
+    let mut scan = CacheReader { bytes, cursor };
+    let (value, spec_byte) = read_v2_layout(&mut scan, token1, version, optional)?;
+    Some(RowCandidate {
+        row: LayoutRow { value, spec_byte },
+        next: scan.cursor,
+    })
 }
 
 fn optional_header_present(reader: &mut CacheReader<'_>, token1: i64) -> bool {
@@ -1063,10 +1156,6 @@ fn optional_header_present(reader: &mut CacheReader<'_>, token1: i64) -> bool {
         != crate::client_profile::ClientProfile::WowForever
         || (4..=5).contains(&token1);
     profile_allows && peek_int(reader).is_some_and(|second| second != -1)
-}
-
-fn leaves_row_boundary(reader: &mut CacheReader<'_>) -> bool {
-    !reader.has_token() || peek_int(reader).is_some()
 }
 
 /// Header EM2: token1 is kept internal (low byte). Forever: token1 is

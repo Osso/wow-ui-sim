@@ -47,12 +47,16 @@ UNKNOWN).
   rejected even when the system count is zero, and type >= 4 has the optional second int
   (row spec byte = low byte if <= 1 else 0, else 0). **UNKNOWN (Q1, Retail and Forever):**
   the order of the optional integer and the layout name. `2 0 1 7 0` has no authoritative
-  reading. The reader chooses the optional-int reading once per row and retries only that
-  row without the optional integer when the next token cannot start a row; it never rolls
-  back a row that already validated. Thus `2 0 4 7 0 0 B 0` keeps both three-token rows
-  (`7`, `B`), mixed headers `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`), and
-  `2 0 4 1 A 0 3 New 1` keeps validated `A` before the truncated row. Recovery is linear
-  (one parse attempt per complete row in the 20-row truncated fixture).
+  reading. A numeric name is not a row boundary: an integer token after a row can be the next
+  row's numeric name. The reader evaluates both readings of an ambiguous header and chooses
+  the continuation with the most complete rows (preferring the optional reading on a tie,
+  and a clean end breaks a tie); a chosen row therefore cannot discard a complete later
+  parse. Thus `2 0 4 7 0 0 B 0`, `2 0 4 7 0 0 8 0`, and `2 0 4 7 0 0 8 0 3 New 1` keep both
+  complete rows (`7, B` and `7, 8`), mixed headers `2 0 4 1 A 0 4 7 0` keep both complete
+  rows (`A`, `7`), and `2 0 4 1 A 0 3 New 1` keeps validated `A` before the truncated row.
+  Continuation results are memoized by token cursor, so attempts stay linear (21 attempts
+  for the 20-row truncated fixture). Speculative work inside one attempt remains unbounded
+  by attempt count (KNOWN GAP below).
   It makes no native precedence claim and no test asserts either reading as native.
   Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
   (length 1..=50).
@@ -98,11 +102,13 @@ UNKNOWN).
     manager +0x72 (not the global Q8 flag). Its static initialization is 0 (VERIFIED Q3).
     No host writer is modeled. Native Forever `customCount` relation remains UNKNOWN.
   - Per-row spec bytes stay attached to their rows across `SaveLayouts` and
-    `OnLayoutDeleted`, so validation reads the row that exists at that index. A saved row
-    matching an existing modeled row keeps its byte; row matching uses Lua table equality
-    with Nil-valued and absent fields equal, so a published row whose nil `systemIndex` was
-    omitted by Lua still matches its decoded row. Otherwise the byte defaults to 0
-    (native SaveLayouts byte derivation is UNKNOWN). `OnLayoutDeleted` clears every spec slot
+    `OnLayoutDeleted`, so validation reads the row that exists at that index. On an
+    unchanged round trip each saved row consumes at most one existing row occurrence in
+    order, so equal saved rows keep separate bytes (the first equal saved row gets the first
+    existing equal occurrence). Matching uses Lua table equality with Nil-valued and absent
+    fields equal, so a published row whose nil `systemIndex` was omitted by Lua still
+    matches its decoded row. Otherwise the byte defaults to 0 (native SaveLayouts byte
+    derivation is UNKNOWN). `OnLayoutDeleted` clears every spec slot
     that references the deleted index to 0 and shifts higher spec slots by -1 because the
     shipped `EditModeManager:DeleteLayout` calls `table.remove` and shifts higher indices.
   - PTR bytes are UNKNOWN; PTR uses the same live visible-list validation/clear model.
@@ -194,6 +200,15 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
+- [ ] Reviewer finding 3 (quadratic work inside recovery attempts) is pre-existing at base
+  `fe84ee7b0c9c73a2f2c1049fbb55e52807ca3d10` and is not fixed by this lane. Counterexample
+  (Retail v2 numeric fields): after `2 0`, repeat `4 7 0 1000 8 2 0 4 1 X 0 0 3 0` 1,000
+  times and append `3 New 1\0`. At each block start the optional reading takes `1000` as the
+  system count and scans a complete speculative Retail system including secondary data and
+  settings across the next boundary; the last block runs out and resets to the short
+  reading. That is n(n-1)/2 = 499,500 complete speculative system decodes for n = 1,000
+  blocks, while the attempt count records one attempt per scan. Attempts stay linear; work
+  inside attempts is not bounded. No native result is claimed and no fix is made here.
 - [ ] Forever startup through the original `EditModeManagerFrame:SelectLayout` hits a nil
   dereference in `NotifyChatOfLayoutChange` because the manager reads its stale
   `layoutInfo.layouts[0]` after `C_EditMode.SetActiveLayout` while `activeLayout` was
