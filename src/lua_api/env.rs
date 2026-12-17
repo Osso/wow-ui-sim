@@ -45,6 +45,11 @@ pub(crate) struct WowLuaAppData {
     pub(crate) addon_modules: Option<crate::loader::addon_modules::ModuleRegistry>,
     /// Last visible `_G` iterator key and raw cursor for sequential pairs(_G).
     pub(crate) filtered_global_cursor: Option<(rilua::Val, u64)>,
+    /// Prefix substring cache for the current source string (unrooted, validated on hit).
+    pub(crate) prefix_cache_source:
+        Option<rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>>,
+    pub(crate) prefix_cache:
+        [Option<rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>>; 32],
 }
 
 impl WowLuaAppData {
@@ -59,6 +64,8 @@ impl WowLuaAppData {
             global_slots: None,
             addon_modules: None,
             filtered_global_cursor: None,
+            prefix_cache_source: None,
+            prefix_cache: [None; 32],
         }
     }
 }

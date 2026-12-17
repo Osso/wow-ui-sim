@@ -426,7 +426,7 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(1);
         };
         cursor = next_cursor;
-        if is_passive_global_value(state, next_value) {
+        if is_passive_global_value(state, next_key, next_value) {
             continue;
         }
         save_global_cursor(state, next_key, cursor);
@@ -454,7 +454,7 @@ fn scan_global_from_control(
             state.push(Val::Nil);
             return Ok(1);
         };
-        if !is_passive_global_value(state, next_value) {
+        if !is_passive_global_value(state, next_key, next_value) {
             state.push(next_key);
             state.push(next_value);
             return Ok(2);
@@ -515,12 +515,39 @@ fn encode_global_cursor(array_pos: u32, hash_pos: u32) -> u64 {
     (u64::from(array_pos) << 21) | u64::from(hash_pos & ((1 << 21) - 1))
 }
 
-fn is_passive_global_value(state: &LuaState, value: Val) -> bool {
+fn is_passive_global_value(state: &LuaState, key: Val, value: Val) -> bool {
     match value {
         Val::Str(_) => true,
-        Val::Table(_) => extract_frame_id(state, value).is_some(),
+        Val::Num(_) => !is_constant_key(state, key),
+        Val::Table(_) => table_is_passive(state, key, value),
         _ => false,
     }
+}
+
+fn is_constant_key(state: &LuaState, key: Val) -> bool {
+    let Val::Str(reference) = key else {
+        return true;
+    };
+    let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
+        return true;
+    };
+    text.starts_with(b"LE_") || text.starts_with(b"NUM_LE_")
+}
+
+fn table_is_passive(state: &LuaState, key: Val, value: Val) -> bool {
+    if extract_frame_id(state, value).is_some() {
+        return true;
+    }
+    let Val::Str(reference) = key else {
+        return false;
+    };
+    let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
+        return false;
+    };
+    !(text.starts_with(b"C_")
+        || text.ends_with(b"Mixin")
+        || text == b"Enum"
+        || text == b"Constants")
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────

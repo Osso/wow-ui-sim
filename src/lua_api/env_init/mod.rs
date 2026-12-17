@@ -549,6 +549,8 @@ mod tests {
             global_slots: None,
             addon_modules: None,
             filtered_global_cursor: None,
+            prefix_cache_source: None,
+            prefix_cache: [None; 32],
         });
 
         install_global_slots_from_env(&mut lua, Some("1"));
