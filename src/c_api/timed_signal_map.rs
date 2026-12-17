@@ -5,8 +5,7 @@ use crate::lua_api::WowLuaAppData;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::{can_access_secrets, is_secret_value, unwrap_secret};
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
-use rilua::vm::value::{Userdata, Val};
+use rilua::vm::value::Val;
 use rilua::{LuaResult, runtime_error};
 use std::collections::BTreeMap;
 
@@ -70,38 +69,21 @@ pub(crate) fn new_timed_signal_map(state: &mut LuaState) -> LuaResult<u32> {
     );
     drop(sim);
 
-    let metatable = metatable(state)?;
-    let environment = state.gc.alloc_table(Table::new());
-    let mut userdata = Userdata::with_metatable(Box::new(TimedSignalMap { id }), metatable);
-    userdata.set_env(Some(environment));
-    let reference = state.gc.alloc_userdata(userdata);
-    state.push(Val::Userdata(reference));
-    Ok(1)
-}
-
-fn metatable(state: &mut LuaState) -> LuaResult<rilua::vm::gc::arena::GcRef<Table>> {
-    let metatable = rilua::stdlib::new_metatable(state, METATABLE)?;
-    let signal_at_key = state.gc.intern_string_static(b"SignalAt");
-    if state.gc.tables.get(metatable).is_some_and(|table| {
-        !matches!(
-            table.get_str(signal_at_key, &state.gc.string_arena),
-            Val::Nil
-        )
-    }) {
-        return Ok(metatable);
+    if let Some(prepared) = crate::c_api::luaobject::prepare_type(state, METATABLE)? {
+        let methods = prepared.methods;
+        table_set_rust_fn_static(state, methods, "CancelAllSignals", cancel_all_signals)?;
+        table_set_rust_fn_static(state, methods, "CancelSignal", cancel_signal)?;
+        table_set_rust_fn_static(state, methods, "GetNextSignal", get_next_signal)?;
+        table_set_rust_fn_static(state, methods, "GetSignalCount", get_signal_count)?;
+        table_set_rust_fn_static(state, methods, "GetSignalTime", get_signal_time)?;
+        table_set_rust_fn_static(state, methods, "HasSignal", has_signal)?;
+        table_set_rust_fn_static(state, methods, "SignalAfter", signal_after)?;
+        table_set_rust_fn_static(state, methods, "SignalAt", signal_at)?;
+        table_set_rust_fn_static(state, prepared.metatable, "__gc", finalize)?;
     }
-    table_set_rust_fn_static(state, metatable, "__index", index)?;
-    table_set_rust_fn_static(state, metatable, "__newindex", newindex)?;
-    table_set_rust_fn_static(state, metatable, "__gc", finalize)?;
-    table_set_rust_fn_static(state, metatable, "CancelAllSignals", cancel_all_signals)?;
-    table_set_rust_fn_static(state, metatable, "CancelSignal", cancel_signal)?;
-    table_set_rust_fn_static(state, metatable, "GetNextSignal", get_next_signal)?;
-    table_set_rust_fn_static(state, metatable, "GetSignalCount", get_signal_count)?;
-    table_set_rust_fn_static(state, metatable, "GetSignalTime", get_signal_time)?;
-    table_set_rust_fn_static(state, metatable, "HasSignal", has_signal)?;
-    table_set_rust_fn_static(state, metatable, "SignalAfter", signal_after)?;
-    table_set_rust_fn_static(state, metatable, "SignalAt", signal_at)?;
-    Ok(metatable)
+    let object = crate::c_api::luaobject::allocate_object(state, METATABLE, TimedSignalMap { id })?;
+    state.push(object);
+    Ok(1)
 }
 
 fn map_id(state: &LuaState) -> LuaResult<u64> {
@@ -172,66 +154,6 @@ fn map_state<'a>(
         ));
     }
     Ok(map)
-}
-
-fn index(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Userdata(reference) = stack_val(state, 1) else {
-        return Err(runtime_error(
-            "TimedSignalMap __index expected userdata self",
-        ));
-    };
-    let key = stack_val(state, 2);
-    let userdata = state
-        .gc
-        .userdata
-        .get(reference)
-        .ok_or_else(|| runtime_error("collected TimedSignalMap"))?;
-    let metatable = userdata
-        .metatable()
-        .ok_or_else(|| runtime_error("TimedSignalMap metatable is unavailable"))?;
-    let method = state
-        .gc
-        .tables
-        .get(metatable)
-        .map(|table| table.get(key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    if !matches!(method, Val::Nil) {
-        state.push(method);
-        return Ok(1);
-    }
-    let value = userdata
-        .env()
-        .and_then(|environment| state.gc.tables.get(environment))
-        .map(|table| table.get(key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    state.push(value);
-    Ok(1)
-}
-
-fn newindex(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Userdata(reference) = stack_val(state, 1) else {
-        return Err(runtime_error(
-            "TimedSignalMap __newindex expected userdata self",
-        ));
-    };
-    let key = stack_val(state, 2);
-    let value = stack_val(state, 3);
-    let userdata = state
-        .gc
-        .userdata
-        .get_mut(reference)
-        .ok_or_else(|| runtime_error("collected TimedSignalMap"))?;
-    let environment = userdata
-        .env()
-        .ok_or_else(|| runtime_error("TimedSignalMap environment is unavailable"))?;
-    state
-        .gc
-        .tables
-        .get_mut(environment)
-        .ok_or_else(|| runtime_error("collected TimedSignalMap environment"))?
-        .raw_set(key, value, &state.gc.string_arena)?;
-    state.gc.barrier_back(environment);
-    Ok(0)
 }
 
 fn finalize(state: &mut LuaState) -> LuaResult<u32> {

@@ -147,6 +147,7 @@ fn register_temporary_bootstrap(
     skip_chat_frame_placeholder: bool,
 ) -> crate::Result<()> {
     trace_debug_getter_values(lua, "before_temporary_bootstrap");
+    crate::c_api::luaobject::register_runtime(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     crate::c_api::c_combat_log::register_filters(lua)?;
     #[cfg(feature = "client-wowforever")]

@@ -58,11 +58,12 @@ fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
         string.format = function() error('arbitrary replacement printf') end
         assert(d:FormatTotalDuration(numeric) == '1234 ticks')
         string.format = original
-        local metatable = debug.getmetatable(numeric)
-        local originalMethod = metatable.FormatNumber
-        metatable.FormatNumber = function() error('arbitrary replacement formatter') end
+        assert(debug.getmetatable(numeric) == false)
+        local ok, err = pcall(function()
+            numeric.FormatNumber = function() error('arbitrary replacement formatter') end
+        end)
+        assert(not ok and tostring(err):find('Attempted to assign to read-only key FormatNumber', 1, true))
         assert(d:FormatTotalDuration(numeric) == '1234 ticks')
-        metatable.FormatNumber = originalMethod
     "#,
     );
 }
@@ -147,19 +148,20 @@ fn duration_getter_overrides_cannot_receive_decoded_secret_modifiers() {
     execute(
         r#"
         local modifier = secretwrap(1)
-        local calls = 0
-        rawset(d, 'GetTotalDuration', function(_, input)
-            calls = calls + 1
+        local originalGet = d.GetTotalDuration
+        assert(not pcall(rawset, d, 'GetTotalDuration', function(_, input)
             assert(issecretvalue(input), 'decoded modifier disclosed to Lua getter')
             error('untrusted getter invoked')
-        end)
+        end))
+        assert(not pcall(function()
+            d.GetTotalDuration = function() error('untrusted getter invoked') end
+        end))
+        assert(d.GetTotalDuration == originalGet)
         local expected = {'2.4k', '2468 ticks', nativeSeconds and '41m 8s' or '2468'}
         for index, formatter in ipairs(formatters) do
             local result = d:FormatTotalDuration(formatter, modifier)
             assert(issecretvalue(result) and secretunwrap(result) == expected[index])
         end
-        assert(calls == 0, 'duration Format must use trusted core queries')
-        rawset(d, 'GetTotalDuration', nil)
         assert(d:GetTotalDuration() == 1234)
         local previous = debug.getmetatable(0)
         debug.setmetatable(0, {__tostring=function()

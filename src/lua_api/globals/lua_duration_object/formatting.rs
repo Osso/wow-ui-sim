@@ -11,12 +11,6 @@ use rilua::table_security::{
 use rilua::vm::{closure::Closure, state::LuaState};
 use rilua::{LuaResult, Val, runtime_error};
 
-pub(super) const METHOD_NAMES: &[&str] = &[
-    "FormatElapsedDuration",
-    "FormatRemainingDuration",
-    "FormatTotalDuration",
-];
-
 #[derive(Clone, Copy)]
 pub(crate) enum FormatterKind {
     Abbreviated,

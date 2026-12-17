@@ -1,0 +1,189 @@
+//! Exact modeled-Lua-object protocol regression coverage.
+//!
+//! These tests reject table proxies, Lua-closure methods, shared method
+//! substitutions, silent read-only writes, and constant string producers.
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const LUAOBJECT_PROTOCOL: &str = r#"
+local factories = {
+  AbbreviateConfig = function() return _G.CreateAbbreviateConfig({}) end,
+  AbbreviatedNumberFormatter = function() return _G.C_StringUtil.CreateAbbreviatedNumberFormatter() end,
+  DurationTextBinding = function() return _G.C_DurationUtil.CreateDurationTextBinding() end,
+  LuaColorCurveObject = function() return _G.C_CurveUtil.CreateColorCurve() end,
+  LuaCurveObject = function() return _G.C_CurveUtil.CreateCurve() end,
+  LuaDurationManualClock = function() return _G.C_DurationUtil.CreateManualClock() end,
+  LuaDurationObject = function() return _G.C_DurationUtil.CreateDuration() end,
+  LuaFunctionContainer = function() return _G.C_FunctionContainers.CreateCallback(function() end) end,
+  LuaLocaleContext = function() return _G.C_Intl.CreateLocaleContext("enUS") end,
+  LuaTimedSignalMapObject = function() return _G.C_Timer.NewTimedSignalMap(function() end) end,
+  NumericRuleFormatter = function() return _G.C_StringUtil.CreateNumericRuleFormatter() end,
+  SecondsFormatter = function() return _G.C_StringUtil.CreateSecondsFormatter() end,
+  UnitHealPredictionCalculator = function() return _G.CreateUnitHealPredictionCalculator() end,
+}
+
+local expected = {
+  AbbreviateConfig = { GetAbbreviateNumberData = true, SetAbbreviateNumberData = true },
+  AbbreviatedNumberFormatter = { AddBreakpoint = true, ClearBreakpoints = true, Copy = true, FormatNumber = true, GetBreakpoints = true, ResetBreakpoints = true, SetBreakpoints = true },
+  DurationTextBinding = { Assign = true, CanFormatText = true, CanUpdateFontString = true, ClearTextColorCurve = true, Copy = true, Disable = true, Enable = true, GetDuration = true, GetExpiredText = true, GetFontString = true, GetFormattedText = true, GetFormattedTextColor = true, GetTextColorCurve = true, GetTimeModifier = true, GetUpdateInterval = true, GetZeroDurationText = true, HasSecretValues = true, IsEnabled = true, SetDuration = true, SetEnabled = true, SetExpiredText = true, SetFontString = true, SetFormatter = true, SetTextColorCurve = true, SetTextFormat = true, SetTimeModifier = true, SetToDefaults = true, SetUpdateInterval = true, SetZeroDurationText = true, UpdateFontString = true },
+  LuaColorCurveObject = { AddPoint = true, ClearPoints = true, Copy = true, Evaluate = true, EvaluateUnpacked = true, GetPoint = true, GetPointCount = true, GetPoints = true, GetType = true, HasSecretValues = true, RemovePoint = true, SetPoints = true, SetToDefaults = true, SetType = true },
+  LuaCurveObject = { AddPoint = true, ClearPoints = true, Copy = true, Evaluate = true, GetPoint = true, GetPointCount = true, GetPoints = true, GetType = true, HasSecretValues = true, RemovePoint = true, SetPoints = true, SetToDefaults = true, SetType = true },
+  LuaDurationManualClock = { AdvanceTime = true, GetTime = true, ResetTime = true, RewindTime = true, SetTime = true },
+  LuaDurationObject = { Assign = true, Copy = true, EvaluateElapsedDuration = true, EvaluateElapsedPercent = true, EvaluateRemainingDuration = true, EvaluateRemainingPercent = true, EvaluateTotalDuration = true, FormatElapsedDuration = true, FormatRemainingDuration = true, FormatTotalDuration = true, GetClock = true, GetClockTime = true, GetElapsedDuration = true, GetElapsedPercent = true, GetEndTime = true, GetModRate = true, GetRemainingDuration = true, GetRemainingPercent = true, GetStartTime = true, GetTotalDuration = true, HasExpired = true, HasSecretValues = true, HasStarted = true, IsActive = true, IsZero = true, Reset = true, SetClock = true, SetTimeFromEnd = true, SetTimeFromStart = true, SetTimeSpan = true, SetToDefaults = true },
+  LuaFunctionContainer = { Cancel = true, Invoke = true, IsCancelled = true },
+  LuaLocaleContext = { CompareStrings = true, FindBreaks = true, FindStringMatches = true, FoldCase = true, FormatCurrency = true, FormatDate = true, FormatDateTime = true, FormatNumber = true, FormatTime = true, GetCurrencyName = true, GetDisplayName = true, GetLocale = true, GetSortKey = true, Length = true, ParseCurrency = true, ParseNumber = true, SelectPlural = true, SetLocale = true, ToLower = true, ToTitle = true, ToUpper = true, TransformLocale = true },
+  LuaTimedSignalMapObject = { CancelAllSignals = true, CancelSignal = true, GetNextSignal = true, GetSignalCount = true, GetSignalTime = true, HasSignal = true, SignalAfter = true, SignalAt = true },
+  NumericRuleFormatter = { AddBreakpoint = true, ClearBreakpoints = true, Copy = true, FormatNumber = true, GetBreakpoints = true, SetBreakpoints = true },
+  SecondsFormatter = { CanApproximate = true, CanRoundUpIntervals = true, CanRoundUpLastUnit = true, EvaluateDesiredUnitCount = true, EvaluateMaxInterval = true, EvaluateMinInterval = true, Format = true, FormatNumber = true, FormatZero = true, GetApproximationSeconds = true, GetConvertToLower = true, GetDefaultAbbreviation = true, GetDesiredUnitCount = true, GetDesiredUnitCountCurve = true, GetMaxInterval = true, GetMaxIntervalCurve = true, GetMillisecondsThreshold = true, GetMinInterval = true, GetMinIntervalCurve = true, GetRounding = true, GetStripIntervalWhitespace = true, Reset = true, SetApproximationSeconds = true, SetCanRoundUpIntervals = true, SetCanRoundUpLastUnit = true, SetConvertToLower = true, SetDefaultAbbreviation = true, SetDesiredUnitCount = true, SetDesiredUnitCountCurve = true, SetMaxInterval = true, SetMaxIntervalCurve = true, SetMillisecondsThreshold = true, SetMinInterval = true, SetMinIntervalCurve = true, SetRounding = true, SetStripIntervalWhitespace = true },
+  UnitHealPredictionCalculator = { EvaluateCurrentHealthPercent = true, EvaluateMissingHealthPercent = true, GetCurrentHealth = true, GetCurrentHealthPercent = true, GetDamageAbsorbClampMode = true, GetDamageAbsorbs = true, GetHealAbsorbClampMode = true, GetHealAbsorbMode = true, GetHealAbsorbs = true, GetIncomingHealClampMode = true, GetIncomingHealOverflowPercent = true, GetIncomingHeals = true, GetMaximumDamageAbsorbs = true, GetMaximumHealAbsorbs = true, GetMaximumHealth = true, GetMaximumHealthMode = true, GetMaximumIncomingHeals = true, GetMissingHealth = true, GetMissingHealthPercent = true, GetPredictedValues = true, GetTotalDamageAbsorbs = true, GetTotalHealAbsorbs = true, GetTotalIncomingHeals = true, GetTotalIncomingHealsFromHealer = true, HasSecretValues = true, Reset = true, ResetPredictedValues = true, SetDamageAbsorbClampMode = true, SetHealAbsorbClampMode = true, SetHealAbsorbMode = true, SetIncomingHealClampMode = true, SetIncomingHealOverflowPercent = true, SetMaximumHealthMode = true, SetPredictedValues = true, SetToDefaults = true },
+}
+
+local metamethods = { __eq = true, __index = true, __metatable = true, __newindex = true, __tostring = true }
+local unknown_candidates = { "GetEffectiveHealth", "SetClock", "GetPoint", "GetTime", "WowlessStuff", "type" }
+
+local objects = {}
+for ty, factory in pairs(factories) do
+  local o1, o2 = factory(), factory()
+  objects[ty] = o1
+  assert(type(o1) == "userdata", ty .. " must be userdata")
+  assert(o1 ~= o2, ty .. " instances must differ")
+  local text1, text2 = tostring(o1), tostring(o2)
+  assert(text1 ~= text2, ty .. " tostring must identify distinct instances")
+  assert(text1:match("^" .. ty .. ": [0-9a-fA-Fx]+$"), text1)
+  assert(getmetatable(o1) == false, ty .. " metatable must be hidden")
+  for key in pairs(metamethods) do
+    assert(o1[key] == nil, ty .. " exposes metamethod " .. key)
+    local ok, err = pcall(function() o1[key] = 1 end)
+    assert(not ok, ty .. " accepted metamethod write " .. key)
+    assert(tostring(err):find("Attempted to assign to read-only key " .. key, 1, true), tostring(err))
+  end
+  local seen = {}
+  for name in pairs(expected[ty]) do
+    local method = o1[name]
+    assert(type(method) == "function", ty .. "." .. name)
+    assert(method == o2[name], ty .. "." .. name .. " must be shared between instances")
+    assert(not pcall(coroutine.create, method), ty .. "." .. name .. " must not be a Lua closure")
+    assert(seen[method] == nil, ty .. "." .. name .. " duplicates another method identity")
+    seen[method] = name
+    local ok, err = pcall(function() o1[name] = function() end end)
+    assert(not ok, ty .. " accepted method write " .. name)
+    assert(tostring(err):find("Attempted to assign to read-only key " .. name, 1, true), tostring(err))
+  end
+  for _, name in ipairs(unknown_candidates) do
+    if not expected[ty][name] then
+      assert(o1[name] == nil, ty .. " exposes unexpected field " .. name)
+      local marker = {}
+      o1[name] = marker
+      assert(o1[name] == marker, ty .. " lost field " .. name)
+      assert(o2[name] == nil, ty .. " leaked field " .. name)
+      o1[name] = nil
+      assert(o1[name] == nil, ty .. " could not clear field " .. name)
+    end
+  end
+  o1.WowlessStuff = "wowless"
+  assert(o1.WowlessStuff == "wowless" and o2.WowlessStuff == nil)
+  assert(o1.type == nil, ty .. " field_type")
+end
+
+local seconds = objects.SecondsFormatter
+local abbreviated = objects.AbbreviatedNumberFormatter
+local numeric = objects.NumericRuleFormatter
+assert(seconds.FormatNumber == abbreviated.FormatNumber)
+assert(abbreviated.FormatNumber == numeric.FormatNumber)
+assert(seconds.Format ~= seconds.FormatNumber)
+assert(seconds.FormatZero ~= seconds.Format)
+assert(seconds.GetType == nil)
+
+local scalar = objects.LuaCurveObject
+local color = objects.LuaColorCurveObject
+assert(scalar.GetType == color.GetType)
+assert(scalar.SetType == color.SetType)
+assert(scalar.HasSecretValues == color.HasSecretValues)
+assert(scalar.Evaluate ~= color.Evaluate)
+
+-- Scalar curve behavior and collection methods must be live, not placeholders.
+local curve = C_CurveUtil.CreateCurve()
+assert(curve:GetType() == 0 and curve:HasSecretValues() == false)
+curve:AddPoint(10, 20)
+curve:AddPoint(0, 10)
+assert(curve:GetPointCount() == 2)
+assert(curve:Evaluate(5) == 15)
+local point = curve:GetPoint(1)
+assert(point.x == 0 and point.y == 10)
+local points = curve:GetPoints()
+assert(#points == 2 and points[2].x == 10 and points[2].y == 20)
+local copied = curve:Copy()
+assert(copied ~= curve and copied:GetPointCount() == 2)
+copied:SetType(1)
+assert(copied:GetType() == 1 and curve:GetType() == 0)
+copied:SetPoints({ { x = 2, y = 4 } })
+assert(copied:GetPointCount() == 1 and copied:Evaluate(2) == 4)
+copied:SetToDefaults()
+assert(copied:GetType() == 0 and copied:GetPointCount() == 0)
+curve:RemovePoint(1)
+assert(curve:GetPointCount() == 1 and curve:GetPoint(1).x == 10)
+curve:ClearPoints()
+assert(curve:GetPoint(1) == nil and curve:GetPointCount() == 0)
+
+local color_curve = C_CurveUtil.CreateColorCurve()
+color_curve:AddPoint(0, CreateColor(1, 0, 0, 1))
+color_curve:AddPoint(1, CreateColor(0, 1, 0, 1))
+local r, g, b, a = color_curve:EvaluateUnpacked(0.5)
+assert(math.abs(r - 0.5) < 1e-9 and math.abs(g - 0.5) < 1e-9 and b == 0 and a == 1)
+
+-- Manual clock state is live and host-owned.
+local clock = C_DurationUtil.CreateManualClock(2)
+assert(clock.time == 2)
+clock:AdvanceTime(3)
+assert(clock:SetTime(7) == nil and clock:GetTime() == 7 and clock.time == 7)
+clock:RewindTime(2)
+assert(clock:GetTime() == 5)
+assert(not pcall(function() clock.time = 1 end))
+clock:ResetTime()
+assert(clock:GetTime() == 0)
+
+-- Duration objects are userdata and process formatting natively.
+local duration = C_DurationUtil.CreateDuration()
+duration:SetClock(C_DurationUtil.CreateManualClock(0))
+duration:SetTimeFromStart(0, 12)
+assert(duration:GetTotalDuration() == 12)
+local formatter = C_StringUtil.CreateSecondsFormatter()
+formatter:SetDefaultAbbreviation(2)
+formatter:SetStripIntervalWhitespace(1)
+duration:FormatTotalDuration(formatter)
+
+-- Heal prediction includes the 12.0.1 methods and computes from stored state.
+local prediction = CreateUnitHealPredictionCalculator()
+prediction:SetPredictedValues({ health = 25, healthMax = 100 })
+assert(prediction:GetMissingHealth() == 75)
+assert(math.abs(prediction:GetCurrentHealthPercent() - 0.25) < 1e-9)
+assert(math.abs(prediction:GetMissingHealthPercent() - 0.75) < 1e-9)
+
+-- Binding exposes only declared methods and stores arbitrary fields.
+local binding = C_DurationUtil.CreateDurationTextBinding()
+for _, name in ipairs({ "GetClock", "SetClock", "HasExpired", "HasStarted", "IsActive" }) do
+  assert(binding[name] == nil, "undeclared binding method " .. name)
+end
+assert(binding.enabled == true)
+binding.custom = "binding-field"
+assert(binding.custom == "binding-field")
+
+return "ok"
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn luaobjects_userdata_protocol_and_dispatch() {
+    let env = WowLuaEnv::new().expect("lua env");
+    let result: String = env.eval(LUAOBJECT_PROTOCOL).expect("luaobjects protocol");
+    assert_eq!(result, "ok");
+}

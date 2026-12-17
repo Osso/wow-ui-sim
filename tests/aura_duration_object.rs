@@ -51,7 +51,7 @@ fn fixture_env() -> WowLuaEnv {
             local function check(...)
                 assert(select('#', ...) == 1, 'exactly one result')
                 local duration = ...
-                assert(type(duration) == 'table', 'duration object')
+                assert(type(duration) == 'userdata', 'duration object')
                 assert(duration:GetTotalDuration() == total, 'total duration')
                 assert(duration:GetStartTime() == startTime, 'start time')
                 assert(duration:GetEndTime() == startTime + total, 'end time')

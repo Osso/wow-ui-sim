@@ -456,16 +456,18 @@ fn abbreviate_config_requires_table_argument_on_retail() {
 #[test]
 fn abbreviate_config_per_instance_fields() {
     let env = WowLuaEnv::new().unwrap();
-    let blocked: bool = env
+    let stored: String = env
         .eval(
             r#"
-            local cfg = CreateAbbreviateConfig({})
-            local ok = pcall(function() cfg.custom = "alpha" end)
-            return not ok
+            local first = CreateAbbreviateConfig({})
+            local second = CreateAbbreviateConfig({})
+            first.custom = "alpha"
+            assert(first.custom == "alpha" and second.custom == nil)
+            return first.custom
             "#,
         )
         .unwrap();
-    assert!(blocked);
+    assert_eq!(stored, "alpha");
 }
 
 #[test]
@@ -575,7 +577,7 @@ fn function_container_readonly_keys() {
 // ============================================================================
 
 #[test]
-fn duration_object_is_table_with_methods() {
+fn duration_object_is_userdata_with_methods() {
     let env = WowLuaEnv::new().unwrap();
     let (typ, has_get, has_zero): (String, bool, bool) = env
         .eval(
@@ -587,7 +589,7 @@ fn duration_object_is_table_with_methods() {
         "#,
         )
         .unwrap();
-    assert_eq!(typ, "table");
+    assert_eq!(typ, "userdata");
     assert!(has_get);
     assert!(has_zero);
 }
@@ -640,7 +642,7 @@ fn duration_object_tostring() {
 // ============================================================================
 
 #[test]
-fn heal_prediction_is_table_with_methods() {
+fn heal_prediction_is_userdata_with_methods() {
     let env = WowLuaEnv::new().unwrap();
     let (typ, has_reset, has_get): (String, bool, bool) = env
         .eval(
@@ -652,7 +654,7 @@ fn heal_prediction_is_table_with_methods() {
         "#,
         )
         .unwrap();
-    assert_eq!(typ, "table");
+    assert_eq!(typ, "userdata");
     assert!(has_reset);
     assert!(has_get);
 }

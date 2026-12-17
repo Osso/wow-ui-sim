@@ -477,7 +477,7 @@ fn duration_core_default_clock_and_instances() {
         r#"
         local before = GetTime()
         local d = C_DurationUtil.CreateDuration()
-        assert(type(d) == 'table' and getmetatable(d) == false)
+        assert(type(d) == 'userdata' and getmetatable(d) == false)
         d:SetTimeFromStart(30, 30)
         local now = d:GetClockTime()
         assert(before >= 40 and now >= before)
@@ -506,7 +506,7 @@ fn duration_copy_preserves_timing_and_returns_one_independent_object() {
             return ...
         end
         local copy = check_return(source:Copy())
-        assert(type(copy) == 'table' and copy ~= source and not rawequal(copy, source))
+        assert(type(copy) == 'userdata' and copy ~= source and not rawequal(copy, source))
         assert(copy:GetStartTime() == 10 and copy:GetEndTime() == 20, 'Copy timing')
         assert(copy:GetModRate() == 2 and copy:GetTotalDuration() == 10)
         assert(copy:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 20)

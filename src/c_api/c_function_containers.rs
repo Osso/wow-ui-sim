@@ -2,7 +2,8 @@
 
 use crate::c_api::helpers::register_namespace_function_with_flags;
 use crate::lua_api::methods::{
-    call_function_state, create_table, registry_get, registry_set, table_get, table_set,
+    call_function_state, create_string, create_table, registry_get, registry_set, table_get,
+    table_set, val_to_string,
 };
 use crate::lua_api::timer_layout::function_container_data;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -76,6 +77,7 @@ fn register_metatable(state: &mut LuaState, bridge: Val) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "__index", index)?;
     table_set_rust_fn_static(state, table, "__newindex", newindex)?;
     table_set_rust_fn_static(state, table, "__eq", equals)?;
+    table_set_rust_fn_static(state, table, "__tostring", tostring)?;
     table_set(state, metatable, "__metatable", Val::Bool(false));
     Ok(())
 }
@@ -151,17 +153,37 @@ fn index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn is_metamethod(key: &str) -> bool {
+    matches!(
+        key,
+        "__eq" | "__index" | "__metatable" | "__newindex" | "__tostring"
+    )
+}
+
 fn newindex(state: &mut LuaState) -> LuaResult<u32> {
     let key = stack_val(state, 2);
     let value = stack_val(state, 3);
     let methods = bridge_member(state, METHODS);
-    if state.gettable(methods, key)? != Val::Nil {
-        return Err(runtime_error("attempt to assign read-only key"));
+    let key_name = val_to_string(state, key).unwrap_or_else(|| key.type_name().to_owned());
+    if state.gettable(methods, key)? != Val::Nil || is_metamethod(&key_name) {
+        return Err(runtime_error(format!(
+            "Attempted to assign to read-only key {key_name}"
+        )));
     }
     let backing = read_backing(state)?;
     let fields = public_fields(state, backing);
     state.settable(fields, key, value)?;
     Ok(0)
+}
+
+fn tostring(state: &mut LuaState) -> LuaResult<u32> {
+    let index = match stack_val(state, 1) {
+        Val::Userdata(reference) => reference.index(),
+        _ => 0,
+    };
+    let value = create_string(state, &format!("LuaFunctionContainer: 0x{index:x}"));
+    state.push(value);
+    Ok(1)
 }
 
 fn equals(state: &mut LuaState) -> LuaResult<u32> {

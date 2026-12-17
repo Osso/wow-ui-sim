@@ -3,13 +3,11 @@
 //! and Forever); other profiles keep only the AbbreviateConfig model in
 //! the parent module, whose factory registration is unconditional.
 use super::model::Breakpoint;
-use crate::lua_api::methods::{call_function_state, table_get, table_set_static, val_to_string};
+use crate::lua_api::methods::{call_function_state, table_get, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::{is_secret_value, unwrap_secret};
-use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table, value::Userdata};
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
-
-const METATABLE: &str = "AbbreviatedNumberFormatter";
 
 #[derive(Clone, Debug)]
 struct AbbreviatedNumberFormatter {
@@ -27,30 +25,30 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn push_formatter(state: &mut LuaState, object: AbbreviatedNumberFormatter) -> LuaResult<u32> {
-    let metatable = rilua::stdlib::new_metatable(state, METATABLE)?;
-    if table_get(state, Val::Table(metatable), "__index") == Val::Nil {
-        table_set_static(
-            state,
-            Val::Table(metatable),
-            "__index",
-            Val::Table(metatable),
-        );
+    if let Some(prepared) =
+        crate::c_api::luaobject::prepare_type(state, "AbbreviatedNumberFormatter")?
+    {
         for (name, method) in [
             ("AddBreakpoint", add_breakpoint as rilua::RustFn),
-            ("FormatNumber", format_number),
             ("ClearBreakpoints", clear_breakpoints),
             ("Copy", copy),
             ("GetBreakpoints", get_breakpoints),
             ("ResetBreakpoints", reset_breakpoints),
             ("SetBreakpoints", set_breakpoints),
         ] {
-            table_set_rust_fn_static(state, metatable, name, method)?;
+            table_set_rust_fn_static(state, prepared.methods, name, method)?;
         }
+        let shared = crate::c_api::numeric_formatter::shared_format_number(state);
+        crate::lua_api::methods::table_set_static(
+            state,
+            Val::Table(prepared.methods),
+            "FormatNumber",
+            shared,
+        );
     }
-    let reference = state
-        .gc
-        .alloc_userdata(Userdata::with_metatable(Box::new(object), metatable));
-    state.push(Val::Userdata(reference));
+    let object =
+        crate::c_api::luaobject::allocate_object(state, "AbbreviatedNumberFormatter", object)?;
+    state.push(object);
     Ok(1)
 }
 
@@ -106,7 +104,6 @@ fn formatter(state: &LuaState, value: Val) -> LuaResult<&AbbreviatedNumberFormat
 }
 
 /// Test actual host-owned identity without consulting Lua methods or metatables.
-#[cfg(feature = "retail-12-0-5")]
 pub(crate) fn is_formatter(state: &LuaState, object: Val) -> bool {
     formatter(state, object).is_ok()
 }
@@ -162,17 +159,16 @@ fn get_breakpoints(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn format_number(state: &mut LuaState) -> LuaResult<u32> {
-    let input = stack_val(state, 2);
+pub(crate) fn format_input(state: &mut LuaState, object: Val, input: Val) -> LuaResult<Val> {
     let secret = is_secret_value(state, input);
     let Val::Num(number) = unwrap_secret(state, input)? else {
         return Err(runtime_error("abbreviated formatter requires a number"));
     };
-    let (text, formatter_secret) = format_value(state, stack_val(state, 1), number)?;
-    push_text(state, &text, secret || formatter_secret)
+    let (text, formatter_secret) = format_value(state, object, number)?;
+    formatted_value(state, &text, secret || formatter_secret)
 }
 
-fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
+fn formatted_value(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<Val> {
     let value = crate::lua_api::methods::create_string(state, text);
     state.push(value);
     let result = if secret {
@@ -181,7 +177,12 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
         value
     };
     state.pop();
-    state.push(result);
+    Ok(result)
+}
+
+fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
+    let value = formatted_value(state, text, secret)?;
+    state.push(value);
     Ok(1)
 }
 

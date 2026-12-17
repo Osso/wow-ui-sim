@@ -722,6 +722,7 @@ pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_upgrade_preview;
+pub(crate) mod luaobject;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod merchant_repair;
 pub(crate) mod new_items;
@@ -756,7 +757,7 @@ pub(crate) mod loss_of_control;
 mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]
 pub(crate) mod native_icu;
-#[cfg(feature = "numeric-rule-formatters")]
+pub(crate) mod numeric_formatter;
 pub(crate) mod numeric_rule_formatter;
 pub(crate) mod on_update_modes;
 #[cfg(feature = "retail-12-0-5")]
