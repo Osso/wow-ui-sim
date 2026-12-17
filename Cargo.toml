@@ -329,12 +329,6 @@ path = "tests/wrath_core_labels_real_paths.rs"
 required-features = ["client-wrath"]
 
 [[test]]
-name = "prefork_full_ui"
-path = "tests/prefork_full_ui.rs"
-harness = false
-required-features = ["prefork-full-ui"]
-
-[[test]]
 name = "patch_1_13_3_npc_health"
 path = "patch-tests/patch_1_13_3_npc_health.rs"
 required-features = ["client-era"]
