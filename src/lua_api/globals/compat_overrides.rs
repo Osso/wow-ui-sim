@@ -579,7 +579,7 @@ fn table_is_passive(state: &LuaState, tainted: bool, key: Val, value: Val) -> bo
     let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
         return false;
     };
-    !(!tainted && text.ends_with(b"Mixin"))
+    tainted && text.ends_with(b"Mixin")
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────
