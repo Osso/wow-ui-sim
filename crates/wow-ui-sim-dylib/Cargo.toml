@@ -10,4 +10,4 @@ description = "Linux test-only dynamic build of wow-ui-sim; integration tests li
 crate-type = ["dylib"]
 
 [dependencies]
-wow-ui-sim = { path = "../..", default-features = false }
+wow_ui_sim_facade = { package = "wow-ui-sim", path = "../..", default-features = false }
