@@ -26,8 +26,8 @@
 use crate::lua_api::SimState;
 use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{
-    borrow_state_mut, extract_frame_id, frame_ref, native_frame_id_from_val, registry_get,
-    registry_set, state_handle, table_get_static, val_to_string,
+    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
+    table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::stdlib::base::{lua_ipairs, lua_next, lua_pairs};
@@ -551,10 +551,12 @@ fn scan_global_from_control(
 }
 
 fn is_passive_global_value(state: &LuaState, tainted: bool, key: Val, value: Val) -> bool {
+    if !tainted {
+        return false;
+    }
     match value {
-        Val::Str(_) => true,
+        Val::Str(_) | Val::Table(_) => true,
         Val::Num(_) => !is_constant_key(state, key),
-        Val::Table(_) => table_is_passive(state, tainted, key, value),
         _ => false,
     }
 }
@@ -567,19 +569,6 @@ fn is_constant_key(state: &LuaState, key: Val) -> bool {
         return true;
     };
     text.starts_with(b"LE_") || text.starts_with(b"NUM_LE_")
-}
-
-fn table_is_passive(state: &LuaState, tainted: bool, key: Val, value: Val) -> bool {
-    if native_frame_id_from_val(state, value).is_some() {
-        return true;
-    }
-    let Val::Str(reference) = key else {
-        return false;
-    };
-    let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
-        return false;
-    };
-    tainted && text.ends_with(b"Mixin")
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────
