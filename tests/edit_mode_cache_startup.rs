@@ -309,15 +309,20 @@ fn assert_startup_consumer_layout(env: &WowLuaEnv) {
 
 fn switch_to_saved_layout_after_startup(env: &WowLuaEnv) {
     assert_startup_consumer_layout(env);
-    env.exec(
+    let select = if cfg!(feature = "client-wowforever") {
+        "C_EditMode.SetActiveLayout(savedIndex)"
+    } else {
+        "EditModeManagerFrame:SelectLayout(savedIndex)"
+    };
+    env.exec(&format!(
         r#"
         local presetCount = #EditModePresetLayoutManager:GetCopyOfPresetLayouts()
         local savedIndex = presetCount + 2
-        EditModeManagerFrame:SelectLayout(savedIndex)
+        {select}
         assert(C_EditMode.GetLayouts().activeLayout == savedIndex,
             "original layout selector stores the combined index")
-        "#,
-    )
+        "#
+    ))
     .expect("original EditMode layout selection");
     dispatch_specialization_change(env);
     env.exec(
