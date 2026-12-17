@@ -37,7 +37,7 @@ This spec defines the Retail `C_ColorOverrides` API and its state model. PTR reg
 - `src/c_api/mod.rs`: public re-export of the save/load seams.
 - `src/c_api/c_ui_color.rs`: shared `ColorMixin` copying and packed-color channel conversion.
 - `src/lua_api/env_init/mod.rs`: ordinary-environment registration after secure snapshot creation.
-- `src/lua_api/workarounds/temporary/color_defaults.rs`: provides shared color helpers and non-Retail/PTR API defaults; it does not define the modeled `C_ColorOverrides` handlers.
+- `src/lua_api/workarounds/temporary/color_defaults.rs`: two-member Lua stub kept only for Era/Anniversary/Wrath (UNKNOWN, Q2). **VERIFIED (Q2):** the namespace is entirely absent on Mists 5.5.4 — no stub is installed there. The dead Forever instalment (replaced wholesale by modeled registration) was removed. **VERIFIED (Q8):** Forever quality defaults resolve from Forever's own GlobalColor TSV `ITEM_*_COLOR` tags via `c_ui_color::forever_packed_color_for_tag`.
 
 ## Tests asserting this spec
 

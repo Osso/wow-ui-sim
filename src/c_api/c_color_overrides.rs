@@ -369,8 +369,14 @@ pub(crate) fn read_item_quality_override(state: &mut LuaState, quality: i32) -> 
 }
 
 fn default_packed_color(quality: u8) -> Option<u32> {
-    // INFERRED: these Retail 12.1.5.70783 generated rows supply the 70688 lookup.
     let base_tag = QUALITY_COLOR_TAGS.get(usize::from(quality))?;
+    // VERIFIED (clean-room Q8): Forever resolves defaults from its own
+    // GlobalColor TSV tags; Retail/PTR use the Retail generated rows.
+    #[cfg(feature = "client-wowforever")]
+    if ACTIVE == ClientProfile::WowForever {
+        return super::c_ui_color::forever_packed_color_for_tag(base_tag);
+    }
+    // INFERRED: these Retail 12.1.5.70783 generated rows supply the 70688 lookup.
     RETAIL_GLOBAL_COLORS
         .iter()
         .find(|row| row.base_tag == *base_tag)
@@ -710,5 +716,38 @@ mod tests {
         }
         members.sort();
         members
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_quality_defaults_come_from_forever_catalog() {
+        WowLuaEnv::new()
+            .unwrap()
+            .exec(
+                r#"
+            ColorMixin = { GetRGB = function(self) return self.r, self.g, self.b end }
+            local function close(actual, expected)
+                assert(math.abs(actual - expected) < 0.000001)
+            end
+            local poor = C_ColorOverrides.GetDefaultColorForQuality(0)
+            -- Forever TSV ITEM_POOR_COLOR 0xff9d9d9d (157/255).
+            close(poor.r, 157 / 255); close(poor.g, 157 / 255); close(poor.b, 157 / 255)
+            local epic = C_ColorOverrides.GetDefaultColorForQuality(4)
+            close(epic.r, 0.639216); close(epic.g, 0.207843); close(epic.b, 0.933333)
+            local via_quality = C_ColorOverrides.GetColorForQuality(4)
+            close(via_quality.r, epic.r); close(via_quality.g, epic.g); close(via_quality.b, epic.b)
+        "#,
+            )
+            .unwrap();
+    }
+
+    #[cfg(feature = "client-mists")]
+    #[test]
+    fn mists_color_overrides_namespace_absent() {
+        let env = WowLuaEnv::new().unwrap();
+        let absent: bool = env
+            .eval("return rawget(_G, \"C_ColorOverrides\") == nil")
+            .expect("mists namespace probe");
+        assert!(absent, "C_ColorOverrides must stay absent on Mists");
     }
 }

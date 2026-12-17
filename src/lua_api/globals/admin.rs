@@ -151,6 +151,21 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     Ok(builder)
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
+fn register_pvp_match_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    // Mists declares only IsInBrawl/IsSoloShuffle (VERIFIED PvpInfoDocumentation);
+    // scoreboard/winner inputs stay gated to Retail/PTR/Forever.
+    let builder = crate::c_api::pvp_match_type::register_admin(builder)?;
+    #[cfg(not(feature = "client-mists"))]
+    let builder = crate::c_api::pvp_match_type::register_extended_admin(builder)?;
+    Ok(builder)
+}
+
 fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_login_services(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
@@ -162,10 +177,19 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::guild_membership::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::guild_achievements::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let builder = crate::c_api::pvp_match_type::register_admin(builder)?;
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
+    let builder = register_pvp_match_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
+    register_admin_character_tail(builder)
+}
+
+fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_death_recap::register_admin(builder)?;
     let builder = crate::c_api::c_death_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -1170,6 +1194,32 @@ fn register_vault_and_premade(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("UpdatePremadeListing", update_premade_listing)
 }
 
+fn register_battlefield_arena_admin<'lua>(b: TableBuilder<'lua>) -> LuaResult<TableBuilder<'lua>> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
+    ) {
+        let b = b.set_function("SetBattlefieldArena", set_battlefield_arena)?;
+        if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            return b
+                .set_function("SetGuildPerks", set_guild_perks)?
+                .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
+                .set_function("SetBattlefieldQueue", set_battlefield_queue)?
+                .set_function("SetPlayerPresent", set_player_present)?
+                .set_function("SetPVPTimer", set_pvp_timer);
+        }
+        return Ok(b);
+    }
+    Ok(b)
+}
+
 fn register_collections_pvp<'lua>(b: TableBuilder<'lua>) -> LuaResult<TableBuilder<'lua>> {
     let b = register_functions(b, COLLECTIONS_PVP_FUNCTIONS)?;
     #[cfg(feature = "client-retail")]
@@ -1178,20 +1228,7 @@ fn register_collections_pvp<'lua>(b: TableBuilder<'lua>) -> LuaResult<TableBuild
     let b = crate::c_api::c_spec::register_admin(b)?;
     #[cfg(feature = "client-retail")]
     let b = crate::c_api::c_tooltip_info_pvp_talent::register_admin(b)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        return b
-            .set_function("SetGuildPerks", set_guild_perks)?
-            .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
-            .set_function("SetBattlefieldQueue", set_battlefield_queue)?
-            .set_function("SetBattlefieldArena", set_battlefield_arena)?
-            .set_function("SetPlayerPresent", set_player_present)?
-            .set_function("SetPVPTimer", set_pvp_timer);
-    }
-    Ok(b)
+    register_battlefield_arena_admin(b)
 }
 
 const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[

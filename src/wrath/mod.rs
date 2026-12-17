@@ -22,3 +22,19 @@ pub mod frame_methods;
 pub fn is_registerable_event(name: &str) -> bool {
     !name.is_empty()
 }
+
+#[cfg(all(test, feature = "client-wrath"))]
+#[test]
+fn wrath_quest_difficulty_fallback_absent() {
+    let env = crate::lua_api::WowLuaEnv::new().expect("lua env");
+    let result: String = env
+        .eval(
+            r#"
+            if QuestDifficultyColors ~= nil then return "colors_present" end
+            if QuestDifficultyHighlightColors ~= nil then return "highlight_present" end
+            return "ok"
+            "#,
+        )
+        .expect("wrath quest probe");
+    assert_eq!(result, "ok");
+}
