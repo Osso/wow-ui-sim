@@ -486,29 +486,56 @@ impl SimState {
         cache.anchor_stack = stack;
     }
 
-    /// Ensure every frame has a layout_rect and resolve dirty roots.
-    /// Called before quad rebuilds (acts as the "next frame" layout resolution).
+    /// Ensure every frame has a layout_rect and resolve every dirty root.
+    /// Synchronous geometry, hit testing, and rendering keep this full pass.
     pub fn ensure_layout_rects(&mut self) {
+        let Some((mut cache, has_pending)) = self.start_layout_pass() else {
+            return;
+        };
+        let dirty = self.widgets.drain_rect_dirty();
+        self.finish_layout_pass(&mut cache, has_pending, &dirty);
+    }
+
+    /// Per-tick heartbeat pass: resolve only dirty roots whose geometry an
+    /// effectively visible frame or rendered consumer needs. Other roots keep
+    /// their cached validity clear until a consumer change or query needs them.
+    pub fn ensure_heartbeat_layout_rects(&mut self) {
+        let Some((mut cache, has_pending)) = self.start_layout_pass() else {
+            return;
+        };
+        let dirty = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+            self.widgets.take_heartbeat_rect_dirty()
+        } else {
+            self.widgets.drain_rect_dirty()
+        };
+        self.finish_layout_pass(&mut cache, has_pending, &dirty);
+    }
+
+    fn start_layout_pass(&mut self) -> Option<(crate::layout::LayoutCache, bool)> {
         let roots = self.widgets.layout_work_count();
         if roots == 0 {
-            return;
+            return None;
         }
         let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, roots);
         let pending = self.widgets.drain_pending_layout();
         let has_pending = !pending.is_empty();
         self.resolve_pending_layout(&pending, &mut cache);
-        let dirty = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            self.widgets.take_visible_rect_dirty()
-        } else {
-            self.widgets.drain_rect_dirty()
-        };
+        Some((cache, has_pending))
+    }
+
+    fn finish_layout_pass(
+        &mut self,
+        cache: &mut crate::layout::LayoutCache,
+        has_pending: bool,
+        dirty: &FxHashSet<u64>,
+    ) {
         if dirty.is_empty() {
             return;
         }
         if has_pending {
             cache.clear();
         }
-        self.resolve_dirty_layout(&dirty, &mut cache);
+        self.resolve_dirty_layout(dirty, cache);
     }
 
     fn resolve_pending_layout(
@@ -693,6 +720,7 @@ impl SimState {
         }
         frame.roleset_filtered = filtered;
         self.widgets.mark_visual_dirty(id);
+        self.widgets.note_heartbeat_consumer_change();
         self.apply_display_change(id, was_displayed);
     }
 

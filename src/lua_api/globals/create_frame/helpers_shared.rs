@@ -390,6 +390,7 @@ fn retire_replaced_named_frame(sim: &mut SimState, old_frame_id: u64, new_frame_
     }
     sim.visible_on_update_cache = None;
     sim.invalidate_strata_buckets();
+    sim.widgets.note_heartbeat_consumer_change();
 }
 
 /// Secure-mode named objects use this policy; explicit addToSecureEnv remains separate.

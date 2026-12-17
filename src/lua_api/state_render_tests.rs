@@ -37,7 +37,9 @@ fn register_child(
 fn dependency_layout_fixture(cycle: bool) -> SimState {
     use crate::widget::AnchorPoint;
     let mut state = SimState::default();
-    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    state
+        .widgets
+        .register(test_frame(1, WidgetType::Frame, None, true));
     register_child(&mut state, 2, WidgetType::Frame, 1, true);
     register_child(&mut state, 3, WidgetType::Frame, 1, true);
     let target = if cycle { 3 } else { 1 };
@@ -100,7 +102,9 @@ fn shorter_anchor_path_reaches_beyond_previous_depth_limit() {
     use crate::widget::AnchorPoint::TopLeft;
     let mut state = SimState::default();
     let mut cache = crate::layout::LayoutCache::default();
-    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    state
+        .widgets
+        .register(test_frame(1, WidgetType::Frame, None, true));
     register_child(&mut state, 2, WidgetType::Frame, 1, true);
     set_dependency_anchor(&mut state, 2, 1, TopLeft, (1.0, 0.0));
     for id in 3..=20 {
@@ -127,7 +131,9 @@ fn medium_bucket(state: &mut SimState) -> Vec<u64> {
 fn equal_level_regions() -> SimState {
     use crate::widget::DrawLayer;
     let mut state = SimState::default();
-    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    state
+        .widgets
+        .register(test_frame(1, WidgetType::Frame, None, true));
     register_child(&mut state, 2, WidgetType::Frame, 1, true);
     for (id, parent, layer, sublevel) in [
         (3, 1, DrawLayer::Background, 0),
@@ -145,7 +151,11 @@ fn equal_level_regions() -> SimState {
 }
 
 fn texture_order(bucket: &[u64]) -> Vec<u64> {
-    bucket.iter().copied().filter(|id| (3..=6).contains(id)).collect()
+    bucket
+        .iter()
+        .copied()
+        .filter(|id| (3..=6).contains(id))
+        .collect()
 }
 
 #[test]
@@ -181,14 +191,19 @@ fn same_level_parent_and_child_regions_sort_by_layer_then_sublevel() {
 fn equal_level_regions_share_order_across_ordinary_roots() {
     use crate::widget::DrawLayer;
     let mut state = equal_level_regions();
-    state.widgets.register(test_frame(7, WidgetType::Frame, None, true));
+    state
+        .widgets
+        .register(test_frame(7, WidgetType::Frame, None, true));
     register_child(&mut state, 8, WidgetType::Texture, 7, true);
     register_child(&mut state, 9, WidgetType::FontString, 7, true);
     let texture = state.widgets.get_mut(8).unwrap();
     texture.draw_layer = DrawLayer::Background;
     texture.draw_sub_layer = -7;
     let bucket = medium_bucket(&mut state);
-    let regions: Vec<_> = bucket.into_iter().filter(|id| ![1, 2, 7].contains(id)).collect();
+    let regions: Vec<_> = bucket
+        .into_iter()
+        .filter(|id| ![1, 2, 7].contains(id))
+        .collect();
     assert_eq!(regions, vec![8, 4, 3, 6, 9, 5]);
 }
 
@@ -203,19 +218,31 @@ fn equal_level_regions_do_not_interleave_across_nested_render_groups() {
             "clipped" => child.clips_children = true,
             _ => unreachable!(),
         }
-        assert_eq!(texture_order(&medium_bucket(&mut state)), vec![3, 5, 4, 6], "{group}");
+        assert_eq!(
+            texture_order(&medium_bucket(&mut state)),
+            vec![3, 5, 4, 6],
+            "{group}"
+        );
     }
 }
 
 #[test]
 fn scroll_child_group_compares_its_own_level_to_outer_regions() {
-    for (level, expected) in [(1, vec![4, 6, 3, 5]), (2, vec![4, 6, 3, 5]), (3, vec![3, 5, 4, 6])] {
+    for (level, expected) in [
+        (1, vec![4, 6, 3, 5]),
+        (2, vec![4, 6, 3, 5]),
+        (3, vec![3, 5, 4, 6]),
+    ] {
         let mut state = equal_level_regions();
         let parent = state.widgets.get_mut(1).unwrap();
         parent.frame_level = 2;
         parent.scroll_child_id = Some(2);
         state.widgets.get_mut(2).unwrap().frame_level = level;
-        assert_eq!(texture_order(&medium_bucket(&mut state)), expected, "group level {level}");
+        assert_eq!(
+            texture_order(&medium_bucket(&mut state)),
+            expected,
+            "group level {level}"
+        );
     }
 }
 
@@ -225,7 +252,10 @@ fn equal_level_region_visibility_repair_matches_full_rebuild() {
     let initial = medium_bucket(&mut state);
     for (visible, expected) in [(false, vec![3, 6, 5]), (true, vec![4, 3, 6, 5])] {
         state.set_frame_visible(4, visible);
-        assert!(state.strata_buckets.is_some(), "must repair the cached bucket");
+        assert!(
+            state.strata_buckets.is_some(),
+            "must repair the cached bucket"
+        );
         let repaired = medium_bucket(&mut state);
         assert_eq!(texture_order(&repaired), expected);
         state.invalidate_strata_buckets();
@@ -615,4 +645,61 @@ fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirt
         ids.as_ref().is_some_and(|ids| ids.contains(&3)),
         "external move of target 2 must dirty dependent 3: {ids:?}"
     );
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn heartbeat_hidden_chain_relation_work_is_shared_and_idle_ticks_are_free() {
+    const N: usize = 24;
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.set_screen_size(1024.0, 768.0);
+    let mut setup = String::from(
+        "HiddenWork = {}\nlocal previous = CreateFrame('Frame', 'HiddenWorkRoot', UIParent)\nprevious:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 10, -10)\n",
+    );
+    for index in 1..=N {
+        setup.push_str(&format!(
+            "local f{index}=CreateFrame('Frame','HiddenWorkFrame{index}',UIParent)\nf{index}:SetSize(100,20)\nf{index}:SetPoint('LEFT',previous,'RIGHT',0,0)\nHiddenWork[{index}]=f{index}\nprevious=f{index}\n"
+        ));
+    }
+    env.exec(&setup).unwrap();
+    env.state().borrow_mut().ensure_layout_rects();
+    let mut dirty = String::from("HiddenWorkRoot:Hide()\n");
+    for index in 1..=N {
+        dirty.push_str(&format!(
+            "HiddenWork[{index}]:Hide()\nHiddenWork[{index}]:SetWidth({})\n",
+            110 + index
+        ));
+    }
+    dirty.push_str("HiddenWorkRoot:SetWidth(120)\n");
+    env.exec(&dirty).unwrap();
+    env.state()
+        .borrow()
+        .widgets
+        .heartbeat_relation_visits
+        .set(0);
+    env.fire_on_update(0.016).unwrap();
+    let first = env.state().borrow().widgets.heartbeat_relation_visits.get();
+    assert!(first > 0, "heartbeat must evaluate pending hidden roots");
+    assert!(
+        first <= 2 * (N as u64 + 1),
+        "shared reachability visits each root once, got {first}"
+    );
+    for _ in 0..8 {
+        env.fire_on_update(0.016).unwrap();
+    }
+    assert_eq!(
+        env.state().borrow().widgets.heartbeat_relation_visits.get(),
+        first,
+        "idle ticks must not re-walk deferred hidden roots"
+    );
+    for index in 1..=N {
+        let name = format!("HiddenWorkFrame{index}");
+        let state = env.state().borrow();
+        let id = state.widgets.get_id_by_name(&name).unwrap();
+        assert!(!state.widgets.get(id).unwrap().rect_valid);
+    }
 }

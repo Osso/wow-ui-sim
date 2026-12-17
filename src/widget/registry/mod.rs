@@ -60,6 +60,18 @@ pub struct WidgetRegistry {
     pub(super) frame_anchor_targets: FxHashMap<u64, FxHashSet<u64>>,
     /// Frames with `rect_dirty = true`, for fast lookup in `ensure_layout_rects`.
     rect_dirty_ids: FxHashSet<u64>,
+    /// Dirty roots not yet evaluated by the heartbeat visibility filter.
+    heartbeat_pending_ids: FxHashSet<u64>,
+    /// Dirty roots the heartbeat deferred because no visible consumer needs them.
+    heartbeat_deferred_ids: FxHashSet<u64>,
+    /// Epoch of visibility, anchor, containment, or rendered-endpoint changes.
+    heartbeat_consumer_epoch: u64,
+    /// Consumer epoch last evaluated for deferred heartbeat roots.
+    heartbeat_deferred_epoch: u64,
+    /// Reverse index: line endpoint target -> line frame IDs.
+    line_endpoint_dependents: FxHashMap<u64, FxHashSet<u64>>,
+    #[cfg(test)]
+    pub(crate) heartbeat_relation_visits: std::cell::Cell<u64>,
     /// Layout roots whose hit-grid entries must be repaired even after layout resolves.
     hit_grid_dirty_ids: FxHashSet<u64>,
     /// Frames with `layout_rect = None` that need layout computation.
@@ -98,6 +110,13 @@ impl WidgetRegistry {
             ordered_anchor_dependents: FxHashMap::default(),
             frame_anchor_targets: Self::reserved_widget_map(Self::INITIAL_CAPACITY),
             rect_dirty_ids: Self::initial_id_set(),
+            heartbeat_pending_ids: FxHashSet::default(),
+            heartbeat_deferred_ids: FxHashSet::default(),
+            heartbeat_consumer_epoch: 0,
+            heartbeat_deferred_epoch: 0,
+            line_endpoint_dependents: FxHashMap::default(),
+            #[cfg(test)]
+            heartbeat_relation_visits: std::cell::Cell::new(0),
             hit_grid_dirty_ids: Self::initial_id_set(),
             pending_layout_ids: Self::initial_id_set(),
             cooldown_ids: FxHashSet::default(),
@@ -440,6 +459,7 @@ impl WidgetRegistry {
         };
         if new_link {
             self.copy_window_movement_context(child_id, Some(parent_id));
+            self.note_heartbeat_consumer_change();
         }
         self.propagate_effective_alpha(child_id, parent_eff_alpha);
         self.propagate_effective_scale(child_id, parent_eff_scale);
@@ -463,6 +483,7 @@ impl WidgetRegistry {
             if let Some(child) = self.widgets.get_mut(&child_id) {
                 child.parent_id = Some(parent_id);
             }
+            self.note_heartbeat_consumer_change();
         }
     }
 
@@ -672,7 +693,14 @@ impl WidgetRegistry {
         {
             f.visible = visible;
             self.mark_visual_dirty(id);
+            self.note_heartbeat_consumer_change();
         }
+    }
+
+    /// Record a visibility, anchor, containment, or rendered-endpoint change
+    /// so deferred heartbeat roots are re-examined on the next tick.
+    pub(crate) fn note_heartbeat_consumer_change(&mut self) {
+        self.heartbeat_consumer_epoch = self.heartbeat_consumer_epoch.wrapping_add(1);
     }
 
     /// Check if a frame and all its ancestors are visible (shown).
@@ -784,9 +812,15 @@ impl WidgetRegistry {
     pub fn mark_rect_dirty(&mut self, id: u64) {
         if self.widgets.contains_key(&id) {
             self.rect_dirty_ids.insert(id);
+            self.queue_heartbeat_dirty(id);
             self.hit_grid_dirty_ids.insert(id);
             self.record_visual_dirty(id);
         }
+    }
+
+    pub(super) fn queue_heartbeat_dirty(&mut self, id: u64) {
+        self.heartbeat_pending_ids.insert(id);
+        self.heartbeat_deferred_ids.remove(&id);
     }
 
     pub fn drain_hit_grid_dirty(&mut self) -> FxHashSet<u64> {
@@ -873,29 +907,30 @@ impl WidgetRegistry {
 
     pub fn clear_rect_dirty(&mut self, id: u64) {
         self.rect_dirty_ids.remove(&id);
+        self.heartbeat_pending_ids.remove(&id);
+        self.heartbeat_deferred_ids.remove(&id);
     }
 
     pub fn clear_rect_dirty_subtree(&mut self, id: u64) {
-        Self::clear_rect_dirty_tree(&self.widgets, &mut self.rect_dirty_ids, id);
+        let mut subtree = Vec::new();
+        Self::collect_subtree_ids(&self.widgets, id, &mut subtree);
+        for frame_id in subtree {
+            self.clear_rect_dirty(frame_id);
+        }
     }
 
-    fn clear_rect_dirty_tree(
-        widgets: &frame_storage::FrameStorage,
-        dirty: &mut FxHashSet<u64>,
-        id: u64,
-    ) {
-        if dirty.is_empty() {
-            return;
-        }
-        dirty.remove(&id);
+    fn collect_subtree_ids(widgets: &frame_storage::FrameStorage, id: u64, out: &mut Vec<u64>) {
+        out.push(id);
         if let Some(frame) = widgets.get(&id) {
             for &child_id in &frame.children {
-                Self::clear_rect_dirty_tree(widgets, dirty, child_id);
+                Self::collect_subtree_ids(widgets, child_id, out);
             }
         }
     }
 
     pub fn drain_rect_dirty(&mut self) -> FxHashSet<u64> {
+        self.heartbeat_pending_ids.clear();
+        self.heartbeat_deferred_ids.clear();
         std::mem::take(&mut self.rect_dirty_ids)
     }
 

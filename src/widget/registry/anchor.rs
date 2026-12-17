@@ -256,12 +256,49 @@ impl WidgetRegistry {
             .entry(frame_id)
             .or_default()
             .insert(target_id);
+        if inserted {
+            self.note_heartbeat_consumer_change();
+        }
         if uses_retail_clamp_producers() && inserted {
             self.ordered_anchor_dependents
                 .entry(target_id)
                 .or_default()
                 .push(frame_id);
             self.inherit_anchor_propagation(target_id, frame_id);
+        }
+    }
+
+    /// Replace a line's tracked endpoint targets and mark the reverse index.
+    pub(crate) fn update_line_endpoint_dependents(
+        &mut self,
+        line_id: u64,
+        old_targets: [Option<u64>; 2],
+        new_targets: [Option<u64>; 2],
+    ) {
+        let old_set: FxHashSet<u64> = old_targets.into_iter().flatten().collect();
+        let new_set: FxHashSet<u64> = new_targets.into_iter().flatten().collect();
+        if old_set == new_set {
+            return;
+        }
+        for target in old_set.difference(&new_set) {
+            self.remove_line_endpoint_dependent(*target, line_id);
+        }
+        for target in new_set.difference(&old_set) {
+            self.line_endpoint_dependents
+                .entry(*target)
+                .or_default()
+                .insert(line_id);
+        }
+        self.note_heartbeat_consumer_change();
+    }
+
+    fn remove_line_endpoint_dependent(&mut self, target: u64, line_id: u64) {
+        let Some(lines) = self.line_endpoint_dependents.get_mut(&target) else {
+            return;
+        };
+        lines.remove(&line_id);
+        if lines.is_empty() {
+            self.line_endpoint_dependents.remove(&target);
         }
     }
 
@@ -280,6 +317,7 @@ impl WidgetRegistry {
 
     /// Remove `frame_id` from `target_id`'s dependents.
     pub fn remove_anchor_dependent(&mut self, target_id: u64, frame_id: u64) {
+        self.note_heartbeat_consumer_change();
         if let Some(set) = self.frame_anchor_targets.get_mut(&frame_id) {
             set.remove(&target_id);
             if set.is_empty() {

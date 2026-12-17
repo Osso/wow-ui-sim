@@ -22,8 +22,13 @@ impl WidgetRegistry {
     }
 
     pub(crate) fn queue_child_layout(&mut self, id: u64) {
-        if let Some(frame) = self.widgets.get(&id) {
-            self.rect_dirty_ids.extend(frame.children.iter().copied());
+        let children = match self.widgets.get(&id) {
+            Some(frame) => frame.children.clone(),
+            None => return,
+        };
+        for child_id in children {
+            self.rect_dirty_ids.insert(child_id);
+            self.queue_heartbeat_dirty(child_id);
         }
     }
 
@@ -32,43 +37,139 @@ impl WidgetRegistry {
         self.mark_rect_dirty(id);
     }
 
-    /// Take rect-dirty roots that are effectively visible or anchor a visible
-    /// frame. Hidden roots stay dirty until shown or resolved by a getter.
-    pub(crate) fn take_visible_rect_dirty(&mut self) -> rustc_hash::FxHashSet<u64> {
-        let dirty = std::mem::take(&mut self.rect_dirty_ids);
-        let mut visible = rustc_hash::FxHashSet::default();
-        for id in dirty {
-            if self.layout_root_has_visible_frame(id) {
-                visible.insert(id);
-            } else {
-                self.rect_dirty_ids.insert(id);
-            }
-        }
+    /// Take heartbeat-dirty roots whose geometry a visible frame or rendered
+    /// consumer needs. Other roots stay dirty until a consumer change or a
+    /// synchronous geometry query resolves them.
+    pub(crate) fn take_heartbeat_rect_dirty(&mut self) -> rustc_hash::FxHashSet<u64> {
+        self.wake_deferred_heartbeat_roots();
+        let pending = std::mem::take(&mut self.heartbeat_pending_ids);
+        let roots: rustc_hash::FxHashSet<u64> = pending
+            .into_iter()
+            .filter(|id| self.rect_dirty_ids.contains(id))
+            .collect();
+        let (visible, hidden) = self.select_heartbeat_dirty_roots(&roots);
+        self.heartbeat_deferred_ids.extend(hidden);
         visible
     }
 
-    fn layout_root_has_visible_frame(&self, root: u64) -> bool {
-        let mut pending = vec![root];
+    fn wake_deferred_heartbeat_roots(&mut self) {
+        if self.heartbeat_consumer_epoch != self.heartbeat_deferred_epoch {
+            let deferred = std::mem::take(&mut self.heartbeat_deferred_ids);
+            self.heartbeat_pending_ids.extend(deferred);
+            self.heartbeat_deferred_epoch = self.heartbeat_consumer_epoch;
+        }
+    }
+
+    fn select_heartbeat_dirty_roots(
+        &self,
+        roots: &rustc_hash::FxHashSet<u64>,
+    ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
+        if roots.is_empty() {
+            return Default::default();
+        }
+        let (predecessors, terminals) = self.collect_heartbeat_consumer_graph(roots);
+        let needed = self.consumers_reaching_terminal(&predecessors, terminals);
+        let mut visible = rustc_hash::FxHashSet::default();
+        let mut hidden = rustc_hash::FxHashSet::default();
+        for &root in roots {
+            if needed.contains(&root) {
+                visible.insert(root);
+            } else {
+                hidden.insert(root);
+            }
+        }
+        (visible, hidden)
+    }
+
+    fn collect_heartbeat_consumer_graph(
+        &self,
+        roots: &rustc_hash::FxHashSet<u64>,
+    ) -> (rustc_hash::FxHashMap<u64, Vec<u64>>, Vec<u64>) {
         let mut visited = rustc_hash::FxHashSet::default();
-        while let Some(id) = pending.pop() {
+        let mut stack: Vec<u64> = roots.iter().copied().collect();
+        let mut predecessors = rustc_hash::FxHashMap::default();
+        let mut terminals = Vec::new();
+        while let Some(id) = stack.pop() {
             if !visited.insert(id) {
                 continue;
             }
-            if self.is_ancestor_visible(id) {
-                return true;
+            #[cfg(test)]
+            self.heartbeat_relation_visits
+                .set(self.heartbeat_relation_visits.get() + 1);
+            if self.heartbeat_consumer_needs(id) {
+                terminals.push(id);
             }
-            if let Some(dependents) = self.get_anchor_dependents(id) {
-                pending.extend(dependents.iter().copied());
-            }
+            self.push_heartbeat_consumers(id, &mut stack, &mut predecessors, &visited);
         }
-        false
+        (predecessors, terminals)
     }
 
-    /// W1 (cleanroom-answer-1): size/scale invalidation runs synchronously over
-    /// the frame and its children on Retail, PTR and Forever. Only Retail also
-    /// walks frames anchored to this frame; Forever and PTR size/scale bodies
-    /// do not. Queueing remains separate: only the initiating frame is a layout
-    /// root.
+    fn push_heartbeat_consumers(
+        &self,
+        id: u64,
+        stack: &mut Vec<u64>,
+        predecessors: &mut rustc_hash::FxHashMap<u64, Vec<u64>>,
+        visited: &rustc_hash::FxHashSet<u64>,
+    ) {
+        let mut push = |consumer: u64| {
+            predecessors.entry(consumer).or_default().push(id);
+            if !visited.contains(&consumer) {
+                stack.push(consumer);
+            }
+        };
+        if let Some(frame) = self.get(id) {
+            for &child_id in &frame.children {
+                push(child_id);
+            }
+        }
+        if let Some(dependents) = self.get_anchor_dependents(id) {
+            for &dependent in dependents {
+                push(dependent);
+            }
+        }
+        if let Some(lines) = self.line_endpoint_dependents.get(&id) {
+            for &line_id in lines {
+                push(line_id);
+            }
+        }
+    }
+
+    fn heartbeat_consumer_needs(&self, id: u64) -> bool {
+        if self.is_ancestor_visible(id) {
+            return true;
+        }
+        let Some(frame) = self.get(id) else {
+            return false;
+        };
+        frame.parent_key.as_deref() == Some("HighlightTexture")
+            && frame
+                .parent_id
+                .is_some_and(|parent_id| self.is_ancestor_visible(parent_id))
+    }
+
+    fn consumers_reaching_terminal(
+        &self,
+        predecessors: &rustc_hash::FxHashMap<u64, Vec<u64>>,
+        terminals: Vec<u64>,
+    ) -> rustc_hash::FxHashSet<u64> {
+        let mut needed = rustc_hash::FxHashSet::default();
+        let mut stack = terminals;
+        while let Some(id) = stack.pop() {
+            if !needed.insert(id) {
+                continue;
+            }
+            if let Some(producers) = predecessors.get(&id) {
+                stack.extend(producers.iter().copied());
+            }
+        }
+        needed
+    }
+
+    /// INFERRED simulator policy from the shared Retail-12 API and Wowless
+    /// fixture: size/scale invalidation synchronously covers the frame and its
+    /// children on Retail, PTR and Forever. Only Retail also walks reverse
+    /// anchor dependents; PTR and Forever retain the base children-only walk.
+    /// Queueing remains separate: only the initiating frame is a layout root.
     pub(crate) fn invalidate_rect_chain(&mut self, id: u64) {
         let profile = crate::client_profile::ACTIVE;
         if !profile.shares_retail_12_api() {
