@@ -3,7 +3,6 @@
 //! Falls back to rilua's native implementation for coercions and errors so
 //! the public Lua 5.1 contract (including messages) is unchanged.
 
-use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{registry_get, table_get_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -12,7 +11,6 @@ use rilua::vm::string::LuaString;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const MAX_BUFFERED_BYTES: usize = 128;
-const PREFIX_CACHE_LEN: usize = 32;
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
@@ -37,18 +35,9 @@ fn fast_string_sub(state: &mut LuaState) -> LuaResult<u32> {
             state.push(Val::Str(source));
             return Ok(1);
         }
-        if start == 0 && end < PREFIX_CACHE_LEN {
-            if let Some(value) = cached_prefix(state, source, end) {
-                state.push(Val::Str(value));
-                return Ok(1);
-            }
-        }
         let mut buffer = [0u8; MAX_BUFFERED_BYTES];
         if let Some(len) = copy_sub_range(state, source, start, end, &mut buffer) {
             let value = state.gc.intern_string(&buffer[..len]);
-            if start == 0 && end < PREFIX_CACHE_LEN {
-                store_prefix(state, source, end, value);
-            }
             state.push(Val::Str(value));
             return Ok(1);
         }
@@ -100,36 +89,4 @@ fn copy_sub_range(
     }
     buffer[..range.len()].copy_from_slice(range);
     Some(range.len())
-}
-
-fn cached_prefix(
-    state: &mut LuaState,
-    source: GcRef<LuaString>,
-    end: usize,
-) -> Option<GcRef<LuaString>> {
-    let cached = {
-        let app = state.app_data_mut::<WowLuaAppData>()?;
-        if app.prefix_cache_source != Some(source) {
-            app.prefix_cache_source = Some(source);
-            app.prefix_cache = [None; PREFIX_CACHE_LEN];
-            return None;
-        }
-        app.prefix_cache[end]?
-    };
-    state.gc.string_arena.get(cached).map(|_| cached)
-}
-
-fn store_prefix(
-    state: &mut LuaState,
-    source: GcRef<LuaString>,
-    end: usize,
-    value: GcRef<LuaString>,
-) {
-    if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
-        if app.prefix_cache_source != Some(source) {
-            app.prefix_cache_source = Some(source);
-            app.prefix_cache = [None; PREFIX_CACHE_LEN];
-        }
-        app.prefix_cache[end] = Some(value);
-    }
 }
