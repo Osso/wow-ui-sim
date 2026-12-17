@@ -351,7 +351,29 @@ fn install_next(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
-    lua_next(state)
+    if state.top.saturating_sub(state.base) < 1 {
+        return lua_next(state);
+    }
+    let Val::Table(table_ref) = stack_val(state, 1) else {
+        return lua_next(state);
+    };
+    let key = stack_val(state, 2);
+    check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
+    let next = {
+        let table = state
+            .gc
+            .tables
+            .get(table_ref)
+            .ok_or_else(|| runtime_error("bad argument #1 to 'next' (invalid table)"))?;
+        table.next(key, &state.gc.string_arena)?
+    };
+    let Some((next_key, next_value)) = next else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    state.push(next_key);
+    state.push(next_value);
+    Ok(2)
 }
 
 // ── pairs(_G) passive-value filtering ───────────────────────────────────────
@@ -366,14 +388,23 @@ fn install_pairs(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn custom_pairs(state: &mut LuaState) -> LuaResult<u32> {
-    let is_global = matches!(stack_val(state, 1), Val::Table(table) if table == state.global);
-    let result_base = state.top;
-    let count = lua_pairs(state)?;
-    if is_global && count == 3 {
-        let iter_fn = registry_get(state, FILTERED_GLOBAL_ITER_KEY);
-        state.stack_set(result_base, iter_fn);
-    }
-    Ok(count)
+    let value = stack_val(state, 1);
+    let Val::Table(table_ref) = value else {
+        return lua_pairs(state);
+    };
+    check_table_access(state, table_ref, None, TableAccess::Iterate)?;
+    let iter_fn = if table_ref == state.global {
+        registry_get(state, FILTERED_GLOBAL_ITER_KEY)
+    } else {
+        let next_key = state.gc.intern_string_static(b"next");
+        state.gc.tables.get(state.global).map_or(Val::Nil, |table| {
+            table.get_str(next_key, &state.gc.string_arena)
+        })
+    };
+    state.push(iter_fn);
+    state.push(value);
+    state.push(Val::Nil);
+    Ok(3)
 }
 
 fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {

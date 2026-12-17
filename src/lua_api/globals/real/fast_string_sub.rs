@@ -30,7 +30,11 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn fast_string_sub(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some((source, start, end)) = fast_sub_args(state) {
+    if let Some((source, start, end, source_len)) = fast_sub_args(state) {
+        if start == 0 && end == source_len {
+            state.push(Val::Str(source));
+            return Ok(1);
+        }
         let mut buffer = [0u8; MAX_BUFFERED_BYTES];
         if let Some(len) = copy_sub_range(state, source, start, end, &mut buffer) {
             let value = state.gc.intern_string(&buffer[..len]);
@@ -41,7 +45,7 @@ fn fast_string_sub(state: &mut LuaState) -> LuaResult<u32> {
     rilua::stdlib::string::str_sub(state)
 }
 
-fn fast_sub_args(state: &LuaState) -> Option<(GcRef<LuaString>, usize, usize)> {
+fn fast_sub_args(state: &LuaState) -> Option<(GcRef<LuaString>, usize, usize, usize)> {
     let nargs = state.top.saturating_sub(state.base);
     if nargs < 2 {
         return None;
@@ -65,9 +69,9 @@ fn fast_sub_args(state: &LuaState) -> Option<(GcRef<LuaString>, usize, usize)> {
         .min(len)
         .max(0) as usize;
     if start <= end {
-        Some((source, start - 1, end))
+        Some((source, start - 1, end, len as usize))
     } else {
-        Some((source, 0, 0))
+        Some((source, 0, 0, len as usize))
     }
 }
 
