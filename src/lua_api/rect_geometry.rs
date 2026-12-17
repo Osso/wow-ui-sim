@@ -82,42 +82,7 @@ fn resolve_frame_rect_if_dirty(state: &mut LuaState, id: u64, force: bool) -> Lu
 
 fn anchor_targets(state: &LuaState, id: u64) -> LuaResult<(Vec<(u64, bool)>, bool, bool)> {
     let sim = borrow_state(state)?;
-    let Some(frame) = sim.widgets.get(id) else {
-        return Ok((Vec::new(), true, false));
-    };
-    let has_layout_path = crate::layout::frame_has_layout_anchor(&sim.widgets, frame, id)
-        || crate::layout::has_sized_slider_thumb_binding(&sim.widgets, frame);
-    let mut targets = Vec::new();
-    let mut unresolved_name = false;
-
-    if frame.anchors.is_empty() {
-        if has_layout_path && let Some(parent_id) = frame.parent_id {
-            let needs_resolve = sim.widgets.get(parent_id).is_some_and(|parent| {
-                parent.layout_rect.is_none() || sim.widgets.is_rect_dirty(parent_id)
-            });
-            targets.push((parent_id, needs_resolve));
-        }
-    } else {
-        for anchor in &frame.anchors {
-            if anchor.relative_to_id.is_none() && anchor.relative_to.is_some() {
-                unresolved_name = true;
-                continue;
-            }
-            let Some(target_id) = anchor
-                .relative_to_id
-                .map(|target_id| target_id as u64)
-                .or(frame.parent_id)
-            else {
-                continue;
-            };
-            let needs_resolve = sim.widgets.get(target_id).is_some_and(|target| {
-                target.layout_rect.is_none() || sim.widgets.is_rect_dirty(target_id)
-            });
-            targets.push((target_id, needs_resolve));
-        }
-    }
-
-    Ok((targets, unresolved_name, has_layout_path))
+    Ok(sim.widgets.anchor_geometry_targets(id))
 }
 
 fn target_is_usable(state: &LuaState, target_id: u64, was_resolved: bool) -> LuaResult<bool> {
@@ -176,16 +141,7 @@ fn query_pending(state: &LuaState, id: u64) -> LuaResult<bool> {
 }
 
 fn has_pending_geometry_work(state: &LuaState, id: u64) -> LuaResult<bool> {
-    if borrow_state(state)?
-        .widgets
-        .has_pending_anchor_layout_work(id)
-    {
-        return Ok(true);
-    }
-    let Some(plan) = frame_resolution(state, id)? else {
-        return Ok(false);
-    };
-    Ok(plan.layout_missing || plan.is_dirty || plan.root_stale)
+    Ok(borrow_state(state)?.widgets.has_pending_geometry_chain(id))
 }
 
 fn can_mutate_state(state: &LuaState) -> bool {
