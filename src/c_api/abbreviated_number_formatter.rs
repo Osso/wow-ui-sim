@@ -4,9 +4,10 @@ mod config;
 mod formatter;
 mod model;
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+pub(crate) use formatter::abbreviate_number;
 pub(crate) use formatter::{
-    abbreviate_number, format_input as abbreviated_format_input, format_value, is_formatter,
-    register,
+    format_input as abbreviated_format_input, format_value, is_formatter, register,
 };
 
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -103,6 +104,7 @@ fn set_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn config_rows(state: &LuaState, value: Val) -> LuaResult<Vec<Breakpoint>> {
     Ok(abbreviate_config(state, value)?.rows.clone())
 }

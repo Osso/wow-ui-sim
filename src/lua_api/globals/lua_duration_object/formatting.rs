@@ -1,9 +1,7 @@
 //! Documented 12.0.5 duration Format* consumers and trusted NumericFormatter dispatch.
 use super::{install_method, require_duration};
 use crate::c_api::{abbreviated_number_formatter, seconds_formatter};
-use crate::lua_api::methods::{
-    call_function_state, create_string, registry_get, table_get, val_to_string,
-};
+use crate::lua_api::methods::{call_function_state, create_string, registry_get, table_get};
 use crate::lua_bridge::stack_val;
 use rilua::table_security::{
     is_secret_value, unwrap_secret, wrap_host_secret_number, wrap_host_secret_string,
@@ -84,7 +82,7 @@ pub(crate) fn format_number(
         FormatterKind::NumericRule => {
             let (number, secret) = read_number(state, input)?;
             let result = crate::c_api::numeric_rule_formatter::format_value(state, object, number)?;
-            let text = val_to_string(state, result)
+            let text = crate::lua_api::methods::val_to_string(state, result)
                 .ok_or_else(|| runtime_error("NumericFormatter must return a string"))?;
             Ok(native_text(state, &text, secret))
         }

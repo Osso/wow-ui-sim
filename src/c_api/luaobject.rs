@@ -21,6 +21,7 @@ const HELPER_KEY: &str = "__wow_luaobject";
 const TYPES_KEY: &str = "__wow_luaobject_types";
 
 pub(crate) struct PreparedType {
+    #[cfg(feature = "timed-signal-maps")]
     pub(crate) metatable: rilua::vm::gc::arena::GcRef<Table>,
     pub(crate) methods: rilua::vm::gc::arena::GcRef<Table>,
 }
@@ -278,7 +279,11 @@ pub(crate) fn prepare_type(
         }
         state.gc.barrier_back(cache_ref);
     }
-    Ok(Some(PreparedType { metatable, methods }))
+    Ok(Some(PreparedType {
+        #[cfg(feature = "timed-signal-maps")]
+        metatable,
+        methods,
+    }))
 }
 
 pub(crate) fn allocate_object<T: Any>(

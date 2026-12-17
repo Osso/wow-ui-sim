@@ -3,7 +3,9 @@
 //! and Forever); other profiles keep only the AbbreviateConfig model in
 //! the parent module, whose factory registration is unconditional.
 use super::model::Breakpoint;
-use crate::lua_api::methods::{call_function_state, table_get, val_to_string};
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+use crate::lua_api::methods::table_get;
+use crate::lua_api::methods::{call_function_state, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::{is_secret_value, unwrap_secret};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -180,6 +182,7 @@ fn formatted_value(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<
     Ok(result)
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
     let value = formatted_value(state, text, secret)?;
     state.push(value);
@@ -197,6 +200,7 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 /// to the formatter; its internal precedence is UNKNOWN (answer:17).
 /// INFERRED R88g9: otherwise `options.breakpointData`, else the
 /// default rows of `options.locale` or `GetLocale()`.
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
     let secret = is_secret_value(state, input);
@@ -208,6 +212,7 @@ pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     push_text(state, &text, secret || rows_secret)
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn option_rows(state: &mut LuaState, options: Val) -> LuaResult<Vec<Breakpoint>> {
     if matches!(options, Val::Nil) {
         return default_rows(state);
