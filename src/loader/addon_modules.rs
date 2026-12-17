@@ -277,7 +277,9 @@ mod tests {
             hot_literals: None,
             global_slots: None,
             addon_modules: None,
-            filtered_global_cursor: None,
+            filtered_global_snapshot: Vec::new(),
+            filtered_global_snapshot_index: 0,
+            filtered_global_last_key: None,
         });
         initialize(lua.state_mut(), true).unwrap();
         lua

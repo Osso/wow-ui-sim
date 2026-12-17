@@ -43,8 +43,10 @@ pub(crate) struct WowLuaAppData {
     /// `init_lua_state`. `None` on a fresh VM before bootstrap runs.
     pub(crate) global_slots: Option<crate::lua_api::global_slots::GlobalSlotTable>,
     pub(crate) addon_modules: Option<crate::loader::addon_modules::ModuleRegistry>,
-    /// Last visible `_G` iterator key and raw cursor for sequential pairs(_G).
-    pub(crate) filtered_global_cursor: Option<(rilua::Val, u64)>,
+    /// Visible `_G` key snapshot for the active sequential pairs(_G) loop.
+    pub(crate) filtered_global_snapshot: Vec<rilua::Val>,
+    pub(crate) filtered_global_snapshot_index: usize,
+    pub(crate) filtered_global_last_key: Option<rilua::Val>,
 }
 
 impl WowLuaAppData {
@@ -58,7 +60,9 @@ impl WowLuaAppData {
             hot_literals: None,
             global_slots: None,
             addon_modules: None,
-            filtered_global_cursor: None,
+            filtered_global_snapshot: Vec::new(),
+            filtered_global_snapshot_index: 0,
+            filtered_global_last_key: None,
         }
     }
 }
