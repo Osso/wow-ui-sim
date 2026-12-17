@@ -1,4 +1,7 @@
-#![cfg(all(feature = "gui", any(feature = "client-retail", feature = "client-ptr")))]
+#![cfg(all(
+    feature = "gui",
+    any(feature = "client-retail", feature = "client-ptr")
+))]
 
 //! Tests for hero talent spec resolution.
 
@@ -47,6 +50,7 @@ fn load_full_ui(env: WowLuaEnv) -> WowLuaEnv {
         }
     }
 
+    crate::common::load_startup_addon_bootstrap(&env, &ui, "Blizzard_PlayerSpells");
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     env.apply_post_event_workarounds();
@@ -101,7 +105,10 @@ fn class_talent_canvases_fit_two_selected_specs() {
     let holy = open_forever_talent_canvas(1, 65);
     let protection = open_forever_talent_canvas(2, 66);
     assert_ne!(holy.0, protection.0);
-    assert_ne!(holy.1, protection.1, "distinct visible tree extents must not select a constant zoom");
+    assert_ne!(
+        holy.1, protection.1,
+        "distinct visible tree extents must not select a constant zoom"
+    );
 }
 
 #[test]

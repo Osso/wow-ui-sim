@@ -1,4 +1,7 @@
-#![cfg(all(feature = "gui", any(feature = "client-retail", feature = "client-ptr")))]
+#![cfg(all(
+    feature = "gui",
+    any(feature = "client-retail", feature = "client-ptr")
+))]
 
 use crate::common;
 use crate::common::blizzard_ui_dir;
@@ -24,6 +27,7 @@ fn setup_full_ui() -> WowLuaEnv {
             eprintln!("[load {name}] FAILED: {e}");
         }
     }
+    crate::common::load_startup_addon_bootstrap(&env, &ui, "Blizzard_PlayerSpells");
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     env.apply_post_event_workarounds();
