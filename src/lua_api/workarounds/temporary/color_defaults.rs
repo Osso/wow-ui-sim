@@ -7,12 +7,15 @@
 // Forever, Mists, Era, Anniversary). A Lua bootstrap closure is kept only
 // so simulator bootstrap code that runs before addon load can call it;
 // addon load then overwrites it unconditionally. Hex formatting uses the
-// modeled producer `c_api::color_conversions::color_code` internally through
-// `__wow_generate_text_color_code` on every profile; C_ColorUtil itself is
-// published only where ColorUtilDocumentation declares it. GetHSL is exposed
-// only when C_ColorUtil conversions exist. Wrath has no cache provider or
-// declaration, so its factory omits OnLoad, equality and conversions.
+// modeled producer `c_api::color_conversions::color_code` internally through a
+// bootstrap-captured local on every profile; the temporary global is removed
+// before the secure-env snapshot. C_ColorUtil itself is published only where
+// ColorUtilDocumentation declares it. GetHSL is exposed only when C_ColorUtil
+// conversions exist. Wrath has no cache provider or declaration, so its factory
+// omits OnLoad, equality and conversions.
 const CREATE_COLOR_BOOTSTRAP_LUA: &str = r#"
+local __wow_text_color_code = __wow_generate_text_color_code
+__wow_generate_text_color_code = nil
 local function __wow_channel_byte(value)
   return math.floor((value or 0) * 255 + 0.5)
 end
@@ -45,7 +48,7 @@ local function __wow_install_color_equality(color)
   end
 end
 local function __wow_install_color_formatters(color)
-  function color:GenerateHexColor() return __wow_generate_text_color_code(self) end
+  function color:GenerateHexColor() return __wow_text_color_code(self) end
   function color:GenerateHexColorNoAlpha() return string.format("%02X%02X%02X", self:GetRGBAsBytes()) end
   function color:GenerateHexColorMarkup() return "|c" .. self:GenerateHexColor() end
   function color:WrapTextInColorCode(text) return self:GenerateHexColorMarkup() .. tostring(text or "") .. "|r" end
@@ -446,6 +449,23 @@ mod tests {
 
     const PRELOAD_ORANGE_PROBE: &str = r#"return ("label"):SetColorOrange()"#;
 
+    const PRELOAD_FORMATTER_GLOBAL_PROBE: &str = r#"
+                local function absent(scope)
+                  return rawget(scope, "__wow_generate_text_color_code") == nil
+                end
+                if not absent(_G) then return "global_present" end
+                local secureenv = rawget(_G, "__secureenv")
+                if type(secureenv) ~= "table" then return "secureenv_missing" end
+                if not absent(secureenv) then return "secureenv_present" end
+                local color = CreateColor(0.25, 0.5, 0.75, 0.8)
+                local hex = color:GenerateHexColor()
+                if hex ~= "ff3f7fbf" then return "hex" end
+                if C_ColorUtil ~= nil and C_ColorUtil.GenerateTextColorCode ~= nil then
+                  if hex ~= C_ColorUtil.GenerateTextColorCode(color) then return "producer" end
+                end
+                return "ok"
+                "#;
+
     const PRELOAD_DEFAULTS_PROBE: &str = r#"
                 local c = CreateColor(1, 0, 0, false)
                 local cr, cg, cb, ca = c:GetRGBA()
@@ -573,6 +593,15 @@ mod tests {
                 if C_PvP.GetLocklistMap(1) ~= 566 then return "state" end
                 return "ok"
                 "#;
+
+    #[test]
+    fn retire98f_preload_formatter_global_is_removed() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env
+            .eval(PRELOAD_FORMATTER_GLOBAL_PROBE)
+            .expect("formatter global probe should run");
+        assert_eq!(result, "ok");
+    }
 
     #[test]
     fn retire98c_preload_set_color_orange_formats_early_text() {
