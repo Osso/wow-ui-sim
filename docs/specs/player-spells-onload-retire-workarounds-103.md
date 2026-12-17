@@ -85,6 +85,16 @@ historical workaround contract.
    environments now leave `PlayerSpellsUtil`, `PlayerSpellsFrame_LoadUI` and
    `TogglePlayerSpellsFrame` nil until their shipped producers load; updated
    `tests/startup_api_glue.rs` asserts the absence.
+10. **Test-fixture startup bootstrap: MODEL shipped startup.** **VERIFIED:** Fixtures that
+    hand-load eager addons omitted production's `[Bootstrap]` startup phase, so
+    `PlayerSpellsUtil.lua:3` called nil `PlayerSpellsFrame_LoadUI` after the workaround
+    was removed. `tests/common/mod.rs::load_startup_addon_bootstrap` now calls
+    `loader::load_startup_addon(..., StartupAddonLoadKind::BootstrapOnly, None)` on the
+    selected TOC, and the affected UI fixtures call it for `Blizzard_PlayerSpells`.
+    The observed RED failure was
+    `test_keybindings_spellbook_talents::talent_panel_switches_spec_tabs_and_closes_without_errors`
+    with `PlayerSpellsUtil.lua:3: attempt to call a nil value`; after the fixture calls
+    the production bootstrap path, the test passes.
 
 ## Verification plan (updated in REPORT.md at final HEAD)
 
@@ -109,6 +119,10 @@ historical workaround contract.
 - `src/lua_api/workarounds/temporary/mod.rs` — removes the module declaration.
 - `src/lua_api/workarounds/mod.rs` — removes bootstrap call and export.
 - `src/lua_api/workarounds/runtime_surfaces.rs` — removes patch export.
+- `tests/common/mod.rs`, `panel_fixtures.rs`, `keybindings_panels_detail.rs`,
+  `selected_game_ui.rs`, `spellbook/common.rs`, `hero_talents*.rs`, `tooltip_full_env_helpers.rs`,
+  `talent_panel_onupdate_perf.rs` — load the selected PlayerSpells startup bootstrap in
+  fixtures that bypass startup discovery.
 - `tests/startup_api_glue.rs` — fresh-env absence contract.
 - `tests/player_spells_onload_retire_workarounds_103.rs` — shipped bootstrap ownership,
   child OnLoad state and original tab openers.
