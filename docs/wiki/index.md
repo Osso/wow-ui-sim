@@ -1,3 +1,7 @@
+## [2026-12-17] implementation | Heartbeat layout visibility
+
+[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records the verified getter/setter scope boundaries, UNKNOWN native heartbeat membership, and the INFERRED visible-frame drain used by the simulator.
+
 ## [2026-12-15] implementation | XML names and callback registration
 
 [XML identity and startup callbacks](systems/addon-loading.md#xml-identity-and-startup-callbacks) covers anonymous owners, the consumed macro setter, and callback-only events.

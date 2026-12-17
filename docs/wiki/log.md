@@ -1,3 +1,7 @@
+## [2026-12-17] implementation | Heartbeat layout visibility
+
+Recorded [visible-frame heartbeat dirty drain](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) and its inferred scope.
+
 ## [2026-12-15] implementation | XML and callback boundaries
 
 Recorded [XML identity, macro setter lifetime, and event eligibility](systems/addon-loading.md#xml-identity-and-startup-callbacks).

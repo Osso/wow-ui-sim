@@ -1,6 +1,6 @@
 # Lua rectangle-query validity
 
-`verified: 2026-12-15`
+`verified: 2026-12-17`
 
 VERIFIED (R48): native geometry resolution follows anchor targets and checks the queried object's validity, not containment ancestors. INFERRED (R48): a child can have a valid rectangle under an unanchored parent when its own anchor target resolves.
 
@@ -29,6 +29,14 @@ VERIFIED (control `ccc5dad72b`): the old implementation queued the root but reta
 - VERIFIED: a clean target skips resolution and the immediate mask-4 check, but still requires mask 1.
 - INFERRED (simulator mapping): the simulator treats a target as effectively dirty when its own entry, containment ancestor, or anchor dependency requires resolution; it uses ancestor and dependency walks to represent invalidation propagation, which does not establish native propagation.
 - UNKNOWN: native R59 behavior outside Retail 12.1.5.70688 and PTR 12.1.7.70668, complete fallback with mixed valid and invalid anchors, callback effects, general cycle policy, exact Lua return-list arity, and constructor defaults remain unmodeled.
+
+## Heartbeat drain visibility (2026-12-17)
+
+VERIFIED (clean room, Retail 12.1.5.70688): changed size setters request invalidation and queued work; they do not lazily set resolved validity. `IsRectValid()` reads cached validity without resolving layout. Ordinary geometry getters and dependent anchor queries resolve dirty targets synchronously. UNKNOWN (clean room): which dirty frames the native heartbeat/layout pass drains, whether hidden anchor targets/dependents participate, and the zero-delay timer order. Forever details remain mostly UNKNOWN; no new native bytes decoded.
+
+INFERRED (Wowless `asynctests.lua:522/:537/:559/:612`, executed in the real client): the per-tick layout pass resolves a dirty root only when the root or a frame reachable through its reverse anchor-dependent index is effectively visible (shown with all ancestors shown). Hidden and ancestor-hidden dirty roots stay invalid and dirty until shown or resolved by a geometry getter or dependent anchor query. A hidden anchor target of a visible dependent therefore resolves; a hidden root with no visible dependent does not. Showing a hidden dirty frame lets the next heartbeat resolve it. PTR follows the same inferred rule; Mists, Wrath, Era and Anniversary keep their legacy layout passes.
+
+VERIFIED (simulator): `WidgetRegistry::take_visible_rect_dirty` (`src/widget/registry/size_changes.rs`) partitions dirty roots and retains inactive ones; `SimState::ensure_layout_rects` (`src/lua_api/state_render.rs`) uses it on Retail, PTR and Forever. VERIFIED (simulator): setter invalidation (`invalidate_rect_chain`) clears cached validity synchronously on Retail, PTR and Forever; only Retail walks reverse anchor dependents. The synchronous getter and anchor-query resolution paths are unchanged. Regression coverage: `tests/heartbeat_layout_geometry.rs`.
 
 ## Simulator change
 
