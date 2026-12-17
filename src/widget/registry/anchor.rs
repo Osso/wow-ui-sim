@@ -315,6 +315,44 @@ impl WidgetRegistry {
         self.anchor_dependents.get(&target_id)
     }
 
+    fn has_pending_self_or_parent(&self, id: u64) -> bool {
+        let mut current = Some(id);
+        while let Some(current_id) = current {
+            if self.rect_dirty_ids.contains(&current_id)
+                || self.pending_layout_ids.contains(&current_id)
+            {
+                return true;
+            }
+            current = self
+                .widgets
+                .get(&current_id)
+                .and_then(|frame| frame.parent_id);
+        }
+        false
+    }
+
+    /// Whether pending geometry can reach `id` through parent or anchor edges.
+    pub fn has_pending_anchor_layout_work(&self, id: u64) -> bool {
+        if self.has_pending_self_or_parent(id) {
+            return true;
+        }
+        let mut pending: Vec<u64> = self.rect_dirty_ids.iter().copied().collect();
+        pending.extend(self.pending_layout_ids.iter().copied());
+        let mut visited = FxHashSet::default();
+        while let Some(current) = pending.pop() {
+            if current == id {
+                return true;
+            }
+            if !visited.insert(current) {
+                continue;
+            }
+            if let Some(dependents) = self.get_anchor_dependents(current) {
+                pending.extend(dependents.iter().copied());
+            }
+        }
+        false
+    }
+
     /// Invalidate stored dependent geometry. A dependent without a rectangle
     /// already needs its initial layout and has no cached visual to invalidate.
     pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {

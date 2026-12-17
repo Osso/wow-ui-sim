@@ -176,7 +176,10 @@ fn query_pending(state: &LuaState, id: u64) -> LuaResult<bool> {
 }
 
 fn has_pending_geometry_work(state: &LuaState, id: u64) -> LuaResult<bool> {
-    if borrow_state(state)?.widgets.has_any_rect_dirty() {
+    if borrow_state(state)?
+        .widgets
+        .has_pending_anchor_layout_work(id)
+    {
         return Ok(true);
     }
     let Some(plan) = frame_resolution(state, id)? else {
