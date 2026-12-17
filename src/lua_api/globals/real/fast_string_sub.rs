@@ -49,41 +49,49 @@ fn fast_string_sub(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn prepare_fast_sub(state: &LuaState, buffer: &mut [u8; MAX_BUFFERED_BYTES]) -> FastSub {
+    let Some((source, start, end)) = fast_sub_bounds(state) else {
+        return FastSub::Fallback;
+    };
+    let Some(data) = state.gc.string_arena.get(source).map(|s| s.data()) else {
+        return FastSub::Fallback;
+    };
+    if start == 0 && end == data.len() {
+        return FastSub::Full(source);
+    }
+    let range = &data[start..end];
+    if range.len() > buffer.len() {
+        return FastSub::Fallback;
+    }
+    buffer[..range.len()].copy_from_slice(range);
+    FastSub::Bytes(range.len())
+}
+
+fn fast_sub_bounds(state: &LuaState) -> Option<(GcRef<LuaString>, usize, usize)> {
     let nargs = state.top.saturating_sub(state.base);
     if nargs < 2 {
-        return FastSub::Fallback;
+        return None;
     }
     let (source, start_raw) = match (stack_val(state, 1), stack_val(state, 2)) {
         (Val::Str(source), Val::Num(start)) => (source, start),
-        _ => return FastSub::Fallback,
+        _ => return None,
     };
     let end_arg = if nargs < 3 || matches!(stack_val(state, 3), Val::Nil) {
         None
     } else {
         match stack_val(state, 3) {
             Val::Num(value) => Some(value),
-            _ => return FastSub::Fallback,
+            _ => return None,
         }
     };
-    let Some(data) = state.gc.string_arena.get(source).map(|s| s.data()) else {
-        return FastSub::Fallback;
-    };
-    let len = data.len() as i64;
+    let len = state.gc.string_arena.get(source)?.data().len() as i64;
     let posrelat = |pos: i64| if pos >= 0 { pos } else { pos + len + 1 };
     let start = posrelat(start_raw as i64).max(1) as usize;
     let end = posrelat(end_arg.map_or(len, |value| value as i64))
         .min(len)
         .max(0) as usize;
-    if start > end {
-        return FastSub::Bytes(0);
+    if start <= end {
+        Some((source, start - 1, end))
+    } else {
+        Some((source, 0, 0))
     }
-    if start == 1 && end as i64 == len {
-        return FastSub::Full(source);
-    }
-    let range = &data[(start - 1)..end];
-    if range.len() > buffer.len() {
-        return FastSub::Fallback;
-    }
-    buffer[..range.len()].copy_from_slice(range);
-    FastSub::Bytes(range.len())
 }
