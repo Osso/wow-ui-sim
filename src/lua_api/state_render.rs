@@ -497,7 +497,11 @@ impl SimState {
         let pending = self.widgets.drain_pending_layout();
         let has_pending = !pending.is_empty();
         self.resolve_pending_layout(&pending, &mut cache);
-        let dirty = self.widgets.drain_rect_dirty();
+        let dirty = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+            self.widgets.take_visible_rect_dirty()
+        } else {
+            self.widgets.drain_rect_dirty()
+        };
         if dirty.is_empty() {
             return;
         }

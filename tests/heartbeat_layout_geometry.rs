@@ -39,6 +39,15 @@ fn assert_heartbeat_result(env: &WowLuaEnv, expected: bool, label: &str) {
     );
 }
 
+fn assert_show_heartbeat_result(env: &WowLuaEnv) {
+    assert!(!bool_expr(env, "ProbeFrame:IsRectValid()"));
+    env.fire_on_update(0.016).unwrap();
+    assert!(!bool_expr(env, "ProbeFrame:IsRectValid()"));
+    env.exec("ProbeFrame:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(env, "ProbeFrame:IsRectValid()"));
+}
+
 #[test]
 fn visible_frame_heartbeat_clears_dirty_bits() {
     let env = frame_env(
@@ -123,4 +132,39 @@ fn hidden_anchor_of_visible_frame_heartbeat_clears_dirty_bits() {
     );
     assert_immediate_invalid(&env, "hidden anchor of visible frame");
     assert_heartbeat_result(&env, true, "hidden anchor of visible frame");
+}
+
+#[test]
+fn hidden_frame_shown_later_becomes_valid_after_heartbeat() {
+    let env = frame_env(
+        r#"
+        local f = CreateFrame('Frame', 'ProbeFrame')
+        f:SetSize(100, 100)
+        f:SetPoint('CENTER')
+        assert(f:GetRect())
+        f:Hide()
+        f:SetWidth(200)
+        "#,
+    );
+    assert_show_heartbeat_result(&env);
+}
+
+#[test]
+fn hidden_dirty_frame_geometry_getter_still_resolves() {
+    let env = frame_env(
+        r#"
+        local f = CreateFrame('Frame', 'ProbeFrame')
+        f:SetSize(100, 100)
+        f:SetPoint('CENTER')
+        assert(f:GetRect())
+        f:Hide()
+        f:SetWidth(200)
+        ProbeImmediate = f:IsRectValid()
+        ProbeWidth = f:GetWidth()
+        ProbeAfterGetter = f:IsRectValid()
+        "#,
+    );
+    assert_immediate_invalid(&env, "hidden getter");
+    assert!(bool_expr(&env, "ProbeAfterGetter"));
+    assert_eq!(env.eval::<f64>("return ProbeWidth").unwrap(), 200.0);
 }

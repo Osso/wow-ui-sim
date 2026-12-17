@@ -32,17 +32,46 @@ impl WidgetRegistry {
         self.mark_rect_dirty(id);
     }
 
+    /// Take rect-dirty roots that are effectively visible or anchor a visible
+    /// frame. Hidden roots stay dirty until shown or resolved by a getter.
+    pub(crate) fn take_visible_rect_dirty(&mut self) -> rustc_hash::FxHashSet<u64> {
+        let dirty = std::mem::take(&mut self.rect_dirty_ids);
+        let mut visible = rustc_hash::FxHashSet::default();
+        for id in dirty {
+            if self.layout_root_has_visible_frame(id) {
+                visible.insert(id);
+            } else {
+                self.rect_dirty_ids.insert(id);
+            }
+        }
+        visible
+    }
+
+    fn layout_root_has_visible_frame(&self, root: u64) -> bool {
+        let mut pending = vec![root];
+        let mut visited = rustc_hash::FxHashSet::default();
+        while let Some(id) = pending.pop() {
+            if !visited.insert(id) {
+                continue;
+            }
+            if self.is_ancestor_visible(id) {
+                return true;
+            }
+            if let Some(dependents) = self.get_anchor_dependents(id) {
+                pending.extend(dependents.iter().copied());
+            }
+        }
+        false
+    }
+
     /// W1 (cleanroom-answer-1): size/scale invalidation runs synchronously over
-    /// the frame and its children on Retail and Forever. Only Retail also walks
-    /// frames anchored to this frame; Forever size/scale bodies do not.
-    /// Queueing remains separate: only the initiating frame is a layout root.
+    /// the frame and its children on Retail, PTR and Forever. Only Retail also
+    /// walks frames anchored to this frame; Forever and PTR size/scale bodies
+    /// do not. Queueing remains separate: only the initiating frame is a layout
+    /// root.
     pub(crate) fn invalidate_rect_chain(&mut self, id: u64) {
         let profile = crate::client_profile::ACTIVE;
-        if !matches!(
-            profile,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        ) {
+        if !profile.shares_retail_12_api() {
             return;
         }
         let walk_dependents = profile == crate::client_profile::ClientProfile::Retail;
