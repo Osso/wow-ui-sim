@@ -577,10 +577,9 @@ fn table_is_passive(state: &LuaState, key: Val, value: Val) -> bool {
     let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
         return false;
     };
-    !(text.starts_with(b"C_")
-        || text.ends_with(b"Mixin")
-        || text == b"Enum"
-        || text == b"Constants")
+    let keep_mixin =
+        !crate::lua_api::taint::is_active_stack_tainted(state) && text.ends_with(b"Mixin");
+    !(text.starts_with(b"C_") || keep_mixin || text == b"Enum" || text == b"Constants")
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────

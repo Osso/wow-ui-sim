@@ -3,7 +3,6 @@
 //! Falls back to rilua's native implementation for coercions and errors so
 //! the public Lua 5.1 contract (including messages) is unchanged.
 
-use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{registry_get, table_get_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -12,7 +11,6 @@ use rilua::vm::string::LuaString;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const MAX_BUFFERED_BYTES: usize = 128;
-const PREFIX_CACHE_LEN: usize = 32;
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
@@ -33,8 +31,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 enum FastSub {
     Full(GcRef<LuaString>),
-    Cached(GcRef<LuaString>),
-    Slice(GcRef<LuaString>, usize, usize),
+    Bytes(usize),
     Fallback,
 }
 
@@ -42,10 +39,8 @@ fn fast_string_sub(state: &mut LuaState) -> LuaResult<u32> {
     let mut buffer = [0u8; MAX_BUFFERED_BYTES];
     match prepare_fast_sub(state, &mut buffer) {
         FastSub::Full(source) => state.push(Val::Str(source)),
-        FastSub::Cached(value) => state.push(Val::Str(value)),
-        FastSub::Slice(source, end, len) => {
+        FastSub::Bytes(len) => {
             let value = state.gc.intern_string(&buffer[..len]);
-            store_prefix(state, source, end, value);
             state.push(Val::Str(value));
         }
         FastSub::Fallback => return rilua::stdlib::string::str_sub(state),
@@ -63,17 +58,12 @@ fn prepare_fast_sub(state: &LuaState, buffer: &mut [u8; MAX_BUFFERED_BYTES]) -> 
     if start == 0 && end == data.len() {
         return FastSub::Full(source);
     }
-    if start == 0 && end < PREFIX_CACHE_LEN {
-        if let Some(value) = cached_prefix(state, source, end) {
-            return FastSub::Cached(value);
-        }
-    }
     let range = &data[start..end];
     if range.len() > buffer.len() {
         return FastSub::Fallback;
     }
     buffer[..range.len()].copy_from_slice(range);
-    FastSub::Slice(source, end, range.len())
+    FastSub::Bytes(range.len())
 }
 
 fn fast_sub_bounds(state: &LuaState) -> Option<(GcRef<LuaString>, usize, usize)> {
@@ -103,34 +93,5 @@ fn fast_sub_bounds(state: &LuaState) -> Option<(GcRef<LuaString>, usize, usize)>
         Some((source, start - 1, end))
     } else {
         Some((source, 0, 0))
-    }
-}
-
-fn cached_prefix(
-    state: &LuaState,
-    source: GcRef<LuaString>,
-    end: usize,
-) -> Option<GcRef<LuaString>> {
-    let (cached_source, value) = state
-        .app_data::<WowLuaAppData>()?
-        .prefix_cache
-        .get(end)?
-        .as_ref()?;
-    if *cached_source != source {
-        return None;
-    }
-    state.gc.string_arena.get(*value).map(|_| *value)
-}
-
-fn store_prefix(
-    state: &mut LuaState,
-    source: GcRef<LuaString>,
-    end: usize,
-    value: GcRef<LuaString>,
-) {
-    if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
-        if let Some(slot) = app.prefix_cache.get_mut(end) {
-            *slot = Some((source, value));
-        }
     }
 }
