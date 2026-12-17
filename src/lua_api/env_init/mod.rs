@@ -549,6 +549,7 @@ mod tests {
             global_slots: None,
             addon_modules: None,
             filtered_global_cursor: None,
+            prefix_cache: [None; 32],
             table_next_cache: None,
         });
 

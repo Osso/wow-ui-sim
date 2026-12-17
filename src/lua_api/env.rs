@@ -49,6 +49,11 @@ pub(crate) struct WowLuaAppData {
         rilua::Val,
         u64,
     )>,
+    /// Per-prefix-length substring cache slots (source ref, result ref).
+    pub(crate) prefix_cache: [Option<(
+        rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
+        rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
+    )>; 32],
     /// Single sequential `next` cursor for small-table iteration reuse.
     pub(crate) table_next_cache: Option<(
         rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -69,6 +74,7 @@ impl WowLuaAppData {
             global_slots: None,
             addon_modules: None,
             filtered_global_cursor: None,
+            prefix_cache: [None; 32],
             table_next_cache: None,
         }
     }
