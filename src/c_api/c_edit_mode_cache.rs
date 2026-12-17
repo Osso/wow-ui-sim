@@ -261,8 +261,9 @@ impl EditModeCacheState {
 
     /// Forever ApplyLayoutInfo: selected < 3 publishes the preferred byte
     /// (+0x72 only) except slot 1 forces 2 and selected 2 uses preferred;
-    /// selected >= 3 keeps the index only when the mapped visible row
-    /// exists and its spec byte matches; otherwise preferred (or 2 for slot 1).
+    /// selected >= 3 always validates the mapped visible row byte against
+    /// the slot (selection 3 maps to the first visible row); otherwise
+    /// publishes preferred (or 2 for slot 1).
     fn forever_refreshed(&self, spec: usize, selected: f64, rule_14: bool) -> f64 {
         if selected < 0.0 {
             return 0.0;
@@ -275,10 +276,7 @@ impl EditModeCacheState {
             return if selected == 1.0 { selected } else { preferred };
         }
         let presets = self.preset_count();
-        if selected <= presets {
-            return selected;
-        }
-        let index = (selected - presets - 1.0) as usize;
+        let index = (selected - presets - 1.0).max(0.0) as usize;
         let visible = self.visible_rows(rule_14);
         if visible
             .get(index)
@@ -794,8 +792,49 @@ impl EditModeCacheState {
     fn carry_spec_byte(&self, value: &EditModeValue) -> f64 {
         self.layouts
             .iter()
-            .find(|row| row.value == *value)
+            .find(|row| lua_table_value_eq(&row.value, value))
             .map_or(0.0, |row| row.spec_byte)
+    }
+}
+
+/// Compare decoded and Lua-round-tripped values, treating an explicit Nil
+/// field and an absent field as the same (Lua tables omit nil values).
+fn lua_table_value_eq(left: &EditModeValue, right: &EditModeValue) -> bool {
+    match (left, right) {
+        (EditModeValue::Boolean(a), EditModeValue::Boolean(b)) => a == b,
+        (EditModeValue::Number(a), EditModeValue::Number(b)) => a == b,
+        (EditModeValue::String(a), EditModeValue::String(b)) => a == b,
+        (EditModeValue::Nil, EditModeValue::Nil) => true,
+        (EditModeValue::Table(a), EditModeValue::Table(b)) => table_entries_eq(a, b),
+        _ => false,
+    }
+}
+
+fn table_entries_eq(
+    left: &[(EditModeKey, EditModeValue)],
+    right: &[(EditModeKey, EditModeValue)],
+) -> bool {
+    let left: Vec<_> = left
+        .iter()
+        .filter(|(_, value)| !matches!(value, EditModeValue::Nil))
+        .collect();
+    let right: Vec<_> = right
+        .iter()
+        .filter(|(_, value)| !matches!(value, EditModeValue::Nil))
+        .collect();
+    left.len() == right.len()
+        && left.iter().all(|(left_key, left_value)| {
+            right.iter().any(|(right_key, right_value)| {
+                keys_eq(left_key, right_key) && lua_table_value_eq(left_value, right_value)
+            })
+        })
+}
+
+fn keys_eq(left: &EditModeKey, right: &EditModeKey) -> bool {
+    match (left, right) {
+        (EditModeKey::Number(a), EditModeKey::Number(b)) => a == b,
+        (EditModeKey::String(a), EditModeKey::String(b)) => a == b,
+        _ => false,
     }
 }
 
@@ -968,97 +1007,66 @@ fn read_counted_name(bytes: &[u8], cursor: &mut usize, byte_count: usize) -> Opt
     Some(name)
 }
 
-struct LayoutChoice {
-    row_count: usize,
-    after_header: usize,
-    token1: i64,
-}
-
 fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<LayoutRow>, bool) {
     let mut rows = Vec::new();
-    let mut choices = Vec::new();
     while reader.has_token() {
-        if parse_next_layout(reader, version, &mut rows, &mut choices) {
-            continue;
-        }
-        if !backtrack_layout(reader, version, &mut rows, &mut choices) {
+        let Some(row) = parse_layout_row(reader, version) else {
             return (rows, true);
-        }
+        };
+        rows.push(row);
     }
     (rows, false)
 }
 
-/// Choose the optional-int header reading per row; a later row failure
-/// rolls back to the most recent row that has a non-optional alternative.
-fn parse_next_layout(
-    reader: &mut CacheReader<'_>,
-    version: f64,
-    rows: &mut Vec<LayoutRow>,
-    choices: &mut Vec<LayoutChoice>,
-) -> bool {
-    let Some(token1) = reader.read_int() else {
-        return false;
-    };
+fn parse_layout_row(reader: &mut CacheReader<'_>, version: f64) -> Option<LayoutRow> {
+    let token1 = reader.read_int()?;
     if version < 2.0 {
-        return push_legacy_layout(reader, token1, rows);
+        let (value, spec_byte) = read_legacy_layout(reader, token1)?;
+        return Some(LayoutRow { value, spec_byte });
     }
     let after_header = reader.cursor;
-    if let Some((value, spec_byte)) = read_v2_layout(reader, token1, version, true) {
-        let row_count = rows.len();
-        choices.push(LayoutChoice {
-            row_count,
-            after_header,
-            token1,
-        });
-        rows.push(LayoutRow { value, spec_byte });
-        return true;
+    let (value, spec_byte) = parse_v2_header(reader, token1, version, after_header)?;
+    Some(LayoutRow { value, spec_byte })
+}
+
+/// Choose the optional-int reading once per row. A reading that leaves no
+/// row boundary is retried only at this row; validated rows are never rolled back.
+fn parse_v2_header(
+    reader: &mut CacheReader<'_>,
+    token1: i64,
+    version: f64,
+    after_header: usize,
+) -> Option<(EditModeValue, f64)> {
+    if !optional_header_present(reader, token1) {
+        return read_v2_layout(reader, token1, version, false);
     }
+    let Some(optional) = read_v2_layout(reader, token1, version, true) else {
+        reader.cursor = after_header;
+        return read_v2_layout(reader, token1, version, false);
+    };
+    if leaves_row_boundary(reader) {
+        return Some(optional);
+    }
+    let optional_end = reader.cursor;
     reader.cursor = after_header;
-    push_v2_layout(reader, token1, version, false, rows)
-}
-
-fn push_legacy_layout(
-    reader: &mut CacheReader<'_>,
-    token1: i64,
-    rows: &mut Vec<LayoutRow>,
-) -> bool {
-    let Some((value, spec_byte)) = read_legacy_layout(reader, token1) else {
-        return false;
-    };
-    rows.push(LayoutRow { value, spec_byte });
-    true
-}
-
-fn push_v2_layout(
-    reader: &mut CacheReader<'_>,
-    token1: i64,
-    version: f64,
-    allow_optional: bool,
-    rows: &mut Vec<LayoutRow>,
-) -> bool {
-    let Some((value, spec_byte)) = read_v2_layout(reader, token1, version, allow_optional) else {
-        return false;
-    };
-    rows.push(LayoutRow { value, spec_byte });
-    true
-}
-
-fn backtrack_layout(
-    reader: &mut CacheReader<'_>,
-    version: f64,
-    rows: &mut Vec<LayoutRow>,
-    choices: &mut Vec<LayoutChoice>,
-) -> bool {
-    while let Some(choice) = choices.pop() {
-        rows.truncate(choice.row_count);
-        reader.cursor = choice.after_header;
-        let Some((value, spec_byte)) = read_v2_layout(reader, choice.token1, version, false) else {
-            continue;
-        };
-        rows.push(LayoutRow { value, spec_byte });
-        return true;
+    if let Some(non_optional) = read_v2_layout(reader, token1, version, false)
+        && leaves_row_boundary(reader)
+    {
+        return Some(non_optional);
     }
-    false
+    reader.cursor = optional_end;
+    Some(optional)
+}
+
+fn optional_header_present(reader: &mut CacheReader<'_>, token1: i64) -> bool {
+    let profile_allows = crate::client_profile::ACTIVE
+        != crate::client_profile::ClientProfile::WowForever
+        || (4..=5).contains(&token1);
+    profile_allows && peek_int(reader).is_some_and(|second| second != -1)
+}
+
+fn leaves_row_boundary(reader: &mut CacheReader<'_>) -> bool {
+    !reader.has_token() || peek_int(reader).is_some()
 }
 
 /// Header EM2: token1 is kept internal (low byte). Forever: token1 is
@@ -1122,6 +1130,8 @@ fn read_v2_layout(
     version: f64,
     allow_optional: bool,
 ) -> Option<(EditModeValue, f64)> {
+    #[cfg(test)]
+    record_parse_attempt();
     let (spec_byte, effective) = header_spec_byte(reader, token1, allow_optional)?;
     let name = reader.read_token()?.to_owned();
     let systems = read_systems(reader, effective, version)?;
@@ -1477,5 +1487,44 @@ fn frame_point(value: f64) -> String {
         POINTS[value as usize].to_owned()
     } else {
         "CENTER".to_owned()
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static PARSE_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+fn record_parse_attempt() {
+    PARSE_ATTEMPTS.with(|count| count.set(count.get() + 1));
+}
+
+#[cfg(test)]
+fn reset_parse_attempts() {
+    PARSE_ATTEMPTS.with(|count| count.set(0));
+}
+
+#[cfg(test)]
+fn parse_attempt_count() -> usize {
+    PARSE_ATTEMPTS.with(std::cell::Cell::get)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn truncated_stream_recovery_attempts_stay_linear() {
+        let rows = (1..=20)
+            .map(|index| format!("2 A{index} 0"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let text = format!("2 0 {rows} 3 New 1\0");
+        reset_parse_attempts();
+        let parsed = decode_account_cache(Some(&text));
+        assert!(parsed.missing_layouts);
+        assert_eq!(parsed.layouts.len(), 20);
+        assert_eq!(parse_attempt_count(), 21);
     }
 }

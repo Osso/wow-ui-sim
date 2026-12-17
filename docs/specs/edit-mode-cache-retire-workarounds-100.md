@@ -47,9 +47,12 @@ UNKNOWN).
   rejected even when the system count is zero, and type >= 4 has the optional second int
   (row spec byte = low byte if <= 1 else 0, else 0). **UNKNOWN (Q1, Retail and Forever):**
   the order of the optional integer and the layout name. `2 0 1 7 0` has no authoritative
-  reading. The reader chooses the optional-int reading per row and backtracks to the
-  non-optional reading when a later row fails, so `2 0 4 7 0 0 B 0` keeps both three-token
-  rows (`7`, `B`) and mixed headers `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`).
+  reading. The reader chooses the optional-int reading once per row and retries only that
+  row without the optional integer when the next token cannot start a row; it never rolls
+  back a row that already validated. Thus `2 0 4 7 0 0 B 0` keeps both three-token rows
+  (`7`, `B`), mixed headers `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`), and
+  `2 0 4 1 A 0 3 New 1` keeps validated `A` before the truncated row. Recovery is linear
+  (one parse attempt per complete row in the 20-row truncated fixture).
   It makes no native precedence claim and no test asserts either reading as native.
   Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
   (length 1..=50).
@@ -88,13 +91,17 @@ UNKNOWN).
     replacement choice is **UNKNOWN**, but the model never publishes an index with no row.
   - Forever Q3 validation runs on every `GetLayouts` read and refresh: selected < 3 publishes
     the preferred byte, except spec slot index 1 forces 2 and selected 2 uses the preferred
-    byte; selected >= 3 keeps the index only when the mapped visible row exists and its spec
-    byte matches the slot, otherwise it publishes the preferred byte (or 2 for slot 1). The
-    preferred fallback reads only manager +0x72 (not the global Q8 flag). Its static
-    initialization is 0 (VERIFIED Q3). No host writer is modeled.
+    byte; selected >= 3 maps to the visible row at max(selected - presets - 1, 0) — so
+    selection 3 is not exempt and validates the first visible row byte against the slot —
+    and keeps the index only when that row exists and its spec byte matches, otherwise it
+    publishes the preferred byte (or 2 for slot 1). The preferred fallback reads only
+    manager +0x72 (not the global Q8 flag). Its static initialization is 0 (VERIFIED Q3).
+    No host writer is modeled. Native Forever `customCount` relation remains UNKNOWN.
   - Per-row spec bytes stay attached to their rows across `SaveLayouts` and
     `OnLayoutDeleted`, so validation reads the row that exists at that index. A saved row
-    matching an existing modeled row keeps its byte; otherwise the byte defaults to 0
+    matching an existing modeled row keeps its byte; row matching uses Lua table equality
+    with Nil-valued and absent fields equal, so a published row whose nil `systemIndex` was
+    omitted by Lua still matches its decoded row. Otherwise the byte defaults to 0
     (native SaveLayouts byte derivation is UNKNOWN). `OnLayoutDeleted` clears every spec slot
     that references the deleted index to 0 and shifts higher spec slots by -1 because the
     shipped `EditModeManager:DeleteLayout` calls `table.remove` and shifts higher indices.

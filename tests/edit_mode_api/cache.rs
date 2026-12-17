@@ -305,6 +305,21 @@ fn assert_truncated_cache_layout(env: &WowLuaEnv) {
 }
 
 #[test]
+fn edit_mode_cache_keeps_validated_row_before_truncated_alternative() {
+    let (_temp, env) = load_env_with_caches("2 0 4 1 A 0 3 New 1\0", "0 0 0 0 0\0", 1);
+    let name: String = env
+        .eval(
+            r#"
+            local layouts = C_EditMode.GetLayouts().layouts
+            assert(#layouts == 1, "validated row kept before truncated row")
+            return layouts[1].layoutName
+            "#,
+        )
+        .expect("read recovered row");
+    assert_eq!(name, "A");
+}
+
+#[test]
 fn edit_mode_wtf_cache_decodes_frame_point_numbers_like_wow() {
     let systems = [
         system_row(2, -1, 0, 2, 2, "UIParent", 0.0, 0.0, -1, "##"),
@@ -728,37 +743,50 @@ fn edit_mode_deleted_layout_clears_and_shifts_in_range_slots() {
 }
 
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
+fn save_named_layouts(env: &WowLuaEnv, names: &[&str], active: i32) {
+    let rows = names
+        .iter()
+        .map(|name| {
+            format!(
+                "{{ layoutName = '{name}', layoutType = Enum.EditModeLayoutType.Account, systems = {{}} }}"
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    env.exec(&format!(
+        "C_EditMode.SaveLayouts({{ activeLayout = {active}, layouts = {{ {rows} }} }})"
+    ))
+    .expect("save named layouts");
+}
+
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 #[test]
 fn edit_mode_deleted_earlier_layout_shifts_higher_spec_slots() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    env.exec(
-        r#"
-        local presets = Enum.EditModePresetLayoutsMeta.NumValues
-        local function save(names, active)
-            local layouts = {}
-            for _, name in ipairs(names) do
-                table.insert(layouts, {
-                    layoutName = name,
-                    layoutType = Enum.EditModeLayoutType.Account,
-                    systems = {},
-                })
-            end
-            C_EditMode.SaveLayouts({ activeLayout = active, layouts = layouts })
-        end
-        A_Admin.SetSpec(1)
-        save({'A', 'B'}, 1)
-        C_EditMode.SetActiveLayout(presets + 2)
-        A_Admin.SetSpec(2)
-        save({'B'}, 1)
-        C_EditMode.OnLayoutDeleted(presets + 1)
-        A_Admin.SetSpec(1)
-        local info = C_EditMode.GetLayouts()
-        assert(info.activeLayout == presets + 1,
-            'higher selection must shift with surviving row, got ' .. tostring(info.activeLayout))
-        assert(info.layouts[1].layoutName == 'B', 'shifted selection is B')
-        "#,
-    )
-    .expect("deleted earlier layout shifts higher slots");
+    let presets: i32 = env
+        .eval("return Enum.EditModePresetLayoutsMeta.NumValues")
+        .expect("read preset count");
+    env.exec("A_Admin.SetSpec(1)").expect("select spec 1");
+    save_named_layouts(&env, &["A", "B"], 1);
+    env.exec(&format!("C_EditMode.SetActiveLayout({})", presets + 2))
+        .expect("select second custom layout");
+    env.exec("A_Admin.SetSpec(2)").expect("select spec 2");
+    save_named_layouts(&env, &["B"], 1);
+    env.exec(&format!("C_EditMode.OnLayoutDeleted({})", presets + 1))
+        .expect("delete earlier layout");
+    env.exec("A_Admin.SetSpec(1)").expect("return to spec 1");
+    let (active, first_name): (i32, String) = env
+        .eval(
+            "local info = C_EditMode.GetLayouts() \
+             return info.activeLayout, info.layouts[1].layoutName",
+        )
+        .expect("read shifted selection");
+    assert_eq!(
+        active,
+        presets + 1,
+        "higher selection shifts with surviving row"
+    );
+    assert_eq!(first_name, "B", "shifted selection is B");
 }
 
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
@@ -1159,9 +1187,29 @@ fn edit_mode_forever_small_selection_two_uses_preferred_byte() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn edit_mode_forever_spec_bytes_follow_saved_rows_and_deletion() {
-    let account = "2 0 4 0 A 0 4 1 B 0 4 0 C 0\0";
+fn edit_mode_forever_save_round_trip_preserves_spec_bytes() {
+    let account = "2 0 4 1 A 1 8 -1 1 6 UIParent 35 145 ## 4 1 B 0\0";
     let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let active: i32 = env
+        .eval(
+            r#"
+            C_EditMode.SaveLayouts(C_EditMode.GetLayouts())
+            C_EditMode.SetActiveLayout(4)
+            return C_EditMode.GetLayouts().activeLayout
+            "#,
+        )
+        .expect("read round-tripped row bytes");
+    assert_eq!(
+        active, 0,
+        "saved rows keep byte 1 and reject slot 0 instead of matching byte 0"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_spec_bytes_follow_saved_rows_and_deletion() {
+    let account = "2 0 4 0 A 0 4 0 B 0 4 1 C 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
     let active: i32 = env
         .eval(
             r#"
@@ -1170,12 +1218,34 @@ fn edit_mode_forever_spec_bytes_follow_saved_rows_and_deletion() {
             t.activeLayout = 1
             C_EditMode.SaveLayouts(t)
             C_EditMode.OnLayoutDeleted(5)
-            C_EditMode.SetActiveLayout(4)
+            C_EditMode.SetActiveLayout(5)
             return C_EditMode.GetLayouts().activeLayout
             "#,
         )
-        .expect("read surviving row after save and deletion");
-    assert_eq!(active, 4, "validation checks C's row byte, not removed B's");
+        .expect("read surviving row byte after save and deletion");
+    assert_eq!(
+        active, 5,
+        "saved row C keeps byte 1 for slot 1 after B is removed"
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_forever_selection_three_checks_row_byte() {
+    let account = "2 0 4 1 A 0\0";
+    let (_temp, env) = load_env_with_caches(account, "3 3 3 3 3\0", 3);
+    let mismatch: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read selection three mismatch");
+    assert_eq!(
+        mismatch, 0,
+        "selection 3 must validate row byte against slot 2"
+    );
+    let (_temp2, env) = load_env_with_caches(account, "3 3 3 3 3\0", 2);
+    let matched: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read selection three match");
+    assert_eq!(matched, 3, "selection 3 keeps a matching row byte");
 }
 
 #[cfg(feature = "client-wowforever")]
