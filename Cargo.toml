@@ -9,7 +9,8 @@ build = "build.rs"
 autotests = false
 
 [workspace]
-members = ["crates/sim-render", "crates/sim-texture", "crates/sim-widget", ".", "xtask", "crates/test-harness", "crates/wow-ui-sim-dylib", "crates/sim-data", "crates/sim-data-profile", "crates/sim-lua-bridge", "crates/sim-event", "crates/sim-toc", "crates/sim-xml"]
+members = ["crates/sim-render", "crates/sim-texture", "crates/sim-widget", ".", "xtask", "crates/test-harness", "crates/wow-ui-sim-dylib", "crates/sim-data", "crates/sim-data-profile", "crates/sim-lua-bridge", "crates/sim-event", "crates/sim-toc", "crates/sim-xml", "crates/sim-gui"]
+default-members = [".", "crates/sim-gui"]
 
 [dependencies]
 sim-render = { path = "crates/sim-render" }
