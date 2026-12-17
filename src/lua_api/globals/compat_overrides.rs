@@ -416,7 +416,7 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
     };
     let control = stack_val(state, 2);
     check_table_access(state, table_ref, Some(control), TableAccess::Iterate)?;
-    let Some(mut cursor) = load_global_cursor(state, control) else {
+    let Some(mut cursor) = load_global_cursor(state, control)? else {
         return scan_global_from_control(state, table_ref, control);
     };
     loop {
