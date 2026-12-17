@@ -209,7 +209,6 @@ C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
-C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
@@ -479,7 +478,6 @@ C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no m
 C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
-C_Macro.SetMacroExecuteLineCallback # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PetBattles.GetDisplayID # not-yet
@@ -657,7 +655,6 @@ C_WowTokenSecure.GetBalanceRedemptionInfo # not-yet
 C_WowTokenSecure.GetRemainingGameTime # not-yet
 C_WowTokenSecure.GetValidRedemptionTypes # not-yet
 C_WowTokenSecure.SetBalanceAmountString # not-yet
-C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CallCompanion # not-yet
 CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
@@ -747,7 +744,6 @@ GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildMemberRecipes # not-yet
@@ -820,7 +816,6 @@ GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
-GetSourceLocation # not-yet
 GetSpecializationSpells # not-yet
 GetSpecsForSpell # not-yet
 GetSpellBaseCooldown # not-yet
@@ -880,14 +875,6 @@ ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
-Kiosk.EnableGodMode # not-yet
-Kiosk.GetCharacterTemplateSetIndex # not-yet
-Kiosk.IsExpired # not-yet
-Kiosk.IsHousingResetPending # not-yet
-Kiosk.IsInLobby # not-yet
-Kiosk.RequestHousingReset # not-yet
-Kiosk.ShutdownSession # not-yet
-Kiosk.StartSession # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
@@ -944,7 +931,6 @@ SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
 SendSubscriptionInterstitialResponse # not-yet
-SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet

@@ -129,66 +129,74 @@ impl<'a> LoaderEnv<'a> {
     }
 
     pub fn exec(&self, code: &str) -> Result<()> {
-        self.exec_chunk(code, true, &[])
+        self.exec_chunk(code, true)
     }
 
     pub(crate) fn exec_with_result(&self, code: &str) -> Result<Vec<Val>> {
-        self.exec_chunk_with_result(code, true, &[])
+        self.exec_generated(code, &[])
     }
 
     pub fn exec_public(&self, code: &str) -> Result<()> {
-        self.exec_chunk(code, false, &[])
+        self.exec_chunk(code, false)
     }
 
-    /// Execute generated code with a fresh argument table and no additional Lua locals.
+    /// Generated XML chunks receive the argument table before the wrapper evaluator.
     pub(crate) fn exec_with_args(&self, code: &str, args: &[GeneratedChunkArg]) -> Result<()> {
-        self.exec_chunk(code, true, args)
+        self.exec_generated(code, args).map(drop)
     }
 
-    fn exec_chunk(
-        &self,
-        code: &str,
-        use_loading_environment: bool,
-        args: &[GeneratedChunkArg],
-    ) -> Result<()> {
+    fn exec_chunk(&self, code: &str, use_loading_environment: bool) -> Result<()> {
         self.with_state(|state| {
             let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
             if use_loading_environment {
                 self.apply_generated_chunk_environment(state, &func)?;
             }
-            let args = if args.is_empty() {
-                Vec::new()
-            } else {
-                vec![create_generated_args_table(state, args)?]
-            };
             crate::lua_api::script_helpers::call_void_function_state(
                 state,
                 Val::Function(func.gc_ref()),
-                &args,
+                &[],
             )
             .map_err(crate::Error::Other)
         })
     }
 
-    fn exec_chunk_with_result(
+    pub(crate) fn exec_generated(
         &self,
         code: &str,
-        use_loading_environment: bool,
         args: &[GeneratedChunkArg],
     ) -> Result<Vec<Val>> {
         self.with_state(|state| {
-            let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
-            if use_loading_environment {
-                self.apply_generated_chunk_environment(state, &func)?;
-            }
-            let args = if args.is_empty() {
-                Vec::new()
+            let evaluate = crate::loader::helpers::uses_native_xml_wrapper_text();
+            let source;
+            let code = if evaluate {
+                source = format!("local __xml_args, __wow_evaluate_xml_wrapper = ...\n{code}");
+                source.as_str()
             } else {
-                vec![create_generated_args_table(state, args)?]
+                code
             };
-            call_function_state_multi(state, Val::Function(func.gc_ref()), &args)
+            let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
+            self.apply_generated_chunk_environment(state, &func)?;
+            let values = Self::generated_values(state, args, evaluate)?;
+            call_function_state_multi(state, Val::Function(func.gc_ref()), &values)
                 .map_err(|error| crate::Error::Other(error.to_string()))
         })
+    }
+
+    fn generated_values(
+        state: &mut LuaState,
+        args: &[GeneratedChunkArg],
+        evaluate: bool,
+    ) -> Result<Vec<Val>> {
+        let mut values = Vec::new();
+        if !args.is_empty() {
+            values.push(create_generated_args_table(state, args)?);
+        } else if evaluate {
+            values.push(Val::Nil);
+        }
+        if evaluate {
+            values.push(super::globals::loader_script_bindings::evaluate_xml_wrapper_value(state));
+        }
+        Ok(values)
     }
 
     pub fn exec_with_varargs(

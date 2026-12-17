@@ -187,6 +187,23 @@ fn outfit_macro_toggle_bang_clear_and_invalid_inputs_share_selection() {
     assert_active(&env, None);
 }
 
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_macro_manager_toggles_outfit_once(env: &WowLuaEnv) {
+    seed_catalog(env);
+    env.exec(r#"
+        C_TransmogOutfitInfo.ClearOutfit()
+        C_Macro.RunMacroText('/outfit [@player,exists] 1')
+        assert(C_TransmogOutfitInfo.GetActiveOutfitID() == 91)
+        C_Macro.RunMacroText('/outfit !1')
+        assert(C_TransmogOutfitInfo.GetActiveOutfitID() == 91)
+        C_Macro.RunMacroText('/outfit 1')
+        assert(C_TransmogOutfitInfo.GetActiveOutfitID() == 0)
+    "#).unwrap();
+    assert_active(env,None);
+}
+}
+
 #[test]
 fn unchanged_vendor_secure_outfit_handler_changes_toggles_and_clears() {
     let env = seeded_env();

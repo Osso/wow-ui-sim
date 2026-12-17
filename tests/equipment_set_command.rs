@@ -6,27 +6,50 @@ use wow_ui_sim::lua_api::state::{BagItem, EquipmentSet, EquippedItem};
 
 fn equipset_command_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    {
-        let state = env.state();
-        let mut sim = state.borrow_mut();
-        sim.player.equipped_items.clear();
-        sim.player
-            .equipped_items
-            .insert(1, fixture_equipped(211993));
-        sim.player
-            .equipped_items
-            .insert(2, fixture_equipped(211994));
-        let set = fixture_set();
-        for (&slot, &item_id) in &set.item_ids {
-            sim.bag_items.insert(
-                (0, slot),
-                fixture_carried(item_id, set.item_identities[&slot]),
-            );
-        }
-        sim.equipment_manager.sets = vec![set];
-        sim.equipment_manager.last_used_set_id = None;
-    }
+    seed_raid_gear(&env);
     env
+}
+
+fn seed_raid_gear(env: &WowLuaEnv) {
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    sim.player.equipped_items.clear();
+    sim.player
+        .equipped_items
+        .insert(1, fixture_equipped(211993));
+    sim.player
+        .equipped_items
+        .insert(2, fixture_equipped(211994));
+    let set = fixture_set();
+    for (&slot, &item_id) in &set.item_ids {
+        sim.bag_items.insert(
+            (0, slot),
+            fixture_carried(item_id, set.item_identities[&slot]),
+        );
+    }
+    sim.equipment_manager.sets = vec![set];
+    sim.equipment_manager.last_used_set_id = None;
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_macro_manager_equips_only_the_named_set(env: &WowLuaEnv) {
+    seed_raid_gear(env);
+    env.exec(r#"
+        local observer = CreateFrame('Frame')
+        local changes = 0
+        observer:RegisterEvent('EQUIPMENT_SWAP_FINISHED')
+        observer:SetScript('OnEvent',function(_,_,success,id)
+            if success and id == 71 then changes = changes + 1 end
+        end)
+        C_Macro.RunMacroText('/equipset Missing')
+        assert(changes == 0 and GetInventoryItemID('player',1) == 211993)
+        C_Macro.RunMacroText('/equipset Raid Gear')
+        assert(changes == 1 and GetInventoryItemID('player',1) == 211995)
+        assert(GetInventoryItemID('player',2) == 211994 and GetInventoryItemID('player',3) == 211996)
+    "#).unwrap();
+    assert_eq!(env.state().borrow().equipment_manager.last_used_set_id, Some(71));
+}
 }
 
 fn fixture_equipped(item_id: u32) -> EquippedItem {

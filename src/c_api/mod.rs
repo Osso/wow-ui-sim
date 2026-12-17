@@ -281,7 +281,7 @@ pub(crate) mod c_encounter_timeline;
 pub(crate) mod c_encounter_warnings;
 mod c_engraving;
 pub(crate) mod c_event_scheduler;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_expansion_trial;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_frame_manager;
@@ -453,6 +453,7 @@ pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
+pub(crate) mod lfg_dungeon_catalog;
 pub(crate) mod lfg_languages;
 pub(crate) mod lfg_role_check;
 mod lfr_availability;
@@ -650,6 +651,8 @@ pub use c_transmog_collection::IllusionInfo;
 pub mod c_achievement_telemetry;
 pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_end_of_match_ui;
 #[cfg(feature = "client-wowforever")]
 pub mod c_live_event;
 pub mod c_social_contract_glue;
@@ -698,7 +701,7 @@ pub mod c_voice_chat_speak;
 pub(crate) mod c_weather;
 pub mod c_weekly_rewards;
 pub mod c_widget;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_wow_survey;
 pub mod c_wow_token_public;
 pub mod c_wow_token_ui;

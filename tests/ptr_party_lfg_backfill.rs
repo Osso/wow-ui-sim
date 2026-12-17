@@ -13,6 +13,11 @@ fn ptr_boost_status_is_independent_of_backfill_and_resets_on_omission() {
         assert(IsCharacterNewlyBoosted() == true)
         A_Admin.SetGlobalObservations('{"partyLfgBackfillAllowed":true}')
         assert(IsCharacterNewlyBoosted() == false and CanPartyLFGBackfill())
+        assert(not pcall(A_Admin.SetGlobalObservations, '{"unknownObservation":true}'))
+        assert(CanPartyLFGBackfill())
+        A_Admin.SetGlobalObservations([[{"lfdRoleRestrictions":{"1203":[true,false,true]}}]])
+        assert(GetLFDRoleRestrictions(1203))
+        assert(not GetLFDRoleRestrictions(2748))
     "#,
     )
     .unwrap();

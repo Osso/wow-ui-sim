@@ -154,31 +154,38 @@ fn finalize_runtime_template_child(
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<()> {
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
+    let child_ref = super::frame_lookup_name(state, child_id);
     apply_runtime_child_direct_properties(state_rc, child_id, frame, child_subst);
     ensure_runtime_button_texture_slots(state, child_id, frame)?;
     create_template_child_frames(
         state,
         state_rc,
         child_id,
-        child_name,
+        &child_ref,
         child_subst,
         frame,
         deferred_on_loads,
     )?;
-    // `apply_runtime_template_chain()` already loaded inherited layers/extras
-    // onto the runtime child. The finalize pass should only apply the
-    // child frame's own direct loader-backed content or it duplicates named
-    // inherited regions (for example `$parentBackground`).
-    apply_runtime_template_loader_effects(state, child_id, child_name, child_subst, frame, None)?;
+    apply_direct_child_layers(state, child_id, &child_ref, child_subst, frame)?;
+    deferred_on_loads.push(child_id);
+    publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)
+}
+
+fn apply_direct_child_layers(
+    state: &mut LuaState,
+    child_id: u64,
+    child_ref: &str,
+    child_subst: &str,
+    frame: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    // Inherited layers were already installed by apply_runtime_template_chain.
+    apply_runtime_template_loader_effects(state, child_id, child_ref, child_subst, frame, None)?;
     repair_runtime_direct_layer_parent_keys(state, child_id, child_subst, frame)?;
     crate::lua_api::globals::template::repair_direct_child_parent_keys(state, child_id)?;
     crate::lua_api::globals::template::repair_transparent_wrapper_parent_key_aliases(
         state, child_id,
     )?;
-    super::resolve_runtime_template_named_anchors(state, child_id)?;
-    deferred_on_loads.push(child_id);
-    publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)?;
-    Ok(())
+    super::resolve_runtime_template_named_anchors(state, child_id)
 }
 
 fn publish_anonymous_wrapper_layer_keys_to_parent(
@@ -344,28 +351,38 @@ fn instantiate_template_child(
     inherited_chain: Option<&str>,
     child_name: &str,
 ) -> LuaResult<u64> {
-    let previous_hidden = {
-        let mut sim = borrow_state_mut(state)?;
-        let previous_hidden = sim.create_frame_initial_hidden;
-        sim.create_frame_initial_hidden =
-            Some(super::resolve_inherited_hidden(frame, inherited_chain));
-        previous_hidden
-    };
-
+    let widget_type = WidgetType::from_str(widget_type_name)
+        .ok_or_else(|| rilua::runtime_error(format!("unknown widget type '{widget_type_name}'")))?;
+    let hidden = super::resolve_inherited_hidden(frame, inherited_chain);
+    let previous_hidden = borrow_state_mut(state)?
+        .create_frame_initial_hidden
+        .replace(hidden);
     let result = crate::lua_api::globals::create_frame::create_frame_instance(
         state,
-        WidgetType::from_str(widget_type_name).ok_or_else(|| {
-            rilua::runtime_error(format!("unknown widget type '{widget_type_name}'"))
-        })?,
+        widget_type,
         widget_type_name,
-        Some(child_name.to_owned()),
+        crate::loader::helpers::xml_frame_name(frame, child_name).map(str::to_owned),
         Some(parent_id),
         true,
         frame.xml_id,
     );
 
-    borrow_state_mut(state)?.create_frame_initial_hidden = previous_hidden;
-    result
+    let mut sim = borrow_state_mut(state)?;
+    sim.create_frame_initial_hidden = previous_hidden;
+    register_template_identity(&mut sim, result?, frame.name.is_none())
+}
+
+fn register_template_identity(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    anonymous: bool,
+) -> LuaResult<u64> {
+    let child = sim
+        .widgets
+        .get_mut(id)
+        .ok_or_else(|| rilua::runtime_error("missing template child"))?;
+    child.anonymous_template_child = anonymous;
+    Ok(id)
 }
 
 fn assign_child_parent_refs(

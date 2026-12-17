@@ -146,6 +146,12 @@ macro_rules! build_empty_sim_state {
                 $runtime.screen_width,
                 $runtime.screen_height,
             ),
+            #[cfg(test)]
+            geometry_resolver_visits: std::cell::Cell::new(0),
+            #[cfg(test)]
+            geometry_pending_scans: std::cell::Cell::new(0),
+            #[cfg(test)]
+            geometry_layout_computations: std::cell::Cell::new(0),
             source_location_exclusions: Vec::new(),
             events: EventQueue::default(),
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
@@ -523,13 +529,13 @@ macro_rules! build_empty_sim_state {
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
             barber_shop: BarberShopState::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             wow_survey_last_moment: None,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             wow_survey_opens: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             expansion_trial_dialog_clicks: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             expansion_trial_dialog_shown: 0,
             #[cfg(feature = "client-retail")]
             transmog_usable_refreshes: 0,
@@ -1056,10 +1062,9 @@ macro_rules! build_empty_sim_state {
             scenario_finder_availability: None,
             mists_party_min_level: None,
             lfg_category_info: default_lfg_category_info(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             lfg_queue_entries: Vec::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             lfg_lock_states: Vec::new(),
+            lfg_dungeon_catalog: Default::default(),
             group_finder_access: None,
             dungeon_finder_access: None,
             lfg_active_categories: ::std::collections::HashSet::new(),
@@ -1093,7 +1098,6 @@ macro_rules! build_empty_sim_state {
             },
             #[cfg(feature = "client-retail")]
             lfd_lock_requests: Default::default(),
-            #[cfg(feature = "client-retail")]
             lfd_deserter_expiration: None,
             lfg_roles: LfgRoleSelection::default(),
             current_region: Default::default(),
@@ -1102,13 +1106,12 @@ macro_rules! build_empty_sim_state {
             no_release_aura: None,
             lfg_role_check: None,
             lfg_role_check_response: None,
-            #[cfg(feature = "client-retail")]
             lfg_ready_check: Default::default(),
             mythic_plus_leaver: false,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,
-            #[cfg(feature = "client-retail")]
             lfd_shortage_offers: HashMap::new(),
+            lfd_role_restrictions: Default::default(),
             lfg_tooltip_reward_groups: Vec::new(),
             #[cfg(feature = "client-retail")]
             lfg_completion: None,
@@ -1484,7 +1487,6 @@ macro_rules! build_empty_sim_state {
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
-            macro_execute_line_callback: None,
             chat_windows: crate::lua_api::globals::chat_window_verbs::initial_windows(),
             chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),

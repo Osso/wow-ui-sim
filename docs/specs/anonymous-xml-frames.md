@@ -1,0 +1,9 @@
+# Anonymous XML frame bindings
+
+- [x] VERIFIED (W23, Retail 70688 and Forever 70707): Retail and Forever must not publish simulator-generated frame names for unnamed XML children, template children, or bar, thumb and color selector textures. Keep named children public even if their names resemble internal names.
+- [x] VERIFIED: `$parent` skips unnamed ancestors and uses the nearest named ancestor or `Top` if none is named. Keep parent keys and scripts attached to the actual owner. A template anchor `relativeTo="$parentTarget"` under an unnamed owner resolves to that sibling whether it precedes or follows the declaration.
+- [x] VERIFIED: `GetName()` returns nil for null names. INFERRED: anonymous objects store a null name. UNKNOWN: anonymous top-level `OnLoad`; keep the existing lifecycle.
+- [x] Do not forward descendant keys through anonymous frames created by Lua inside a template handler. Bind SimpleHTML fonts and empty button slots even if the owner is unnamed.
+- [x] Keep other profiles unchanged.
+
+`tests/wowless_anonymous_frames.rs` checks object identity and global enumeration, including the runtime template path. This contract concerns child creation, not root XML lifecycle order.

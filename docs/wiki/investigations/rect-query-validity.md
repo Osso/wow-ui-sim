@@ -1,12 +1,18 @@
 # Lua rectangle-query validity
 
-`verified: 2026-11-11`
+`verified: 2026-12-15`
 
 VERIFIED (R48): native geometry resolution follows anchor targets and checks the queried object's validity, not containment ancestors. INFERRED (R48): a child can have a valid rectangle under an unanchored parent when its own anchor target resolves.
 
 ## Symptoms and cause
 
 VERIFIED: the PTR `CharacterBag0Slot` test failed with `expected numeric result, got nil`; this does not establish the Lua return count. VERIFIED (PTR source): the button is contained by unanchored `BagSlotCluster` but anchors directly to sibling `MainMenuBarBackpackButton`. VERIFIED (simulator source): Lua rect queries reused `frame_has_render_layout`, which checked containment ancestors and rejected the child.
+
+## Setter invalidation and read scope
+
+VERIFIED (W1–W3, Retail 70688): a changed size clears validity synchronously through containment and reverse anchor edges. A getter resolves only its target and the geometry it needs. A hidden target does not retain a valid bit just because a visible frame uses it. VERIFIED (Forever 70707): size and scale invalidate the frame and children. INFERRED: the simulator shares the Retail reverse walk with Forever and PTR. UNKNOWN: timing of a zero-delay timer relative to the native queue drain.
+
+VERIFIED (control `ccc5dad72b`): the old implementation queued the root but retained cached validity. The assertion at `asynctests.lua:608` then aborted the callback before it scheduled completion. The simulator now tracks each invalidated frame independently of the roots it queues. A geometry query commits one frame; the next layout pass handles remaining dependents. See [regressions](../../../tests/wowless_pass.rs).
 
 ## R48 findings
 
@@ -32,7 +38,7 @@ INFERRED (simulator mapping, not native evidence): effective dirty state include
 
 ## Verification status
 
-VERIFIED (test inventory): `tests/rect_geometry.rs` covers invalid-size fallback, cached validity, direct dirty-target resolution, clean cached-target use, resolved dimensions and setter equivalence through Lua methods; loader tests also cover cached `IsRectValid` behavior through Lua. No test asserts ancestor-only or dependency-only dirtiness. VERIFIED (build receipt): the Retail library/integration build at HEAD `0834e5438` includes code commit `45fae8c13` and completed with zero warnings. VERIFIED (Retail runtime): all 12 `rect_geometry` tests and two cached-validity loader tests pass; the original CVar file's stat and SHA-256 remained unchanged. The sibling-under-unanchored-parent assertion is INFERRED simulator coverage only. UNVERIFIED: PTR coverage, profile selectors and post-fix PTR integration/lib suite remain pending. See the [PTR cleanup report](../../../handoff/ptr-int-clean/REPORT.md) for suite status and receipts.
+VERIFIED (test inventory): `tests/rect_geometry.rs` covers invalid-size fallback, cached validity, direct dirty-target resolution, clean cached-target use, resolved dimensions and setter equivalence through Lua methods; loader tests also cover cached `IsRectValid` behavior through Lua. VERIFIED (build receipt): the Retail library/integration build at HEAD `0834e5438` includes code commit `45fae8c13` and completed with zero warnings. VERIFIED (Retail runtime): all 12 `rect_geometry` tests and two cached-validity loader tests pass; the original CVar file's stat and SHA-256 remained unchanged. The sibling-under-unanchored-parent assertion is INFERRED simulator coverage only. UNVERIFIED: PTR coverage, profile selectors and post-fix PTR integration/lib suite remain pending. See the [PTR cleanup report](../../../handoff/ptr-int-clean/REPORT.md) for suite status and receipts.
 
 ## Sources
 

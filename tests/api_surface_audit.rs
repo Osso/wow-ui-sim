@@ -362,6 +362,16 @@ fn audit_screen_surfaces(
 }
 
 #[cfg(not(feature = "client-wowforever"))]
-fn audit_screen_surfaces(env: &WowLuaEnv, documented: BTreeSet<String>) -> BTreeMap<String, bool> {
-    runtime_gaps(env, &documented)
+fn audit_screen_surfaces(
+    env: &WowLuaEnv,
+    mut documented: BTreeSet<String>,
+) -> BTreeMap<String, bool> {
+    // MacroExecutionManager captures and removes this function before world entry.
+    let setter = documented
+        .take("C_Macro.SetMacroExecuteLineCallback")
+        .expect("documented boot setter");
+    let mut gaps = runtime_gaps(env, &documented);
+    let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
+    gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter])));
+    gaps
 }

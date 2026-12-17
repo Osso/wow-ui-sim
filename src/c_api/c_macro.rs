@@ -45,6 +45,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     publish_macro_constants(state)?;
     let namespace = ensure_namespace(state, "C_Macro")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "SetMacroExecuteLineCallback",
+        line_callback::set,
+    )?;
     table_set_rust_fn_static(state, namespace, "GetNumMacros", get_num_macros)?;
     table_set_rust_fn_static(state, namespace, "GetMacroName", get_macro_name)?;
     table_set_rust_fn_static(
@@ -63,6 +69,50 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             .set_function("SetMacroIconCatalog", set_macro_icon_catalog)
     } else {
         Ok(builder)
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod line_callback {
+    use crate::lua_api::methods::{call_function_state, create_string, registry_get, registry_set};
+    use crate::lua_bridge::stack_val;
+    use rilua::vm::state::LuaState;
+    use rilua::{LuaResult, Val, runtime_error};
+
+    // The original manager clears the setter after capture. Root its callback for the VM lifetime.
+    const KEY: &str = "__wow_macro_execute_line";
+
+    pub(super) fn set(state: &mut LuaState) -> LuaResult<u32> {
+        let callback = stack_val(state, 1);
+        let clear = cfg!(feature = "client-wowforever") && matches!(callback, Val::Nil);
+        if !matches!(callback, Val::Function(_)) && !clear {
+            let usage = if cfg!(feature = "client-retail") {
+                "Usage: C_Macro.SetMacroExecuteLineCallback(callback)"
+            } else {
+                "Usage: C_Macro.SetMacroExecuteLineCallback(cb)"
+            };
+            return Err(runtime_error(usage));
+        }
+        registry_set(state, KEY, callback);
+        Ok(0)
+    }
+
+    pub(crate) fn dispatch_if_installed(state: &mut LuaState, line: &str) -> LuaResult<bool> {
+        let callback = registry_get(state, KEY);
+        if matches!(callback, Val::Nil) {
+            return Ok(false);
+        }
+        if cfg!(feature = "client-retail") && (line.is_empty() || line.starts_with(['#', '-'])) {
+            return Ok(true);
+        }
+        let value = create_string(state, line);
+        if cfg!(feature = "client-wowforever") {
+            call_function_state(state, callback, &[value])?;
+        } else {
+            // W27: the installed handler is the entire line dispatch, even when it fails.
+            let _ = crate::lua_api::script_helpers::protected_call_state(state, callback, &[value]);
+        }
+        Ok(true)
     }
 }
 

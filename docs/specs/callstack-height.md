@@ -1,6 +1,6 @@
 # Callstack height
 
-`GetCallstackHeight` reports the active rilua call-frame index on Retail and WoW Forever. Its mapping to native call-stack height is **INFERRED R88g9 (native evidence pending)**.
+INFERRED (W16, Retail 70688 and Forever 70707): `GetCallstackHeight` counts both Lua and native frames but excludes the current native call. Global `GetSourceLocation()` reports `short_src:line` at stack level two.
 
 ## What it must do
 
@@ -20,11 +20,12 @@
 ## Tests asserting this spec
 
 - `tests/callstack_height.rs`
+- `tests/wowless_debug_math.rs` — source location and protected calls.
 - `tests/workaround_consumer_models.rs` — original `Blizzard_ScriptErrors` consumer with two selected frames.
 
 ## Known gaps (current cycle)
 
-- [ ] Confirm whether native results count Lua frames, C frames, or another stack boundary (R88g9).
+- [x] VERIFIED (W16): `GetSourceLocation()` returns no values when the requested frame is absent. INFERRED: native frames produce `[C]:-1`. UNKNOWN: exact stack tail formatting and native handler wrapper depth.
 
 ## Out of scope
 

@@ -96,7 +96,7 @@ pub(super) fn apply_explicit_size(
         frame.width_is_text_auto = false;
         frame.height_is_text_auto = false;
     }
-    state.widgets.mark_rect_dirty(id);
+    state.widgets.queue_geometry_change(id);
 }
 
 pub(super) fn apply_explicit_width(
@@ -108,7 +108,7 @@ pub(super) fn apply_explicit_width(
         frame.width = width;
         frame.width_is_text_auto = false;
     }
-    state.widgets.mark_rect_dirty(id);
+    state.widgets.queue_geometry_change(id);
 }
 
 pub(super) fn apply_explicit_height(
@@ -120,5 +120,5 @@ pub(super) fn apply_explicit_height(
         frame.height = height;
         frame.height_is_text_auto = false;
     }
-    state.widgets.mark_rect_dirty(id);
+    state.widgets.queue_geometry_change(id);
 }

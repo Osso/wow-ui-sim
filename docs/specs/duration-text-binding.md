@@ -26,6 +26,9 @@ R17 compared Forever 1.60.1.70707 with Retail 12.1.5.70688. The measured decisio
 
 - [x] Binding handles are userdata: `rawget` and `rawset` reject them. Retained handles remain usable and preserve identity through explicit collection.
 - [x] A copied binding retains its duration, clock, font-string, formatter, and color-curve references after caller references and the source binding are released. Mutating a shared resource remains observable through the retained copy.
+- [ ] Binding methods are shared per class: every binding exposes the same function values, assigning to a method name (including `nil`) errors and never removes or replaces the method, and methods survive engine ticks. Non-method fields remain per-instance. (VERIFIED native on Retail 70688 and Forever 70707: full userdata with named metatable `DurationTextBinding`, methods shared through the metatable `__index` table, state in C++ fields; metatable `__newindex`/`__gc` contents remain UNKNOWN.)
+
+The scalar host settings (`enabled`, `updateInterval`, `timeModifier`) stay captured per binding in a dedicated settings userdata created at binding creation; `Copy()` creates fresh settings for the copy and `Assign` copies scalar values through the receiver's own settings. `GetFormattedText` samples remaining time with the receiver's own settings (`sampleRemaining(settings, duration)`), never a shared or captured sibling.
 
 These are simulator policies, not claims about native object layout or garbage collection. Configuration is independently owned by each binding; external resource handles remain shared. Existing assignment/copy tests cover configuration independence and receiver validation.
 
@@ -73,6 +76,7 @@ Development RED: `/tmp/forever-addon-audit/binding-tick-red-8ubmhouy/` records s
 - `src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_duration_binding_reference_lifetime_and_identity` — retained identity and duration access; userdata expectation replaces the stale table expectation.
 - `tests/numeric_rule_formatter.rs` — existing formatter-to-font-string binding behavior, including Forever.
 - `src/c_api/duration_text_binding.rs::tests::duration_binding_availability_preserves_client_versions` — profile availability, modern-method boundary, and formatted FontString output.
+- `tests/wowless_pass.rs::duration_binding_methods_survive_assignment_attempts_and_ticks` — shared method identity, non-removable methods, per-instance fields/state, and tick survival.
 - Existing copy/configuration and native CustomAuraButton tests also run on Forever; unrelated native aura dependencies remain separate failures, not reasons to weaken these assertions.
 
 ## FontString object views (WM79)

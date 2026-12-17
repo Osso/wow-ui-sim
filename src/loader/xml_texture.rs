@@ -3,7 +3,9 @@
 use crate::lua_api::LoaderEnv;
 use crate::xml::collect_texture_mixins;
 
-use super::helpers::{escape_lua_string, get_size_values, lua_global_ref, lua_table_field_ref};
+use super::helpers::{
+    escape_lua_string, get_size_values, lua_frame_ref_by_id, lua_table_field_ref,
+};
 use super::helpers_anim::generate_animation_group_code;
 use super::xml_lua_args::XmlLuaArgs;
 use std::borrow::Cow;
@@ -264,7 +266,7 @@ fn generate_mixin_code(texture: &crate::xml::TextureXml) -> String {
 }
 
 fn emit_create_header(
-    tex_name: &str,
+    tex_name: Option<&str>,
     parent_ref_name: &str,
     create_method: &str,
     draw_layer: &str,
@@ -278,7 +280,7 @@ fn emit_create_header(
         "#,
         args.bind_frame_ref(parent_ref_name),
         create_method,
-        args.bind_string(tex_name),
+        args.bind_region_name(tex_name),
         escape_lua_string(draw_layer)
     );
     if sub_level != 0 {
@@ -338,7 +340,7 @@ fn emit_masked_textures(texture: &crate::xml::TextureXml, is_mask: bool) -> Stri
 
 /// Build the Lua code string that creates and configures a texture.
 pub(super) fn build_texture_lua(
-    tex_name: &str,
+    tex_name: Option<&str>,
     texture: &crate::xml::TextureXml,
     parent_ref_name: &str,
     subst_parent_name: &str,
@@ -464,12 +466,12 @@ fn normalize_published_texture_self_key<'a>(
 pub(super) fn apply_texture_animations_xml(
     env: &LoaderEnv<'_>,
     texture: &crate::xml::TextureXml,
-    tex_name: &str,
+    id: u64,
 ) {
     let Some(anims) = &texture.animations else {
         return;
     };
-    let mut anim_code = format!("local frame = {}\n", lua_global_ref(tex_name));
+    let mut anim_code = format!("local frame = {}\n", lua_frame_ref_by_id(id));
     for anim_group_xml in &anims.animations {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
@@ -479,5 +481,7 @@ pub(super) fn apply_texture_animations_xml(
         }
         anim_code.push_str(&generate_animation_group_code(anim_group_xml, "frame"));
     }
-    env.exec(&anim_code).ok();
+    if let Err(error) = env.exec_with_args(&anim_code, &[]) {
+        eprintln!("[AnimSetup] texture {id}: {error}");
+    }
 }

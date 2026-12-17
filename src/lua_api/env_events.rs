@@ -365,7 +365,7 @@ impl WowLuaEnv {
         )?;
         #[cfg(feature = "retail-12-0-5")]
         crate::c_api::aura_entry::apply_entry_event(self.lua.borrow_mut().state_mut(), event)?;
-        #[cfg(feature = "retail-12-0-0")]
+        #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
         super::globals::real::event_callbacks::dispatch_event_callbacks(
             self.lua.borrow_mut().state_mut(),
             event,

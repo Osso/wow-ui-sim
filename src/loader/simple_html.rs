@@ -7,7 +7,6 @@ pub(super) fn apply_simple_html_fonts(
     env: &LoaderEnv<'_>,
     xml: &FrameXml,
     id: u64,
-    name: &str,
 ) -> Result<(), LoadError> {
     if !configure_simple_html(env, id, xml.resize_to_fit_contents) {
         return Ok(());
@@ -20,7 +19,7 @@ pub(super) fn apply_simple_html_fonts(
             FrameChildElement::FontStringHeader3(font) => ("h3", font),
             _ => continue,
         };
-        apply_font_role(env, id, name, role, font)?;
+        apply_font_role(env, id, role, font)?;
     }
     Ok(())
 }
@@ -43,25 +42,41 @@ fn configure_simple_html(env: &LoaderEnv<'_>, id: u64, resize_to_fit: Option<boo
 fn apply_font_role(
     env: &LoaderEnv<'_>,
     id: u64,
-    name: &str,
     role: &str,
     font: &crate::xml::FontStringXml,
 ) -> Result<(), LoadError> {
     use crate::loader::helpers::escape_lua_string;
     if let Some(inherits) = &font.inherits {
         env.exec(&format!(
-            "_G[\"{}\"]:SetFontObject('{role}', \"{}\")",
-            escape_lua_string(name),
+            "{}:SetFontObject('{role}', \"{}\")",
+            super::helpers::lua_frame_ref_by_id(id),
             escape_lua_string(inherits)
         ))
         .map_err(|error| LoadError::Lua(error.to_string()))?;
     }
+    apply_role_style(env, id, role, font)
+}
+
+fn apply_role_style(
+    env: &LoaderEnv<'_>,
+    id: u64,
+    role: &str,
+    font: &crate::xml::FontStringXml,
+) -> Result<(), LoadError> {
     let mut sim = env.state().borrow_mut();
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
         return Ok(());
     };
     let data = frame.simple_html.get_or_insert_with(Default::default);
     let style = data.text_styles.entry(role.to_string()).or_default();
+    set_font_style(style, font);
+    Ok(())
+}
+
+fn set_font_style(
+    style: &mut crate::lua_api::simple_html::TextStyle,
+    font: &crate::xml::FontStringXml,
+) {
     if let Some(path) = &font.font {
         style.font = Some(path.clone());
     }
@@ -82,5 +97,4 @@ fn apply_font_role(
             color.a.unwrap_or(1.0),
         );
     }
-    Ok(())
 }

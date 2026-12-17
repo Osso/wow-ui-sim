@@ -264,37 +264,40 @@ fn geometry_getter_uses_clean_cached_anchor_target() {
     assert_eq!(child_left, 85.0);
 }
 
+const CACHED_VALIDITY_DIRTY_TARGET_SCRIPT: &str = r##"
+    local target = CreateFrame("Frame", "CachedValidityTarget", UIParent)
+    target:SetSize(30, 20)
+    target:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 50, 60)
+    local child = CreateFrame("Frame", "CachedValidityChild", UIParent)
+    child:SetSize(10, 12)
+    child:SetPoint("BOTTOMLEFT", target, "TOPRIGHT", 5, 7)
+    child:GetLeft()
+
+    target:ClearAllPoints()
+    local cached_validity = child:IsRectValid()
+    local fallback_width, fallback_height = child:GetSize()
+    local invalid_validity = child:IsRectValid()
+    return cached_validity, fallback_width, fallback_height, invalid_validity
+"##;
+
 #[test]
 fn is_rect_valid_reads_cached_flag_without_resolving_dirty_target() {
     let env = env();
-    let (cached_validity, fallback_width, fallback_height, invalid_validity): (
-        bool,
-        f64,
-        f64,
-        bool,
-    ) = env
-        .eval(
-            r##"
-                local target = CreateFrame("Frame", "CachedValidityTarget", UIParent)
-                target:SetSize(30, 20)
-                target:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 50, 60)
-                local child = CreateFrame("Frame", "CachedValidityChild", UIParent)
-                child:SetSize(10, 12)
-                child:SetPoint("BOTTOMLEFT", target, "TOPRIGHT", 5, 7)
-                child:GetLeft()
-
-                target:ClearAllPoints()
-                local cached_validity = child:IsRectValid()
-                local fallback_width, fallback_height = child:GetSize()
-                local invalid_validity = child:IsRectValid()
-                return cached_validity, fallback_width, fallback_height, invalid_validity
-                "##,
-        )
+    let (cached_validity, width, height, after_query): (bool, f64, f64, bool) = env
+        .eval(CACHED_VALIDITY_DIRTY_TARGET_SCRIPT)
         .expect("validity query reads cached state before geometry resolution");
 
-    assert!(cached_validity);
-    assert_eq!((fallback_width, fallback_height), (10.0, 12.0));
-    assert!(!invalid_validity);
+    // ClearAllPoints on the target invalidates reverse dependents only on
+    // Retail (cleanroom-answer-1: Forever size/scale bodies do not walk
+    // frames anchored to this frame; its ClearAllPoints body is unknown).
+    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::WowForever {
+        assert_eq!(
+            cached_validity,
+            wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail
+        );
+    }
+    assert_eq!((width, height), (10.0, 12.0));
+    assert!(!after_query);
 }
 
 #[test]

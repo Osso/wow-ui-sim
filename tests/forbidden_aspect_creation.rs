@@ -153,16 +153,13 @@ fn aura_button_icon_and_overlay_border_follow_real_initializer_order() {
 
 /// Tainted (addon) callers are rejected; secure callers keep access, as Blizzard's
 /// AuraContainerPrivateMixin registers events on EventRegistrations-restricted containers.
-#[test]
-fn event_registration_aspect_rejects_addon_callers_and_permits_secure_callers() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+const EVENT_REGISTRATION_ASPECT_REJECTS_ADDON_CALLERS_AND_PERMITS_SECURE_CALLERS: &str = r#"
         local operations = {
             {'RegisterEvent', 'PLAYER_LOGIN'},
             {'RegisterUnitEvent', 'UNIT_HEALTH', 'player'},
             {'RegisterAllEvents'},
             {'RegisterEventCallback', 'MINIMAP_PING', function() end},
-            {'RegisterUnitEventCallback', 'UNIT_HEALTH', function() end, 'player'},
+            {'RegisterUnitEventCallback', 'MINIMAP_PING', function() end, 'player'},
             {'UnregisterEvent', 'PLAYER_LOGIN'},
             {'UnregisterAllEvents'},
             {'IsEventRegistered', 'PLAYER_LOGIN'},
@@ -189,13 +186,20 @@ fn event_registration_aspect_rejects_addon_callers_and_permits_secure_callers() 
             end
         end
         assert(table.concat(outcomes, ' ') == table.concat(expected, ' '), table.concat(outcomes, ' '))
-    "#).expect("addon callers are rejected for all eight operations while secure callers pass");
+    "#;
+
+#[test]
+fn event_registration_aspect_rejects_addon_callers_and_permits_secure_callers() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(EVENT_REGISTRATION_ASPECT_REJECTS_ADDON_CALLERS_AND_PERMITS_SECURE_CALLERS)
+        .expect("addon callers are rejected for all eight operations while secure callers pass");
 }
 
 #[test]
 fn event_registration_aspect_preserves_existing_listener_delivery() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         EventAspectListeners = {individual=0, unit=0, all=0}
         local state = EventAspectListeners
         state.individualFrame = CreateFrame('Frame')
@@ -230,7 +234,9 @@ fn event_registration_aspect_preserves_existing_listener_delivery() {
         state.unitClear = addonCall('UnregisterAllEvents', state.unitFrame)
         state.allClear = addonCall('UnregisterAllEvents', state.allFrame)
         state.unitReplace = addonCall('RegisterUnitEvent', state.unitFrame, 'UNIT_HEALTH', 'target')
-    "#).expect("prepare individual, unit-filtered, and all-event registrations before restriction");
+    "#,
+    )
+    .expect("prepare individual, unit-filtered, and all-event registrations before restriction");
     env.fire_event("PLAYER_LOGIN").unwrap();
     env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string("target")])
         .unwrap();
@@ -248,10 +254,7 @@ fn event_registration_aspect_preserves_existing_listener_delivery() {
     "#).expect("rejected mutations leave listener queries and actual delivery intact");
 }
 
-#[test]
-fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+const EVENT_REGISTRATION_ASPECT_PRESERVES_CALLBACKS_WHEN_REPLACEMENT_IS_REJECTED: &str = r#"
         EventAspectCallbacks = {ordinary=0, unit=0, replacement=0}
         local state = EventAspectCallbacks
         state.ordinaryFrame = CreateFrame('Frame')
@@ -260,7 +263,7 @@ fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() 
             assert(owner == state.ordinaryFrame)
             state.ordinary = state.ordinary + 1
         end)
-        state.unitFrame:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        state.unitFrame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == state.unitFrame and unit == 'player')
             state.unit = state.unit + 1
         end, 'player')
@@ -274,25 +277,33 @@ fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() 
             return pcall(invoke)
         end
         state.clearOrdinary = addonCall('UnregisterAllEvents', state.ordinaryFrame)
-        state.clearUnit = addonCall('UnregisterEvent', state.unitFrame, 'UNIT_HEALTH')
+        state.clearUnit = addonCall('UnregisterEvent', state.unitFrame, 'MINIMAP_PING')
         state.replaceOrdinary = addonCall('RegisterEventCallback',
             state.ordinaryFrame, 'MINIMAP_PING', replacement)
         state.replaceUnit = addonCall('RegisterUnitEventCallback',
-            state.unitFrame, 'UNIT_HEALTH', replacement, 'target')
-    "#).expect("prepare callback listeners and attempt replacement after adding the aspect");
-    env.exec(r#"
-        FireEvent('MINIMAP_PING')
-        FireEvent('UNIT_HEALTH', 'target')
-        FireEvent('UNIT_HEALTH', 'player')
+            state.unitFrame, 'MINIMAP_PING', replacement, 'target')
+    "#;
+
+#[test]
+fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(EVENT_REGISTRATION_ASPECT_PRESERVES_CALLBACKS_WHEN_REPLACEMENT_IS_REJECTED)
+        .expect("prepare callback listeners and attempt replacement after adding the aspect");
+    env.exec(
+        r#"
+        FireEvent('MINIMAP_PING', 'target')
+        FireEvent('MINIMAP_PING', 'player')
         local state = EventAspectCallbacks
-        assert(state.ordinary == 1, 'original event callback did not run')
+        assert(state.ordinary == 2, 'ordinary callback must see both pings')
         assert(state.unit == 1, 'original unit callback/filter did not survive')
         assert(state.replacement == 0, 'rejected replacement callback became active')
         assert(not state.clearOrdinary and not state.clearUnit)
         assert(not state.replaceOrdinary and not state.replaceUnit)
         assert(state.ordinaryFrame:IsEventRegistered('MINIMAP_PING'))
-        assert(state.unitFrame:IsEventRegistered('UNIT_HEALTH'))
-    "#).expect("callback replacement and unregistration are atomic on rejected calls");
+        assert(state.unitFrame:IsEventRegistered('MINIMAP_PING'))
+    "#,
+    )
+    .expect("callback replacement and unregistration are atomic on rejected calls");
 }
 
 #[test]
@@ -322,29 +333,36 @@ fn event_registration_aspect_leaves_zero_mask_mutations_and_delivery_unchanged()
         .unwrap();
     env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string("player")])
         .unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local state = EventAspectPlain
         assert(state.individual == 1 and state.unit == 1 and state.all == 3)
         assert(state.frames.individual:UnregisterEvent('PLAYER_LOGIN'))
         for name, frame in pairs(state.frames) do
             if name ~= 'individual' then frame:UnregisterAllEvents() end
         end
-    "#).expect("zero-mask listeners receive events and both unregistration forms remain usable");
+    "#,
+    )
+    .expect("zero-mask listeners receive events and both unregistration forms remain usable");
     env.fire_event("PLAYER_LOGIN").unwrap();
     env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string("target")])
         .unwrap();
     env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string("player")])
         .unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local state = EventAspectPlain
         assert(state.individual == 1 and state.unit == 1 and state.all == 3)
-    "#).expect("unregistered zero-mask frames receive no further delivery");
+    "#,
+    )
+    .expect("unregistered zero-mask frames receive no further delivery");
 }
 
 #[test]
 fn event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local ordinary, unit = CreateFrame('Frame'), CreateFrame('Frame')
         assert(ordinary:GetForbiddenAspects() == 0 and unit:GetForbiddenAspects() == 0)
         local ordinaryCalls, unitCalls = 0, 0
@@ -352,28 +370,29 @@ fn event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged() {
             assert(owner == ordinary)
             ordinaryCalls = ordinaryCalls + 1
         end)
-        unit:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, token)
+        unit:RegisterUnitEventCallback('MINIMAP_PING', function(owner, token)
             assert(owner == unit and token == 'player')
             unitCalls = unitCalls + 1
         end, 'player')
-        FireEvent('MINIMAP_PING')
-        FireEvent('UNIT_HEALTH', 'target')
-        FireEvent('UNIT_HEALTH', 'player')
-        assert(ordinaryCalls == 1 and unitCalls == 1)
+        FireEvent('MINIMAP_PING', 'target')
+        FireEvent('MINIMAP_PING', 'player')
+        assert(ordinaryCalls == 2 and unitCalls == 1)
         ordinary:UnregisterAllEvents()
         unit:UnregisterAllEvents()
         assert(not ordinary:IsEventRegistered('MINIMAP_PING'))
-        assert(not unit:IsEventRegistered('UNIT_HEALTH'))
-        FireEvent('MINIMAP_PING')
-        FireEvent('UNIT_HEALTH', 'player')
-        assert(ordinaryCalls == 1 and unitCalls == 1)
-    "#).expect("zero-mask callback listeners retain their public FireEvent delivery boundary");
+        assert(not unit:IsEventRegistered('MINIMAP_PING'))
+        FireEvent('MINIMAP_PING', 'player')
+        assert(ordinaryCalls == 2 and unitCalls == 1)
+    "#,
+    )
+    .expect("zero-mask callback listeners retain their public FireEvent delivery boundary");
 }
 
 #[test]
 fn scripted_focus_aspect_rejects_click_before_checkbutton_or_handler_changes() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local restricted = CreateFrame('CheckButton')
         restricted:SetChecked(false)
         local restrictedCalls = 0
@@ -392,7 +411,9 @@ fn scripted_focus_aspect_rejects_click_before_checkbutton_or_handler_changes() {
         ordinary:SetScript('OnClick', function() ordinaryCalls = ordinaryCalls + 1 end)
         ordinary:Click()
         assert(ordinary:GetChecked() and ordinaryCalls == 1)
-    "#).expect("scripted click rejection is atomic and an unrestricted click still works");
+    "#,
+    )
+    .expect("scripted click rejection is atomic and an unrestricted click still works");
 }
 
 #[test]
@@ -430,18 +451,22 @@ fn scripted_focus_aspect_preserves_focus_and_cursor_while_engine_typing_continue
         assert(ScriptedFocusBox:GetText() == 'ab')
     "#).expect("focus and cursor mutations are rejected without changing ownership or text");
     env.send_key_press("X", Some("x")).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(ScriptedFocusBox:GetText() == 'abx')
         assert(ScriptedFocusBox:GetCursorPosition() == 3)
         assert(ScriptedFocusBox:HasFocus() and not ScriptedOtherBox:HasFocus())
         assert(ScriptedOtherBox:GetText() == '')
-    "#).expect("engine keyboard input bypasses the Lua scripted-input mutations");
+    "#,
+    )
+    .expect("engine keyboard input bypasses the Lua scripted-input mutations");
 }
 
 #[test]
 fn scripted_focus_aspect_query_rejection_preserves_real_keyboard_focus() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         QueryFocusBox = CreateFrame('EditBox')
         QueryIdleBox = CreateFrame('EditBox')
         QueryFocusBox:SetText('ab')
@@ -457,21 +482,27 @@ fn scripted_focus_aspect_query_rejection_preserves_real_keyboard_focus() {
         end
         assert(QueryFocusBox:GetCursorPosition() == 1)
         assert(QueryFocusBox:GetText() == 'ab')
-    "#).expect("focus queries reject both focused and unfocused restricted receivers");
+    "#,
+    )
+    .expect("focus queries reject both focused and unfocused restricted receivers");
     env.send_key_press("X", Some("x")).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(QueryFocusBox:GetText() == 'axb')
         assert(QueryFocusBox:GetCursorPosition() == 2)
         assert(QueryIdleBox:GetText() == '')
         assert(not pcall(QueryFocusAddonHasFocus, QueryFocusBox))
         assert(QueryFocusBox:HasFocus(), 'secure callers keep the focus query')
-    "#).expect("query rejection does not clear focus or block engine typing");
+    "#,
+    )
+    .expect("query rejection does not clear focus or block engine typing");
 }
 
 #[test]
 fn scripted_focus_aspect_unrestricted_focus_mutations_and_queries_still_work() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         PlainFocusFirst = CreateFrame('EditBox')
         PlainFocusSecond = CreateFrame('EditBox')
         PlainFocusFirst:SetText('ab')
@@ -484,13 +515,18 @@ fn scripted_focus_aspect_unrestricted_focus_mutations_and_queries_still_work() {
         PlainFocusSecond:ClearFocus()
         assert(not PlainFocusFirst:HasFocus() and not PlainFocusSecond:HasFocus())
         PlainFocusFirst:SetFocus()
-    "#).expect("unrestricted focus ownership, clearing, cursor mutation, and queries work");
+    "#,
+    )
+    .expect("unrestricted focus ownership, clearing, cursor mutation, and queries work");
     env.send_key_press("X", Some("x")).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(PlainFocusFirst:GetText() == 'axb')
         assert(PlainFocusFirst:GetCursorPosition() == 2)
         assert(PlainFocusFirst:HasFocus() and not PlainFocusSecond:HasFocus())
-    "#).expect("unrestricted engine typing retains the current focus owner");
+    "#,
+    )
+    .expect("unrestricted engine typing retains the current focus owner");
 }
 
 #[test]
@@ -515,5 +551,12 @@ fn ptr_unknown_forbidden_aspect_has_native_text() {
         &env,
         r#"<Ui><Frame name="InvalidAspect"><ForbiddenAspects><ForbiddenAspect aspect="NotARealForbiddenAspect"/></ForbiddenAspects></Frame></Ui>"#,
     );
-    assert!(result.warnings.iter().any(|warning| warning.ends_with("Unknown forbidden aspect 'NotARealForbiddenAspect'")), "{:?}", result.warnings);
+    assert!(
+        result
+            .warnings
+            .iter()
+            .any(|warning| warning.ends_with("Unknown forbidden aspect 'NotARealForbiddenAspect'")),
+        "{:?}",
+        result.warnings
+    );
 }

@@ -3,6 +3,7 @@ use super::{
     borrow_state, borrow_state_mut, create_string, create_table, project, read_input,
     register_methods, set_table_array,
 };
+use crate::c_api::lfg_dungeon_catalog::DungeonInfo;
 use crate::lua_api::methods::create_table_with_fields;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -12,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct InteractionCatalog {
-    dungeons: BTreeMap<u32, Dungeon>,
+    dungeons: BTreeMap<u32, DungeonInfo>,
     gossip_widgets: BTreeMap<u32, Vec<GossipWidget>>,
     battlegrounds_by_level: BTreeMap<u32, Vec<Battleground>>,
     allowed_class_ids: BTreeSet<u32>,
@@ -24,14 +25,6 @@ pub(super) struct InteractionCatalog {
     current_companion_id: Option<u32>,
     companion_factions: BTreeMap<u32, u32>,
     profession_root_paths: BTreeMap<u32, u32>,
-}
-
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Dungeon {
-    name: String,
-    icon_id: u32,
-    link: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -51,16 +44,15 @@ struct Battleground {
 }
 
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
-    let catalog = read_input(state)?;
-    borrow_state_mut(state)?
-        .scenario_observations
-        .interaction_catalog = catalog;
+    let mut catalog: InteractionCatalog = read_input(state)?;
+    let dungeons = std::mem::take(&mut catalog.dungeons);
+    let mut sim = borrow_state_mut(state)?;
+    sim.lfg_dungeon_catalog.dungeons = dungeons;
+    sim.scenario_observations.interaction_catalog = catalog;
     Ok(0)
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Retail and Forever LFGInfoDocumentation.lua:144.
-    register_methods(state, "C_LFGInfo", &[("GetDungeonInfo", dungeon_info)])?;
     // Retail and Forever GossipInfoDocumentation.lua:109.
     register_methods(
         state,
@@ -97,32 +89,6 @@ fn register_capabilities(state: &mut LuaState) -> LuaResult<()> {
     )?;
     // Retail and Forever ProfessionSpecUIDocumentation.lua:166.
     register_methods(state, "C_ProfSpecs", &[("GetRootPathForTab", root_path)])
-}
-
-fn dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id = u32::from_stack(state, 1)?;
-    let row = borrow_state(state)?
-        .scenario_observations
-        .interaction_catalog
-        .dungeons
-        .get(&id)
-        .cloned();
-    let Some(row) = row else { return Ok(0) };
-    let name = create_string(state, &row.name);
-    let link = row
-        .link
-        .as_ref()
-        .map_or(Val::Nil, |link| create_string(state, link));
-    let table = create_table_with_fields(
-        state,
-        &[
-            ("name", name),
-            ("iconID", Val::Num(f64::from(row.icon_id))),
-            ("link", link),
-        ],
-    );
-    state.push(table);
-    Ok(1)
 }
 
 fn gossip_widgets(state: &mut LuaState) -> LuaResult<u32> {

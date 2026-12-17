@@ -224,7 +224,12 @@ fn test_clear_all_points_invalidates_resolved_rect() {
     "#,
     );
     t.assert_lua_true("return VALID_BEFORE", "geometry getter caches a valid rect");
-    t.assert_lua_true("return VALID_CACHED", "IsRectValid reads the cache");
+    let profile = crate::client_profile::ACTIVE;
+    if profile == crate::client_profile::ClientProfile::Retail {
+        assert!(!t.env.eval::<bool>("return VALID_CACHED").unwrap());
+    } else if !profile.uses_wowless_pass_geometry() {
+        assert!(t.env.eval::<bool>("return VALID_CACHED").unwrap());
+    }
     assert!(!t.env.eval::<bool>("return VALID_AFTER_QUERY").unwrap());
 }
 

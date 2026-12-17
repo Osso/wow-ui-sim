@@ -99,7 +99,7 @@ impl WidgetRegistry {
 
     fn reindex_anchor_dependents_for_frame(&mut self, frame_id: u64) {
         let direct_targets = self.collect_direct_anchor_targets(frame_id);
-        if uses_retail_clamp_producers() {
+        if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
             let mut removed = self
                 .frame_anchor_targets
                 .get(&frame_id)
@@ -313,6 +313,98 @@ impl WidgetRegistry {
     /// Get frame IDs anchored to `target_id`.
     pub fn get_anchor_dependents(&self, target_id: u64) -> Option<&FxHashSet<u64>> {
         self.anchor_dependents.get(&target_id)
+    }
+
+    fn frame_needs_geometry(&self, id: u64) -> bool {
+        let Some(frame) = self.widgets.get(&id) else {
+            return false;
+        };
+        let is_root =
+            frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1);
+        let root_stale = is_root && (!frame.rect_valid || frame.anchor_invalidated);
+        frame.layout_rect.is_none()
+            || frame.rect_needs_resolution
+            || self.is_rect_dirty(id)
+            || root_stale
+    }
+
+    fn target_needs_resolve(&self, id: u64) -> bool {
+        self.widgets
+            .get(&id)
+            .is_some_and(|target| target.layout_rect.is_none() || self.is_rect_dirty(id))
+    }
+
+    fn frame_anchor_target_ids(
+        &self,
+        frame: &crate::widget::Frame,
+        has_layout_path: bool,
+    ) -> (Vec<u64>, bool) {
+        let mut unresolved_name = false;
+        let targets = if frame.anchors.is_empty() {
+            if has_layout_path {
+                frame.parent_id.into_iter().collect()
+            } else {
+                Vec::new()
+            }
+        } else {
+            frame
+                .anchors
+                .iter()
+                .filter_map(|anchor| {
+                    if anchor.relative_to_id.is_none() && anchor.relative_to.is_some() {
+                        unresolved_name = true;
+                        return None;
+                    }
+                    anchor
+                        .relative_to_id
+                        .map(|id| id as u64)
+                        .or(frame.parent_id)
+                })
+                .collect()
+        };
+        (targets, unresolved_name)
+    }
+
+    fn geometry_target_ids(&self, frame: &crate::widget::Frame, id: u64) -> (Vec<u64>, bool, bool) {
+        let has_layout_path = crate::layout::frame_has_layout_anchor(self, frame, id)
+            || crate::layout::has_sized_slider_thumb_binding(self, frame);
+        let (ids, unresolved_name) = self.frame_anchor_target_ids(frame, has_layout_path);
+        (ids, unresolved_name, has_layout_path)
+    }
+
+    pub fn anchor_geometry_targets(&self, id: u64) -> (Vec<(u64, bool)>, bool, bool) {
+        let Some(frame) = self.widgets.get(&id) else {
+            return (Vec::new(), true, false);
+        };
+        let (ids, unresolved_name, has_layout_path) = self.geometry_target_ids(frame, id);
+        let targets = ids
+            .into_iter()
+            .map(|target_id| (target_id, self.target_needs_resolve(target_id)))
+            .collect();
+        (targets, unresolved_name, has_layout_path)
+    }
+
+    fn anchor_geometry_target_ids(&self, id: u64) -> Vec<u64> {
+        let Some(frame) = self.widgets.get(&id) else {
+            return Vec::new();
+        };
+        self.geometry_target_ids(frame, id).0
+    }
+
+    /// Whether the frame or any cached anchor target needs geometry work.
+    pub fn has_pending_geometry_chain(&self, id: u64) -> bool {
+        let mut stack = vec![id];
+        let mut visited = FxHashSet::default();
+        while let Some(current) = stack.pop() {
+            if !visited.insert(current) {
+                continue;
+            }
+            if self.frame_needs_geometry(current) {
+                return true;
+            }
+            stack.extend(self.anchor_geometry_target_ids(current));
+        }
+        false
     }
 
     /// Invalidate stored dependent geometry. A dependent without a rectangle

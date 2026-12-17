@@ -31,20 +31,21 @@ fn find_namespace_requirement<'a>(
     })
 }
 
-fn find_method_requirement<'a>(
-    result: &'a LoadResult,
-    namespace: &str,
-    method: &str,
-) -> Option<&'a MissingRequirement> {
-    result.missing_requirements.iter().find(|requirement| {
-        matches!(
-            &requirement.kind,
-            MissingRequirementKind::CMethod {
-                namespace: required_namespace,
-                method: required_method,
-            } if required_namespace == namespace && required_method == method
-        )
-    })
+const LOG_MEMBERS: bool = !wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
+
+fn assert_method_log(records: &[MissingRequirement], addon: &str, name: &str, line: i32) {
+    let mut matches = records.iter().filter(|r| {
+        r.attribution.addon_name == addon
+            && matches!(
+            &r.kind, MissingRequirementKind::CMethod {namespace, method}
+            if namespace == "C_Container" && method == name)
+    });
+    let first = matches.next();
+    assert_eq!(first.is_some(), LOG_MEMBERS, "{addon}.{name}: {records:?}");
+    assert!(matches.next().is_none(), "duplicate member diagnostic");
+    if let Some(record) = first {
+        assert_eq!(record.attribution.line, Some(line));
+    }
 }
 
 fn create_test_addon_with_missing_symbol_accesses() -> tempfile::TempDir {
@@ -199,11 +200,7 @@ fn create_test_addon_with_lua_failure() -> tempfile::TempDir {
     dir
 }
 
-fn write_runtime_event_warning_addon(
-    root: &std::path::Path,
-    addon_name: &str,
-    lua_source: &str,
-) {
+fn write_runtime_event_warning_addon(root: &std::path::Path, addon_name: &str, lua_source: &str) {
     let addon_dir = root.join(addon_name);
     std::fs::create_dir_all(&addon_dir).unwrap();
     std::fs::write(
@@ -309,57 +306,31 @@ fn load_addon_separates_nil_observations_requirements_and_failures() {
         result.warnings
     );
 
-    let missing_global = find_global_observation(&result, "MissingGlobalSymbol")
-        .expect("direct missing global must remain observable");
-    assert_eq!(missing_global.attribution.addon_name, "TestNilSymbols");
-    assert_eq!(
-        missing_global.attribution.source.as_deref(),
-        Some("TestNilSymbols.lua")
-    );
-    assert_eq!(missing_global.attribution.line, Some(1));
-    assert_eq!(
-        missing_global.attribution.environment,
-        NilSymbolEnvironment::Public
-    );
+    assert_missing_globals(&result);
+    let records = &result.missing_requirements;
+    assert_method_log(records, "TestNilSymbols", "MissingMethod", 3);
+    assert_method_log(records, "TestNilSymbols", "ExplicitMissingMethod", 10);
+}
 
-    let namespace = find_namespace_requirement(&result, "C_MissingNamespace")
+fn assert_missing_globals(result: &LoadResult) {
+    let missing = find_global_observation(result, "MissingGlobalSymbol").unwrap();
+    let source = &missing.attribution;
+    assert_eq!(source.addon_name, "TestNilSymbols");
+    assert_eq!(source.source.as_deref(), Some("TestNilSymbols.lua"));
+    assert_eq!(source.line, Some(1));
+    assert_eq!(source.environment, NilSymbolEnvironment::Public);
+    let namespace = find_namespace_requirement(result, "C_MissingNamespace")
         .expect("missing C namespace must remain a strict requirement");
     assert_eq!(namespace.attribution.addon_name, "TestNilSymbols");
     assert_eq!(namespace.attribution.line, Some(2));
 
-    let method = find_method_requirement(&result, "C_Container", "MissingMethod")
-        .expect("missing C method must remain a strict requirement");
-    assert_eq!(method.attribution.line, Some(3));
-    assert_eq!(
-        result
-            .missing_requirements
-            .iter()
-            .filter(|requirement| {
-                matches!(
-                    &requirement.kind,
-                    MissingRequirementKind::CMethod { namespace, method }
-                        if namespace == "C_Container" && method == "MissingMethod"
-                )
-            })
-            .count(),
-        1,
-        "repeated C method accesses must deduplicate"
-    );
-
+    assert!(find_namespace_requirement(result, "C_ExplicitMissingNamespace").is_some());
     assert!(
-        find_namespace_requirement(&result, "C_ExplicitMissingNamespace").is_some(),
-        "explicit _G C namespace access remains a strict requirement"
-    );
-    assert!(
-        find_method_requirement(&result, "C_Container", "ExplicitMissingMethod").is_some(),
-        "explicit _G C member access remains a strict requirement"
-    );
-    assert!(
-        find_global_observation(&result, "OptionalMissingGlobal").is_none(),
+        find_global_observation(result, "OptionalMissingGlobal").is_none(),
         "explicit optional regular _G probes must remain non-observations"
     );
     assert!(
-        find_global_observation(&result, "DynamicThenDirectMissingGlobal").is_some(),
+        find_global_observation(result, "DynamicThenDirectMissingGlobal").is_some(),
         "a prior optional _G probe must not hide a later direct-global observation"
     );
 }
@@ -370,7 +341,8 @@ fn lua_load_failure_remains_fatal_warning() {
     let dir = create_test_addon_with_lua_failure();
     let toc_path = dir.path().join("TestLuaFailure.toc");
 
-    let result = load_addon(&env.loader_env(), &toc_path).expect("loader should report file failure");
+    let result =
+        load_addon(&env.loader_env(), &toc_path).expect("loader should report file failure");
 
     assert!(
         result
@@ -408,11 +380,8 @@ fn load_addon_reconciles_public_globals_published_before_completion() {
         "regular global still nil at addon completion must remain observable: {:?}",
         result.nil_symbol_observations
     );
-    assert!(
-        find_method_requirement(&result, "C_Container", "StillMissingMethod").is_some(),
-        "C method gap must remain a requirement after regular publication: {:?}",
-        result.missing_requirements
-    );
+    let records = &result.missing_requirements;
+    assert_method_log(records, "TestLatePublication", "StillMissingMethod", 4);
 }
 
 #[test]
@@ -421,7 +390,8 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
     let dir = create_test_secure_addon_with_late_symbol_publication();
     let toc_path = dir.path().join("TestSecureLatePublication.toc");
 
-    let result = load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
+    let result =
+        load_addon(&env.loader_env(), &toc_path).expect("secure addon load should succeed");
 
     let (public_type, secure_type, handler_executed): (String, String, bool) = env
         .eval(
@@ -432,9 +402,15 @@ fn secure_publication_resolves_only_secure_same_addon_accesses() {
             "#,
         )
         .expect("secure publication state should be queryable");
-    assert_eq!(public_type, "nil", "secure publication must not leak into _G");
+    assert_eq!(
+        public_type, "nil",
+        "secure publication must not leak into _G"
+    );
     assert_eq!(secure_type, "function");
-    assert!(handler_executed, "late secure XML function handler should execute");
+    assert!(
+        handler_executed,
+        "late secure XML function handler should execute"
+    );
 
     assert!(result.warnings.is_empty());
     assert!(
@@ -505,53 +481,31 @@ fn runtime_addon_event_warnings_are_finalized_once_with_their_owners() {
         "nil-symbol diagnostics must not become runtime failures: {:?}",
         diagnostics.warnings
     );
-    for (addon_name, symbol) in [
-        ("RuntimeParent", "RuntimeParentMissingGlobal"),
-        ("RuntimeChild", "RuntimeChildMissingGlobal"),
-    ] {
-        assert_eq!(
-            diagnostics
-                .nil_symbol_observations
-                .iter()
-                .filter(|observation| {
-                    observation.attribution.addon_name == addon_name
-                        && matches!(
-                            &observation.kind,
-                            NilSymbolObservationKind::Global { name } if name == symbol
-                        )
-                })
-                .count(),
-            1,
-            "runtime observation must retain owner and deduplicate: {diagnostics:?}"
+    assert_runtime_globals(&diagnostics.nil_symbol_observations);
+    assert_runtime_methods(&diagnostics.missing_requirements);
+    assert!(env.drain_runtime_addon_diagnostics().is_empty());
+}
+
+fn assert_runtime_globals(records: &[NilSymbolObservation]) {
+    assert_eq!(records.len(), 2);
+    for addon in ["RuntimeParent", "RuntimeChild"] {
+        let symbol = format!("{addon}MissingGlobal");
+        assert!(
+            records.iter().any(|record| {
+                record.attribution.addon_name == addon
+                    && matches!(
+                &record.kind, NilSymbolObservationKind::Global { name } if name == &symbol)
+            }),
+            "{records:?}"
         );
     }
-    for (addon_name, method) in [
-        ("RuntimeParent", "RuntimeParentMissingMethod"),
-        ("RuntimeChild", "RuntimeChildMissingMethod"),
-    ] {
-        assert_eq!(
-            diagnostics
-                .missing_requirements
-                .iter()
-                .filter(|requirement| {
-                    requirement.attribution.addon_name == addon_name
-                        && matches!(
-                            &requirement.kind,
-                            MissingRequirementKind::CMethod { namespace, method: required }
-                                if namespace == "C_Container" && required == method
-                        )
-                })
-                .count(),
-            1,
-            "runtime requirement must retain owner and deduplicate: {diagnostics:?}"
-        );
+}
+
+fn assert_runtime_methods(records: &[MissingRequirement]) {
+    assert_eq!(records.len(), 2 * usize::from(LOG_MEMBERS));
+    for addon in ["RuntimeParent", "RuntimeChild"] {
+        assert_method_log(records, addon, &format!("{addon}MissingMethod"), 2);
     }
-    assert_eq!(diagnostics.nil_symbol_observations.len(), 2);
-    assert_eq!(diagnostics.missing_requirements.len(), 2);
-    assert!(
-        env.drain_runtime_addon_diagnostics().is_empty(),
-        "runtime diagnostic drain should consume all channels"
-    );
 }
 
 #[test]
@@ -568,23 +522,8 @@ fn publication_guard_nested_addon_does_not_resolve_outer_warning() {
 
     assert!(nested_global, "nested addon should publish its global");
     assert!(result.warnings.is_empty());
-    assert_eq!(
-        result
-            .missing_requirements
-            .iter()
-            .filter(|requirement| {
-                requirement.attribution.addon_name == "NestedPublisher"
-                    && matches!(
-                        &requirement.kind,
-                        MissingRequirementKind::CMethod { namespace, method }
-                            if namespace == "C_Container" && method == "NestedMissingMethod"
-                    )
-            })
-            .count(),
-        1,
-        "nested addon requirement should propagate exactly once: {:?}",
-        result.missing_requirements
-    );
+    let records = &result.missing_requirements;
+    assert_method_log(records, "NestedPublisher", "NestedMissingMethod", 1);
     assert!(
         find_global_observation(&result, "NestedResolvedGlobal").is_none(),
         "nested addon's resolved global should stay reconciled: {:?}",

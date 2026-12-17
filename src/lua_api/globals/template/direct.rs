@@ -32,8 +32,7 @@ pub(super) fn set_single_anchor(
     };
 
     let (offset_x, offset_y) = anchor_offset(anchor);
-    let relative_to_id = resolve_anchor_target(state, frame_id, anchor, frame_name);
-    let unresolved_relative = unresolved_anchor_relative(anchor, relative_to_id);
+    let (relative_to_id, unresolved_relative) = anchor_binding(state, frame_id, anchor, frame_name);
 
     if anchor_would_create_cycle(state, frame_id, relative_to_id) {
         return;
@@ -50,6 +49,29 @@ pub(super) fn set_single_anchor(
         (offset_x, offset_y),
     );
     state.widgets.mark_rect_dirty(frame_id);
+}
+
+fn anchor_binding(
+    state: &SimState,
+    frame_id: u64,
+    anchor: &AnchorXml,
+    frame_name: &str,
+) -> (Option<u64>, Option<String>) {
+    // Resolve the prefix once so forward references use the same name as eager lookups.
+    if crate::loader::helpers::private_xml_children()
+        && let Some(expr) = anchor.relative_to.as_deref()
+        && expr.len() > 7
+        && (expr.starts_with("$parent") || expr.starts_with("$Parent"))
+        && let Some(parent) = state.widgets.get(frame_id).and_then(|f| f.parent_id)
+        && state.widgets.get(parent).is_some_and(|f| f.name.is_none())
+    {
+        let name =
+            crate::lua_api::globals::create_frame::apply_parent_sub(expr, Some(parent), state);
+        let id = state.widgets.get_id_by_name(&name);
+        return (id, id.is_none().then_some(name));
+    }
+    let id = resolve_anchor_target(state, frame_id, anchor, frame_name);
+    (id, unresolved_anchor_relative(anchor, id))
 }
 
 fn unresolved_anchor_relative(anchor: &AnchorXml, relative_to_id: Option<u64>) -> Option<String> {

@@ -192,7 +192,7 @@ The merchant buyback ID query reads the existing one-based buyback list supplied
 
 ### Client and player global observations
 
-On PTR, `A_Admin.SetGlobalObservations(json)` accepts `partyLfgBackfillAllowed` and `characterNewlyBoosted` (booleans). Omitted fields reset to false. Other keys cause an error.
+On PTR, `A_Admin.SetGlobalObservations(json)` accepts `partyLfgBackfillAllowed` and `characterNewlyBoosted` (booleans), and `lfdRoleRestrictions` (a dungeon-ID keyed object of three booleans in tank, healer, damage order). Omitted fields reset to false or empty. Other keys cause an error before mutation. The shared Retail/Forever setter accepts `lfdRoleRestrictions` on Retail; Forever rejects that key before mutation.
 
 On Retail and Forever, `A_Admin.SetGlobalObservations(json)` replaces supplied client/session/player status. The following boolean keys default to false: `dualWieldAllowed`, `dualWieldPenalty`, `ignoreDualWieldWeapon`, `showResetInstances`, `consoleActive`, `taxiBenchmarkMode`, `collisionEnabled`, `tournamentRealm`, `specialSplashScreen`, `splashFrameAllowed`. `jailersTowerLevel` and `nativeRealmId` are nonnegative integer readings (zero if absent). `osLocale` is the supplied OS locale string (empty if absent); it is independent of the WoW locale. `parentalKickSeconds` is an optional remaining-time observation; it returns nil if not supplied. These read-only observations do not enable dual wield, mutate a realm, schedule a parental-control disconnect, alter movement collision, or determine native eligibility.
 

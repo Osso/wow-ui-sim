@@ -1,7 +1,6 @@
 [
   "wt-global-api-C_AuctionHouse.ReplicateItems-93",
   "wt-global-api-C_AuctionHouse.SearchForItemKeys-98",
-  "wt-global-api-C_WowTokenUI.StartTokenSell-136",
   "wt-global-api-CanSendAuctionQuery-160",
   "wt-global-api-CancelAuction-161",
   "wt-global-api-GetNumAuctionItems-177",

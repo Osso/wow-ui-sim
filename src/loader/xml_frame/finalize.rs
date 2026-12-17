@@ -43,7 +43,7 @@ fn create_children_and_finalize(
     inherits: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    super::super::simple_html::apply_simple_html_fonts(env, frame, frame_id, name)?;
+    super::super::simple_html::apply_simple_html_fonts(env, frame, frame_id)?;
     seed_child_parent_arrays(env, frame, frame_id)?;
     let layer_start = Instant::now();
     create_layer_children(env, frame, frame_id, name, subst_parent, inherits, timing)?;
@@ -52,7 +52,19 @@ fn create_children_and_finalize(
     let anim_start = Instant::now();
     apply_animation_groups(env, frame, frame_id, inherits)?;
     timing.frame_anim_time += anim_start.elapsed();
-    timing.frame_button_time += apply_frame_button_extras(env, frame, frame_id, name, inherits)?;
+    let public_name = if super::super::helpers::private_xml_children() {
+        subst_parent
+    } else {
+        name
+    };
+    timing.frame_button_time +=
+        apply_frame_button_extras(env, frame, frame_id, public_name, inherits)?;
+    resolve_child_references(env, frame_id)?;
+    fire_frame_lifecycle(env, frame, frame_id, name, inherits, timing);
+    Ok(())
+}
+
+fn resolve_child_references(env: &LoaderEnv<'_>, frame_id: u64) -> Result<(), LoadError> {
     env.with_state(|state| {
         crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)
             .map_err(|error| LoadError::Lua(error.to_string()))
@@ -70,9 +82,7 @@ fn create_children_and_finalize(
             sim.widgets.resolve_named_anchor_targets_for_frame(child_id);
         }
         Ok::<(), LoadError>(())
-    })?;
-    fire_frame_lifecycle(env, frame, frame_id, name, inherits, timing);
-    Ok(())
+    })
 }
 
 fn apply_frame_button_extras(
@@ -87,7 +97,7 @@ fn apply_frame_button_extras(
     // `CreateFrame(..., inherits)` already installs template-owned button
     // texture/text extras. The XML finalize pass should only apply the
     // frame's direct extras or inherited ButtonText regions get created twice.
-    apply_button_textures_with_ref(env, frame, name, &frame_ref_name, inherits)?;
+    apply_button_textures_with_ref(env, frame, name, frame_id, inherits)?;
     apply_button_text_with_ref(env, frame, name, &frame_ref_name, "")?;
     apply_button_fonts_with_ref(env, frame, name, &frame_ref_name, "")?;
     crate::loader::editbox_font::apply_editbox_font_with_ref(
@@ -97,10 +107,10 @@ fn apply_frame_button_extras(
         &frame_ref_name,
         "",
     )?;
-    apply_bar_texture(env, frame, name, inherits)?;
-    apply_thumb_texture(env, frame, name, inherits)?;
-    apply_colorselect_textures(env, frame, name, inherits)?;
-    init_action_bar_tables(env, frame, name);
+    apply_bar_texture(env, frame, name, inherits, frame_id)?;
+    apply_thumb_texture(env, frame, name, inherits, frame_id)?;
+    apply_colorselect_textures(env, frame, name, inherits, frame_id)?;
+    init_action_bar_tables(env, frame, &frame_ref_name);
     Ok(button_start.elapsed())
 }
 
@@ -202,12 +212,11 @@ fn create_layer_children(
     _inherits: &str,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    let parent_ref_name = format!("__frame_{frame_id}");
     crate::loader::xml_layer_batch::create_layer_children_batched_with_name_parent(
         env,
         frame,
         name,
-        &parent_ref_name,
+        crate::loader::xml_layer_batch::LayerOwner::DirectXml(frame_id),
         subst_parent,
         timing,
     )
