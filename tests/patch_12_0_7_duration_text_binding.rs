@@ -65,7 +65,7 @@ fn p1207_binding_state_roundtrips_copy_assign_and_reset_preserve_surface() {
         assert(select('#', Binding:SetUpdateInterval(0.25)) == 0)
         assert(select('#', Binding:SetExpiredText('finished')) == 0)
         assert(select('#', Binding:SetZeroDurationText('empty')) == 0)
-        Binding:SetClock(Clock)
+        assert(Binding.GetClock == nil and Binding.SetClock == nil)
         local copy = Binding:Copy()
         local assigned = C_DurationUtil.CreateDurationTextBinding()
         assert(select('#', assigned:Assign(Binding)) == 0)
@@ -73,7 +73,6 @@ fn p1207_binding_state_roundtrips_copy_assign_and_reset_preserve_surface() {
             assert(item ~= Binding and item:GetDuration() == Duration and item:GetFontString() == Label)
             assert(item:GetTimeModifier() == 1 and item:GetUpdateInterval() == 0.25)
             assert(item:GetExpiredText() == 'finished' and item:GetZeroDurationText() == 'empty')
-            assert(item:GetClock() == Clock)
         end
         copy:SetTimeModifier(0); copy:SetUpdateInterval(2); copy:Disable()
         assert(Binding:GetTimeModifier() == 1 and Binding:GetUpdateInterval() == 0.25 and Binding:IsEnabled())

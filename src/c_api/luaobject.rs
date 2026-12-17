@@ -146,6 +146,21 @@ fn current_rust_upvalue(state: &mut LuaState, index: usize) -> LuaResult<Val> {
 }
 
 fn wrap_method(state: &mut LuaState) -> LuaResult<u32> {
+    let original = stack_val(state, 1);
+    if !matches!(original, Val::Function(_)) {
+        return Err(runtime_error("luaobject method must be a function"));
+    }
+    let wrapper = rust_closure(
+        state,
+        call_original_method,
+        "luaobject.method",
+        vec![original],
+    );
+    state.push(wrapper);
+    Ok(1)
+}
+
+fn call_original_method(state: &mut LuaState) -> LuaResult<u32> {
     let original = current_rust_upvalue(state, 0)?;
     let args: Vec<Val> = (state.base..state.top)
         .map(|index| state.stack_get(index))
