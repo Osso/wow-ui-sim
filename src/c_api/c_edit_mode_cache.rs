@@ -2365,6 +2365,7 @@ mod tests {
             .collect()
     }
 
+    #[cfg(not(feature = "client-wowforever"))]
     fn ambiguous_block_stream(
         blocks: usize,
         count_for: impl Fn(usize) -> usize,
