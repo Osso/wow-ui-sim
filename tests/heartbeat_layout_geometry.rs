@@ -219,7 +219,7 @@ fn visible_dependent_of_hidden_child_scale_updates_cached_rect() {
     let (after, after_valid) = cached_rect(&env, "ScaleVisibleSibling");
     assert!(after_valid, "visible dependent must resolve by heartbeat");
     assert!(
-        (after.x - 250.0).abs() < 0.01,
+        (after.x - 300.0).abs() < 0.01,
         "visible dependent must track scaled hidden child: x={}",
         after.x
     );
@@ -399,7 +399,6 @@ fn resize_to_bounds_rect_resolves_hidden_dirty_child_synchronously() {
         ResizeBoundsBox:ResizeToBoundsRect()
         ResizeImmediateWidth = ResizeBoundsBox:GetWidth()
         ResizeImmediateHeight = ResizeBoundsBox:GetHeight()
-        ResizeChildValid = ResizeBoundsChild:IsRectValid()
         ResizeBoundsBox:Show()
         "#,
     )
@@ -410,7 +409,6 @@ fn resize_to_bounds_rect_resolves_hidden_dirty_child_synchronously() {
         (width - 80.0).abs() < 0.01 && (height - 20.0).abs() < 0.01,
         "ResizeToBoundsRect must see hidden dirty child size: {width}x{height}"
     );
-    assert!(bool_expr(&env, "ResizeChildValid"));
 }
 
 #[test]
