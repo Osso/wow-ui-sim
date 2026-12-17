@@ -58,7 +58,7 @@ fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
         string.format = function() error('arbitrary replacement printf') end
         assert(d:FormatTotalDuration(numeric) == '1234 ticks')
         string.format = original
-        assert(debug.getmetatable(numeric) == false)
+        assert(getmetatable(numeric) == false)
         local ok, err = pcall(function()
             numeric.FormatNumber = function() error('arbitrary replacement formatter') end
         end)

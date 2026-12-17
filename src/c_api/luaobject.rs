@@ -84,15 +84,15 @@ function luaobject.make_type(ty, methods, shared, options)
   local lookup = options and options.lookup
   local store = options and options.store
   mt.__index = function(object, key)
+    local field = fields[object]
+    if not field then return nil end
     local method = public[key]
     if method ~= nil then return method end
     if lookup then
       local value = lookup(object, key)
       if value ~= nil then return value end
     end
-    local field = fields[object]
-    if field then return field[key] end
-    return nil
+    return field[key]
   end
   mt.__newindex = function(object, key, value)
     if public[key] ~= nil or metamethods[key] then
@@ -200,6 +200,21 @@ fn type_cache_entry(state: &mut LuaState, type_name: &str) -> LuaResult<Option<(
         return Ok(None);
     }
     Ok(Some((metatable, methods)))
+}
+
+pub(crate) fn is_type(state: &mut LuaState, value: Val, type_name: &str) -> LuaResult<bool> {
+    let Val::Userdata(reference) = value else {
+        return Ok(false);
+    };
+    let Some((Val::Table(expected), _)) = type_cache_entry(state, type_name)? else {
+        return Ok(false);
+    };
+    Ok(state
+        .gc
+        .userdata
+        .get(reference)
+        .and_then(|object| object.metatable())
+        == Some(expected))
 }
 
 pub(crate) fn prepare_type(
@@ -310,6 +325,10 @@ fn readonly_metamethod(state: &LuaState, key: Val) -> bool {
 fn luaobject_index(state: &mut LuaState) -> LuaResult<u32> {
     let object = stack_val(state, 1);
     let key = stack_val(state, 2);
+    let Some(env) = object_env(state, object) else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
     let methods = current_rust_upvalue(state, 0)?;
     let Val::Table(methods_ref) = methods else {
         return Err(runtime_error("invalid luaobject methods table"));
@@ -319,9 +338,7 @@ fn luaobject_index(state: &mut LuaState) -> LuaResult<u32> {
         state.push(method);
         return Ok(1);
     }
-    let value = object_env(state, object)
-        .map(|env| raw_table_get(state, env, key))
-        .unwrap_or(Val::Nil);
+    let value = raw_table_get(state, env, key);
     state.push(value);
     Ok(1)
 }
