@@ -277,7 +277,6 @@ mod tests {
             hot_literals: None,
             global_slots: None,
             addon_modules: None,
-            filtered_global_cursor: None,
             table_next_cache: None,
         });
         initialize(lua.state_mut(), true).unwrap();

@@ -9,6 +9,12 @@ compile_error!("prefork_full_ui requires client-retail or client-mists");
 #[path = "common/prefork.rs"]
 mod prefork;
 #[cfg(feature = "client-retail")]
+#[path = "common/prefork_full_ui_helpers.rs"]
+mod prefork_full_ui_helpers;
+#[cfg(feature = "client-retail")]
+#[path = "common/prefork_full_ui_parent.rs"]
+mod prefork_full_ui_parent;
+#[cfg(feature = "client-retail")]
 #[path = "common/prefork_full_ui_preload.rs"]
 mod prefork_full_ui_preload;
 #[path = "common/workload_gate_core.rs"]
@@ -379,7 +385,7 @@ fn run_full_ui_and_exact_fixtures(config: Config) -> ExitCode {
         #[cfg(feature = "client-retail")]
         prefork::run_with_setup(&full_ui_cases, config, || {
             run_conformance_subprocess()?;
-            prefork_full_ui_preload::preload_full_game_ui()
+            prefork_full_ui_parent::preload_full_game_ui()
         }),
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         prefork::run_with_setup(LEGACY_FULL_UI_CASES, config, || {

@@ -30,7 +30,7 @@ use crate::lua_api::methods::{
     table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use rilua::stdlib::base::{lua_ipairs, lua_next, lua_pairs};
+use rilua::stdlib::base::{lua_ipairs, lua_next};
 use rilua::table_security::{TableAccess, check_table_access};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -43,7 +43,6 @@ const SIM_PRINT_KEY: &str = "__sim_print";
 const ORIGINAL_NEXT_KEY: &str = "__original_next";
 const ORIGINAL_IPAIRS_KEY: &str = "__original_ipairs";
 const FRAME_CHILDREN_ITER_KEY: &str = "__frame_children_iter";
-const FILTERED_GLOBAL_ITER_KEY: &str = "__filtered_global_iter";
 
 const A_PRINT_LUA: &str = r#"
 function A_Print(...)
@@ -125,7 +124,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     install_nil_symbol_logger(lua)?;
     install_next(lua)?;
     install_ipairs(lua)?;
-    install_pairs(lua)?;
     Ok(())
 }
 
@@ -364,7 +362,10 @@ fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
     check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
     match table_next_cursor(state, table_ref, key) {
         Some(cursor) => next_cached_table(state, table_ref, cursor),
-        None => next_via_table(state, table_ref, key),
+        None => {
+            clear_table_next_cache(state);
+            next_via_table(state, table_ref, key)
+        }
     }
 }
 
@@ -373,7 +374,33 @@ fn table_next_cursor(state: &LuaState, table_ref: GcRef<RiluaTable>, key: Val) -
         return Some(0);
     }
     let (table, last_key, cursor) = state.app_data::<WowLuaAppData>()?.table_next_cache?;
-    (table == table_ref && last_key == key).then_some(cursor)
+    if table != table_ref || last_key != key {
+        return None;
+    }
+    cursor_after_key(state, table_ref, key, cursor).then_some(cursor)
+}
+
+fn cursor_after_key(state: &LuaState, table_ref: GcRef<RiluaTable>, key: Val, cursor: u64) -> bool {
+    let Some(table) = state.gc.tables.get(table_ref) else {
+        return false;
+    };
+    let array_pos = (cursor >> 32) as u32;
+    let hash_pos = cursor as u32;
+    if array_pos != u32::MAX {
+        return array_pos > 0
+            && (array_pos as usize) <= table.array_len()
+            && key == Val::Num(f64::from(array_pos));
+    }
+    hash_pos > 0
+        && table
+            .hash_node_kv(hash_pos - 1)
+            .is_some_and(|(stored_key, _)| stored_key == key)
+}
+
+fn clear_table_next_cache(state: &mut LuaState) {
+    if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
+        app.table_next_cache = None;
+    }
 }
 
 fn next_cached_table(
@@ -385,6 +412,7 @@ fn next_cached_table(
         let Some((next_key, next_value, next_cursor)) =
             next_table_raw_entry(state, table_ref, cursor)
         else {
+            clear_table_next_cache(state);
             state.push(Val::Nil);
             return Ok(1);
         };
@@ -447,128 +475,6 @@ fn next_table_raw_entry(
         }
     }
     None
-}
-
-// ── pairs(_G) passive-value filtering ───────────────────────────────────────
-
-fn install_pairs(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "__filtered_global_iter", filtered_global_iter)?;
-    let iter_fn = LuaApiMut::get_global_val(lua, "__filtered_global_iter");
-    registry_set(lua.state_mut(), FILTERED_GLOBAL_ITER_KEY, iter_fn);
-    LuaApiMut::set_global_val(lua, "__filtered_global_iter", Val::Nil)?;
-    LuaApiMut::register_function(lua, "pairs", custom_pairs)?;
-    Ok(())
-}
-
-fn custom_pairs(state: &mut LuaState) -> LuaResult<u32> {
-    let value = stack_val(state, 1);
-    let Val::Table(table_ref) = value else {
-        return lua_pairs(state);
-    };
-    check_table_access(state, table_ref, None, TableAccess::Iterate)?;
-    let iter_fn = if table_ref == state.global {
-        registry_get(state, FILTERED_GLOBAL_ITER_KEY)
-    } else {
-        let next_key = state.gc.intern_string_static(b"next");
-        state.gc.tables.get(state.global).map_or(Val::Nil, |table| {
-            table.get_str(next_key, &state.gc.string_arena)
-        })
-    };
-    state.push(iter_fn);
-    state.push(value);
-    state.push(Val::Nil);
-    Ok(3)
-}
-
-fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
-    let (table_ref, control) = filtered_global_args(state)?;
-    check_table_access(state, table_ref, Some(control), TableAccess::Iterate)?;
-    let Some(mut cursor) = global_next_cursor(state, table_ref, control) else {
-        return scan_global_from_control(state, table_ref, control);
-    };
-    let tainted = crate::lua_api::taint::is_active_stack_tainted(state);
-    loop {
-        let Some((next_key, next_value, next_cursor)) =
-            next_table_raw_entry(state, table_ref, cursor)
-        else {
-            state.push(Val::Nil);
-            return Ok(1);
-        };
-        cursor = next_cursor;
-        if is_passive_global_value(state, tainted, next_key, next_value) {
-            continue;
-        }
-        if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
-            app.filtered_global_cursor = Some((table_ref, next_key, cursor));
-        }
-        state.push(next_key);
-        state.push(next_value);
-        return Ok(2);
-    }
-}
-
-fn filtered_global_args(state: &LuaState) -> LuaResult<(GcRef<RiluaTable>, Val)> {
-    let Val::Table(table_ref) = stack_val(state, 1) else {
-        return Err(runtime_error("bad argument #1 to 'next' (table expected)"));
-    };
-    Ok((table_ref, stack_val(state, 2)))
-}
-
-fn global_next_cursor(state: &LuaState, table_ref: GcRef<RiluaTable>, control: Val) -> Option<u64> {
-    if control.is_nil() {
-        return Some(0);
-    }
-    let (table, last_key, cursor) = state.app_data::<WowLuaAppData>()?.filtered_global_cursor?;
-    (table == table_ref && last_key == control).then_some(cursor)
-}
-
-fn scan_global_from_control(
-    state: &mut LuaState,
-    table_ref: GcRef<RiluaTable>,
-    mut key: Val,
-) -> LuaResult<u32> {
-    let tainted = crate::lua_api::taint::is_active_stack_tainted(state);
-    loop {
-        let next = {
-            let table = state
-                .gc
-                .tables
-                .get(table_ref)
-                .ok_or_else(|| runtime_error("table has been collected"))?;
-            table.next(key, &state.gc.string_arena)?
-        };
-        let Some((next_key, next_value)) = next else {
-            state.push(Val::Nil);
-            return Ok(1);
-        };
-        if !is_passive_global_value(state, tainted, next_key, next_value) {
-            state.push(next_key);
-            state.push(next_value);
-            return Ok(2);
-        }
-        key = next_key;
-    }
-}
-
-fn is_passive_global_value(state: &LuaState, tainted: bool, key: Val, value: Val) -> bool {
-    if !tainted {
-        return false;
-    }
-    match value {
-        Val::Str(_) | Val::Table(_) => true,
-        Val::Num(_) => !is_constant_key(state, key),
-        _ => false,
-    }
-}
-
-fn is_constant_key(state: &LuaState, key: Val) -> bool {
-    let Val::Str(reference) = key else {
-        return true;
-    };
-    let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
-        return true;
-    };
-    text.starts_with(b"LE_") || text.starts_with(b"NUM_LE_")
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────

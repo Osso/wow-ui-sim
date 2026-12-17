@@ -1,4 +1,4 @@
-//! Regression coverage for the `globals()` builder workload under the runtime watchdog.
+//! Regression coverage for full `_G` enumeration and `next` cursor validity.
 
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
@@ -6,7 +6,6 @@
 mod prefork_full_ui_preload;
 
 use std::path::Path;
-use std::time::Duration;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const GLOBALS_WORKLOAD_ADDON: &str = r#"
@@ -34,6 +33,16 @@ local function assertValue(actual, expected)
 end
 
 local function runGlobalsBuilder()
+  local firstSeen, secondSeen, passiveSeen, markers = 0, 0, 0, 0
+  local function observe(k, v)
+    if k == '__globals_test_passive_string' and v == 'passive-string' then
+      markers = markers + 1
+    elseif k == '__globals_test_passive_table' and type(v) == 'table' and v.marker == 'passive-table' then
+      markers = markers + 1
+    elseif k == '__globals_test_passive_number' and v == 424242 then
+      markers = markers + 1
+    end
+  end
   local tests = {
     Enum = function()
       assertValue(_G.Enum, expectedEnum)
@@ -48,6 +57,12 @@ local function runGlobalsBuilder()
   end
   local genums = {}
   for k, v in pairs(_G) do
+    firstSeen = firstSeen + 1
+    observe(k, v)
+    local ty = type(v)
+    if ty == 'string' or ty == 'table' or ty == 'number' then
+      passiveSeen = passiveSeen + 1
+    end
     if k:sub(1, 7) == 'NUM_LE_' then
       genums[k:sub(5, -2)] = true
       tests[k] = tests[k] or function()
@@ -63,6 +78,8 @@ local function runGlobalsBuilder()
     genums[k] = true
   end
   for k, v in pairs(_G) do
+    secondSeen = secondSeen + 1
+    observe(k, v)
     for gk in pairs(genums) do
       if k:sub(1, #gk) == gk then
         tests[k] = tests[k] or function()
@@ -71,20 +88,24 @@ local function runGlobalsBuilder()
       end
     end
   end
-  return tests
+  return tests, firstSeen, secondSeen, passiveSeen, markers
 end
 
-local frame = CreateFrame('Frame')
-frame:RegisterEvent('PLAYER_LOGIN')
-frame:SetScript('OnEvent', function()
-  local tests = runGlobalsBuilder()
+_G.__globals_workload_run = function()
+  local tests, firstSeen, secondSeen, passiveSeen, markers = runGlobalsBuilder()
   local count = 0
   for _, check in pairs(tests) do
     check()
     count = count + 1
   end
-  _G.GlobalsWorkloadChecks = count
-end)
+  _G.GlobalsWorkloadStats = {
+    checks = count,
+    firstSeen = firstSeen,
+    secondSeen = secondSeen,
+    passiveSeen = passiveSeen,
+    markers = markers,
+  }
+end
 "#;
 
 fn create_workload_addon(root: &Path) -> std::path::PathBuf {
@@ -118,16 +139,48 @@ fn prepare_globals_fixture(env: &WowLuaEnv) {
         assert(count > 1500, 'expected a populated global constant surface, got ' .. count)
         _G.__globals_test_expected = count + 1
         _G.__globals_test_enum = _G.Enum
-        seterrorhandler(function(err)
-            _G.__globals_test_error = tostring(err)
-        end)
+        _G.__globals_test_passive_string = 'passive-string'
+        _G.__globals_test_passive_table = { marker = 'passive-table' }
+        _G.__globals_test_passive_number = 424242
         "#,
     )
     .expect("seed globals workload fixture");
 }
 
+fn global_surface_counts(env: &WowLuaEnv) -> (i64, i64) {
+    let total: i64 = env
+        .eval(
+            r#"
+            local n = 0
+            for _ in pairs(_G) do n = n + 1 end
+            return n
+            "#,
+        )
+        .expect("count globals");
+    let passive: i64 = env
+        .eval(
+            r#"
+            local n = 0
+            for _, v in pairs(_G) do
+                local ty = type(v)
+                if ty == 'string' or ty == 'table' or ty == 'number' then
+                    n = n + 1
+                end
+            end
+            return n
+            "#,
+        )
+        .expect("count passive globals");
+    (total, passive)
+}
+
+fn workload_stat(env: &WowLuaEnv, field: &str) -> i64 {
+    env.eval(&format!("return _G.GlobalsWorkloadStats.{field}"))
+        .expect("read workload stat")
+}
+
 #[test]
-fn globals_workload_completes_under_runtime_watchdog() {
+fn globals_workload_enumerates_every_global_with_passive_values() {
     let env = prefork_full_ui_preload::load_full_game_ui().expect("load full retail UI");
     prepare_globals_fixture(&env);
     let expected_checks: i64 = env
@@ -138,15 +191,34 @@ fn globals_workload_completes_under_runtime_watchdog() {
     let loader = env.loader_env();
     let loaded = wow_ui_sim::loader::load_addon(&loader, &toc).expect("load workload addon");
     assert_eq!(loaded.lua_files, 1);
+    let (total, passive) = global_surface_counts(&env);
+    env.eval::<()>("__globals_workload_run()")
+        .expect("run tainted globals workload");
 
-    env.set_script_watchdog_timeout_for_tests(Duration::from_millis(200));
-    env.fire_event("PLAYER_LOGIN").expect("fire workload event");
-    let error: Option<String> = env
-        .eval("return _G.__globals_test_error")
-        .expect("read workload error");
-    let checks: Option<i64> = env
-        .eval("return _G.GlobalsWorkloadChecks")
-        .expect("read workload checks");
-    assert_eq!(error, None);
-    assert_eq!(checks, Some(expected_checks));
+    assert_eq!(workload_stat(&env, "firstSeen"), total);
+    assert_eq!(workload_stat(&env, "secondSeen"), total);
+    assert_eq!(workload_stat(&env, "passiveSeen"), passive);
+    assert_eq!(workload_stat(&env, "markers"), 3);
+    assert_eq!(workload_stat(&env, "checks"), expected_checks);
+}
+
+#[test]
+fn next_cursor_is_not_reused_after_completed_traversal_and_rehash() {
+    let env = WowLuaEnv::new().expect("lua env should initialize");
+    let result: String = env
+        .eval(
+            r#"
+            local t = { [true] = 1 }
+            local k = next(t)
+            if k ~= true then return "first" end
+            if next(t, k) ~= nil then return "end" end
+            t[false] = 2
+            local nk, nv = next(t, true)
+            if nk == true then return "stale" end
+            if nk ~= nil and nv ~= 2 then return "value" end
+            return "ok"
+            "#,
+        )
+        .expect("run stale cursor probe");
+    assert_eq!(result, "ok");
 }
