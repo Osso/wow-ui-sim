@@ -74,12 +74,37 @@ fn checked_range(minimum: f64, maximum: f64) -> LuaResult<()> {
     Ok(())
 }
 
+fn clamp_number(state: &LuaState, index: i32) -> LuaResult<f64> {
+    match stack_val(state, index) {
+        Val::Num(value) => Ok(value),
+        // W6 verifies the argument index and name format, not the reason text.
+        _ => Err(rilua::stdlib::arg_error(
+            state,
+            index as usize,
+            "number expected",
+        )),
+    }
+}
+
 fn clamp(state: &mut LuaState) -> LuaResult<u32> {
-    let value = number(state, 1)?;
-    let minimum = number(state, 2)?;
-    let maximum = number(state, 3)?;
-    checked_range(minimum, maximum)?;
-    state.push(Val::Num(value.max(minimum).min(maximum)));
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
+        let value = number(state, 1)?;
+        let minimum = number(state, 2)?;
+        let maximum = number(state, 3)?;
+        checked_range(minimum, maximum)?;
+        state.push(Val::Num(value.max(minimum).min(maximum)));
+        return Ok(1);
+    }
+    let value = clamp_number(state, 1)?;
+    let minimum = clamp_number(state, 2)?;
+    let maximum = clamp_number(state, 3)?;
+    let lower_bounded = if value < minimum { minimum } else { value };
+    let result = if lower_bounded > maximum {
+        maximum
+    } else {
+        lower_bounded
+    };
+    state.push(Val::Num(result));
     Ok(1)
 }
 

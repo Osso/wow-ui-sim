@@ -145,14 +145,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
             "function SetModifiedClick",
             "temporary modified-click settings workaround",
         ),
-        (
-            "function GetLFDRoleRestrictions",
-            "temporary legacy LFG workaround",
-        ),
-        (
-            "function GetLFGRoleShortageRewards",
-            "temporary legacy LFG workaround",
-        ),
         ("function UnitClass", "Rust unit query owner"),
         ("function UnitRace", "Rust unit state owner"),
         ("function UnitNameUnmodified", "Rust unit query owner"),
@@ -363,14 +355,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
             "temporary map runtime workaround",
         ),
         (
-            "function GetIconForRole",
-            "temporary legacy LFG workaround",
-        ),
-        (
-            "function GetIconForRoleEnum",
-            "temporary legacy LFG workaround",
-        ),
-        (
             "function UnitGroupRolesAssigned",
             "temporary legacy LFG workaround",
         ),
@@ -443,10 +427,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
             "temporary formatting utility workaround",
         ),
         ("function BNGetInfo", "temporary Battle.net account workaround"),
-        (
-            "function GetLFGDeserterExpiration",
-            "temporary legacy LFG workaround",
-        ),
         ("function UnitStagger", "temporary unit stagger workaround"),
         ("function GetPossessInfo", "temporary possess info workaround"),
         (
@@ -682,8 +662,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         ("SettingsPanel", "temporary Settings surface workaround"),
         ("AccessibilityFontPreview", "temporary Settings surface workaround"),
         ("QuestTextPreview", "temporary Settings surface workaround"),
-        ("LFGListFrame", "temporary legacy LFG workaround"),
-        ("SearchPanel", "temporary legacy LFG workaround"),
         (
             "EventToastManagerFrame =",
             "temporary global-frame workaround",

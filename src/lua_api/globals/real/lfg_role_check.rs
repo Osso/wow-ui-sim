@@ -33,9 +33,7 @@ pub struct LfgRoleCheck {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
-        LuaApiMut::register_function(lua, "GetLFGRoleUpdate", get_lfg_role_update)?;
-    }
+    LuaApiMut::register_function(lua, "GetLFGRoleUpdate", get_lfg_role_update)?;
     if ACTIVE == ClientProfile::Retail {
         LuaApiMut::register_function(
             lua,
@@ -45,8 +43,11 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "GetLFGRoleUpdateSlot", get_role_update_slot)?;
         register_queue_role_queries(lua)?;
         LuaApiMut::register_function(lua, "CompleteLFGRoleCheck", complete_lfg_role_check)?;
-        #[cfg(feature = "client-retail")]
-        super::lfg_ready_check::register(lua)?;
+    }
+    match ACTIVE {
+        ClientProfile::Retail => super::lfg_ready_check::register(lua)?,
+        ClientProfile::Wrath => {}
+        _ => super::lfg_ready_check::register_queries(lua)?,
     }
     crate::c_api::lfg_role_check::register(lua.state_mut())
 }
@@ -68,8 +69,11 @@ fn complete_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
-    let builder = super::lfg_ready_check::register_admin(builder)?;
+    let builder = if ACTIVE != ClientProfile::Wrath {
+        super::lfg_ready_check::register_admin(builder)?
+    } else {
+        builder
+    };
     builder
         .set_function("SetLFGRoleCheck", set_lfg_role_check)?
         .set_function("SetLFGRoleCheckAvailability", set_role_availability)?

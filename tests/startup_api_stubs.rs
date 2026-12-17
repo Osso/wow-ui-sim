@@ -327,66 +327,81 @@ fn set_raid_target_globals_are_callable_no_ops() {
 #[test]
 fn startup_lfg_world_timer_and_bn_surfaces_return_empty_safe_shapes() {
     let env = env();
-    let (
-        queued_type,
-        queued_empty,
-        ready_check_in_progress,
-        ready_check_is_battleground,
-        elapsed_timer_count,
-        world_pvp_status,
-        world_pvp_map,
-        world_pvp_queue_id,
-        world_pvp_expire,
-        world_pvp_average,
-        world_pvp_queued,
-        world_pvp_suspended,
-        bn_total,
-        bn_online,
-        bn_favorite,
-        bn_favorite_online,
-    ): LfgWorldBnProbe = env
-        .eval(
-            r##"
-            local queued = GetLFGQueuedList(1)
-            local readyCheckInProgress, readyCheckIsBattleground = GetLFGReadyCheckUpdate()
-            local worldPvpStatus, worldPvpMap, worldPvpQueueID, worldPvpExpire, worldPvpAverage, worldPvpQueued, worldPvpSuspended =
-                GetWorldPVPQueueStatus(1)
+    assert_ready_check_registration(&env);
+    let probe = lfg_world_bn_probe(&env);
+    assert_lfg_world_bn_shape(probe, &env);
+}
 
-            return type(queued),
-                   next(queued) == nil,
-                   readyCheckInProgress,
-                   readyCheckIsBattleground,
-                   select("#", GetWorldElapsedTimers()),
-                   worldPvpStatus,
-                   worldPvpMap,
-                   worldPvpQueueID,
-                   worldPvpExpire,
-                   worldPvpAverage,
-                   worldPvpQueued,
-                   worldPvpSuspended,
-                   BNGetNumFriends()
-            "##,
-        )
-        .expect("startup LFG/world timer/BN stubs should be callable");
+fn assert_ready_check_registration(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    for name in [
+        "GetLFGReadyCheckUpdate",
+        "GetLFGReadyCheckUpdateBattlegroundInfo",
+    ] {
+        let present: bool = env.eval(&format!("return {name} ~= nil")).unwrap();
+        assert_eq!(
+            present,
+            !cfg!(feature = "client-wrath"),
+            "{name} belongs to profiles with selected consumers"
+        );
+    }
+}
 
-    assert_eq!(queued_type, "table");
-    assert!(queued_empty, "no LFG queues should be seeded by default");
-    assert!(!ready_check_in_progress);
-    assert!(!ready_check_is_battleground);
+fn lfg_world_bn_probe(env: &wow_ui_sim::lua_api::WowLuaEnv) -> LfgWorldBnProbe {
+    env.eval(
+        r##"
+        local queued = GetLFGQueuedList(1)
+        local readyCheckInProgress, readyCheckIsBattleground = false, false
+        if GetLFGReadyCheckUpdate ~= nil then
+            readyCheckInProgress, readyCheckIsBattleground = GetLFGReadyCheckUpdate()
+        end
+        local worldPvpStatus, worldPvpMap, worldPvpQueueID, worldPvpExpire, worldPvpAverage, worldPvpQueued, worldPvpSuspended =
+            GetWorldPVPQueueStatus(1)
+        return type(queued),
+               next(queued) == nil,
+               readyCheckInProgress,
+               readyCheckIsBattleground,
+               select("#", GetWorldElapsedTimers()),
+               worldPvpStatus,
+               worldPvpMap,
+               worldPvpQueueID,
+               worldPvpExpire,
+               worldPvpAverage,
+               worldPvpQueued,
+               worldPvpSuspended,
+               BNGetNumFriends()
+        "##,
+    )
+    .expect("startup LFG/world timer/BN stubs should be callable")
+}
+
+fn assert_lfg_world_bn_shape(probe: LfgWorldBnProbe, env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    assert_lfg_queue_shape(&probe);
+    assert_world_pvp_shape(&probe);
+    assert_inactive_world_elapsed_contract(env);
+    assert_bnet_shape(&probe);
+}
+
+fn assert_lfg_queue_shape(probe: &LfgWorldBnProbe) {
+    assert_eq!(probe.0, "table");
+    assert!(probe.1, "no LFG queues should be seeded by default");
+    assert!(!probe.2);
+    assert!(!probe.3);
+    assert_eq!(probe.4, 0, "no world elapsed timers should be active");
+}
+
+fn assert_world_pvp_shape(probe: &LfgWorldBnProbe) {
+    assert_eq!(probe.5, "none");
+    assert_eq!(probe.6, "");
+    assert_eq!(probe.7, 0.0);
+    assert_eq!(probe.8, 0.0);
+    assert_eq!(probe.9, 0.0);
+    assert_eq!(probe.10, 0.0);
+    assert!(!probe.11);
+}
+
+fn assert_bnet_shape(probe: &LfgWorldBnProbe) {
     assert_eq!(
-        elapsed_timer_count, 0,
-        "no world elapsed timers should be active"
-    );
-    assert_inactive_world_elapsed_contract(&env);
-    assert_eq!(world_pvp_status, "none");
-    assert_eq!(world_pvp_map, "");
-    assert_eq!(world_pvp_queue_id, 0.0);
-    assert_eq!(world_pvp_expire, 0.0);
-    assert_eq!(world_pvp_average, 0.0);
-    assert_eq!(world_pvp_queued, 0.0);
-    assert!(!world_pvp_suspended);
-    assert_eq!(
-        (bn_total, bn_online, bn_favorite, bn_favorite_online),
+        (probe.12, probe.13, probe.14, probe.15),
         expected_bnet_counts()
     );
 }
@@ -394,7 +409,10 @@ fn startup_lfg_world_timer_and_bn_surfaces_return_empty_safe_shapes() {
 /// Retail/Forever derive the counts from the default two-friend fixture
 /// (04eaf48352, docs/admin-api/battle-net.md); others keep the inert zeros.
 fn expected_bnet_counts() -> (i32, i32, i32, i32) {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         (2, 1, 1, 0)
     } else {
         (0, 0, 0, 0)

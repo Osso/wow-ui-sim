@@ -73,6 +73,7 @@ fn test_fire_event_intrinsic_order_and_unit_filter() {
     .expect("synchronous events preserve binding order, payloads and unit filtering");
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     let env = env_with_intrinsic_event_frame();
@@ -98,34 +99,62 @@ fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn test_fire_event_global_callbacks_precede_frame_bindings() {
+fn test_fire_event_frame_callbacks_keep_their_own_unit_filter() {
     let env = env_with_intrinsic_event_frame();
-    env.exec(
-        r#"
+    env.exec(r#"
         local calls = {}
-        RegisterEventCallback('UNIT_HEALTH', function(owner, unit)
+        local frame = SynchronousEventFrame
+        frame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
+            assert(owner == frame and unit == 'target')
+            calls[#calls + 1] = 'callback'
+        end, 'target')
+        frame:RegisterUnitEvent('UNIT_HEALTH', 'player')
+        SynchronousEventProbe = function(self, label, event, unit)
+            assert(self == frame)
+            assert((event == 'MINIMAP_PING' and unit == 'target') or (event == 'UNIT_HEALTH' and unit == 'player'))
+            calls[#calls + 1] = label
+        end
+        assert(frame:GetScript('OnEvent') == nil)
+        assert(type(frame:GetScript('OnEvent', 0)) == 'function')
+        assert(type(frame:GetScript('OnEvent', 2)) == 'function')
+        A_Admin.FireEvent('MINIMAP_PING', 'target')
+        A_Admin.FireEvent('UNIT_HEALTH', 'target')
+        assert(table.concat(calls, ',') == 'callback,pre,post', 'frame filter must not suppress its separate callback')
+        A_Admin.FireEvent('UNIT_HEALTH', 'player')
+        assert(table.concat(calls, ',') == 'callback,pre,post,pre,post')
+    "#).expect("intrinsic-only frames and independently filtered callbacks both receive events");
+}
+
+const GLOBAL_CALLBACKS_ORDER_SCRIPT: &str = r#"
+        local calls = {}
+        RegisterEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == nil and unit == 'player')
             calls[#calls + 1] = 'global'
         end)
-        RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == nil and unit == 'player')
             calls[#calls + 1] = 'global-unit'
         end, 'player')
         local frame = SynchronousEventFrame
-        frame:RegisterUnitEventCallback('UNIT_HEALTH', function(owner, unit)
+        frame:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
             assert(owner == frame and unit == 'player')
             calls[#calls + 1] = 'frame-unit'
         end, 'player')
-        frame:RegisterUnitEvent('UNIT_HEALTH', 'player')
         SynchronousEventProbe = function(_, label) calls[#calls + 1] = label end
         frame:SetScript('OnEvent', function() calls[#calls + 1] = 'normal' end)
-        A_Admin.FireEvent('UNIT_HEALTH', 'player')
-        assert(table.concat(calls, ',') == 'global,global-unit,frame-unit,pre,normal,post')
-    "#,
-    )
-    .expect("existing global and per-frame callback ordering precedes all script bindings");
+        A_Admin.FireEvent('MINIMAP_PING', 'player')
+        assert(table.concat(calls, ',') == 'global,global-unit,frame-unit,pre,normal,post',
+            'order=' .. table.concat(calls, ','))
+"#;
+
+#[cfg(feature = "retail-12-0-0")]
+#[test]
+fn test_fire_event_global_callbacks_precede_frame_bindings() {
+    let env = env_with_intrinsic_event_frame();
+    env.exec(GLOBAL_CALLBACKS_ORDER_SCRIPT)
+        .expect("existing global and per-frame callback ordering precedes all script bindings");
 }
 
 #[test]
@@ -505,40 +534,25 @@ fn test_fire_event_string_arg() {
 #[test]
 fn test_fire_event_runs_matching_unit_event_callback() {
     let env = env();
-    let (registered, fired_player, fired_target, owner_matches): (bool, bool, bool, bool) = env
-        .eval(
-            r#"
-            local firedPlayer = false
-            local firedTarget = false
-            local ownerMatches = false
-            local f = CreateFrame("Frame")
-            local registered = f:RegisterUnitEventCallback("UNIT_HEALTH", function(owner, unit)
-                ownerMatches = (owner == f)
-                if unit == "player" then
-                    firedPlayer = true
-                elseif unit == "target" then
-                    firedTarget = true
-                end
-            end, "player")
-            FireEvent("UNIT_HEALTH", "target")
-            FireEvent("UNIT_HEALTH", "player")
-            return registered == true, firedPlayer, firedTarget, ownerMatches
-            "#,
-        )
-        .unwrap();
-    assert!(
-        registered,
-        "unit event callback should report successful registration"
+    let expected = matches!(
+        wow_ui_sim::client_profile::ACTIVE,
+        wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::WowForever
     );
-    assert!(fired_player, "matching unit should invoke the callback");
-    assert!(
-        !fired_target,
-        "non-matching unit should not invoke the callback"
-    );
-    assert!(
-        owner_matches,
-        "callback owner should be the registering frame"
-    );
+    env.exec(&format!(
+        r#"
+        local calls, f = {{}}, CreateFrame('Frame')
+        local registered = f:RegisterUnitEventCallback('MINIMAP_PING', function(owner, unit)
+            assert(owner == f)
+            table.insert(calls, unit)
+        end, 'player')
+        assert(registered == {expected})
+        FireEvent('MINIMAP_PING','target')
+        FireEvent('MINIMAP_PING','player')
+        assert(#calls == 1 and calls[1] == 'player')
+    "#,
+    ))
+    .unwrap();
 }
 
 #[test]

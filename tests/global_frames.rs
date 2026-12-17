@@ -377,14 +377,19 @@ group_finder_ui_fixture! {
 #[test]
 fn test_lfg_list_frame_search_panel() {
     let env = env();
-    let exists: bool = env.eval("return LFGListFrame.SearchPanel ~= nil").unwrap();
-    assert!(exists, "LFGListFrame.SearchPanel should exist");
-    let box_exists: bool = env
-        .eval("return LFGListFrame.SearchPanel.SearchBox ~= nil")
+    let (frame_exists, panel_exists, box_exists): (bool, bool, bool) = env
+        .eval(
+            r#"
+            local frame = rawget(_G, "LFGListFrame")
+            local panel = frame and frame.SearchPanel
+            return frame ~= nil, panel ~= nil, panel ~= nil and panel.SearchBox ~= nil
+            "#,
+        )
         .unwrap();
+    assert!(frame_exists, "builtin LFGListFrame stub should exist");
     assert!(
-        box_exists,
-        "LFGListFrame.SearchPanel.SearchBox should exist"
+        !panel_exists && !box_exists,
+        "LFGListFrame children must come from selected Blizzard_GroupFinder XML"
     );
 }
 
@@ -490,30 +495,19 @@ fn test_container_frame_container_has_container_frames() {
     assert!(is_table);
 }
 
-// Retail and Forever create the party pool in the original PartyFrame
-// (379b0a1ea8 retired the SharedXML pool shims there).
+// No bare global exists: shipped PartyFrameMixin:OnLoad owns the pool as
+// PartyFrame.PartyMemberFramePool after Blizzard_UnitFrame loads.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
-fn test_party_member_frame_pool() {
+fn test_party_member_frame_pool_absent() {
     let env = env();
-    // EnumerateActive returns an iterator that yields nil immediately
-    let count: i32 = env
-        .eval(
-            r#"
-        local n = 0
-        for _ in PartyMemberFramePool:EnumerateActive() do
-            n = n + 1
-        end
-        return n
-    "#,
-        )
+    let absent: bool = env
+        .eval("return rawget(_G, 'PartyMemberFramePool') == nil")
         .unwrap();
-    assert_eq!(count, 0);
-
-    let num: i32 = env
-        .eval("return PartyMemberFramePool:GetNumActive()")
-        .unwrap();
-    assert_eq!(num, 0);
+    assert!(
+        absent,
+        "PartyMemberFramePool must not be seeded as a global"
+    );
 }
 
 // ============================================================================
@@ -599,8 +593,17 @@ fn test_minimap_retired_texture_method_surface_follows_epoch() {
     let expected = "function";
     #[cfg(feature = "retail-12-0-7")]
     let expected = "nil";
-    for method in ["SetBlipTexture","SetIconTexture","SetPOIArrowTexture","SetCorpsePOIArrowTexture","SetStaticPOIArrowTexture","SetPlayerTexture"] {
-        let actual: String = env.eval(&format!("return type(Minimap['{method}'])")).unwrap();
+    for method in [
+        "SetBlipTexture",
+        "SetIconTexture",
+        "SetPOIArrowTexture",
+        "SetCorpsePOIArrowTexture",
+        "SetStaticPOIArrowTexture",
+        "SetPlayerTexture",
+    ] {
+        let actual: String = env
+            .eval(&format!("return type(Minimap['{method}'])"))
+            .unwrap();
         assert_eq!(actual, expected, "{method}");
     }
 }

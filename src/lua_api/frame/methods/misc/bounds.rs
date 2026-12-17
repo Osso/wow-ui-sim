@@ -28,33 +28,30 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
 
 pub fn get_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if borrow_state(state)?.widgets.is_rect_dirty(id) {
-        borrow_state_mut(state)?.resolve_rect_if_dirty(id);
-    }
-    let (left, bottom, width, height) = read_bounds_rect(state, id)?;
+    let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
+    let (left, bottom, width, height) = read_bounds_rect(state, id, fresh)?;
     (left, bottom, width, height).into_stack(state)
 }
 
-fn read_bounds_rect(state: &mut LuaState, id: u64) -> LuaResult<(f64, f64, f64, f64)> {
+fn read_bounds_rect(
+    state: &mut LuaState,
+    id: u64,
+    fresh: Option<crate::LayoutRect>,
+) -> LuaResult<(f64, f64, f64, f64)> {
     let sim = borrow_state(state)?;
-    let result = sim
-        .widgets
-        .get(id)
-        .and_then(|frame| {
-            frame
-                .layout_rect
-                .map(|rect| (rect, frame.effective_scale.max(1e-6)))
-        })
-        .map(|(rect, eff_scale)| {
-            (
-                (rect.x / eff_scale) as f64,
-                ((sim.screen_height - rect.y - rect.height) / eff_scale) as f64,
-                (rect.width / eff_scale) as f64,
-                (rect.height / eff_scale) as f64,
-            )
-        })
-        .unwrap_or((0.0, 0.0, 0.0, 0.0));
-    Ok(result)
+    let Some(frame) = sim.widgets.get(id) else {
+        return Ok((0.0, 0.0, 0.0, 0.0));
+    };
+    let Some(rect) = fresh.or(frame.layout_rect) else {
+        return Ok((0.0, 0.0, 0.0, 0.0));
+    };
+    let eff_scale = frame.effective_scale.max(1e-6);
+    Ok((
+        (rect.x / eff_scale) as f64,
+        ((sim.screen_height - rect.y - rect.height) / eff_scale) as f64,
+        (rect.width / eff_scale) as f64,
+        (rect.height / eff_scale) as f64,
+    ))
 }
 
 pub fn get_clamp_rect_insets(state: &mut LuaState) -> LuaResult<u32> {

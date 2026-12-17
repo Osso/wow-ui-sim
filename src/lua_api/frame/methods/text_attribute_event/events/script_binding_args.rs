@@ -1,11 +1,10 @@
-use crate::lua_api::frame::methods::forbidden_aspects::hooked_script_component_allowed;
+use crate::lua_api::frame::methods::forbidden_aspects::hook_component_allowed;
+use crate::lua_api::methods::call_function_state;
 use crate::lua_api::script_helpers::{
-    ScriptBinding, is_layout_script_handler, protected_lua_pcall_state, registry_value,
-    set_registry_value,
+    ScriptBinding, call_script_hook_protected, current_rust_args, is_layout_script_handler,
+    new_rust_script_closure, rust_closure_upvalues,
 };
-use crate::lua_api::taint::{clear_active_stack_taint, restore_active_stack_taint};
 use crate::lua_bridge::stack_val;
-use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -35,10 +34,8 @@ fn parse_script_binding(raw: f64) -> LuaResult<ScriptBinding> {
     )))
 }
 
-const HOOK_GATE_KEY: &str = "__wow_hooked_script_component_gate";
-
-/// Chains run each component through the forbidden-aspect gate, so an addon hook on a
-/// secure handler (or the reverse) is suppressed without dropping the other component.
+/// VERIFIED (F2/F5): each level calls the previous handler unprotected then
+/// its own hook protected. The forbidden-aspect gate applies per component.
 pub(super) fn build_hooked_script(
     state: &mut LuaState,
     frame_id: u64,
@@ -46,55 +43,35 @@ pub(super) fn build_hooked_script(
     old: Val,
     hook: Val,
 ) -> LuaResult<Val> {
-    let func = crate::lua_api::script_helpers::load_constant_factory(
-        state,
-        r#"
-        local old, hook, frameId, layout, allowed = ...
-        if old == nil then
-            return hook
-        end
-        return function(...)
-            if allowed(frameId, layout, old) then old(...) end
-            if allowed(frameId, layout, hook) then hook(...) end
-        end
-    "#,
-        "=(string)",
-    )?;
-    let gate = hook_gate(state);
-    let args = [
+    let upvalues = vec![
         old,
         hook,
         Val::Num(frame_id as f64),
         Val::Bool(is_layout_script_handler(handler_name)),
-        gate,
     ];
-    let saved_taints = clear_active_stack_taint(state);
-    let result = protected_lua_pcall_state(state, Val::Function(func.gc_ref()), &args);
-    restore_active_stack_taint(state, saved_taints);
-    result
-        .map_err(runtime_error)?
-        .into_iter()
-        .next()
-        .ok_or_else(|| runtime_error("HookScript factory returned no handler"))
+    Ok(new_rust_script_closure(
+        state,
+        call_hooked_script,
+        "HookScriptComposite",
+        upvalues,
+    ))
 }
 
-fn hook_gate(state: &mut LuaState) -> Val {
-    let existing = registry_value(state, HOOK_GATE_KEY);
-    if matches!(existing, Val::Function(_)) {
-        return existing;
+fn call_hooked_script(state: &mut LuaState) -> LuaResult<u32> {
+    let upvalues = rust_closure_upvalues(state)?;
+    let (old, hook) = (upvalues[0], upvalues[1]);
+    let Val::Num(frame_id) = upvalues[2] else {
+        return Err(runtime_error("HookScript composite lost its frame id"));
+    };
+    let layout = matches!(upvalues[3], Val::Bool(true));
+    let args = current_rust_args(state);
+    if old != Val::Nil && hook_component_allowed(state, frame_id as u64, layout, old)? {
+        call_function_state(state, old, &args)?;
     }
-    let gate = Closure::Rust(RustClosure::new(
-        hooked_script_component_allowed,
-        "HookScriptGate",
-    ));
-    let gate = Val::Function(state.gc.alloc_closure(gate));
-    let stack_slot = state.top;
-    state.ensure_stack(stack_slot + 1);
-    state.stack_set(stack_slot, gate);
-    state.top = stack_slot + 1;
-    set_registry_value(state, HOOK_GATE_KEY, gate);
-    state.top = stack_slot;
-    gate
+    if hook_component_allowed(state, frame_id as u64, layout, hook)? {
+        call_script_hook_protected(state, hook, &args);
+    }
+    Ok(0)
 }
 
 pub(super) fn reject_unsupported_hook_binding(

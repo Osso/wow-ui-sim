@@ -299,8 +299,13 @@ if rawget(C_CharacterCreation, "CreateCharacter") == nil then
 end
 "#;
 
-const CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA: &str = r#"
-
+// Retail and WowForever publish the four race lookups plus
+// GetRaceIDFromName from Rust (see race_catalog.rs); keep the Lua
+// definitions only for the remaining profiles. The customization
+// fallback stays unconditional here because the Rust publisher and
+// seen-choices wrapper install after this source on modelled profiles.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const CHARACTER_CREATION_RACE_TAIL_LUA: &str = r#"
 function C_CharacterCreation.GetAvailableRaces()
     local out = {}
     for index, raceData in ipairs(races) do
@@ -319,6 +324,9 @@ function C_CharacterCreation.GetNameForRace(raceID)
     local raceData = find_race(raceID)
     return raceData and raceData.name or "Human"
 end
+"#;
+
+const CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA: &str = r#"
 function C_CharacterCreation.GetAvailableCustomizations()
     return character_create_categories()
 end
@@ -586,6 +594,8 @@ fn creation_namespace_source() -> String {
             feature = "client-ptr"
         )))]
         CHARACTER_CREATION_SUBMIT_GUESS_LUA,
+        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        CHARACTER_CREATION_RACE_TAIL_LUA,
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA,
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         LEGACY_CREATION_SELECTION_LUA,

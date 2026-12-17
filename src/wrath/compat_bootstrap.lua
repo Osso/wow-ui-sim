@@ -234,16 +234,8 @@ if IsVoiceChatAllowedByServer == nil then
   end
 end
 
--- QuestDifficultyColors is a global table (not a function).
-if QuestDifficultyColors == nil then
-  QuestDifficultyColors = {
-    Trivial    = { r = 0.5, g = 0.5, b = 0.5 },
-    Easy       = { r = 0.5, g = 1.0, b = 0.5 },
-    Standard   = { r = 1.0, g = 1.0, b = 1.0 },
-    Difficult  = { r = 1.0, g = 0.5, b = 0.0 },
-    Impossible = { r = 1.0, g = 0.1, b = 0.1 },
-  }
-end
+-- QuestDifficultyColors is supplied by Wrath FrameXML/Constants.lua
+-- (VERIFIED, clean-room Q6); no simulator table is defined here.
 
 if RegisterForSave == nil then
   function RegisterForSave()

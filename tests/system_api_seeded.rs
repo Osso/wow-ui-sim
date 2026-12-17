@@ -139,7 +139,10 @@ fn test_bn_features_enabled() {
     let val: bool = env.eval("return BNFeaturesEnabled()").unwrap();
     assert_eq!(
         val,
-        cfg!(any(feature = "client-retail", feature = "client-wowforever")),
+        cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        )),
         "Retail/Forever start in the normal Battle.net feature mode"
     );
 }
@@ -157,7 +160,10 @@ fn test_bn_connected() {
     let val: bool = env.eval("return BNConnected()").unwrap();
     assert_eq!(
         val,
-        !cfg!(any(feature = "client-retail", feature = "client-wowforever")),
+        !cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        )),
         "Retail/Forever start disconnected; other profiles retain their existing global"
     );
 }
@@ -165,7 +171,10 @@ fn test_bn_connected() {
 /// Retail/Forever derive the counts from the default two-friend fixture, one
 /// online (04eaf48352, docs/admin-api/battle-net.md); others keep the inert 0.
 fn expected_bnet_total_online() -> (i32, i32) {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         (2, 1)
     } else {
         (0, 0)
@@ -182,8 +191,25 @@ fn test_bn_get_num_friends() {
 #[test]
 fn test_bn_get_friend_info_nil() {
     let env = env();
-    let is_nil: bool = env.eval("return BNGetFriendInfo(1) == nil").unwrap();
-    assert!(is_nil);
+    let is_absent: bool = env
+        .eval("return rawget(_G, 'BNGetFriendInfo') == nil")
+        .unwrap();
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        assert!(
+            is_absent,
+            "BNGetFriendInfo must be absent on Retail/Forever"
+        );
+    } else {
+        assert!(
+            !is_absent,
+            "BNGetFriendInfo default must stay on other profiles"
+        );
+        let is_nil: bool = env.eval("return BNGetFriendInfo(1) == nil").unwrap();
+        assert!(is_nil);
+    }
 }
 
 #[test]

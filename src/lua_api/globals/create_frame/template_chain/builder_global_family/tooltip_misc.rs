@@ -385,5 +385,5 @@ fn build_global_method_then_assign_handler(
         super::GlobalMethodMode::Passthrough,
     )?;
     let assign = build_assignment_handler(state, field, value)?;
-    build_chained_handler(state, method, assign, "inline-global-method-assign", false)
+    build_chained_handler(state, method, assign, false)
 }

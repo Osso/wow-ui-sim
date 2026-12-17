@@ -1167,6 +1167,7 @@ fn load_micro_menu_fixture_addons(env: &WowLuaEnv) {
             .unwrap_or_else(|error| panic!("[load {name}] FAILED: {error}"));
     }
 
+    common::load_startup_addon_bootstrap(env, &ui, "Blizzard_PlayerSpells");
     common::panel_fixtures::load_panel_startup_publishers(env, &ui);
     install_professions_book_bootstrap(env, &ui);
     install_encounter_journal_bootstrap(env, &ui);

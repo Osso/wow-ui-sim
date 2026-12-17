@@ -36,6 +36,10 @@ pub mod atlas_elements;
 )]
 pub mod global_strings;
 
+#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
+#[path = "../data/global_strings_flags_retail.rs"]
+pub mod global_string_flags_retail;
+
 #[cfg_attr(feature = "profile-retail", path = "../data/cvar_info_retail.rs")]
 #[cfg_attr(feature = "client-ptr", path = "../data/cvar_info_ptr.rs")]
 #[cfg_attr(

@@ -49,6 +49,7 @@ fn load_settled_game_ui() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("Failed to load Blizzard addon {name}: {err}"));
     }
 
+    crate::common::load_startup_addon_bootstrap(&env, &blizzard_ui_dir(), "Blizzard_PlayerSpells");
     env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env

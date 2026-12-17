@@ -716,7 +716,6 @@ fn apply_blizzard_post_load_patches(
 ) {
     #[cfg(feature = "client-mists")]
     crate::mists::post_load::apply_for_runtime_addon_load(env, folder_name);
-
     crate::lua_api::workarounds::patch_runtime_surface_for_addon_load(env, folder_name);
 
     match folder_name {
@@ -729,8 +728,6 @@ fn apply_blizzard_post_load_patches(
         "Blizzard_FrameXMLUtil" => {
             crate::lua_api::workarounds::patch_quest_objective_defaults_for_addon_load(env);
         }
-        "Blizzard_PlayerSpells" => patch_playerspells_onload_backfill(env, result),
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         "Blizzard_Dispatcher" => {
             crate::lua_api::workarounds::patch_dispatcher_surface_for_addon_load(env)
@@ -813,17 +810,6 @@ fn patch_unit_position_frame_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult)
 fn patch_quest_log_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult) {
     if let Err(e) = crate::lua_api::workarounds::patch_quest_log_mixin(env) {
         push_patch_warning(result, "Blizzard_UIPanels_Game", "patch QuestLogMixin", &e);
-    }
-}
-
-fn patch_playerspells_onload_backfill(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_playerspells_onload_backfill(env) {
-        push_patch_warning(
-            result,
-            "Blizzard_PlayerSpells",
-            "backfill PlayerSpells OnLoad state",
-            &e,
-        );
     }
 }
 

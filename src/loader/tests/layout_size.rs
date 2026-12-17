@@ -93,7 +93,7 @@ fn test_get_height_true_returns_explicit() {
 }
 
 #[test]
-fn test_set_size_preserves_cached_validity_until_position_query() {
+fn test_set_size_cached_validity_before_position_query() {
     let (t, _) = load_test_lua(
         "layout-size-dirty",
         r#"
@@ -108,7 +108,10 @@ fn test_set_size_preserves_cached_validity_until_position_query() {
     "#,
     );
     t.assert_lua_true("return VALID_BEFORE", "valid after geometry resolution");
-    t.assert_lua_true("return VALID_CACHED", "IsRectValid reads cached validity");
+    assert_eq!(
+        t.env.eval::<bool>("return VALID_CACHED").unwrap(),
+        !crate::client_profile::ACTIVE.uses_wowless_pass_geometry()
+    );
     assert!(t.env.eval::<f64>("return LEFT_AFTER").unwrap().is_finite());
     t.assert_lua_true(
         "return VALID_AFTER_QUERY",

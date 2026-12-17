@@ -62,7 +62,19 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
         let Some(parent) = sim.widgets.get(parent_id) else {
             return Ok(());
         };
-        collect_direct_child_key_repairs(&sim.widgets, parent)
+        let ancestor = (parent.name.is_none() && crate::loader::helpers::private_xml_children())
+            .then(|| {
+                crate::lua_api::globals::create_frame::apply_parent_sub(
+                    "$parent",
+                    parent.parent_id,
+                    &sim,
+                )
+            });
+        collect_direct_child_key_repairs(
+            &sim.widgets,
+            parent,
+            parent.name.as_deref().or(ancestor.as_deref()),
+        )
     };
 
     for (key, child_id) in repairs {
@@ -75,6 +87,7 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
 fn collect_direct_child_key_repairs(
     widgets: &crate::widget::WidgetRegistry,
     parent: &crate::widget::Frame,
+    name: Option<&str>,
 ) -> Vec<(String, u64)> {
     // Later XML declarations override inherited children with the same key.
     // Keep the last declaration, but apply repairs in original child order.
@@ -85,7 +98,7 @@ fn collect_direct_child_key_repairs(
         .rev()
         .filter_map(|child_id| {
             let child = widgets.get(*child_id)?;
-            let key = direct_child_key(parent, child)?;
+            let key = direct_child_key(parent, name, child)?;
             if !seen.insert(key.clone()) || parent.children_keys.get(&key) == Some(child_id) {
                 return None;
             }
@@ -96,13 +109,15 @@ fn collect_direct_child_key_repairs(
     repairs
 }
 
-fn direct_child_key(parent: &crate::widget::Frame, child: &crate::widget::Frame) -> Option<String> {
+fn direct_child_key(
+    parent: &crate::widget::Frame,
+    name: Option<&str>,
+    child: &crate::widget::Frame,
+) -> Option<String> {
     child.parent_key.clone().or_else(|| {
-        infer_parent_key_from_child_name(
-            parent.name.as_deref(),
-            child.name.as_deref(),
-            child.widget_type,
-        )
+        // An inherited name prefix must not replace a declared binding.
+        infer_parent_key_from_child_name(name, child.name.as_deref(), child.widget_type)
+            .filter(|key| parent.name.is_some() || !parent.children_keys.contains_key(key))
     })
 }
 
@@ -163,6 +178,9 @@ fn collect_transparent_wrapper_aliases(
 }
 
 fn is_transparent_wrapper(frame: &crate::widget::Frame) -> bool {
+    if crate::loader::helpers::private_xml_children() {
+        return frame.name.is_none() && frame.parent_key.is_none();
+    }
     let has_xml_name = frame
         .name
         .as_deref()
@@ -207,42 +225,46 @@ pub fn repair_descendant_name_aliases(state: &mut LuaState, parent_id: u64) -> L
     Ok(())
 }
 
+pub(crate) fn is_template_wrapper(frame: &crate::widget::Frame) -> bool {
+    let anonymous = if crate::loader::helpers::private_xml_children() {
+        frame.anonymous_template_child
+    } else {
+        frame
+            .name
+            .as_deref()
+            .is_some_and(|name| name.starts_with("__tpl_"))
+    };
+    anonymous && frame.parent_key.is_none()
+}
+
+fn collect_descendant_keys(sim: &crate::lua_api::SimState, parent_id: u64) -> Vec<(String, u64)> {
+    let Some(parent) = sim.widgets.get(parent_id) else {
+        return Vec::new();
+    };
+    let mut aliases = Vec::new();
+    let mut stack = parent.children.clone();
+    while let Some(frame_id) = stack.pop() {
+        let Some(frame) = sim.widgets.get(frame_id) else {
+            continue;
+        };
+        stack.extend(frame.children.iter().copied());
+        if is_template_wrapper(frame) {
+            aliases.extend(frame.children.iter().filter_map(|&id| {
+                let key = sim.widgets.get(id)?.parent_key.clone()?;
+                Some((key, id))
+            }));
+        }
+    }
+    aliases
+}
+
 pub fn repair_transparent_descendant_parent_key_aliases(
     state: &mut LuaState,
     parent_id: u64,
 ) -> LuaResult<()> {
-    let aliases = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        let Some(parent) = sim.widgets.get(parent_id) else {
-            return Ok(());
-        };
-        let mut aliases = Vec::new();
-        let mut stack = parent.children.clone();
-        while let Some(frame_id) = stack.pop() {
-            let Some(frame) = sim.widgets.get(frame_id) else {
-                continue;
-            };
-            stack.extend(frame.children.iter().copied());
-            let synthetic_name = frame
-                .name
-                .as_deref()
-                .is_some_and(|name| name.starts_with("__tpl_"));
-            if !synthetic_name || frame.parent_key.is_some() {
-                continue;
-            }
-            for child_id in &frame.children {
-                let Some(child) = sim.widgets.get(*child_id) else {
-                    continue;
-                };
-                if let Some(key) = child.parent_key.as_ref() {
-                    aliases.push((parent_id, key.clone(), *child_id));
-                }
-            }
-        }
-        aliases
-    };
-
-    for (parent_id, key, child_id) in aliases {
+    let aliases =
+        collect_descendant_keys(&*crate::lua_api::methods::borrow_state(state)?, parent_id);
+    for (key, child_id) in aliases {
         sync_child_to_rilua(state, parent_id, &key, child_id)?;
     }
 

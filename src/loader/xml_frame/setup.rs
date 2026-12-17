@@ -312,7 +312,7 @@ fn create_fast_frame_instance(
         state,
         widget_type,
         setup.widget_type,
-        Some(setup.name.to_string()),
+        crate::loader::helpers::xml_frame_name(setup.frame, setup.name).map(str::to_owned),
         Some(parent_id),
         true,
         setup.frame.xml_id,

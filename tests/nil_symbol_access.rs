@@ -54,7 +54,7 @@ fn repeated_missing_global_lookup_is_logged_once() {
 }
 
 #[test]
-fn missing_c_namespace_lookup_is_logged_with_addon_name() {
+fn missing_c_namespace_lookup_follows_profile_diagnostics() {
     let env = env_with_loading_addon("TestAddon");
 
     env.exec(
@@ -64,9 +64,13 @@ fn missing_c_namespace_lookup_is_logged_with_addon_name() {
         assert(rawget(C_Container, "MissingMethod") == nil)
         "#,
     )
-        .expect("missing namespace lookup should not error");
+    .expect("missing namespace lookup should not error");
 
     let records = env.state().borrow().nil_symbol_accesses.clone();
+    if wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        assert!(records.is_empty());
+        return;
+    }
     assert_eq!(
         records.len(),
         1,

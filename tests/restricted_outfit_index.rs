@@ -74,6 +74,20 @@ fn real_restricted_helper_reads_live_catalog_and_is_environment_local() {
 #[test]
 fn real_restricted_helper_output_drives_existing_outfit_macro_consumer() {
     let env = loaded_env();
+    assert_outfit_macro_commands(&env);
+    assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_macro_manager_consumes_restricted_outfit_indices(env: &WowLuaEnv) {
+    env.state().borrow_mut().transmog_outfit_catalog.entries = vec![outfit(91, 7), outfit(305, 42)];
+    env.exec("header = CreateFrame('Frame',nil,UIParent,'SecureHandlerBaseTemplate')").unwrap();
+    assert_outfit_macro_commands(env);
+}
+}
+
+fn assert_outfit_macro_commands(env: &WowLuaEnv) {
     env.exec(
         r#"
         SecureHandlerExecute(header,
@@ -94,7 +108,6 @@ fn real_restricted_helper_output_drives_existing_outfit_macro_consumer() {
     )
     .unwrap();
     assert_eq!(env.state().borrow().active_transmog_outfit_id, None);
-    assert!(env.state().borrow().lua_errors.is_empty());
 }
 
 #[test]

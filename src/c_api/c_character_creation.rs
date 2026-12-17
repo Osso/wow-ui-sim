@@ -109,8 +109,16 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     let ns = ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
     table_set_rust_fn_static(state, ns, "GetCreateBackgroundModel", background_model)?;
+    register_race_lookups(state, ns)?;
+    register_model_alpha(state, ns)?;
     register_creation_selection(state, ns)?;
     #[cfg(feature = "client-retail")]
+    register_retail_creation_restrictions(state, ns)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_creation_restrictions(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     register_template_catalog(state, ns)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(
@@ -133,6 +141,23 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
         "GetValidRacesForClass",
         get_valid_races_for_class,
     )?;
+    Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_race_lookups(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    // `GetRaceIDFromName` is Glue-only (VERIFIED Retail CSV): it is
+    // registered by the screen-gated path, not here. See
+    // `register_race_id_from_name_glue`.
+    let lookups: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 4] = [
+        ("GetAvailableRaces", race_catalog::publish_available_races),
+        ("GetRaceDataByID", race_catalog::publish_race_data_by_id),
+        ("GetFactionForRace", race_catalog::publish_faction_for_race),
+        ("GetNameForRace", race_catalog::publish_name_for_race),
+    ];
+    for (name, lookup) in lookups {
+        table_set_rust_fn_static(state, ns, name, lookup)?;
+    }
     Ok(())
 }
 
@@ -380,6 +405,55 @@ fn background_model(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_model_alpha(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    // `SetModelAlpha` stays unconditional (base publication).
+    // `GetModelAlpha` is Glue-only (VERIFIED Retail CSV); see
+    // `register_model_alpha_glue` and the screen-gated path.
+    table_set_rust_fn_static(state, ns, "SetModelAlpha", set_model_alpha)
+}
+
+/// Glue-only `GetModelAlpha` (VERIFIED Retail CSV row 695; Forever Game
+/// publication UNKNOWN, so absent in Game like base).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_model_alpha_glue(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "GetModelAlpha", get_model_alpha)
+}
+
+/// Glue-only `GetRaceIDFromName` (VERIFIED Retail CSV row 699; Forever
+/// Game publication UNKNOWN, so absent in Game like base).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_race_id_from_name_glue(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetRaceIDFromName",
+        race_catalog::publish_race_id_from_name,
+    )
+}
+
+// VERIFIED (70688/70707): one float arg, clamp to [0,1] with
+// NaN/out-of-range becoming 0, store, zero returns, read back via getter.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let value = f64::from_stack(state, 1)?;
+    let stored = if value.is_nan() || !(0.0..=1.0).contains(&value) {
+        0.0
+    } else {
+        value as f32
+    };
+    borrow_state_mut(state)?.character_create_model_alpha = stored;
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
+    let alpha = borrow_state(state)?.character_create_model_alpha;
+    state.push(Val::Num(f64::from(alpha)));
+    Ok(1)
+}
+
 #[cfg(feature = "client-retail")]
 fn register_template_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetNumCharacterTemplates", template_count)?;
@@ -590,6 +664,8 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     class_visual_requests::update_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    update_glue_race_lookup_registration(state, namespace, is_glue)?;
     update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)
 }
@@ -750,6 +826,26 @@ fn update_retail_and_forever_registration(
         }
         Ok(())
     }
+}
+
+/// Screen-gated race lookup + model-alpha getter: Glue-only on Retail
+/// and WowForever, absent (nil) in Game. Follows the same pattern as
+/// `update_creation_policy_registration`.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn update_glue_race_lookup_registration(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+    is_glue: bool,
+) -> LuaResult<()> {
+    if is_glue {
+        register_model_alpha_glue(state, namespace)?;
+        register_race_id_from_name_glue(state, namespace)?;
+    } else {
+        for member in ["GetModelAlpha", "GetRaceIDFromName"] {
+            table_set_static(state, Val::Table(namespace), member, Val::Nil);
+        }
+    }
+    Ok(())
 }
 
 fn register_retail_and_forever_glue_apis(

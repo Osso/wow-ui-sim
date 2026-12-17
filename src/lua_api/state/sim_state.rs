@@ -152,6 +152,15 @@ pub struct SimState {
     pub raf_recruitment_refresh_pending: bool,
     pub raf_system_supported: bool,
     pub widgets: WidgetRegistry,
+    /// Test-only diagnostic: anchor-target resolver visits across queries.
+    #[cfg(test)]
+    pub geometry_resolver_visits: std::cell::Cell<u64>,
+    /// Test-only diagnostic: pending-geometry scans across queries.
+    #[cfg(test)]
+    pub geometry_pending_scans: std::cell::Cell<u64>,
+    /// Test-only diagnostic: query layout-computation calls across reads.
+    #[cfg(test)]
+    pub geometry_layout_computations: std::cell::Cell<u64>,
     /// Shared suffix exclusions used by AddSourceLocationExclude and CreateTexture.
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,
     #[cfg(feature = "weather-state")]
@@ -595,15 +604,15 @@ pub struct SimState {
     /// INFERRED (retail-ui86): `C_WowSurvey` receipts. Serve moments and
     /// opens are recorded as called; no `SURVEY_DELIVERED` dispatch is
     /// modeled (retained native text shows none). Native timing UNKNOWN.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub wow_survey_last_moment: Option<i32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub wow_survey_opens: u32,
     /// INFERRED (retail-ui86): `C_ExpansionTrial` dialog receipts; native
     /// telemetry payloads UNKNOWN.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub expansion_trial_dialog_clicks: u32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub expansion_trial_dialog_shown: u32,
     /// INFERRED (retail-ui86): recorded `C_TransmogCollection`
     /// usable-refresh calls. The refresh itself is a recorded no-op;
@@ -1025,9 +1034,19 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub guild_achievements_enabled: bool,
     /// Brawl / solo-shuffle / factional flags of the current PvP match.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
     #[cfg(feature = "client-wowforever")]
     pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
@@ -1299,10 +1318,10 @@ pub struct SimState {
     /// Supplied Mists active-party minimum; None leaves native policy unknown.
     pub mists_party_min_level: Option<f64>,
     pub lfg_category_info: std::collections::HashMap<i32, LfgCategoryInfo>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub lfg_queue_entries: Vec<crate::lua_api::state_types::collections::LfgQueueEntry>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub lfg_lock_states: Vec<crate::lua_api::state_types::collections::LfgLockState>,
+    /// Host-supplied LFG dungeon info rows projected by `C_LFGInfo.GetDungeonInfo`.
+    pub(crate) lfg_dungeon_catalog: crate::c_api::lfg_dungeon_catalog::LfgDungeonCatalog,
     pub(crate) group_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
     pub(crate) dungeon_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
     pub lfg_active_categories: std::collections::HashSet<i32>,
@@ -1335,7 +1354,6 @@ pub struct SimState {
     pub lfg_language_filter: std::collections::HashMap<String, bool>,
     #[cfg(feature = "client-retail")]
     pub lfd_lock_requests: crate::lua_api::globals::real::lfd_lock_requests::LfdLockRequestState,
-    #[cfg(feature = "client-retail")]
     pub(crate) lfd_deserter_expiration: Option<f64>,
     pub lfg_roles: LfgRoleSelection,
     /// Account region read by `GetCurrentRegion` and `GetCurrentRegionName`.
@@ -1350,7 +1368,6 @@ pub struct SimState {
     pub lfg_role_check: Option<crate::lua_api::globals::real::lfg_role_check::LfgRoleCheck>,
     /// Most recent local role-check response, not a queue acknowledgement.
     pub lfg_role_check_response: Option<bool>,
-    #[cfg(feature = "client-retail")]
     pub lfg_ready_check: crate::lua_api::globals::real::lfg_ready_check::LfgReadyCheck,
     pub(crate) mythic_plus_leaver: bool,
     pub lfd_dungeons: Vec<LfdDungeonInfo>,
@@ -1361,9 +1378,9 @@ pub struct SimState {
     pub lfg_boot_proposal: Option<LfgBootProposal>,
     #[cfg(feature = "client-retail")]
     pub(crate) lfg_completion: Option<crate::lua_api::globals::real::lfg_completion::Completion>,
-    #[cfg(feature = "client-retail")]
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
+    pub(crate) lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
     pub lfd_collapsed_headers: HashMap<i32, bool>,
     pub lfd_random_members: HashMap<i32, Vec<i32>>,
@@ -1727,6 +1744,8 @@ pub struct SimState {
         HashMap<i64, Vec<crate::c_api::c_character_creation::ClassRaceInput>>,
     /// Supplied default background model ID for character creation.
     pub character_create_background_model: u32,
+    /// Model alpha stored by C_CharacterCreation.SetModelAlpha (VERIFIED clamp+readback).
+    pub character_create_model_alpha: f32,
     /// Ordered host-supplied template names and descriptions.
     pub character_create_templates: Vec<(String, String)>,
     /// Host-supplied current and mandatory template selections in Glue.
@@ -1801,9 +1820,6 @@ pub struct SimState {
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,
-    /// `C_Macro.SetMacroExecuteLineCallback` target; `None` until the
-    /// original `MacroExecutionManager` captures it at startup.
-    pub macro_execute_line_callback: Option<rilua::Val>,
     pub chat_windows: ::std::collections::HashMap<i32, ChatWindow>,
     /// Supplied count of reserved chat windows (INFERRED). Fixed reservations precede free slots.
     pub chat_reserved_windows: u32,

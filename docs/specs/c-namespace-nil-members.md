@@ -6,7 +6,8 @@ The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather 
 
 - [x] Unknown members remain nil under raw lookup, ordinary lookup, repeated lookup and `type`, without appearing in enumeration, across seven client profiles.
 - [x] Explicit seeded defaults, state and actions remain unchanged.
-- [x] Missing-member diagnostics remain available without publishing a value; strict and retired members remain nil.
+- [x] Strict and retired members remain nil. Legacy profiles retain missing-member diagnostics without publishing a value.
+- [ ] Modern Retail-family profiles (`ACTIVE.shares_retail_12_api()`): `C_*` namespaces are plain tables with no diagnostic metatable, so a missing member is nil with no diagnostic record. Classic profiles keep attributed, deduplicated missing-member logging. Missing `C_*` globals and missing regular globals remain `_G` diagnostics on every profile. (VERIFIED native: Retail 70688 and Forever 70707 create `C_Timer`/`C_AddOns`/`C_UnitAuras` via `createtable(0,0)` with no metatable; see the wowless-pass clean-room answers.)
 
 ## How it works
 
@@ -21,7 +22,9 @@ The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather 
 ## Tests asserting this spec
 
 - `tests/c_namespace_nil_contract.rs` — lookup/enumeration and explicit registration contract, profile independent.
-- `tests/nil_symbol_access.rs` — attributed, deduplicated nil observations.
+- `tests/nil_symbol_access.rs` — attributed, deduplicated nil observations; the `C_*` member case is classic-only, with a modern plain-table/no-record case.
+- `tests/addon_nil_symbol_report.rs` — loader attribution; missing-member requirements are classic-only under the modern plain-namespace policy.
+- `tests/wowless_pass.rs::c_namespaces_are_plain_tables` — modern `getmetatable(ns) == nil` contract.
 - `tests/namespace_member_absence.rs` and `tests/classic_startup_namespaces.rs` — strict, ordinary and constructed namespace absence.
 - `tests/guild_info_probes.rs` and `tests/housing.rs` — unknown-member nil expectations alongside unchanged explicit-state checks.
 - Embedded tests in the three Rust modules above — preserved state/actions and nil expectations.

@@ -76,7 +76,7 @@ pub(crate) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Res
     Ok(())
 }
 
-fn runtime_surface_arguments() -> [Val; 10] {
+fn runtime_surface_arguments() -> [Val; 11] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let (retire_pve_frame_bridge, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     let classic_combat = matches!(
@@ -100,6 +100,7 @@ fn runtime_surface_arguments() -> [Val; 10] {
         Val::Bool(retire_glue_owner_defaults),
         Val::Bool(retire_map_canvas_repairs),
         Val::Bool(retire_map_canvas_repairs),
+        Val::Bool(ACTIVE.uses_wowless_pass_geometry()),
     ]
 }
 

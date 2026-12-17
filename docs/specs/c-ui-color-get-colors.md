@@ -46,14 +46,14 @@
 - `src/bin/wow_cli/gen_global_colors.rs` — `wow-cli generate global-colors` generator and feed/dedup/order rules.
 - `crates/sim-data-profile/data/global_colors_retail.rs` — **VERIFIED (generator output):** generated 361-row Retail export under the inferred 70688-to-70783 mapping.
 - `src/c_api/c_ui_color.rs` — Retail/PTR dual-published C API implementation.
-- `src/lua_api/workarounds/temporary/color_defaults.rs` — five-row fallback for profiles other than Retail/PTR (PTR now uses the modeled namespace).
+- `src/lua_api/workarounds/temporary/color_defaults.rs` — five-row fallback kept for Mists/Era/Anniversary/Wrath. **VERIFIED (clean-room Q1):** Mists `GetColors` exists natively with the Retail shape (one array of `{baseTag, color}` records) and the shared ColorMixin builder. **INFERRED (Q1):** GlobalColor DB2 is the row source; tag count and which component keys the builder sets are **UNKNOWN**. No Mists GlobalColor snapshot is in the repo, so the guessed rows stay as a recorded gap. Era/Anniversary are UNKNOWN and keep base behaviour.
 
 ## Tests
 
 - `tests/c_ui_color_globalcolor.rs` — optional API test for dual publication, ignored arguments, fresh tables, mixin error/copy, count 361, eight literal tag/packed-ARGB sample rows from the pinned CSV with expected f32 channels, and strict tag order. It does not treat generated implementation data as its oracle or assert row IDs through the API.
 - The same file uses `prefork_full_ui_case!` to test the original `Color.lua` consumer after Retail startup in both environments.
 - `tests/ui_fix_64.rs::retail_color_loader_preserves_first_catalog_color`: preservation of the existing first-winner catalog at the stock consumer boundary. The pinned 70783 CSV has `PURE_RED_COLOR` rows 30 and 98 with different packed colors; the selected published color is row 30 (`ffcc0000`). The control is `COMPACT_UNIT_FRAME_FRIENDLY_HEALTH_COLOR` (`ff2b9305`). **INFERRED:** the matched 70688 base export has the same single conflicting name; live overrides remain UNKNOWN.
-- `src/lua_api/workarounds/temporary/color_defaults.rs` — unit test verifies the five-row fallback on profiles other than Retail/PTR; PTR is exempt because it uses the modeled namespace.
+- `src/lua_api/workarounds/temporary/color_defaults.rs` — unit test verifies the five-row fallback on Mists/Era/Anniversary/Wrath; Retail/PTR/Forever are exempt (modeled namespace, early return before any assertion).
 - `src/bin/wow_cli/gen_global_colors.rs` — unit test for main-before-auxiliary duplicate selection, empty-tag preservation, and unsigned-byte ordering.
 
 ## Runtime Unknowns

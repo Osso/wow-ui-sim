@@ -42,6 +42,21 @@ pub(crate) fn current_stack_taint(state: &LuaState) -> Option<String> {
         .find_map(|frame| frame.taint.clone())
 }
 
+/// VERIFIED (F5): only a tagged Lua closure installs its own hook tag; C hooks
+/// and untagged Lua hooks inherit the post-original caller source.
+pub(crate) fn tagged_lua_closure_taint(state: &mut LuaState, value: rilua::Val) -> Option<String> {
+    let rilua::Val::Function(func_ref) = value else {
+        return None;
+    };
+    if !matches!(
+        state.gc.closures.get(func_ref),
+        Some(rilua::vm::closure::Closure::Lua(_))
+    ) {
+        return None;
+    }
+    rilua::stdlib::taint::get_closure_taint(state, func_ref)
+}
+
 pub fn clear_active_stack_taint(state: &mut LuaState) -> Vec<Option<String>> {
     let active_depth = state.ci.saturating_add(1);
     let mut saved_taints = Vec::with_capacity(active_depth);

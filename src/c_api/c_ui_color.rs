@@ -163,6 +163,21 @@ pub(crate) fn forever_default_colors() -> Vec<(String, [f64; 4])> {
 }
 
 #[cfg(feature = "client-wowforever")]
+pub(crate) fn forever_packed_color_for_tag(tag: &str) -> Option<u32> {
+    // VERIFIED (clean-room Q8): Forever quality defaults resolve through
+    // Forever's own GlobalColor TSV by tag, not the Retail rows.
+    include_str!("../../data/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
+        .lines()
+        .skip(1)
+        .find_map(|row| {
+            let mut fields = row.split('\t').skip(1);
+            let name = fields.next()?;
+            let packed = fields.next()?;
+            (name == tag).then(|| packed.parse::<u32>().ok())?
+        })
+}
+
+#[cfg(feature = "client-wowforever")]
 fn get_forever_colors(state: &mut LuaState) -> LuaResult<u32> {
     let rows = crate::lua_api::methods::borrow_state(state)?
         .supplied_ui_colors

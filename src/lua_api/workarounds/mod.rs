@@ -47,8 +47,8 @@ pub(crate) use runtime_surfaces::patch_account_store_set_storefront;
 pub use runtime_surfaces::patch_uiparent_managed_frame_mixin;
 use runtime_surfaces::*;
 pub(crate) use runtime_surfaces::{
-    patch_glueparent_uiparent_attributes, patch_playerspells_onload_backfill,
-    patch_quest_log_mixin, patch_shared_xml_anim_mixins, patch_unit_position_frame_mixin,
+    patch_glueparent_uiparent_attributes, patch_quest_log_mixin, patch_shared_xml_anim_mixins,
+    patch_unit_position_frame_mixin,
 };
 
 struct WorkaroundStep {
@@ -220,7 +220,8 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_runtime_state_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     apply_account_and_social_state_bootstrap(lua)?;
-    apply_player_state_bootstrap(lua)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    temporary::possess_info_defaults::apply_bootstrap(lua)?;
     apply_secure_and_store_state_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     apply_unit_state_bootstrap(lua)?;
@@ -266,13 +267,6 @@ fn apply_account_and_social_state_bootstrap(lua: &mut rilua::Lua) -> crate::Resu
     temporary::battle_net_account_defaults::apply_bootstrap(lua)?;
     temporary::social_queue_defaults::apply_bootstrap(lua)?;
     temporary::merchant_filter_state::apply_bootstrap(lua)
-}
-
-fn apply_player_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::player_spells_onload_backfill::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    temporary::possess_info_defaults::apply_bootstrap(lua)?;
-    Ok(())
 }
 
 fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -504,7 +498,6 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::level_link_spell_lock_state::apply_bootstrap(lua)?;
-    temporary::lfg_legacy_defaults::apply_bootstrap(lua)?;
     temporary::legacy_action_bar_globals::apply_bootstrap(lua)?;
     temporary::legacy_container_globals::apply_bootstrap(lua)?;
     temporary::legacy_spell_globals::apply_bootstrap(lua)?;
@@ -513,8 +506,6 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::modified_click_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::performance_metric_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    temporary::pool_constructor_defaults::apply_bootstrap(lua)?;
     temporary::misc_global_frame_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
@@ -731,7 +722,6 @@ fn refresh_post_event_surfaces(env: &crate::lua_api::WowLuaEnv) {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     refresh_character_frame_surface(env);
     patch_chat_voice_button_surface(env);
-    patch_objective_tracker_quest_header(env);
 }
 
 pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {

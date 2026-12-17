@@ -1284,9 +1284,14 @@ fn test_old_stack_startup_globals_exist_on_rilua_path() {
 }
 const OLD_STACK_POWER_LFG_PROBE: &str = r#"
     local ptype, ptoken = UnitPowerType("player")
+    local lfrType = type(C_LFGInfo.CanPlayerUseLFR)
+    local lfrAllowed = false
+    if lfrType == "function" then
+        lfrAllowed = C_LFGInfo.CanPlayerUseLFR()
+    end
     return UnitPower("player"), UnitPower("player", 0), UnitPowerMax("player"), ptype, ptoken,
-        type(C_LFGInfo.CanPlayerUseLFD), type(C_LFGInfo.CanPlayerUseLFR),
-        C_LFGInfo.CanPlayerUseLFD(), C_LFGInfo.CanPlayerUseLFR(),
+        type(C_LFGInfo.CanPlayerUseLFD), lfrType,
+        C_LFGInfo.CanPlayerUseLFD(), lfrAllowed,
         type(FACTION_RED_COLOR.GetRGBA)
 "#;
 
@@ -1316,8 +1321,14 @@ fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     let values: OldStackPowerLfg = env.eval(OLD_STACK_POWER_LFG_PROBE).unwrap();
     let power = (values.0, values.1, values.2, values.3, values.4.as_str());
     assert_eq!(power, (50_000, 50_000, 100_000, 0, "MANA"));
-    let lfg = (values.5.as_str(), values.6.as_str(), values.7, values.8);
-    assert_eq!(lfg, ("function", "function", true, true));
+    assert_eq!(values.5, "function");
+    assert_eq!(values.7, true);
+    let lfr = if cfg!(feature = "client-wrath") {
+        ("nil", false)
+    } else {
+        ("function", true)
+    };
+    assert_eq!((values.6.as_str(), values.8), lfr);
     assert_eq!(values.9, "function");
 
     let cleanup: (String, i64) = env

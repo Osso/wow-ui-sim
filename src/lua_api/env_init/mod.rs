@@ -69,7 +69,7 @@ pub(super) fn init_lua_state(
     // below restores the collector once bootstrap is complete. Between
     // those two points the mark phase is paused.
     trace_debug_getter_values(lua, "before_globals_register");
-    super::globals::register_globals(lua, state.clone())?;
+    super::globals::register::register_globals_for_screen(lua, bootstrap_screen)?;
     trace_debug_getter_values(lua, "after_globals_register");
     register_runtime_surface_bootstrap(lua)?;
     register_permanent_bootstrap(lua)?;
@@ -206,6 +206,7 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::debug_environment::register_run_script(lua)?;
     super::globals::real::release_timer::register(lua)?;
     super::globals::real::lfg_role_check::register(lua)?;
+    super::globals::real::lfd_role_restrictions::register(lua)?;
     super::globals::real::secure_helpers::register(lua)?;
     super::globals::real::totems::register(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

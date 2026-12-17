@@ -158,7 +158,6 @@ pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod level_link_spell_lock_state;
-pub(crate) mod lfg_legacy_defaults;
 pub(crate) mod lfg_lock_list;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod loot_journal_defaults;
@@ -191,7 +190,6 @@ pub(crate) mod mythic_plus_cache_defaults;
 pub(crate) mod navigation_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod object_api_request_load_callbacks;
-pub(crate) mod objective_tracker_quest_header;
 #[cfg(all(not(feature = "client-retail"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
 #[cfg(not(feature = "retail-12-0-0"))]
@@ -210,9 +208,6 @@ pub(crate) mod perks_program_defaults;
 pub(crate) mod pet_battle_runtime_state;
 pub(crate) mod ping_defaults;
 pub(crate) mod player_location_defaults;
-pub(crate) mod player_spells_onload_backfill;
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-pub(crate) mod pool_constructor_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod possess_info_defaults;
 pub(crate) mod post_event_action_button_refresh;

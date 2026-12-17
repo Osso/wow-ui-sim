@@ -1,0 +1,50 @@
+# Hook taint and error semantics
+
+Retail 12.1.5 clean-room findings F1-F5 (2026-12-16) define how HookScript, hooksecurefunc, and XML inherit chains run callbacks and report errors. See also [hook callback origin](hook-callback-origin.md).
+
+## What it must do
+
+- [x] HookScript chains per level: call the previous handler unprotected so its error propagates and stops everything, then call the new hook protected so its error goes to the normal error handler and outer levels continue.
+- [x] A tagged addon Lua hook runs under its own tag. An untagged Lua hook (Blizzard/FrameXML) runs under the caller's post-original taint. Restore the caller's taint after each hook.
+- [ ] C hooks run under the caller's post-original taint.
+- [x] `hooksecurefunc` has no taint barrier and never reads the original's tag: its hook runs under caller taint, or its own tag for a tagged addon closure, and caller taint is restored after the call.
+- [x] XML `inherit="prepend"` runs the inherited handler first; `inherit="append"` runs the new handler first. Both build one chained function under the caller's dispatch taint, called through a single outer protected call so the first error skips the rest. `GetScript` returns that chained function.
+- [x] `GetScript` after `HookScript` returns the composite; calling it runs the original first and then the hooks in installation order.
+- [x] The simulator per-addon taint notes describe closure stamping, VM frame installation, and declaration-scoped template scripts, not per-dispatch `setobjecttaint` calls.
+
+## How it works
+
+- [HookScript composite](../wiki/systems/taint-system.md): `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` builds a fixed Rust closure with the previous handler, new hook, frame id, and layout flag. `forbidden_aspects::hook_component_allowed` gates each component. The previous handler is called directly; hook errors are caught and reported through `call_error_handler_state`.
+- [Hook taint scope](../wiki/systems/taint-system.md): `src/lua_api/taint.rs` identifies a tagged Lua closure. `src/lua_api/script_helpers.rs` saves active stack taints, installs the hook tag or post-original caller source on the call frame, runs the hook through the protected Lua call path, restores the saved taints, and reports only hook errors. The tagged-closure predicate accepts only `Closure::Lua`, so C hooks take the untagged caller-source branch.
+- `hooksecurefunc` (`src/lua_api/env_init/shared_bootstrap.lua`) installs an untagged wrapper under `securecall` creation only; execution keeps caller frames intact and invokes each hook with `pcall`.
+- XML chains: `src/loader/helpers.rs` and `src/lua_api/globals/create_frame/template_chain/builders.rs` use the registry `__wow_chain_scripts` builder from `src/lua_api/env_init/registry.rs` and `script_helpers::build_chained_script_handler`. The resulting untagged Rust closure calls its two handlers directly in order. Engine dispatch supplies the single outer protected call. The closure keeps declaration-origin addon eligibility in an upvalue for the forbidden-aspect gate without stamping execution taint; `loader_env::apply_loading_scoped_fenv_state` applies scoped environments only to Lua closures so Lua parts keep them while the Rust adapter installs.
+- No runtime taint barrier exists for `hooksecurefunc`; HookScript scopes taint only around its protected hook call.
+
+## UNKNOWN (not modeled)
+
+- Normal-dispatch metadata depth for tagged originals; tagged addon originals install their own tag iff depth is nonzero, otherwise inherit caller source.
+- Whether the closure tag field (closure+8) equals the HookScript registration metadata tag.
+- Prepare-time TValue install behavior in the composite hook call.
+
+## Implementation inventory
+
+- `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — HookScript composite and component gating.
+- `src/lua_api/script_helpers.rs` — protected scoped hook call, taint restore, chained XML handler builder.
+- `src/lua_api/taint.rs` — tagged Lua closure lookup and active stack taint helpers.
+- `src/lua_api/frame/methods/forbidden_aspects.rs` — per-component forbidden-aspect gate.
+- `src/lua_api/env_init/shared_bootstrap.lua` — hooksecurefunc wrapper and registration metadata.
+- `src/lua_api/env_init/registry.rs` — `__wow_chain_scripts` registry builder.
+- `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain/builders.rs` — XML inherit chain installation.
+- `AGENTS.md` — current per-addon taint stamping description.
+
+## Tests asserting this spec
+
+- `tests/hook_script.rs` — hook error reporting and outer continuation, original error stop, tagged/untagged hook taint and restore, hooksecurefunc caller/own/original tag rules, XML prepend/append chain taint and first-error stop.
+
+## Known gaps (current cycle)
+
+- [ ] C-hook taint inheritance has no dedicated test; it shares the untagged branch of `tagged_lua_closure_taint` with untagged Lua hooks.
+
+## Out of scope
+
+Changing rilua, vendor Lua, `securecall` policy, HookScript binding-type slots other than normal, or other callback boundaries.

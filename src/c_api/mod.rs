@@ -58,13 +58,7 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
-mod color_conversions;
+pub(crate) mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
@@ -287,7 +281,7 @@ pub(crate) mod c_encounter_timeline;
 pub(crate) mod c_encounter_warnings;
 mod c_engraving;
 pub(crate) mod c_event_scheduler;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_expansion_trial;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_frame_manager;
@@ -459,6 +453,7 @@ pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
+pub(crate) mod lfg_dungeon_catalog;
 pub(crate) mod lfg_languages;
 pub(crate) mod lfg_role_check;
 mod lfr_availability;
@@ -466,7 +461,12 @@ pub mod modified_instance;
 pub mod perks_activities;
 pub(crate) mod pet_orders;
 pub mod profession_spec_inputs;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -650,6 +650,8 @@ pub use c_transmog_collection::IllusionInfo;
 pub mod c_achievement_telemetry;
 pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_end_of_match_ui;
 #[cfg(feature = "client-wowforever")]
 pub mod c_live_event;
 pub mod c_social_contract_glue;
@@ -698,7 +700,7 @@ pub mod c_voice_chat_speak;
 pub(crate) mod c_weather;
 pub mod c_weekly_rewards;
 pub mod c_widget;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_wow_survey;
 pub mod c_wow_token_public;
 pub mod c_wow_token_ui;
@@ -861,12 +863,6 @@ fn supports_super_tracking() -> bool {
 }
 
 pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
     color_conversions::register(state)?;
     register_core_utility_tables(state)?;
     register_world_utility_tables(state)?;
@@ -928,12 +924,26 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     guild_achievements::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     pvp_match_type::register(state)?;
     c_minimap_tracking::register(state)?;
     c_calendar::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_behavioral_messaging::register(state)?;
+    register_profile_world_tables(state)?;
+    if supports_super_tracking() {
+        c_quest_log::register(state)?;
+        c_super_track::register(state)?;
+    }
+    Ok(())
+}
+
+fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -948,10 +958,6 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
             | crate::client_profile::ClientProfile::WowForever
     ) {
         c_campaign_info::register(state)?;
-    }
-    if supports_super_tracking() {
-        c_quest_log::register(state)?;
-        c_super_track::register(state)?;
     }
     Ok(())
 }

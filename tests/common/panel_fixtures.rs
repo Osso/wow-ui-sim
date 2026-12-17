@@ -190,6 +190,7 @@ pub fn load_panel_addons(env: &WowLuaEnv) {
     // ContainerFrame.lua:2174-2177 creates BackpackTokenFrame when TokenUI's
     // completion event arrives; 9b601ab361 removed the Retail repair.
     crate::common::fire_original_addon_loaded(env, "Blizzard_TokenUI");
+    crate::common::load_startup_addon_bootstrap(env, &ui, "Blizzard_PlayerSpells");
     load_panel_startup_publishers(env, &ui);
 }
 

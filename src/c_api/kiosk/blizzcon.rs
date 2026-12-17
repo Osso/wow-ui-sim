@@ -7,7 +7,7 @@ pub(super) struct Session {
     active: bool,
     experience: u32,
     cold_swap: bool,
-    session_active: bool,
+    session_active: Option<bool>,
 }
 
 pub(super) fn register(state: &mut LuaState, kiosk: GcRef<Table>) -> LuaResult<()> {
@@ -42,7 +42,7 @@ fn set_session(state: &mut LuaState) -> LuaResult<u32> {
         active: bool::from_stack(state, 1)?,
         experience,
         cold_swap: bool::from_stack(state, 3)?,
-        session_active: bool::from_stack(state, 4)?,
+        session_active: Some(bool::from_stack(state, 4)?),
     };
     borrow_state_mut(state)?.kiosk_session.blizzcon = session;
     Ok(0)
@@ -70,7 +70,9 @@ fn cold_swap(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn session_active(state: &mut LuaState) -> LuaResult<u32> {
-    let active = borrow_state(state)?.kiosk_session.blizzcon.session_active;
+    let Some(active) = borrow_state(state)?.kiosk_session.blizzcon.session_active else {
+        return Ok(0);
+    };
     state.push(Val::Bool(active));
     Ok(1)
 }
