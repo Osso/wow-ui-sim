@@ -764,7 +764,7 @@ fn protected_lower_preserves_hit_order_in_combat() {
         sim.ensure_layout_rects();
         let buckets = sim.get_strata_buckets().unwrap().clone();
         let collected =
-            wow_ui_sim::iced_app::frame_collect::collect_hittable_frames(&sim.widgets, &buckets);
+            sim_gui::iced_app::frame_collect::collect_hittable_frames(&sim.widgets, &buckets);
         collected
             .hittable
             .iter()

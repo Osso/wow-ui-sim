@@ -13,7 +13,7 @@ use crate::common;
 #[cfg(not(feature = "client-retail"))]
 use std::path::PathBuf;
 
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
 #[cfg(not(feature = "client-retail"))]

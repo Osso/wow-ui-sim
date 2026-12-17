@@ -23,7 +23,7 @@
 
 use crate::common;
 
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs,
 };
 #[cfg(not(feature = "client-retail"))]

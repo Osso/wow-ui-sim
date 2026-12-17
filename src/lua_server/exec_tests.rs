@@ -1,5 +1,5 @@
 use super::{LuaCommand, Response, client, handle_connection};
-use crate::iced_app::{App, AppInit, Message};
+use sim_gui::iced_app::{App, AppInit, Message};
 use crate::lua_api::WowLuaEnv;
 use crate::render::{GlyphAtlas, WowFontSystem};
 use crate::screen::ScreenKind;

@@ -2,7 +2,7 @@
 
 //! Tests for quest log, POI blobs, map ID, tooltip, and cursor position.
 
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;

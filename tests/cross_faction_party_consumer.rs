@@ -179,7 +179,7 @@ fn assert_money_reward_geometry(
     fonts: &mut wow_ui_sim::render::WowFontSystem,
     amount: i32,
 ) {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::GlyphAtlas;
     let mut atlas = GlyphAtlas::new();
     let buckets = {

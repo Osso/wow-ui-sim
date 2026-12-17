@@ -93,7 +93,7 @@ fn target_portrait_rect(env: &WowLuaEnv, width: f32, height: f32) -> (f32, f32, 
         !portrait.mask_textures.is_empty(),
         "TargetFrameContainer.Portrait should use the retail CircleMask"
     );
-    let rect = wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, portrait_id, width, height);
+    let rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, portrait_id, width, height);
     (rect.x, rect.y, rect.width, rect.height)
 }
 

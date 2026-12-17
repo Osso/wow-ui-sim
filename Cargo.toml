@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 description = "World of Warcraft UI simulator for addon development"
 license = "GPL-3.0-only"
-default-run = "wow-sim"
 build = "build.rs"
 autotests = false
 
@@ -83,23 +82,9 @@ base64 = "0.22.1"
 sha2 = "0.10"
 
 [[bin]]
-name = "wow-sim"
-path = "src/bin/wow_sim/main.rs"
-
-[[bin]]
 name = "wow-cli"
 path = "src/bin/wow_cli/main.rs"
 required-features = ["tools"]
-
-[[bin]]
-name = "bench_spellbook"
-path = "src/bin/bench_spellbook.rs"
-required-features = ["gui", "tools"]
-
-[[bin]]
-name = "bench_steady_state"
-path = "src/bin/bench_steady_state.rs"
-required-features = ["gui", "tools"]
 
 [[bin]]
 name = "bench_talents"
@@ -119,6 +104,7 @@ required-features = ["casc"]
 [dev-dependencies]
 # Keep automatic test discovery out of the production build-script dependency graph.
 wow-ui-sim-test-harness = { path = "crates/test-harness" }
+sim-gui = { path = "crates/sim-gui", default-features = false }
 pollster = "0.4"
 tempfile = "3"
 
@@ -129,7 +115,7 @@ tempfile = "3"
 wow-ui-sim-dylib = { path = "crates/wow-ui-sim-dylib" }
 
 [features]
-optional-tests = []
+optional-tests = ["sim-gui/optional-tests"]
 # Non-test utility binaries; integration tests need only wow-sim.
 tools = []
 # Opt-in installed Ellesmere AuraKit acceptance test; requires ELLESMERE_AURA_KIT_PATH.
@@ -140,10 +126,10 @@ ellesmere-acceptance = ["client-wowforever"]
 #   cargo build --release --no-default-features --features sound,gui,client-retail
 # to produce a fully static binary not tied to a specific rustc version.
 default = ["sound", "gui", "casc", "client-retail"]
-sound = ["rodio", "casc"]
-gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:iced-layout-inspector", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
-casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract"]
-fast-build = ["gui", "dep:iced-dynamic"]
+sound = ["rodio", "casc", "sim-gui/sound"]
+gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:iced-layout-inspector", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi", "sim-gui/gui"]
+casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract", "sim-gui/casc"]
+fast-build = ["gui", "dep:iced-dynamic", "sim-gui/fast-build"]
 rehash-stats = ["rilua/rehash-stats"]
 intern-stats = ["rilua/intern-stats"]
 # Retail API epoch features are cumulative patch gates. Client-channel
@@ -181,7 +167,7 @@ bnet-presence = []
 bnet-friend-social = []
 # SimulateMouseClick/Down/Up/Wheel queue: Retail 12.0.7 and Forever
 # (byte-identical InputDocumentation blocks).
-simulated-mouse-input = []
+simulated-mouse-input = ["sim-gui/simulated-mouse-input"]
 # C_EncounterWarnings availability/sound kits (12.0.0), shown/custom-sound
 # toggles (12.0.5) and severity color/Edit Mode preview (12.1.0): Retail and
 # Forever (byte-identical EncounterWarningsDocumentation blocks).
@@ -247,10 +233,10 @@ unit-role-assignment = []
 # GetUnitChargedPowerPoints uses byte-identical Retail/Forever UnitDocumentation blocks.
 charged-power-points = []
 retail-12-0-0 = ["rest-policy-flags", "player-combat-query", "raid-target-removal", "boolean-color-selection", "bnet-chat", "nameplate-configuration", "cooldown-alert-types", "spell-classification-queries", "encounter-warning-settings", "aura-instance-enumeration", "action-spell-range", "housing-host-state"]
-retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model"]
+retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model", "sim-gui/retail-12-0-5"]
 retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries"]
-retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close"]
-retail-12-1-5 = ["retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-data-profile/retail-12-1-5"]
+retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "sim-gui/retail-12-1-0"]
+retail-12-1-5 = ["retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-data-profile/retail-12-1-5", "sim-gui/retail-12-1-5"]
 # Private ICU duration rendering; this capability does not publish C_Intl.
 native-duration-formatting = ["dep:cc", "dep:pkg-config", "dep:vcpkg"]
 # Existing specialization relationship model shared by Retail 12.0.5+ and Forever.
@@ -278,7 +264,7 @@ player-cast-durations = []
 forbidden-aspects = []
 forbidden-animation-aspects = ["forbidden-aspects"]
 # Shared modeled numeric formatting rules for Retail 12.1+ and Forever.
-numeric-rule-formatters = []
+numeric-rule-formatters = ["sim-gui/numeric-rule-formatters"]
 # Instance countdowns (byte-identical Retail/Forever declarations) and
 # Retail-only item text, petition and duel-decline publication rows.
 interaction-dialogs = []
@@ -294,14 +280,14 @@ prefork-full-ui = []
 # Client profile features — exactly one profile marker must be enabled. The
 # public client-retail bundle preserves the current retail epoch; profile-retail
 # allows historical retail epoch tests against the same retail source cache.
-profile-retail = ["sim-data-profile/profile-retail"]
-client-retail = ["charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths"]
-client-ptr = ["retail-12-1-5", "unit-role-assignment", "sim-data-profile/client-ptr"]
-client-wrath = ["action-spell-range", "sim-data-profile/client-wrath"]
-client-mists = ["prefork-full-ui", "sim-data-profile/client-mists"]
-client-era = ["aura-spell-classifications", "sim-data-profile/client-era"]
-client-anniversary = ["aura-spell-classifications", "sim-data-profile/client-anniversary"]
-client-wowforever = ["charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever"]
+profile-retail = ["sim-data-profile/profile-retail", "sim-gui/profile-retail"]
+client-retail = ["charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths", "sim-gui/client-retail"]
+client-ptr = ["retail-12-1-5", "unit-role-assignment", "sim-data-profile/client-ptr", "sim-gui/client-ptr"]
+client-wrath = ["action-spell-range", "sim-data-profile/client-wrath", "sim-gui/client-wrath"]
+client-mists = ["prefork-full-ui", "sim-data-profile/client-mists", "sim-gui/client-mists"]
+client-era = ["aura-spell-classifications", "sim-data-profile/client-era", "sim-gui/client-era"]
+client-anniversary = ["aura-spell-classifications", "sim-data-profile/client-anniversary", "sim-gui/client-anniversary"]
+client-wowforever = ["sim-gui/client-wowforever", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever"]
 
 [profile.release]
 lto = false

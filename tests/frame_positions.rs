@@ -64,7 +64,7 @@ fn create_env() -> WowLuaEnv {
 
 /// Query a frame's computed rect: (x, y, width, height) via layout's compute_frame_rect.
 fn frame_rect(env: &WowLuaEnv, name: &str) -> (f32, f32, f32, f32) {
-    use wow_ui_sim::iced_app::layout::compute_frame_rect;
+    use sim_gui::iced_app::layout::compute_frame_rect;
     let state = env.state().borrow();
     let id = state
         .widgets

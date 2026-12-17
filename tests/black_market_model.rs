@@ -373,7 +373,7 @@ fn forever_black_market_time_hover_sizes_before_the_next_update() {
 
 #[cfg(feature = "gui")]
 fn assert_duration_render(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::font::WowFontSystem, expected: &str) {
-    use wow_ui_sim::iced_app::{compute_frame_rect, tooltip};
+    use sim_gui::iced_app::{compute_frame_rect, tooltip};
     let mut sim = env.state().borrow_mut();
     tooltip::prepare_tooltip_layout(&mut sim, fonts);
     let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();

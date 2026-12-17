@@ -13,7 +13,7 @@ use keybinding_panel_fixtures::setup_env;
 #[cfg(not(feature = "client-wrath"))]
 use keybinding_panel_fixtures::{BLIZZARD_ADDONS, BLIZZARD_TOKEN_UI_ADDON, blizzard_ui_dir};
 #[cfg(not(feature = "client-wrath"))]
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(not(feature = "client-wrath"))]

@@ -4,7 +4,7 @@ use crate::common;
 use crate::common::blizzard_ui_dir;
 
 use iced::Point;
-use wow_ui_sim::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
+use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;

@@ -21,7 +21,7 @@ fn test_allow_show_with_no_lines_keeps_zero_line_tooltip_renderable() {
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-    let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+    let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
     let render_data = tooltip_data.get(&gt_id);
 
     assert!(
@@ -43,5 +43,5 @@ fn prepare_tooltip_layout(env: &WowLuaEnv) {
 
     let mut font_sys = WowFontSystem::new();
     let mut state = env.state().borrow_mut();
-    wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
 }

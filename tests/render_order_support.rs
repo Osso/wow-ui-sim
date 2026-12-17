@@ -15,7 +15,7 @@ mod panel_fixtures;
 use image::RgbaImage;
 use std::path::{Path, PathBuf};
 use std::{cell::RefCell, rc::Rc};
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
 use wow_ui_sim::loader::discover_blizzard_addon_closure_for_screen as load_blizzard_addon_closure_for_screen;
@@ -55,12 +55,12 @@ pub(crate) fn build_screenshot_like_batch(
     let buckets = {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
         let _ = state.get_strata_buckets();
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let state = env.state().borrow();
-    let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+    let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
     build_quad_batch_for_registry(
         RegistryQuadBatchParams::new(&state.widgets, (width as f32, height as f32), &buckets)
             .root_name(filter)

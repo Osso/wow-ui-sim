@@ -1,6 +1,6 @@
 #![cfg(all(feature = "gui", feature = "client-retail"))]
 
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;

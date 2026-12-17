@@ -230,7 +230,7 @@ fn blizzard_default_tooltip_anchor_rejects_non_table_owner_without_clearing() {
 #[test]
 fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
+    use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
     use wow_ui_sim::render::glyph::emit_text_quads;
     use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     use wow_ui_sim::widget::{TextJustify, TextOutline};
@@ -472,7 +472,7 @@ fn retail_affix_tooltip_title_fits_its_measured_row() {
 #[cfg(feature = "client-retail")]
 fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::collect_tooltip_data;
+    use sim_gui::iced_app::tooltip::collect_tooltip_data;
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let frame = state.widgets.get(id).unwrap();
@@ -494,12 +494,12 @@ fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
 
 #[cfg(feature = "client-retail")]
 fn render_affix_tooltip(
-    data: &std::collections::HashMap<u64, wow_ui_sim::iced_app::tooltip::TooltipRenderData>,
+    data: &std::collections::HashMap<u64, sim_gui::iced_app::tooltip::TooltipRenderData>,
     id: u64,
     bounds: iced::Rectangle,
     scale: f32,
 ) -> wow_ui_sim::render::QuadBatch {
-    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads};
+    use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads};
     use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let mut batch = QuadBatch::new();
     build_tooltip_quads(
@@ -551,7 +551,7 @@ fn assert_title_glyph_extent(
 #[test]
 fn blizzard_hidden_right_line_emits_no_glyphs() {
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
+    use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
     use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
 
     let env = setup_full_env();
@@ -608,7 +608,7 @@ fn blizzard_hidden_right_line_emits_no_glyphs() {
 #[test]
 fn customization_hidden_first_row_is_not_rendered() {
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
+    use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
     use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let env = setup_full_env();
     let addons = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
@@ -768,7 +768,7 @@ fn blizzard_double_line_reserves_native_column_gap() {
         "width {width} must include native two-column reservation {expected}"
     );
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
+    use sim_gui::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
     use wow_ui_sim::render::glyph::emit_text_quads;
     use wow_ui_sim::render::{GlyphAtlas, QuadBatch};
     use wow_ui_sim::widget::{TextJustify, TextOutline};
@@ -1136,7 +1136,7 @@ fn blizzard_show_synchronously_uses_glyph_measurement() {
     )
     .unwrap();
     let mut font = wow_ui_sim::render::font::WowFontSystem::new();
-    wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut font);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut font);
     env.exec(
         r#"
         assert(GameTooltip:GetWidth() == shownWidth, "Show did not synchronously measure glyph width")
@@ -1164,7 +1164,7 @@ fn blizzard_line_processing_does_not_resize_on_render_before_show() {
     )
     .unwrap();
     let mut font = wow_ui_sim::render::font::WowFontSystem::new();
-    wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut font);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut font);
     env.exec(
         r#"
         renderWidth, renderHeight = GameTooltip:GetWidth(), GameTooltip:GetHeight()
@@ -1172,7 +1172,7 @@ fn blizzard_line_processing_does_not_resize_on_render_before_show() {
         "#,
     )
     .unwrap();
-    wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut font);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut font);
     env.exec(
         r#"
         assert(GameTooltip:GetWidth() == renderWidth, "render resized tooltip width before Show")

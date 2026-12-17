@@ -4,7 +4,7 @@
 use crate::common;
 
 use common::env_with_shared_xml;
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-wrath")]

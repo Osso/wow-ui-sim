@@ -5420,6 +5420,30 @@ name = "sim-event"
 version = "0.1.0"
 
 [[package]]
+name = "sim-gui"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "clap",
+ "iced",
+ "iced-dynamic",
+ "iced-layout-inspector",
+ "iced_runtime",
+ "iced_wgpu",
+ "image 0.25.9",
+ "libc",
+ "pollster",
+ "rilua",
+ "serde_json",
+ "tempfile",
+ "tracing-subscriber",
+ "webp",
+ "wgpu",
+ "winapi",
+ "wow-ui-sim",
+]
+
+[[package]]
 name = "sim-lua-bridge"
 version = "0.1.0"
 dependencies = [
@@ -7663,6 +7687,7 @@ dependencies = [
  "sim-data",
  "sim-data-profile",
  "sim-event",
+ "sim-gui",
  "sim-lua-bridge",
  "sim-render",
  "sim-texture",

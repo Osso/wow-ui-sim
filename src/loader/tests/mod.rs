@@ -471,8 +471,8 @@ fn test_set_get_hit_rect_insets() {
 #[test]
 fn test_hit_rect_insets_shrinks_hittable_rect() {
     use crate::LayoutRect;
-    use crate::iced_app::build_hittable_rects;
-    use crate::iced_app::frame_collect::CollectedFrames;
+    use sim_gui::iced_app::build_hittable_rects;
+    use sim_gui::iced_app::frame_collect::CollectedFrames;
 
     let mut registry = crate::widget::WidgetRegistry::new();
     let frame = crate::widget::Frame::default();

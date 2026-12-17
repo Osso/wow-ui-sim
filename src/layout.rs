@@ -7,7 +7,7 @@ mod layout_cache;
 pub(crate) use layout_cache::LayoutRecompute;
 pub use layout_cache::{CachedFrameLayout, LayoutCache};
 
-#[path = "iced_app/layout_line.rs"]
+#[path = "layout_line.rs"]
 mod layout_line;
 #[path = "layout_render_eligibility.rs"]
 mod layout_render_eligibility;

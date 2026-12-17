@@ -50,7 +50,6 @@ pub mod extract_textures;
 pub mod font;
 pub mod global_slot_coverage;
 pub use sim_data_profile::global_strings;
-pub mod iced_app;
 #[cfg(not(target_os = "linux"))]
 pub mod inspector_server_stub;
 pub mod install_paths;
@@ -106,6 +105,7 @@ pub mod stack;
 pub mod startup;
 pub mod texture;
 pub mod toc;
+pub mod tooltip_measure;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::catalog as traits;
 #[cfg(not(feature = "client-wowforever"))]
@@ -123,7 +123,5 @@ pub mod xml;
 pub use sim_data::zones;
 
 pub use error::{Error, Result};
-#[cfg(feature = "gui")]
-pub use iced_app::{DebugOptions, run_iced_ui};
 
 pub use sim_widget::{BlendMode, LayoutRect};
