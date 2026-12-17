@@ -362,6 +362,40 @@ fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
     };
     let key = stack_val(state, 2);
     check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
+    let cached = state
+        .app_data::<WowLuaAppData>()
+        .and_then(|app| app.table_next_cache);
+    let cursor = match (key, cached) {
+        (Val::Nil, _) => Some(0),
+        (_, Some((table, last_key, cursor))) if table == table_ref && last_key == key => {
+            Some(cursor)
+        }
+        _ => None,
+    };
+    let Some(mut cursor) = cursor else {
+        return next_via_table(state, table_ref, key);
+    };
+    loop {
+        let Some((next_key, next_value, next_cursor)) =
+            next_table_raw_entry(state, table_ref, cursor)
+        else {
+            state.push(Val::Nil);
+            return Ok(1);
+        };
+        cursor = next_cursor;
+        if next_value.is_nil() {
+            continue;
+        }
+        if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
+            app.table_next_cache = Some((table_ref, next_key, cursor));
+        }
+        state.push(next_key);
+        state.push(next_value);
+        return Ok(2);
+    }
+}
+
+fn next_via_table(state: &mut LuaState, table_ref: GcRef<RiluaTable>, key: Val) -> LuaResult<u32> {
     let next = {
         let table = state
             .gc
@@ -377,6 +411,36 @@ fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
     state.push(next_key);
     state.push(next_value);
     Ok(2)
+}
+
+fn next_table_raw_entry(
+    state: &LuaState,
+    table_ref: GcRef<RiluaTable>,
+    cursor: u64,
+) -> Option<(Val, Val, u64)> {
+    let array_pos = (cursor >> 32) as u32;
+    let hash_pos = cursor as u32;
+    let table = state.gc.tables.get(table_ref)?;
+    let array = table.array_slice();
+    if array_pos != u32::MAX {
+        for index in (array_pos as usize)..array.len() {
+            if !array[index].is_nil() {
+                let next = (u64::from((index + 1) as u32) << 32) | 0;
+                return Some((Val::Num((index + 1) as f64), array[index], next));
+            }
+        }
+    }
+    let start = if array_pos == u32::MAX { hash_pos } else { 0 };
+    for index in start..table.hash_node_count() {
+        let Some((key, value)) = table.hash_node_kv(index) else {
+            continue;
+        };
+        if !value.is_nil() {
+            let next = (u64::from(u32::MAX) << 32) | u64::from(index + 1);
+            return Some((key, value, next));
+        }
+    }
+    None
 }
 
 // ── pairs(_G) passive-value filtering ───────────────────────────────────────

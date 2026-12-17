@@ -47,6 +47,12 @@ pub(crate) struct WowLuaAppData {
     pub(crate) filtered_global_snapshot: Vec<rilua::Val>,
     pub(crate) filtered_global_snapshot_index: usize,
     pub(crate) filtered_global_last_key: Option<rilua::Val>,
+    /// Single sequential `next` cursor for small-table iteration reuse.
+    pub(crate) table_next_cache: Option<(
+        rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+        rilua::Val,
+        u64,
+    )>,
 }
 
 impl WowLuaAppData {
@@ -63,6 +69,7 @@ impl WowLuaAppData {
             filtered_global_snapshot: Vec::new(),
             filtered_global_snapshot_index: 0,
             filtered_global_last_key: None,
+            table_next_cache: None,
         }
     }
 }
