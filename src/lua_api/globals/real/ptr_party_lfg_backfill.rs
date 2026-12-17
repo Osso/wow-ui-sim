@@ -5,12 +5,14 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 struct PtrGlobalObservations {
     party_lfg_backfill_allowed: bool,
     character_newly_boosted: bool,
+    lfd_role_restrictions: BTreeMap<u32, [bool; 3]>,
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -30,6 +32,7 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.ptr_party_lfg_backfill_allowed = observation.party_lfg_backfill_allowed;
     sim.ptr_character_newly_boosted = observation.character_newly_boosted;
+    sim.lfd_role_restrictions = observation.lfd_role_restrictions;
     Ok(0)
 }
 

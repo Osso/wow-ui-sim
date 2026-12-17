@@ -13,6 +13,14 @@ fn startup() -> WowLuaEnv {
     env
 }
 
+fn with_startup_lua_errors(body: impl FnOnce(&WowLuaEnv)) {
+    let env = startup();
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    body(&env);
+    let errors = crate::common::panel_fixtures::recorded_lua_errors(&env);
+    assert!(errors.is_empty(), "Lua errors\n{}", errors.join("\n"));
+}
+
 #[test]
 fn camelot_taxi_frame_renders_continent_art_and_destination() {
     startup()
@@ -382,34 +390,35 @@ const AUCTION_FAVORITES: &str = r#"
 #[test]
 fn original_browse_rows_choose_the_activity_role_display() {
     for (activity, maximum, panel) in [(799, 5, "Enumerate"), (837, 10, "RoleCount")] {
-        let setup =
-            format!("local activity = {activity}; local leader = 'Brakka'; local role = 'TANK'");
-        let check = format!(
-            "assert(C_LFGList.GetActivityInfoTable(activity).maxNumPlayers == {maximum}); \
-            local variants = {{row.DataDisplay.Solo, row.DataDisplay.RoleCount, row.DataDisplay.Enumerate, \
-            row.DataDisplay.PlayerCount, row.DataDisplay.Comment}}; \
-            for _, variant in ipairs(variants) do \
-                assert(variant:IsVisible() == (variant == row.DataDisplay.{panel})) end"
-        );
-        startup()
-            .exec(&format!("{setup}\n{LFG_ROWS}\n{check}"))
-            .unwrap();
+        with_startup_lua_errors(|env| {
+            let setup = format!(
+                "local activity = {activity}; local leader = 'Brakka'; local role = 'TANK'"
+            );
+            let check = format!(
+                "assert(C_LFGList.GetActivityInfoTable(activity).maxNumPlayers == {maximum}); \
+                local variants = {{row.DataDisplay.Solo, row.DataDisplay.RoleCount, row.DataDisplay.Enumerate, \
+                row.DataDisplay.PlayerCount, row.DataDisplay.Comment}}; \
+                for _, variant in ipairs(variants) do \
+                    assert(variant:IsVisible() == (variant == row.DataDisplay.{panel})) end"
+            );
+            env.exec(&format!("{setup}\n{LFG_ROWS}\n{check}")).unwrap();
+        });
     }
 }
 
 #[test]
 fn original_browse_rows_show_supplied_leaders_and_assigned_roles() {
     for (leader, role, tanks, damage) in [("Brakka", "TANK", 1, 0), ("Edda", "DAMAGER", 0, 1)] {
-        let setup =
-            format!("local activity = 799; local leader = '{leader}'; local role = '{role}'");
-        let check = format!(
-            "assert(row.Name:GetText() == leader); \
-            local counts = C_LFGList.GetSearchResultMemberCounts(result); \
-            assert(counts.TANK == {tanks} and counts.HEALER == 1 and counts.DAMAGER == {damage})"
-        );
-        startup()
-            .exec(&format!("{setup}\n{LFG_ROWS}\n{check}"))
-            .unwrap();
+        with_startup_lua_errors(|env| {
+            let setup =
+                format!("local activity = 799; local leader = '{leader}'; local role = '{role}'");
+            let check = format!(
+                "assert(row.Name:GetText() == leader); \
+                local counts = C_LFGList.GetSearchResultMemberCounts(result); \
+                assert(counts.TANK == {tanks} and counts.HEALER == 1 and counts.DAMAGER == {damage})"
+            );
+            env.exec(&format!("{setup}\n{LFG_ROWS}\n{check}")).unwrap();
+        });
     }
 }
 

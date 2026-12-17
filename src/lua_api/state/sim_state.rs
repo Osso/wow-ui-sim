@@ -1309,10 +1309,10 @@ pub struct SimState {
     /// Supplied Mists active-party minimum; None leaves native policy unknown.
     pub mists_party_min_level: Option<f64>,
     pub lfg_category_info: std::collections::HashMap<i32, LfgCategoryInfo>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub lfg_queue_entries: Vec<crate::lua_api::state_types::collections::LfgQueueEntry>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub lfg_lock_states: Vec<crate::lua_api::state_types::collections::LfgLockState>,
+    /// Host-supplied LFG dungeon info rows projected by `C_LFGInfo.GetDungeonInfo`.
+    pub(crate) lfg_dungeon_catalog: crate::c_api::lfg_dungeon_catalog::LfgDungeonCatalog,
     pub(crate) group_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
     pub(crate) dungeon_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
     pub lfg_active_categories: std::collections::HashSet<i32>,
@@ -1345,7 +1345,6 @@ pub struct SimState {
     pub lfg_language_filter: std::collections::HashMap<String, bool>,
     #[cfg(feature = "client-retail")]
     pub lfd_lock_requests: crate::lua_api::globals::real::lfd_lock_requests::LfdLockRequestState,
-    #[cfg(feature = "client-retail")]
     pub(crate) lfd_deserter_expiration: Option<f64>,
     pub lfg_roles: LfgRoleSelection,
     /// Account region read by `GetCurrentRegion` and `GetCurrentRegionName`.
@@ -1360,7 +1359,6 @@ pub struct SimState {
     pub lfg_role_check: Option<crate::lua_api::globals::real::lfg_role_check::LfgRoleCheck>,
     /// Most recent local role-check response, not a queue acknowledgement.
     pub lfg_role_check_response: Option<bool>,
-    #[cfg(feature = "client-retail")]
     pub lfg_ready_check: crate::lua_api::globals::real::lfg_ready_check::LfgReadyCheck,
     pub(crate) mythic_plus_leaver: bool,
     pub lfd_dungeons: Vec<LfdDungeonInfo>,
@@ -1371,9 +1369,9 @@ pub struct SimState {
     pub lfg_boot_proposal: Option<LfgBootProposal>,
     #[cfg(feature = "client-retail")]
     pub(crate) lfg_completion: Option<crate::lua_api::globals::real::lfg_completion::Completion>,
-    #[cfg(feature = "client-retail")]
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
+    pub(crate) lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
     pub lfd_collapsed_headers: HashMap<i32, bool>,
     pub lfd_random_members: HashMap<i32, Vec<i32>>,

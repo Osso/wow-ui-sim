@@ -456,7 +456,15 @@ fn blizzard_group_finder_publishes_lfg_list_authenticator_messaging_mixin(env: &
 #[test]
 fn original_lfd_cooldown_tracks_supplied_deserter_deadline() {
     let env = load_full_game_ui();
-    env.exec(r#"
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    run_lfd_cooldown_opener(&env);
+    let errors = crate::common::panel_fixtures::recorded_lua_errors(&env);
+    assert!(errors.is_empty(), "Lua errors:\n{}", errors.join("\n"));
+}
+
+fn run_lfd_cooldown_opener(env: &WowLuaEnv) {
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder"))
         PVEFrame_ShowFrame("GroupFinderFrame", LFDParentFrame)
         local frame = LFDQueueFrameCooldownFrame
@@ -476,5 +484,7 @@ fn original_lfd_cooldown_tracks_supplied_deserter_deadline() {
         A_Admin.SetLFGDeserterExpiration(nil)
         assert(not frame:IsShown() and not frame.time:IsShown())
         assert(frame.description:GetText() ~= LFG_DESERTER_YOU)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

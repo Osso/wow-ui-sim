@@ -206,6 +206,7 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::debug_environment::register_run_script(lua)?;
     super::globals::real::release_timer::register(lua)?;
     super::globals::real::lfg_role_check::register(lua)?;
+    super::globals::real::lfd_role_restrictions::register(lua)?;
     super::globals::real::secure_helpers::register(lua)?;
     super::globals::real::totems::register(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

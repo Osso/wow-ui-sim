@@ -992,6 +992,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_lfg_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_lfd_info_globals(lua)?;
     register_lfd_state_globals(lua)?;
+    crate::c_api::c_lfg_info::register_party_identity_globals(lua)?;
     #[cfg(feature = "client-retail")]
     crate::c_api::c_lfg_info::register_party_slot_globals(lua)?;
     Ok(())
@@ -1129,11 +1130,16 @@ fn register_lfd_choice_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_lfg_reward_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "client-retail")]
-    {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::Mists
+    ) {
         super::real::lfd_role_shortage::register(lua)?;
-        super::real::lfg_completion::register(lua)?;
     }
+    #[cfg(feature = "client-retail")]
+    super::real::lfg_completion::register(lua)?;
     LuaApiMut::register_function(lua, "GetLFGDungeonRewards", get_lfg_dungeon_rewards)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         LuaApiMut::register_function(lua, "GetLFGDungeonRewardInfo", get_lfg_dungeon_reward_info)?;
