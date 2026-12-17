@@ -25,13 +25,15 @@
 
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
-    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
-    table_get_static, val_to_string,
+    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set,
+    registry_table_or_create, state_handle, table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::stdlib::base::{lua_ipairs, lua_next, lua_pairs};
 use rilua::table_security::{TableAccess, check_table_access};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -41,6 +43,7 @@ const ORIGINAL_NEXT_KEY: &str = "__original_next";
 const ORIGINAL_IPAIRS_KEY: &str = "__original_ipairs";
 const FRAME_CHILDREN_ITER_KEY: &str = "__frame_children_iter";
 const FILTERED_GLOBAL_ITER_KEY: &str = "__filtered_global_iter";
+const FILTERED_GLOBAL_CURSOR_KEY: &str = "__filtered_global_cursor";
 
 const A_PRINT_LUA: &str = r#"
 function A_Print(...)
@@ -411,8 +414,33 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Table(table_ref) = stack_val(state, 1) else {
         return Err(runtime_error("bad argument #1 to 'next' (table expected)"));
     };
-    let mut key = stack_val(state, 2);
-    check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
+    let control = stack_val(state, 2);
+    check_table_access(state, table_ref, Some(control), TableAccess::Iterate)?;
+    let Some(mut cursor) = load_global_cursor(state, control)? else {
+        return scan_global_from_control(state, table_ref, control);
+    };
+    loop {
+        let Some((next_key, next_value, next_cursor)) = next_global_entry(state, table_ref, cursor)
+        else {
+            state.push(Val::Nil);
+            return Ok(1);
+        };
+        cursor = next_cursor;
+        if is_passive_global_value(state, next_value) {
+            continue;
+        }
+        save_global_cursor(state, next_key, cursor)?;
+        state.push(next_key);
+        state.push(next_value);
+        return Ok(2);
+    }
+}
+
+fn scan_global_from_control(
+    state: &mut LuaState,
+    table_ref: GcRef<RiluaTable>,
+    mut key: Val,
+) -> LuaResult<u32> {
     loop {
         let next = {
             let table = state
@@ -433,6 +461,71 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
         }
         key = next_key;
     }
+}
+
+fn load_global_cursor(state: &mut LuaState, control: Val) -> LuaResult<Option<u64>> {
+    if control.is_nil() {
+        return Ok(Some(0));
+    }
+    let table_ref = global_cursor_table(state)?;
+    let value = state
+        .gc
+        .tables
+        .get(table_ref)
+        .map_or(Val::Nil, |table| table.get(control, &state.gc.string_arena));
+    match value {
+        Val::Num(cursor) if cursor.is_finite() && cursor >= 0.0 => Ok(Some(cursor as u64)),
+        _ => Ok(None),
+    }
+}
+
+fn save_global_cursor(state: &mut LuaState, key: Val, cursor: u64) -> LuaResult<()> {
+    let table_ref = global_cursor_table(state)?;
+    if let Some(table) = state.gc.tables.get_mut(table_ref) {
+        table.raw_set(key, Val::Num(cursor as f64), &state.gc.string_arena)?;
+    }
+    state.gc.barrier_back(table_ref);
+    Ok(())
+}
+
+fn global_cursor_table(state: &mut LuaState) -> LuaResult<GcRef<RiluaTable>> {
+    match registry_table_or_create(state, FILTERED_GLOBAL_CURSOR_KEY) {
+        Val::Table(table_ref) => Ok(table_ref),
+        _ => Err(runtime_error("filtered global cursor table unavailable")),
+    }
+}
+
+fn next_global_entry(
+    state: &LuaState,
+    table_ref: GcRef<RiluaTable>,
+    cursor: u64,
+) -> Option<(Val, Val, u64)> {
+    let array_pos = (cursor >> 32) as u32;
+    let hash_pos = cursor as u32;
+    let table = state.gc.tables.get(table_ref)?;
+    let array = table.array_slice();
+    if array_pos != u32::MAX {
+        for index in (array_pos as usize)..array.len() {
+            if !array[index].is_nil() {
+                let next = encode_global_cursor((index + 1) as u32, 0);
+                return Some((Val::Num((index + 1) as f64), array[index], next));
+            }
+        }
+    }
+    let start = if array_pos == u32::MAX { hash_pos } else { 0 };
+    for index in start..table.hash_node_count() {
+        let Some((key, value)) = table.hash_node_kv(index) else {
+            continue;
+        };
+        if !value.is_nil() {
+            return Some((key, value, encode_global_cursor(u32::MAX, index + 1)));
+        }
+    }
+    None
+}
+
+fn encode_global_cursor(array_pos: u32, hash_pos: u32) -> u64 {
+    (u64::from(array_pos) << 32) | u64::from(hash_pos)
 }
 
 fn is_passive_global_value(state: &LuaState, value: Val) -> bool {
