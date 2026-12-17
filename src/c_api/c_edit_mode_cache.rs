@@ -27,13 +27,34 @@ enum EditModeKey {
     String(String),
 }
 
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 enum EditModeValue {
     Nil,
     Boolean(bool),
     Number(f64),
     String(String),
     Table(Vec<(EditModeKey, EditModeValue)>),
+}
+
+impl Clone for EditModeValue {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Nil => Self::Nil,
+            Self::Boolean(value) => Self::Boolean(*value),
+            Self::Number(value) => Self::Number(*value),
+            Self::String(value) => Self::String(value.clone()),
+            Self::Table(entries) => {
+                #[cfg(test)]
+                record_setting_work(entries.len());
+                Self::Table(
+                    entries
+                        .iter()
+                        .map(|(key, value)| (key.clone(), value.clone()))
+                        .collect(),
+                )
+            }
+        }
+    }
 }
 
 impl Default for EditModeValue {

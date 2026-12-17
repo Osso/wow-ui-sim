@@ -82,9 +82,10 @@ UNKNOWN).
   The Retail v2 continuation stream `2 0 4 7 {n+1} 0 1 0 0 0 UIParent 0.5 0 -1` plus
   `##$#` repeated n plus ` -1 0 0 -1 #$` repeated n merges its alternating list in place and
   preserves order/first-match value; the same shape on Forever drops the extra
-  relativePoint token. A per-setting work counter grows at most about 2x from n=100 to
-  n=200 for both that input and an adversarial stream with a long alternating list whose
-  trailing setting id is updated by every continuation. It makes no native precedence
+  relativePoint token. A per-setting work counter counts decoded pairs, first-index and
+  merge passes, published records, and cloned table entries; it grows at most about 2x from
+  n=100 to n=200 for both that input and an adversarial stream with a long alternating
+  list whose trailing setting id is updated by every continuation. It makes no native precedence
   claim and no test asserts either reading as native.
   Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
   (length 1..=50).
