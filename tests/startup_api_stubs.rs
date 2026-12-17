@@ -327,6 +327,12 @@ fn set_raid_target_globals_are_callable_no_ops() {
 #[test]
 fn startup_lfg_world_timer_and_bn_surfaces_return_empty_safe_shapes() {
     let env = env();
+    let ready_check_present: bool = env.eval("return GetLFGReadyCheckUpdate ~= nil").unwrap();
+    assert_eq!(
+        ready_check_present,
+        !cfg!(feature = "client-wrath"),
+        "ready-check query belongs to profiles with selected consumers"
+    );
     let (
         queued_type,
         queued_empty,
@@ -348,7 +354,10 @@ fn startup_lfg_world_timer_and_bn_surfaces_return_empty_safe_shapes() {
         .eval(
             r##"
             local queued = GetLFGQueuedList(1)
-            local readyCheckInProgress, readyCheckIsBattleground = GetLFGReadyCheckUpdate()
+            local readyCheckInProgress, readyCheckIsBattleground = false, false
+            if GetLFGReadyCheckUpdate ~= nil then
+                readyCheckInProgress, readyCheckIsBattleground = GetLFGReadyCheckUpdate()
+            end
             local worldPvpStatus, worldPvpMap, worldPvpQueueID, worldPvpExpire, worldPvpAverage, worldPvpQueued, worldPvpSuspended =
                 GetWorldPVPQueueStatus(1)
 
