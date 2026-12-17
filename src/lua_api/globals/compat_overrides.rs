@@ -26,8 +26,8 @@
 use crate::lua_api::SimState;
 use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{
-    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
-    table_get_static, val_to_string,
+    borrow_state_mut, extract_frame_id, frame_ref, native_frame_id_from_val, registry_get,
+    registry_set, state_handle, table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::stdlib::base::{lua_ipairs, lua_next, lua_pairs};
@@ -486,6 +486,7 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
     let Some(mut cursor) = global_next_cursor(state, table_ref, control) else {
         return scan_global_from_control(state, table_ref, control);
     };
+    let tainted = crate::lua_api::taint::is_active_stack_tainted(state);
     loop {
         let Some((next_key, next_value, next_cursor)) =
             next_table_raw_entry(state, table_ref, cursor)
@@ -494,7 +495,7 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(1);
         };
         cursor = next_cursor;
-        if is_passive_global_value(state, next_key, next_value) {
+        if is_passive_global_value(state, tainted, next_key, next_value) {
             continue;
         }
         if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
@@ -526,6 +527,7 @@ fn scan_global_from_control(
     table_ref: GcRef<RiluaTable>,
     mut key: Val,
 ) -> LuaResult<u32> {
+    let tainted = crate::lua_api::taint::is_active_stack_tainted(state);
     loop {
         let next = {
             let table = state
@@ -539,7 +541,7 @@ fn scan_global_from_control(
             state.push(Val::Nil);
             return Ok(1);
         };
-        if !is_passive_global_value(state, next_key, next_value) {
+        if !is_passive_global_value(state, tainted, next_key, next_value) {
             state.push(next_key);
             state.push(next_value);
             return Ok(2);
@@ -548,11 +550,11 @@ fn scan_global_from_control(
     }
 }
 
-fn is_passive_global_value(state: &LuaState, key: Val, value: Val) -> bool {
+fn is_passive_global_value(state: &LuaState, tainted: bool, key: Val, value: Val) -> bool {
     match value {
         Val::Str(_) => true,
         Val::Num(_) => !is_constant_key(state, key),
-        Val::Table(_) => table_is_passive(state, key, value),
+        Val::Table(_) => table_is_passive(state, tainted, key, value),
         _ => false,
     }
 }
@@ -567,8 +569,8 @@ fn is_constant_key(state: &LuaState, key: Val) -> bool {
     text.starts_with(b"LE_") || text.starts_with(b"NUM_LE_")
 }
 
-fn table_is_passive(state: &LuaState, key: Val, value: Val) -> bool {
-    if extract_frame_id(state, value).is_some() {
+fn table_is_passive(state: &LuaState, tainted: bool, key: Val, value: Val) -> bool {
+    if native_frame_id_from_val(state, value).is_some() {
         return true;
     }
     let Val::Str(reference) = key else {
@@ -577,8 +579,7 @@ fn table_is_passive(state: &LuaState, key: Val, value: Val) -> bool {
     let Some(text) = state.gc.string_arena.get(reference).map(|s| s.data()) else {
         return false;
     };
-    let keep_mixin =
-        !crate::lua_api::taint::is_active_stack_tainted(state) && text.ends_with(b"Mixin");
+    let keep_mixin = !tainted && text.ends_with(b"Mixin");
     !(text.starts_with(b"C_") || keep_mixin || text == b"Enum" || text == b"Constants")
 }
 
