@@ -273,7 +273,10 @@ fn tooltip_owner_clear_forever_owner_reassignment_lifecycle() {
         tip:SetOwner(owner_a, "ANCHOR_NONE")
         assert(tip:IsShown(), "same owner retains visibility")
         assert(tip:NumLines() == 0, "same-owner SetOwner clears lines")
-        assert(tip:GetLeftLine(1) == nil, "cleared tooltip exposes no line")
+        local cleared = tip:GetLeftLine(1)
+        assert(cleared ~= nil, "declared line FontString remains exposed after clear")
+        assert(cleared:GetText() == nil or cleared:GetText() == "",
+            "cleared tooltip exposes no line content")
 
         tip:AddLine("Second")
         tip:SetOwner(owner_b, "ANCHOR_NONE")
