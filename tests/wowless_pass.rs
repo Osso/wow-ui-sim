@@ -123,6 +123,28 @@ fn clean_bounds_query_allows_an_existing_shared_view() {
 }
 
 #[test]
+fn dirty_sibling_keeps_clean_bounds_query_shared_view() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local a = CreateFrame('Frame', nil, UIParent)
+        a:SetSize(100, 20)
+        a:SetPoint('CENTER')
+        local b = CreateFrame('Frame', nil, UIParent)
+        b:SetAllPoints(a)
+        assert(b:GetRect())
+        a:SetAllPoints(UIParent)
+        DirtySiblingBounds = b
+    "#,
+    )
+    .unwrap();
+    let view = env.state().borrow();
+    env.eval::<f64>("return (select(3, DirtySiblingBounds:GetBoundsRect()))")
+        .unwrap();
+    drop(view);
+}
+
+#[test]
 fn invisible_frames_resolve_on_explicit_geometry_query() {
     let env = WowLuaEnv::new().unwrap();
     let modern = wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();

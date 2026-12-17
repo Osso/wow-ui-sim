@@ -25,7 +25,7 @@
 //! down); WoW UI origin is bottom-left (y grows up). The `screen_height
 //! - y - height` terms convert between them.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, state_handle};
 use crate::lua_bridge::table_set_rust_fn;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -168,10 +168,19 @@ fn query_pending(state: &LuaState, id: u64) -> LuaResult<bool> {
         if plan.layout_missing || plan.is_dirty || plan.root_stale {
             return Ok(true);
         }
+        note_resolver_visit(state)?;
         let (targets, _, _) = anchor_targets(state, current)?;
         stack.extend(targets.into_iter().map(|(target, _)| target));
     }
     Ok(false)
+}
+
+fn has_pending_geometry_work(state: &LuaState) -> LuaResult<bool> {
+    Ok(borrow_state(state)?.widgets.has_pending_layout_work())
+}
+
+fn can_mutate_state(state: &LuaState) -> bool {
+    state_handle(state).is_ok_and(|handle| handle.try_borrow_mut().is_ok())
 }
 
 fn resolve_anchor_targets(
@@ -199,17 +208,48 @@ fn resolve_anchor_targets(
     Ok(changed)
 }
 
+fn resolve_bounds_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    if !has_pending_geometry_work(state)? || !query_pending(state, id)? {
+        return Ok(());
+    }
+    if can_mutate_state(state) {
+        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
+    }
+    Ok(())
+}
+
+fn refresh_ptr_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let pending = {
+        let sim = borrow_state(state)?;
+        sim.widgets.is_rect_dirty(id)
+            || sim
+                .widgets
+                .get(id)
+                .is_some_and(|frame| frame.rect_needs_resolution)
+    };
+    if pending {
+        borrow_state_mut(state)?.resolve_rect_if_dirty(id);
+    }
+    Ok(())
+}
+
 /// Bounds and hit queries consume the stored rect even when it is invalid.
 /// A reverse anchor can be invalidated without being a queued layout root.
 pub(crate) fn refresh_cached_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    if !query_pending(state, id)? {
-        return Ok(());
-    }
     if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
+        resolve_bounds_targets(state, id)?;
         return Ok(());
     }
-    borrow_state_mut(state)?.resolve_rect_if_dirty(id);
+    refresh_ptr_rect(state, id)
+}
+
+fn resolve_queryable_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    if !has_pending_geometry_work(state)? {
+        return Ok(());
+    }
+    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() || query_pending(state, id)? {
+        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
+    }
     Ok(())
 }
 
@@ -222,9 +262,7 @@ pub(crate) fn resolve_queryable_rect(
     id: u64,
 ) -> LuaResult<Option<(crate::LayoutRect, f32, f32)>> {
     crate::lua_api::frame::methods::secret_origin::require_geometry_readable(state, id)?;
-    if query_pending(state, id)? {
-        resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
-    }
+    resolve_queryable_targets(state, id)?;
 
     let sim = borrow_state(state)?;
     let Some(frame) = sim.widgets.get(id) else {
@@ -419,6 +457,13 @@ mod tests {
             resolver_visits(&env) - before,
             0,
             "clean read visits no targets"
+        );
+        let query_before = resolver_visits(&env);
+        env.exec("assert(ChainedTarget:GetRect())").unwrap();
+        assert_eq!(
+            resolver_visits(&env) - query_before,
+            0,
+            "clean getter visits no targets"
         );
         let edit_before = resolver_visits(&env);
         env.exec("ChainedTarget:SetWidth(321); assert(ChainedTarget:IsMouseOver() == false)")
