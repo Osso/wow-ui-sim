@@ -2690,6 +2690,14 @@ mod tests {
             systems[0].field("system").and_then(EditModeValue::number),
             Some(8.0)
         );
+        let varied = "2 0 4 9 0 0 2 0 0 C 1 5 2 0 8 WorldFrame 12.5 -3 #$\0";
+        let parsed_varied = decode_account_cache(Some(varied));
+        assert!(!parsed_varied.missing_layouts);
+        let varied_names: Vec<_> = ["9", "2", "C"].into_iter().map(str::to_owned).collect();
+        assert_eq!(parsed_layout_names(&parsed_varied), varied_names);
+        let varied_systems = layout_systems(&parsed_varied.layouts[2]);
+        assert_eq!(number_field(&varied_systems[0], "system"), Some(5.0));
+        assert_eq!(number_field(&varied_systems[0], "systemIndex"), Some(3.0));
         let damaged = "2 0 4 7 0 0 1 0 0 B 1 8 0 1 6 UIParent 35 145\0";
         assert!(decode_account_cache(Some(damaged)).missing_layouts);
     }
