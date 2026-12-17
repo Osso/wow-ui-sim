@@ -24,9 +24,10 @@
 //!   Verified by the `frame_mixin_index` test below.
 
 use crate::lua_api::SimState;
+use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{
-    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set,
-    registry_table_or_create, state_handle, table_get_static, val_to_string,
+    borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
+    table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
 use rilua::stdlib::base::{lua_ipairs, lua_next, lua_pairs};
@@ -43,7 +44,6 @@ const ORIGINAL_NEXT_KEY: &str = "__original_next";
 const ORIGINAL_IPAIRS_KEY: &str = "__original_ipairs";
 const FRAME_CHILDREN_ITER_KEY: &str = "__frame_children_iter";
 const FILTERED_GLOBAL_ITER_KEY: &str = "__filtered_global_iter";
-const FILTERED_GLOBAL_CURSOR_KEY: &str = "__filtered_global_cursor";
 
 const A_PRINT_LUA: &str = r#"
 function A_Print(...)
@@ -416,7 +416,7 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
     };
     let control = stack_val(state, 2);
     check_table_access(state, table_ref, Some(control), TableAccess::Iterate)?;
-    let Some(mut cursor) = load_global_cursor(state, control)? else {
+    let Some(mut cursor) = load_global_cursor(state, control) else {
         return scan_global_from_control(state, table_ref, control);
     };
     loop {
@@ -429,7 +429,7 @@ fn filtered_global_iter(state: &mut LuaState) -> LuaResult<u32> {
         if is_passive_global_value(state, next_value) {
             continue;
         }
-        save_global_cursor(state, next_key, cursor)?;
+        save_global_cursor(state, next_key, cursor);
         state.push(next_key);
         state.push(next_value);
         return Ok(2);
@@ -467,31 +467,18 @@ fn load_global_cursor(state: &mut LuaState, control: Val) -> LuaResult<Option<u6
     if control.is_nil() {
         return Ok(Some(0));
     }
-    let table_ref = global_cursor_table(state)?;
-    let value = state
-        .gc
-        .tables
-        .get(table_ref)
-        .map_or(Val::Nil, |table| table.get(control, &state.gc.string_arena));
-    match value {
-        Val::Num(cursor) if cursor.is_finite() && cursor >= 0.0 => Ok(Some(cursor as u64)),
-        _ => Ok(None),
-    }
+    let cached = state
+        .app_data::<WowLuaAppData>()
+        .and_then(|app| app.filtered_global_cursor);
+    Ok(match cached {
+        Some((last_key, cursor)) if last_key == control => Some(cursor),
+        _ => None,
+    })
 }
 
-fn save_global_cursor(state: &mut LuaState, key: Val, cursor: u64) -> LuaResult<()> {
-    let table_ref = global_cursor_table(state)?;
-    if let Some(table) = state.gc.tables.get_mut(table_ref) {
-        table.raw_set(key, Val::Num(cursor as f64), &state.gc.string_arena)?;
-    }
-    state.gc.barrier_back(table_ref);
-    Ok(())
-}
-
-fn global_cursor_table(state: &mut LuaState) -> LuaResult<GcRef<RiluaTable>> {
-    match registry_table_or_create(state, FILTERED_GLOBAL_CURSOR_KEY) {
-        Val::Table(table_ref) => Ok(table_ref),
-        _ => Err(runtime_error("filtered global cursor table unavailable")),
+fn save_global_cursor(state: &mut LuaState, key: Val, cursor: u64) {
+    if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
+        app.filtered_global_cursor = Some((key, cursor));
     }
 }
 
