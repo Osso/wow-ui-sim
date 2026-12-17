@@ -1363,3 +1363,68 @@ fn edit_mode_forever_type_five_reads_secondary_block_without_overwriting_anchor(
     )
     .expect("type 5 secondary block");
 }
+
+#[test]
+fn edit_mode_cache_prefers_complete_stream_over_incomplete_rows() {
+    let account = if is_forever() {
+        "2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##\0"
+    } else {
+        "2 0 4 1 0 1 8 0 1 6 6 UIParent 35 145 -1 ##\0"
+    };
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 1);
+    let count: i32 = env
+        .eval(
+            r#"
+            local layouts = C_EditMode.GetLayouts().layouts
+            assert(#layouts == 1, "one complete layout")
+            assert(layouts[1].layoutName == "0")
+            assert(#layouts[1].systems == 1, "system 8 survives")
+            local system = layouts[1].systems[1]
+            assert(system.system == 8 and system.systemIndex == 1)
+            assert(system.isInDefaultPosition == true and system.hidden == false)
+            local anchor = system.anchorInfo
+            assert(anchor.point == "BOTTOMLEFT" and anchor.relativeTo == "UIParent")
+            assert(anchor.offsetX == 35 and anchor.offsetY == 145)
+            return #layouts
+            "#,
+        )
+        .expect("read complete layout stream");
+    assert_eq!(count, 1);
+}
+
+fn delete_equal_row(remove: i32) -> (i32, i32, i32) {
+    let account = "2 0 4 1 A 0 4 0 A 0 4 1 A 0\0";
+    let (_temp, env) = load_env_with_caches(account, "0 0 0 0 0\0", 2);
+    env.eval(&format!(
+        r#"
+        local presets = Enum.EditModePresetLayoutsMeta.NumValues
+        local t = C_EditMode.GetLayouts()
+        table.remove(t.layouts, {remove})
+        t.activeLayout = 1
+        C_EditMode.SaveLayouts(t)
+        C_EditMode.OnLayoutDeleted(presets + {remove})
+        C_EditMode.SetActiveLayout(presets + 2)
+        local info = C_EditMode.GetLayouts()
+        return info.activeLayout, #info.layouts, presets
+        "#
+    ))
+    .expect("delete equal row")
+}
+
+#[test]
+fn edit_mode_cache_deleting_equal_row_keeps_survivor_bytes() {
+    let (active, count, presets) = delete_equal_row(2);
+    assert_eq!(count, 2, "middle deletion removes exactly one saved row");
+    assert_eq!(
+        active,
+        presets + 2,
+        "deleting middle equal row keeps both survivor bytes 1"
+    );
+    let (active, count, presets) = delete_equal_row(3);
+    assert_eq!(count, 2, "last deletion removes exactly one saved row");
+    let expected = if is_forever() { 2 } else { presets + 2 };
+    assert_eq!(
+        active, expected,
+        "deleting last equal row keeps the second survivor byte 0"
+    );
+}

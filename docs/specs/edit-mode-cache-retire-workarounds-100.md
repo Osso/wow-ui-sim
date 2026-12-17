@@ -48,15 +48,22 @@ UNKNOWN).
   (row spec byte = low byte if <= 1 else 0, else 0). **UNKNOWN (Q1, Retail and Forever):**
   the order of the optional integer and the layout name. `2 0 1 7 0` has no authoritative
   reading. A numeric name is not a row boundary: an integer token after a row can be the next
-  row's numeric name. The reader evaluates both readings of an ambiguous header and chooses
-  the continuation with the most complete rows (preferring the optional reading on a tie,
-  and a clean end breaks a tie); a chosen row therefore cannot discard a complete later
-  parse. Thus `2 0 4 7 0 0 B 0`, `2 0 4 7 0 0 8 0`, and `2 0 4 7 0 0 8 0 3 New 1` keep both
-  complete rows (`7, B` and `7, 8`), mixed headers `2 0 4 1 A 0 4 7 0` keep both complete
-  rows (`A`, `7`), and `2 0 4 1 A 0 3 New 1` keeps validated `A` before the truncated row.
-  Continuation results are memoized by token cursor, so attempts stay linear (21 attempts
-  for the 20-row truncated fixture). Speculative work inside one attempt remains unbounded
-  by attempt count (KNOWN GAP below).
+  row's numeric name. The reader tries the optional reading first and prefers a complete
+  stream (clean end) over a recovered prefix: a complete parse cannot lose to two incomplete
+  rows (Forever `2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##` keeps system 8 without truncation;
+  Retail/PTR add the relativePoint token before `UIParent`). After an optional row its
+  continuation is resolved before the non-optional reading: if the continuation is complete
+  or recovers at least one further row, the non-optional reading is not tried; only an
+  unparseable trailing remainder tries it. That reading wins only when it is complete or
+  recovers more rows (optional wins ties). Thus `2 0 4 7 0 0 B 0`, `2 0 4 7 0 0 8 0`, and
+  `2 0 4 7 0 0 8 0 3 New 1` keep both complete rows (`7, B` and `7, 8`), mixed headers
+  `2 0 4 1 A 0 4 7 0` keep both complete rows (`A`, `7`), and `2 0 4 1 A 0 3 New 1` keeps
+  validated `A` before the truncated row. Candidate rows are read lazily (a rejected
+  alternative is not built) and continuation results are memoized by token cursor in an
+  explicit-stack solver, so attempts and system reads stay linear: 21 attempts for the
+  20-row truncated fixture, and 100 blocks of `4 1 k 0 8 1 0 4 X 0 0 3 0 0` (400 zero-system
+  rows) do not build `k` speculative systems (`n(n-1)/2 = 4,950`) even with a truncated
+  `3 New 1` tail.
   It makes no native precedence claim and no test asserts either reading as native.
   Legacy (< 2) is `<len> <name> <numericField> <systemCount>` with the byte-counted name
   (length 1..=50).
@@ -108,9 +115,15 @@ UNKNOWN).
     existing equal occurrence). Matching uses Lua table equality with Nil-valued and absent
     fields equal, so a published row whose nil `systemIndex` was omitted by Lua still
     matches its decoded row. Otherwise the byte defaults to 0 (native SaveLayouts byte
-    derivation is UNKNOWN). `OnLayoutDeleted` clears every spec slot
-    that references the deleted index to 0 and shifts higher spec slots by -1 because the
-    shipped `EditModeManager:DeleteLayout` calls `table.remove` and shifts higher indices.
+    derivation is UNKNOWN). When `SaveLayouts` reduces the row count, the prior occurrence
+    list is retained until `OnLayoutDeleted(index)`: the shipped manager calls
+    `table.remove`, `SaveLayouts`, then `OnLayoutDeleted` with the combined index; the model
+    removes the deleted custom occurrence from the prior list and rematches the saved rows
+    against the survivors. Thus deleting the middle or last of three equal rows (`[1,0,1]`)
+    leaves `[1,1]` or `[1,0]` respectively, not the deleted occurrence's byte.
+    `OnLayoutDeleted` clears every spec slot that references the deleted index to 0 and
+    shifts higher spec slots by -1 because the shipped `EditModeManager:DeleteLayout` calls
+    `table.remove` and shifts higher indices.
   - PTR bytes are UNKNOWN; PTR uses the same live visible-list validation/clear model.
 - `SetActiveLayout` accepts the combined manager-list 1-based range
   `0..=presets + visibleCustomCount`; `visibleCustomCount` excludes the kind-2 Character
@@ -191,7 +204,11 @@ and uncached paths); the cache overwrites supplied ids.
   −1 escape, NUL stop, legacy length + numeric field, version guard, integer slots, profile
   preset counts, equal-index no-op preserving `-1` slots, live selection survival after file
   import and spec changes, kind-2 active-rule and filtered range, continuation merge, invalid
-  digits, Forever rejected-index fallback and type>5 rejection.
+  digits, Forever rejected-index fallback and type>5 rejection, complete-stream recovery
+  (`edit_mode_cache_prefers_complete_stream_over_incomplete_rows`), and equal-row deletion
+  bytes (`edit_mode_cache_deleting_equal_row_keeps_survivor_bytes`).
+- `src/c_api/c_edit_mode_cache.rs` unit tests — linear truncated attempts, complete-stream
+  truncation status, and bounded system reads for ambiguous blocks.
 - `tests/edit_mode_profile_registration.rs` — published member surface by profile.
 - `tests/edit_mode_cache_startup.rs` — file-cache import through real startup (Retail/PTR/
   Forever), empty-cache and file-backed Game Menu opener, original consumer switch.
@@ -200,15 +217,6 @@ and uncached paths); the cache overwrites supplied ids.
 
 ## Known gaps
 
-- [ ] Reviewer finding 3 (quadratic work inside recovery attempts) is pre-existing at base
-  `fe84ee7b0c9c73a2f2c1049fbb55e52807ca3d10` and is not fixed by this lane. Counterexample
-  (Retail v2 numeric fields): after `2 0`, repeat `4 7 0 1000 8 2 0 4 1 X 0 0 3 0` 1,000
-  times and append `3 New 1\0`. At each block start the optional reading takes `1000` as the
-  system count and scans a complete speculative Retail system including secondary data and
-  settings across the next boundary; the last block runs out and resets to the short
-  reading. That is n(n-1)/2 = 499,500 complete speculative system decodes for n = 1,000
-  blocks, while the attempt count records one attempt per scan. Attempts stay linear; work
-  inside attempts is not bounded. No native result is claimed and no fix is made here.
 - [ ] Forever startup through the original `EditModeManagerFrame:SelectLayout` hits a nil
   dereference in `NotifyChatOfLayoutChange` because the manager reads its stale
   `layoutInfo.layouts[0]` after `C_EditMode.SetActiveLayout` while `activeLayout` was

@@ -54,6 +54,7 @@ struct LayoutRow {
 #[derive(Clone)]
 pub(crate) struct EditModeCacheState {
     layouts: Vec<LayoutRow>,
+    pre_save_rows: Vec<LayoutRow>,
     active_layout: EditModeValue,
     account_settings: Option<Vec<EditModeValue>>,
     character_slots: [f64; 5],
@@ -71,6 +72,7 @@ impl Default for EditModeCacheState {
     fn default() -> Self {
         Self {
             layouts: Vec::new(),
+            pre_save_rows: Vec::new(),
             active_layout: EditModeValue::Nil,
             account_settings: None,
             character_slots: [0.0; 5],
@@ -479,6 +481,7 @@ pub fn load_caches(
     let rule_14 = game_rule_14_active_sim(&sim);
     let model = &mut sim.edit_mode_cache;
     model.layouts = layouts;
+    model.pre_save_rows.clear();
     model.account_settings = Some(merge_account_settings(account.settings, defaults));
     model.character_slots = parse_character_slots(character_cache);
     model.reset_retail_file_slots();
@@ -777,7 +780,13 @@ impl EditModeCacheState {
                 row.field("layoutType").and_then(EditModeValue::number) != Some(PRESET_LAYOUT_TYPE)
             })
             .collect();
-        let bytes = self.carry_spec_bytes(&saved);
+        let previous = std::mem::take(&mut self.layouts);
+        let bytes = match_spec_bytes(&previous, &saved);
+        if saved.len() < previous.len() {
+            self.pre_save_rows = previous;
+        } else {
+            self.pre_save_rows.clear();
+        }
         self.layouts = saved
             .into_iter()
             .zip(bytes)
@@ -789,25 +798,51 @@ impl EditModeCacheState {
         self.active_layout = active;
     }
 
-    /// Saved Lua rows do not publish the header byte. Match each saved row
-    /// to an unused existing row occurrence in order; otherwise default 0.
-    fn carry_spec_bytes(&self, saved: &[EditModeValue]) -> Vec<f64> {
-        let mut used = vec![false; self.layouts.len()];
-        saved
-            .iter()
-            .map(|value| self.take_spec_byte(value, &mut used))
-            .collect()
-    }
-
-    fn take_spec_byte(&self, value: &EditModeValue, used: &mut [bool]) -> f64 {
-        for (index, row) in self.layouts.iter().enumerate() {
-            if !used[index] && lua_table_value_eq(&row.value, value) {
-                used[index] = true;
-                return row.spec_byte;
-            }
+    /// Preserve a surviving row occurrence across DeleteLayout: the shipped
+    /// manager saves after table.remove, then calls OnLayoutDeleted(index).
+    pub(super) fn preserve_deleted_row_bytes(&mut self, deleted_custom_index: usize) {
+        let previous = std::mem::take(&mut self.pre_save_rows);
+        if previous.len() != self.layouts.len() + 1 {
+            return;
         }
-        0.0
+        let Some(index) = deleted_custom_index.checked_sub(1) else {
+            return;
+        };
+        if index >= previous.len() {
+            return;
+        }
+        let survivors: Vec<LayoutRow> = previous
+            .into_iter()
+            .enumerate()
+            .filter(|(position, _)| *position != index)
+            .map(|(_, row)| row)
+            .collect();
+        let values: Vec<EditModeValue> = self.layouts.iter().map(|row| row.value.clone()).collect();
+        let bytes = match_spec_bytes(&survivors, &values);
+        for (row, byte) in self.layouts.iter_mut().zip(bytes) {
+            row.spec_byte = byte;
+        }
     }
+}
+
+/// Saved Lua rows do not publish the header byte. Match each saved row
+/// to an unused existing row occurrence in order; otherwise default 0.
+fn match_spec_bytes(existing: &[LayoutRow], saved: &[EditModeValue]) -> Vec<f64> {
+    let mut used = vec![false; existing.len()];
+    saved
+        .iter()
+        .map(|value| take_spec_byte(existing, value, &mut used))
+        .collect()
+}
+
+fn take_spec_byte(existing: &[LayoutRow], value: &EditModeValue, used: &mut [bool]) -> f64 {
+    for (index, row) in existing.iter().enumerate() {
+        if !used[index] && lua_table_value_eq(&row.value, value) {
+            used[index] = true;
+            return row.spec_byte;
+        }
+    }
+    0.0
 }
 
 /// Compare decoded and Lua-round-tripped values, treating an explicit Nil
@@ -1029,73 +1064,265 @@ struct RowCandidate {
 
 fn read_all_layouts(reader: &mut CacheReader<'_>, version: f64) -> (Vec<LayoutRow>, bool) {
     let start = reader.cursor;
-    let mut scores = HashMap::new();
-    let mut choices = HashMap::new();
-    let plan = continuation(reader.bytes, start, version, &mut scores, &mut choices);
+    let mut recovery = Recovery::new(reader.bytes, version);
+    let plan = recovery.run(start);
     let mut rows = Vec::new();
     let mut cursor = start;
-    while let Some(choice) = choices.remove(&cursor) {
+    while let Some(choice) = recovery.choices.remove(&cursor) {
         cursor = choice.next;
         rows.push(choice.row);
     }
     (rows, !plan.clean)
 }
 
-fn continuation(
-    bytes: &[u8],
-    cursor: usize,
+struct Recovery<'a> {
+    bytes: &'a [u8],
     version: f64,
-    scores: &mut HashMap<usize, Continuation>,
-    choices: &mut HashMap<usize, RowCandidate>,
-) -> Continuation {
-    if let Some(&score) = scores.get(&cursor) {
-        return score;
-    }
-    let candidates = row_candidates(bytes, cursor, version);
-    if candidates.is_empty() {
-        let score = Continuation {
-            rows: 0,
-            clean: !has_tokens(bytes, cursor),
-        };
-        scores.insert(cursor, score);
-        return score;
-    }
-    let (best, choice) = best_candidate(bytes, candidates, version, scores, choices);
-    if let Some(choice) = choice {
-        choices.insert(cursor, choice);
-    }
-    scores.insert(cursor, best);
-    best
+    scores: HashMap<usize, Continuation>,
+    choices: HashMap<usize, RowCandidate>,
+    stack: Vec<RecoveryFrame>,
 }
 
-fn best_candidate(
-    bytes: &[u8],
-    candidates: Vec<RowCandidate>,
-    version: f64,
-    scores: &mut HashMap<usize, Continuation>,
-    choices: &mut HashMap<usize, RowCandidate>,
-) -> (Continuation, Option<RowCandidate>) {
-    let mut best = Continuation {
-        rows: 0,
-        clean: false,
-    };
-    let mut chosen = None;
-    for candidate in candidates {
-        let child = continuation(bytes, candidate.next, version, scores, choices);
+impl<'a> Recovery<'a> {
+    fn new(bytes: &'a [u8], version: f64) -> Self {
+        Self {
+            bytes,
+            version,
+            scores: HashMap::new(),
+            choices: HashMap::new(),
+            stack: Vec::new(),
+        }
+    }
+
+    fn run(&mut self, start: usize) -> Continuation {
+        if let Some(&score) = self.scores.get(&start) {
+            return score;
+        }
+        let mut descend = Some(start);
+        let mut returned = None;
+        loop {
+            if let Some(result) = self.step(&mut descend, &mut returned) {
+                return result;
+            }
+        }
+    }
+
+    fn step(
+        &mut self,
+        descend: &mut Option<usize>,
+        returned: &mut Option<Continuation>,
+    ) -> Option<Continuation> {
+        if let Some(cursor) = descend.take() {
+            return self.descend(cursor, descend, returned);
+        }
+        let score = returned.take().expect("settled child continuation");
+        let frame = self.stack.last_mut().expect("awaiting recovery frame");
+        if let Some(next) = frame.absorb_child(score, self.bytes, self.version) {
+            *descend = Some(next);
+            return None;
+        }
+        let finished = self.stack.pop().expect("completed recovery frame");
+        self.finish(finished, returned)
+    }
+
+    fn descend(
+        &mut self,
+        cursor: usize,
+        descend: &mut Option<usize>,
+        returned: &mut Option<Continuation>,
+    ) -> Option<Continuation> {
+        if let Some(&score) = self.scores.get(&cursor) {
+            *returned = Some(score);
+            return None;
+        }
+        let (frame, child) = RecoveryFrame::open(self.bytes, cursor, self.version);
+        if let Some(next) = child {
+            self.stack.push(frame);
+            *descend = Some(next);
+            return None;
+        }
+        self.finish(frame, returned)
+    }
+
+    fn finish(
+        &mut self,
+        frame: RecoveryFrame,
+        returned: &mut Option<Continuation>,
+    ) -> Option<Continuation> {
+        self.scores.insert(frame.cursor, frame.best_score);
+        if let Some(choice) = frame.best_choice {
+            self.choices.insert(frame.cursor, choice);
+        }
+        if self.stack.is_empty() {
+            Some(frame.best_score)
+        } else {
+            *returned = Some(frame.best_score);
+            None
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum FrameMode {
+    WaitingOptional,
+    WaitingOnly,
+    WaitingNonOptional,
+    Done,
+}
+
+struct RecoveryFrame {
+    cursor: usize,
+    token1: i64,
+    after_header: usize,
+    mode: FrameMode,
+    pending: Option<RowCandidate>,
+    best_score: Continuation,
+    best_choice: Option<RowCandidate>,
+}
+
+impl RecoveryFrame {
+    fn open(bytes: &[u8], cursor: usize, version: f64) -> (Self, Option<usize>) {
+        let mut scan = CacheReader { bytes, cursor };
+        let Some(token1) = scan.read_int() else {
+            return (Self::leaf(bytes, cursor), None);
+        };
+        let after_header = scan.cursor;
+        if version >= 2.0 {
+            let mut probe = CacheReader {
+                bytes,
+                cursor: after_header,
+            };
+            if optional_header_present(&mut probe, token1)
+                && let Some(candidate) =
+                    candidate_reading(bytes, after_header, token1, version, true)
+            {
+                let mode = FrameMode::WaitingOptional;
+                return Self::from_candidate(cursor, token1, after_header, mode, candidate);
+            }
+        }
+        Self::open_reading(bytes, cursor, token1, after_header, version)
+    }
+
+    fn open_reading(
+        bytes: &[u8],
+        cursor: usize,
+        token1: i64,
+        after_header: usize,
+        version: f64,
+    ) -> (Self, Option<usize>) {
+        match candidate_reading(bytes, after_header, token1, version, false) {
+            Some(candidate) => Self::from_candidate(
+                cursor,
+                token1,
+                after_header,
+                FrameMode::WaitingOnly,
+                candidate,
+            ),
+            None => (Self::leaf(bytes, cursor), None),
+        }
+    }
+
+    fn from_candidate(
+        cursor: usize,
+        token1: i64,
+        after_header: usize,
+        mode: FrameMode,
+        candidate: RowCandidate,
+    ) -> (Self, Option<usize>) {
+        let next = candidate.next;
+        (
+            Self::waiting(cursor, token1, after_header, mode, candidate),
+            Some(next),
+        )
+    }
+
+    fn waiting(
+        cursor: usize,
+        token1: i64,
+        after_header: usize,
+        mode: FrameMode,
+        candidate: RowCandidate,
+    ) -> Self {
+        Self {
+            cursor,
+            token1,
+            after_header,
+            mode,
+            pending: Some(candidate),
+            best_score: Continuation {
+                rows: 0,
+                clean: false,
+            },
+            best_choice: None,
+        }
+    }
+
+    fn leaf(bytes: &[u8], cursor: usize) -> Self {
+        Self {
+            cursor,
+            token1: 0,
+            after_header: cursor,
+            mode: FrameMode::Done,
+            pending: None,
+            best_score: Continuation {
+                rows: 0,
+                clean: !has_tokens(bytes, cursor),
+            },
+            best_choice: None,
+        }
+    }
+
+    fn absorb_child(&mut self, child: Continuation, bytes: &[u8], version: f64) -> Option<usize> {
         let score = Continuation {
             rows: child.rows + 1,
             clean: child.clean,
         };
-        if continuation_better(score, best) {
-            best = score;
-            chosen = Some(candidate);
+        match self.mode {
+            FrameMode::WaitingOptional => self.finish_optional(child, score, bytes, version),
+            FrameMode::WaitingNonOptional => {
+                if continuation_better(score, self.best_score) {
+                    self.best_score = score;
+                    self.best_choice = self.pending.take();
+                }
+                self.mode = FrameMode::Done;
+                None
+            }
+            FrameMode::WaitingOnly => {
+                self.best_score = score;
+                self.best_choice = self.pending.take();
+                self.mode = FrameMode::Done;
+                None
+            }
+            FrameMode::Done => None,
         }
     }
-    (best, chosen)
+
+    fn finish_optional(
+        &mut self,
+        child: Continuation,
+        score: Continuation,
+        bytes: &[u8],
+        version: f64,
+    ) -> Option<usize> {
+        self.best_score = score;
+        self.best_choice = self.pending.take();
+        if score.clean || child.rows > 0 {
+            self.mode = FrameMode::Done;
+            return None;
+        }
+        let candidate = candidate_reading(bytes, self.after_header, self.token1, version, false)?;
+        let next = candidate.next;
+        self.pending = Some(candidate);
+        self.mode = FrameMode::WaitingNonOptional;
+        Some(next)
+    }
 }
 
 fn continuation_better(candidate: Continuation, best: Continuation) -> bool {
-    candidate.rows > best.rows || (candidate.rows == best.rows && candidate.clean && !best.clean)
+    if candidate.clean != best.clean {
+        return candidate.clean;
+    }
+    candidate.rows > best.rows
 }
 
 fn has_tokens(bytes: &[u8], cursor: usize) -> bool {
@@ -1104,39 +1331,7 @@ fn has_tokens(bytes: &[u8], cursor: usize) -> bool {
         .is_some_and(|rest| rest.iter().any(|byte| !byte.is_ascii_whitespace()))
 }
 
-fn row_candidates(bytes: &[u8], start: usize, version: f64) -> Vec<RowCandidate> {
-    let mut scan = CacheReader {
-        bytes,
-        cursor: start,
-    };
-    let Some(token1) = scan.read_int() else {
-        return Vec::new();
-    };
-    let after_header = scan.cursor;
-    if version < 2.0 {
-        return legacy_candidate(bytes, after_header, token1)
-            .into_iter()
-            .collect();
-    }
-    let allow_optional = optional_header_present(&mut scan, token1);
-    let mut candidates = Vec::new();
-    if allow_optional {
-        candidates.extend(v2_candidate(bytes, after_header, token1, version, true));
-    }
-    candidates.extend(v2_candidate(bytes, after_header, token1, version, false));
-    candidates
-}
-
-fn legacy_candidate(bytes: &[u8], cursor: usize, len: i64) -> Option<RowCandidate> {
-    let mut scan = CacheReader { bytes, cursor };
-    let (value, spec_byte) = read_legacy_layout(&mut scan, len)?;
-    Some(RowCandidate {
-        row: LayoutRow { value, spec_byte },
-        next: scan.cursor,
-    })
-}
-
-fn v2_candidate(
+fn candidate_reading(
     bytes: &[u8],
     cursor: usize,
     token1: i64,
@@ -1144,7 +1339,11 @@ fn v2_candidate(
     optional: bool,
 ) -> Option<RowCandidate> {
     let mut scan = CacheReader { bytes, cursor };
-    let (value, spec_byte) = read_v2_layout(&mut scan, token1, version, optional)?;
+    let (value, spec_byte) = if version < 2.0 {
+        read_legacy_layout(&mut scan, token1)?
+    } else {
+        read_v2_layout(&mut scan, token1, version, optional)?
+    };
     Some(RowCandidate {
         row: LayoutRow { value, spec_byte },
         next: scan.cursor,
@@ -1288,6 +1487,8 @@ fn read_system(
     effective_type: i64,
     version: f64,
 ) -> Option<ParsedSystem> {
+    #[cfg(test)]
+    record_system_read();
     let system = reader.read_int()? as f64;
     let raw_index = reader.read_int()? as f64;
     let default_position = reader.read_int()? as f64;
@@ -1582,11 +1783,17 @@ fn frame_point(value: f64) -> String {
 #[cfg(test)]
 thread_local! {
     static PARSE_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SYSTEM_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[cfg(test)]
 fn record_parse_attempt() {
     PARSE_ATTEMPTS.with(|count| count.set(count.get() + 1));
+}
+
+#[cfg(test)]
+fn record_system_read() {
+    SYSTEM_READS.with(|count| count.set(count.get() + 1));
 }
 
 #[cfg(test)]
@@ -1597,6 +1804,16 @@ fn reset_parse_attempts() {
 #[cfg(test)]
 fn parse_attempt_count() -> usize {
     PARSE_ATTEMPTS.with(std::cell::Cell::get)
+}
+
+#[cfg(test)]
+fn system_read_count() -> usize {
+    SYSTEM_READS.with(std::cell::Cell::get)
+}
+
+#[cfg(test)]
+fn reset_system_reads() {
+    SYSTEM_READS.with(|count| count.set(0));
 }
 
 #[cfg(test)]
@@ -1615,5 +1832,54 @@ mod tests {
         assert!(parsed.missing_layouts);
         assert_eq!(parsed.layouts.len(), 20);
         assert_eq!(parse_attempt_count(), 21);
+    }
+
+    #[test]
+    fn complete_stream_preferred_without_false_truncation() {
+        let complete =
+            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+                "2 0 4 1 0 1 8 0 1 6 UIParent 35 145 ##\0"
+            } else {
+                "2 0 4 1 0 1 8 0 1 6 6 UIParent 35 145 -1 ##\0"
+            };
+        let parsed = decode_account_cache(Some(complete));
+        assert!(!parsed.missing_layouts, "complete stream is not truncated");
+        assert_eq!(parsed.layouts.len(), 1);
+        assert_eq!(parsed.layouts[0].layout_type(), Some(ACCOUNT_LAYOUT_TYPE));
+        let truncated = decode_account_cache(Some("2 0 4 1 A 0 3 New 1\0"));
+        assert!(truncated.missing_layouts, "damaged stream still warns");
+    }
+
+    fn layout_name(row: &LayoutRow) -> &str {
+        match row.value.field("layoutName") {
+            Some(EditModeValue::String(name)) => name.as_str(),
+            _ => "",
+        }
+    }
+
+    #[test]
+    fn ambiguous_recovery_system_reads_stay_linear() {
+        let blocks = 100;
+        let mut text = String::from("2 0");
+        for k in (0..blocks).rev() {
+            text.push_str(&format!(" 4 1 {k} 0 8 1 0 4 X 0 0 3 0 0"));
+        }
+        reset_system_reads();
+        let parsed = decode_account_cache(Some(&format!("{text}\0")));
+        assert!(system_read_count() <= 2 * blocks, "bounded system scans");
+        if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+            assert!(!parsed.missing_layouts);
+            assert_eq!(parsed.layouts.len(), 4 * blocks);
+            assert_eq!(layout_name(&parsed.layouts[0]), "99");
+            assert_eq!(layout_name(&parsed.layouts[2]), "X");
+            reset_system_reads();
+            let truncated = decode_account_cache(Some(&format!("{text} 3 New 1\0")));
+            assert!(truncated.missing_layouts);
+            assert_eq!(truncated.layouts.len(), 4 * blocks);
+            assert!(
+                system_read_count() <= 2 * blocks,
+                "bounded truncated recovery"
+            );
+        }
     }
 }
