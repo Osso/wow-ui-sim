@@ -122,10 +122,7 @@ mod tests {
     use super::*;
     use clap::Parser;
 
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../tests/common/profile_fixtures.rs"
-    ));
+    include!("../../../../../tests/common/profile_fixtures.rs");
 
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     #[test]
@@ -361,10 +358,9 @@ mod tests {
         std::fs::create_dir_all(&character).unwrap();
         std::fs::write(
             account.join("edit-mode-cache-account.txt"),
-            include_bytes!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
-            )),
+            include_bytes!(
+                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
+            ),
         )
         .unwrap();
         std::fs::write(

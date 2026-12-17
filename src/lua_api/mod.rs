@@ -85,7 +85,6 @@ pub use frame::methods::forbidden_aspects::input_propagation_forced;
 #[cfg(feature = "gui")]
 pub use frame::methods::widgets::set_slider_value_from_drag;
 pub use globals::global_frames::hide_runtime_hidden_frames;
-pub use globals::real::window_mode::WindowMode;
 pub use layout::{
     LayoutRect, anchor_position, compute_frame_rect, frame_position_from_anchor, get_parent_depth,
 };

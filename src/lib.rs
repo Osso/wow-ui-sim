@@ -106,6 +106,7 @@ pub mod stack;
 pub mod startup;
 pub mod texture;
 pub mod toc;
+#[cfg(feature = "gui")]
 pub mod tooltip_measure;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::catalog as traits;

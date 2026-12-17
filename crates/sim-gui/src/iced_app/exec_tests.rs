@@ -96,7 +96,7 @@ fn exec_reload_ui_replaces_environment_before_the_next_connection() {
     listener.set_nonblocking(true).unwrap();
     let (cmd_tx, cmd_rx) = mpsc::channel();
     let mut app = build_app(cmd_rx);
-    let old_lua = Rc::downgrade(&app.env.borrow().lua);
+    let old_lua = Rc::downgrade(app.env.borrow().loader_env().lua());
 
     let response = exchange(
         &mut app,

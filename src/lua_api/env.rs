@@ -62,7 +62,7 @@ impl WowLuaAppData {
 
 /// The WoW Lua environment.
 pub struct WowLuaEnv {
-    pub lua: Rc<RefCell<rilua::Lua>>,
+    pub(crate) lua: Rc<RefCell<rilua::Lua>>,
     pub(crate) state: Rc<RefCell<SimState>>,
     reload_loader: Option<Rc<ReloadLoader>>,
     bootstrap_kind: BootstrapKind,

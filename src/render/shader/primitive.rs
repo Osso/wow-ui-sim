@@ -77,7 +77,7 @@ impl TextureRequestTracker {
         }
     }
 
-    pub fn mark_ready(&mut self, path: &str) {
+    pub(crate) fn mark_ready(&mut self, path: &str) {
         if let Some(handles) = self.handles.get(path) {
             for handle in handles {
                 if handle.is_pending() || handle.is_staged() {
@@ -87,7 +87,7 @@ impl TextureRequestTracker {
         }
     }
 
-    pub fn mark_upload_retry(&mut self, path: &str) {
+    pub(crate) fn mark_upload_retry(&mut self, path: &str) {
         if let Some(handles) = self.handles.get(path) {
             for handle in handles {
                 if handle.is_pending() || handle.is_staged() {

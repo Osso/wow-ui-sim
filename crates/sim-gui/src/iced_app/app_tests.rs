@@ -145,7 +145,7 @@ fn reload_ui_shortcut_discards_lua_globals_and_old_frames() {
                C_Timer.After(0, function() old_timer_fired = true end)",
         )
         .unwrap();
-    let old_lua = Rc::downgrade(&app.env.borrow().lua);
+    let old_lua = Rc::downgrade(app.env.borrow().loader_env().lua());
     let textures = Rc::clone(&app.texture_manager);
     let fonts = Rc::clone(&app.font_system);
     {
@@ -315,7 +315,7 @@ fn reload_ui_requested_from_timer_retires_the_callback_environment() {
         .borrow()
         .exec("reload_sentinel = true; C_Timer.After(0, function() ReloadUI() end)")
         .unwrap();
-    let old_lua = Rc::downgrade(&app.env.borrow().lua);
+    let old_lua = Rc::downgrade(app.env.borrow().loader_env().lua());
     let _ = app.update(super::super::Message::ProcessTimers(Instant::now()));
     complete_gui_startup(&mut app);
     assert!(

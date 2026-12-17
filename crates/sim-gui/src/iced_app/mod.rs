@@ -13,7 +13,7 @@
 pub mod frame_collect;
 pub mod layout;
 
-#[cfg(all(test, unix))]
+#[cfg(all(test, feature = "gui", unix))]
 mod exec_tests;
 
 #[cfg(all(test, feature = "gui"))]
