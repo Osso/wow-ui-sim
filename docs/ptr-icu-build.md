@@ -65,8 +65,8 @@ binary with:
 cargo test --lib --locked --no-default-features --features sound,gui,client-ptr --no-run --message-format=json
 ```
 
-[`run_ptr_icu_tests.py`](../.github/scripts/run_ptr_icu_tests.py) selects that
-binary from Cargo's artifact records, rejects an empty `intl_native::tests::`
+[`run_ptr_icu_tests.py`](../.github/scripts/run_ptr_icu_tests.py) selects the
+`wow_ui_sim_core` library test binary from Cargo's artifact records, rejects an empty `intl_native::tests::`
 filter, and executes only those wrapper tests with a 90-second runtime limit.
 Compilation is separate from that limit. No WoW installation is required by
 these native-wrapper tests.

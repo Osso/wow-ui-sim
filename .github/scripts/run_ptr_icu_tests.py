@@ -16,13 +16,13 @@ def read_test_binary(build_log):
         event = json.loads(line)
         if (
             event.get("reason") == "compiler-artifact"
-            and event.get("target", {}).get("name") == "wow_ui_sim"
+            and event.get("target", {}).get("name") == "wow_ui_sim_core"
             and event.get("profile", {}).get("test")
             and event.get("executable")
         ):
             executables.add(event["executable"])
     if len(executables) != 1:
-        raise RuntimeError(f"Expected one wow_ui_sim test binary, found {executables}")
+        raise RuntimeError(f"Expected one wow_ui_sim_core test binary, found {executables}")
     executable = Path(executables.pop()).resolve(strict=True)
     return executable
 

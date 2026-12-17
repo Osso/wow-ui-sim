@@ -177,7 +177,7 @@ retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-
 retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries", "sim-core/retail-12-0-7", "sim-gui/retail-12-0-7"]
 retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "sim-core/retail-12-1-0", "sim-gui/retail-12-1-0"]
 retail-12-1-5 = ["retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-core/retail-12-1-5", "sim-gui/retail-12-1-5"]
-native-duration-formatting = ["sim-core/native-duration-formatting", "sim-gui/native-duration-formatting"]
+native-duration-formatting = ["dep:cc", "dep:pkg-config", "dep:vcpkg", "sim-core/native-duration-formatting", "sim-gui/native-duration-formatting"]
 base-spell-relationships = ["sim-core/base-spell-relationships", "sim-gui/base-spell-relationships"]
 maw-power-model = ["sim-core/maw-power-model", "sim-gui/maw-power-model"]
 maw-power-rarity-info = ["maw-power-model", "sim-core/maw-power-rarity-info", "sim-gui/maw-power-rarity-info"]
@@ -219,7 +219,7 @@ debug = 0
 # input latency in dev builds.
 opt-level = 1
 
-[profile.dev.package.wow-ui-sim]
+[profile.dev.package.wow-ui-sim-core]
 # Fewer codegen units for the edited crate: one-line-edit test rebuild median 68 CPU-s
 # with the Linux test dylib (static: ~98). See docs/remote-builds.md.
 codegen-units = 16
@@ -396,9 +396,9 @@ required-features = ["client-wrath"]
 iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
 
 [build-dependencies]
-cc = "=1.2.52"
-pkg-config = "=0.3.32"
-vcpkg = "=0.2.15"
+cc = { version = "=1.2.52", optional = true }
+pkg-config = { version = "=0.3.32", optional = true }
+vcpkg = { version = "=0.2.15", optional = true }
 winresource = "0.1"
 
 [patch.crates-io]

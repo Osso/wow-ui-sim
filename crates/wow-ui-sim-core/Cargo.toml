@@ -7,7 +7,7 @@ license = "GPL-3.0-only"
 build = "../../build.rs"
 
 [lib]
-name = "wow_ui_sim"
+name = "wow_ui_sim_core"
 path = "../../src/core_lib.rs"
 
 [dependencies]
@@ -38,7 +38,6 @@ serde_json = "1.0"
 dirs = "5.0"
 thiserror = "2.0"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 image = "0.25"
 image-blp = "1"
 tokio = { version = "1", features = ["sync", "rt", "time"] }
@@ -48,16 +47,13 @@ clap = { version = "4", features = ["derive"] }
 regex = "1"
 walkdir = "2"
 phf = { version = "0.11", features = ["macros"] }
-phf_codegen = "0.11"
 rodio = { version = "0.21", optional = true }
-winapi = { version = "0.3", features = ["winuser"], optional = true }
 
 # Iced GUI (optional, gated behind "gui" feature)
 iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
 iced-dynamic = { path = "../../iced-dynamic", optional = true }
 iced_wgpu = { version = "0.14", optional = true, path = "../../iced-wgpu-patched" }
 iced_runtime = { version = "0.14", optional = true }
-iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", optional = true }
 
 # Text rendering
 cosmic-text = "0.15"
@@ -81,10 +77,6 @@ base64 = "0.22.1"
 sha2 = "0.10"
 
 
-[target.'cfg(target_os = "linux")'.dependencies]
-iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
-
-
 [build-dependencies]
 cc = { version = "=1.2.52", optional = true }
 pkg-config = { version = "=0.3.32", optional = true }
@@ -101,7 +93,7 @@ tools = []
 ellesmere-acceptance = ["client-wowforever"]
 default = ["sound", "gui", "casc", "client-retail"]
 sound = ["rodio", "casc"]
-gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:iced-layout-inspector", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
+gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp"]
 casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract"]
 fast-build = ["gui", "dep:iced-dynamic"]
 rehash-stats = ["rilua/rehash-stats"]
