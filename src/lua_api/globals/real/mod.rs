@@ -285,6 +285,8 @@ pub mod spell_flyout_legacy;
 pub mod spell_tabs;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod string_extensions;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod system_events;
 pub mod table_extensions;
 pub mod table_freeze;
 #[cfg(feature = "client-wowforever")]

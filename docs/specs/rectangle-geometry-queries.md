@@ -6,9 +6,15 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 
 - [x] On Retail, resolve a dirty direct anchor target before the dependent position query.
 - [ ] For both Retail 12.1.5.70688 and PTR 12.1.7.70668, use a dirty target's rectangle only after resolution, when anchor-invalidated is clear and cached rectangle-valid is set. A clean target skips its own layout resolution and the invalidated-flag check, but still requires cached validity.
+- [x] A clean non-root query without pending layout work must not require exclusive access to `SimState`; clean bounds and hit queries take no mutable state borrow.
+- [x] A settled clean bounds, hit or queryable getter runs one linear pending check with no layout computation. After an edit, a query scans pending work once and resolves each reachable anchor target once (linear). Test-only counters record pending scans and query layout computations; no production counter is retained.
+- [x] Bounds and hit queries memoize visited anchor targets per query, so a transitive anchor chain takes linear work.
 - [x] `IsRectValid()` reads the cached rectangle-valid flag. It does not resolve layout.
+- [x] VERIFIED (W1 Retail 70688): a size or scale change or `ClearAllPoints()` immediately clears cached validity on the frame, its children and reverse anchor dependents, transitively, regardless of visibility. Equal sizes and NaN do not invalidate. VERIFIED (Forever 70707): size and scale changes invalidate the frame and its children. INFERRED: apply the shared rule to Forever anchor dependents and PTR; Forever's immediate `ClearAllPoints()` cache-invalidation result is UNKNOWN and not asserted. The public `SetPoint()` invalidation gate remains UNKNOWN.
+- [x] VERIFIED (W3 Retail): a getter resolves the invalidated frame synchronously, not its dependents. An explicit getter on a dependent resolves its dirty targets first. UNKNOWN (W2): whether a zero-delay timer runs before the layout drain. Preserve existing tick order.
 - [x] `GetWidth()`, `GetHeight()` and `GetSize()` use the queried frame's stored dimensions when its resolved rectangle is invalid.
 - [x] `SetSize()` writes the same stored width and height values as the corresponding `SetWidth()` and `SetHeight()` calls.
+- [x] `GetBoundsRect`, `IsMouseOver` and `Intersects` must see a resized transitive anchor target even when a prior getter consumed its queue entry. Preserve their existing rectangle eligibility rules.
 - [ ] Keep render and hit-test geometry eligibility unchanged.
 - [ ] Treat sibling chains that resolve without a valid containment-parent rectangle as INFERRED, not as verified native behavior.
 - [ ] INFERRED Retail policy (R88h108): a shown, singly anchored FontString with zero text extent retains a queryable zero-span rectangle when the target is valid. Keep ordinary zero-size Frame validity unchanged. The exact 70783 TextureAndText background widget supplies empty text, and the original resize layout otherwise incorporates a synthetic (1,1,1,1) rectangle. Native empty-text semantics remain UNKNOWN.
@@ -28,6 +34,8 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 
 ## Tests asserting this spec
 
+- `tests/wowless_pass.rs`: synchronous hidden-frame resize, transitive dependencies, scale changes and anchor removal; clean shared-view bounds query.
+- `src/lua_api/rect_geometry.rs` unit tests: clean transitive-anchor queries compute no layout and run one pending scan; an edited query runs one pending scan.
 - `tests/rect_geometry.rs`: invalid-size fallback, cached validity, dirty and clean target queries, resolved dimensions, setter equivalence, and the inferred empty FontString policy.
 - `tests/ui_fix_7_panels.rs`: original Delves picker background position and texture selection from two supplied widget sets.
 - `src/loader/tests/layout_anchoring.rs`: public-Lua cached validity before and after a geometry query.
@@ -38,6 +46,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [ ] INFERRED (simulator mapping): a target with a clean own dirty entry but a dirty containment ancestor or anchor dependency is treated as effectively dirty because the resolver represents inherited invalidation through ancestor and dependency walks; this does not establish native propagation. No test asserts either distinction.
 - [ ] Exact return-list arity, constructor defaults, complete fallback for mixed valid/invalid anchors, callbacks, and cycle outcomes remain UNKNOWN.
 - [ ] The verified target gate does not prove behavior for every frame type or every edge-availability combination.
+- [ ] `Intersects(self)` refreshes the same frame twice because each operand refreshes separately; preexisting and unchanged.
 
 ## Out of scope
 

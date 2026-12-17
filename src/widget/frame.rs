@@ -67,6 +67,8 @@ pub struct Frame {
     pub layout_rect: Option<crate::LayoutRect>,
     /// Cached Lua rectangle-validity flag; `layout_rect` may exist when false.
     pub rect_valid: bool,
+    /// Geometry must be resolved again, even when only a dependency was queued.
+    pub rect_needs_resolution: bool,
     /// The last anchor resolution was invalidated before its target could be used.
     pub anchor_invalidated: bool,
     /// Size last reported to OnSizeChanged, in frame units (starts at 0x0).
@@ -218,6 +220,8 @@ pub struct FrameCold {
     pub children_keys: HashMap<String, u64>,
     /// Key under which this frame is stored on its parent (e.g., "NormalTexture").
     pub parent_key: Option<String>,
+    /// Only anonymous children declared by a runtime template forward descendant keys.
+    pub anonymous_template_child: bool,
     pub movable: bool,
     pub resizable: bool,
     pub resize_bounds_min: (f32, f32),

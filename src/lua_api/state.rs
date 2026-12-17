@@ -146,6 +146,12 @@ macro_rules! build_empty_sim_state {
                 $runtime.screen_width,
                 $runtime.screen_height,
             ),
+            #[cfg(test)]
+            geometry_resolver_visits: std::cell::Cell::new(0),
+            #[cfg(test)]
+            geometry_pending_scans: std::cell::Cell::new(0),
+            #[cfg(test)]
+            geometry_layout_computations: std::cell::Cell::new(0),
             source_location_exclusions: Vec::new(),
             events: EventQueue::default(),
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
@@ -523,13 +529,13 @@ macro_rules! build_empty_sim_state {
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
             barber_shop: BarberShopState::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             wow_survey_last_moment: None,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             wow_survey_opens: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             expansion_trial_dialog_clicks: 0,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             expansion_trial_dialog_shown: 0,
             #[cfg(feature = "client-retail")]
             transmog_usable_refreshes: 0,
@@ -1481,7 +1487,6 @@ macro_rules! build_empty_sim_state {
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
-            macro_execute_line_callback: None,
             chat_windows: crate::lua_api::globals::chat_window_verbs::initial_windows(),
             chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),

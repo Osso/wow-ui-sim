@@ -14,16 +14,14 @@ fn observe_casts() -> WowLuaEnv {
         frame:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED')
         frame:SetScript('OnEvent', function(self, event, ...) record(event, ...) end)
         CallbackCasts = 0
-        UnitCallbackCasts = 0
-        RegisterEventCallback('UNIT_SPELLCAST_SUCCEEDED', function()
+        local callbackFrame = CreateFrame('Frame')
+        callbackFrame:RegisterUnitEvent('UNIT_SPELLCAST_SUCCEEDED','party1','player')
+        callbackFrame:SetScript('OnEvent', function()
             CallbackCasts = CallbackCasts + 1
         end)
-        RegisterUnitEventCallback('UNIT_SPELLCAST_SUCCEEDED', function()
-            UnitCallbackCasts = UnitCallbackCasts + 1
-        end, 'party1')
         "#,
     )
-    .expect("register real frame and global callbacks");
+    .expect("register frame and observer callbacks");
     env
 }
 
@@ -53,7 +51,6 @@ fn cast_success_secret_instant_nonplayer_reaches_no_listener() {
         r#"
         assert(#CastEvents == 0)
         assert(CallbackCasts == 0)
-        assert(UnitCallbackCasts == 0)
         "#,
     )
     .expect("suppress before all listener families");
@@ -95,7 +92,7 @@ fn cast_success_payload_and_host_policy_transition_are_observable() {
     env.fire_cast_success(&input).unwrap();
     env.exec(
         r#"
-        assert(#CastEvents == 1 and CallbackCasts == 1 and UnitCallbackCasts == 1)
+        assert(#CastEvents == 1 and CallbackCasts == 1)
         local event = CastEvents[1]
         assert(event.event == 'UNIT_SPELLCAST_SUCCEEDED' and event.count == 4)
         assert(event[1] == 'party1' and event[2] == 'Cast-Host-193-17')

@@ -152,6 +152,15 @@ pub struct SimState {
     pub raf_recruitment_refresh_pending: bool,
     pub raf_system_supported: bool,
     pub widgets: WidgetRegistry,
+    /// Test-only diagnostic: anchor-target resolver visits across queries.
+    #[cfg(test)]
+    pub geometry_resolver_visits: std::cell::Cell<u64>,
+    /// Test-only diagnostic: pending-geometry scans across queries.
+    #[cfg(test)]
+    pub geometry_pending_scans: std::cell::Cell<u64>,
+    /// Test-only diagnostic: query layout-computation calls across reads.
+    #[cfg(test)]
+    pub geometry_layout_computations: std::cell::Cell<u64>,
     /// Shared suffix exclusions used by AddSourceLocationExclude and CreateTexture.
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,
     #[cfg(feature = "weather-state")]
@@ -595,15 +604,15 @@ pub struct SimState {
     /// INFERRED (retail-ui86): `C_WowSurvey` receipts. Serve moments and
     /// opens are recorded as called; no `SURVEY_DELIVERED` dispatch is
     /// modeled (retained native text shows none). Native timing UNKNOWN.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub wow_survey_last_moment: Option<i32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub wow_survey_opens: u32,
     /// INFERRED (retail-ui86): `C_ExpansionTrial` dialog receipts; native
     /// telemetry payloads UNKNOWN.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub expansion_trial_dialog_clicks: u32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub expansion_trial_dialog_shown: u32,
     /// INFERRED (retail-ui86): recorded `C_TransmogCollection`
     /// usable-refresh calls. The refresh itself is a recorded no-op;
@@ -1811,9 +1820,6 @@ pub struct SimState {
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,
-    /// `C_Macro.SetMacroExecuteLineCallback` target; `None` until the
-    /// original `MacroExecutionManager` captures it at startup.
-    pub macro_execute_line_callback: Option<rilua::Val>,
     pub chat_windows: ::std::collections::HashMap<i32, ChatWindow>,
     /// Supplied count of reserved chat windows (INFERRED). Fixed reservations precede free slots.
     pub chat_reserved_windows: u32,

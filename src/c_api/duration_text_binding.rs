@@ -105,250 +105,256 @@ do
         end
         return copy
     end
-    local function create_duration_text_binding(duration, fontString)
-        local configuration = {
-            -- INFERRED: nil default configuration follows later reset declaration.
-            duration = duration,
-            fontString = fontString,
-            expiredText = nil,
-            zeroDurationText = nil,
-            formatter = nil,
-            textFormat = nil,
-            textFormatComponents = nil,
-            clock = create_duration_clock(0),
-        }
-        -- Native handles survive securecopy(options); configuration tables do not.
-        local binding = newproxy(true)
-        local metatable = getmetatable(binding)
-        local schedule = {dirty = true, elapsed = 0}
-        local settings = createSettings()
-        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
+    local methods = {}
+    local function install_binding_handlers(metatable, settings, schedule, configuration)
         metatable.__index = function(_, key)
+            if methods[key] then return methods[key] end
             if scalarFields[key] then return readSetting(settings, key) end
             return configuration[key]
         end
         metatable.__newindex = function(_, key, value)
-            if scalarFields[key] then
-                writeSetting(settings, key, value)
-            else
-                configuration[key] = value
-            end
+            -- W5 (cleanroom-answer-2): a write to a method key must not remove
+            -- the shared method. Native write-error text is UNKNOWN.
+            if methods[key] then return end
+            if scalarFields[key] then writeSetting(settings, key, value)
+            else configuration[key] = value end
             if scheduledFields[key] then schedule.dirty = true end
         end
+    end
+    local function create_duration_text_binding(duration, fontString)
+        local configuration = {
+            -- INFERRED: nil default configuration follows later reset declaration.
+            duration = duration, fontString = fontString, expiredText = nil,
+            zeroDurationText = nil, formatter = nil, textFormat = nil,
+            textFormatComponents = nil, clock = create_duration_clock(0),
+        }
+        -- Native handles survive securecopy(options); configuration tables do not.
+        local binding = newproxy(true)
+        local settings = createSettings()
+        -- Weak keys do not break cycles through values in Lua 5.1. Keep all
+        -- arbitrary references on the handle, not in its scheduler entry.
+        local schedule = {dirty = true, elapsed = 0, settings = settings}
+        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
+        install_binding_handlers(getmetatable(binding), settings, schedule, configuration)
         bindings[binding] = schedule
-        function binding:Assign(other)
-            require_binding(self)
-            require_binding(other)
-            local components = copy_components(other.textFormatComponents)
-            for _, field in ipairs(configurationFields) do self[field] = other[field] end
-            self.textFormatComponents = components
-        end
-        function binding:Copy()
-            require_binding(self)
-            local copy = create_duration_text_binding()
-            copy:Assign(self)
-            return copy
-        end
-        local function has_text(value)
-            return hasSecretInput(value) or value ~= nil
-        end
-        local function protect_text(text, secret)
-            -- INFERRED: source timing secrecy also protects zero/expired text selection.
-            if secret and not hasSecretInput(text) then return wrapSecretOutput(text) end
-            return text
-        end
-        local function can_format(binding)
-            if isPatch121 then
-                return binding.duration ~= nil
-                    and type(binding.textFormat) == "string"
-                    and binding.textFormat ~= ""
-            end
-            -- INFERRED: legacy readiness accepts zero/expired fallback text.
-            local duration = binding.duration
-            if duration == nil then return has_text(binding.zeroDurationText) end
-            if hasSecretInput(duration) then duration = readSecretInput(duration) end
-            if durationIsZero(duration) then return has_text(binding.zeroDurationText) end
-            if durationHasExpired(duration) and has_text(binding.expiredText) then return true end
-            return type(binding.formatter) == "userdata" and type(binding.formatter.FormatNumber) == "function"
-        end
-        function binding:CanFormatText()
-            if isPatch1207 or isPatch121 then return can_format(self) end
-            return true
-        end
-        function binding:CanUpdateFontString()
-            return self:CanFormatText() and self.fontString ~= nil and type(self.fontString.SetText) == "function"
-        end
-        function binding:Disable() self:SetEnabled(false) end
-        function binding:Enable() self:SetEnabled(true) end
-        function binding:GetClock() return self.clock end
-        function binding:GetDuration() return self.duration end
-        function binding:GetExpiredText() return self.expiredText end
-        function binding:GetFontString() return self.fontString end
-        function binding:GetFormattedText()
-            if isPatch121 then
-                local duration = self.duration
-                if duration == nil then return self.zeroDurationText or "" end
-                local secret = hasSecretInput(duration)
-                if secret then duration = readSecretInput(duration) end
-                if durationIsZero(duration) then return protect_text(self.zeroDurationText or "", secret) end
-                if durationHasExpired(duration) and has_text(self.expiredText) then
-                    return protect_text(self.expiredText, secret)
-                end
-                if not can_format(self) then return protect_text("", secret) end
-                local value = sampleRemaining(settings, duration)
-                if secret then value = wrapSecretOutput(value) end
-                local text = self.formatter and self.formatter:FormatNumber(value) or value
-                local decodedText = text
-                if hasSecretInput(text) then decodedText = readSecretInput(text) end
-                if secretType(decodedText) == "number" then text = secretToString(text)
-                elseif secretType(decodedText) ~= "string" then
-                    error("DurationTextBinding formatter must return string", 2)
-                end
-                if self.textFormat ~= nil and self.textFormat ~= "" and self.textFormat ~= "{}" then
-                    text = secretStringFormat(self.textFormat, text)
-                end
-                return protect_text(text, secret)
-            end
-            if isPatch1207 then
-                if not can_format(self) then error("DurationTextBinding is not configured for formatting", 2) end
-                local duration = self.duration
-                if duration == nil then return self.zeroDurationText end
-                local secret = hasSecretInput(duration)
-                if secret then duration = readSecretInput(duration) end
-                -- INFERRED: zero-duration text takes precedence over expiration text.
-                if durationIsZero(duration) then return protect_text(self.zeroDurationText, secret) end
-                if durationHasExpired(duration) and has_text(self.expiredText) then return protect_text(self.expiredText, secret) end
-                local value = sampleRemaining(settings, duration)
-                -- INFERRED: sampled secret timing is handed to the formatter as a VM secret.
-                if secret then value = wrapSecretOutput(value) end
-                local text = self.formatter:FormatNumber(value)
-                local decodedText = text
-                if hasSecretInput(text) then decodedText = readSecretInput(text) end
-                if type(decodedText) ~= "string" then error("DurationTextBinding formatter must return string", 2) end
-                if self.textFormat ~= nil then text = secretStringFormat(self.textFormat, text) end
-                return protect_text(text, secret)
-            end
-            local duration = self.duration
-            if hasSecretInput(duration) then return format_secret_duration(self, duration) end
-            local text = duration_value_to_text(duration)
-            if type(self.formatter) == "userdata" and type(self.formatter.FormatNumber) == "function" then
-                text = self.formatter:FormatNumber(tonumber(text))
-            elseif type(self.formatter) == "function" then
-                local ok, value = pcall(self.formatter, self.duration)
-                if ok and value ~= nil then text = tostring(value) end
-            elseif type(self.formatter) == "table" and type(self.formatter.Format) == "function" then
-                local ok, value = pcall(self.formatter.Format, self.formatter, self.duration)
-                if ok and value ~= nil then text = tostring(value) end
-            end
-            if type(self.textFormat) == "string" and self.textFormat ~= "" then
-                local ok, value = pcall(string.format, self.textFormat, text)
-                if ok then text = value end
-            end
-            return text
-        end
-        function binding:GetTimeModifier() return self.timeModifier end
-        function binding:GetUpdateInterval() return self.updateInterval end
-        function binding:GetZeroDurationText() return self.zeroDurationText end
-        function binding:HasExpired() return type(self.duration) == "number" and self.duration <= 0 end
-        function binding:HasSecretValues() return hasSecretInput(self.duration) end
-        function binding:HasStarted() return true end
-        function binding:IsActive() return self.enabled end
-        function binding:IsEnabled() return self.enabled end
-        function binding:SetClock(clock) self.clock = clock end
-        function binding:SetDuration(value)
-            if isPatch1207 or isPatch121 then validateDuration(value) end
-            self.duration = value ~= nil and value or create_duration_value(0)
-        end
-        function binding:SetEnabled(value) self.enabled = not not value end
-        function binding:SetExpiredText(text) self.expiredText = text end
-        function binding:SetFontString(value) self.fontString = value end
-        function binding:SetFormatter(formatter)
-            self.formatter = formatter
-            if isPatch121 then
-                self.textFormat = "{}"
-                self.textFormatComponents = nil
-            end
-        end
-        function binding:SetTextFormat(format, components)
-            self.textFormat = format
-            self.textFormatComponents = components
-        end
-        function binding:SetTimeModifier(value) self.timeModifier = value or 0 end
-        function binding:SetToDefaults()
-            -- INFERRED: cleared default fields are not authenticated for build 68182.
-            self.duration = nil
-            if not isPatch1207 and not isPatch121 then self.duration = create_duration_value(0) end
-            if isPatch1207 or isPatch121 then self.fontString = nil end
-            self.enabled = true
-            self.updateInterval = 1
-            self.timeModifier = 0
-            self.expiredText = nil
-            self.zeroDurationText = nil
-            self.formatter = nil
-            self.textFormat = nil
-            self.textFormatComponents = nil
-            self.clock = create_duration_clock(0)
-        end
-        function binding:SetUpdateInterval(value) self.updateInterval = value or 1 end
-        function binding:SetZeroDurationText(text) self.zeroDurationText = text end
-        function binding:UpdateFontString()
-            if self:CanUpdateFontString() then
-                local secret = hasSecretInput(self.duration)
-                local text = self:GetFormattedText()
-                if secret and not hasSecretInput(text) then text = wrapSecretOutput(text) end
-                self.fontString:SetText(text)
-            end
-        end
-        if isPatch121 then
-            function binding:ClearTextColorCurve()
-                self.textColorCurve = nil
-                self.textColorProperty = nil
-            end
-            function binding:GetFormattedTextColor() return 1, 1, 1, 1 end
-            function binding:GetTextColorCurve() return self.textColorCurve, self.textColorProperty end
-            function binding:SetTextColorCurve(curve, property)
-                self.textColorCurve = curve
-                self.textColorProperty = property
-            end
-        end
-        if isPatch1207 or isPatch121 then
-            -- Native 12.1/Forever setters validate before changing binding state.
-            -- while text wrappers remain opaque. Native coercion/identity policy is unproven.
-            local setters = {"SetDuration", "SetFontString", "SetExpiredText", "SetZeroDurationText",
-                "SetTimeModifier", "SetUpdateInterval", "SetEnabled", "SetFormatter", "SetClock", "Assign"}
-            for _, name in ipairs(setters) do
-                local original = binding[name]
-                binding[name] = function(self, ...)
-                    local count = 1 + select('#', ...)
-                    local decoded = {authenticateArguments(self, ...)}
-                    require_binding(decoded[1])
-                    local value = decoded[2]
-                    if name == "SetExpiredText" or name == "SetZeroDurationText" then
-                        if value ~= nil and type(value) ~= "string" then error("text must be string or nil", 2) end
-                        -- Keep VM secret wrappers rooted; do not publish decoded secret text.
-                        if value ~= nil then decoded[2] = select(1, ...) end
-                    elseif name == "SetTimeModifier" then
-                        if value ~= 0 and value ~= 1 then error("DurationTimeModifier expected", 2) end
-                    elseif name == "SetUpdateInterval" then
-                        if type(value) ~= "number" or value ~= value or value < 0 or value == math.huge then
-                            error("finite nonnegative update interval expected", 2)
-                        end
-                    elseif name == "SetEnabled" then
-                        if type(value) ~= "boolean" then error("enabled must be boolean", 2) end
-                    elseif name == "SetFontString" then
-                        validateFontString(value)
-                    elseif name == "SetFormatter" then
-                        if isPatch121 then
-                            validateFormatter(value)
-                        elseif type(value) ~= "userdata" or type(value.FormatNumber) ~= "function" then
-                            error("NumericFormatter expected", 2)
-                        end
-                    end
-                    return original(unpackArguments(decoded, 1, count))
-                end
-            end
-        end
         return binding
+    end
+    function methods:Assign(other)
+        require_binding(self)
+        require_binding(other)
+        local components = copy_components(other.textFormatComponents)
+        for _, field in ipairs(configurationFields) do self[field] = other[field] end
+        self.textFormatComponents = components
+    end
+    function methods:Copy()
+        require_binding(self)
+        local copy = create_duration_text_binding()
+        copy:Assign(self)
+        return copy
+    end
+    local function has_text(value)
+        return hasSecretInput(value) or value ~= nil
+    end
+    local function protect_text(text, secret)
+        -- INFERRED: source timing secrecy also protects zero/expired text selection.
+        if secret and not hasSecretInput(text) then return wrapSecretOutput(text) end
+        return text
+    end
+    local function can_format(binding)
+        if isPatch121 then
+            return binding.duration ~= nil
+                and type(binding.textFormat) == "string"
+                and binding.textFormat ~= ""
+        end
+        -- INFERRED: legacy readiness accepts zero/expired fallback text.
+        local duration = binding.duration
+        if duration == nil then return has_text(binding.zeroDurationText) end
+        if hasSecretInput(duration) then duration = readSecretInput(duration) end
+        if durationIsZero(duration) then return has_text(binding.zeroDurationText) end
+        if durationHasExpired(duration) and has_text(binding.expiredText) then return true end
+        return type(binding.formatter) == "userdata" and type(binding.formatter.FormatNumber) == "function"
+    end
+    function methods:CanFormatText()
+        if isPatch1207 or isPatch121 then return can_format(self) end
+        return true
+    end
+    function methods:CanUpdateFontString()
+        return self:CanFormatText() and self.fontString ~= nil and type(self.fontString.SetText) == "function"
+    end
+    function methods:Disable() self:SetEnabled(false) end
+    function methods:Enable() self:SetEnabled(true) end
+    function methods:GetClock() return self.clock end
+    function methods:GetDuration() return self.duration end
+    function methods:GetExpiredText() return self.expiredText end
+    function methods:GetFontString() return self.fontString end
+    local function format_patch121_text(binding)
+        local duration = binding.duration
+        if duration == nil then return binding.zeroDurationText or "" end
+        local secret = hasSecretInput(duration)
+        if secret then duration = readSecretInput(duration) end
+        if durationIsZero(duration) then return protect_text(binding.zeroDurationText or "", secret) end
+        if durationHasExpired(duration) and has_text(binding.expiredText) then
+            return protect_text(binding.expiredText, secret)
+        end
+        if not can_format(binding) then return protect_text("", secret) end
+        local value = sampleRemaining(bindings[binding].settings, duration)
+        if secret then value = wrapSecretOutput(value) end
+        local text = binding.formatter and binding.formatter:FormatNumber(value) or value
+        local decodedText = text
+        if hasSecretInput(text) then decodedText = readSecretInput(text) end
+        if secretType(decodedText) == "number" then text = secretToString(text)
+        elseif secretType(decodedText) ~= "string" then
+            error("DurationTextBinding formatter must return string", 2)
+        end
+        if binding.textFormat ~= nil and binding.textFormat ~= "" and binding.textFormat ~= "{}" then
+            text = secretStringFormat(binding.textFormat, text)
+        end
+        return protect_text(text, secret)
+    end
+    local function format_patch1207_text(binding)
+        if not can_format(binding) then error("DurationTextBinding is not configured for formatting", 2) end
+        local duration = binding.duration
+        if duration == nil then return binding.zeroDurationText end
+        local secret = hasSecretInput(duration)
+        if secret then duration = readSecretInput(duration) end
+        -- INFERRED: zero-duration text takes precedence over expiration text.
+        if durationIsZero(duration) then return protect_text(binding.zeroDurationText, secret) end
+        if durationHasExpired(duration) and has_text(binding.expiredText) then return protect_text(binding.expiredText, secret) end
+        local value = sampleRemaining(bindings[binding].settings, duration)
+        -- INFERRED: sampled secret timing is handed to the formatter as a VM secret.
+        if secret then value = wrapSecretOutput(value) end
+        local text = binding.formatter:FormatNumber(value)
+        local decodedText = text
+        if hasSecretInput(text) then decodedText = readSecretInput(text) end
+        if type(decodedText) ~= "string" then error("DurationTextBinding formatter must return string", 2) end
+        if binding.textFormat ~= nil then text = secretStringFormat(binding.textFormat, text) end
+        return protect_text(text, secret)
+    end
+    local function format_legacy_text(binding)
+        local duration = binding.duration
+        if hasSecretInput(duration) then return format_secret_duration(binding, duration) end
+        local text = duration_value_to_text(duration)
+        if type(binding.formatter) == "userdata" and type(binding.formatter.FormatNumber) == "function" then
+            text = binding.formatter:FormatNumber(tonumber(text))
+        elseif type(binding.formatter) == "function" then
+            local ok, value = pcall(binding.formatter, binding.duration)
+            if ok and value ~= nil then text = tostring(value) end
+        elseif type(binding.formatter) == "table" and type(binding.formatter.Format) == "function" then
+            local ok, value = pcall(binding.formatter.Format, binding.formatter, binding.duration)
+            if ok and value ~= nil then text = tostring(value) end
+        end
+        if type(binding.textFormat) == "string" and binding.textFormat ~= "" then
+            local ok, value = pcall(string.format, binding.textFormat, text)
+            if ok then text = value end
+        end
+        return text
+    end
+    function methods:GetFormattedText()
+        if isPatch121 then return format_patch121_text(self) end
+        if isPatch1207 then return format_patch1207_text(self) end
+        return format_legacy_text(self)
+    end
+    function methods:GetTimeModifier() return self.timeModifier end
+    function methods:GetUpdateInterval() return self.updateInterval end
+    function methods:GetZeroDurationText() return self.zeroDurationText end
+    function methods:HasExpired() return type(self.duration) == "number" and self.duration <= 0 end
+    function methods:HasSecretValues() return hasSecretInput(self.duration) end
+    function methods:HasStarted() return true end
+    function methods:IsActive() return self.enabled end
+    function methods:IsEnabled() return self.enabled end
+    function methods:SetClock(clock) self.clock = clock end
+    function methods:SetDuration(value)
+        if isPatch1207 or isPatch121 then validateDuration(value) end
+        self.duration = value ~= nil and value or create_duration_value(0)
+    end
+    function methods:SetEnabled(value) self.enabled = not not value end
+    function methods:SetExpiredText(text) self.expiredText = text end
+    function methods:SetFontString(value) self.fontString = value end
+    function methods:SetFormatter(formatter)
+        self.formatter = formatter
+        if isPatch121 then
+            self.textFormat = "{}"
+            self.textFormatComponents = nil
+        end
+    end
+    function methods:SetTextFormat(format, components)
+        self.textFormat = format
+        self.textFormatComponents = components
+    end
+    function methods:SetTimeModifier(value) self.timeModifier = value or 0 end
+    function methods:SetToDefaults()
+        -- INFERRED: cleared default fields are not authenticated for build 68182.
+        self.duration = nil
+        if not isPatch1207 and not isPatch121 then self.duration = create_duration_value(0) end
+        if isPatch1207 or isPatch121 then self.fontString = nil end
+        self.enabled = true
+        self.updateInterval = 1
+        self.timeModifier = 0
+        self.expiredText = nil
+        self.zeroDurationText = nil
+        self.formatter = nil
+        self.textFormat = nil
+        self.textFormatComponents = nil
+        self.clock = create_duration_clock(0)
+    end
+    function methods:SetUpdateInterval(value) self.updateInterval = value or 1 end
+    function methods:SetZeroDurationText(text) self.zeroDurationText = text end
+    function methods:UpdateFontString()
+        if self:CanUpdateFontString() then
+            local secret = hasSecretInput(self.duration)
+            local text = self:GetFormattedText()
+            if secret and not hasSecretInput(text) then text = wrapSecretOutput(text) end
+            self.fontString:SetText(text)
+        end
+    end
+    if isPatch121 then
+        function methods:ClearTextColorCurve()
+            self.textColorCurve = nil
+            self.textColorProperty = nil
+        end
+        function methods:GetFormattedTextColor() return 1, 1, 1, 1 end
+        function methods:GetTextColorCurve() return self.textColorCurve, self.textColorProperty end
+        function methods:SetTextColorCurve(curve, property)
+            self.textColorCurve = curve
+            self.textColorProperty = property
+        end
+    end
+    if isPatch1207 or isPatch121 then
+        -- Native 12.1/Forever setters validate before changing binding state.
+        -- while text wrappers remain opaque. Native coercion/identity policy is unproven.
+        local setters = {"SetDuration", "SetFontString", "SetExpiredText", "SetZeroDurationText",
+            "SetTimeModifier", "SetUpdateInterval", "SetEnabled", "SetFormatter", "SetClock", "Assign"}
+        for _, name in ipairs(setters) do
+            local original = methods[name]
+            methods[name] = function(self, ...)
+                local count = 1 + select('#', ...)
+                local decoded = {authenticateArguments(self, ...)}
+                require_binding(decoded[1])
+                local value = decoded[2]
+                if name == "SetExpiredText" or name == "SetZeroDurationText" then
+                    if value ~= nil and type(value) ~= "string" then error("text must be string or nil", 2) end
+                    -- Keep VM secret wrappers rooted; do not publish decoded secret text.
+                    if value ~= nil then decoded[2] = select(1, ...) end
+                elseif name == "SetTimeModifier" then
+                    if value ~= 0 and value ~= 1 then error("DurationTimeModifier expected", 2) end
+                elseif name == "SetUpdateInterval" then
+                    if type(value) ~= "number" or value ~= value or value < 0 or value == math.huge then
+                        error("finite nonnegative update interval expected", 2)
+                    end
+                elseif name == "SetEnabled" then
+                    if type(value) ~= "boolean" then error("enabled must be boolean", 2) end
+                elseif name == "SetFontString" then
+                    validateFontString(value)
+                elseif name == "SetFormatter" then
+                    if isPatch121 then
+                        validateFormatter(value)
+                    elseif type(value) ~= "userdata" or type(value.FormatNumber) ~= "function" then
+                        error("NumericFormatter expected", 2)
+                    end
+                end
+                return original(unpackArguments(decoded, 1, count))
+            end
+        end
     end
     durationUtil.CreateDurationTextBinding = create_duration_text_binding
 

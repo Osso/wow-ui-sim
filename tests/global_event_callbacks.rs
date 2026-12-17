@@ -1,12 +1,13 @@
-#![cfg(feature = "retail-12-0-0")]
+#![cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const EVENT: &str = "CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX";
+const UNIT_EVENT: &str = "MINIMAP_PING";
 
 fn fire_unit_from_rust(env: &WowLuaEnv, unit: &str) {
     env.fire_event_with_args(
-        "UNIT_HEALTH",
+        UNIT_EVENT,
         &[
             env.lua_string(unit),
             rilua::Val::Num(17.0),
@@ -17,7 +18,7 @@ fn fire_unit_from_rust(env: &WowLuaEnv, unit: &str) {
 }
 
 fn fire_unit_from_lua(env: &WowLuaEnv, unit: &str) {
-    env.exec(&format!("FireEvent('UNIT_HEALTH', '{unit}', 17, false)"))
+    env.exec(&format!("FireEvent('{UNIT_EVENT}', '{unit}', 17, false)"))
         .expect("fire unit event from Lua");
 }
 
@@ -32,11 +33,11 @@ fn unit_helper_env() -> WowLuaEnv {
             assert(unit == expected and amount == 17 and flag == false,
                 'unit payload must remain unchanged')
         end
-        playerHandle = Event.RegisterUnitCallback('UNIT_HEALTH', function(...)
+        playerHandle = Event.RegisterUnitCallback('MINIMAP_PING', function(...)
             checkPayload('player', ...)
             playerCalls = playerCalls + 1
         end, 'player')
-        targetHandle = Event.RegisterUnitCallback('UNIT_HEALTH', function(...)
+        targetHandle = Event.RegisterUnitCallback('MINIMAP_PING', function(...)
             checkPayload('target', ...)
             targetCalls = targetCalls + 1
         end, 'target')
@@ -76,11 +77,7 @@ fn unit_event_callback_actual_wrapper_lua_lifecycle() {
     assert_unit_lifecycle(fire_unit_from_lua);
 }
 
-#[test]
-fn unit_event_callback_container_unit_removal_and_return_arities() {
-    let env = event_helper_env();
-    env.exec(
-        r#"
+const UNIT_CONTAINER_SETUP: &str = r#"
         playerCalls, targetCalls = 0, 0
         container = C_FunctionContainers.CreateCallback(function(...)
             assert(select('#', ...) == 4, 'direct callback retains nil owner')
@@ -90,22 +87,25 @@ fn unit_event_callback_container_unit_removal_and_return_arities() {
             elseif unit == 'target' then targetCalls = targetCalls + 1
             else error('unexpected unit') end
         end)
-        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 0)
-        assert(select('#', RegisterUnitEventCallback('UNIT_HEALTH', container, 'target')) == 0)
-        "#,
-    )
-    .unwrap();
-    fire_unit_from_rust(&env, "player");
-    fire_unit_from_lua(&env, "target");
-    env.exec(
-        r#"
+        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'player')) == expectedArity)
+        assert(select('#', RegisterUnitEventCallback('MINIMAP_PING', container, 'target')) == expectedArity)
+        "#;
+const UNIT_CONTAINER_REMOVE: &str = r#"
         assert(playerCalls == 1 and targetCalls == 1)
         local other = C_FunctionContainers.CreateCallback(function() end)
-        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', other, 'player')) == 0)
-        assert(select('#', UnregisterUnitEventCallback('UNIT_HEALTH', container, 'player')) == 0)
-        "#,
-    )
-    .unwrap();
+        UnregisterUnitEventCallback('MINIMAP_PING', other, 'player')
+        assert(select('#', UnregisterUnitEventCallback('MINIMAP_PING', container, 'player')) == expectedArity)
+        "#;
+
+#[test]
+fn unit_event_callback_container_unit_removal_and_return_arities() {
+    let env = event_helper_env();
+    let arity = usize::from(!cfg!(feature = "client-ptr"));
+    env.exec(&format!("expectedArity = {arity}")).unwrap();
+    env.exec(UNIT_CONTAINER_SETUP).unwrap();
+    fire_unit_from_rust(&env, "player");
+    fire_unit_from_lua(&env, "target");
+    env.exec(UNIT_CONTAINER_REMOVE).unwrap();
     fire_unit_from_lua(&env, "player");
     fire_unit_from_rust(&env, "target");
     env.exec("assert(playerCalls == 1 and targetCalls == 2)")
@@ -316,6 +316,7 @@ fn global_event_callback_rejects_unbranded_userdata_without_invoking() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-ptr"))]
 #[test]
 fn global_event_callback_return_arities() {
     let env = WowLuaEnv::new().expect("create callback environment");
@@ -327,16 +328,228 @@ fn global_event_callback_return_arities() {
             assert(type((...)) == 'boolean', 'register must return a boolean')
         end
         checkRegistration(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback))
-        assert(select('#', UnregisterEventCallback(
-            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 0,
-            'unregister must return no values')
+        assert(UnregisterEventCallback(
+            'CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true,
+            'unregister success must return true')
+        UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)
         "#,
     )
     .expect("global callback return contract");
 }
 
+#[cfg(not(feature = "client-ptr"))]
 #[test]
-fn global_event_callback_environments_are_isolated() {
+fn unrestricted_callback_gate_registers_and_delivers() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        A_Admin.SetInCombat(false)
+        for _, name in ipairs({
+            'addonCombatRestrictionsForced', 'addonEncounterRestrictionsForced',
+            'addonChallengeModeRestrictionsForced', 'addonPvPMatchRestrictionsForced',
+            'addonMapRestrictionsForced', 'addonChatRestrictionsForced',
+        }) do SetCVar(name, '0') end
+        assert(not C_RestrictedActions.IsAddOnRestrictionActive(0))
+        local pings, logs = 0, 0
+        assert(RegisterEventCallback('MINIMAP_PING', function()
+            pings = pings + 1
+        end) == true)
+        assert(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', function()
+            logs = logs + 1
+        end) == true)
+        FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
+        FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
+        assert(pings == 1 and logs == 1, 'unrestricted registrations must deliver')
+        "#,
+    )
+    .expect("unrestricted callback registrations succeed and deliver");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn global_event_callback_unknown_and_bad_arg_errors() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        local function check(suffix)
+            local function expectError(expected, fn, ...)
+                local ok, message = pcall(fn, ...)
+                assert(not ok, 'expected error: ' .. expected)
+                assert(message == expected .. suffix, 'got: ' .. tostring(message))
+            end
+            expectError('RegisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
+                RegisterEventCallback, 'NOPE_XYZ', callback)
+            expectError('RegisterUnitEventCallback Attempt to register unknown event "NOPE_XYZ"',
+                RegisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
+            expectError('UnregisterEventCallback Attempt to register unknown event "NOPE_XYZ"',
+                UnregisterEventCallback, 'NOPE_XYZ', callback)
+            expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "NOPE_XYZ"',
+                UnregisterUnitEventCallback, 'NOPE_XYZ', callback, 'player')
+        end
+        check('\nNo Lua Taint')
+        local function fromAddon() check('\nLua Taint: CallbackProbe') end
+        debug.setobjecttaint(fromAddon, 'CallbackProbe')
+        fromAddon()
+        assert(pcall(UnregisterEventCallback, {}, callback) == false,
+            'unregister arg1 must be string or number')
+        "#,
+    )
+    .expect("native unknown-event error texts");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn global_event_callback_duplicate_registration_returns_false() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == true)
+        assert(select('#', RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback)) == 1)
+        assert(RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', callback) == false)
+        "#,
+    )
+    .expect("duplicate registration returns one false");
+}
+
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_global_callbacks_preserve_ordinary_event_arities() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local callback = function() end
+        local ok,err=pcall(RegisterEventCallback,string.char(255),callback)
+        assert(not ok and err == 'event name must not be empty')
+        assert(RegisterEventCallback('CVAR_UPDATE',callback) == true)
+        assert(select('#',UnregisterEventCallback('CVAR_UPDATE',callback)) == 0)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn global_event_callback_eligibility_rejects_nonmembers() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        local function expectError(expected, fn, ...)
+            local ok, message = pcall(fn, ...)
+            assert(not ok and message == expected, 'got: ' .. tostring(message))
+        end
+        expectError('RegisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"\nNo Lua Taint',
+            RegisterEventCallback, 'PLAYER_ENTERING_WORLD', callback)
+        expectError('RegisterEventCallback Attempt to register unknown event "UNIT_HEALTH"\nNo Lua Taint',
+            RegisterEventCallback, 'UNIT_HEALTH', callback)
+        expectError('UnregisterEventCallback Attempt to register unknown event "PLAYER_ENTERING_WORLD"\nNo Lua Taint',
+            UnregisterEventCallback, 'PLAYER_ENTERING_WORLD', callback)
+        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_HEALTH"\nNo Lua Taint',
+            RegisterUnitEventCallback, 'UNIT_HEALTH', callback, 'player')
+        expectError('RegisterUnitEventCallback Attempt to register unknown event "UNIT_SPELLCAST_SUCCEEDED"\nNo Lua Taint',
+            RegisterUnitEventCallback, 'UNIT_SPELLCAST_SUCCEEDED', callback, 'party1')
+        expectError('UnregisterUnitEventCallback Attempt to unregister unknown event "UNIT_HEALTH"\nNo Lua Taint',
+            UnregisterUnitEventCallback, 'UNIT_HEALTH', callback, 'player')
+        local frame = CreateFrame('Frame')
+        expectError('Frame:RegisterEventCallback(): Attempt to register unknown event "UNIT_HEALTH"',
+            frame.RegisterEventCallback, frame, 'UNIT_HEALTH', callback)
+        expectError('Frame:RegisterUnitEventCallback(): Attempt to register unknown event "UNIT_HEALTH"',
+            frame.RegisterUnitEventCallback, frame, 'UNIT_HEALTH', callback, 'player')
+        "#,
+    )
+    .expect("only the 11 callback events; unit form only MINIMAP_PING");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn global_event_callback_accepts_lowercase_member_via_uppercase_folding() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        local callback = function() end
+        assert(RegisterEventCallback('minimap_ping', callback) == true)
+        assert(UnregisterEventCallback('minimap_ping', callback) == true)
+        assert(RegisterUnitEventCallback('minimap_ping', callback, 'player') == true)
+        assert(UnregisterUnitEventCallback('minimap_ping', callback, 'player') == true)
+        "#,
+    )
+    .expect("lowercase members fold to uppercase before the gate");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn global_event_callback_restricted_member_returns_false() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        A_Admin.SetAddOnRestrictionActive(1, true)
+        local callback = function() end
+        local function denied(...)
+            assert(select('#', ...) == 1)
+            assert((...) == false)
+        end
+        denied(RegisterEventCallback('MINIMAP_PING', callback))
+        denied(RegisterUnitEventCallback('MINIMAP_PING', callback, 'player'))
+        "#,
+    )
+    .expect("restricted members return one false on register");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn restricted_registration_never_delivers() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        A_Admin.SetAddOnRestrictionActive(1, true)
+        local n = 0
+        local function denied(...)
+            assert(select('#', ...) == 1)
+            assert((...) == false)
+        end
+        denied(RegisterEventCallback('minimap_ping', function() n = n + 1 end))
+        denied(RegisterUnitEventCallback(
+            'minimap_ping', function() n = n + 1 end, 'player'))
+        A_Admin.SetAddOnRestrictionActive(1, false)
+        FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
+        assert(n == 0, 'rejected registration must not deliver after restriction clears')
+        "#,
+    )
+    .expect("restricted registration stores nothing");
+}
+
+#[cfg(not(feature = "client-ptr"))]
+#[test]
+fn combat_log_callback_denied_under_combat_lockdown() {
+    let env = WowLuaEnv::new().expect("create callback environment");
+    env.exec(
+        r#"
+        A_Admin.SetInCombat(false)
+        SetCVar('addonCombatRestrictionsForced', '1')
+        assert(not C_RestrictedActions.InCombatLockdown())
+        assert(C_RestrictedActions.IsAddOnRestrictionActive(0))
+        local n = 0
+        local function denied(...)
+            assert(select('#', ...) == 1)
+            assert((...) == false)
+        end
+        denied(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', function()
+            n = n + 1
+        end))
+        SetCVar('addonCombatRestrictionsForced', '0')
+        assert(not C_RestrictedActions.IsAddOnRestrictionActive(0))
+        FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
+        assert(n == 0, 'denied combat-log registration stores nothing')
+        "#,
+    )
+    .expect("combat-log callbacks use host restriction state");
+}
+
+#[test]
+fn global_event_callbacks_environments_are_isolated() {
     let first = registered_env();
     let second = registered_env();
     fire_from_rust(&first);

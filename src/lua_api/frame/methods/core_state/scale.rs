@@ -55,7 +55,7 @@ fn apply_scale_change(state: &LuaState, id: u64, scale: f32) -> LuaResult<()> {
     let Some(frame) = sim.widgets.get(id) else {
         return Ok(());
     };
-    if frame.scale == scale {
+    if !scale_changed(frame.scale, scale) {
         return Ok(());
     }
 
@@ -68,8 +68,16 @@ fn apply_scale_change(state: &LuaState, id: u64, scale: f32) -> LuaResult<()> {
         frame.scale = scale;
     }
     sim.widgets.propagate_effective_scale(id, parent_eff_scale);
-    sim.widgets.mark_rect_dirty(id);
+    sim.widgets.queue_geometry_change(id);
     Ok(())
+}
+
+fn scale_changed(current: f32, requested: f32) -> bool {
+    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        requested > f32::EPSILON && (current - requested).abs() > f32::EPSILON
+    } else {
+        current != requested
+    }
 }
 
 fn handle_non_positive_scale(state: &mut LuaState, id: u64) -> LuaResult<u32> {

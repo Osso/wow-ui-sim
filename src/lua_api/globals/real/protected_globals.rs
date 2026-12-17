@@ -216,14 +216,39 @@ fn call_recording_origin(state: &mut LuaState, original: Val) -> LuaResult<u32> 
     let arguments: Vec<_> = (state.base..state.top)
         .map(|i| state.stack_get(i))
         .collect();
-    let start = state.top;
-    state.push(original);
-    for argument in arguments {
-        state.push(argument);
-    }
-    let result = state.call_function(start, rilua::vm::callinfo::LUA_MULTRET);
+    let result = invoke_secure_primitive(state, original, &arguments);
     registry_set(state, SECURECALL_ORIGIN, previous);
-    result?;
+    result
+}
+
+fn invoke_secure_primitive(
+    state: &mut LuaState,
+    original: Val,
+    arguments: &[Val],
+) -> LuaResult<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::lua_api::script_helpers::{call_error_handler_state, protected_call_state};
+    let start = state.top;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        match protected_call_state(state, original, arguments) {
+            Ok(values) => {
+                for value in values {
+                    state.push(value);
+                }
+            }
+            Err(error) => {
+                let message = crate::lua_api::methods::val_to_string(state, error)
+                    .unwrap_or_else(|| error.type_name().to_owned());
+                call_error_handler_state(state, &message);
+            }
+        }
+    } else {
+        state.push(original);
+        for &argument in arguments {
+            state.push(argument);
+        }
+        state.call_function(start, rilua::vm::callinfo::LUA_MULTRET)?;
+    }
     Ok((state.top - start) as u32)
 }
 

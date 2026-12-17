@@ -16,7 +16,7 @@ A_Admin.SetKioskSession({
 - `accountName`, `password`, and `realmAddress` are optional strings. Supply all three or omit all three. When supplied, `Kiosk.GetKioskLoginInfo()` returns the three values in that order.
 - Each call replaces the current kiosk-session input. `enabled = false` does not imply that other session fields are absent.
 
-**INFERRED (R88fd (native evidence pending)):** These defaults and supplied-field rules describe simulator scenarios. Native kiosk-session creation and credential behavior are not modeled.
+**INFERRED (R88fd (native evidence pending)):** These defaults and supplied-field rules describe simulator scenarios. Native kiosk-session creation and credential behavior are not modeled. With `enabled = true` on Forever, active gated methods follow the [kiosk session spec](../specs/kiosk-session.md): `StartSession`, `RequestHousingReset` and `ShutdownSession` return 0 values, mode queries return booleans, and `GetSecondsRemaining` returns remaining seconds. Other active returns are UNKNOWN; `EnableGodMode` is an INFERRED no-op returning 0 values. Retail has no native active reconstruction: active behavior is UNKNOWN and the simulator keeps the prior 0-value preservation.
 
 ## Forever BlizzCon experience
 

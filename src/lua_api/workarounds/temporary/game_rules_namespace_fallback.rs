@@ -3,13 +3,15 @@
 //! Game rule queries are Rust-backed by `SimState::game_rules`.
 //! Unmodeled members remain nil.
 
-const GAME_RULES_NAMESPACE_FALLBACK_LUA: &str = r#"
+const GAME_RULES_NAMESPACE_LUA: &str = r#"
 if type(C_GameRules) ~= "table" then
     C_GameRules = {}
 end
 
 GameRulesUtil = GameRulesUtil or {}
+"#;
 
+const GAME_RULES_NAMESPACE_DIAGNOSTIC_LUA: &str = r#"
 local function GameRulesNamespaceFallback(t, key)
     if type(__wow_record_nil_symbol_access) == "function" then
         __wow_record_nil_symbol_access("C_GameRules", key, nil, nil)
@@ -35,7 +37,12 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(GAME_RULES_NAMESPACE_FALLBACK_LUA)?;
+    lua.exec(GAME_RULES_NAMESPACE_LUA)?;
+    // Modern Retail-family profiles expose plain C_* tables without a
+    // diagnostic metatable; classic profiles keep missing-member logging.
+    if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        lua.exec(GAME_RULES_NAMESPACE_DIAGNOSTIC_LUA)?;
+    }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(CAST_BAR_VISIBILITY_DEFAULT_LUA)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {

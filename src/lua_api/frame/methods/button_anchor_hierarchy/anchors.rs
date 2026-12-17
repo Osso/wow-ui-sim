@@ -223,6 +223,9 @@ pub(super) fn clear_all_points(state: &mut LuaState) -> LuaResult<u32> {
             if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
                 frame.clear_all_points();
             }
+            if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+                sim.widgets.invalidate_rect_chain(id);
+            }
             sim.widgets.mark_anchor_rect_dirty(id);
         }
         sim.widgets.request_anchor_propagation(id, false);
@@ -678,13 +681,14 @@ fn apply_set_point(
     id: u64,
     request: SetPointRequest,
 ) -> LuaResult<u32> {
-    if !uses_retail_clamp_producers() {
+    let modern = crate::client_profile::ACTIVE.uses_wowless_pass_geometry();
+    if !modern {
         reindex_legacy_point_dependency(sim, id, &request);
     }
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
         write_set_point(frame, request);
     }
-    if uses_retail_clamp_producers() {
+    if modern {
         sim.widgets.resolve_named_anchor_targets_for_frame(id);
     }
     sim.widgets.mark_anchor_rect_dirty(id);

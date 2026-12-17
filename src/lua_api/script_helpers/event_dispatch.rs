@@ -28,6 +28,18 @@ pub fn get_event_listeners(state: &mut LuaState, event: &str) -> Vec<u64> {
     result
 }
 
+/// W21: the event-specific bucket comes last. INFERRED: enumerate the
+/// all-event list first and preserve a second explicit registration.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn registered_frame_ids(state: &mut LuaState, event: &str) -> Vec<u64> {
+    let mut result = Vec::new();
+    let mut seen = HashSet::new();
+    collect_all_event_listeners(state, &mut result, &mut seen);
+    collect_individual_listeners(state, event, &mut result, &mut seen);
+    collect_widget_registry_listeners(state, event, &mut result, &mut seen);
+    result
+}
+
 pub(crate) fn event_matches_unit_filter(
     state: &LuaState,
     widget_id: u64,

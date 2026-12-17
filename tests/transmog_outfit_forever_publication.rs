@@ -9,7 +9,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const OUTFIT_ROUND_TRIP: &str = r#"
 local unlocked, name, icon, renamed, option = ...
 local events = {}
-RegisterEventCallback("VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED", function(_, slot, value)
+local observer = CreateFrame("Frame")
+observer:RegisterEvent("VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED")
+observer:SetScript("OnEvent", function(_, _, slot, value)
     events[#events + 1] = slot .. ":" .. value
 end)
 A_Admin.SetUnlockedOutfitSlots(1, unlocked)
