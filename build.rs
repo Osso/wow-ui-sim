@@ -8,6 +8,7 @@ mod locked_rilua;
 
 fn main() {
     publish_rilua_compiler_revision();
+    publish_wow_sim_binary_path();
     #[cfg(feature = "native-duration-formatting")]
     intl_native::build();
 
@@ -26,6 +27,23 @@ fn main() {
         // link; surface the failure as a cargo warning instead of aborting.
         println!("cargo:warning=failed to embed Windows icon resource: {error}");
     }
+}
+
+fn publish_wow_sim_binary_path() {
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let profile_dir = out_dir
+        .ancestors()
+        .nth(3)
+        .expect("Cargo profile directory above OUT_DIR");
+    let binary = if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        "wow-sim.exe"
+    } else {
+        "wow-sim"
+    };
+    println!(
+        "cargo:rustc-env=CARGO_BIN_EXE_wow-sim={}",
+        profile_dir.join(binary).display()
+    );
 }
 
 fn publish_rilua_compiler_revision() {
