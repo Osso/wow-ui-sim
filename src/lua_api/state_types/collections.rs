@@ -258,7 +258,6 @@ pub struct LfgActivityInfo {
 }
 
 /// A supplied queue entry for a legacy LFG category.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct LfgQueueEntry {
     pub category_id: i32,
@@ -269,7 +268,6 @@ pub struct LfgQueueEntry {
 }
 
 /// A supplied LFD lock row consumed by the Group Finder frame.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct LfgLockState {
     pub lfg_id: i32,

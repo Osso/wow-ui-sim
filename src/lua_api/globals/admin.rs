@@ -495,8 +495,17 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
 }
 
 fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
-    let builder = super::real::lfd_deserter::register_admin(builder)?;
+    let builder = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Wrath
+    ) {
+        super::real::lfd_deserter::register_admin(builder)?
+    } else {
+        builder
+    };
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_lobby_matchmaker_info::register_admin(builder)?;
@@ -544,6 +553,15 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     {
         builder = crate::c_api::scenario_observations::register_admin(builder)?;
     }
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+    ) {
+        builder = crate::c_api::lfg_dungeon_catalog::register_admin(builder)?;
+    }
     builder = crate::c_api::c_minimap_tracking::register_admin(builder)?;
     let builder = crate::c_api::c_minimap_quest_blob::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
@@ -573,8 +591,12 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
 fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_friend_list::register_admin_legacy_mode(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_lfg_info::register_admin(builder)?;
+    let builder = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
+        super::real::lfd_role_restrictions::register_admin(builder)?
+    } else {
+        builder
+    };
     #[cfg(feature = "client-ptr")]
     let builder = super::real::ptr_party_lfg_backfill::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -940,8 +962,16 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = crate::c_api::c_tts_settings::register_admin(b)?;
     #[cfg(feature = "client-wowforever")]
     let b = crate::c_api::forever_tutorial_and_names::register_admin(b)?;
-    #[cfg(feature = "client-retail")]
-    let b = super::real::lfd_role_shortage::register_admin(b)?;
+    let b = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::Mists
+    ) {
+        super::real::lfd_role_shortage::register_admin(b)?
+    } else {
+        b
+    };
     #[cfg(feature = "client-retail")]
     let b = crate::c_api::journal_collected::register_dragonriding_admin(b)?;
     #[cfg(feature = "client-retail")]

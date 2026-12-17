@@ -66,7 +66,6 @@ pub(crate) struct GlobalObservations {
     pvp_gear_stat_rules: bool,
     show_islands_weekly_poi: bool,
     player_difficulty_change: Option<(bool, bool)>,
-    #[cfg(feature = "client-retail")]
     lfd_role_restrictions: std::collections::BTreeMap<u32, [bool; 3]>,
     /// INFERRED R88h114: item IDs with supplied profession-bag classification.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -123,9 +122,12 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
-    let observation = serde_json::from_str(&json)
+    let mut observation: GlobalObservations = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("invalid global observation: {error}")))?;
-    borrow_state_mut(state)?.global_observations = observation;
+    let restrictions = std::mem::take(&mut observation.lfd_role_restrictions);
+    let mut sim = borrow_state_mut(state)?;
+    sim.global_observations = observation;
+    sim.lfd_role_restrictions = restrictions;
     Ok(0)
 }
 
@@ -228,9 +230,6 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("ShouldShowIslandsWeeklyPOI", show_islands_weekly_poi),
     // Retail and Forever InstanceDocumentation.lua:10.
     ("CanChangePlayerDifficulty", player_difficulty_change),
-    // Undeclared: Retail Blizzard_GroupFinder/Mainline/LFDFrame.lua:260–273.
-    #[cfg(feature = "client-retail")]
-    ("GetLFDRoleRestrictions", lfd_role_restrictions),
     // Undeclared: Retail/Forever ContainerFrame.lua consumer. Forever
     // registers the same supplied classification (keep-models-89; the
     // clean-room census verified registration on both builds).
@@ -287,21 +286,6 @@ fn load_url_index(state: &mut LuaState) -> LuaResult<u32> {
         sim.last_launched_url = Some(url);
     }
     Ok(0)
-}
-
-#[cfg(feature = "client-retail")]
-fn lfd_role_restrictions(state: &mut LuaState) -> LuaResult<u32> {
-    let dungeon_id = u32::from_stack(state, 1)?;
-    let locks = borrow_state(state)?
-        .global_observations
-        .lfd_role_restrictions
-        .get(&dungeon_id)
-        .copied()
-        .unwrap_or_default();
-    for locked in locks {
-        state.push(Val::Bool(locked));
-    }
-    Ok(3)
 }
 
 // VERIFIED (clean-room census): registered on Retail and Forever.
