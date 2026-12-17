@@ -65,13 +65,14 @@ const GLUE_RUNTIME_LUA: &str = r#"
            difficulty.GetDifficultyName and difficulty.GetDifficultyName(difficulty.ID.DungeonNormal) or nil,
            difficulty.GetMaxPlayers and difficulty.GetMaxPlayers(difficulty.ID.DungeonNormal) or nil,
            type(PlayerSpellsUtil),
-           type(PlayerSpellsUtil.ToggleSpellBookFrame) == "function",
-           type(PlayerSpellsUtil.ToggleClassTalentFrame) == "function"
+           type(PlayerSpellsUtil) == "table" and type(PlayerSpellsUtil.ToggleSpellBookFrame) == "function",
+           type(PlayerSpellsUtil) == "table" and type(PlayerSpellsUtil.ToggleClassTalentFrame) == "function"
 "#;
 
 #[test]
 fn glue_runtime_helpers_exist_with_safe_defaults() {
-    let probe: GlueRuntimeProbe = env().eval(GLUE_RUNTIME_LUA)
+    let probe: GlueRuntimeProbe = env()
+        .eval(GLUE_RUNTIME_LUA)
         .expect("glue runtime helpers should be callable");
     assert_glue_session(&probe);
     assert_glue_background(&probe);
@@ -80,8 +81,17 @@ fn glue_runtime_helpers_exist_with_safe_defaults() {
 }
 
 fn assert_glue_session(probe: &GlueRuntimeProbe) {
-    let (c_ui_type, avoids_notch, has_display_notch, c_glue_type, first_load,
-         saved_account_name, saved_account_list, screen_first_displayed, ..) = probe;
+    let (
+        c_ui_type,
+        avoids_notch,
+        has_display_notch,
+        c_glue_type,
+        first_load,
+        saved_account_name,
+        saved_account_list,
+        screen_first_displayed,
+        ..,
+    ) = probe;
     assert_eq!(c_ui_type, "table");
     assert!(!*avoids_notch);
     assert!(!*has_display_notch);
@@ -93,11 +103,12 @@ fn assert_glue_session(probe: &GlueRuntimeProbe) {
 }
 
 fn assert_glue_background(probe: &GlueRuntimeProbe) {
-    let (_, _, _, _, _, _, _, _, login_background, min_expansion_level_type, server_name_type, ..) = probe;
+    let (_, _, _, _, _, _, _, _, login_background, min_expansion_level_type, server_name_type, ..) =
+        probe;
     // R88ad.9: Retail has no native background objects here, so the
     // low-resolution ID wins; other profiles keep the bootstrap default.
-    let retail = wow_ui_sim::client_profile::ACTIVE
-        == wow_ui_sim::client_profile::ClientProfile::Retail;
+    let retail =
+        wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail;
     assert_eq!(*login_background, if retail { 7.0 } else { 42.0 });
     assert_eq!(min_expansion_level_type, "number");
     // R88ad.8: Retail publishes zero values while the connection flag is clear.
@@ -105,7 +116,8 @@ fn assert_glue_background(probe: &GlueRuntimeProbe) {
 }
 
 fn assert_glue_location(probe: &GlueRuntimeProbe) {
-    let (.., player_location_kind, player_location_valid, adventure_guide_available, _, _, _, _, _) = probe;
+    let (.., player_location_kind, player_location_valid, adventure_guide_available, _, _, _, _, _) =
+        probe;
     assert!(*player_location_kind);
     assert!(*player_location_valid);
     assert_eq!(
@@ -116,8 +128,14 @@ fn assert_glue_location(probe: &GlueRuntimeProbe) {
 }
 
 fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
-    let (.., dungeon_normal_name, dungeon_normal_max_players, player_spells_util_type,
-         has_spellbook_toggle, has_talent_toggle) = probe;
+    let (
+        ..,
+        dungeon_normal_name,
+        dungeon_normal_max_players,
+        player_spells_util_type,
+        has_spellbook_toggle,
+        has_talent_toggle,
+    ) = probe;
     let difficulty_fallback_gated = matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
@@ -131,9 +149,9 @@ fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
     if let Some(name) = dungeon_normal_name {
         assert!(!name.is_empty());
     }
-    assert_eq!(player_spells_util_type, "table");
-    assert!(*has_spellbook_toggle);
-    assert!(*has_talent_toggle);
+    assert_eq!(player_spells_util_type, "nil");
+    assert!(!*has_spellbook_toggle);
+    assert!(!*has_talent_toggle);
 }
 
 #[test]

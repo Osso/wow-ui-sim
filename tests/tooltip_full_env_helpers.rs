@@ -142,6 +142,7 @@ fn load_blizzard_addons_with_hook(
         load_addon(&env.loader_env(), &toc_path)
             .unwrap_or_else(|error| panic!("load {name} from {}: {error}", toc_path.display()));
     }
+    crate::common::load_startup_addon_bootstrap(env, ui, "Blizzard_PlayerSpells");
 }
 
 fn fire_startup_events(env: &WowLuaEnv) {

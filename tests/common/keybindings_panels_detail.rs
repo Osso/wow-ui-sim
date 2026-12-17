@@ -134,6 +134,7 @@ fn load_binding_panel_addons(env: &WowLuaEnv, ui: &std::path::Path) {
         common::load_required_blizzard_addon(env, ui, addon_name);
         env.apply_runtime_addon_load_workarounds(addon_name);
     }
+    common::load_startup_addon_bootstrap(env, ui, "Blizzard_PlayerSpells");
     common::load_click_binding_bootstrap(env, ui);
     common::panel_fixtures::load_panel_startup_publishers(env, ui);
 }

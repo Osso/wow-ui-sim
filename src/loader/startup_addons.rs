@@ -159,6 +159,26 @@ fn ordered_startup_addon(
     }
 }
 
+/// Load the selected screen's ordered startup addons with their resolved load kinds.
+pub fn load_blizzard_startup_addons_for_screen(
+    env: &crate::lua_api::WowLuaEnv,
+    directory: &Path,
+    screen: ScreenKind,
+) -> Vec<(String, Result<LoadResult, LoadError>)> {
+    let tocs = env.toc_cache();
+    let addons = discover_blizzard_startup_addons_with_tocs(&tocs, directory, screen);
+    addons
+        .into_iter()
+        .map(|addon| {
+            let result = load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None);
+            if addon.name == "Blizzard_EnvironmentCleanup" {
+                env.restore_post_cleanup_globals();
+            }
+            (addon.name, result)
+        })
+        .collect()
+}
+
 // Keep the implicit order edge to Blizzard_Game without starting the relay
 // before its original VARIABLES_LOADED restriction check.
 fn insert_cooldown_broadcaster_bootstrap(

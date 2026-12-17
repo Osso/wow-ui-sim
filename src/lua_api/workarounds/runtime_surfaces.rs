@@ -162,12 +162,6 @@ pub(crate) fn patch_account_store_set_storefront(
     temporary::account_store_set_storefront::patch(env)
 }
 
-pub(crate) fn patch_playerspells_onload_backfill(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) -> Result<(), crate::Error> {
-    temporary::player_spells_onload_backfill::patch(env)
-}
-
 pub(crate) fn patch_shared_xml_anim_mixins(
     env: &crate::lua_api::LoaderEnv<'_>,
 ) -> Result<(), crate::Error> {

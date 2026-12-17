@@ -386,6 +386,22 @@ pub fn supply_empty_forever_spellbook_outfits(_env: &WowLuaEnv) {}
 /// Match production's game-screen startup stream, including bootstrap-only roots.
 /// Forever's CharacterFrame hides StatisticsFrame on every tab change; its
 /// Blizzard_Statistics.toc:2-3 is an eager Camelot root, not a UIPanels dependency.
+/// Load one LoD addon's selected `[Bootstrap]` file through the production
+/// startup path, marking its bootstrap phase complete for later full loads.
+pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str) {
+    let addon_dir = ui.join(addon_name);
+    let Some(toc_path) = find_toc_file(&addon_dir) else {
+        return;
+    };
+    wow_ui_sim::loader::load_startup_addon(
+        &env.loader_env(),
+        &toc_path,
+        wow_ui_sim::loader::StartupAddonLoadKind::BootstrapOnly,
+        None,
+    )
+    .unwrap_or_else(|error| panic!("load {addon_name} startup bootstrap: {error}"));
+}
+
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
     use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
     let ui = blizzard_ui_dir();
