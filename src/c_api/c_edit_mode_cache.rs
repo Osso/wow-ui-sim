@@ -2444,10 +2444,6 @@ mod tests {
     fn assert_positive_system_control() {
         reset_system_reads();
         let parsed = decode_account_cache(Some(&required_system_stream()));
-        assert!(
-            system_read_count() > 0,
-            "positive control measures system reads"
-        );
         assert!(!parsed.missing_layouts);
         assert_eq!(parsed.layouts.len(), 1);
         assert_eq!(layout_name(&parsed.layouts[0]), "A");
@@ -2466,6 +2462,10 @@ mod tests {
         let settings = setting_rows(system);
         assert_eq!(settings.len(), 1);
         assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(0.0)));
+        assert!(
+            system_read_count() > 0,
+            "positive control measures system reads"
+        );
     }
 
     fn continuation_prefix(n: usize) -> String {
