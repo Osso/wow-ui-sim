@@ -165,6 +165,28 @@ mod scripts {
         assert(not sawPrivate, 'public IsShown override must receive the public button')
     "#;
 
+    pub const AURA_PROVIDER_COROUTINE_OVERRIDE_LUA: &str = r#"
+        local wrap, yield = coroutine.wrap, coroutine.yield
+        local seen = {}
+        local function initialize(button)
+            seen.public = button
+            local isShown = button.IsShown
+            button.IsShown = wrap(function(self)
+                while true do
+                    seen[self] = true
+                    self = yield(isShown(self))
+                end
+            end)
+        end
+        local container = CreateFrame('AuraContainer', nil, UIParent, 'CustomAuraContainerTemplate')
+        local forbidden = (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(container)
+        local provider = __secureenv.AuraContainerUtil.CreateCustomFrameProvider(
+            forbidden, { batchSize = 1, initializeFrame = initialize })
+        local child = provider:AcquireFrame()
+        assert(not rawequal(child, seen.public))
+        assert(seen[seen.public] and not seen[child])
+    "#;
+
     pub const AURA_PROVIDER_RESTORED_NATIVE_GET_PARENT_LUA: &str = r#"
         local saved
         local function initialize(button)
@@ -563,6 +585,28 @@ fn forbidden_provider_public_is_shown_override_keeps_public_receiver() {
             |env, _| {
                 env.exec(scripts::AURA_PROVIDER_PUBLIC_OVERRIDE_LUA)
                     .expect("public IsShown override must keep public receiver");
+            },
+        );
+    });
+}
+
+#[cfg(all(
+    feature = "forbidden-aspects",
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )
+))]
+#[test]
+fn forbidden_provider_coroutine_override_keeps_public_receiver() {
+    common::with_timeout(90, || {
+        common::blizzard_addon_harness::with_blizzard_addon_closure(
+            &["Blizzard_AuraContainer"],
+            &[],
+            |env, _| {
+                env.exec(scripts::AURA_PROVIDER_COROUTINE_OVERRIDE_LUA)
+                    .expect("coroutine public override must keep public receiver");
             },
         );
     });
