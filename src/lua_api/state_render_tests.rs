@@ -857,7 +857,7 @@ fn nested_hidden_parent_resize_work_scales_linearly_with_depth() {
 ))]
 fn line_field_setup(count: usize) -> String {
     let mut setup = String::from(
-        "local owner=CreateFrame('Frame','LineFieldOwner',UIParent)\nowner:SetSize(10,10)\nowner:SetPoint('TOPLEFT',UIParent,'TOPLEFT',-100,-100)\nowner:Hide()\nlocal hidden=CreateFrame('Frame','LineFieldHidden',UIParent)\nhidden:SetSize(100,20)\nhidden:SetPoint('LEFT',UIParent,'LEFT',50,-200)\nlocal fixed=CreateFrame('Frame','LineFieldFixed',UIParent)\nfixed:SetSize(20,20)\nfixed:SetPoint('LEFT',UIParent,'LEFT',400,-200)\n",
+        "local owner=CreateFrame('Frame','LineFieldOwner',UIParent)\nowner:SetSize(10,10)\nowner:SetPoint('TOPLEFT',UIParent,'TOPLEFT',-100,-100)\nowner:Hide()\nlocal hidden=CreateFrame('Frame','LineFieldHidden',UIParent)\nhidden:SetSize(100,20)\nhidden:SetPoint('LEFT',UIParent,'LEFT',50,-200)\nlocal fixed=CreateFrame('Frame','LineFieldFixed',UIParent)\nfixed:SetSize(20,20)\nfixed:SetPoint('LEFT',UIParent,'LEFT',400,-200)\nhidden:Hide()\n",
     );
     for _ in 0..count {
         setup.push_str("local line=owner:CreateLine(nil,'OVERLAY')\nline:SetStartPoint('LEFT',hidden,0,0)\nline:SetEndPoint('LEFT',fixed,0,0)\nline:SetThickness(1)\n");
