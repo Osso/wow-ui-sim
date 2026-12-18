@@ -10,8 +10,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn declared_modern_surface_returns_state_backed_values() {
     let env = WowLuaEnv::new().expect("create bare simulator environment");
-    let script = format!(
-        r#"
+    let script = r#"
         local function expect_function(name, namespace, field)
             local ns = rawget(_G, namespace)
             assert(type(ns) == 'table', namespace .. ' namespace missing')
@@ -71,14 +70,13 @@ fn declared_modern_surface_returns_state_backed_values() {
         assert(C_WarbandScene.WarbandScenesAvailable() == true)
         assert(C_MountJournal.HasDisplayableMount() == false)
         assert(C_ToyBoxInfo.HasAnyToy() == false)
-        "#,
-        forever = if cfg!(feature = "client-wowforever") {
-            "true"
-        } else {
-            "false"
-        },
-    );
-    env.exec(&script)
+        "#;
+    let forever = if cfg!(feature = "client-wowforever") {
+        "true"
+    } else {
+        "false"
+    };
+    env.exec(&script.replace("{forever}", forever))
         .expect("declared modern namespace surface");
 }
 
