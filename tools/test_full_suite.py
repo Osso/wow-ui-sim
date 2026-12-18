@@ -608,11 +608,11 @@ class CertifiedSuiteTests(unittest.TestCase):
         git('config', 'user.email', 'test@example.invalid')
         (self.repo / 'source').write_text('frozen source\n')
         (self.repo / 'Cargo.toml').write_text(
-            '[package]\nname = "wow-ui-sim"\n[lib]\nname = "wow_ui_sim_facade"\ntest = false\n'
+            '[package]\nname = "wow-ui-sim"\n[lib]\nname = "wow_ui_sim"\ntest = false\n'
             '[workspace]\nmembers = [".", "crates/wow-ui-sim-core", "crates/sim-gui"]\n')
         core = self.repo / 'crates/wow-ui-sim-core'
         core.mkdir(parents=True)
-        (core / 'Cargo.toml').write_text('[package]\nname = "wow-ui-sim-core"\n[lib]\nname = "wow_ui_sim"\n')
+        (core / 'Cargo.toml').write_text('[package]\nname = "wow-ui-sim-core"\n[lib]\nname = "wow_ui_sim_core"\n')
         gui = self.repo / 'crates/sim-gui'
         gui.mkdir(parents=True)
         (gui / 'Cargo.toml').write_text('[package]\nname = "sim-gui"\n[lib]\nname = "sim_gui"\n')
@@ -649,13 +649,13 @@ class CertifiedSuiteTests(unittest.TestCase):
             '': '[package]\nname = "wow-ui-sim"\n[workspace]\nmembers = ["."]\n'})
         self.assertEqual(runner.simulator_library_targets(pre_split), ('wow_ui_sim', ['wow_ui_sim']))
         split = self.write_layout(self.home / 'split', {
-            '': '[package]\nname = "wow-ui-sim"\n[lib]\nname = "wow_ui_sim_facade"\ntest = false\n'
+            '': '[package]\nname = "wow-ui-sim"\n[lib]\nname = "wow_ui_sim"\ntest = false\n'
                 '[workspace]\nmembers = [".", "crates/wow-ui-sim-core", "crates/sim-gui"]\n',
-            'crates/wow-ui-sim-core': '[package]\nname = "wow-ui-sim-core"\n[lib]\nname = "wow_ui_sim"\n',
+            'crates/wow-ui-sim-core': '[package]\nname = "wow-ui-sim-core"\n[lib]\nname = "wow_ui_sim_core"\n',
             'crates/sim-gui': '[package]\nname = "sim-gui"\n[lib]\nname = "sim_gui"\n'})
         library, names = runner.simulator_library_targets(split)
-        self.assertEqual(library, 'wow_ui_sim')
-        self.assertEqual(set(names), {'wow_ui_sim', 'wow_ui_sim_facade'})
+        self.assertEqual(library, 'wow_ui_sim_core')
+        self.assertEqual(set(names), {'wow_ui_sim', 'wow_ui_sim_core'})
 
     def test_optional_suite_rejects_split_receipt_missing_core_library(self):
         runner = self.load_runner()
@@ -665,7 +665,7 @@ class CertifiedSuiteTests(unittest.TestCase):
                     'target': {'name': name, 'kind': [kind], 'test': target_test}}
         receipt = {'reported_artifacts': [
             artifact('integration', 'test', '/integration'),
-            artifact('wow_ui_sim_facade', 'lib', '/facade', target_test=False)]}
+            artifact('wow_ui_sim', 'lib', '/facade', target_test=False)]}
         with self.assertRaisesRegex(ValueError, 'certified test artifact missing or ambiguous'):
             runner.test_artifact(receipt, library, 'lib')
         self.assertEqual(runner.additional_test_targets(receipt, simulator_names), [])
@@ -677,13 +677,13 @@ class CertifiedSuiteTests(unittest.TestCase):
             return {'executable': executable, 'profile': {'test': test},
                     'target': {'name': name, 'kind': [kind], 'test': target_test}}
         receipt = {'reported_artifacts': [artifact('integration', 'test', '/integration'),
-                   artifact('wow_ui_sim', 'lib', '/core'),
-                   artifact('wow_ui_sim_facade', 'lib', '/facade', target_test=False),
+                   artifact('wow_ui_sim_core', 'lib', '/core'),
+                   artifact('wow_ui_sim', 'lib', '/facade', target_test=False),
                    artifact('sim_gui', 'lib', '/gui'),
                    artifact('enum_diff_coverage', 'test', '/enum'),
                    artifact('wow-sim', 'bin', '/wow-sim'),
                    artifact('dependency', 'lib', '/dependency', test=False)]}
-        self.assertEqual(library, 'wow_ui_sim')
+        self.assertEqual(library, 'wow_ui_sim_core')
         self.assertEqual(runner.test_artifact(receipt, library, 'lib'), '/core')
         self.assertEqual(runner.additional_test_targets(receipt, simulator_names),
                          [('lib:sim_gui', 'sim_gui', 'lib'),
@@ -697,16 +697,22 @@ class CertifiedSuiteTests(unittest.TestCase):
         spec.loader.exec_module(selector)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            executables = {name: root / name for name in ('wow_ui_sim', 'wow_ui_sim_facade', 'sim_gui')}
-            for executable in executables.values():
-                executable.write_text('')
-            build_log = root / 'build.jsonl'
-            records = [{'reason': 'compiler-artifact', 'target': {'name': name, 'kind': ['lib'],
-                                                                    'test': name != 'wow_ui_sim_facade'},
-                        'profile': {'test': True}, 'executable': str(executable)}
-                       for name, executable in executables.items()]
-            build_log.write_text('\n'.join(json.dumps(record) for record in records) + '\n')
-            self.assertEqual(selector.read_test_binary(build_log), executables['wow_ui_sim'].resolve())
+            def write_log(layout, names):
+                executables = {name: root / layout / name for name in names}
+                for executable in executables.values():
+                    executable.parent.mkdir(parents=True, exist_ok=True)
+                    executable.write_text('')
+                build_log = root / layout / 'build.jsonl'
+                records = [{'reason': 'compiler-artifact', 'target': {'name': name, 'kind': ['lib'],
+                                                                        'test': not (layout == 'split' and name == 'wow_ui_sim')},
+                            'profile': {'test': True}, 'executable': str(executable)}
+                           for name, executable in executables.items()]
+                build_log.write_text('\n'.join(json.dumps(record) for record in records) + '\n')
+                return build_log, executables
+            split_log, split = write_log('split', ('wow_ui_sim', 'wow_ui_sim_core', 'sim_gui'))
+            self.assertEqual(selector.read_test_binary(split_log), split['wow_ui_sim_core'].resolve())
+            pre_split_log, pre_split = write_log('pre-split', ('wow_ui_sim', 'sim_gui'))
+            self.assertEqual(selector.read_test_binary(pre_split_log), pre_split['wow_ui_sim'].resolve())
 
     def test_optional_feature_is_forwarded_to_build(self):
         process = subprocess.run(

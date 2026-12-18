@@ -7,7 +7,7 @@ license = "GPL-3.0-only"
 build = "../../build.rs"
 
 [lib]
-name = "wow_ui_sim"
+name = "wow_ui_sim_core"
 path = "../../src/core_lib.rs"
 
 [dependencies]
