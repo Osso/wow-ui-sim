@@ -95,6 +95,7 @@ fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> 
 }
 
 fn dispatch_combined_bags_change(state: &mut LuaState, name: &str, old: bool) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api()
         && name.eq_ignore_ascii_case("combinedBags")
     {

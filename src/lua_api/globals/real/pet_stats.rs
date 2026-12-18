@@ -75,6 +75,7 @@ pub struct PetCombatStats {
     spell_hit: f64,
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pet_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
     let stats = borrow_state(state)?.pet.combat_stats;
     push_stat_number(state, stats.melee_crit)?;
@@ -82,18 +83,21 @@ fn get_pet_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pet_dodge_chance(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.pet.combat_stats.dodge;
     push_stat_number(state, value)?;
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pet_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.pet.combat_stats.melee_hit;
     push_stat_number(state, value)?;
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pet_spell_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.pet.combat_stats.spell_hit;
     push_stat_number(state, value)?;
@@ -130,6 +134,7 @@ pub(crate) fn set_pet_combat_stats(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_forever_combat_stats(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Forever 70707 PlayerScriptDocumentation.lua:766,777,787,817.
     LuaApiMut::register_function(lua, "GetPetCritChance", get_pet_crit_chance)?;
@@ -144,6 +149,7 @@ fn register_forever_combat_stats(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_forever_combat_stats(lua)?;
     }

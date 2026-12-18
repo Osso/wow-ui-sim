@@ -118,6 +118,7 @@ fn register_raidlocks(state: &mut LuaState) -> LuaResult<()> {
             raid_lock_extension_enabled,
         )],
     )?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_methods(
             state,

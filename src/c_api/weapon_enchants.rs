@@ -23,6 +23,7 @@ pub struct WeaponEnchant {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     LuaApiMut::register_function(state, "GetWeaponEnchantInfo", legacy_info)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let table = super::helpers::ensure_namespace(state, "C_Item")?;
         table_set_rust_fn_static(state, table, "GetWeaponEnchantInfo", weapon_info)?;

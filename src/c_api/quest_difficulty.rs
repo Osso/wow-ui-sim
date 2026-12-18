@@ -120,6 +120,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             quest_difficulty,
         )?;
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
         let quest_log = ensure_namespace(state, "C_QuestLog")?;
         table_set_rust_fn_static(state, quest_log, "GetTrivialRange", get_trivial_range)?;

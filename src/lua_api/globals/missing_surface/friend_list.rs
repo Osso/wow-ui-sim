@@ -80,6 +80,7 @@ pub(super) fn register_friend_list_surface(state: &mut LuaState) -> LuaResult<()
     table_set_rust_fn_static(state, table_ref, "GetWhoInfo", get_who_info)?;
     table_set_rust_fn_static(state, table_ref, "GetNumWhoResults", get_num_who_results)?;
     table_set_rust_fn_static(state, table_ref, "SetWhoToUi", set_who_to_ui)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table_ref, "GetWhoRaceFilters", get_who_race_filters)?;
     }

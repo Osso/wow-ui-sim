@@ -96,6 +96,7 @@ fn item_cooldown_api_enabled() -> bool {
     )
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod auto_repeat;
 
 pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -262,6 +263,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
 ];
 
 const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("IsAutoRepeatSpell", auto_repeat::is_auto_repeat_spell),
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (

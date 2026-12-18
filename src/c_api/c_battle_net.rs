@@ -227,6 +227,7 @@ fn register_account_feature_methods(
     for (name, method) in methods {
         table_set_rust_fn_static(state, table_ref, name, method)?;
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_invite_text_features(state, table_ref)?;
     }

@@ -74,6 +74,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Ptr {
         register_ptr_startup(state)?;
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
         register_bank(state)?;
         register_modern_shared_startup(state)?;

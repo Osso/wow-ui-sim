@@ -650,6 +650,7 @@ fn register_unit_capacity_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(super) fn register_spell_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_unit_capacity_globals(lua)?;
     }

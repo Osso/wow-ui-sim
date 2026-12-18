@@ -234,6 +234,7 @@ fn register_auction_house_methods(state: &mut LuaState, table_ref: GcRef<Table>)
     for &(name, func) in AUCTION_HOUSE_METHODS {
         table_set_rust_fn_static(state, table_ref, name, func)?;
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table_ref, "GetItemKeySampleLink", sample_item_link)?;
     }

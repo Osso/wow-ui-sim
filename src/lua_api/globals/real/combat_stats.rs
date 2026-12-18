@@ -165,24 +165,28 @@ fn get_ranged_haste(state: &mut LuaState) -> LuaResult<u32> {
     get_haste(state)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_ranged_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.ranged_hit_modifier_pct;
     state.push(Val::Num(value));
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_armor_penetration(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.armor_penetration;
     state.push(Val::Num(value));
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_spell_penetration(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.spell_penetration;
     state.push(Val::Num(value));
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -192,6 +196,7 @@ fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -246,6 +251,7 @@ fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn unit_has_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -279,6 +285,7 @@ fn get_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     push_player_stat(state, |stats| stats.hit_modifier)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn unit_uses_ammo(state: &mut LuaState) -> LuaResult<u32> {
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
@@ -300,6 +307,7 @@ fn unit_uses_ammo(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_offhand_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     push_player_stat(state, |stats| stats.offhand_hit_modifier)
 }
@@ -463,6 +471,7 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Forever 70707 PlayerScriptDocumentation.lua:660-668 and WM99.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetOffhandHitModifier", get_offhand_hit_modifier)?;
         LuaApiMut::register_function(lua, "UnitUsesAmmo", unit_uses_ammo)?;

@@ -100,6 +100,7 @@ fn register_cursor_queries(
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,

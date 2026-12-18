@@ -171,6 +171,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetRealmName", get_realm_name)?;
     LuaApiMut::register_function(lua, "SelectedRealmName", selected_realm_name)?;
     LuaApiMut::register_function(lua, "GetNormalizedRealmName", get_normalized_realm_name)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "CanPortGraveyard", can_port_graveyard)?;
         LuaApiMut::register_function(

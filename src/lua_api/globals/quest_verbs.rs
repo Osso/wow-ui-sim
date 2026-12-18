@@ -437,6 +437,7 @@ fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_quest_portrait_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua,

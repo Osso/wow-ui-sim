@@ -74,6 +74,7 @@ pub(crate) fn register_club_info_surface(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,

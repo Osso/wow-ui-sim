@@ -5,6 +5,7 @@ use crate::lua_bridge::FromStack;
 use rilua::{LuaApiMut, LuaResult, vm::state::LuaState};
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua.state_mut(),
@@ -15,6 +16,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_preferred_target(state: &mut LuaState) -> LuaResult<u32> {
     let token = Option::<String>::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;

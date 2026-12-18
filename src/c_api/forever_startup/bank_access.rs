@@ -42,6 +42,7 @@ pub(super) fn register(
 ) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     item_moves::register(state, ns)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_forever_tab_queries(state, ns)?;
     }

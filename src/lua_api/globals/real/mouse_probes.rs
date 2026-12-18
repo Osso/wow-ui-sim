@@ -60,6 +60,7 @@ fn get_cursor_center_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     let x = read_cursor_coordinate(state, 1)?;
     let y = read_cursor_coordinate(state, 2)?;
@@ -205,6 +206,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(feature = "client-wowforever")]
     LuaApiMut::register_function(lua, "GetCursorCenterPosition", get_cursor_center_position)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetCursorPosition", set_cursor_position)?;
     }

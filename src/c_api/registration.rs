@@ -23,6 +23,7 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::c_gamepad_ui::register(state)?;
     register_gamepad_tables(state)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         super::c_edit_mode::register(state)?;
     }
@@ -55,6 +56,7 @@ fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         super::c_game_pad_retail::register(state)?;
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         super::c_game_pad::register(state)?;
     }
@@ -118,6 +120,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::trait_group_currency::register(state)?;
     super::quest_difficulty::register(state)?;
     super::c_pet_talent_tree::register(state)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         super::c_pet_forever::register(state)?;
     }

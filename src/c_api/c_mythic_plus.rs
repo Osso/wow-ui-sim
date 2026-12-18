@@ -129,6 +129,7 @@ fn register_season_surface(state: &mut LuaState) -> LuaResult<()> {
         "GetCurrentDisplaySeasonID",
         get_current_display_season_id,
     )?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,

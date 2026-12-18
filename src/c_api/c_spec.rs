@@ -121,6 +121,7 @@ fn register_c_specialization_info_profile_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_c_specialization_info_forever_methods(state, t_ref)?;
     }
@@ -137,8 +138,10 @@ fn register_c_specialization_info_profile_methods(
     Ok(())
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod forever_groups;
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_c_specialization_info_forever_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -319,6 +322,7 @@ fn register_c_specialization_info_class_ids(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, t_ref, "GetAllClassIDs", c_spec_get_all_class_ids)?;
     }
@@ -354,6 +358,7 @@ fn register_c_specialization_info_selection_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api()
         && !holds_rust_fn(state, t_ref, "IsSpecSelectionEnabled")
     {
@@ -372,6 +377,7 @@ fn register_c_specialization_info_ptr_talent_point(
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     // Forever 70707 SpecializationInfoDocumentation.lua:330.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api()
         && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
     {
@@ -1110,6 +1116,7 @@ fn c_spec_can_player_use_talent_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(group, Val::Nil) {

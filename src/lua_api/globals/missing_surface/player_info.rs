@@ -35,6 +35,7 @@ pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()
         can_player_use_mount_equipment,
     )?;
     table_set_rust_fn_static(state, ns, "GetDisplayID", get_display_id)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,

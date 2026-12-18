@@ -42,6 +42,7 @@ pub struct SpellBookItemAutoCast {
     pub auto_cast_enabled: bool,
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod intro;
 
 pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
@@ -55,6 +56,7 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     supplemental::register(state, table_ref)?;
     register_profile_spell_queries(state, table_ref)?;
     register_spell_flyout_queries(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         intro::register(state, table_ref)?;
     }
@@ -67,6 +69,7 @@ fn register_profile_spell_queries(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
@@ -286,6 +289,7 @@ fn register_spell_book_item_queries(
 ) -> LuaResult<()> {
     register_spell_book_item_identity_queries(state, table_ref)?;
     register_spell_book_item_runtime_queries(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
