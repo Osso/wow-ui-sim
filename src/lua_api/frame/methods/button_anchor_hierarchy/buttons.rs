@@ -32,7 +32,6 @@ pub(super) fn sync_button_slot_visibility(sim: &mut crate::lua_api::SimState, bu
         "NormalTexture",
         "PushedTexture",
         "DisabledTexture",
-        "HighlightTexture",
         "CheckedTexture",
         "DisabledCheckedTexture",
     ] {
@@ -232,27 +231,40 @@ fn parse_button_state_token(name: &str) -> LuaResult<(bool, bool)> {
     }
 }
 
+fn write_button_state_fields(
+    state: &mut LuaState,
+    id: u64,
+    pushed: bool,
+    secret: bool,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(frame) = sim.widgets.get_mut_visual(id) {
+        frame.button_state = if pushed { 1 } else { 0 };
+        if cfg!(feature = "retail-12-0-7") {
+            // INFERRED: public overwrite clears only this input's origin.
+            frame.secret_button_state = secret;
+        }
+    }
+    sync_button_slot_visibility(&mut sim, id);
+    Ok(())
+}
+
 pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
     let secret = super::super::secret_origin::authenticate_retail_arguments(state)?;
     let id = frame_id_from_stack(state, 1)?;
     let state_name = String::from_stack(state, 2)?;
     let (enabled, pushed) = parse_button_state_token(&state_name)?;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut_visual(id) {
-            frame.button_state = if pushed { 1 } else { 0 };
-            frame.attributes.insert(
-                "__enabled".to_string(),
-                crate::widget::AttributeValue::Boolean(enabled),
-            );
-            if cfg!(feature = "retail-12-0-7") {
-                // INFERRED: public overwrite clears only this input's origin.
-                frame.secret_button_state = secret;
-            }
-        }
-        sync_button_slot_visibility(&mut sim, id);
-    }
+    let was_enabled = borrow_state(state)?
+        .widgets
+        .get(id)
+        .map(button_enabled)
+        .unwrap_or(true);
+    set_button_enabled_value(state, id, enabled)?;
+    write_button_state_fields(state, id, pushed, secret)?;
     refresh_button_font(state, id)?;
+    if was_enabled != enabled {
+        fire_enable_disable_script(state, id, enabled)?;
+    }
     Ok(0)
 }
 

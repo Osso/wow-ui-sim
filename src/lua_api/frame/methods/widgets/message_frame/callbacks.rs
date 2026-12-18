@@ -2,8 +2,11 @@
 //! line-right-clicked, text-copied, mark-display-dirty, fade resets, font-string-by-id.
 
 use crate::lua_api::methods::{
-    borrow_state_mut, call_function_state, frame_id_from_stack, frame_ref,
-    get_or_create_frame_fields, table_get, table_set,
+    borrow_state_mut, call_function_state, call_function_state_multi, frame_id_from_stack,
+    frame_ref, get_or_create_frame_fields, table_get, table_set,
+};
+use crate::lua_api::script_helpers::{
+    current_rust_args, new_rust_script_closure, rust_closure_upvalues,
 };
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -85,7 +88,7 @@ pub(super) fn set_on_text_copied_callback(state: &mut LuaState) -> LuaResult<u32
 }
 
 fn wrapped_text_copied_callback(state: &mut LuaState, callback: Val) -> Val {
-    crate::lua_api::script_helpers::new_rust_script_closure(
+    new_rust_script_closure(
         state,
         invoke_wrapped_text_copied_callback,
         "onTextCopiedCallback",
@@ -94,11 +97,16 @@ fn wrapped_text_copied_callback(state: &mut LuaState, callback: Val) -> Val {
 }
 
 fn invoke_wrapped_text_copied_callback(state: &mut LuaState) -> LuaResult<u32> {
-    let upvalues = crate::lua_api::script_helpers::rust_closure_upvalues(state)?;
-    if let Some(Val::Function(callback)) = upvalues.first().copied() {
-        call_function_state(state, Val::Function(callback), &[])?;
+    let upvalues = rust_closure_upvalues(state)?;
+    let Some(Val::Function(callback)) = upvalues.first().copied() else {
+        return Ok(0);
+    };
+    let args = current_rust_args(state);
+    let results = call_function_state_multi(state, Val::Function(callback), &args)?;
+    for value in results.iter().copied() {
+        state.push(value);
     }
-    Ok(0)
+    Ok(results.len() as u32)
 }
 
 pub(super) fn mark_display_dirty(state: &mut LuaState) -> LuaResult<u32> {

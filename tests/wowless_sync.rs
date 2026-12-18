@@ -4,6 +4,11 @@
     feature = "client-wowforever"
 ))]
 use crate::common;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(any(
@@ -11,39 +16,16 @@ use wow_ui_sim::lua_api::WowLuaEnv;
     feature = "client-ptr",
     feature = "client-wowforever"
 ))]
-fn write_addon(directory: &tempfile::TempDir, toc_body: &str, xml_name: &str, xml_body: &str) {
-    std::fs::write(directory.path().join("SyncFixture.toc"), toc_body).unwrap();
-    std::fs::write(directory.path().join(xml_name), xml_body).unwrap();
-}
+mod scripts {
+    pub const FORBIDDEN_CHECKOUT_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+        <ScopedModifier forbidden="true">
+            <Checkout name="SyncForbiddenCheckout">
+                <Frames><Frame parentKey="Child"/></Frames>
+            </Checkout>
+        </ScopedModifier>
+    </Ui>"#;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
-    let env = WowLuaEnv::new().unwrap();
-    let directory = tempfile::tempdir().unwrap();
-    write_addon(
-        &directory,
-        "## Title: SyncFixture\nframe.xml\n",
-        "frame.xml",
-        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
-            <ScopedModifier forbidden="true">
-                <Checkout name="SyncForbiddenCheckout">
-                    <Frames><Frame parentKey="Child"/></Frames>
-                </Checkout>
-            </ScopedModifier>
-        </Ui>"#,
-    );
-    let loaded = wow_ui_sim::loader::load_addon(
-        &env.loader_env(),
-        &directory.path().join("SyncFixture.toc"),
-    )
-    .unwrap();
-    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
-    env.exec(r#"
+    pub const FORBIDDEN_CHECKOUT_LUA: &str = r#"
         local forbidden = _G.SyncForbiddenCheckout
         local normal = CreateFrame('Checkout')
         assert(forbidden ~= nil, 'forbidden global missing')
@@ -52,38 +34,37 @@ fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
         assert(type(forbidden[0]) == 'userdata', 'forbidden[0] type: ' .. type(forbidden[0]))
         assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
         assert(forbidden.Child ~= nil, 'forbidden view must expose child fields')
+        assert(forbidden:GetObjectType() == 'Checkout', 'forbidden method dispatch: ' .. tostring(forbidden:GetObjectType()))
+        assert(rawequal(forbidden:GetObjectTable(), forbidden), 'GetObjectTable must preserve forbidden identity')
+        assert(not pcall(securecopy, {forbidden}), 'securecopy must reject forbidden script object')
+        local kept = securecopy({forbidden}, {permitScriptObjects = true})
+        assert(rawequal(kept[1], forbidden), 'securecopy permit must preserve forbidden identity')
         for k, v in pairs(getmetatable(normal).__index) do
             assert(forbidden[k] ~= nil, 'forbidden method missing: ' .. tostring(k))
             assert(forbidden[k] ~= v, 'forbidden method must differ: ' .. tostring(k))
         end
-    "#).unwrap();
-}
+    "#;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn world_frame_is_normal_frame_with_world_strata() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    pub const WORLD_FRAME_LUA: &str = r#"
+        local function assert_world_scroll()
+            assert(type(WorldFrame.GetVerticalScroll) == 'function')
+            assert(WorldFrame:GetVerticalScroll() == 0)
+            assert(type(WorldFrame.GetScrollOffset) == 'function')
+            assert(WorldFrame:GetScrollOffset() == 0)
+        end
         assert(_G.WorldFrame:GetObjectType() == 'Frame', _G.WorldFrame:GetObjectType())
         local normal = CreateFrame('Frame')
         assert(getmetatable(_G.WorldFrame) == getmetatable(normal), 'WorldFrame metatable must match Frame')
         assert(_G.WorldFrame:GetFrameStrata() == 'WORLD', _G.WorldFrame:GetFrameStrata())
-    "#).unwrap();
-}
+        assert(normal.GetVerticalScroll == nil and normal.GetScrollOffset == nil)
+        local index = getmetatable(normal).__index
+        assert(index.GetVerticalScroll == nil and index.GetScrollOffset == nil)
+        assert_world_scroll()
+        CreateFrame('Frame')
+        assert_world_scroll()
+    "#;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn button_state_tokens_and_texture_visibility_follow_state() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    pub const BUTTON_STATE_LUA: &str = r#"
         local b = CreateFrame('Button')
         assert(b:IsEnabled() == true and b:GetButtonState() == 'NORMAL')
         b:Disable()
@@ -96,43 +77,49 @@ fn button_state_tokens_and_texture_visibility_follow_state() {
         assert(b:IsEnabled() == false and b:GetButtonState() == 'DISABLED')
         b:Enable()
         assert(b:GetButtonState() == 'NORMAL', 'enable from disabled must return to normal')
-        b:SetButtonState('PUSHED')
-        b:Disable()
-        b:Enable()
+        b:SetButtonState('PUSHED'); b:Disable(); b:Enable()
         assert(b:GetButtonState() == 'NORMAL', 'disable must clear pushed state')
         assert(not pcall(function() b:SetButtonState('nonsense') end), 'invalid state must error')
-
         local t = CreateFrame('Button')
         local dt, nt, pt, ht = t:CreateTexture(), t:CreateTexture(), t:CreateTexture(), t:CreateTexture()
-        t:SetDisabledTexture(dt)
-        t:SetNormalTexture(nt)
-        t:SetPushedTexture(pt)
-        t:SetHighlightTexture(ht)
+        t:SetDisabledTexture(dt); t:SetNormalTexture(nt); t:SetPushedTexture(pt); t:SetHighlightTexture(ht)
         assert(ht:IsShown() == true, 'highlight texture is shown after SetHighlightTexture')
         assert(ht:GetDrawLayer() == 'HIGHLIGHT', ht:GetDrawLayer())
         t:Disable()
         assert(dt:IsShown() == true and nt:IsShown() == false and pt:IsShown() == false and ht:IsShown() == true)
         t:SetButtonState('PUSHED')
         assert(dt:IsShown() == false and nt:IsShown() == false and pt:IsShown() == true and ht:IsShown() == true)
-    "#).unwrap();
-}
+    "#;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn button_text_reset_after_reparenting_fontstring() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+    pub const BUTTON_HIGHLIGHT_CALLBACK_LUA: &str = r#"
+        local b = CreateFrame('Button')
+        local log = {}
+        b:SetScript('OnEnable', function() log[#log + 1] = 'enable' end)
+        b:SetScript('OnDisable', function() log[#log + 1] = 'disable' end)
+        b:Disable()
+        b:SetButtonState('PUSHED')
+        assert(b:IsEnabled() == true and b:GetButtonState() == 'PUSHED')
+        b:SetEnabled(true)
+        assert(table.concat(log, ',') == 'disable,enable', 'enabled transition must dispatch once')
+        local t = CreateFrame('Button')
+        local ht = t:CreateTexture()
+        t:SetHighlightTexture(ht)
+        assert(ht:IsShown() == true, 'assignment must show highlight')
+        ht:Hide()
+        assert(ht:IsShown() == false, 'explicit Hide must persist before state change')
+        t:Disable()
+        assert(ht:IsShown() == false, 'Disable must preserve explicit highlight hide')
+        t:SetButtonState('PUSHED')
+        assert(ht:IsShown() == false, 'SetButtonState must preserve explicit highlight hide')
+    "#;
+
+    pub const BUTTON_TEXT_LUA: &str = r#"
         local f = CreateFrame('Button')
         local other = CreateFrame('Frame')
         f:SetText('Moo')
         assert(f:GetText() == 'Moo')
         local fs = f:GetFontString()
-        assert(type(fs) == 'table' or type(fs) == 'table')
+        assert(type(fs) == 'table')
         fs:SetParent(other)
         assert(f:GetNumRegions() == 0, tostring(f:GetNumRegions()))
         assert(f:GetFontString() == nil, 'reparented fontstring must not remain button fontstring')
@@ -144,20 +131,9 @@ fn button_text_reset_after_reparenting_fontstring() {
         assert(moved:GetNumRegions() == 1)
         assert(moved:GetFontString() == nil, 'reparented fontstring is not adopted as text')
         assert(moved:GetText() == nil)
-    "#,
-    )
-    .unwrap();
-}
+    "#;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn statusbar_set_texture_returns_true_and_resets_texture_color() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    pub const STATUSBAR_LUA: &str = r#"
         local sb = CreateFrame('StatusBar')
         assert(sb:GetStatusBarTexture() == nil)
         assert(sb:GetStatusBarColor() == 1 and select(2, sb:GetStatusBarColor()) == 1)
@@ -169,7 +145,7 @@ fn statusbar_set_texture_returns_true_and_resets_texture_color() {
         assert(sr == 1 and sg == 1 and sb_ == 1 and sa == 1)
         sb:SetStatusBarColor(0.8, 0.6, 0.4, 0.2)
         local nr, ng, nb, na = tex:GetVertexColor()
-        local close = function(a, b) return math.abs(a - b) < 0.001 end
+        local close = function(x, y) return math.abs(x - y) < 0.001 end
         assert(close(nr, 0.8) and close(ng, 0.6) and close(nb, 0.4) and close(na, 0.2))
         assert(sb:SetStatusBarTexture('interface/icons/temp') == true)
         local pr, pg, pb, pa = sb:GetStatusBarTexture():GetVertexColor()
@@ -180,35 +156,17 @@ fn statusbar_set_texture_returns_true_and_resets_texture_color() {
         assert(sb:SetStatusBarTexture('interface/icons/temp') == true)
         local rr, rg, rb, ra = sb:GetStatusBarTexture():GetVertexColor()
         assert(rr == 1 and rg == 1 and rb == 1 and ra == 1, 'reset from empty must be white')
-    "#).unwrap();
-}
+    "#;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn unregister_unknown_event_errors_and_known_unregistered_returns_false() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    pub const UNREGISTER_EVENT_LUA: &str = r#"
         local f = CreateFrame('Frame')
         assert(not pcall(function() f:UnregisterEvent('WOWLESS_NOPE') end), 'unknown unregister must error')
         assert(f:UnregisterEvent('PLAYER_LOGIN') == false, 'known unregistered event returns false')
         f:RegisterEvent('PLAYER_LOGIN')
         assert(f:UnregisterEvent('PLAYER_LOGIN') == true)
-    "#).unwrap();
-}
+    "#;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-#[test]
-fn scrolling_message_frame_secure_mixin_and_wrapped_callback() {
-    let env = common::env_with_shared_xml();
-    env.exec(r#"
+    pub const SECURE_MIXIN_TABLE_LUA: &str = r#"
         local m = _G.ScrollingMessageFrameSecureMixin or _G.ScrollingMessageFrameMixin
         assert(type(m) == 'table')
         assert(next(m) == nil, 'secure mixin table must be empty')
@@ -220,7 +178,6 @@ fn scrolling_message_frame_secure_mixin_and_wrapped_callback() {
         assert(CreateFrame('ScrollingMessageFrame').wowless == nil)
         m.wowless = nil
         assert(next(m) == nil)
-
         local called = false
         local cb = function() called = true end
         m.SetOnTextCopiedCallback = cb
@@ -229,7 +186,6 @@ fn scrolling_message_frame_secure_mixin_and_wrapped_callback() {
         assert(called == false, 'overwritten mixin entry must not affect frame method')
         m.SetOnTextCopiedCallback = nil
         assert(next(m) == nil)
-
         local mfn = m.SetOnTextCopiedCallback
         assert(type(mfn) == 'function')
         assert(pcall(coroutine.create, mfn))
@@ -237,22 +193,225 @@ fn scrolling_message_frame_secure_mixin_and_wrapped_callback() {
         local arg = function() end
         mfn(direct, arg)
         assert(direct.onTextCopiedCallback == arg, 'direct mixin call sets field unwrapped')
-
         local f = CreateFrame('ScrollingMessageFrame')
         local fn = f.SetOnTextCopiedCallback
-        assert(type(fn) == 'function')
-        assert(not pcall(coroutine.create, fn), 'native frame method must not be Lua closure')
+        assert(type(fn) == 'function' and not pcall(coroutine.create, fn), 'native frame method must not be Lua closure')
         local invoked = false
         local callbackArg = function() invoked = true end
         fn(f, callbackArg)
         local wrapped = f.onTextCopiedCallback
-        assert(type(wrapped) == 'function')
-        assert(not pcall(coroutine.create, wrapped), 'stored callback wrapper must not be Lua closure')
+        assert(type(wrapped) == 'function' and not pcall(coroutine.create, wrapped), 'stored callback wrapper must not be Lua closure')
         assert(wrapped ~= callbackArg, 'stored callback must be wrapped')
         invoked = false
         wrapped()
         assert(invoked == true, 'wrapped callback invokes original argument')
-    "#).unwrap();
+    "#;
+
+    pub const SECURE_MIXIN_IDENTITY_LUA: &str = r#"
+        local a = CreateFrame('ScrollingMessageFrame')
+        local b = CreateFrame('ScrollingMessageFrame')
+        local fnA, fnB = a.SetOnTextCopiedCallback, b.SetOnTextCopiedCallback
+        assert(type(fnA) == 'function' and not pcall(coroutine.create, fnA))
+        assert(fnA == fnB, 'secure mixin methods must share one delegate identity across frames')
+        assert(a.SetOnScrollChangedCallback ~= fnA, 'distinct mixin methods must use distinct delegates')
+        local called = false
+        local arg = function() called = true end
+        fnA(a, arg)
+        local wrapped = a.onTextCopiedCallback
+        assert(type(wrapped) == 'function' and not pcall(coroutine.create, wrapped))
+        assert(wrapped ~= arg, 'setter must wrap its function argument')
+        wrapped()
+        assert(called == true)
+    "#;
+
+    pub const DIRECT_CALLBACK_LUA: &str = r#"
+        local f = CreateFrame('ScrollingMessageFrame')
+        local observed = {}
+        local function callback(frame, text, n)
+            observed[1], observed[2], observed[3] = frame, text, n
+            return n * 2, text .. '!', frame
+        end
+        f:SetOnTextCopiedCallback(callback)
+        local wrapped = f.onTextCopiedCallback
+        assert(type(wrapped) == 'function' and wrapped ~= callback, 'stored callback must be wrapped')
+        assert(not pcall(coroutine.create, wrapped), 'stored callback must not be Lua closure')
+        local first, second, third, fourth = f.onTextCopiedCallback(f, 'abc', 3)
+        assert(first == 6 and second == 'abc!' and third == f and fourth == nil)
+        assert(observed[1] == f and observed[2] == 'abc' and observed[3] == 3)
+    "#;
+
+    pub const SCOPED_BARE_XML: &str = r#"<Ui>
+        <ScopedModifier scriptsUseGivenEnv="true">
+            <Script>
+                local _, addonTable = ...
+                _G.ScopedFallbackWorks = type(CreateFrame) == 'function'
+                _G.ScopedUsesAddonEnv = getfenv(1) == addonTable
+            </Script>
+        </ScopedModifier>
+        <Script>
+            local _, addonTable = ...
+            _G.AddonTableMetaIsNil = getmetatable(addonTable) == nil
+        </Script>
+    </Ui>"#;
+
+    pub const SCOPED_ADDON_OWNED_XML: &str = r#"<Ui>
+        <Script>
+            local _, addonTable = ...
+            setmetatable(addonTable, {})
+        </Script>
+        <ScopedModifier scriptsUseGivenEnv="true">
+            <Script>
+                local _, addonTable = ...
+                _G.ScopedFallbackWorks = type(CreateFrame) == 'function'
+                getmetatable(addonTable).__index = { answer = 42 }
+            </Script>
+        </ScopedModifier>
+        <Script>
+            local _, addonTable = ...
+            _G.AddonTableAnswer = addonTable.answer
+            _G.AddonTableIndexType = type(getmetatable(addonTable).__index)
+        </Script>
+    </Ui>"#;
+
+    pub const PLAIN_MIXIN_LUA: &str = "_G.PlainOverrideSentinel = {}\nPlainOverrideMixin = {}\nfunction PlainOverrideMixin:GetFontString() return _G.PlainOverrideSentinel end\n";
+    pub const PLAIN_MIXIN_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+        <Frame name="PlainOverrideFrame" mixin="PlainOverrideMixin"/>
+    </Ui>"#;
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn load_sync_files(env: &WowLuaEnv, files: &[(&str, &str)]) {
+    let directory = tempfile::tempdir().unwrap();
+    for (name, body) in files {
+        std::fs::write(directory.path().join(name), body).unwrap();
+    }
+    let loaded = wow_ui_sim::loader::load_addon(
+        &env.loader_env(),
+        &directory.path().join("SyncFixture.toc"),
+    )
+    .unwrap();
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
+    let env = WowLuaEnv::new().unwrap();
+    load_sync_files(
+        &env,
+        &[
+            ("SyncFixture.toc", "## Title: SyncFixture\nframe.xml\n"),
+            ("frame.xml", scripts::FORBIDDEN_CHECKOUT_XML),
+        ],
+    );
+    env.exec(scripts::FORBIDDEN_CHECKOUT_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn world_frame_is_normal_frame_with_world_strata() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::WORLD_FRAME_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn button_state_tokens_and_texture_visibility_follow_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::BUTTON_STATE_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn button_state_preserves_highlight_hide_and_enable_callbacks() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::BUTTON_HIGHLIGHT_CALLBACK_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn button_text_reset_after_reparenting_fontstring() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::BUTTON_TEXT_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn statusbar_set_texture_returns_true_and_resets_texture_color() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::STATUSBAR_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn unregister_unknown_event_errors_and_known_unregistered_returns_false() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::UNREGISTER_EVENT_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn scrolling_message_frame_secure_mixin_and_wrapped_callback() {
+    let env = common::env_with_shared_xml();
+    env.exec(scripts::SECURE_MIXIN_TABLE_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn scrolling_message_frame_secure_mixin_shares_method_identity() {
+    let env = common::env_with_shared_xml();
+    env.exec(scripts::SECURE_MIXIN_IDENTITY_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn direct_message_frame_callback_forwards_arguments_and_results() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::DIRECT_CALLBACK_LUA).unwrap();
 }
 
 #[cfg(any(
@@ -263,41 +422,40 @@ fn scrolling_message_frame_secure_mixin_and_wrapped_callback() {
 #[test]
 fn scoped_given_env_fallback_does_not_leave_addon_table_metatable() {
     let env = WowLuaEnv::new().unwrap();
-    let directory = tempfile::tempdir().unwrap();
-    write_addon(
-        &directory,
-        "## Title: SyncFixture\nframe.xml\n",
-        "frame.xml",
-        r#"<Ui>
-            <ScopedModifier scriptsUseGivenEnv="true">
-                <Script>
-                    local _, addonTable = ...
-                    _G.ScopedFallbackWorks = type(CreateFrame) == 'function'
-                    _G.ScopedUsesAddonEnv = getfenv(1) == addonTable
-                </Script>
-            </ScopedModifier>
-            <Script>
-                local _, addonTable = ...
-                _G.AddonTableMetaIsNil = getmetatable(addonTable) == nil
-            </Script>
-        </Ui>"#,
+    load_sync_files(
+        &env,
+        &[
+            ("SyncFixture.toc", "## Title: SyncFixture\nframe.xml\n"),
+            ("frame.xml", scripts::SCOPED_BARE_XML),
+        ],
     );
-    let loaded = wow_ui_sim::loader::load_addon(
-        &env.loader_env(),
-        &directory.path().join("SyncFixture.toc"),
-    )
-    .unwrap();
-    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
     let result: (bool, bool, bool) = env
         .eval(
             "return ScopedFallbackWorks == true, ScopedUsesAddonEnv == true, AddonTableMetaIsNil == true",
         )
         .unwrap();
-    assert_eq!(
-        result,
-        (true, true, true),
-        "scoped fallback must resolve globals without retaining a metatable on the addon table"
+    assert_eq!(result, (true, true, true));
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn scoped_given_env_fallback_preserves_addon_metatable_changes() {
+    let env = WowLuaEnv::new().unwrap();
+    load_sync_files(
+        &env,
+        &[
+            ("SyncFixture.toc", "## Title: SyncFixture\nframe.xml\n"),
+            ("frame.xml", scripts::SCOPED_ADDON_OWNED_XML),
+        ],
     );
+    let result: (bool, i64, String) = env
+        .eval("return ScopedFallbackWorks == true, AddonTableAnswer, AddonTableIndexType")
+        .unwrap();
+    assert_eq!(result, (true, 42, "table".to_string()));
 }
 
 #[cfg(any(
@@ -308,35 +466,17 @@ fn scoped_given_env_fallback_does_not_leave_addon_table_metatable() {
 #[test]
 fn plain_xml_mixin_overrides_named_base_method() {
     let env = WowLuaEnv::new().unwrap();
-    let directory = tempfile::tempdir().unwrap();
-    std::fs::write(
-        directory.path().join("SyncFixture.toc"),
-        "## Title: SyncFixture\ninit.lua\nframe.xml\n",
-    )
-    .unwrap();
-    std::fs::write(
-        directory.path().join("init.lua"),
-        "_G.PlainOverrideSentinel = {}\nPlainOverrideMixin = {}\nfunction PlainOverrideMixin:GetFontString() return _G.PlainOverrideSentinel end\n",
-    )
-    .unwrap();
-    std::fs::write(
-        directory.path().join("frame.xml"),
-        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
-            <Frame name="PlainOverrideFrame" mixin="PlainOverrideMixin"/>
-        </Ui>"#,
-    )
-    .unwrap();
-    let loaded = wow_ui_sim::loader::load_addon(
-        &env.loader_env(),
-        &directory.path().join("SyncFixture.toc"),
-    )
-    .unwrap();
-    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
-    let overrides: bool = env
-        .eval("return PlainOverrideFrame:GetFontString() == PlainOverrideSentinel")
-        .unwrap();
-    assert!(
-        overrides,
-        "plain XML mixin method must override the base method table"
+    load_sync_files(
+        &env,
+        &[
+            (
+                "SyncFixture.toc",
+                "## Title: SyncFixture\ninit.lua\nframe.xml\n",
+            ),
+            ("init.lua", scripts::PLAIN_MIXIN_LUA),
+            ("frame.xml", scripts::PLAIN_MIXIN_XML),
+        ],
     );
+    env.exec("assert(PlainOverrideFrame:GetFontString() == PlainOverrideSentinel)")
+        .unwrap();
 }

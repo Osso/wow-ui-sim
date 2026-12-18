@@ -484,31 +484,30 @@ fn register_global_name(
     let Some(name) = name else {
         return Ok(());
     };
-    if preserve_existing_name_binding && matches!(name, "UIParent" | "WorldFrame") {
+    if skip_named_publication(name, preserve_existing_name_binding) {
         return Ok(());
     }
     let frame_val = frame_ref(state, frame_id)?;
-    let (hide_from_global_env, add_to_secure_env, only_if_vacant) = {
-        let sim = borrow_state(state)?;
-        (
-            sim.loading_hide_from_global_env,
-            sim.loading_add_to_secure_env,
-            is_retail_secure_named_object_publication(&sim),
-        )
-    };
-    if !hide_from_global_env && !preserve_existing_name_binding {
+    let (hide, add_secure, only_vacant) = publication_flags(state)?;
+    if !hide && !preserve_existing_name_binding {
         let public_val = publication_frame_view(state, frame_id, frame_val)?;
-        bind_created_public_frame(
-            state,
-            name,
-            public_val,
-            only_if_vacant,
-            replaced_placeholder,
-        )?;
+        bind_created_public_frame(state, name, public_val, only_vacant, replaced_placeholder)?;
         remember_ordinary_xml_name(state, name, frame_id)?;
     }
-    publish_named_frame_to_secure_env(state, name, frame_val, add_to_secure_env, only_if_vacant)?;
-    Ok(())
+    publish_named_frame_to_secure_env(state, name, frame_val, add_secure, only_vacant)
+}
+
+fn skip_named_publication(name: &str, preserve_existing_name_binding: bool) -> bool {
+    preserve_existing_name_binding && matches!(name, "UIParent" | "WorldFrame")
+}
+
+fn publication_flags(state: &mut LuaState) -> LuaResult<(bool, bool, bool)> {
+    let sim = borrow_state(state)?;
+    Ok((
+        sim.loading_hide_from_global_env,
+        sim.loading_add_to_secure_env,
+        is_retail_secure_named_object_publication(&sim),
+    ))
 }
 
 #[cfg(feature = "forbidden-aspects")]

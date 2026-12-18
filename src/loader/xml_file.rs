@@ -390,7 +390,7 @@ struct ScopedScriptEnvFallbackGuard {
     env_ref: TableRef,
     metatable_ref: TableRef,
     original_metatable: Option<TableRef>,
-    added_index: bool,
+    fallback: Val,
 }
 
 fn scoped_modifier_env(
@@ -421,27 +421,75 @@ fn scoped_modifier_env(
 
 fn restore_scoped_script_env_fallback(env: &LoaderEnv<'_>, guard: ScopedScriptEnvFallbackGuard) {
     let _ = env.with_state(|state| {
-        let current = state
-            .gc
-            .tables
-            .get(guard.env_ref)
-            .and_then(Table::metatable);
-        if current != Some(guard.metatable_ref) {
-            return Ok::<(), crate::Error>(());
-        }
-        if guard.added_index {
-            let index_key = state.gc.intern_string_static(b"__index");
-            if let Some(metatable) = state.gc.tables.get_mut(guard.metatable_ref) {
-                let _ = metatable.raw_set(Val::Str(index_key), Val::Nil, &state.gc.string_arena);
-            }
-        } else {
-            if let Some(table) = state.gc.tables.get_mut(guard.env_ref) {
-                table.set_metatable(guard.original_metatable);
-            }
-            state.gc.barrier_back(guard.env_ref);
-        }
-        Ok(())
+        restore_scoped_script_env_state(state, guard);
+        Ok::<(), crate::Error>(())
     });
+}
+
+fn restore_scoped_script_env_state(
+    state: &mut rilua::vm::state::LuaState,
+    guard: ScopedScriptEnvFallbackGuard,
+) {
+    let current = state
+        .gc
+        .tables
+        .get(guard.env_ref)
+        .and_then(Table::metatable);
+    if current != Some(guard.metatable_ref) {
+        return;
+    }
+    let index_key = state.gc.intern_string_static(b"__index");
+    if scoped_env_metatable_index(state, guard.metatable_ref, index_key) != guard.fallback {
+        return;
+    }
+    clear_scoped_env_metatable_index(state, guard.metatable_ref, index_key);
+    if guard.original_metatable.is_none()
+        && scoped_env_metatable_is_empty(state, guard.metatable_ref)
+    {
+        detach_scoped_env_metatable(state, guard.env_ref);
+    }
+}
+
+fn scoped_env_metatable_index(
+    state: &rilua::vm::state::LuaState,
+    metatable_ref: TableRef,
+    index_key: rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
+) -> Val {
+    state
+        .gc
+        .tables
+        .get(metatable_ref)
+        .map(|table| table.get_str(index_key, &state.gc.string_arena))
+        .unwrap_or(Val::Nil)
+}
+
+fn clear_scoped_env_metatable_index(
+    state: &mut rilua::vm::state::LuaState,
+    metatable_ref: TableRef,
+    index_key: rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
+) {
+    if let Some(metatable) = state.gc.tables.get_mut(metatable_ref) {
+        let _ = metatable.raw_set(Val::Str(index_key), Val::Nil, &state.gc.string_arena);
+    }
+    state.gc.barrier_back(metatable_ref);
+}
+
+fn detach_scoped_env_metatable(state: &mut rilua::vm::state::LuaState, env_ref: TableRef) {
+    if let Some(table) = state.gc.tables.get_mut(env_ref) {
+        table.set_metatable(None);
+    }
+    state.gc.barrier_back(env_ref);
+}
+
+fn scoped_env_metatable_is_empty(
+    state: &rilua::vm::state::LuaState,
+    metatable_ref: TableRef,
+) -> bool {
+    state
+        .gc
+        .tables
+        .get(metatable_ref)
+        .is_none_or(|table| table.array_slice().is_empty() && table.hash_entries().is_empty())
 }
 
 fn is_retail_secure_addon(ctx: &AddonContext<'_>) -> bool {
@@ -467,28 +515,14 @@ fn ensure_scoped_script_env_fallback(
 ) -> crate::Result<Option<ScopedScriptEnvFallbackGuard>> {
     let index_key = state.gc.intern_string_static(b"__index");
     let original_metatable = state.gc.tables.get(env_ref).and_then(Table::metatable);
-    let (metatable_ref, added_index) = match original_metatable {
+    let metatable_ref = match original_metatable {
         Some(metatable_ref) => {
-            let has_index =
-                state.gc.tables.get(metatable_ref).is_some_and(|table| {
-                    table.get_str(index_key, &state.gc.string_arena) != Val::Nil
-                });
-            if has_index {
+            if scoped_env_metatable_has_index(state, metatable_ref, index_key) {
                 return Ok(None);
             }
-            (metatable_ref, true)
+            metatable_ref
         }
-        None => {
-            let metatable = crate::lua_api::methods::create_table(state);
-            let Val::Table(metatable_ref) = metatable else {
-                unreachable!("create_table must return table");
-            };
-            if let Some(table) = state.gc.tables.get_mut(env_ref) {
-                table.set_metatable(Some(metatable_ref));
-            }
-            state.gc.barrier_back(env_ref);
-            (metatable_ref, false)
-        }
+        None => attach_scoped_fallback_metatable(state, env_ref)?,
     };
     if let Some(metatable) = state.gc.tables.get_mut(metatable_ref) {
         let _ = metatable.raw_set(Val::Str(index_key), fallback, &state.gc.string_arena);
@@ -498,8 +532,35 @@ fn ensure_scoped_script_env_fallback(
         env_ref,
         metatable_ref,
         original_metatable,
-        added_index,
+        fallback,
     }))
+}
+
+fn scoped_env_metatable_has_index(
+    state: &rilua::vm::state::LuaState,
+    metatable_ref: TableRef,
+    index_key: rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
+) -> bool {
+    state
+        .gc
+        .tables
+        .get(metatable_ref)
+        .is_some_and(|table| table.get_str(index_key, &state.gc.string_arena) != Val::Nil)
+}
+
+fn attach_scoped_fallback_metatable(
+    state: &mut rilua::vm::state::LuaState,
+    env_ref: TableRef,
+) -> crate::Result<TableRef> {
+    let metatable = crate::lua_api::methods::create_table(state);
+    let Val::Table(metatable_ref) = metatable else {
+        unreachable!("create_table must return table");
+    };
+    if let Some(table) = state.gc.tables.get_mut(env_ref) {
+        table.set_metatable(Some(metatable_ref));
+    }
+    state.gc.barrier_back(env_ref);
+    Ok(metatable_ref)
 }
 
 /// Process a Script element (file reference or inline code).

@@ -161,37 +161,37 @@ local function createForbiddenObjectTable(object)
   })
 end
 
-local __wow_forbidden_frame_views = setmetatable({}, { __mode = "k" })
-
-local function createForbiddenFrameView(object)
-  local view
-  view = setmetatable({ [0] = rawget(object, 0) }, {
+local function makeForbiddenFrameView(object)
+  local normal_mt = getmetatable(object)
+  if type(normal_mt) ~= "table" then
+    return object
+  end
+  local normal_index = rawget(normal_mt, "__index")
+  local wrappers = {}
+  local forbidden_mt = {
     __metatable = "Forbidden",
     __index = function(_, key)
-      local value = object[key]
+      local value = rawget(object, key)
+      if value == nil and type(normal_index) == "table" then
+        value = rawget(normal_index, key)
+      end
       if type(value) ~= "function" then
         return value
       end
-      local receiver = key == "GetParent" and view or object
-      return callPrivateProjectionFactory(bindPublicObjectMethod, receiver, value)
+      local wrapper = wrappers[key]
+      if wrapper == nil then
+        wrapper = callPrivateProjectionFactory(bindPublicObjectMethod, object, value)
+        wrappers[key] = wrapper
+      end
+      return wrapper
     end,
-    __newindex = function(_, key, value)
-      object[key] = value
-    end,
-  })
-  return view
+    __newindex = rawget(normal_mt, "__newindex"),
+  }
+  setmetatable(object, forbidden_mt)
+  return object
 end
 
-local function getForbiddenFrameView(object)
-  local cached = __wow_forbidden_frame_views[object]
-  if cached == nil then
-    cached = callPrivateProjectionFactory(createForbiddenFrameView, object)
-    __wow_forbidden_frame_views[object] = cached
-  end
-  return cached
-end
-
-__wow_registry["__wow_forbidden_frame_proxy"] = getForbiddenFrameView
+__wow_registry["__wow_forbidden_frame_proxy"] = makeForbiddenFrameView
 
 local function __wow_public_object(value)
   if type(value) ~= "table" then

@@ -3,7 +3,8 @@
 use crate::lua_api::hot_literals::{hot_metatable_key, metatable_idx};
 use crate::lua_api::methods::{
     borrow_state, call_function_state, call_function_state_multi, create_string, create_table,
-    extract_frame_id, frame_ref, get_or_create_frame_fields, registry_get, table_get, table_set,
+    extract_frame_id, frame_ref, get_or_create_frame_fields, registry_get,
+    registry_table_or_create, table_get, table_set,
 };
 use crate::lua_api::script_helpers::{
     current_rust_args, new_rust_script_closure, rust_closure_upvalues,
@@ -417,23 +418,72 @@ fn copy_secure_mixin_entries_into_frame(
         .get(source_ref)
         .map(|table| table.array_slice().to_vec())
         .unwrap_or_default();
+    let source = Val::Table(source_ref);
     let hash_entries: Vec<_> = collect_filtered_hash_entries(state, source_ref)
         .into_iter()
-        .map(|(key, value)| {
-            let value = if matches!(value, Val::Function(_)) {
-                new_rust_script_closure(
-                    state,
-                    invoke_secure_mixin_method,
-                    "SecureMixinMethod",
-                    vec![value],
-                )
-            } else {
-                value
-            };
-            (key, value)
-        })
+        .map(|(key, value)| (key, secure_mixin_applied_value(state, source, key, value)))
         .collect();
     write_frame_entries(state, frame_ref, array_values, hash_entries);
+}
+
+fn secure_mixin_applied_value(state: &mut LuaState, source: Val, key: Val, value: Val) -> Val {
+    if !matches!(value, Val::Function(_)) {
+        return value;
+    }
+    secure_mixin_delegate(state, source, key, value)
+}
+
+fn secure_mixin_delegate(state: &mut LuaState, source: Val, key: Val, method: Val) -> Val {
+    let Val::Table(cache_ref) = registry_table_or_create(state, "__wow_secure_mixin_delegates")
+    else {
+        return method;
+    };
+    let source_cache = table_value(state, cache_ref, source);
+    let Val::Table(source_cache_ref) = source_cache else {
+        let created = create_table(state);
+        let Val::Table(created_ref) = created else {
+            return method;
+        };
+        write_table_value(state, cache_ref, source, created);
+        created_ref
+    };
+    let cached = table_value(state, source_cache_ref, key);
+    if matches!(cached, Val::Function(_)) {
+        return cached;
+    }
+    let wrapped = new_rust_script_closure(
+        state,
+        invoke_secure_mixin_method,
+        "SecureMixinMethod",
+        vec![method],
+    );
+    write_table_value(state, source_cache_ref, key, wrapped);
+    wrapped
+}
+
+fn table_value(
+    state: &LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    key: Val,
+) -> Val {
+    state
+        .gc
+        .tables
+        .get(table_ref)
+        .map(|table| table.get(key, &state.gc.string_arena))
+        .unwrap_or(Val::Nil)
+}
+
+fn write_table_value(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    key: Val,
+    value: Val,
+) {
+    if let Some(table) = state.gc.tables.get_mut(table_ref) {
+        let _ = table.raw_set(key, value, &state.gc.string_arena);
+    }
+    state.gc.barrier_back(table_ref);
 }
 
 fn invoke_secure_mixin_method(state: &mut LuaState) -> LuaResult<u32> {
