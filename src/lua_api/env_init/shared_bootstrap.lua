@@ -142,22 +142,40 @@ local function __wow_public_set(object, key, value)
   object[key] = value
 end
 
-local __wow_debug_getinfo = debug and debug.getinfo
+local __wow_debug_getmetatable = debug and debug.getmetatable
 local __wow_native_method_wrappers = setmetatable({}, { __mode = "k" })
+local __wow_native_method_indexes = setmetatable({}, { __mode = "k" })
 
-local function __wow_is_native_method(method)
+local function __wow_native_method_index(object)
+  local index = __wow_native_method_indexes[object]
+  if type(index) == "table" then
+    return index
+  end
+  local mt = __wow_debug_getmetatable and __wow_debug_getmetatable(object)
+  if type(mt) ~= "table" then
+    return nil
+  end
+  index = rawget(mt, "__index")
+  if type(index) ~= "table" then
+    return nil
+  end
+  __wow_native_method_indexes[object] = index
+  return index
+end
+
+local function __wow_is_native_method(publicObject, method, key)
   if __wow_native_method_wrappers[method] then
     return true
   end
-  if __wow_debug_getinfo == nil then
+  local index = __wow_native_method_index(publicObject)
+  if index == nil then
     return false
   end
-  local info = __wow_debug_getinfo(method, "S")
-  return info ~= nil and info.what == "C"
+  return rawequal(method, rawget(index, key))
 end
 
-local function bindForbiddenViewMethod(publicObject, method)
-  if __wow_is_native_method(method) then
+local function bindForbiddenViewMethod(publicObject, method, key)
+  if __wow_is_native_method(publicObject, method, key) then
     local wrapper = function(receiver, ...)
       return method(receiver or publicObject, ...)
     end
@@ -179,7 +197,7 @@ local function createForbiddenObjectTable(object)
       if type(method) ~= "function" then
         return nil
       end
-      return callPrivateProjectionFactory(bindForbiddenViewMethod, object, method)
+      return callPrivateProjectionFactory(bindForbiddenViewMethod, object, method, key)
     end,
   })
 end
@@ -190,6 +208,7 @@ local function makeForbiddenFrameView(object)
     return object
   end
   local normal_index = rawget(normal_mt, "__index")
+  if type(normal_index) == "table" then __wow_native_method_indexes[object] = normal_index end
   local wrappers = {}
   local forbidden_mt = {
     __metatable = "Forbidden",
@@ -203,7 +222,7 @@ local function makeForbiddenFrameView(object)
       end
       local wrapper = wrappers[key]
       if wrapper == nil then
-        wrapper = callPrivateProjectionFactory(bindForbiddenViewMethod, object, value)
+        wrapper = callPrivateProjectionFactory(bindForbiddenViewMethod, object, value, key)
         wrappers[key] = wrapper
       end
       return wrapper
