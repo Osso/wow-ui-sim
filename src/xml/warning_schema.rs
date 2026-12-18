@@ -1366,10 +1366,6 @@ pub fn runtime() -> &'static ProductRuntime {
     active_variant().2
 }
 
-pub fn has_script_type(name: &str) -> bool {
-    active_variant().0.split(',').any(|entry| entry == name)
-}
-
 pub fn warns_unknown_type(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     active_variant().1.split(',').any(|entry| entry == lower)

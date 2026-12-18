@@ -7,7 +7,7 @@ pub use diagnostics::{
     XmlDiagnosticContext, XmlIntrinsic, dynamic_intrinsics_by_top_level, top_level_element_tags,
     validate_xml_warnings,
 };
-pub(crate) use warning_schema::{has_script_type, runtime, warns_unknown_type};
+pub(crate) use warning_schema::{runtime, warns_unknown_type};
 
 fn template_policy() -> TemplatePolicy {
     TemplatePolicy {
