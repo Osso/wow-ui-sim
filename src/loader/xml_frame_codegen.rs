@@ -35,7 +35,7 @@ pub(super) fn build_frame_lua_code(
     if !key_values_initialized_during_create {
         append_key_values_code(&mut lua_code, frame, inherits);
     }
-    append_xml_attributes_code(&mut lua_code, frame, "SetAttribute");
+    append_xml_attributes_code(&mut lua_code, frame, "SetAttributeNoHandler");
     // SetID must be in the Lua chunk (not deferred to Rust direct-set) because
     // template child OnLoad handlers may call GetParent():GetID() during
     // fire_deferred_child_onloads, which runs before apply_xml_properties_direct.

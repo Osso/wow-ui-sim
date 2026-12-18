@@ -169,6 +169,7 @@ fn create_runtime_template_child_frames(
 fn fire_deferred_child_on_loads(state: &mut LuaState, child_ids: &[u64]) -> LuaResult<()> {
     for child_id in child_ids {
         runtime::fire_frame_on_load(state, *child_id)?;
+        runtime::fire_frame_on_show(state, *child_id)?;
         resolve_runtime_template_named_anchors(state, *child_id)?;
     }
     Ok(())

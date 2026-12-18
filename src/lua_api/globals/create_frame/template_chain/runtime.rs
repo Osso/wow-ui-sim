@@ -711,6 +711,23 @@ pub(super) fn fire_frame_on_load(state: &mut LuaState, frame_id: u64) -> LuaResu
     dispatch_frame_on_load(state, frame_id, false)
 }
 
+pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    let visible = {
+        let sim = borrow_state(state)?;
+        sim.widgets.is_ancestor_visible(frame_id)
+    };
+    if !visible {
+        return Ok(());
+    }
+    let frame = frame_ref(state, frame_id)?;
+    for handler in
+        crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
+    {
+        call_handler_with_frame(state, handler, frame)?;
+    }
+    Ok(())
+}
+
 pub(super) fn fire_frame_on_load_reporting_errors(
     state: &mut LuaState,
     frame_id: u64,
