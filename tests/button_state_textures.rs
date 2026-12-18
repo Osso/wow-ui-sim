@@ -6,7 +6,7 @@
 //! button is in the corresponding state.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 
 /// Helper: build a quad batch for a named subtree with given button state.
 fn build_batch_for_button(

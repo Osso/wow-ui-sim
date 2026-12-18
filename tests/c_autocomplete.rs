@@ -26,7 +26,7 @@ fn deprecated_autocomplete_consumer_honors_disabled_fallback_cvar() {
     )
     .unwrap();
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     let toc = addons.join("Blizzard_DeprecatedAutoComplete/Blizzard_DeprecatedAutoComplete.toc");
     load_addon(&env.loader_env(), &toc)

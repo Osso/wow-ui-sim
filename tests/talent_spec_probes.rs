@@ -26,7 +26,7 @@ fn get_talent_info_returns_nil() {
 #[cfg(feature = "client-retail")]
 fn load_original_specialization_addon(env: &WowLuaEnv) {
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     let toc = wow_ui_sim::loader::discover_blizzard_addons_for_screen(
         &ui,
@@ -174,7 +174,7 @@ fn specialization_class_id_cooldown_viewer_uses_cross_class_tag() {
     let env = env();
     env.state().borrow_mut().player.class_index = 2;
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     for file in [
         "CooldownViewerSettingsConstants.lua",

@@ -2,6 +2,10 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn source_path(relative_path: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
@@ -84,11 +88,11 @@ fn player_has_hearthstone_false_when_flag_off() {
 #[test]
 fn player_probe_globals_live_under_real_globals_boundary() {
     assert!(
-        !std::path::Path::new("src/lua_api/globals/player_probes.rs").exists(),
+        !source_path("src/lua_api/globals/player_probes.rs").exists(),
         "player probe globals are modeled through SimState and belong under globals::real",
     );
     assert!(
-        std::path::Path::new("src/lua_api/globals/real/player_probes.rs").exists(),
+        source_path("src/lua_api/globals/real/player_probes.rs").exists(),
         "player probe globals should stay classified as real modeled Lua globals",
     );
 }

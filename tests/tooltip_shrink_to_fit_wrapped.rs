@@ -35,5 +35,5 @@ fn prepare_tooltip_layout(env: &WowLuaEnv) {
 
     let mut font_sys = WowFontSystem::new();
     let mut state = env.state().borrow_mut();
-    wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
 }

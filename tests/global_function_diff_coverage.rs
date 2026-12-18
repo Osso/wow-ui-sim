@@ -68,14 +68,14 @@ fn env() -> WowLuaEnv {
 }
 
 fn diff_global_functions_missing_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
         .join("wow-client-diff")
         .join("diff_global_functions_missing.txt")
 }
 
 fn diff_global_functions_extra_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
         .join("wow-client-diff")
         .join("diff_global_functions_extra.txt")

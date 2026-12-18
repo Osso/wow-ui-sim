@@ -1,4 +1,4 @@
-pub(crate) fn ascii_control_key_to_letter(key: &str) -> Option<char> {
+pub fn ascii_control_key_to_letter(key: &str) -> Option<char> {
     let mut chars = key.chars();
     let key = chars.next()?;
     if chars.next().is_some() || !key.is_ascii_control() {

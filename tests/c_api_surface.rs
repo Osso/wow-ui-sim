@@ -433,14 +433,18 @@ fn c_loot_history_empty_state_has_retail_shapes() {
     assert!(result.5 && result.6 && result.7 && result.8 && result.9);
 }
 
+fn source_path(relative_path: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
+
 fn c_api_temporary_shims_source() -> String {
-    fs::read_to_string("src/c_api/temporary_shims/mod.rs").unwrap_or_default()
+    fs::read_to_string(source_path("src/c_api/temporary_shims/mod.rs")).unwrap_or_default()
 }
 
 #[test]
 fn c_api_temporary_shims_module_is_removed() {
     assert!(
-        !std::path::Path::new("src/c_api/temporary_shims/mod.rs").exists(),
+        !source_path("src/c_api/temporary_shims/mod.rs").exists(),
         "temporary compatibility defaults should live under lua_api::workarounds, not c_api::temporary_shims"
     );
 }
@@ -921,7 +925,6 @@ fn map_group_defaults_are_not_c_api_temporary_shims() {
     );
 }
 
-
 #[test]
 fn party_info_static_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
@@ -1145,12 +1148,15 @@ fn forever_calendar_consumer_uses_selected_event_index() {
 #[test]
 fn retail_adjust_months_clamps_and_crosses_years() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local function date(y,m,d) return {year=y,month=m,monthDay=d,hour=9,minute=30} end
         local a = C_DateAndTime.AdjustTimeByMonths(date(2024,1,31), 1)
         assert(a.year == 2024 and a.month == 2 and a.monthDay == 29 and a.weekday == 5)
         local b = C_DateAndTime.AdjustTimeByMonths(date(2025,1,31), -2)
         assert(b.year == 2024 and b.month == 11 and b.monthDay == 30 and b.weekday == 7)
         assert(b.hour == 9 and b.minute == 30)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

@@ -83,10 +83,10 @@ Drag detection uses a 5px threshold from the mouse-down position before firing `
 
 ## Key Files
 
-- `src/iced_app/hit_grid.rs` — `HitGrid` spatial index (grid construction, `topmost_at`, `contains`)
-- `src/iced_app/view/hit_testing.rs` — hover, button, and wheel target selection
-- `src/iced_app/frame_collect.rs` — hittable list collection, `HIT_TEST_EXCLUDED`, visibility filter
-- `src/iced_app/strata_emit.rs` — `build_hittable_rects()` applies insets, scroll offsets and scale to grid rectangles
-- `src/iced_app/mouse.rs` — mouse event handlers calling `hit_test()`
+- `crates/sim-gui/src/iced_app/hit_grid.rs` — `HitGrid` spatial index (grid construction, `topmost_matching_at`, `topmost_target_at`, `contains`)
+- `crates/sim-gui/src/iced_app/view/hit_testing.rs` — hover, button, and wheel target selection
+- `crates/sim-gui/src/iced_app/frame_collect.rs` — hittable list collection, `HIT_TEST_EXCLUDED`, visibility filter
+- `crates/sim-gui/src/iced_app/strata_emit.rs` — `build_hittable_rects()` applies insets, scroll offsets and scale to grid rectangles
+- `crates/sim-gui/src/iced_app/mouse.rs` — mouse event handlers calling `hit_test()`
 - `src/widget/frame.rs` — `hit_rect_insets` field
 - `src/lua_api/frame/methods/methods_attribute.rs` — `SetHitRectInsets`/`GetHitRectInsets`

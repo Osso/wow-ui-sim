@@ -669,7 +669,7 @@ impl Default for Frame {
 
 #[cfg(any(feature = "gui", feature = "retail-12-0-5"))]
 impl Frame {
-    pub(crate) fn cooldown_elapsed_since_start(&self, elapsed_secs: f64) -> f64 {
+    pub fn cooldown_elapsed_since_start(&self, elapsed_secs: f64) -> f64 {
         let mod_rate = if self.cooldown_mod_rate > 0.0 {
             self.cooldown_mod_rate
         } else {
@@ -678,7 +678,7 @@ impl Frame {
         (elapsed_secs - self.cooldown_start) * mod_rate
     }
 
-    pub(crate) fn cooldown_remaining_seconds(&self, elapsed_secs: f64) -> Option<f64> {
+    pub fn cooldown_remaining_seconds(&self, elapsed_secs: f64) -> Option<f64> {
         if self.cooldown_hide_countdown || self.cooldown_duration <= 0.0 {
             return None;
         }
@@ -793,7 +793,7 @@ impl Frame {
         self.mouse_enabled || self.mouse_motion_enabled || self.widget_type == WidgetType::EditBox
     }
 
-    pub(crate) fn has_hit_grid_input(&self) -> bool {
+    pub fn has_hit_grid_input(&self) -> bool {
         self.accepts_mouse() || self.mouse_wheel_enabled
     }
 
@@ -814,7 +814,7 @@ impl Frame {
                 .any(|anchor| anchor.point.pins_right_edge())
     }
 
-    pub(crate) fn text_width_is_constrained(&self) -> bool {
+    pub fn text_width_is_constrained(&self) -> bool {
         !self.width_is_text_auto || self.has_pinned_horizontal_span()
     }
 

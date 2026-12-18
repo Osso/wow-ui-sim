@@ -4,7 +4,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    let toc = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    let toc = PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("Interface/AddOns/SimCommands/SimCommands.toc");
     load_addon(&env.loader_env(), &toc).expect("Failed to load SimCommands");
     env

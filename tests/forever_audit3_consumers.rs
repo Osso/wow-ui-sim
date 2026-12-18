@@ -43,7 +43,7 @@ fn unanchored_professions_flyout_does_not_draw_its_sibling_anchored_regions() {
 
 #[cfg(feature = "gui")]
 fn tooltip_quads_in_flyout_box(env: &wow_ui_sim::lua_api::WowLuaEnv, x: f32, y: f32) -> usize {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     let mut sim = env.state().borrow_mut();
     sim.ensure_layout_rects();
     let buckets = sim.get_strata_buckets().unwrap().clone();

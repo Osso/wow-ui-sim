@@ -422,14 +422,14 @@ compile_error!("retail API epoch features require profile-retail or client-ptr")
 /// can sync it from the profile's configured source.
 pub fn blizzard_ui_addons_dir() -> PathBuf {
     blizzard_ui_addons_dir_under_with_cache(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")),
+        &PathBuf::from(env!("WOW_UI_SIM_SOURCE_ROOT")),
         crate::blizzard_ui_sync::cached_blizzard_ui_addons_path(),
     )
 }
 
 /// Absolute path to the AddOns directory for the active profile, anchored at `root`.
 ///
-/// Tests typically pass `Path::new(env!("CARGO_MANIFEST_DIR"))` so the path resolves
+/// Tests typically pass `Path::new(env!("WOW_UI_SIM_SOURCE_ROOT"))` so the path resolves
 /// regardless of the test's current working directory.
 pub fn blizzard_ui_addons_dir_under(root: &Path) -> PathBuf {
     blizzard_ui_addons_dir_under_with_cache(

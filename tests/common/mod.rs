@@ -1,9 +1,6 @@
 //! Shared test helpers.
 
-include!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/tests/common/profile_fixtures.rs"
-));
+include!("profile_fixtures.rs");
 
 #[cfg(feature = "client-wrath")]
 pub mod action_bar_fixture;
@@ -246,7 +243,7 @@ pub fn assert_ui_globals(env: &WowLuaEnv, present: &[&str], tables: &[&str]) {
 /// Active profile's `AddOns` directory, resolved by production code.
 pub fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
 }
 
@@ -448,7 +445,7 @@ pub fn forever_game_env() -> WowLuaEnv {
 /// caller skips with an explicit log line naming the missing path.
 #[cfg(feature = "client-wowforever")]
 pub fn local_addon_toc_or_skip(test: &str, addon: &str) -> Option<PathBuf> {
-    let toc = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let toc = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("Interface/AddOns")
         .join(addon)
         .join(format!("{addon}.toc"));

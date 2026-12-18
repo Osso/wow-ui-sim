@@ -1,4 +1,4 @@
-use wow_ui_sim::iced_app::frame_collect::frame_accepts_mouse_button;
+use sim_gui::iced_app::frame_collect::frame_accepts_mouse_button;
 use wow_ui_sim::widget::{Frame, WidgetType};
 
 #[test]

@@ -80,12 +80,19 @@ pub(crate) mod wrath_arguments;
 // Re-export public types
 pub(crate) use env::WowLuaAppData;
 pub use env::WowLuaEnv;
+pub use frame::methods::button_anchor_hierarchy::refresh_button_font;
+pub use frame::methods::forbidden_aspects::input_propagation_forced;
+#[cfg(feature = "gui")]
+pub use frame::methods::widgets::set_slider_value_from_drag;
 pub use globals::global_frames::hide_runtime_hidden_frames;
 pub use layout::{
     LayoutRect, anchor_position, compute_frame_rect, frame_position_from_anchor, get_parent_depth,
 };
 pub use loader_env::LoaderEnv;
 pub use message_frame::MessageFrameData;
+pub use methods::{borrow_state, frame_id_from_stack};
+pub use on_update::OnUpdateStageTimings;
+pub use script_helpers::call_error_handler_state;
 pub use simple_html::SimpleHtmlData;
 pub use state::{
     AddonEnableSnapshot, AddonInfo, AdventureMapInset, AdventureMapQuestInfo,
@@ -102,4 +109,4 @@ pub use tooltip::TooltipData;
 // Crate-internal re-exports
 pub(crate) use env::next_timer_id;
 #[cfg(feature = "gui")]
-pub(crate) use env_runtime::UI_REFERENCE_HEIGHT;
+pub use env_runtime::UI_REFERENCE_HEIGHT;

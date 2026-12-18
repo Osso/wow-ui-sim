@@ -16,7 +16,7 @@ mod resolve;
 
 const FILE_DATA_ID_PREFIX: &str = "FileDataID\\";
 
-pub(crate) fn file_data_id_texture_path(file_data_id: u32) -> Option<String> {
+pub fn file_data_id_texture_path(file_data_id: u32) -> Option<String> {
     cfg!(feature = "casc").then(|| format!("{FILE_DATA_ID_PREFIX}{file_data_id}"))
 }
 
@@ -83,7 +83,7 @@ impl TextureManager {
     }
 
     #[cfg(feature = "gui")]
-    pub(crate) fn source_roots(&self) -> &[PathBuf] {
+    pub fn source_roots(&self) -> &[PathBuf] {
         &self.addons_paths
     }
 

@@ -10,8 +10,8 @@
 use crate::common;
 
 use iced::{Point, Rectangle};
+use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use std::collections::HashMap;
-use wow_ui_sim::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::startup::process_pending_timers;
 use wow_ui_sim::widget::{Frame, WidgetRegistry};

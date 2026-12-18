@@ -53,7 +53,7 @@ fn widget_recognition_distinguishes_regions_from_animations(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn patch_7_3_0_cached_table_inspector_focuses_concrete_tables(env: &WowLuaEnv) {
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")),
     );
     load_addon(&env.loader_env(), &addons.join("Blizzard_DebugTools/Blizzard_DebugTools.toc"))
         .expect("load actual Blizzard debug tools");

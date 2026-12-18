@@ -13,7 +13,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 fn fixture() -> WowLuaEnv {
     let env = tooltip_full_env_helpers::setup_full_env();
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     let original =
         std::fs::read_to_string(ui.join("Blizzard_DamageMeter/DamageMeterEntry.lua")).unwrap();

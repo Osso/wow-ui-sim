@@ -9,7 +9,7 @@ use wow_ui_sim::render::WowFontSystem;
 
 fn load_test_addon(env: &WowLuaEnv) -> Result<(), String> {
     let addon_path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
         "/test_addons/TestAddon/TestAddon.lua"
     );
     let code = fs::read_to_string(addon_path)

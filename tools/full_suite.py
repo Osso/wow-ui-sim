@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -277,14 +278,37 @@ def dylib_dir(receipt):
     return dirs.pop()
 
 
-def additional_test_targets(receipt):
+def simulator_library_targets(checkout):
+    """Select the one test-enabled simulator library and list simulator library names."""
+    root = tomllib.loads((checkout / "Cargo.toml").read_text())
+    names, enabled = [], []
+    for member in root.get("workspace", {}).get("members", ["."]):
+        manifest_path = checkout / member / "Cargo.toml"
+        if not manifest_path.is_file():
+            continue
+        manifest = tomllib.loads(manifest_path.read_text())
+        package = manifest.get("package", {}).get("name")
+        if package not in ("wow-ui-sim", "wow-ui-sim-core"):
+            continue
+        lib = manifest.get("lib", {})
+        name = lib.get("name") or package.replace("-", "_")
+        names.append(name)
+        if lib.get("test", True) is not False:
+            enabled.append(name)
+    if len(enabled) != 1:
+        raise ValueError(f"expected one test-enabled simulator library, found {enabled}")
+    return enabled[0], names
+
+
+def additional_test_targets(receipt, excluded=()):
     targets = []
+    skip = ("integration", "prefork_full_ui", *excluded)
     for artifact in receipt.get("reported_artifacts", []):
         target = artifact.get("target", {})
         kind = target.get("kind", [])
         name = target.get("name")
         if (artifact.get("executable") and artifact.get("profile", {}).get("test")
-                and name not in ("integration", "prefork_full_ui", "wow_ui_sim") and kind):
+                and name not in skip and kind):
             targets.append((f"{kind[0]}:{name}", name, kind[0]))
     return targets
 
@@ -759,9 +783,10 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                     configure_test_slice(test_slice, budget)
                     env = dict(os.environ, CARGO_TARGET_DIR=str(target_dir), RUST_TEST_THREADS=JOBS,
                                WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots), CARGO_TERM_COLOR="never")
+                    library, simulator_names = simulator_library_targets(checkout)
                     with isolated_cvars(env, log) as env:
-                        targets = [("integration", "integration", "test"), ("prefork", "prefork_full_ui", "test"), ("lib", "wow_ui_sim", "lib")]
-                        extra_targets = additional_test_targets(receipt)
+                        targets = [("integration", "integration", "test"), ("prefork", "prefork_full_ui", "test"), ("lib", library, "lib")]
+                        extra_targets = additional_test_targets(receipt, simulator_names)
                         targets.extend(extra_targets)
                         for step, _, _ in extra_targets:
                             result["steps"][step] = {"status": "not_run"}

@@ -31,13 +31,13 @@ fn gc_budget_after_tick(state: &LuaState, before_bytes: usize) -> i64 {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub(crate) struct OnUpdateStageTimings {
-    pub(crate) total: Duration,
-    pub(crate) dispatch_handlers: Duration,
-    pub(crate) animation_groups: Duration,
-    pub(crate) on_post_update: Duration,
-    pub(crate) finalize_metrics: Duration,
-    pub(crate) gc_step: Duration,
+pub struct OnUpdateStageTimings {
+    pub total: Duration,
+    pub dispatch_handlers: Duration,
+    pub animation_groups: Duration,
+    pub on_post_update: Duration,
+    pub finalize_metrics: Duration,
+    pub gc_step: Duration,
 }
 
 pub(crate) fn register<T>(_lua: &T, _state: &Rc<RefCell<SimState>>) -> crate::Result<()> {

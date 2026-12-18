@@ -5,7 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn dispatcher_toc() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
     .join("Blizzard_Dispatcher/Blizzard_Dispatcher.toc")
 }
@@ -13,7 +13,7 @@ fn dispatcher_toc() -> PathBuf {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn boost_tutorial_toc() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
     .join("Blizzard_BoostTutorial/Blizzard_BoostTutorial.toc")
 }

@@ -4,12 +4,12 @@ use std::time::{Duration, Instant};
 
 use iced::{Point, Rectangle, Size};
 use rustc_hash::FxHashSet;
-use wow_ui_sim::iced_app::compute_frame_rect;
-use wow_ui_sim::iced_app::tooltip::{
+use sim_gui::iced_app::compute_frame_rect;
+use sim_gui::iced_app::tooltip::{
     TooltipRender, TooltipRenderData, build_tooltip_quads, collect_tooltip_data,
     prepare_tooltip_layout,
 };
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     DirtyStrataRebuildParams, RegistryQuadBatchParams, build_quad_batch_for_registry,
     rebuild_dirty_strata_batches_for_registry,
 };

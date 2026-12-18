@@ -253,7 +253,7 @@ end
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_saved_equipment_rows_draw_above_the_right_pane_background() {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     let env = startup();
     env.exec(include_str!("fixtures/forever_visible_ui_19/equipment_rows.lua")).unwrap();
     let points: Vec<(f32, f32)> = ["Audit Gear", "Audit Travel"].iter().map(|name|

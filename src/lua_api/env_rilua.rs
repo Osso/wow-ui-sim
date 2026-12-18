@@ -137,7 +137,7 @@ impl WowLuaEnv {
     }
 
     /// Get mutable access to the primary rilua Lua instance.
-    pub(crate) fn rilua_mut(&self) -> RefMut<'_, rilua::Lua> {
+    pub fn rilua_mut(&self) -> RefMut<'_, rilua::Lua> {
         self.lua.borrow_mut()
     }
 

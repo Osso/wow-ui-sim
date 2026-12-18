@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -137,8 +137,12 @@ fn probe_env() -> WowLuaEnv {
     env
 }
 
+fn source_path(relative_path: &str) -> std::path::PathBuf {
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
+
 fn load_probe_source(env: &WowLuaEnv) {
-    let source = fs::read_to_string(Path::new(ADDON_SOURCE))
+    let source = fs::read_to_string(source_path(ADDON_SOURCE))
         .unwrap_or_else(|error| panic!("read {ADDON_SOURCE}: {error}"));
     let addon_table = env.create_addon_table().expect("create addon table");
     env.loader_env()

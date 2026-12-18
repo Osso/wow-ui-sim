@@ -83,5 +83,5 @@ fn find_existing_toc(ui: &Path, addon: &str, candidates: &[&str]) -> PathBuf {
 }
 
 fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!("CARGO_MANIFEST_DIR")))
+    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")))
 }

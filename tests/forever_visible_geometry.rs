@@ -4,7 +4,7 @@
 ))]
 
 use image::RgbaImage;
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, headless::render_to_image};
 use wow_ui_sim::texture::TextureManager;

@@ -14,7 +14,7 @@ pub(crate) struct ManualClock {
 
 impl SimState {
     /// The sole Lua-visible elapsed-time accessor; profiling stays real.
-    pub(crate) fn clock_elapsed(&self) -> Duration {
+    pub fn clock_elapsed(&self) -> Duration {
         self.manual_clock
             .map_or_else(|| self.start_time.elapsed(), |clock| clock.elapsed)
     }
@@ -25,7 +25,7 @@ impl SimState {
     }
 
     /// Scheduling coordinate, independent of the chosen GetTime epoch.
-    pub(crate) fn clock_now(&self) -> Instant {
+    pub fn clock_now(&self) -> Instant {
         self.manual_clock
             .map_or_else(Instant::now, |clock| clock.now)
     }
