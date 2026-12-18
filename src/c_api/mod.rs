@@ -117,7 +117,7 @@ pub mod mount_filters;
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
-#[cfg(feature = "client-ptr")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod ptr_store_override;
 pub(crate) mod quest_difficulty;
 pub mod quest_objectives;
@@ -269,7 +269,7 @@ pub mod c_district_utils;
 mod c_dungeon_score_rarity;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod c_dye_color;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod c_edit_mode;
 pub(crate) mod c_edit_mode_cache;
 pub mod c_encounter_events;
@@ -377,7 +377,7 @@ pub(crate) mod c_perks_categories;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_perks_program;
 pub mod c_pet_battles;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_pet_forever;
 pub(crate) mod c_pet_item;
 pub(crate) mod c_pet_journal;
@@ -473,7 +473,7 @@ pub(crate) mod quest_map_observations;
 pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod startup_service_observations;
 mod transmog_custom_set_import;
 pub(crate) use lfr_availability::stock_lfr_availability;
@@ -783,7 +783,7 @@ pub use tooltip_item_context::ItemTooltipContext;
 pub mod weapon_enchants;
 pub mod world_loot_object;
 
-#[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
 #[cfg(feature = "client-wowforever")]
@@ -799,7 +799,7 @@ mod gamepad_action_bar_constants;
 mod voice_provider_enum;
 
 pub(crate) mod c_tts_settings;
-mod helpers;
+pub(crate) mod helpers;
 mod secure_publication;
 mod secure_publication_data;
 #[cfg(any(feature = "client-retail", feature = "retail-12-0-5"))]

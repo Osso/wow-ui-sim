@@ -19,12 +19,12 @@ pub struct CharacterStats {
     pub stamina: f64,
     pub intellect: f64,
     /// Forever-only unseeded spirit; zero is an explicit simulator default.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub spirit: f64,
     /// Forever-only explicit row modifiers; zero means no modeled source contributes.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub ranged_hit_modifier_pct: f64,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub armor_penetration: f64,
     /// Explicit penetration amount; unconfigured zero is a simulator guess.
     pub spell_penetration: f64,
@@ -397,7 +397,7 @@ pub struct PlayerState {
     pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
     pub stats: CharacterStats,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
     pub pvp_enabled: bool,
     /// Supplied actual PvP flag, independent of desired intent (R88h264).

@@ -65,7 +65,7 @@ fn get_pet_melee_haste(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct PetCombatStats {
     melee_crit: f64,

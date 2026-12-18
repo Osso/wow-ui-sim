@@ -185,7 +185,7 @@ fn get_who_info(state: &mut LuaState) -> LuaResult<u32> {
 /// Best guess (UNVERIFIED native roster): the core playable races of the
 /// character-create race fixture, keyed by ChrRaces ID.
 /// See docs/specs/forever-lfg-vanilla-style-inputs.md.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const WHO_RACE_FILTERS: &[(i32, &str)] = &[
     (1, "Human"),
     (2, "Orc"),
@@ -203,7 +203,7 @@ const WHO_RACE_FILTERS: &[(i32, &str)] = &[
 ];
 
 /// Returns a fresh `WhoFilter` array; the WhoList consumer sorts it in place.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_who_race_filters(state: &mut LuaState) -> LuaResult<u32> {
     let filters = create_table(state);
     state.push(filters);

@@ -191,9 +191,9 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             performance_bar_protocol_types: None,
-            #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             gamepad_mapped_sticks: None,
-            #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             gamepad_allow_hover_events_with_free_look: false,
             #[cfg(feature = "weather-state")]
             weather: crate::c_api::c_weather::WeatherState::default(),
@@ -223,7 +223,7 @@ macro_rules! build_empty_sim_state {
             guild_reputation_enabled: false,
             guild_can_change_locale: false,
             guild_can_change_datacenter_locality: false,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             guild_preferred_play: Default::default(),
             guild_request_inputs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -693,7 +693,7 @@ macro_rules! build_empty_sim_state {
             club_finder: crate::c_api::c_club_finder::ClubFinderState::default(),
             spell_cooldown_categories: HashMap::new(),
             spellbook_auto_cast: HashMap::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_spell_intros: Default::default(),
             spellbook_low_rank: HashSet::new(),
             spellbook_class_talents: HashSet::new(),
@@ -1039,7 +1039,7 @@ macro_rules! build_empty_sim_state {
             housing_service_enabled: true,
             housing: HousingState::default(),
             catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts::with_navigation_defaults(),
-            #[cfg(feature = "client-ptr")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             catalog_shop_interaction: Default::default(),
             store_public_eligibility: Default::default(),
             housing_bundles: Default::default(),
@@ -1191,7 +1191,7 @@ macro_rules! build_empty_sim_state {
             stable_pet_spec_infos: None,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             allow_recent_allies_see_location: true,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             stable_reads: crate::c_api::c_stable_info::forever::StableReadState::default(),
             #[cfg(feature = "interaction-dialogs")]
             interaction_dialogs: Default::default(),

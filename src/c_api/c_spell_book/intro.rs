@@ -10,10 +10,12 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "SetBarSlotFromIntro", complete)
 }
 
+#[cfg(feature = "client-wowforever")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetPendingSpellIntro", supply)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let spell = u32::from_stack(state, 1)?;
     if spell == 0 {

@@ -8,12 +8,17 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::sync::OnceLock;
 
+#[cfg(feature = "client-wowforever")]
 const SPELL_MISC: &str = include_str!(
     "../../../data/db2/wowforever-1.60.1.70707/SpellMisc-starter-spellbook-subset.csv"
 );
+#[cfg(feature = "client-wowforever")]
 const AUTO_REPEAT: i32 = 0x20;
+#[cfg(feature = "client-wowforever")]
 const DIFFICULTY: usize = 18;
+#[cfg(feature = "client-wowforever")]
 const ATTRIBUTES_2: usize = 3;
+#[cfg(feature = "client-wowforever")]
 static AUTO_REPEAT_IDS: OnceLock<Vec<u32>> = OnceLock::new();
 
 pub(super) fn is_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -35,6 +40,7 @@ pub(super) fn cancel_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
 pub(crate) fn start_auto_repeat_if_capable(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
     if !can_repeat(spell_id) {
         return Ok(false);
@@ -49,6 +55,7 @@ pub(crate) fn start_auto_repeat_if_capable(state: &mut LuaState, spell_id: u32) 
     Ok(true)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn can_repeat(id: u32) -> bool {
     AUTO_REPEAT_IDS
         .get_or_init(|| {
@@ -61,6 +68,7 @@ fn can_repeat(id: u32) -> bool {
         .contains(&id)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn read_auto_repeat_spell(row: &str) -> Option<u32> {
     let mut fields = row.split(',');
     let attrs = fields.nth(ATTRIBUTES_2)?.parse::<i32>().ok()?;

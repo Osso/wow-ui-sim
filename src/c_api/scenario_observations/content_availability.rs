@@ -18,7 +18,7 @@ pub(super) struct ContentAvailability {
     invasions_in_player_area: bool,
     immersive_interaction_active: bool,
     raid_lock_extension_enabled: bool,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     raid_lock_extension_supported: bool,
     available_campaign_ids: Vec<u32>,
     default_order_skill_line_id: Option<u32>,

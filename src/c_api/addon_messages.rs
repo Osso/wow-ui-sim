@@ -40,6 +40,7 @@ const CHAT_BYTE_LIMIT: usize = 255;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 const BNET_BYTE_LIMIT: usize = 4078;
 
+#[cfg(feature = "client-wowforever")]
 pub(super) fn register_chat(state: &mut LuaState) -> LuaResult<()> {
     let table = ensure_namespace(state, "C_ChatInfo")?;
     table_set_rust_fn_static(state, table, "SendAddonMessage", send_addon_message)?;
@@ -301,6 +302,7 @@ fn format_number_argument(number: f64) -> String {
     format!("{}", Val::Num(number))
 }
 
+#[cfg(feature = "client-wowforever")]
 fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
     send_chat(state, "addon")
 }

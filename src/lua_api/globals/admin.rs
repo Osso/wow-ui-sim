@@ -184,7 +184,7 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
         feature = "client-mists"
     ))]
     let builder = register_pvp_match_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
     register_admin_character_tail(builder)
 }
@@ -412,7 +412,7 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -911,7 +911,7 @@ fn register_modifier_keys(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_guild_and_game_rules(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_guild_basics(b)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::c_guild_info::preferred_play::register_admin(b)?;
     register_guild_details_and_rules(b)
 }
