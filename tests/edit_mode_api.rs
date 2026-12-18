@@ -3,6 +3,7 @@ use wow_ui_sim::saved_variables::{SavedVariablesManager, WtfConfig};
 
 const EDIT_MODE_LAYOUT_ENV: &str = "WOW_SIM_EDIT_MODE_LAYOUT";
 
+#[cfg(not(feature = "client-wrath"))]
 #[path = "edit_mode_api/cache.rs"]
 mod cache;
 #[path = "edit_mode_api/enums.rs"]

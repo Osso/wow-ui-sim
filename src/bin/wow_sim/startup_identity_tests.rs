@@ -104,8 +104,7 @@ fn spawn_identity_cases(test: &str, character: Option<&str>, missing_root: bool,
             .env("WOW_SIM_CASC", "0")
             .env_remove("WOW_SIM_NO_ADDONS")
             .env_remove("WOW_SIM_NO_SAVED_VARS")
-            .env_remove("WOW_SIM_ADDONS_TXT")
-            .env_remove("WOW_SIM_EDIT_MODE_LAYOUT");
+            .env_remove("WOW_SIM_ADDONS_TXT");
         if let Some(character) = character {
             command.env("WOW_SIM_WTF_CHARACTER", character);
         } else {
