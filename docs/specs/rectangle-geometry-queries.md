@@ -29,7 +29,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 
 - `src/widget/frame.rs` and `src/widget/frame_defaults.rs`: cached rectangle-validity and anchor-invalidated state.
 - `src/layout.rs` and `src/lua_api/state_render.rs`: compute and cache geometry validity without changing the resolved render rectangle; `ensure_layout_rects` stays the full drain for rendering, hit testing and synchronous geometry, while `ensure_heartbeat_layout_rects` applies the visible-consumer filter only to the per-tick heartbeat on Retail, PTR and Forever.
-- `src/widget/registry/size_changes.rs`: synchronous setter invalidation for the frame, its children, and Retail reverse dependents; shared reachability selection `take_heartbeat_rect_dirty` with deferred-root epochs.
+- `src/widget/registry/size_changes.rs`: synchronous setter invalidation for the frame, its children, and Retail reverse dependents; shared reachability selection `take_heartbeat_rect_dirty`; deferred roots stay in `rect_dirty_ids` and mutation-point wake helpers cover visibility, containment, anchor, line-endpoint, and live highlight-slot changes; deferring a root marks its transitive anchor-dependent closure deferred-dirty without resolving geometry.
 - `src/lua_api/rect_geometry.rs`: resolve geometry targets and publish position and size queries.
 - `src/lua_api/frame/methods/core_state/helpers.rs` and `region.rs`: stored-size fallback and cache-only `IsRectValid()`.
 - `src/widget/registry/anchor_edits.rs` and `mod.rs`: track layout and anchor invalidation.
@@ -38,7 +38,9 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 
 - `tests/wowless_pass.rs`: synchronous hidden-frame resize, transitive dependencies, scale changes and anchor removal; clean shared-view bounds query.
 - `tests/heartbeat_layout_geometry.rs`: per-tick visibility filter for visible, hidden, ancestor-hidden, hidden-anchor-of-visible, later-shown, and hidden-getter cases; visible dependent of hidden child scale, visible line endpoint target, hovered button highlight slot, `ResizeToBoundsRect()` with hidden dirty child, and deferred hidden chain.
-- `src/lua_api/state_render_tests.rs`: shared heartbeat reachability and zero idle-tick relation work counter.
+- `src/lua_api/state_render_tests.rs`: shared heartbeat reachability, zero idle-tick relation work, nested visibility/resize scaling, resize-chain pending-node scaling, and unrelated field-assignment counters.
+- `src/iced_app/update_tests.rs`: GUI tick visibility filter, hidden anchor-dependent bounds, requeued sole deferred root with and without an unrelated dirty control, and `ResizeToBoundsRect()` measured descendants.
+- `src/lua_api/rect_geometry.rs` unit tests retain clean transitive-anchor scan counts; `src/widget/registry/anchor.rs` counts pending-chain node visits in test builds.
 - `src/lua_api/rect_geometry.rs` unit tests: clean transitive-anchor queries compute no layout and run one pending scan; an edited query runs one pending scan.
 - `tests/rect_geometry.rs`: invalid-size fallback, cached validity, dirty and clean target queries, resolved dimensions, setter equivalence, and the inferred empty FontString policy.
 - `tests/ui_fix_7_panels.rs`: original Delves picker background position and texture selection from two supplied widget sets.
