@@ -59,7 +59,7 @@ pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
 pub(crate) mod color_conversions;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
 pub(crate) mod guild_charter;

@@ -201,7 +201,7 @@ fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> {
     let sim = borrow_state(state)?;
     Ok(sim

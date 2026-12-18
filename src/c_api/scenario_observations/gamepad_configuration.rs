@@ -26,7 +26,7 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::gamepad_runtime::register(state)?;
     register_methods(
         state,

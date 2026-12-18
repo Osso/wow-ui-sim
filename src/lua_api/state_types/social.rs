@@ -161,7 +161,7 @@ pub struct BnetGameAccount {
 /// One supplied Battle.net blocked-account row for the legacy friends UI.
 /// INFERRED input fields; live blocked-account identity and native defaults are unknown.
 /// Supplied local Battle.net account identity for legacy `BNGetInfo` reads.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct PlayerBattleNetInfo {
     pub battle_tag: Option<String>,
@@ -173,7 +173,7 @@ pub struct PlayerBattleNetInfo {
     pub is_appear_offline: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl Default for PlayerBattleNetInfo {
     fn default() -> Self {
         Self {

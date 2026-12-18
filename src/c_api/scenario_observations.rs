@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod anima_display;
 #[cfg(feature = "client-retail")]
 mod bulletin;
@@ -31,7 +31,7 @@ mod gamepad_bindings;
 mod gamepad_configuration;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_raw;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod gamepad_runtime;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_targeting;
@@ -77,7 +77,7 @@ pub(crate) struct Observations {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) chat_display_headers:
         Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
     service_catalog: service_catalog::ServiceCatalog,
@@ -113,7 +113,7 @@ pub(crate) struct Observations {
     gamepad_bindings: gamepad_bindings::GamepadBindings,
     pet_displays: pet_displays::PetDisplays,
     gamepad_configuration_ids: Vec<gamepad_configuration::ConfigId>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) gamepad_runtime: gamepad_runtime::GamepadRuntime,
     #[cfg(feature = "client-wowforever")]
     gamepad_raw_devices: Vec<gamepad_raw::RawDevice>,
@@ -241,7 +241,7 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         "ObserveGamepadTargetSelection",
         gamepad_targeting::observe_selection,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = gamepad_runtime::register_admin(builder)?;
     let builder = builder.set_function(
         "SetCharacterlessLoginActive",
