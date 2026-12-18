@@ -387,22 +387,23 @@ if not retiredPortraitGlobal and SetPortraitToTexture == nil then
 end
 
 if mapvalues == nil then
-  function mapvalues(fn, ...)
+  function mapvalues(...)
     local count = select("#", ...)
+    local fn = ...
     if type(fn) ~= "function" then
       local got = count == 0 and "no value" or type(fn)
       error("bad argument #1 to '?' (function expected, got " .. got .. ")", 0)
     end
-    if count == 0 then
+    if count <= 1 then
       return
     end
 
     local values = {}
-    for index = 1, count do
-      values[index] = fn((select(index, ...)))
+    for index = 2, count do
+      values[index - 1] = fn((select(index, ...)))
     end
 
-    return unpack(values, 1, count)
+    return unpack(values, 1, count - 1)
   end
 end
 
