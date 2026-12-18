@@ -253,3 +253,48 @@ fn scrolling_message_frame_secure_mixin_and_wrapped_callback() {
         assert(invoked == true, 'wrapped callback invokes original argument')
     "#).unwrap();
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn scoped_given_env_fallback_does_not_leave_addon_table_metatable() {
+    let env = WowLuaEnv::new().unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    write_addon(
+        &directory,
+        "## Title: SyncFixture\nframe.xml\n",
+        "frame.xml",
+        r#"<Ui>
+            <ScopedModifier scriptsUseGivenEnv="true">
+                <Script>
+                    local _, addonTable = ...
+                    _G.ScopedFallbackWorks = type(CreateFrame) == 'function'
+                    _G.ScopedUsesAddonEnv = getfenv(1) == addonTable
+                </Script>
+            </ScopedModifier>
+            <Script>
+                local _, addonTable = ...
+                _G.AddonTableMetaIsNil = getmetatable(addonTable) == nil
+            </Script>
+        </Ui>"#,
+    );
+    let loaded = wow_ui_sim::loader::load_addon(
+        &env.loader_env(),
+        &directory.path().join("SyncFixture.toc"),
+    )
+    .unwrap();
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+    let result: (bool, bool, bool) = env
+        .eval(
+            "return ScopedFallbackWorks == true, ScopedUsesAddonEnv == true, AddonTableMetaIsNil == true",
+        )
+        .unwrap();
+    assert_eq!(
+        result,
+        (true, true, true),
+        "scoped fallback must resolve globals without retaining a metatable on the addon table"
+    );
+}

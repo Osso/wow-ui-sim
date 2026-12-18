@@ -5,6 +5,7 @@ use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_tab
 use crate::lua_api::methods::{create_string, table_get_static, table_set_static};
 use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::xml::{FrameXml, XmlElement, parse_xml_file};
+use rilua::vm::table::Table;
 use rilua::{Function, LuaApiMut, Val};
 use std::path::Path;
 use std::time::Instant;
@@ -276,26 +277,37 @@ fn process_scoped_modifier(
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
-    let scoped_env = scoped
-        .scripts_use_given_env
-        .unwrap_or(false)
-        .then(|| scoped_script_env(env, ctx))
-        .transpose()?;
+    let (scoped_env, fallback_guard) = scoped_modifier_env(env, scoped, ctx)?;
     let saved_scope = enter_scoped_modifier(env, scoped, scoped_env);
     set_loading_forbidden_object_table_global(
         env,
         scoped.use_forbidden_object_table.unwrap_or(false),
     )?;
     let mut count = 0;
-    let result = scoped.elements.iter().try_for_each(|child| {
-        count += process_element(env, child, xml_dir, ctx, timing, warnings)?;
-        Ok::<(), LoadError>(())
-    });
+    let result = scoped_modifier_children(env, scoped, xml_dir, ctx, timing, warnings, &mut count);
     let restore_forbidden_object_table = saved_scope.use_forbidden_object_table;
     restore_scoped_modifier(env, saved_scope);
     let restore_result =
         set_loading_forbidden_object_table_global(env, restore_forbidden_object_table);
+    if let Some(guard) = fallback_guard {
+        restore_scoped_script_env_fallback(env, guard);
+    }
     result.and(restore_result).map(|()| count)
+}
+
+fn scoped_modifier_children(
+    env: &LoaderEnv<'_>,
+    scoped: &crate::xml::ScopedModifierXml,
+    xml_dir: &Path,
+    ctx: &AddonContext,
+    timing: &mut LoadTiming,
+    warnings: &mut Vec<String>,
+    count: &mut usize,
+) -> Result<(), LoadError> {
+    for child in &scoped.elements {
+        *count += process_element(env, child, xml_dir, ctx, timing, warnings)?;
+    }
+    Ok(())
 }
 
 struct SavedScopedModifier {
@@ -372,22 +384,64 @@ fn set_loading_forbidden_object_table_global(
     .map_err(|error| LoadError::Lua(error.to_string()))
 }
 
-fn scoped_script_env(env: &LoaderEnv<'_>, ctx: &AddonContext) -> Result<Val, LoadError> {
+type TableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
+
+struct ScopedScriptEnvFallbackGuard {
+    env_ref: TableRef,
+    metatable_ref: TableRef,
+    original_metatable: Option<TableRef>,
+    added_index: bool,
+}
+
+fn scoped_modifier_env(
+    env: &LoaderEnv<'_>,
+    scoped: &crate::xml::ScopedModifierXml,
+    ctx: &AddonContext,
+) -> Result<(Option<Val>, Option<ScopedScriptEnvFallbackGuard>), LoadError> {
+    if !scoped.scripts_use_given_env.unwrap_or(false) {
+        return Ok((None, None));
+    }
     let Val::Table(env_ref) = ctx.table else {
         return Err(LoadError::Lua(
             "ScopedModifier scriptsUseGivenEnv requires addon environment table".to_string(),
         ));
     };
     if is_retail_secure_addon(ctx) {
-        return Ok(ctx.table);
+        return Ok((Some(ctx.table), None));
     }
-    env.with_state(|state| {
-        let fallback = scoped_script_fallback_env(state, ctx.use_secure_env)?;
-        ensure_scoped_script_env_fallback(state, env_ref, fallback);
-        Ok::<(), crate::Error>(())
-    })
-    .map_err(|e| LoadError::Lua(e.to_string()))?;
-    Ok(ctx.table)
+    let (value, guard) = env
+        .with_state(|state| {
+            let fallback = scoped_script_fallback_env(state, ctx.use_secure_env)?;
+            let guard = ensure_scoped_script_env_fallback(state, env_ref, fallback)?;
+            Ok((Val::Table(env_ref), guard))
+        })
+        .map_err(|e| LoadError::Lua(e.to_string()))?;
+    Ok((Some(value), guard))
+}
+
+fn restore_scoped_script_env_fallback(env: &LoaderEnv<'_>, guard: ScopedScriptEnvFallbackGuard) {
+    let _ = env.with_state(|state| {
+        let current = state
+            .gc
+            .tables
+            .get(guard.env_ref)
+            .and_then(Table::metatable);
+        if current != Some(guard.metatable_ref) {
+            return Ok::<(), crate::Error>(());
+        }
+        if guard.added_index {
+            let index_key = state.gc.intern_string_static(b"__index");
+            if let Some(metatable) = state.gc.tables.get_mut(guard.metatable_ref) {
+                let _ = metatable.raw_set(Val::Str(index_key), Val::Nil, &state.gc.string_arena);
+            }
+        } else {
+            if let Some(table) = state.gc.tables.get_mut(guard.env_ref) {
+                table.set_metatable(guard.original_metatable);
+            }
+            state.gc.barrier_back(guard.env_ref);
+        }
+        Ok(())
+    });
 }
 
 fn is_retail_secure_addon(ctx: &AddonContext<'_>) -> bool {
@@ -408,17 +462,22 @@ fn scoped_script_fallback_env(
 
 fn ensure_scoped_script_env_fallback(
     state: &mut rilua::vm::state::LuaState,
-    env_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    env_ref: TableRef,
     fallback: Val,
-) {
+) -> crate::Result<Option<ScopedScriptEnvFallbackGuard>> {
     let index_key = state.gc.intern_string_static(b"__index");
-    let metatable_ref = match state
-        .gc
-        .tables
-        .get(env_ref)
-        .and_then(|table| table.metatable())
-    {
-        Some(metatable_ref) => metatable_ref,
+    let original_metatable = state.gc.tables.get(env_ref).and_then(Table::metatable);
+    let (metatable_ref, added_index) = match original_metatable {
+        Some(metatable_ref) => {
+            let has_index =
+                state.gc.tables.get(metatable_ref).is_some_and(|table| {
+                    table.get_str(index_key, &state.gc.string_arena) != Val::Nil
+                });
+            if has_index {
+                return Ok(None);
+            }
+            (metatable_ref, true)
+        }
         None => {
             let metatable = crate::lua_api::methods::create_table(state);
             let Val::Table(metatable_ref) = metatable else {
@@ -428,21 +487,19 @@ fn ensure_scoped_script_env_fallback(
                 table.set_metatable(Some(metatable_ref));
             }
             state.gc.barrier_back(env_ref);
-            metatable_ref
+            (metatable_ref, false)
         }
     };
-    let has_index = state
-        .gc
-        .tables
-        .get(metatable_ref)
-        .is_some_and(|table| table.get_str(index_key, &state.gc.string_arena) != Val::Nil);
-    if has_index {
-        return;
-    }
     if let Some(metatable) = state.gc.tables.get_mut(metatable_ref) {
         let _ = metatable.raw_set(Val::Str(index_key), fallback, &state.gc.string_arena);
     }
     state.gc.barrier_back(metatable_ref);
+    Ok(Some(ScopedScriptEnvFallbackGuard {
+        env_ref,
+        metatable_ref,
+        original_metatable,
+        added_index,
+    }))
 }
 
 /// Process a Script element (file reference or inline code).
