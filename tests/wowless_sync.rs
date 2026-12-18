@@ -25,7 +25,9 @@ mod scripts {
         </ScopedModifier>
     </Ui>"#;
 
-    pub const FORBIDDEN_CHECKOUT_LUA: &str = r#"
+    pub const SYNC_XML_TOC: &str = "## Title: SyncFixture\nframe.xml\n";
+
+    pub const FORBIDDEN_VIEW_LUA: &str = r#"
         local forbidden = _G.SyncForbiddenCheckout
         local normal = CreateFrame('Checkout')
         assert(forbidden ~= nil, 'forbidden global missing')
@@ -35,14 +37,28 @@ mod scripts {
         assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
         assert(forbidden.Child ~= nil, 'forbidden view must expose child fields')
         assert(forbidden:GetObjectType() == 'Checkout', 'forbidden method dispatch: ' .. tostring(forbidden:GetObjectType()))
-        assert(rawequal(forbidden:GetObjectTable(), forbidden), 'GetObjectTable must preserve forbidden identity')
-        assert(not pcall(securecopy, {forbidden}), 'securecopy must reject forbidden script object')
-        local kept = securecopy({forbidden}, {permitScriptObjects = true})
-        assert(rawequal(kept[1], forbidden), 'securecopy permit must preserve forbidden identity')
         for k, v in pairs(getmetatable(normal).__index) do
             assert(forbidden[k] ~= nil, 'forbidden method missing: ' .. tostring(k))
             assert(forbidden[k] ~= v, 'forbidden method must differ: ' .. tostring(k))
         end
+    "#;
+
+    pub const FORBIDDEN_SECURECOPY_LUA: &str = r#"
+        local forbidden = _G.SyncForbiddenCheckout
+        assert(forbidden ~= nil, 'forbidden global missing')
+        assert(not pcall(securecopy, {forbidden}), 'securecopy must reject forbidden script object')
+        local kept = securecopy({forbidden}, {permitScriptObjects = true})
+        assert(rawequal(kept[1], forbidden), 'securecopy permit must preserve forbidden identity')
+    "#;
+
+    pub const FORBIDDEN_IDENTITY_LUA: &str = r#"
+        local forbidden = _G.SyncForbiddenCheckout
+        local normal = CreateFrame('Checkout')
+        assert(forbidden ~= nil, 'forbidden global missing')
+        assert(rawequal(forbidden:GetObjectTable(), forbidden), 'GetObjectTable must preserve forbidden identity')
+        assert(rawequal(normal:GetObjectTable(), normal), 'normal GetObjectTable identity changed')
+        assert(not rawequal(forbidden, normal), 'forbidden view must remain distinct from normal frame')
+        assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
     "#;
 
     pub const WORLD_FRAME_LUA: &str = r#"
@@ -91,7 +107,7 @@ mod scripts {
         assert(dt:IsShown() == false and nt:IsShown() == false and pt:IsShown() == true and ht:IsShown() == true)
     "#;
 
-    pub const BUTTON_HIGHLIGHT_CALLBACK_LUA: &str = r#"
+    pub const BUTTON_ENABLE_CALLBACK_LUA: &str = r#"
         local b = CreateFrame('Button')
         local log = {}
         b:SetScript('OnEnable', function() log[#log + 1] = 'enable' end)
@@ -101,6 +117,9 @@ mod scripts {
         assert(b:IsEnabled() == true and b:GetButtonState() == 'PUSHED')
         b:SetEnabled(true)
         assert(table.concat(log, ',') == 'disable,enable', 'enabled transition must dispatch once')
+    "#;
+
+    pub const BUTTON_HIGHLIGHT_HIDE_LUA: &str = r#"
         local t = CreateFrame('Button')
         local ht = t:CreateTexture()
         t:SetHighlightTexture(ht)
@@ -308,11 +327,47 @@ fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
     load_sync_files(
         &env,
         &[
-            ("SyncFixture.toc", "## Title: SyncFixture\nframe.xml\n"),
+            ("SyncFixture.toc", scripts::SYNC_XML_TOC),
             ("frame.xml", scripts::FORBIDDEN_CHECKOUT_XML),
         ],
     );
-    env.exec(scripts::FORBIDDEN_CHECKOUT_LUA).unwrap();
+    env.exec(scripts::FORBIDDEN_VIEW_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_scoped_frame_preserves_securecopy_modes() {
+    let env = WowLuaEnv::new().unwrap();
+    load_sync_files(
+        &env,
+        &[
+            ("SyncFixture.toc", scripts::SYNC_XML_TOC),
+            ("frame.xml", scripts::FORBIDDEN_CHECKOUT_XML),
+        ],
+    );
+    env.exec(scripts::FORBIDDEN_SECURECOPY_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_scoped_frame_preserves_public_identity() {
+    let env = WowLuaEnv::new().unwrap();
+    load_sync_files(
+        &env,
+        &[
+            ("SyncFixture.toc", scripts::SYNC_XML_TOC),
+            ("frame.xml", scripts::FORBIDDEN_CHECKOUT_XML),
+        ],
+    );
+    env.exec(scripts::FORBIDDEN_IDENTITY_LUA).unwrap();
 }
 
 #[cfg(any(
@@ -343,9 +398,20 @@ fn button_state_tokens_and_texture_visibility_follow_state() {
     feature = "client-wowforever"
 ))]
 #[test]
-fn button_state_preserves_highlight_hide_and_enable_callbacks() {
+fn button_state_enable_callbacks_follow_state_transitions() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(scripts::BUTTON_HIGHLIGHT_CALLBACK_LUA).unwrap();
+    env.exec(scripts::BUTTON_ENABLE_CALLBACK_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn button_state_preserves_explicit_highlight_hiding() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::BUTTON_HIGHLIGHT_HIDE_LUA).unwrap();
 }
 
 #[cfg(any(
@@ -425,7 +491,7 @@ fn scoped_given_env_fallback_does_not_leave_addon_table_metatable() {
     load_sync_files(
         &env,
         &[
-            ("SyncFixture.toc", "## Title: SyncFixture\nframe.xml\n"),
+            ("SyncFixture.toc", scripts::SYNC_XML_TOC),
             ("frame.xml", scripts::SCOPED_BARE_XML),
         ],
     );
@@ -448,14 +514,14 @@ fn scoped_given_env_fallback_preserves_addon_metatable_changes() {
     load_sync_files(
         &env,
         &[
-            ("SyncFixture.toc", "## Title: SyncFixture\nframe.xml\n"),
+            ("SyncFixture.toc", scripts::SYNC_XML_TOC),
             ("frame.xml", scripts::SCOPED_ADDON_OWNED_XML),
         ],
     );
-    let result: (bool, i64, String) = env
-        .eval("return ScopedFallbackWorks == true, AddonTableAnswer, AddonTableIndexType")
+    let result: (bool, String, String) = env
+        .eval("return ScopedFallbackWorks == true, tostring(AddonTableAnswer), tostring(AddonTableIndexType)")
         .unwrap();
-    assert_eq!(result, (true, 42, "table".to_string()));
+    assert_eq!(result, (true, "42".to_string(), "table".to_string()));
 }
 
 #[cfg(any(
