@@ -37,6 +37,52 @@ def check_owner(slot, owner):
         raise ValueError(f"slot owner mismatch: {slot / '.owner'}")
 
 
+def try_create_owner(target, owner):
+    target.mkdir(parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(target / ".owner", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return False
+    with os.fdopen(descriptor, "w") as stream:
+        stream.write(owner)
+    return True
+
+
+def claim_slot(target, owner):
+    """Claim an explicit slot, or reuse an existing claim for the same owner."""
+    while not try_create_owner(target, owner):
+        try:
+            if (target / ".owner").read_text() == owner:
+                return False
+        except FileNotFoundError:
+            continue
+        raise ValueError(f"slot owner mismatch: {target / '.owner'}")
+    return True
+
+
+def claim_auto_slot(owner):
+    for slot in SLOTS:
+        target = TARGET_ROOT / f"slot-{slot}"
+        if try_create_owner(target, owner):
+            return slot
+    raise ValueError(f"no free slot in {SLOTS} for owner {owner}")
+
+
+def release_lease(slot, owner, strict=False):
+    claim = slot / ".owner"
+    try:
+        if claim.read_text() != owner:
+            if strict:
+                raise ValueError(f"slot owner mismatch: {claim}")
+            return False
+    except FileNotFoundError:
+        if strict:
+            raise
+        return False
+    claim.rename(slot / f".owner.released.{owner}")
+    return True
+
+
 def disk_inventory(slot):
     """Allocated bytes and mtimes, without following symlinks or double-counting links."""
     entries = {}
@@ -1452,6 +1498,14 @@ def run_build_command(command, stdout_path=None, stderr_path=None):
 
 def execute_build(request_path, cap_gib=44, recent_hours=2):
     request = json.loads(request_path.read_text())
+    try:
+        return execute_request(request, cap_gib, recent_hours)
+    finally:
+        if request.get("release_lease", True):
+            release_lease(Path(request["slot"]), request["owner"])
+
+
+def execute_request(request, cap_gib, recent_hours):
     slot = Path(request["slot"])
     check_owner(slot, request["owner"])
     stat_cache = slot / ".stat-cache.json"
@@ -1555,11 +1609,17 @@ def main(argv=None):
     parser.add_argument("--execute", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--supervise", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--status", metavar="UNIT")
-    parser.add_argument("--slot", type=int, choices=SLOTS)
+    parser.add_argument("--slot", choices=("auto", *(str(slot) for slot in SLOTS)))
     parser.add_argument("--worktree", type=Path)
     parser.add_argument("--unit")
     parser.add_argument("--owner")
     parser.add_argument("--capacity-id")
+    parser.add_argument("--release", action="store_true",
+                        help="release --slot N for --owner and exit")
+    parser.add_argument("--run", action="store_true",
+                        help="claim --slot N, run the command after --, and release")
+    parser.add_argument("--retain-lease", action="store_true",
+                        help="leave an existing claim for later test execution (full-suite)")
     parser.add_argument("--slot-cap-gib", type=float, default=44,
                         help="prune above this allocated size (default: 44 GiB)")
     parser.add_argument("--prune-recent-hours", type=float, default=2,
@@ -1573,8 +1633,10 @@ def main(argv=None):
     if args.execute:
         return execute_build(args.execute, args.slot_cap_gib, args.prune_recent_hours)
     if args.prune_dry_run:
-        if args.slot is None:
-            parser.error("--prune-dry-run requires --slot")
+        if args.slot in (None, "auto"):
+            parser.error("--prune-dry-run requires --slot N")
+        if any([args.release, args.run, args.retain_lease]):
+            parser.error("--prune-dry-run cannot be combined with lease arguments")
         prune_slot(TARGET_ROOT / f"slot-{args.slot}", None,
                    args.slot_cap_gib * 1024 ** 3, args.prune_recent_hours, dry_run=True)
         return
@@ -1583,13 +1645,34 @@ def main(argv=None):
     if not math.isfinite(args.prune_recent_hours) or args.prune_recent_hours < 0:
         parser.error("--prune-recent-hours must be nonnegative and finite")
     if args.status:
-        if any([args.slot is not None, args.worktree, args.unit,
-                args.owner, args.capacity_id, args.cargo]):
+        if any([args.slot is not None, args.worktree, args.unit, args.owner,
+                args.capacity_id, args.cargo, args.release, args.run, args.retain_lease]):
             parser.error("--status cannot be combined with launch arguments")
         print_status(args.status)
         return
-    if args.slot is None or not all([args.worktree, args.unit, args.owner, args.capacity_id]):
-        parser.error("launch requires --slot, --worktree, --unit, --owner and --capacity-id")
+    if args.release:
+        if args.slot in (None, "auto") or not args.owner:
+            parser.error("--release requires --slot N and --owner OWNER")
+        if any([args.worktree, args.unit, args.capacity_id, args.cargo]):
+            parser.error("--release cannot be combined with launch arguments")
+        release_lease(TARGET_ROOT / f"slot-{args.slot}", args.owner, strict=True)
+        return
+    if args.run:
+        if args.slot in (None, "auto") or not args.owner:
+            parser.error("--run requires --slot N and --owner OWNER")
+        if any([args.worktree, args.unit, args.capacity_id]):
+            parser.error("--run cannot be combined with launch arguments")
+        command = args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo
+        if not command:
+            parser.error("provide a command after --")
+        target = TARGET_ROOT / f"slot-{args.slot}"
+        claim_slot(target, args.owner)
+        try:
+            return subprocess.call(command)
+        finally:
+            release_lease(target, args.owner)
+    if not all([args.worktree, args.unit, args.owner, args.capacity_id]):
+        parser.error("launch requires --worktree, --unit, --owner and --capacity-id")
     cargo = args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo
     if not cargo:
         parser.error("provide a Cargo command after --")
@@ -1601,23 +1684,35 @@ def main(argv=None):
     if not args.worktree.is_absolute() or not args.worktree.is_dir():
         parser.error("--worktree must be an absolute directory path")
     worktree = args.worktree.resolve()
-    target = TARGET_ROOT / f"slot-{args.slot}"
-    check_owner(target, args.owner)
-    cargo = with_lane_jobs(cargo)
-    check_host_memory()
-    check_capacity(args.capacity_id)
-    check_owner(target, args.owner)
-    (SOURCE_ROOT / f"slot-{args.slot}").mkdir(parents=True, exist_ok=True)
-    if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
-        parser.error("--unit must be a unit name, not a path")
-    request = target / "receipts" / f"{args.unit}.request.json"
-    write_json(request, {"slot": str(target), "worktree": str(worktree),
-                         "owner": args.owner, "unit": args.unit, "cargo": cargo,
-                         "receipt": str(request.with_name(f"{args.unit}.json"))})
-    worker = [sys.executable, str(Path(__file__).resolve()), "--execute", str(request),
-              "--slot-cap-gib", str(args.slot_cap_gib),
-              "--prune-recent-hours", str(args.prune_recent_hours)]
-    launch_unit(target, args.unit, build_argv(args.slot, worktree, worker))
+    if args.slot in (None, "auto"):
+        selected_slot = claim_auto_slot(args.owner)
+        claimed_here = True
+    else:
+        selected_slot = int(args.slot)
+        claimed_here = claim_slot(TARGET_ROOT / f"slot-{selected_slot}", args.owner)
+    target = TARGET_ROOT / f"slot-{selected_slot}"
+    try:
+        cargo = with_lane_jobs(cargo)
+        check_host_memory()
+        check_capacity(args.capacity_id)
+        check_owner(target, args.owner)
+        (SOURCE_ROOT / f"slot-{selected_slot}").mkdir(parents=True, exist_ok=True)
+        if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
+            parser.error("--unit must be a unit name, not a path")
+        request = target / "receipts" / f"{args.unit}.request.json"
+        write_json(request, {"slot": str(target), "worktree": str(worktree),
+                             "owner": args.owner, "unit": args.unit, "cargo": cargo,
+                             "release_lease": not args.retain_lease,
+                             "receipt": str(request.with_name(f"{args.unit}.json"))})
+        worker = [sys.executable, str(Path(__file__).resolve()), "--execute", str(request),
+                  "--slot-cap-gib", str(args.slot_cap_gib),
+                  "--prune-recent-hours", str(args.prune_recent_hours)]
+        launch_unit(target, args.unit, build_argv(selected_slot, worktree, worker))
+    except BaseException:
+        if claimed_here:
+            release_lease(target, args.owner)
+        raise
+    print(f"slot={selected_slot}")
     print(args.unit)
 
 

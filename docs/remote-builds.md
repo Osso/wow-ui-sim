@@ -40,20 +40,26 @@ reuse. Dependencies are never built incrementally, so this affects only
 workspace crates. Keep the fixed bind source path per slot; Cargo
 fingerprints still depend on it.
 
-Coordinate slot ownership before launch. For new claims, the claimant writes
-`slot-N/.owner` with mode `0600`, containing exactly the `--owner` string, without
-a newline; remove it on release. Existing JSON markers remain unchanged for
-running lanes. This helper checks ownership; it does not claim or release slots.
-It checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and refuses
-anything except a literal `ADD` verdict. It does not poll for admission.
+The launcher owns the slot lease. `--slot auto`, or omitting `--slot`, picks the
+first free slot in `SLOTS` by exclusive `O_EXCL` creation of `slot-N/.owner`
+(mode `0600`, exact `--owner` string, no newline). Explicit `--slot N` claims an
+absent owner, reuses an owner equal to `--owner`, and rejects a foreign owner.
+Launch prints `slot=N` and the unit name. The `--execute` worker renames `.owner`
+to `.owner.released.<owner>` when the build finishes, success or failure, only if
+the content still equals the owner. Use `--release --slot N --owner X` after
+direct test runs, or `--run --slot N --owner X -- <command...>` to claim, run, and
+release. `full-suite` passes `--retain-lease` because it keeps its claim until its
+tests finish. Existing JSON markers remain unchanged for running lanes. A newly claimed
+lease is released if admission or launch fails.
+The launcher checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and
+refuses anything except a literal `ADD` verdict. It does not poll for admission.
 For the pre-claim check, use the same `CAPACITY_ID` and
 `CAPACITY_GUARANTEE=$HOME/.cache/wow-ui-sim-targets/slot-` as the launcher.
 The shared helper decides whether the one-lane guarantee applies. It requires
 no active compiler or linker for that target root and no other floor reservation
 in the last minute. It can bypass the ordinary agent CPU, queue, memory-pressure
 and reservation holds, but not `SHED`, the disk floor, task limit or live-run
-window. Do not claim on `HOLD`. A successful submission is not completion:
-retain the lease until the unit exits, even if the result recorder fails.
+window. Do not claim on `HOLD`.
 
 Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
@@ -68,8 +74,10 @@ select a named target.
 The request records the effective job count. Arguments after `--` are unchanged.
 
 ```sh
-scripts/slot-build.py --slot 3 --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run --message-format=json
+scripts/slot-build.py --slot auto --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run --message-format=json
 scripts/slot-build.py --status lane-build
+scripts/slot-build.py --run --slot 3 --owner lane-owner -- path/to/test-binary
+scripts/slot-build.py --release --slot 3 --owner lane-owner
 ```
 
 Launch prints the unit name without waiting for the build. The build runs

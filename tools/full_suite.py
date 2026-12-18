@@ -212,7 +212,7 @@ def build_unit(checkout, target, profile, jobs, owner, log, unit, slot, optional
     if optional:
         features += ["--features", "optional-tests"]
     cmd = ["slot-build.py", "--worktree", str(checkout), "--slot", slot, "--unit", unit,
-           "--owner", owner, "--capacity-id", unit, "--", "cargo", "test", "--no-run",
+           "--owner", owner, "--capacity-id", unit, "--retain-lease", "--", "cargo", "test", "--no-run",
            "--all-targets", "--locked", "--offline", "--message-format=json", f"-j{jobs}", *features]
     env = dict(os.environ, PATH=os.environ.get("PATH", "") + os.pathsep + str(REPO / "scripts"))
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
