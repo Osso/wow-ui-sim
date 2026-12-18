@@ -164,13 +164,14 @@ fn sync_child_key(
         .widgets
         .get(parent_id)
         .is_some_and(|parent| parent.children_keys.get(&key).copied() != Some(child_id));
+    let affects_heartbeat = key == "HighlightTexture";
     if let Some(parent) = sim.widgets.get_mut(parent_id) {
         parent.children_keys.insert(key.clone(), child_id);
     }
     if let Some(child) = sim.widgets.get_mut(child_id) {
         child.parent_key.get_or_insert(key);
     }
-    if parent_changed {
+    if parent_changed && affects_heartbeat {
         sim.widgets.note_heartbeat_consumer_change();
     }
     Ok(())
@@ -186,7 +187,7 @@ fn remove_child_key(
         .widgets
         .get_mut(parent_id)
         .is_some_and(|parent| parent.children_keys.remove(key).is_some());
-    if removed {
+    if removed && key == "HighlightTexture" {
         sim.widgets.note_heartbeat_consumer_change();
     }
     Ok(())

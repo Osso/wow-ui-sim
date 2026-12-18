@@ -211,10 +211,13 @@ pub(crate) fn refresh_cached_rect(
         return resolve_bounds_targets(state, id);
     }
     refresh_ptr_rect(state, id)?;
-    Ok(None)
+    if !borrow_state(state)?.widgets.has_pending_layout_work() {
+        return Ok(None);
+    }
+    resolve_bounds_targets(state, id)
 }
 
-fn resolve_queryable_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
+pub(crate) fn resolve_queryable_targets(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if has_pending_geometry_work(state, id)? {
         resolve_anchor_targets(state, id, &mut FxHashMap::default())?;
     }

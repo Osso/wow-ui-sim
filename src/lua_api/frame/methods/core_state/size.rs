@@ -189,8 +189,12 @@ pub fn resize_to_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "ResizeToBoundsRect");
         return Ok(0);
     }
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.ensure_layout_rects();
+    }
+    resolve_bounds_descendants(state, id)?;
     let mut sim = borrow_state_mut(state)?;
-    sim.ensure_layout_rects();
     let Some((width, height)) = descendant_bounds_size(&sim.widgets, id) else {
         return Ok(0);
     };
@@ -198,6 +202,30 @@ pub fn resize_to_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
     drop(sim);
     finish_explicit_resize(state, id)?;
     Ok(0)
+}
+
+/// Resolve dirty geometry of shown descendants before reading their bounds.
+#[cfg(feature = "retail-12-1-0")]
+fn resolve_bounds_descendants(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let mut pending = match borrow_state(state)?.widgets.get(id) {
+        Some(frame) => frame.children.clone(),
+        None => return Ok(()),
+    };
+    while let Some(child_id) = pending.pop() {
+        let children = {
+            let sim = borrow_state(state)?;
+            let Some(child) = sim.widgets.get(child_id) else {
+                continue;
+            };
+            if !child.visible {
+                continue;
+            }
+            child.children.clone()
+        };
+        crate::lua_api::rect_geometry::resolve_queryable_targets(state, child_id)?;
+        pending.extend(children);
+    }
+    Ok(())
 }
 
 /// Frame-unit size of the union of `id`'s shown descendants' rects.

@@ -849,3 +849,72 @@ fn nested_hidden_parent_resize_work_scales_linearly_with_depth() {
     assert_nested_work_state(&shallow, SHALLOW);
     assert_nested_work_state(&deep, DEEP);
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn line_field_setup(count: usize) -> String {
+    let mut setup = String::from(
+        "local owner=CreateFrame('Frame','LineFieldOwner',UIParent)\nowner:SetSize(10,10)\nowner:SetPoint('TOPLEFT',UIParent,'TOPLEFT',-100,-100)\nowner:Hide()\nlocal hidden=CreateFrame('Frame','LineFieldHidden',UIParent)\nhidden:SetSize(100,20)\nhidden:SetPoint('LEFT',UIParent,'LEFT',50,-200)\nlocal fixed=CreateFrame('Frame','LineFieldFixed',UIParent)\nfixed:SetSize(20,20)\nfixed:SetPoint('LEFT',UIParent,'LEFT',400,-200)\n",
+    );
+    for _ in 0..count {
+        setup.push_str("local line=owner:CreateLine(nil,'OVERLAY')\nline:SetStartPoint('LEFT',hidden,0,0)\nline:SetEndPoint('LEFT',fixed,0,0)\nline:SetThickness(1)\n");
+    }
+    setup.push_str("local driver=CreateFrame('Frame','LineFieldDriver',UIParent)\ndriver:SetSize(10,10)\ndriver:SetPoint('TOPLEFT',UIParent,'TOPLEFT',0,0)\nlocal peerA=CreateFrame('Frame','LineFieldPeerA',UIParent)\nlocal peerB=CreateFrame('Frame','LineFieldPeerB',UIParent)\npeerA:Hide()\npeerB:Hide()\nLineFieldTicks=0\ndriver:SetScript('OnUpdate',function(self)\nLineFieldTicks=LineFieldTicks+1\nself.peer=nil\nif LineFieldTicks%2==1 then self.peer=LineFieldPeerB else self.peer=LineFieldPeerA end\nend)\n");
+    setup
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn line_field_tick_visits(env: &crate::lua_api::WowLuaEnv, ticks: u32) -> u64 {
+    env.state()
+        .borrow()
+        .widgets
+        .heartbeat_relation_visits
+        .set(0);
+    let before: f64 = env.eval("return LineFieldTicks").unwrap();
+    for _ in 0..ticks {
+        env.fire_on_update(0.016).unwrap();
+    }
+    let after: f64 = env.eval("return LineFieldTicks").unwrap();
+    assert!(
+        after - before >= f64::from(ticks),
+        "visible driver must run each field-assignment tick"
+    );
+    env.state().borrow().widgets.heartbeat_relation_visits.get()
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn hidden_line_work_is_not_revisited_for_unrelated_field_assignment() {
+    const LINES: usize = 24;
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.set_screen_size(1024.0, 768.0);
+    env.exec(&line_field_setup(LINES)).unwrap();
+    env.state().borrow_mut().ensure_layout_rects();
+    env.exec("LineFieldHidden:SetWidth(200)").unwrap();
+    env.state()
+        .borrow()
+        .widgets
+        .heartbeat_relation_visits
+        .set(0);
+    env.fire_on_update(0.016).unwrap();
+    let first = env.state().borrow().widgets.heartbeat_relation_visits.get();
+    assert!(
+        first >= LINES as u64,
+        "first deferred evaluation must visit the line consumers: {first}"
+    );
+    assert!(!frame_valid(&env, "LineFieldHidden"));
+    let visits = line_field_tick_visits(&env, 4);
+    assert_eq!(visits, 0, "field assignments must not wake deferred roots");
+    assert!(!frame_valid(&env, "LineFieldHidden"));
+}

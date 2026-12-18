@@ -152,8 +152,7 @@ end)
     feature = "client-ptr",
     feature = "client-wowforever"
 ))]
-#[test]
-fn gui_tick_heartbeat_filters_hidden_frame_with_visible_control() {
+fn run_gui_tick(fixture: &str) -> App {
     let mut app = build_test_app(ScreenKind::Game);
     app.screen_size.set(Size::new(1024.0, 768.0));
     app.selected_rot_level = "Off".to_string();
@@ -161,10 +160,21 @@ fn gui_tick_heartbeat_filters_hidden_frame_with_visible_control() {
     {
         let env = app.env.borrow();
         env.set_screen_size(1024.0, 768.0);
-        env.exec(GUI_HEARTBEAT_FIXTURE).unwrap();
+        env.exec(fixture).unwrap();
     }
     app.last_on_update_time = std::time::Instant::now() - std::time::Duration::from_millis(50);
     let _ = app.collect_tick_dirty();
+    app
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn gui_tick_heartbeat_filters_hidden_frame_with_visible_control() {
+    let app = run_gui_tick(GUI_HEARTBEAT_FIXTURE);
     let env = app.env.borrow();
     let ticks: f64 = env.eval("return GuiHeartbeatTicks").unwrap();
     let hidden_valid: bool = env.eval("return GuiHeartbeatHiddenValid").unwrap();
@@ -177,6 +187,111 @@ fn gui_tick_heartbeat_filters_hidden_frame_with_visible_control() {
     assert!(
         visible_valid,
         "GUI timer tick must validate a visible dirty control frame"
+    );
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const GUI_BOUNDS_FIXTURE: &str = r#"
+local hidden = CreateFrame('Frame', 'GuiBoundsHiddenTarget', UIParent)
+hidden:SetSize(100, 20)
+hidden:SetPoint('LEFT', UIParent, 'LEFT', 50, -200)
+local dependent = CreateFrame('Frame', 'GuiBoundsHiddenDependent', UIParent)
+dependent:SetSize(30, 20)
+dependent:SetPoint('LEFT', hidden, 'RIGHT', 0, 0)
+local unrelated = CreateFrame('Frame', 'GuiBoundsHiddenUnrelated', UIParent)
+unrelated:SetSize(40, 20)
+unrelated:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 600, -200)
+assert(hidden:GetRect() and dependent:GetRect() and unrelated:GetRect())
+GuiBoundsInitialLeft = dependent:GetBoundsRect()
+assert(GuiBoundsInitialLeft == 150, 'initial dependent left must be 150')
+hidden:Hide()
+dependent:Hide()
+unrelated:Hide()
+local probe = CreateFrame('Frame', 'GuiBoundsProbe', UIParent)
+probe:SetSize(10, 10)
+probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 0, 0)
+GuiBoundsTicks = 0
+probe:SetScript('OnUpdate', function()
+    GuiBoundsTicks = GuiBoundsTicks + 1
+    GuiBoundsObservedLeft = dependent:GetBoundsRect()
+    GuiBoundsDependentValid = dependent:IsRectValid()
+    GuiBoundsUnrelatedValid = unrelated:IsRectValid()
+end)
+C_Timer.After(0, function()
+    hidden:SetWidth(200)
+    unrelated:SetWidth(80)
+end)
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn gui_tick_bounds_query_resolves_hidden_anchor_dependency() {
+    let app = run_gui_tick(GUI_BOUNDS_FIXTURE);
+    let env = app.env.borrow();
+    let ticks: f64 = env.eval("return GuiBoundsTicks").unwrap();
+    let left: f64 = env.eval("return GuiBoundsObservedLeft").unwrap();
+    let dependent_valid: bool = env.eval("return GuiBoundsDependentValid").unwrap();
+    let unrelated_valid: bool = env.eval("return GuiBoundsUnrelatedValid").unwrap();
+    assert!(ticks > 0.0, "GUI tick must dispatch OnUpdate probe");
+    assert!(
+        (left - 250.0).abs() < 0.01,
+        "GetBoundsRect must resolve hidden anchor chain: left={left}"
+    );
+    assert!(dependent_valid, "queried dependent must resolve");
+    assert!(!unrelated_valid, "unrelated hidden frame must stay invalid");
+}
+
+#[cfg(feature = "retail-12-1-0")]
+const GUI_RESIZE_BOUNDS_FIXTURE: &str = r#"
+local hiddenParent = CreateFrame('Frame', 'GuiResizeBoundsParent', UIParent)
+hiddenParent:SetSize(100, 100)
+hiddenParent:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 100, -200)
+local child = CreateFrame('Frame', 'GuiResizeBoundsChild', hiddenParent)
+child:SetSize(100, 50)
+child:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 30, -300)
+local box = CreateFrame('Frame', 'GuiResizeBoundsBox', UIParent)
+box:SetSize(100, 100)
+box:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 400, -200)
+local dependent = CreateFrame('Frame', 'GuiResizeBoundsDependent', box)
+dependent:SetSize(30, 20)
+dependent:SetAllPoints(child)
+assert(hiddenParent:GetRect() and child:GetRect() and box:GetRect() and dependent:GetRect())
+assert(box:GetWidth(true) == 100, 'initial box width must be 100')
+hiddenParent:Hide()
+box:Hide()
+local probe = CreateFrame('Frame', 'GuiResizeBoundsProbe', UIParent)
+probe:SetSize(10, 10)
+probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 0, 0)
+GuiResizeBoundsTicks = 0
+probe:SetScript('OnUpdate', function()
+    GuiResizeBoundsTicks = GuiResizeBoundsTicks + 1
+    box:ResizeToBoundsRect()
+    GuiResizeBoundsWidth = box:GetWidth(true)
+end)
+C_Timer.After(0, function()
+    hiddenParent:SetScale(2)
+end)
+"#;
+
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn gui_tick_resize_to_bounds_rect_resolves_measured_descendants() {
+    let app = run_gui_tick(GUI_RESIZE_BOUNDS_FIXTURE);
+    let env = app.env.borrow();
+    let ticks: f64 = env.eval("return GuiResizeBoundsTicks").unwrap();
+    let width: f64 = env.eval("return GuiResizeBoundsWidth").unwrap();
+    assert!(ticks > 0.0, "GUI tick must dispatch OnUpdate probe");
+    assert!(
+        (width - 200.0).abs() < 0.01,
+        "ResizeToBoundsRect must resolve measured descendants: width={width}"
     );
 }
 
