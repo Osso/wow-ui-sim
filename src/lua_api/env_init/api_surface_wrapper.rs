@@ -2,7 +2,7 @@
 //! API surface represented by wowless. Declared API functions stay Rust C
 //! closures; temporary compatibility globals remain callable through wrappers.
 
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::LuaApiMut;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
