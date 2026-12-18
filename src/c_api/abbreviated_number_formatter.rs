@@ -1,11 +1,25 @@
 //! AbbreviateConfig userdata plus, on retail-12-0-5/Forever, the typed
 //! abbreviated-number formatter (see `formatter` submodule).
 mod config;
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 mod formatter;
 mod model;
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use formatter::abbreviate_number;
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) use formatter::{
     format_input as abbreviated_format_input, format_value, is_formatter, register,
 };

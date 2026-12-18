@@ -84,7 +84,7 @@ fn register_retail_12_0_0_helpers(state: &mut LuaState, ns: GcRef<Table>) -> Lua
     )
 }
 
-fn register_formatting_helpers(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+fn register_formatting_helpers(state: &mut LuaState, _ns: GcRef<Table>) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     register_functions(
         state,
@@ -97,7 +97,7 @@ fn register_formatting_helpers(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    super::numeric_rule_formatter::register(state, ns)?;
+    super::numeric_rule_formatter::register(state, _ns)?;
     #[cfg(any(
         feature = "retail-12-0-5",
         feature = "client-wowforever",
@@ -105,7 +105,7 @@ fn register_formatting_helpers(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    super::abbreviated_number_formatter::register(state, ns)?;
+    super::abbreviated_number_formatter::register(state, _ns)?;
     super::abbreviated_number_formatter::register_config(state)?;
     Ok(())
 }

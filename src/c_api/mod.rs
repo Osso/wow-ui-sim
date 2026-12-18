@@ -758,6 +758,12 @@ mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]
 pub(crate) mod native_icu;
 pub(crate) mod numeric_formatter;
+#[cfg(any(
+    feature = "numeric-rule-formatters",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) mod numeric_rule_formatter;
 pub(crate) mod on_update_modes;
 #[cfg(feature = "retail-12-0-5")]

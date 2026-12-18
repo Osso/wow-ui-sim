@@ -116,20 +116,53 @@ pub(super) fn validate_duration(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn validate_formatter(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     let is_seconds_formatter = crate::c_api::seconds_formatter::is_formatter(state, value)?;
+    #[cfg(any(
+        feature = "numeric-rule-formatters",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     let is_numeric_rule_formatter =
         crate::c_api::numeric_rule_formatter::is_formatter(state, value);
+    #[cfg(not(any(
+        feature = "numeric-rule-formatters",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
+    let is_numeric_rule_formatter = false;
     if !is_seconds_formatter && !is_numeric_rule_formatter {
         return Err(runtime_error("NumericFormatter expected"));
     }
     Ok(0)
 }
 
-#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+#[cfg(all(
+    not(any(feature = "retail-12-0-5", feature = "client-wowforever")),
+    any(
+        feature = "numeric-rule-formatters",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )
+))]
 pub(super) fn validate_formatter(state: &mut LuaState) -> LuaResult<u32> {
     if !crate::c_api::numeric_rule_formatter::is_formatter(state, stack_val(state, 1)) {
         return Err(runtime_error("NumericFormatter expected"));
     }
     Ok(0)
+}
+
+#[cfg(not(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "numeric-rule-formatters",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+pub(super) fn validate_formatter(_state: &mut LuaState) -> LuaResult<u32> {
+    Err(runtime_error("NumericFormatter expected"))
 }
 
 pub(super) fn validate_font_string(state: &mut LuaState) -> LuaResult<u32> {

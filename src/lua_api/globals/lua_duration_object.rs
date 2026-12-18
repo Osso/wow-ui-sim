@@ -1,6 +1,13 @@
 //! LuaDurationObject userdata type for WoW duration tracking.
 
 pub(crate) mod core;
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) mod formatting;
 
 use crate::lua_api::methods::{call_function_state, create_table, registry_set, table_set_static};
