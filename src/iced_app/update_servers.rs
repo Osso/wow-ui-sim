@@ -274,8 +274,8 @@ impl App {
             let visibility_changed = frame.visible != self.inspector_state.visible;
             frame.visible = self.inspector_state.visible;
             frame.set_mouse_enabled(self.inspector_state.mouse_enabled);
-            if visibility_changed {
-                state.widgets.note_heartbeat_consumer_change();
+            if visibility_changed && self.inspector_state.visible {
+                state.widgets.wake_deferred_roots_in_subtree(frame_id);
             }
         }
     }

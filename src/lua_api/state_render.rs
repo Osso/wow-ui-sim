@@ -727,8 +727,10 @@ impl SimState {
         }
         frame.roleset_filtered = filtered;
         self.widgets.mark_visual_dirty(id);
-        self.widgets.note_heartbeat_consumer_change();
         self.apply_display_change(id, was_displayed);
+        if !was_displayed && self.is_frame_displayed(id) {
+            self.widgets.wake_deferred_roots_in_subtree(id);
+        }
     }
 
     fn is_frame_displayed(&self, id: u64) -> bool {

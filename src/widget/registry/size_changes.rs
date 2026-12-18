@@ -28,7 +28,7 @@ impl WidgetRegistry {
         };
         for child_id in children {
             self.rect_dirty_ids.insert(child_id);
-            self.queue_heartbeat_dirty(child_id);
+            self.heartbeat_deferred_ids.remove(&child_id);
         }
     }
 
@@ -38,30 +38,131 @@ impl WidgetRegistry {
     }
 
     /// Take heartbeat-dirty roots whose geometry a visible frame or rendered
-    /// consumer needs. Other roots stay dirty until a consumer change or a
-    /// synchronous geometry query resolves them.
+    /// consumer needs. Other roots stay dirty until shown, consumed by a visible
+    /// dependent, or synchronously resolved.
     pub(crate) fn take_heartbeat_rect_dirty(&mut self) -> rustc_hash::FxHashSet<u64> {
-        self.wake_deferred_heartbeat_roots();
-        let pending = std::mem::take(&mut self.heartbeat_pending_ids);
-        let roots: rustc_hash::FxHashSet<u64> = pending
-            .into_iter()
-            .filter(|id| self.rect_dirty_ids.contains(id))
+        if self.rect_dirty_ids.is_empty() {
+            return Default::default();
+        }
+        let roots: rustc_hash::FxHashSet<u64> = self
+            .rect_dirty_ids
+            .iter()
+            .copied()
+            .filter(|id| !self.heartbeat_deferred_ids.contains(id))
             .collect();
+        if roots.is_empty() {
+            return Default::default();
+        }
         let (visible, hidden) = self.select_heartbeat_dirty_roots(&roots);
-        self.heartbeat_deferred_ids.extend(hidden);
+        if !hidden.is_empty() {
+            self.heartbeat_deferred_ids.extend(hidden.iter().copied());
+            self.mark_deferred_dependents(&hidden);
+        }
         visible
     }
 
-    pub(crate) fn has_deferred_heartbeat_roots(&self) -> bool {
-        !self.heartbeat_deferred_ids.is_empty()
+    fn mark_deferred_dependents(&mut self, hidden: &rustc_hash::FxHashSet<u64>) {
+        let mut visited = rustc_hash::FxHashSet::default();
+        let mut stack: Vec<u64> = hidden.iter().copied().collect();
+        while let Some(id) = stack.pop() {
+            if !visited.insert(id) {
+                continue;
+            }
+            self.push_containment_children(id, &mut stack);
+            let Some(dependents) = self.get_anchor_dependents(id) else {
+                continue;
+            };
+            let deps: Vec<u64> = dependents.iter().copied().collect();
+            for dep in deps {
+                self.mark_deferred_dependent(dep);
+                stack.push(dep);
+            }
+        }
     }
 
-    fn wake_deferred_heartbeat_roots(&mut self) {
-        if self.heartbeat_consumer_epoch != self.heartbeat_deferred_epoch {
-            let deferred = std::mem::take(&mut self.heartbeat_deferred_ids);
-            self.heartbeat_pending_ids.extend(deferred);
-            self.heartbeat_deferred_epoch = self.heartbeat_consumer_epoch;
+    fn push_containment_children(&self, id: u64, stack: &mut Vec<u64>) {
+        if let Some(frame) = self.widgets.get(&id) {
+            stack.extend(frame.children.iter().copied());
         }
+    }
+
+    fn mark_deferred_dependent(&mut self, id: u64) {
+        if self.widgets.contains_key(&id) {
+            self.mark_rect_dirty(id);
+            self.heartbeat_deferred_ids.insert(id);
+        }
+    }
+
+    /// Wake deferred roots whose live dependency closure can reach `seeds`.
+    pub(crate) fn wake_deferred_roots_reaching(&mut self, seeds: impl IntoIterator<Item = u64>) {
+        if self.heartbeat_deferred_ids.is_empty() {
+            return;
+        }
+        let mut visited = rustc_hash::FxHashSet::default();
+        let mut stack: Vec<u64> = seeds.into_iter().collect();
+        while let Some(id) = stack.pop() {
+            if !visited.insert(id) {
+                continue;
+            }
+            if self.heartbeat_deferred_ids.remove(&id) {
+                #[cfg(test)]
+                self.heartbeat_deferred_wakes
+                    .set(self.heartbeat_deferred_wakes.get() + 1);
+            }
+            self.push_reverse_dependencies(id, &mut stack);
+        }
+    }
+
+    pub(crate) fn wake_deferred_roots_in_subtree(&mut self, root: u64) {
+        if self.heartbeat_deferred_ids.is_empty() {
+            return;
+        }
+        let mut seeds = Vec::new();
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            seeds.push(id);
+            if let Some(frame) = self.widgets.get(&id) {
+                stack.extend(frame.children.iter().copied());
+            }
+        }
+        self.wake_deferred_roots_reaching(seeds);
+    }
+
+    fn push_reverse_dependencies(&self, id: u64, stack: &mut Vec<u64>) {
+        let Some(frame) = self.widgets.get(&id) else {
+            return;
+        };
+        if let Some(parent_id) = frame.parent_id {
+            stack.push(parent_id);
+        }
+        for anchor in &frame.anchors {
+            if let Some(target) = anchor.relative_to_id {
+                stack.push(target as u64);
+            }
+        }
+        if frame.widget_type == WidgetType::Line {
+            for anchor in [frame.line_start.as_ref(), frame.line_end.as_ref()] {
+                if let Some(target) = anchor.and_then(|anchor| anchor.target_id) {
+                    stack.push(target);
+                }
+            }
+        }
+    }
+
+    /// Wake a deferred hidden highlight slot only when the live mapping is active.
+    pub(crate) fn wake_highlight_slot(&mut self, parent_id: u64, key: &str, child_id: u64) {
+        if key != "HighlightTexture" {
+            return;
+        }
+        let live = self.child_slot_maps_to(parent_id, key, child_id)
+            && self.get(child_id).is_some_and(|frame| {
+                frame.parent_id == Some(parent_id) && frame.parent_key.as_deref() == Some(key)
+            })
+            && self.is_ancestor_visible(parent_id);
+        if !live || self.heartbeat_deferred_ids.is_empty() {
+            return;
+        }
+        self.wake_deferred_roots_reaching(std::iter::once(child_id));
     }
 
     fn select_heartbeat_dirty_roots(

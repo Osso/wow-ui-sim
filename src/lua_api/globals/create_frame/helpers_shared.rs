@@ -362,7 +362,7 @@ fn retire_replaced_named_frame(sim: &mut SimState, old_frame_id: u64, new_frame_
     migrate_retired_children(sim, new_frame_id, old_children, old_children_keys);
     sim.visible_on_update_cache = None;
     sim.invalidate_strata_buckets();
-    sim.widgets.note_heartbeat_consumer_change();
+    sim.widgets.wake_deferred_roots_in_subtree(new_frame_id);
 }
 
 fn detach_retired_frame(

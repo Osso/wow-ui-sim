@@ -249,6 +249,104 @@ fn gui_tick_bounds_query_resolves_hidden_anchor_dependency() {
     assert!(!unrelated_valid, "unrelated hidden frame must stay invalid");
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const GUI_BOUNDS_REQUEUE_FIXTURE: &str = r#"
+local hidden = CreateFrame('Frame', 'GuiBoundsRequeueHidden', UIParent)
+hidden:SetSize(100, 20)
+hidden:SetPoint('LEFT', UIParent, 'LEFT', 50, -200)
+local dependent = CreateFrame('Frame', 'GuiBoundsRequeueDependent', UIParent)
+dependent:SetSize(30, 20)
+dependent:SetPoint('LEFT', hidden, 'RIGHT', 0, 0)
+assert(hidden:GetRect() and dependent:GetRect())
+GuiBoundsRequeueInitial = dependent:GetBoundsRect()
+assert(GuiBoundsRequeueInitial == 150, 'initial dependent left must be 150')
+hidden:Hide()
+dependent:Hide()
+GuiBoundsRequeueUnrelated = nil
+if GuiBoundsRequeueWithUnrelated then
+    local unrelated = CreateFrame('Frame', 'GuiBoundsRequeueUnrelated', UIParent)
+    unrelated:SetSize(40, 20)
+    unrelated:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 600, -200)
+    assert(unrelated:GetRect())
+    unrelated:Hide()
+    GuiBoundsRequeueUnrelated = unrelated
+end
+local probe = CreateFrame('Frame', 'GuiBoundsRequeueProbe', UIParent)
+probe:SetSize(10, 10)
+probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 0, 0)
+GuiBoundsRequeueTicks = 0
+probe:SetScript('OnUpdate', function()
+    GuiBoundsRequeueTicks = GuiBoundsRequeueTicks + 1
+    hidden:SetHeight(40)
+    GuiBoundsRequeueLeft = dependent:GetBoundsRect()
+    GuiBoundsRequeueDependentValid = dependent:IsRectValid()
+    GuiBoundsRequeueUnrelatedValid = GuiBoundsRequeueUnrelated and GuiBoundsRequeueUnrelated:IsRectValid()
+end)
+C_Timer.After(0, function()
+    hidden:SetWidth(200)
+    if GuiBoundsRequeueUnrelated then GuiBoundsRequeueUnrelated:SetWidth(80) end
+end)
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn run_gui_bounds_requeue(with_unrelated: bool) -> App {
+    let fixture =
+        format!("GuiBoundsRequeueWithUnrelated = {with_unrelated}\n{GUI_BOUNDS_REQUEUE_FIXTURE}");
+    run_gui_tick(&fixture)
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn assert_gui_bounds_requeue(app: &App, with_unrelated: bool) {
+    let env = app.env.borrow();
+    let ticks: f64 = env.eval("return GuiBoundsRequeueTicks").unwrap();
+    let left: f64 = env.eval("return GuiBoundsRequeueLeft").unwrap();
+    let dep_valid: bool = env.eval("return GuiBoundsRequeueDependentValid").unwrap();
+    assert!(ticks > 0.0, "GUI tick must dispatch OnUpdate probe");
+    assert!(
+        (left - 250.0).abs() < 0.01,
+        "GetBoundsRect must resolve the deferred anchor chain after requeue: left={left}"
+    );
+    assert!(dep_valid, "queried dependent must resolve");
+    if with_unrelated {
+        let unrelated_valid: bool = env.eval("return GuiBoundsRequeueUnrelatedValid").unwrap();
+        assert!(!unrelated_valid, "unrelated hidden frame must stay invalid");
+    }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn gui_tick_bounds_query_resolves_requeued_deferred_root() {
+    let app = run_gui_bounds_requeue(false);
+    assert_gui_bounds_requeue(&app, false);
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn gui_tick_bounds_query_resolves_requeued_deferred_root_with_unrelated_control() {
+    let app = run_gui_bounds_requeue(true);
+    assert_gui_bounds_requeue(&app, true);
+}
+
 #[cfg(feature = "retail-12-1-0")]
 const GUI_RESIZE_BOUNDS_FIXTURE: &str = r#"
 local hiddenParent = CreateFrame('Frame', 'GuiResizeBoundsParent', UIParent)

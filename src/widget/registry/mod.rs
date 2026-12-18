@@ -60,20 +60,18 @@ pub struct WidgetRegistry {
     pub(super) frame_anchor_targets: FxHashMap<u64, FxHashSet<u64>>,
     /// Frames with `rect_dirty = true`, for fast lookup in `ensure_layout_rects`.
     rect_dirty_ids: FxHashSet<u64>,
-    /// Dirty roots not yet evaluated by the heartbeat visibility filter.
-    heartbeat_pending_ids: FxHashSet<u64>,
     /// Dirty roots the heartbeat deferred because no visible consumer needs them.
     heartbeat_deferred_ids: FxHashSet<u64>,
-    /// Epoch of visibility, anchor, containment, or rendered-endpoint changes.
-    heartbeat_consumer_epoch: u64,
-    /// Consumer epoch last evaluated for deferred heartbeat roots.
-    heartbeat_deferred_epoch: u64,
     /// Reverse index: line endpoint target -> line frame IDs.
     line_endpoint_dependents: FxHashMap<u64, FxHashSet<u64>>,
     #[cfg(test)]
     pub(crate) heartbeat_relation_visits: std::cell::Cell<u64>,
     #[cfg(test)]
     pub(crate) heartbeat_ancestry_visits: std::cell::Cell<u64>,
+    #[cfg(test)]
+    pub(crate) heartbeat_deferred_wakes: std::cell::Cell<u64>,
+    #[cfg(test)]
+    pub(crate) geometry_pending_chain_nodes: std::cell::Cell<u64>,
     /// Layout roots whose hit-grid entries must be repaired even after layout resolves.
     hit_grid_dirty_ids: FxHashSet<u64>,
     /// Frames with `layout_rect = None` that need layout computation.
@@ -453,7 +451,6 @@ impl WidgetRegistry {
         };
         if new_link {
             self.copy_window_movement_context(child_id, Some(parent_id));
-            self.note_heartbeat_consumer_change();
         }
         self.propagate_effective_alpha(child_id, parent_eff_alpha);
         self.propagate_effective_scale(child_id, parent_eff_scale);
@@ -477,7 +474,7 @@ impl WidgetRegistry {
             if let Some(child) = self.widgets.get_mut(&child_id) {
                 child.parent_id = Some(parent_id);
             }
-            self.note_heartbeat_consumer_change();
+            self.wake_deferred_roots_in_subtree(child_id);
         }
     }
 
@@ -682,19 +679,17 @@ impl WidgetRegistry {
     ///
     /// Prefer `SimState::set_frame_visible` which also updates the OnUpdate cache.
     pub fn set_visible(&mut self, id: u64, visible: bool) {
-        if let Some(f) = self.widgets.get_mut(&id)
-            && f.visible != visible
-        {
-            f.visible = visible;
-            self.mark_visual_dirty(id);
-            self.note_heartbeat_consumer_change();
+        if self.get(id).is_none_or(|frame| frame.visible == visible) {
+            return;
         }
-    }
-
-    /// Record a visibility, anchor, containment, or rendered-endpoint change
-    /// so deferred heartbeat roots are re-examined on the next tick.
-    pub(crate) fn note_heartbeat_consumer_change(&mut self) {
-        self.heartbeat_consumer_epoch = self.heartbeat_consumer_epoch.wrapping_add(1);
+        let was_visible = self.is_ancestor_visible(id);
+        if let Some(frame) = self.widgets.get_mut(&id) {
+            frame.visible = visible;
+        }
+        self.mark_visual_dirty(id);
+        if !was_visible && self.is_ancestor_visible(id) {
+            self.wake_deferred_roots_in_subtree(id);
+        }
     }
 
     /// Check if a frame and all its ancestors are visible (shown).
@@ -806,15 +801,10 @@ impl WidgetRegistry {
     pub fn mark_rect_dirty(&mut self, id: u64) {
         if self.widgets.contains_key(&id) {
             self.rect_dirty_ids.insert(id);
-            self.queue_heartbeat_dirty(id);
+            self.heartbeat_deferred_ids.remove(&id);
             self.hit_grid_dirty_ids.insert(id);
             self.record_visual_dirty(id);
         }
-    }
-
-    pub(super) fn queue_heartbeat_dirty(&mut self, id: u64) {
-        self.heartbeat_pending_ids.insert(id);
-        self.heartbeat_deferred_ids.remove(&id);
     }
 
     /// Whether a parent's live child-key slot maps to this exact child id.
@@ -907,7 +897,6 @@ impl WidgetRegistry {
 
     pub fn clear_rect_dirty(&mut self, id: u64) {
         self.rect_dirty_ids.remove(&id);
-        self.heartbeat_pending_ids.remove(&id);
         self.heartbeat_deferred_ids.remove(&id);
     }
 
@@ -929,7 +918,6 @@ impl WidgetRegistry {
     }
 
     pub fn drain_rect_dirty(&mut self) -> FxHashSet<u64> {
-        self.heartbeat_pending_ids.clear();
         self.heartbeat_deferred_ids.clear();
         std::mem::take(&mut self.rect_dirty_ids)
     }

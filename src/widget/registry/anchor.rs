@@ -257,7 +257,7 @@ impl WidgetRegistry {
             .or_default()
             .insert(target_id);
         if inserted {
-            self.note_heartbeat_consumer_change();
+            self.wake_deferred_roots_reaching(std::iter::once(frame_id));
         }
         if uses_retail_clamp_producers() && inserted {
             self.ordered_anchor_dependents
@@ -289,7 +289,7 @@ impl WidgetRegistry {
                 .or_default()
                 .insert(line_id);
         }
-        self.note_heartbeat_consumer_change();
+        self.wake_deferred_roots_reaching(std::iter::once(line_id));
     }
 
     fn remove_line_endpoint_dependent(&mut self, target: u64, line_id: u64) {
@@ -317,7 +317,6 @@ impl WidgetRegistry {
 
     /// Remove `frame_id` from `target_id`'s dependents.
     pub fn remove_anchor_dependent(&mut self, target_id: u64, frame_id: u64) {
-        self.note_heartbeat_consumer_change();
         if let Some(set) = self.frame_anchor_targets.get_mut(&frame_id) {
             set.remove(&target_id);
             if set.is_empty() {
@@ -437,6 +436,9 @@ impl WidgetRegistry {
             if !visited.insert(current) {
                 continue;
             }
+            #[cfg(test)]
+            self.geometry_pending_chain_nodes
+                .set(self.geometry_pending_chain_nodes.get() + 1);
             if self.frame_needs_geometry(current) {
                 return true;
             }

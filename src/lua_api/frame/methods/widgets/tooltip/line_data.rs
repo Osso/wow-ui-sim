@@ -179,8 +179,8 @@ fn show_reused_tooltip_line(
             changed = frame.visible != visible;
             frame.visible = visible;
         }
-        if changed {
-            sim.widgets.note_heartbeat_consumer_change();
+        if changed && sim.widgets.get(line_id).is_some_and(|frame| frame.visible) {
+            sim.widgets.wake_deferred_roots_in_subtree(line_id);
         }
         sim.widgets.mark_rect_dirty(line_id);
     }

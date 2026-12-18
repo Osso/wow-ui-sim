@@ -151,8 +151,8 @@ fn apply_button_texture_child_refresh(
         texture.parent_key = Some(key.to_string());
     }
     state.widgets.mark_rect_dirty(button_id);
-    if children_changed || parent_changed {
-        state.widgets.note_heartbeat_consumer_change();
+    if (children_changed || parent_changed) && key == "HighlightTexture" {
+        state.widgets.wake_highlight_slot(button_id, key, tex_id);
     }
 }
 
@@ -170,7 +170,11 @@ fn create_button_texture_child(
         frame.children_keys.insert(key.to_string(), texture_id);
     }
     state.widgets.mark_rect_dirty(button_id);
-    state.widgets.note_heartbeat_consumer_change();
+    if key == "HighlightTexture" {
+        state
+            .widgets
+            .wake_highlight_slot(button_id, key, texture_id);
+    }
     texture_id
 }
 

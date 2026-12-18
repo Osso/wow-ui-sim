@@ -212,8 +212,8 @@ fn sync_target_frame_visibility(state: &mut LuaState) -> LuaResult<()> {
         frame.visible = show_target_frame;
         changed = true;
     }
-    if changed {
-        sim.widgets.note_heartbeat_consumer_change();
+    if changed && show_target_frame {
+        sim.widgets.wake_deferred_roots_in_subtree(target_frame_id);
     }
     Ok(())
 }
