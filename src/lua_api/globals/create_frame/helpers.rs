@@ -381,7 +381,7 @@ fn secure_mixin_methods_table(
 fn mixin_methods_from_registry(
     state: &LuaState,
     registry: Val,
-    key: rilua::vm::gc::arena::GcRef<rilua::vm::value::LuaString>,
+    key: rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
     source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
     let Val::Table(registry_ref) = registry else {
