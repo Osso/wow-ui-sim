@@ -2,13 +2,17 @@
 //! API surface represented by wowless. Declared API functions stay Rust C
 //! closures; temporary compatibility globals remain callable through wrappers.
 
+use crate::lua_api::methods::{registry_get, registry_table_or_create, table_get, table_set};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::LuaApiMut;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const SOURCE: &str = include_str!("api_surface_wrapper.lua");
+const ORIGINALS_KEY: &str = "__wow_declared_lua_originals";
+static NEXT_ORIGINAL_ID: AtomicU64 = AtomicU64::new(1);
 
 pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {
@@ -47,8 +51,12 @@ fn namespaces(state: &mut LuaState) -> LuaResult<u32> {
 
 fn wrap_declared_lua(state: &mut LuaState) -> LuaResult<u32> {
     let function = stack_val(state, 1);
-    let mut closure = RustClosure::new(forward_to_lua, "declared_lua_api");
-    closure.upvalues = vec![function];
+    let id = NEXT_ORIGINAL_ID.fetch_add(1, Ordering::Relaxed);
+    let key = id.to_string();
+    let originals = registry_table_or_create(state, ORIGINALS_KEY);
+    table_set(state, originals, &key, function);
+    let name = format!("declared_lua_api:{id}");
+    let closure = RustClosure::new(forward_to_lua, &name);
     let wrapped = Val::Function(state.gc.alloc_closure(Closure::Rust(closure)));
     state.push(wrapped);
     Ok(1)
@@ -56,19 +64,29 @@ fn wrap_declared_lua(state: &mut LuaState) -> LuaResult<u32> {
 
 fn forward_to_lua(state: &mut LuaState) -> LuaResult<u32> {
     let function = state.stack_get(state.call_stack[state.ci].func);
-    let original = match function {
+    let key = match function {
         Val::Function(reference) => state.gc.closures.get(reference).and_then(|closure| {
             if let Closure::Rust(closure) = closure {
-                closure.upvalues.first().copied()
+                closure
+                    .name
+                    .strip_prefix("declared_lua_api:")
+                    .map(str::to_owned)
             } else {
                 None
             }
         }),
         _ => None,
     };
-    let Some(original) = original else {
-        return Ok(0);
+    let original = match key {
+        Some(key) => {
+            let originals = registry_get(state, ORIGINALS_KEY);
+            table_get(state, originals, &key)
+        }
+        None => Val::Nil,
     };
+    if !matches!(original, Val::Function(_)) {
+        return Ok(0);
+    }
     let arguments: Vec<Val> = (state.base..state.top)
         .map(|index| state.stack_get(index))
         .collect();
