@@ -219,13 +219,16 @@ end
 local function install_add_point(methods, curve, isColor)
     function methods:AddPoint(x, y)
         local s = curve(self)
-        accept_secret_input(s, hasSecretValue(x) or hasSecretValue(y), 2)
         local px = numeric_value(x or 0, 2)
+        local secret = hasSecretValue(x) or hasSecretValue(y)
         if isColor then
             local value = color_value(y or CreateColor(0, 0, 0, 0), 2)
+            accept_secret_input(s, secret, 2)
             s.points[#s.points + 1] = {x=px, y=value}
         else
-            insert_numeric_point(s.points, px, numeric_value(y or 0, 2))
+            local value = numeric_value(y or 0, 2)
+            accept_secret_input(s, secret, 2)
+            insert_numeric_point(s.points, px, value)
         end
     end
 end

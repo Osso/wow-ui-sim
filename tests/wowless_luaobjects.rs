@@ -174,6 +174,9 @@ local query_secret = plain_curve:Evaluate(secretwrap(0.5))
 assert(issecretvalue(query_secret) and secretunwrap(query_secret) == 8,
   "secret query did not yield a secret result")
 assert(plain_curve:HasSecretValues() == false, "evaluation wrote the secret marker")
+assert(not pcall(plain_curve.AddPoint, plain_curve, 0, secretwrap('bad')),
+  "invalid secret input was accepted")
+assert(plain_curve:HasSecretValues() == false, "rejected secret input set the marker")
 local public_value = plain_curve:Evaluate(2)
 assert(not issecretvalue(public_value) and public_value == 9, "plain curve remained secret")
 local secret_color = C_CurveUtil.CreateColorCurve()

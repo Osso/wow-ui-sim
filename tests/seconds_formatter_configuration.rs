@@ -394,14 +394,18 @@ fn lowercase_abbreviation_and_rounding_fields_stay_per_instance_only() {
         formatter:SetDefaultAbbreviation(2)
         formatter:SetRounding(1)
         assert(formatter:GetDefaultAbbreviation() == 2 and formatter:GetRounding() == 1)
+        local formatted = formatter:Format(90)
         formatter.defaultAbbreviation = 0
         formatter.rounding = 0
         assert(formatter.defaultAbbreviation == 0 and formatter.rounding == 0)
         assert(formatter:GetDefaultAbbreviation() == 2 and formatter:GetRounding() == 1)
+        assert(formatter:Format(90) == formatted)
         local other = C_StringUtil.CreateSecondsFormatter()
         assert(other.defaultAbbreviation == nil and other.rounding == nil)
         other.defaultAbbreviation = 7
         assert(other.defaultAbbreviation == 7 and formatter.defaultAbbreviation == 0)
+        assert(not pcall(function() formatter.GetDefaultAbbreviation = function() return 0 end end))
+        assert(formatter:GetDefaultAbbreviation() == 2)
     "#,
     )
     .expect("lowercase abbreviation and rounding fields are ordinary independent fields");
