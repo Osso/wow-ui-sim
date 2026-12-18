@@ -35,7 +35,30 @@ pub(super) fn init_and_load(
 }
 
 fn initialize_and_load_env(args: &Args, screen: ScreenKind, mut env: WowLuaEnv) -> InitResult {
-    configure_screen_size(&env, args)?;
+    let font_system = prepare_startup_env(args, screen, &env)?;
+    let (mut saved_vars, edit_mode_cache_vars) = configure_startup_state(args, &env)?;
+    load_startup_addons(
+        args,
+        screen,
+        &env,
+        &mut saved_vars,
+        edit_mode_cache_vars.as_ref(),
+    )?;
+    restart_gc_after_bootstrap(&env);
+    install_reload_loader(
+        &mut env,
+        args,
+        saved_vars.as_ref().or(edit_mode_cache_vars.as_ref()),
+    );
+    Ok((env, font_system, saved_vars))
+}
+
+fn prepare_startup_env(
+    args: &Args,
+    screen: ScreenKind,
+    env: &WowLuaEnv,
+) -> Result<Rc<RefCell<WowFontSystem>>, Box<dyn Error>> {
+    configure_screen_size(env, args)?;
     let selection = super::class_spec::parse_selection(
         args.class.as_deref(),
         args.spec.as_deref(),
@@ -43,44 +66,24 @@ fn initialize_and_load_env(args: &Args, screen: ScreenKind, mut env: WowLuaEnv) 
     )
     .map_err(wow_ui_sim::Error::Other)?;
     let config = startup_player_config(args, &env.state().borrow().session_wtf_path);
-    apply_initial_player_settings(&env, &config, selection.as_ref())?;
+    apply_initial_player_settings(env, &config, selection.as_ref())?;
     if screen == ScreenKind::Game {
         env.state().borrow_mut().populate_shipped_scenario();
     }
     let font_system = create_font_system(args);
-    init_environment(args, &env, &font_system)?;
+    init_environment(args, env, &font_system)?;
     #[cfg(feature = "gui")]
     if args.window_size.is_some() && args.session_wtf_path.is_some() {
-        saved_var_config::configure_imported_ui_scale(&env);
+        saved_var_config::configure_imported_ui_scale(env);
     }
     env.set_screen_mode(screen);
-
-    let (mut saved_vars, edit_mode_cache_vars, snapshot_edit_mode_layout) =
-        configure_startup_state(args, &env)?;
-    load_startup_addons(
-        args,
-        screen,
-        &env,
-        &mut saved_vars,
-        edit_mode_cache_vars.as_ref(),
-        snapshot_edit_mode_layout.as_deref(),
-    )?;
-
-    restart_gc_after_bootstrap(&env);
-    install_reload_loader(
-        &mut env,
-        args,
-        saved_vars.as_ref().or(edit_mode_cache_vars.as_ref()),
-        snapshot_edit_mode_layout,
-    );
-    Ok((env, font_system, saved_vars))
+    Ok(font_system)
 }
 
 fn install_reload_loader(
     env: &mut WowLuaEnv,
     args: &Args,
     cache_source: Option<&SavedVariablesManager>,
-    initial_layout_name: Option<String>,
 ) {
     let cache_config = cache_source
         .and_then(SavedVariablesManager::wtf_config)
@@ -97,24 +100,26 @@ fn install_reload_loader(
     });
     let reload_args = args.clone();
     env.set_reload_loader(move |env, saved_vars| {
-        env.gc_stop();
-        #[cfg(feature = "gui")]
-        if reload_args.window_size.is_some() && reload_args.session_wtf_path.is_some() {
-            saved_var_config::apply_session_ui_scale(env);
-        }
-        // Host world entry and later reloads reuse the current screen bootstrap.
-        let screen = env.state().borrow().screen_kind;
-        load_startup_addons(
-            &reload_args,
-            screen,
-            env,
-            saved_vars,
-            edit_mode_cache.as_ref(),
-            initial_layout_name.as_deref(),
-        )?;
-        restart_gc_after_bootstrap(env);
-        Ok(())
+        run_reload_load(env, &reload_args, saved_vars, edit_mode_cache.as_ref())
     });
+}
+
+fn run_reload_load(
+    env: &WowLuaEnv,
+    reload_args: &Args,
+    saved_vars: &mut Option<SavedVariablesManager>,
+    edit_mode_cache: Option<&SavedVariablesManager>,
+) -> wow_ui_sim::Result<()> {
+    env.gc_stop();
+    #[cfg(feature = "gui")]
+    if reload_args.window_size.is_some() && reload_args.session_wtf_path.is_some() {
+        saved_var_config::apply_session_ui_scale(env);
+    }
+    // Host world entry and later reloads reuse the current screen bootstrap.
+    let screen = env.state().borrow().screen_kind;
+    load_startup_addons(reload_args, screen, env, saved_vars, edit_mode_cache)?;
+    restart_gc_after_bootstrap(env);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -352,22 +357,7 @@ mod tests {
             return;
         }
         let fixture = tempfile::tempdir().unwrap();
-        let wtf = fixture.path().join("WTF");
-        let account = wtf.join("Account/ReloadAccount");
-        let character = account.join("Test Realm/ReloadChar");
-        std::fs::create_dir_all(&character).unwrap();
-        std::fs::write(
-            account.join("edit-mode-cache-account.txt"),
-            include_bytes!(
-                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
-            ),
-        )
-        .unwrap();
-        std::fs::write(
-            character.join("edit-mode-cache-character.txt"),
-            b"2 2 2 2 0 0\0",
-        )
-        .unwrap();
+        let wtf = write_reload_edit_mode_fixture(&fixture);
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -380,7 +370,6 @@ mod tests {
             .env("WOW_SIM_WTF_ACCOUNT", "ReloadAccount")
             .env("WOW_SIM_WTF_REALM", "Test Realm")
             .env("WOW_SIM_WTF_CHARACTER", "ReloadChar")
-            .env("WOW_SIM_EDIT_MODE_LAYOUT", "Widescreen")
             .status()
             .unwrap();
         assert!(
@@ -390,19 +379,68 @@ mod tests {
     }
 
     #[cfg(feature = "gui")]
+    fn write_reload_edit_mode_fixture(fixture: &tempfile::TempDir) -> std::path::PathBuf {
+        let wtf = fixture.path().join("WTF");
+        let account = wtf.join("Account/ReloadAccount");
+        let character = account.join("Test Realm/ReloadChar");
+        std::fs::create_dir_all(&character).unwrap();
+        let cache: &[u8] = if cfg!(feature = "client-wowforever") {
+            include_bytes!(
+                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account-forever.txt"
+            )
+        } else {
+            include_bytes!(
+                "../../../../../tests/fixtures/frame_position_replay/edit-mode-cache-account.txt"
+            )
+        };
+        let slots: &[u8] = if cfg!(feature = "client-wowforever") {
+            b"4 4 4 4 4\0"
+        } else if cfg!(feature = "client-ptr") {
+            b"2 4 4 4 4\0"
+        } else {
+            b"2 3 3 3 3\0"
+        };
+        std::fs::write(account.join("edit-mode-cache-account.txt"), cache).unwrap();
+        std::fs::write(character.join("edit-mode-cache-character.txt"), slots).unwrap();
+        wtf
+    }
+
+    #[cfg(feature = "gui")]
+    fn open_edit_mode_panel(env: &WowLuaEnv) {
+        env.send_key_press("ESCAPE", None).expect("open Game Menu");
+        env.exec(
+            r#"
+            assert(GameMenuFrame:IsShown(), "Game Menu is shown")
+            local button
+            local pool = GameMenuFrame.buttonPool
+            if pool then
+                for candidate in pool:EnumerateActive() do
+                    if candidate:GetText() == HUD_EDIT_MODE_MENU then button = candidate end
+                end
+            end
+            for _, candidate in ipairs(GameMenuFrame.buttons or {}) do
+                if candidate:GetText() == HUD_EDIT_MODE_MENU then button = candidate end
+            end
+            assert(button, "Edit Mode button")
+            button:Click()
+            assert(EditModeManagerFrame:IsEditModeActive(), "Edit Mode opens")
+            "#,
+        )
+        .expect("enter Edit Mode through the Game Menu");
+    }
+
+    #[cfg(feature = "gui")]
     fn run_edit_mode_reload_consumer() {
         let session = tempfile::tempdir().unwrap();
         let args = Args::try_parse_from(["wow-sim", "--no-addons"]).unwrap();
         let (env, _font_system, saved_vars) =
             init_and_load(&args, ScreenKind::Game, session.path().to_path_buf()).unwrap();
         wow_ui_sim::startup::fire_startup_events(&env);
+        open_edit_mode_panel(&env);
         let before: String = env
             .eval("return EditModeManagerFrame:GetActiveLayoutInfo().layoutName")
             .unwrap();
-        assert_eq!(
-            before, "Widescreen",
-            "non-default file-backed layout readiness"
-        );
+        assert_eq!(before, "Ultrawide", "file-backed layout readiness");
         sim_gui::iced_app::run_headless_named_click_probe(
             env, saved_vars, iced::Size::new(1024.0, 768.0), "ReloadUI()", &[],
             Some(&format!("assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == {before:?}, 'ReloadUI changed the active file-backed EditMode layout')")),
@@ -463,15 +501,12 @@ fn startup_player_config(args: &Args, session_wtf_path: &std::path::Path) -> Sim
     }
 }
 
-/// Seed launch selections once; ReloadUI retains the current player model.
-fn apply_initial_player_settings(
-    env: &WowLuaEnv,
-    config: &SimConfig,
+fn initial_class_index(
     selection: Option<&super::class_spec::Selection>,
-) -> wow_ui_sim::Result<()> {
-    use wow_ui_sim::lua_api::state::{CLASS_LABELS, RACE_DATA};
-
-    let class_index = selection
+    config: &SimConfig,
+) -> i32 {
+    use wow_ui_sim::lua_api::state::CLASS_LABELS;
+    selection
         .and_then(|selection| selection.class)
         .unwrap_or_else(|| {
             CLASS_LABELS
@@ -479,15 +514,32 @@ fn apply_initial_player_settings(
                 .position(|&name| name == config.player_class)
                 .map(|index| (index + 1) as i32)
                 .unwrap_or(1)
-        });
-    let race_index = selection
+        })
+}
+
+fn initial_race_index(
+    selection: Option<&super::class_spec::Selection>,
+    config: &SimConfig,
+) -> usize {
+    use wow_ui_sim::lua_api::state::RACE_DATA;
+    selection
         .and_then(|selection| selection.race)
         .unwrap_or_else(|| {
             RACE_DATA
                 .iter()
                 .position(|(name, _, _)| *name == config.player_race)
                 .unwrap_or(0)
-        });
+        })
+}
+
+/// Seed launch selections once; ReloadUI retains the current player model.
+fn apply_initial_player_settings(
+    env: &WowLuaEnv,
+    config: &SimConfig,
+    selection: Option<&super::class_spec::Selection>,
+) -> wow_ui_sim::Result<()> {
+    let class_index = initial_class_index(selection, config);
+    let race_index = initial_race_index(selection, config);
     let explicit_class = selection.is_some_and(|selection| selection.class.is_some());
     let spec_index = match selection.and_then(|selection| selection.spec.as_deref()) {
         None => None,
@@ -504,6 +556,7 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
+    state.sync_edit_mode_spec_slot();
     Ok(())
 }
 
@@ -518,18 +571,14 @@ mod identity_tests;
 fn configure_startup_state(
     args: &Args,
     env: &WowLuaEnv,
-) -> wow_ui_sim::Result<(
-    Option<SavedVariablesManager>,
-    Option<SavedVariablesManager>,
-    Option<String>,
-)> {
+) -> wow_ui_sim::Result<(Option<SavedVariablesManager>, Option<SavedVariablesManager>)> {
     // Pause GC across addon loading — addons allocate monotonically
     // (closures + frame tables + registry entries stay live), and we'd
     // rather walk them once in a final full_gc than mark them on every
     // threshold hit.
     startup_trace::time_load_step("stop GC", || env.gc_stop());
     env.state().borrow_mut().save_failed_addons = saved_var_config::save_failed_addons();
-    let mut saved_vars = startup_trace::time_load_step("configure saved variables", || {
+    let saved_vars = startup_trace::time_load_step("configure saved variables", || {
         saved_var_config::configure_saved_vars(
             args.no_saved_vars,
             &env.state().borrow().session_wtf_path,
@@ -539,41 +588,23 @@ fn configure_startup_state(
     startup_trace::time_load_step("load keybindings", || {
         saved_var_config::load_keybindings_from_wtf(&env, saved_vars.as_ref())
     });
-    let edit_mode_cache_vars = if saved_vars.is_none() {
-        startup_trace::time_load_step("configure edit mode cache", || {
-            saved_var_config::configure_edit_mode_cache_vars(
-                &env.state().borrow().session_wtf_path,
-                args.session_wtf_path.is_some(),
-            )
-        })?
-    } else {
-        None
-    };
-    let snapshot_edit_mode_layout = read_snapshot_edit_mode_layout(env, &mut saved_vars);
-    if let Some(layout) = snapshot_edit_mode_layout.as_deref() {
-        logging::println_elapsed(&format!("ServerSnapshot active EditMode layout: {layout}"));
-    }
-    Ok((saved_vars, edit_mode_cache_vars, snapshot_edit_mode_layout))
+    let edit_mode_cache_vars = configure_edit_mode_cache_vars(args, env, saved_vars.is_none())?;
+    Ok((saved_vars, edit_mode_cache_vars))
 }
 
-fn read_snapshot_edit_mode_layout(
+fn configure_edit_mode_cache_vars(
+    args: &Args,
     env: &WowLuaEnv,
-    saved_vars: &mut Option<SavedVariablesManager>,
-) -> Option<String> {
-    // ServerSnapshot records the live client's active EditMode layout name.
-    // Read it first so the cache loader can select that layout instead of the
-    // sometimes stale WTF character-cache index.
-    startup_trace::time_load_step("read ServerSnapshot edit mode layout", || {
-        let saved_vars = saved_vars.as_mut()?;
-        match wow_ui_sim::server_snapshot_import::load_edit_mode_layout(env, saved_vars) {
-            Ok(layout) => layout,
-            Err(error) => {
-                logging::println_elapsed(&format!(
-                    "ServerSnapshot edit mode layout import failed: {error}"
-                ));
-                None
-            }
-        }
+    saved_vars_missing: bool,
+) -> wow_ui_sim::Result<Option<SavedVariablesManager>> {
+    if !saved_vars_missing {
+        return Ok(None);
+    }
+    startup_trace::time_load_step("configure edit mode cache", || {
+        saved_var_config::configure_edit_mode_cache_vars(
+            &env.state().borrow().session_wtf_path,
+            args.session_wtf_path.is_some(),
+        )
     })
 }
 
@@ -583,18 +614,12 @@ fn load_startup_addons(
     env: &WowLuaEnv,
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache_vars: Option<&SavedVariablesManager>,
-    snapshot_edit_mode_layout: Option<&str>,
 ) -> wow_ui_sim::Result<()> {
     saved_var_config::configure_character_identity(
         env,
         saved_vars.as_ref().or(edit_mode_cache_vars),
     )?;
-    load_edit_mode_cache_and_initial_snapshot(
-        env,
-        saved_vars,
-        edit_mode_cache_vars,
-        snapshot_edit_mode_layout,
-    );
+    load_edit_mode_cache_and_initial_snapshot(env, saved_vars, edit_mode_cache_vars);
     startup_trace::time_load_step("load Blizzard addons", || {
         addon_loading::load_blizzard_addons(env, saved_vars, screen)
     });
@@ -640,14 +665,9 @@ fn load_edit_mode_cache_and_initial_snapshot(
     env: &WowLuaEnv,
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache_vars: Option<&SavedVariablesManager>,
-    snapshot_edit_mode_layout: Option<&str>,
 ) {
     startup_trace::time_load_step("load edit mode cache", || {
-        addon_loading::load_edit_mode_cache(
-            env,
-            edit_mode_cache_vars.or(saved_vars.as_ref()),
-            snapshot_edit_mode_layout,
-        )
+        addon_loading::load_edit_mode_cache(env, edit_mode_cache_vars.or(saved_vars.as_ref()))
     });
     // Host entry retains the model already imported during the initial Glue boot.
     if !env.state().borrow().ui_reloaded && !env.is_host_world_entry_bootstrap() {

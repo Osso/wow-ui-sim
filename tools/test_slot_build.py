@@ -5,11 +5,13 @@ import io
 import hashlib
 import json
 import os
+import signal
 import time
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -312,6 +314,347 @@ class SlotBuildTests(unittest.TestCase):
         (self.slot / ".owner").write_text("lane-owner\n")
         with self.assertRaisesRegex(ValueError, "owner mismatch"):
             self.module.check_owner(self.slot, "lane-owner")
+
+    def launch_auto(self, slot_arg, owner, unit):
+        args = ["--worktree", str(self.slot), "--unit", unit, "--owner", owner,
+                "--capacity-id", owner]
+        if slot_arg is not None:
+            args = ["--slot", slot_arg, *args]
+        args += ["--", "/usr/bin/cargo", "test", "--no-run", "--message-format=json"]
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "launch_unit") as launch, \
+                contextlib.redirect_stdout(io.StringIO()) as stdout:
+            self.module.main(args)
+        return stdout.getvalue(), launch
+
+    def test_auto_pick_skips_owned_slots_and_claims_first_free(self):
+        for slot in (0, 1):
+            target = self.slot / f"slot-{slot}"
+            target.mkdir(parents=True)
+            (target / ".owner").write_text("occupied")
+        output, launch = self.launch_auto("auto", "lane-auto", "auto-unit")
+        self.assertEqual((self.slot / "slot-0/.owner").read_text(), "occupied")
+        self.assertEqual((self.slot / "slot-1/.owner").read_text(), "occupied")
+        self.assertEqual((self.slot / "slot-3/.owner").read_text(), "lane-auto")
+        self.assertFalse((self.slot / "slot-4/.owner").exists())
+        self.assertEqual(output.splitlines(), ["slot=3", "auto-unit"])
+        self.assertEqual(launch.call_args.args[0], self.slot / "slot-3")
+        request = json.loads((self.slot / "slot-3/receipts/auto-unit.request.json").read_text())
+        self.assertTrue(request["release_lease"])
+        output, launch = self.launch_auto(None, "lane-omit", "omit-unit")
+        self.assertEqual((self.slot / "slot-4/.owner").read_text(), "lane-omit")
+        self.assertEqual(output.splitlines(), ["slot=4", "omit-unit"])
+        self.assertEqual(launch.call_args.args[0], self.slot / "slot-4")
+
+    def test_explicit_free_slot_is_claimed_and_foreign_owner_is_rejected(self):
+        output, launch = self.launch_auto("3", "lane-claim", "claim-unit")
+        self.assertEqual((self.slot / "slot-3/.owner").read_text(), "lane-claim")
+        self.assertEqual(output.splitlines(), ["slot=3", "claim-unit"])
+        self.assertEqual(launch.call_args.args[0], self.slot / "slot-3")
+        target = self.slot / "slot-1"
+        target.mkdir(parents=True)
+        (target / ".owner").write_text("foreign")
+        with self.assertRaisesRegex(ValueError, "owner mismatch"), \
+                patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_capacity") as capacity, \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "launch_unit") as launch:
+            self.module.main(["--slot", "1", "--worktree", str(self.slot),
+                              "--unit", "foreign-unit", "--owner", "lane-claim",
+                              "--capacity-id", "cap", "--", "/usr/bin/cargo", "test",
+                              "--no-run", "--message-format=json"])
+        self.assertEqual((target / ".owner").read_text(), "foreign")
+        capacity.assert_not_called()
+        launch.assert_not_called()
+
+    def test_exclusive_claim_race_allows_only_one_owner(self):
+        target = self.slot / "slot-0"
+        barrier = threading.Barrier(2)
+        results = []
+
+        def claim(index):
+            barrier.wait()
+            try:
+                self.module.claim_slot(target, f"racer-{index}")
+                results.append(("ok", index))
+            except ValueError as error:
+                results.append(("error", index, str(error)))
+
+        threads = [threading.Thread(target=claim, args=(index,)) for index in (0, 1)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        winners = [index for outcome, index, *rest in results if outcome == "ok"]
+        self.assertEqual(len(winners), 1, results)
+        self.assertEqual(len(results), 2, results)
+        self.assertEqual((target / ".owner").read_text(), f"racer-{winners[0]}")
+
+    def test_release_lease_only_moves_matching_owner(self):
+        (self.slot / ".owner").write_text("owner")
+        self.assertFalse(self.module.release_lease(self.slot, "other"))
+        self.assertEqual((self.slot / ".owner").read_text(), "owner")
+        self.assertFalse((self.slot / ".owner.released.other").exists())
+        self.assertTrue(self.module.release_lease(self.slot, "owner"))
+        self.assertFalse((self.slot / ".owner").exists())
+        self.assertEqual((self.slot / ".owner.released.owner").read_text(), "owner")
+        target = self.slot / "slot-3"
+        target.mkdir()
+        (target / ".owner").write_text("foreign")
+        with patch.object(self.module, "TARGET_ROOT", self.slot):
+            with self.assertRaisesRegex(ValueError, "owner mismatch"):
+                self.module.main(["--release", "--slot", "3", "--owner", "owner"])
+            self.assertEqual((target / ".owner").read_text(), "foreign")
+            self.module.main(["--release", "--slot", "3", "--owner", "foreign"])
+        self.assertFalse((target / ".owner").exists())
+        self.assertEqual((target / ".owner.released.foreign").read_text(), "foreign")
+
+    def test_invalid_owner_names_are_rejected_before_claim_or_release(self):
+        target = self.slot / "slot-invalid"
+        for owner in ("lane/slot", "..", "lane/..", "", "   ", "\t\n"):
+            with self.subTest(owner=owner), self.assertRaisesRegex(ValueError, "owner"):
+                self.module.claim_slot(target, owner)
+            self.assertFalse(target.exists())
+        (self.slot / ".owner").write_text("lane/slot")
+        with self.assertRaisesRegex(ValueError, "owner"):
+            self.module.release_lease(self.slot, "lane/slot", strict=True)
+        self.assertEqual((self.slot / ".owner").read_text(), "lane/slot")
+
+    def test_concurrent_release_and_reclaim_keeps_new_owner(self):
+        slot = self.slot
+        owner_file = slot / ".owner"
+        owner_file.write_text("owner-a")
+        paused = threading.Event()
+        resume = threading.Event()
+        stale_thread = None
+        original_read_text = Path.read_text
+
+        def pause_stale_read(path, *args, **kwargs):
+            content = original_read_text(path, *args, **kwargs)
+            if (path == owner_file and threading.current_thread() is stale_thread
+                    and not paused.is_set()):
+                paused.set()
+                if not resume.wait(5):
+                    raise AssertionError("stale release was not resumed")
+            return content
+
+        outcomes = {}
+
+        def release_stale():
+            outcomes["stale"] = self.module.release_lease(slot, "owner-a")
+
+        def release_first():
+            outcomes["first"] = self.module.release_lease(slot, "owner-a")
+
+        def reclaim():
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                try:
+                    current = owner_file.read_text()
+                except FileNotFoundError:
+                    current = None
+                if current != "owner-a":
+                    break
+                time.sleep(0.005)
+            try:
+                outcomes["claim"] = self.module.claim_slot(slot, "owner-b")
+            except Exception as error:
+                outcomes["claim_error"] = error
+
+        stale_thread = threading.Thread(target=release_stale)
+        with patch.object(Path, "read_text", pause_stale_read):
+            stale_thread.start()
+            self.assertTrue(paused.wait(5), "stale release did not read owner")
+            first = threading.Thread(target=release_first)
+            claim = threading.Thread(target=reclaim)
+            first.start()
+            claim.start()
+            time.sleep(0.2)
+            resume.set()
+            stale_thread.join(5)
+            first.join(5)
+            claim.join(5)
+        self.assertFalse(stale_thread.is_alive())
+        self.assertFalse(first.is_alive())
+        self.assertFalse(claim.is_alive())
+        self.assertNotIn("claim_error", outcomes)
+        self.assertEqual(owner_file.read_text(), "owner-b")
+        self.assertEqual((slot / ".owner.released.owner-a").read_text(), "owner-a")
+
+    def test_pre_worker_launch_failure_releases_new_claim(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        argv = [sys.executable, "-c", "import sys; sys.exit(7)"]
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "build_argv", return_value=argv):
+            with self.assertRaisesRegex(ValueError, "failed before worker entry"):
+                self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                  "--unit", "pre-worker-fail", "--owner", "lane-owner",
+                                  "--capacity-id", "cap", "--",
+                                  "/usr/bin/cargo", "test", "--no-run",
+                                  "--message-format=json"])
+        self.assertFalse((target / ".owner").exists())
+        self.assertEqual((target / ".owner.released.lane-owner").read_text(), "lane-owner")
+        state = json.loads((target / "receipts/pre-worker-fail.unit.json").read_text())
+        self.assertEqual(state["returncode"], 7)
+
+    def test_pre_worker_launch_failure_honors_retention(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        argv = [sys.executable, "-c", "import sys; sys.exit(7)"]
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "build_argv", return_value=argv):
+            with self.assertRaisesRegex(ValueError, "failed before worker entry"):
+                self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                  "--unit", "pre-worker-retain", "--owner", "lane-owner",
+                                  "--capacity-id", "cap", "--retain-lease", "--",
+                                  "/usr/bin/cargo", "test", "--no-run",
+                                  "--message-format=json"])
+        self.assertEqual((target / ".owner").read_text(), "lane-owner")
+        self.assertFalse((target / ".owner.released.lane-owner").exists())
+
+    def test_supervisor_loss_with_paused_child_keeps_lease(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        state_file = target / "receipts/supervisor-lost.unit.json"
+        marker = target / "receipts/supervisor-lost.started"
+        child_ready = self.slot / "child.ready"
+        child_go = self.slot / "child.go"
+        child_code = (
+            "import fcntl, os, sys, time\n"
+            "from pathlib import Path\n"
+            "slot = Path(sys.argv[1])\n"
+            "owner = sys.argv[2]\n"
+            "ready = Path(sys.argv[3])\n"
+            "go = Path(sys.argv[4])\n"
+            "marker = Path(sys.argv[5])\n"
+            "ready.write_text(str(os.getpid()))\n"
+            "while not go.exists():\n"
+            "    time.sleep(0.01)\n"
+            "marker.write_text('')\n"
+            "with open(slot / '.owner.lock', 'a+b') as stream:\n"
+            "    fcntl.flock(stream, fcntl.LOCK_EX)\n"
+            "    claim = slot / '.owner'\n"
+            "    if claim.read_text() == owner:\n"
+            "        claim.rename(slot / f'.owner.released.{owner}')\n"
+        )
+        child_argv = [sys.executable, "-c", child_code, str(target), "lane-owner",
+                      str(child_ready), str(child_go), str(marker)]
+        errors = []
+
+        def launch():
+            try:
+                with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                        patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                        patch.object(self.module, "check_host_memory"), \
+                        patch.object(self.module, "check_capacity"), \
+                        patch.object(self.module, "build_argv", return_value=child_argv):
+                    self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                      "--unit", "supervisor-lost", "--owner", "lane-owner",
+                                      "--capacity-id", "cap", "--",
+                                      "/usr/bin/cargo", "test", "--no-run",
+                                      "--message-format=json"])
+            except BaseException as error:
+                errors.append(error)
+
+        launcher = threading.Thread(target=launch)
+        child_pid = supervisor_pid = None
+        launcher.start()
+        try:
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if errors:
+                    self.fail(f"launcher failed before supervisor publication: {errors[0]}")
+                try:
+                    state = json.loads(state_file.read_text())
+                except (FileNotFoundError, json.JSONDecodeError):
+                    state = {}
+                if child_ready.exists() and "pid" in state:
+                    child_pid = int(child_ready.read_text())
+                    supervisor_pid = state["pid"]
+                    break
+                time.sleep(0.01)
+            else:
+                self.fail("supervisor or paused child did not start")
+            self.assertFalse(marker.exists())
+            os.kill(supervisor_pid, signal.SIGKILL)
+            launcher.join(10)
+            self.assertFalse(launcher.is_alive())
+            self.assertEqual(len(errors), 1)
+            self.assertIsInstance(errors[0], self.module.SupervisorLost)
+            self.assertRegex(str(errors[0]), r"lost")
+            self.assertEqual((target / ".owner").read_text(), "lane-owner")
+            self.assertFalse((target / ".owner.released.lane-owner").exists())
+            with self.assertRaisesRegex(ValueError, "owner mismatch"):
+                self.module.claim_slot(target, "lane-owner-b")
+            self.assertTrue(self.module.process_alive(child_pid))
+            self.assertFalse(marker.exists())
+            child_go.write_text("")
+            deadline = time.monotonic() + 10
+            while (target / ".owner").exists() and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertFalse((target / ".owner").exists())
+            self.assertEqual((target / ".owner.released.lane-owner").read_text(),
+                             "lane-owner")
+            self.assertTrue(marker.exists())
+            self.assertTrue(self.module.claim_slot(target, "lane-owner-b"))
+            self.assertEqual((target / ".owner").read_text(), "lane-owner-b")
+        finally:
+            child_go.write_text("")
+            launcher.join(5)
+            if child_pid is not None and self.module.process_alive(child_pid):
+                try:
+                    os.kill(child_pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+    def test_pre_execute_check_failure_releases_claim(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity",
+                             side_effect=ValueError("capacity refused")), \
+                patch.object(self.module, "launch_unit") as launch:
+            with self.assertRaisesRegex(ValueError, "capacity refused"):
+                self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                  "--unit", "capacity-fail", "--owner", "lane-owner",
+                                  "--capacity-id", "cap", "--",
+                                  "/usr/bin/cargo", "test", "--no-run",
+                                  "--message-format=json"])
+        launch.assert_not_called()
+        self.assertFalse((target / ".owner").exists())
+        self.assertEqual((target / ".owner.released.lane-owner").read_text(), "lane-owner")
+
+    def test_run_claims_executes_and_releases_even_on_failure(self):
+        target = self.slot / "slot-3"
+        with patch.object(self.module, "TARGET_ROOT", self.slot):
+            code = self.module.main(["--run", "--slot", "3", "--owner", "lane-run",
+                                     "--", sys.executable, "-c", "import sys; sys.exit(5)"])
+        self.assertEqual(code, 5)
+        self.assertFalse((target / ".owner").exists())
+        self.assertEqual((target / ".owner.released.lane-run").read_text(), "lane-run")
+        (target / ".owner").write_text("foreign")
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                self.assertRaisesRegex(ValueError, "owner mismatch"):
+            self.module.main(["--run", "--slot", "3", "--owner", "lane-run",
+                              "--", sys.executable, "-c", "pass"])
+        self.assertEqual((target / ".owner").read_text(), "foreign")
 
     def test_capacity_requires_literal_add_verdict(self):
         for output in ["agents 1/32 | ADD: available\n", "ADD\n"]:
@@ -1046,6 +1389,16 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(receipt["result"], "success")
         return mutation, receipt
+
+    def test_execute_releases_lease_on_success_and_failure(self):
+        result, _ = self.run_library_step("retail")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.slot / ".owner").exists())
+        self.assertEqual((self.slot / ".owner.released.test-owner").read_text(), "test-owner")
+        result, _ = self.run_library_step("retail", mutation="raise SystemExit(7)")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.slot / ".owner").exists())
+        self.assertEqual((self.slot / ".owner.released.test-owner").read_text(), "test-owner")
 
     def test_dirty_prime_then_library_edit_accepts_identical_test_executable(self):
         mutation, first = self.prime_dirty_test_executable()
@@ -1828,6 +2181,7 @@ class SourceFreshnessTests(unittest.TestCase):
         source.write_text('fn main() { println!("B"); }')
         self.git("commit", "-qam", "older B")
         os.utime(source, (1, 1))
+        (self.slot / ".owner").write_text("test-owner")
         self.assertEqual(self.module.execute_build(request), 0)
         second = json.loads((self.slot / "pair.json").read_text())
         self.assertNotEqual(first["artifacts"], second["artifacts"])
@@ -1853,6 +2207,7 @@ class SourceFreshnessTests(unittest.TestCase):
                 "owner": "test-owner", "unit": "test-unit",
                 "cargo": [sys.executable, "-c", emitter, str(binary), str(code)],
                 "receipt": str(self.slot / "receipt.json")}))
+            (self.slot / ".owner").write_text("test-owner")
             self.assertEqual(self.module.execute_build(request), code)
             receipt = json.loads((self.slot / "receipt.json").read_text())
             self.assertEqual(receipt["artifacts"], {
@@ -1887,6 +2242,7 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertEqual((self.slot / "compile.stdout").read_text(),
                          "captured cargo output\n")
         (self.tree / "src/main.rs").write_text("changed Rust")
+        (self.slot / ".owner").write_text("test-owner")
         with self.assertRaisesRegex(ValueError, "stale artifacts"):
             self.module.execute_build(request)
 
@@ -1894,7 +2250,6 @@ class SourceFreshnessTests(unittest.TestCase):
                               reported_names=None, dep_inputs=None, second_dep_inputs=None,
                               before_second=None):
         import sys
-        (self.slot / ".owner").write_text("test-owner")
         emitter = (
             'import json,sys; from pathlib import Path\n'
             'slot=Path(sys.argv[1])\n'
@@ -1927,6 +2282,7 @@ class SourceFreshnessTests(unittest.TestCase):
         dep_inputs = {**{name: [str(self.tree / "src/main.rs")] for name in outputs},
                       **(dep_inputs or {})}
         for phase in ["A", "B"]:
+            (self.slot / ".owner").write_text("test-owner")
             if phase == "B":
                 if changed_input:
                     comment = "//" if changed_input.endswith(".rs") else "#"
@@ -2005,7 +2361,6 @@ class SourceFreshnessTests(unittest.TestCase):
 
     def run_failed_build_retry(self, remove_dep_info=False, commit_source=False):
         import sys
-        (self.slot / ".owner").write_text("test-owner")
         binary = self.slot / "debug/probe"
         source = self.tree / "src/main.rs"
         request = self.slot / "request.json"
@@ -2025,6 +2380,7 @@ class SourceFreshnessTests(unittest.TestCase):
         )
         results, receipts = [], []
         for phase in ("A", "failed", "missing" if remove_dep_info else "retry"):
+            (self.slot / ".owner").write_text("test-owner")
             if phase == "failed":
                 source.write_text('fn main() { println!("B"); }')
                 if commit_source:
@@ -2070,6 +2426,7 @@ class SourceFreshnessTests(unittest.TestCase):
             reported_names=["debug/probe"])
         self.assertNotEqual(result.returncode, 0)
         import sys
+        (self.slot / ".owner").write_text("test-owner")
         result = subprocess.run(
             [sys.executable, "-B", str(self.module.__file__), "--execute",
              str(self.slot / "request.json")], capture_output=True)
@@ -2101,6 +2458,7 @@ class SourceFreshnessTests(unittest.TestCase):
         request.write_text(json.dumps(command))
         for attempt in range(2):
             with self.subTest(attempt=attempt):
+                (self.slot / ".owner").write_text("test-owner")
                 result = subprocess.run(
                     [sys.executable, "-B", str(self.module.__file__), "--execute",
                      str(self.slot / "request.json")], capture_output=True)
@@ -2274,7 +2632,6 @@ class SourceFreshnessTests(unittest.TestCase):
     def run_test_only_pair(self, report_application):
         import hashlib
         import sys
-        (self.slot / ".owner").write_text("test-owner")
         (self.tree / "app").mkdir()
         self.git("mv", "src", "app/src")
         self.git("mv", "Cargo.toml", "app/Cargo.toml")
@@ -2320,6 +2677,7 @@ class SourceFreshnessTests(unittest.TestCase):
         receipt = self.slot / "receipt.json"
         binary = self.slot / "debug/wow-sim"
         for phase in ["A", "B"]:
+            (self.slot / ".owner").write_text("test-owner")
             if phase == "B":
                 before = binary.stat()
                 digest = hashlib.sha256(binary.read_bytes()).hexdigest()
@@ -2509,6 +2867,7 @@ class LockClosureTransitionTests(unittest.TestCase):
         roots = {record["package_id"]: [str(Path(record["manifest_path"]).parent)] for record in records}
 
         def execute():
+            (self.slot / ".owner").write_text("test-owner")
             with patch.object(self.module, "read_package_roots", return_value=roots), \
                  patch.object(self.module, "run_build_command", return_value=(0, records)):
                 try:
@@ -2750,6 +3109,7 @@ version = "1.0.0"
                   "filenames": [str(uplift)], "executable": None, "fresh": True}
         dependency = dict(receipt["reported_artifacts"][0], fresh=True)
         request = self.slot / "request.json"
+        (self.slot / ".owner").write_text("test-owner")
         with patch.object(self.module, "read_package_roots", return_value=receipt["package_roots"]), \
              patch.object(self.module, "run_build_command", return_value=(0, [dependency, record])):
             with self.assertRaisesRegex(ValueError, "uncertified fresh artifact"):
@@ -2758,6 +3118,7 @@ version = "1.0.0"
             def rebuild(*args):
                 self.dylib_unit_from_build(uplift, b"rebuilt")
                 return 0, [dependency, dict(record, fresh=False)]
+            (self.slot / ".owner").write_text("test-owner")
             with patch.object(self.module, "run_build_command", side_effect=rebuild):
                 self.assertEqual(self.module.execute_build(request), 0)
         self.assertEqual(src.stat().st_mtime_ns, before)

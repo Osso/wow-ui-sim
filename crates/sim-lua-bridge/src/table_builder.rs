@@ -176,7 +176,7 @@ pub fn table_set_rust_fn(
     func: RustFn,
 ) -> LuaResult<()> {
     let key_ref = state.gc.intern_string(name.as_bytes());
-    install_rust_fn(state, table_ref, key_ref, name, func, true)
+    install_rust_fn(state, table_ref, key_ref, name, func, true, false)
 }
 
 /// Same as [`table_set_rust_fn`] but routes the key through
@@ -191,7 +191,19 @@ pub fn table_set_rust_fn_static(
 ) -> LuaResult<()> {
     let name_bytes: &'static [u8] = name.as_bytes();
     let key_ref = state.gc.intern_string_static(name_bytes);
-    install_rust_fn(state, table_ref, key_ref, name, func, true)
+    install_rust_fn(state, table_ref, key_ref, name, func, true, false)
+}
+
+/// Same as [`table_set_rust_fn_static`] for a leaf-eligible function.
+pub fn table_set_leaf_rust_fn_static(
+    state: &mut LuaState,
+    table_ref: GcRef<RiluaTable>,
+    name: &'static str,
+    func: RustFn,
+) -> LuaResult<()> {
+    let name_bytes: &'static [u8] = name.as_bytes();
+    let key_ref = state.gc.intern_string_static(name_bytes);
+    install_rust_fn(state, table_ref, key_ref, name, func, true, true)
 }
 
 /// Register a `RustFn` in only the requested namespace table.
@@ -205,7 +217,7 @@ pub fn table_set_rust_fn_unpaired(
     func: RustFn,
 ) -> LuaResult<()> {
     let key_ref = state.gc.intern_string(name.as_bytes());
-    install_rust_fn(state, table_ref, key_ref, name, func, false)
+    install_rust_fn(state, table_ref, key_ref, name, func, false, false)
 }
 
 fn install_rust_fn(
@@ -215,9 +227,14 @@ fn install_rust_fn(
     name: &str,
     func: RustFn,
     mirror_namespace_peer: bool,
+    leaf: bool,
 ) -> LuaResult<()> {
     let key = Val::Str(key_ref);
-    let closure = Closure::Rust(RustClosure::new(func, name));
+    let closure = Closure::Rust(if leaf {
+        RustClosure::new_leaf(func, name)
+    } else {
+        RustClosure::new(func, name)
+    });
     let closure_ref = state.gc.alloc_closure(closure);
     let stack_slot = state.top;
     state.ensure_stack(stack_slot + 1);
