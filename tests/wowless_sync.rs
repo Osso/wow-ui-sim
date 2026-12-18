@@ -131,7 +131,7 @@ mod scripts {
             count = count + 1
             seen = updated
         end
-        privateFrame.activeTimers = { timer }
+        privateFrame.activeTimers = { entry = timer }
         privateFrame:ForceUpdateTimers()
         assert(count == 1, 'private timer read must dispatch supplied receiver')
         assert(rawequal(seen, timer), 'timer callback must receive stored timer')
