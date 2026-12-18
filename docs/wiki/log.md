@@ -4739,3 +4739,7 @@ Recorded the selected consumers and handoff evidence for separate species/instan
 ## [2026-12-09] implementation | Retail audit 56 pet ability links
 
 Updated [the collection investigation](investigations/retail-visible-ui-audit8.md#collections) with proc-turn ordering and hint-flag boundaries from R88h258.
+
+## [2026-12-17] investigation | Rilua globals enumeration performance
+
+Recorded [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) and the W20 global-count change.
