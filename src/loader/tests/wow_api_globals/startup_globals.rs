@@ -41,6 +41,7 @@ const UTILITY_GLOBALS: &str = r#"
     assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function' and Kiosk.IsEnabled() == false)
 "#;
 
+#[cfg(feature = "retail-12-0-7")]
 const DURATION_OBJECTS_AND_BINDING_LUA: &str = r#"
             local clock = C_DurationUtil.CreateManualClock(5)
             if clock:GetTime() ~= 5 then return "DurationClock.GetTime" end
