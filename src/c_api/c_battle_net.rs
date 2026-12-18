@@ -64,6 +64,7 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(feature = "bnet-chat")]
     super::addon_messages::register_bnet_chat(state, table_ref)?;
     register_friend_query_methods(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, table_ref, "SetBlocked", blocked::set_blocked)?;
     }
