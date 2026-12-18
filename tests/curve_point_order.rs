@@ -136,6 +136,8 @@ const SCALAR_POINT_COLLECTION: &str = r#"
         assert(p1.x == 10 and p1.y == 1 and type(p1.GetXY) == 'function')
         local x, y = p1:GetXY()
         assert(x == 10 and y == 1)
+        p1:SetXY(3, 4)
+        assert(p1.x == 3 and p1.y == 4 and curve:GetPoint(1).x == 10)
         p1.x, p1.y = 99, 99
         assert(curve:GetPoint(1).x == 10 and curve:GetPoint(1).y == 1)
         local points = curve:GetPoints()

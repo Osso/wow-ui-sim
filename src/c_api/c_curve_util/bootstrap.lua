@@ -196,6 +196,7 @@ end
 
 local fallbackVectorMixin = {}
 function fallbackVectorMixin:GetXY() return self.x, self.y end
+function fallbackVectorMixin:SetXY(x, y) self.x = x; self.y = y end
 
 local function make_vector(x, y)
     if type(CreateVector2D) == 'function' then return CreateVector2D(x, y) end
