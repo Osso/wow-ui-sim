@@ -57,9 +57,7 @@ fn register_caster_guid(
     if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
         table_set_rust_fn_static(state, public, "GetAuraCasterGUID", get_aura_caster_guid)?;
     } else if cfg!(feature = "retail-12-1-0") {
-        let removed = create_table(state);
-        table_set(state, removed, "GetAuraCasterGUID", Val::Bool(true));
-        table_set(state, Val::Table(public), "__wow_removed_keys", removed);
+        crate::c_api::mark_namespace_keys_removed(state, public, &["GetAuraCasterGUID"]);
     }
     Ok(())
 }

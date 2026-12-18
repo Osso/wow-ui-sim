@@ -222,9 +222,7 @@ fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     // Keep the namespace fallback from fabricating this PTR-only method.
-    let removed = create_table(state);
-    table_set(state, removed, "GetActiveLFGDungeonName", Val::Bool(true));
-    table_set(state, Val::Table(table_ref), "__wow_removed_keys", removed);
+    crate::c_api::mark_namespace_keys_removed(state, table_ref, &["GetActiveLFGDungeonName"]);
     Ok(())
 }
 
