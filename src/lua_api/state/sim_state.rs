@@ -136,10 +136,10 @@ pub struct SimState {
     pub performance_bar_protocol_types:
         Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
     /// Explicit mapped-stick input; None means no configured snapshot, not device absence.
-    #[cfg(modern_retail_api)]
+    #[cfg(ptr_forever_api)]
     pub gamepad_mapped_sticks: Option<crate::c_api::c_game_pad::MappedStickSnapshot>,
     /// Independent free-look-hover policy; false default is a simulator guess.
-    #[cfg(modern_retail_api)]
+    #[cfg(ptr_forever_api)]
     pub(crate) gamepad_allow_hover_events_with_free_look: bool,
     /// Explicit Wrath RAF link snapshot, keyed by represented unit GUID.
     #[cfg(feature = "client-wrath")]

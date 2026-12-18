@@ -191,9 +191,9 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             performance_bar_protocol_types: None,
-            #[cfg(modern_retail_api)]
+            #[cfg(ptr_forever_api)]
             gamepad_mapped_sticks: None,
-            #[cfg(modern_retail_api)]
+            #[cfg(ptr_forever_api)]
             gamepad_allow_hover_events_with_free_look: false,
             #[cfg(feature = "weather-state")]
             weather: crate::c_api::c_weather::WeatherState::default(),
