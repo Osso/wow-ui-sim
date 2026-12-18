@@ -4743,3 +4743,7 @@ Updated [the collection investigation](investigations/retail-visible-ui-audit8.m
 ## [2026-12-17] investigation | Rilua globals enumeration performance
 
 Recorded [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) and the W20 global-count change.
+
+## [2026-12-17] implementation | Rilua leaf-path coherence rework
+
+Updated [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) with the four coherence fixes, differential proptests, and 10-run globals timing medians.
