@@ -65,7 +65,7 @@ fn p1207_binding_state_roundtrips_copy_assign_and_reset_preserve_surface() {
         assert(select('#', Binding:SetUpdateInterval(0.25)) == 0)
         assert(select('#', Binding:SetExpiredText('finished')) == 0)
         assert(select('#', Binding:SetZeroDurationText('empty')) == 0)
-        Binding:SetClock(Clock)
+        assert(Binding.GetClock == nil and Binding.SetClock == nil)
         local copy = Binding:Copy()
         local assigned = C_DurationUtil.CreateDurationTextBinding()
         assert(select('#', assigned:Assign(Binding)) == 0)
@@ -73,7 +73,6 @@ fn p1207_binding_state_roundtrips_copy_assign_and_reset_preserve_surface() {
             assert(item ~= Binding and item:GetDuration() == Duration and item:GetFontString() == Label)
             assert(item:GetTimeModifier() == 1 and item:GetUpdateInterval() == 0.25)
             assert(item:GetExpiredText() == 'finished' and item:GetZeroDurationText() == 'empty')
-            assert(item:GetClock() == Clock)
         end
         copy:SetTimeModifier(0); copy:SetUpdateInterval(2); copy:Disable()
         assert(Binding:GetTimeModifier() == 1 and Binding:GetUpdateInterval() == 0.25 and Binding:IsEnabled())
@@ -117,25 +116,25 @@ fn p1207_binding_formats_live_host_clock_rate_zero_and_expiration() {
     .unwrap();
 }
 
-#[test]
-fn p1207_binding_ignores_replaced_duration_methods() {
-    let env = binding_environment();
-    env.exec(
-        r#"
+const REPLACED_DURATION_METHODS_LUA: &str = r#"
         Binding:SetExpiredText('done'); Binding:SetZeroDurationText('zero')
-        rawset(Duration, 'GetRemainingDuration', function() return 999 end)
+        local replacements = {
+            GetRemainingDuration = function() return 999 end,
+            IsZero = function() return true end,
+            HasExpired = function() return true end,
+        }
+        for name, replacement in pairs(replacements) do
+            assert(not pcall(rawset, Duration, name, replacement))
+            assert(not pcall(function() Duration[name] = replacement end))
+        end
         Clock:SetTime(12)
-        assert(Duration:GetRemainingDuration() == 999)
+        assert(Duration:GetRemainingDuration() ~= 999)
         assert(Binding:GetFormattedText() == '6s', 'binding sampled replaced remaining method')
-        rawset(Duration, 'IsZero', function() return true end)
-        rawset(Duration, 'HasExpired', function() return true end)
         assert(Binding:CanFormatText() and Binding:GetFormattedText() == '6s')
         Binding:SetTimeModifier(1)
         assert(Binding:GetFormattedText() == '12s')
         Binding:UpdateFontString()
         assert(Label:GetText() == '12s')
-        rawset(Duration, 'IsZero', function() return false end)
-        rawset(Duration, 'HasExpired', function() return false end)
         Clock:SetTime(18)
         assert(Binding:GetFormattedText() == 'done')
         Clock:RewindTime(1)
@@ -149,9 +148,12 @@ fn p1207_binding_ignores_replaced_duration_methods() {
         else
             assert(not Binding:CanFormatText())
         end
-    "#,
-    )
-    .unwrap();
+"#;
+
+#[test]
+fn p1207_binding_ignores_replaced_duration_methods() {
+    let env = binding_environment();
+    env.exec(REPLACED_DURATION_METHODS_LUA).unwrap();
 }
 
 #[test]

@@ -70,9 +70,8 @@ pub(super) fn parse_locale(bytes: &[u8], operation: &str) -> LuaResult<icu_local
 intl_published! {
 mod storage {
     use super::*;
-    use crate::lua_api::methods::{call_function_state, table_set_static};
+    use crate::lua_api::methods::call_function_state;
     use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
-    use rilua::vm::value::Userdata;
     use rilua::{Val, runtime_error};
 
     struct LocaleContext {
@@ -116,34 +115,41 @@ mod storage {
         !locale.is_empty() && !locale.contains(&0)
     }
 
+    fn prepare_locale_context_type(state: &mut LuaState) -> LuaResult<()> {
+        let Some(prepared) =
+            crate::c_api::luaobject::prepare_type(state, "LuaLocaleContext")?
+        else {
+            return Ok(());
+        };
+        let methods = prepared.methods;
+        table_set_rust_fn_static(state, methods, "GetLocale", get_locale)?;
+        table_set_rust_fn_static(state, methods, "SetLocale", set_locale)?;
+        table_set_rust_fn_static(state, methods, "Length", context_length)?;
+        super::casing::register_context(state, methods)?;
+        super::breaks::register_context(state, methods)?;
+        super::transform::register_context(state, methods)?;
+        super::collation::register_context(state, methods)?;
+        super::plurals::register_context(state, methods)?;
+        super::number_formatting::register_context(state, methods)?;
+        super::date_formatting::register_context(state, methods)?;
+        super::display_transliteration::register_context(state, methods)?;
+        super::currency_metadata::register_context(state, methods)?;
+        super::string_matches::register_context(state, methods)?;
+        Ok(())
+    }
+
     fn create(state: &mut LuaState) -> LuaResult<u32> {
         let locale = identifier(state, 1)?;
         if !valid_identifier(&locale) {
             return Err(runtime_error("locale must be nonempty and NUL-free"));
         }
-        let metatable = rilua::stdlib::new_metatable(state, "LuaLocaleContext")?;
-        table_set_rust_fn_static(state, metatable, "GetLocale", get_locale)?;
-        table_set_rust_fn_static(state, metatable, "SetLocale", set_locale)?;
-        table_set_rust_fn_static(state, metatable, "Length", context_length)?;
-        super::casing::register_context(state, metatable)?;
-        super::breaks::register_context(state, metatable)?;
-        super::transform::register_context(state, metatable)?;
-        super::collation::register_context(state, metatable)?;
-        super::plurals::register_context(state, metatable)?;
-        super::number_formatting::register_context(state, metatable)?;
-        super::date_formatting::register_context(state, metatable)?;
-        super::display_transliteration::register_context(state, metatable)?;
-        super::currency_metadata::register_context(state, metatable)?;
-        super::string_matches::register_context(state, metatable)?;
-        table_set_static(
+        prepare_locale_context_type(state)?;
+        let object = crate::c_api::luaobject::allocate_object(
             state,
-            Val::Table(metatable),
-            "__index",
-            Val::Table(metatable),
-        );
-        let object = Userdata::with_metatable(Box::new(LocaleContext { locale }), metatable);
-        let reference = state.gc.alloc_userdata(object);
-        state.push(Val::Userdata(reference));
+            "LuaLocaleContext",
+            LocaleContext { locale },
+        )?;
+        state.push(object);
         Ok(1)
     }
 

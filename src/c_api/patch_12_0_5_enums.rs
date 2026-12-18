@@ -24,6 +24,7 @@ pub(crate) fn register(state: &mut LuaState) {
     }
 }
 
+#[cfg(feature = "retail-12-1-0")]
 pub(crate) fn refresh_metadata(state: &mut LuaState) {
     let enums = super::ensure_enum_table(state);
     for &(name, _, _) in ADDITIONS {

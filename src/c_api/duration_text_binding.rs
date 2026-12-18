@@ -79,6 +79,7 @@ do
     end
     local bindings = setmetatable({}, { __mode = "k" })
     local nextBinding, protectedCall = next, pcall
+    local create_duration_text_binding
     local configurationFields = {
         "duration", "fontString", "enabled", "updateInterval", "timeModifier",
         "expiredText", "zeroDurationText", "formatter", "textFormat", "clock",
@@ -106,39 +107,6 @@ do
         return copy
     end
     local methods = {}
-    local function install_binding_handlers(metatable, settings, schedule, configuration)
-        metatable.__index = function(_, key)
-            if methods[key] then return methods[key] end
-            if scalarFields[key] then return readSetting(settings, key) end
-            return configuration[key]
-        end
-        metatable.__newindex = function(_, key, value)
-            -- W5 (cleanroom-answer-2): a write to a method key must not remove
-            -- the shared method. Native write-error text is UNKNOWN.
-            if methods[key] then return end
-            if scalarFields[key] then writeSetting(settings, key, value)
-            else configuration[key] = value end
-            if scheduledFields[key] then schedule.dirty = true end
-        end
-    end
-    local function create_duration_text_binding(duration, fontString)
-        local configuration = {
-            -- INFERRED: nil default configuration follows later reset declaration.
-            duration = duration, fontString = fontString, expiredText = nil,
-            zeroDurationText = nil, formatter = nil, textFormat = nil,
-            textFormatComponents = nil, clock = create_duration_clock(0),
-        }
-        -- Native handles survive securecopy(options); configuration tables do not.
-        local binding = newproxy(true)
-        local settings = createSettings()
-        -- Weak keys do not break cycles through values in Lua 5.1. Keep all
-        -- arbitrary references on the handle, not in its scheduler entry.
-        local schedule = {dirty = true, elapsed = 0, settings = settings}
-        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
-        install_binding_handlers(getmetatable(binding), settings, schedule, configuration)
-        bindings[binding] = schedule
-        return binding
-    end
     function methods:Assign(other)
         require_binding(self)
         require_binding(other)
@@ -183,7 +151,6 @@ do
     end
     function methods:Disable() self:SetEnabled(false) end
     function methods:Enable() self:SetEnabled(true) end
-    function methods:GetClock() return self.clock end
     function methods:GetDuration() return self.duration end
     function methods:GetExpiredText() return self.expiredText end
     function methods:GetFontString() return self.fontString end
@@ -257,12 +224,8 @@ do
     function methods:GetTimeModifier() return self.timeModifier end
     function methods:GetUpdateInterval() return self.updateInterval end
     function methods:GetZeroDurationText() return self.zeroDurationText end
-    function methods:HasExpired() return type(self.duration) == "number" and self.duration <= 0 end
     function methods:HasSecretValues() return hasSecretInput(self.duration) end
-    function methods:HasStarted() return true end
-    function methods:IsActive() return self.enabled end
     function methods:IsEnabled() return self.enabled end
-    function methods:SetClock(clock) self.clock = clock end
     function methods:SetDuration(value)
         if isPatch1207 or isPatch121 then validateDuration(value) end
         self.duration = value ~= nil and value or create_duration_value(0)
@@ -323,7 +286,7 @@ do
         -- Native 12.1/Forever setters validate before changing binding state.
         -- while text wrappers remain opaque. Native coercion/identity policy is unproven.
         local setters = {"SetDuration", "SetFontString", "SetExpiredText", "SetZeroDurationText",
-            "SetTimeModifier", "SetUpdateInterval", "SetEnabled", "SetFormatter", "SetClock", "Assign"}
+            "SetTimeModifier", "SetUpdateInterval", "SetEnabled", "SetFormatter", "Assign"}
         for _, name in ipairs(setters) do
             local original = methods[name]
             methods[name] = function(self, ...)
@@ -355,6 +318,43 @@ do
                 return original(unpackArguments(decoded, 1, count))
             end
         end
+    end
+    local luaobject = debug.getregistry().__wow_luaobject
+    local binding_type = luaobject.make_type("DurationTextBinding", methods, nil, {
+        lookup = function(binding, key)
+            local schedule = bindings[binding]
+            if schedule and scalarFields[key] then return readSetting(schedule.settings, key) end
+            return nil
+        end,
+        store = function(binding, key, value)
+            local schedule = assert(bindings[binding], "DurationTextBinding expected")
+            if scalarFields[key] then
+                writeSetting(schedule.settings, key, value)
+            elseif not scheduledFields[key] then
+                return false
+            end
+            if scheduledFields[key] then schedule.dirty = true end
+            return scalarFields[key]
+        end,
+    })
+    local function initialize_binding(binding, duration, fontString)
+        -- INFERRED: nil default configuration follows later reset declaration.
+        local configuration = {
+            duration = duration, fontString = fontString, expiredText = nil,
+            zeroDurationText = nil, formatter = nil, textFormat = nil,
+            textFormatComponents = nil, clock = create_duration_clock(0),
+        }
+        if not isPatch1207 and not isPatch121 and duration == nil then configuration.duration = create_duration_value(0) end
+        for _, field in ipairs(configurationFields) do luaobject.field_set(binding, field, configuration[field]) end
+        luaobject.field_set(binding, "textFormatComponents", configuration.textFormatComponents)
+    end
+    create_duration_text_binding = function(duration, fontString)
+        -- Native handles survive securecopy(options); configuration tables do not.
+        local binding = binding_type.new()
+        local settings = createSettings()
+        bindings[binding] = {dirty = true, elapsed = 0, settings = settings}
+        initialize_binding(binding, duration, fontString)
+        return binding
     end
     durationUtil.CreateDurationTextBinding = create_duration_text_binding
 

@@ -7,7 +7,9 @@ use crate::lua_bridge::FromStack;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 use rilua::runtime_error;
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 use super::helpers::ensure_namespace;
@@ -17,91 +19,93 @@ mod hyperlinks;
 
 pub fn register_c_string_util(state: &mut LuaState) -> LuaResult<()> {
     super::seconds_formatter::register_enums(state)?;
-    let c_string_util_ref = ensure_namespace(state, "C_StringUtil")?;
-    table_set_rust_fn_static(
+    let namespace = ensure_namespace(state, "C_StringUtil")?;
+    register_string_helpers(state, namespace)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    register_retail_12_0_0_helpers(state, namespace)?;
+    register_formatting_helpers(state, namespace)?;
+    Ok(())
+}
+
+fn register_functions(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+    functions: &[(&'static str, rilua::RustFn)],
+) -> LuaResult<()> {
+    for &(name, function) in functions {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+fn register_string_helpers(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    register_functions(
         state,
-        c_string_util_ref,
-        "EscapeQuotedCodes",
-        c_string_util_escape_quoted_codes,
+        ns,
+        &[("EscapeQuotedCodes", c_string_util_escape_quoted_codes)],
     )?;
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
-        table_set_rust_fn_static(
+        register_functions(
             state,
-            c_string_util_ref,
-            "EscapeLuaFormatString",
-            c_string_util_escape_lua_format_string,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            c_string_util_ref,
-            "EscapeLuaPatterns",
-            c_string_util_escape_lua_patterns,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            c_string_util_ref,
-            "WrapString",
-            c_string_util_wrap_string,
+            ns,
+            &[
+                (
+                    "EscapeLuaFormatString",
+                    c_string_util_escape_lua_format_string,
+                ),
+                ("EscapeLuaPatterns", c_string_util_escape_lua_patterns),
+                ("WrapString", c_string_util_wrap_string),
+            ],
         )?;
     }
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
+    Ok(())
+}
+
+// Forever declares these Retail signatures (StringUtilDocumentation.lua:10-203);
+// shape VERIFIED at :153, semantics INFERRED from the markup-stripping model.
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn register_retail_12_0_0_helpers(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    register_functions(
         state,
-        c_string_util_ref,
-        "RemoveContiguousSpaces",
-        c_string_util_remove_contiguous_spaces,
-    )?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
-        state,
-        c_string_util_ref,
-        "TruncateWhenZero",
-        c_string_util_truncate_when_zero,
-    )?;
-    // Forever 70707 declares the Retail signatures of the helpers above and
-    // below (StringUtilDocumentation.lua:10-203).
-    // Forever shape VERIFIED at StringUtilDocumentation.lua:153; semantics
-    // INFERRED from the existing Retail markup-stripping model.
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
-        state,
-        c_string_util_ref,
-        "StripHyperlinks",
-        c_string_util_strip_hyperlinks,
-    )?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    {
-        table_set_rust_fn_static(
-            state,
-            c_string_util_ref,
-            "FloorToNearestString",
-            floor_to_nearest_string,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            c_string_util_ref,
-            "RoundToNearestString",
-            round_to_nearest_string,
-        )?;
-    }
+        ns,
+        &[
+            (
+                "RemoveContiguousSpaces",
+                c_string_util_remove_contiguous_spaces,
+            ),
+            ("TruncateWhenZero", c_string_util_truncate_when_zero),
+            ("StripHyperlinks", c_string_util_strip_hyperlinks),
+            ("FloorToNearestString", floor_to_nearest_string),
+            ("RoundToNearestString", round_to_nearest_string),
+        ],
+    )
+}
+
+fn register_formatting_helpers(state: &mut LuaState, _ns: GcRef<Table>) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
+    register_functions(
         state,
-        c_string_util_ref,
-        "StripTextureMarkupForLooseFiles",
-        strip_loose_file_textures,
+        _ns,
+        &[("StripTextureMarkupForLooseFiles", strip_loose_file_textures)],
     )?;
-    #[cfg(feature = "numeric-rule-formatters")]
-    super::numeric_rule_formatter::register(state, c_string_util_ref)?;
-    // The AbbreviateConfig model compiles on every profile (base Lua
-    // factory was unconditional; Mists/Era/Anniversary document it).
-    // The formatter factory registration stays gated to retail-12-0-5
-    // and Forever.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    super::abbreviated_number_formatter::register(state, c_string_util_ref)?;
+    #[cfg(any(
+        feature = "numeric-rule-formatters",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    super::numeric_rule_formatter::register(state, _ns)?;
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    super::abbreviated_number_formatter::register(state, _ns)?;
     super::abbreviated_number_formatter::register_config(state)?;
     Ok(())
 }

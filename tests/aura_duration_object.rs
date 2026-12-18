@@ -27,6 +27,29 @@ fn fixture_aura(id: i32, helpful: bool, expiration_time: f64) -> AuraInfo {
     }
 }
 
+const FIXTURE_ASSERTIONS: &str = r#"
+        function AssertAuraDuration(unit, id, startTime, total)
+            local function check(...)
+                assert(select('#', ...) == 1, 'exactly one result')
+                local duration = ...
+                assert(type(duration) == 'userdata', 'duration object')
+                assert(duration:GetTotalDuration() == total, 'total duration')
+                assert(duration:GetStartTime() == startTime, 'start time')
+                assert(duration:GetEndTime() == startTime + total, 'end time')
+                assert(duration:GetModRate() == 1, 'unit rate')
+                assert(duration:IsZero() == (total == 0), 'zero span only for permanent auras')
+                return duration
+            end
+            return check(C_UnitAuras.GetAuraDuration(unit, id))
+        end
+        function RejectAuraDuration(...)
+            assert(type(C_UnitAuras.GetAuraDuration) == 'function',
+                'real query must be registered before testing rejection')
+            local ok, err = pcall(C_UnitAuras.GetAuraDuration, ...)
+            assert(not ok and type(err) == 'string' and #err > 0)
+        end
+"#;
+
 fn fixture_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create aura duration environment");
     // A bare environment has no active group; activate the first seeded member.
@@ -45,31 +68,8 @@ fn fixture_env() -> WowLuaEnv {
             .expect("existing seeded roster");
         party.debuffs = vec![fixture_aura(402, false, 75.0)];
     }
-    env.exec(
-        r#"
-        function AssertAuraDuration(unit, id, startTime, total)
-            local function check(...)
-                assert(select('#', ...) == 1, 'exactly one result')
-                local duration = ...
-                assert(type(duration) == 'table', 'duration object')
-                assert(duration:GetTotalDuration() == total, 'total duration')
-                assert(duration:GetStartTime() == startTime, 'start time')
-                assert(duration:GetEndTime() == startTime + total, 'end time')
-                assert(duration:GetModRate() == 1, 'unit rate')
-                assert(duration:IsZero() == (total == 0), 'zero span only for permanent auras')
-                return duration
-            end
-            return check(C_UnitAuras.GetAuraDuration(unit, id))
-        end
-        function RejectAuraDuration(...)
-            assert(type(C_UnitAuras.GetAuraDuration) == 'function',
-                'real query must be registered before testing rejection')
-            local ok, err = pcall(C_UnitAuras.GetAuraDuration, ...)
-            assert(not ok and type(err) == 'string' and #err > 0)
-        end
-        "#,
-    )
-    .expect("install assertions without replacing the query");
+    env.exec(FIXTURE_ASSERTIONS)
+        .expect("install assertions without replacing the query");
     env
 }
 

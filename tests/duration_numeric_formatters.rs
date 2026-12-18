@@ -1,5 +1,8 @@
 //! Common documented NumericFormatter consumption; simulator policy, not native parity.
-#![cfg(all(feature = "retail-12-0-5", feature = "numeric-rule-formatters"))]
+#![cfg(any(
+    all(feature = "retail-12-0-5", feature = "numeric-rule-formatters"),
+    feature = "client-wowforever"
+))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SETUP: &str = r#"
@@ -29,10 +32,7 @@ fn execute(code: &str) {
     env.exec(code).expect("common duration formatter behavior");
 }
 
-#[test]
-fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
-    execute(
-        r#"
+const ALL_THREE_FORMATTERS_LUA: &str = r#"
         local real = {{'1.2k', '300', '934'}, {'1234 ticks', '300 ticks', '934 ticks'},
             {'20m 34s', '5m', '15m 34s'}}
         local base = {{'2.4k', '600', '1.8k'}, {'2468 ticks', '600 ticks', '1868 ticks'},
@@ -58,13 +58,17 @@ fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
         string.format = function() error('arbitrary replacement printf') end
         assert(d:FormatTotalDuration(numeric) == '1234 ticks')
         string.format = original
-        local metatable = debug.getmetatable(numeric)
-        local originalMethod = metatable.FormatNumber
-        metatable.FormatNumber = function() error('arbitrary replacement formatter') end
+        assert(getmetatable(numeric) == false)
+        local ok, err = pcall(function()
+            numeric.FormatNumber = function() error('arbitrary replacement formatter') end
+        end)
+        assert(not ok and tostring(err):find('Attempted to assign to read-only key FormatNumber', 1, true))
         assert(d:FormatTotalDuration(numeric) == '1234 ticks')
-        metatable.FormatNumber = originalMethod
-    "#,
-    );
+"#;
+
+#[test]
+fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
+    execute(ALL_THREE_FORMATTERS_LUA);
 }
 
 #[test]
@@ -142,24 +146,22 @@ fn opaque_duration_modifier_and_formatter_inputs_preserve_secrecy_and_caller_gua
     );
 }
 
-#[test]
-fn duration_getter_overrides_cannot_receive_decoded_secret_modifiers() {
-    execute(
-        r#"
+const GETTER_OVERRIDES_LUA: &str = r#"
         local modifier = secretwrap(1)
-        local calls = 0
-        rawset(d, 'GetTotalDuration', function(_, input)
-            calls = calls + 1
+        local originalGet = d.GetTotalDuration
+        assert(not pcall(rawset, d, 'GetTotalDuration', function(_, input)
             assert(issecretvalue(input), 'decoded modifier disclosed to Lua getter')
             error('untrusted getter invoked')
-        end)
+        end))
+        assert(not pcall(function()
+            d.GetTotalDuration = function() error('untrusted getter invoked') end
+        end))
+        assert(d.GetTotalDuration == originalGet)
         local expected = {'2.4k', '2468 ticks', nativeSeconds and '41m 8s' or '2468'}
         for index, formatter in ipairs(formatters) do
             local result = d:FormatTotalDuration(formatter, modifier)
             assert(issecretvalue(result) and secretunwrap(result) == expected[index])
         end
-        assert(calls == 0, 'duration Format must use trusted core queries')
-        rawset(d, 'GetTotalDuration', nil)
         assert(d:GetTotalDuration() == 1234)
         local previous = debug.getmetatable(0)
         debug.setmetatable(0, {__tostring=function()
@@ -170,8 +172,11 @@ fn duration_getter_overrides_cannot_receive_decoded_secret_modifiers() {
             assert(issecretvalue(result) and secretunwrap(result) == expected[index])
         end
         debug.setmetatable(0, previous)
-    "#,
-    );
+"#;
+
+#[test]
+fn duration_getter_overrides_cannot_receive_decoded_secret_modifiers() {
+    execute(GETTER_OVERRIDES_LUA);
 }
 
 #[cfg(feature = "native-duration-formatting")]

@@ -112,23 +112,42 @@ pub(super) fn validate_duration(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    feature = "numeric-rule-formatters"
-))]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(super) fn validate_formatter(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let is_seconds_formatter = crate::c_api::seconds_formatter::is_formatter(state, value)?;
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
-    let is_seconds_formatter = false;
-    #[cfg(feature = "numeric-rule-formatters")]
+    #[cfg(any(
+        feature = "numeric-rule-formatters",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     let is_numeric_rule_formatter =
         crate::c_api::numeric_rule_formatter::is_formatter(state, value);
-    #[cfg(not(feature = "numeric-rule-formatters"))]
+    #[cfg(not(any(
+        feature = "numeric-rule-formatters",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     let is_numeric_rule_formatter = false;
     if !is_seconds_formatter && !is_numeric_rule_formatter {
+        return Err(runtime_error("NumericFormatter expected"));
+    }
+    Ok(0)
+}
+
+#[cfg(all(
+    not(any(feature = "retail-12-0-5", feature = "client-wowforever")),
+    any(
+        feature = "numeric-rule-formatters",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )
+))]
+pub(super) fn validate_formatter(state: &mut LuaState) -> LuaResult<u32> {
+    if !crate::c_api::numeric_rule_formatter::is_formatter(state, stack_val(state, 1)) {
         return Err(runtime_error("NumericFormatter expected"));
     }
     Ok(0)
@@ -137,7 +156,10 @@ pub(super) fn validate_formatter(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(any(
     feature = "retail-12-0-5",
     feature = "client-wowforever",
-    feature = "numeric-rule-formatters"
+    feature = "numeric-rule-formatters",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
 )))]
 pub(super) fn validate_formatter(_state: &mut LuaState) -> LuaResult<u32> {
     Err(runtime_error("NumericFormatter expected"))
