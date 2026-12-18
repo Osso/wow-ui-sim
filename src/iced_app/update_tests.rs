@@ -161,6 +161,7 @@ fn run_gui_tick(fixture: &str) -> App {
         let env = app.env.borrow();
         env.set_screen_size(1024.0, 768.0);
         env.exec(fixture).unwrap();
+        env.state().borrow_mut().ensure_layout_rects();
     }
     app.last_on_update_time = std::time::Instant::now() - std::time::Duration::from_millis(50);
     let _ = app.collect_tick_dirty();
