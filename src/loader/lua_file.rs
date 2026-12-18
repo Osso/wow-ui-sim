@@ -355,8 +355,9 @@ fn contextual_lua_load_error(
 }
 
 pub(crate) fn normalize_addon_relative(relative: &str) -> String {
+    let normalized = relative.replace('\\', "/");
     let mut parts = Vec::new();
-    for component in relative.replace('\\', "/").split('/') {
+    for component in normalized.split('/') {
         match component {
             "" | "." => {}
             ".." => {
