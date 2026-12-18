@@ -665,6 +665,14 @@ fn build_inline_handler_expr(
     if uses_native_xml_wrapper_text() {
         let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
         let source = inline_wrapper_source(handler_name, body);
+        if script.source_line > 0 {
+            let chunk = format!("*UnknownFile:{}_{}", script.source_line, handler_name);
+            return Some(format!(
+                "{local}(\"{}\", \"{}\")",
+                escape_lua_string(&source),
+                escape_lua_string(&chunk)
+            ));
+        }
         return Some(format!("{local}(\"{}\")", escape_lua_string(&source)));
     }
     let body = body.trim();
@@ -676,6 +684,7 @@ fn build_inline_handler_expr(
 }
 
 pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
+    let body = body.trim_start();
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);
     if uses_native_xml_wrapper_text() {

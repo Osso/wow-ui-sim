@@ -5,7 +5,84 @@ use super::types::UiXml;
 /// Parse a WoW UI XML file from a string.
 pub fn parse_xml(xml: &str) -> Result<UiXml, quick_xml::DeError> {
     let fixed = preprocess_xml(xml)?;
-    quick_xml::de::from_str(&fixed)
+    let annotated = annotate_script_handler_lines(&fixed)?;
+    quick_xml::de::from_str(&annotated)
+}
+
+/// Add a synthetic `@__wow_line` attribute to `<Scripts>` handler elements
+/// so their compiled chunk names can report the handler's source line.
+fn annotate_script_handler_lines(xml: &str) -> Result<String, quick_xml::DeError> {
+    use quick_xml::events::Event;
+
+    let newlines: Vec<usize> = xml
+        .bytes()
+        .enumerate()
+        .filter_map(|(index, byte)| (byte == b'\n').then_some(index))
+        .collect();
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let mut out = String::with_capacity(xml.len() + 256);
+    let mut previous = 0usize;
+    let mut scripts_depth = 0usize;
+    loop {
+        let start = reader.buffer_position() as usize;
+        let event = reader.read_event()?;
+        let end = reader.buffer_position() as usize;
+        out.push_str(&xml[previous..start]);
+        match &event {
+            Event::Start(element) => {
+                let name = element.name();
+                if local_tag_name(name.as_ref()) == b"Scripts" {
+                    scripts_depth += 1;
+                } else if scripts_depth > 0 && is_script_handler_tag(local_tag_name(name.as_ref()))
+                {
+                    let line = newlines.partition_point(|offset| *offset < start) + 1;
+                    out.push_str(&insert_line_attribute(&xml[start..end], line));
+                } else {
+                    out.push_str(&xml[start..end]);
+                }
+            }
+            Event::Empty(element) => {
+                let name = element.name();
+                if scripts_depth > 0 && is_script_handler_tag(local_tag_name(name.as_ref())) {
+                    let line = newlines.partition_point(|offset| *offset < start) + 1;
+                    out.push_str(&insert_line_attribute(&xml[start..end], line));
+                } else {
+                    out.push_str(&xml[start..end]);
+                }
+            }
+            Event::End(element) => {
+                if local_tag_name(element.name().as_ref()) == b"Scripts" {
+                    scripts_depth = scripts_depth.saturating_sub(1);
+                }
+                out.push_str(&xml[start..end]);
+            }
+            Event::Eof => {
+                out.push_str(&xml[end..]);
+                break;
+            }
+            _ => out.push_str(&xml[start..end]),
+        }
+        previous = end;
+    }
+    Ok(out)
+}
+
+fn local_tag_name(name: &[u8]) -> &[u8] {
+    name.rsplit(|byte| *byte == b':').next().unwrap_or(name)
+}
+
+fn is_script_handler_tag(name: &[u8]) -> bool {
+    name.starts_with(b"On") || matches!(name, b"PreClick" | b"PostClick")
+}
+
+fn insert_line_attribute(tag: &str, line: usize) -> String {
+    if let Some(body) = tag.strip_suffix("/>") {
+        format!("{} __wow_line=\"{line}\"/>", body.trim_end())
+    } else if let Some(body) = tag.strip_suffix('>') {
+        format!("{} __wow_line=\"{line}\">", body.trim_end())
+    } else {
+        tag.to_string()
+    }
 }
 
 /// Parse a WoW UI XML file from disk.
@@ -97,6 +174,7 @@ fn record_binding_event(
 }
 
 fn preprocess_xml(xml: &str) -> Result<String, quick_xml::DeError> {
+    // Annotation happens after preprocessing so byte offsets match parsed text.
     let contents = strip_packager_xml_comments(xml);
     let contents = strip_regular_xml_comments(&contents);
     let fixed = strip_duplicate_self_closing(&contents, "Size")?;

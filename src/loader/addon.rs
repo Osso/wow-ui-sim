@@ -19,7 +19,6 @@ use super::error::LoadError;
 use super::file_diagnostics::{
     is_recorded_xml_failure, record_file_diagnostic, uses_wrath_file_diagnostics,
 };
-use super::lua_file::{load_lua_file, load_secure_replay_lua_file};
 use super::xml_file::load_xml_file;
 use super::{LoadResult, LoadTiming};
 use nil_symbol_reports::{append_nil_symbol_diagnostics, enter_nil_symbol_environment};
@@ -950,7 +949,7 @@ fn load_addon_files(
         if std::env::var("WOW_SIM_VERBOSE").is_ok() {
             println!("  loading file {}", file_rel.display());
         }
-        load_addon_file(env, &file_ctx, result, &file, pass);
+        load_addon_file(env, &file_ctx, result, &file, file_rel, pass);
     }
 }
 
@@ -1350,6 +1349,7 @@ fn load_addon_file(
     ctx: &AddonContext<'_>,
     result: &mut LoadResult,
     file: &std::path::Path,
+    declared_rel: &std::path::Path,
     pass: EnvironmentPass,
 ) {
     let _loading_environment_guard = enter_loading_environment(env, ctx.use_secure_env);
@@ -1367,8 +1367,8 @@ fn load_addon_file(
     }
 
     match file.extension().and_then(|ext| ext.to_str()).unwrap_or("") {
-        "lua" => load_addon_lua_file(env, ctx, result, file, pass),
-        "xml" if pass.loads_xml() => load_addon_xml_file(env, ctx, result, file),
+        "lua" => load_addon_lua_file(env, ctx, result, file, declared_rel, pass),
+        "xml" if pass.loads_xml() => load_addon_xml_file(env, ctx, result, file, declared_rel),
         "xml" => {}
         _ => result
             .warnings
@@ -1381,12 +1381,20 @@ fn load_addon_lua_file(
     ctx: &AddonContext<'_>,
     result: &mut LoadResult,
     file: &std::path::Path,
+    declared_rel: &std::path::Path,
     pass: EnvironmentPass,
 ) {
+    let chunk_name = super::lua_file::addon_chunk_name(ctx, &declared_rel.to_string_lossy());
     let load_result = if pass == EnvironmentPass::SecureReplay {
-        load_secure_replay_lua_file(env, file, ctx, &mut result.timing)
+        super::lua_file::load_secure_replay_lua_file_named(
+            env,
+            file,
+            &chunk_name,
+            ctx,
+            &mut result.timing,
+        )
     } else {
-        load_lua_file(env, file, ctx, &mut result.timing)
+        super::lua_file::load_lua_file_named(env, file, &chunk_name, ctx, &mut result.timing)
     };
     match load_result {
         Ok(()) => {
@@ -1467,9 +1475,18 @@ fn load_addon_xml_file(
     ctx: &AddonContext<'_>,
     result: &mut LoadResult,
     file: &std::path::Path,
+    declared_rel: &std::path::Path,
 ) {
     let restore_add_to_secure_env = enable_secure_xml_frame_exports(env, ctx);
-    let load_result = load_xml_file(env, file, ctx, &mut result.timing, &mut result.warnings);
+    let declared = super::lua_file::normalize_addon_relative(&declared_rel.to_string_lossy());
+    let load_result = super::xml_file::load_xml_file_declared(
+        env,
+        file,
+        &declared,
+        ctx,
+        &mut result.timing,
+        &mut result.warnings,
+    );
     restore_secure_xml_frame_exports(env, restore_add_to_secure_env);
 
     match load_result {

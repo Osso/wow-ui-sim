@@ -23,7 +23,18 @@ pub fn load_lua_file(
     ctx: &AddonContext,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, ctx, timing, false)
+    let chunk_name = wow_chunk_name_for_addon(path, ctx);
+    load_lua_file_named(env, path, &chunk_name, ctx, timing)
+}
+
+pub(crate) fn load_lua_file_named(
+    env: &LoaderEnv<'_>,
+    path: &Path,
+    chunk_name: &str,
+    ctx: &AddonContext,
+    timing: &mut LoadTiming,
+) -> Result<(), LoadError> {
+    load_lua_file_with_environment(env, path, chunk_name, ctx, timing, false)
 }
 
 // temporary: lt-635e proxy on Retail 12.1.5; other profiles replay in secureenv.
@@ -33,12 +44,24 @@ pub(crate) fn load_secure_replay_lua_file(
     ctx: &AddonContext,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, ctx, timing, true)
+    let chunk_name = wow_chunk_name_for_addon(path, ctx);
+    load_secure_replay_lua_file_named(env, path, &chunk_name, ctx, timing)
+}
+
+pub(crate) fn load_secure_replay_lua_file_named(
+    env: &LoaderEnv<'_>,
+    path: &Path,
+    chunk_name: &str,
+    ctx: &AddonContext,
+    timing: &mut LoadTiming,
+) -> Result<(), LoadError> {
+    load_lua_file_with_environment(env, path, chunk_name, ctx, timing, true)
 }
 
 fn load_lua_file_with_environment(
     env: &LoaderEnv<'_>,
     path: &Path,
+    chunk_name: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     use_replay_environment: bool,
@@ -47,22 +70,21 @@ fn load_lua_file_with_environment(
     let bytes = std::fs::read(path).map_err(|e| LoadError::io_with_path(path, e))?;
     timing.io_time += io_start.elapsed();
 
-    let chunk_name = wow_chunk_name_for_addon(path, ctx);
-    let patched_source = crate::lua_api::workarounds::patch_lua_source(&bytes, &chunk_name);
+    let patched_source = crate::lua_api::workarounds::patch_lua_source(&bytes, chunk_name);
 
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);
-    let func = compile_lua_file(env, &patched_source, &chunk_name, timing)?;
+    let func = compile_lua_file(env, &patched_source, chunk_name, timing)?;
     let module = if super::addon_modules::enabled() {
         Some(begin_addon_module(env, &func, path, ctx)?)
     } else {
         None
     };
-    let execution = execute_lua_file(env, func, ctx, &chunk_name, timing, use_replay_environment);
+    let execution = execute_lua_file(env, func, ctx, chunk_name, timing, use_replay_environment);
     if let Some(module) = module {
         complete_addon_module(env, module, &execution)?;
     }
     execution?;
-    super::record_lua_file_timing(timing_before.diff(&chunk_name, timing));
+    super::record_lua_file_timing(timing_before.diff(chunk_name, timing));
 
     Ok(())
 }
@@ -332,21 +354,41 @@ fn contextual_lua_load_error(
     LoadError::Lua(msg)
 }
 
+pub(crate) fn normalize_addon_relative(relative: &str) -> String {
+    let mut parts = Vec::new();
+    for component in relative.replace('\\', "/").split('/') {
+        match component {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            part => parts.push(part),
+        }
+    }
+    parts.join("/")
+}
+
+pub(crate) fn addon_chunk_name(ctx: &AddonContext, relative: &str) -> String {
+    format!(
+        "@Interface/AddOns/{}/{}",
+        ctx.name,
+        normalize_addon_relative(relative)
+    )
+}
+
+pub(crate) fn xml_file_chunk_name(ctx: &AddonContext, relative: &str) -> String {
+    format!(
+        "Interface/AddOns/{}/{}",
+        ctx.name,
+        normalize_addon_relative(relative)
+    )
+}
+
 fn wow_chunk_name_for_addon(path: &Path, ctx: &AddonContext) -> String {
     let Ok(relative) = path.strip_prefix(ctx.addon_root) else {
         return wow_chunk_name(path);
     };
-    let mut parts = Vec::new();
-    for component in relative.components() {
-        match component {
-            std::path::Component::Normal(part) => parts.push(part.to_string_lossy().into_owned()),
-            std::path::Component::ParentDir => {
-                parts.pop();
-            }
-            _ => {}
-        }
-    }
-    format!("@Interface/AddOns/{}/{}", ctx.name, parts.join("/"))
+    addon_chunk_name(ctx, &relative.to_string_lossy())
 }
 
 /// Transform path to WoW-style chunk name for debugstack.

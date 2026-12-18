@@ -37,6 +37,9 @@ end
 
 if debugstack == nil then
   local function debugstack_source(info)
+    if info and info.what == "C" then
+      return "[C]"
+    end
     local source = info and info.source or nil
     if type(source) ~= "string" or source == "" then
       source = info and info.short_src or "?"
@@ -44,7 +47,18 @@ if debugstack == nil then
     if source:sub(1, 1) == "@" then
       return "[" .. source:sub(2) .. "]"
     end
-    return source
+    return "[" .. source .. "]"
+  end
+
+  local function debugstack_stack_source(info)
+    if info and info.what == "C" then
+      return "[C]"
+    end
+    local source = info and info.source or ""
+    if source:sub(1, 1) == "@" then
+      return source:sub(2)
+    end
+    return info and info.short_src or "?"
   end
 
   local function debugstack_line(info)
@@ -63,7 +77,7 @@ if debugstack == nil then
       return source .. ": in main chunk"
     end
     if info and type(info.linedefined) == "number" and info.linedefined > 0 then
-      return source .. ": in function <" .. debugstack_source(info) .. ":" .. info.linedefined .. ">"
+      return source .. ": in function <" .. debugstack_stack_source(info) .. ":" .. info.linedefined .. ">"
     end
     return source .. " ?"
   end
@@ -78,7 +92,10 @@ if debugstack == nil then
     while true do
       local info = debug.getinfo(depth, "Sln")
       if not info then break end
-      lines[#lines + 1] = debugstack_line(info)
+      local source = info.source
+      if type(source) == "string" and source ~= "" then
+        lines[#lines + 1] = debugstack_line(info)
+      end
       depth = depth + 1
     end
 
