@@ -36,7 +36,7 @@ pub(super) fn statusbar_child_id(sim: &crate::lua_api::SimState, id: u64) -> Opt
 fn resolve_bar_id(state: &mut LuaState, id: u64, texture_val: rilua::Val) -> LuaResult<u64> {
     let existing = {
         let sim = borrow_state(state)?;
-        sim.widgets.get(id).and_then(|f| f.statusbar_bar_id)
+        statusbar_child_id(&sim, id)
     };
     if let Some(bar_id) = existing {
         return Ok(bar_id);
@@ -51,6 +51,7 @@ fn resolve_bar_id(state: &mut LuaState, id: u64, texture_val: rilua::Val) -> Lua
 fn create_bar_texture_child(state: &mut LuaState, id: u64) -> LuaResult<u64> {
     let mut child = crate::widget::Frame::new(WidgetType::Texture, None, Some(id));
     child.parent_key = Some("BarTexture".to_string());
+    child.vertex_color = Some(crate::widget::Color::new(1.0, 1.0, 1.0, 1.0));
     let child_id = child.id;
     {
         let mut sim = borrow_state_mut(state)?;
@@ -239,7 +240,9 @@ pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         apply_bar_texture(&mut sim, id, bar_id, path, file_id);
     }
-    Ok(0)
+    drop(sim);
+    state.push(Val::Bool(true));
+    Ok(1)
 }
 
 pub(super) fn get_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {

@@ -153,13 +153,15 @@ fn create_world_frame(
     screen_height: f32,
     owner: u16,
 ) {
-    register_frame(
+    register_builtin_frame(
         widgets,
         WidgetType::WorldFrame,
         "WorldFrame",
         None,
         Some((screen_width, screen_height)),
         owner,
+        true,
+        Some(FrameStrata::World),
     );
 }
 

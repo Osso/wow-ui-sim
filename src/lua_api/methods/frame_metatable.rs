@@ -1,5 +1,6 @@
 use super::{
-    FRAME_MT_CACHE_KEY, create_table, registry_table_or_create, table_get_static, table_set_static,
+    FRAME_MT_CACHE_KEY, create_table, registry_get, registry_table_or_create, table_get_static,
+    table_set_static,
 };
 use crate::widget::WidgetType;
 use rilua::Val;
@@ -15,34 +16,105 @@ pub(super) fn frame_metatable_for_widget_type(
     cinematic_model: bool,
     model_scene_actor: bool,
 ) -> Val {
-    let cinematic_model = cinematic_model
-        && widget_type == WidgetType::PlayerModel
-        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath;
+    let cinematic_model = cinematic_model_for_widget(widget_type, cinematic_model);
+    let effective = effective_frame_widget_type(widget_type);
+    let key = metatable_cache_key(
+        effective,
+        plain_wrath_message_frame,
+        cinematic_model,
+        model_scene_actor,
+    );
     let cache = registry_table_or_create(state, FRAME_MT_CACHE_KEY);
-    // WorldFrame reports Frame but retains the otherwise complete base index.
-    let key = match widget_type {
-        WidgetType::WorldFrame => "WorldFrame",
+    let options = (
+        plain_wrath_message_frame,
+        cinematic_model,
+        model_scene_actor,
+    );
+    match cached_or_built_widget_metatable(state, base_mt_ref, effective, cache, key, options) {
+        Some(mt) => mt,
+        None => Val::Table(base_mt_ref),
+    }
+}
+
+fn cached_or_built_widget_metatable(
+    state: &mut LuaState,
+    base_mt_ref: GcRef<Table>,
+    widget_type: WidgetType,
+    cache: Val,
+    key: &'static str,
+    options: (bool, bool, bool),
+) -> Option<Val> {
+    if let cached @ Val::Table(_) = table_get_static(state, cache, key) {
+        return Some(cached);
+    }
+    let (plain, cinematic, actor) = options;
+    let mt = build_widget_metatable(state, base_mt_ref, widget_type, plain, cinematic, actor)?;
+    table_set_static(state, cache, key, mt);
+    Some(mt)
+}
+
+fn cinematic_model_for_widget(widget_type: WidgetType, cinematic_model: bool) -> bool {
+    cinematic_model
+        && widget_type == WidgetType::PlayerModel
+        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath
+}
+
+fn effective_frame_widget_type(widget_type: WidgetType) -> WidgetType {
+    if widget_type == WidgetType::WorldFrame {
+        WidgetType::Frame
+    } else {
+        widget_type
+    }
+}
+
+fn metatable_cache_key(
+    widget_type: WidgetType,
+    plain_wrath_message_frame: bool,
+    cinematic_model: bool,
+    model_scene_actor: bool,
+) -> &'static str {
+    match widget_type {
         WidgetType::PlayerModel if cinematic_model => "CinematicModel",
         WidgetType::Frame if model_scene_actor => "ModelSceneActor",
         WidgetType::MessageFrame if plain_wrath_message_frame => "WrathMessageFrame",
         _ => widget_type.as_str(),
-    };
-    if let cached @ Val::Table(_) = table_get_static(state, cache, key) {
-        return cached;
     }
+}
 
-    let Some(mt) = build_widget_metatable(
-        state,
-        base_mt_ref,
-        widget_type,
-        plain_wrath_message_frame,
-        cinematic_model,
-        model_scene_actor,
-    ) else {
-        return Val::Table(base_mt_ref);
+pub(super) fn seed_world_frame_methods(state: &mut LuaState, table_ref: GcRef<Table>, id: u64) {
+    let is_world = super::borrow_state(state).ok().is_some_and(|sim| {
+        sim.widgets
+            .get(id)
+            .is_some_and(|frame| frame.widget_type == WidgetType::WorldFrame)
+    });
+    if !is_world {
+        return;
+    }
+    let Val::Table(base_ref) = registry_get(state, "__rilua_frame_mt") else {
+        return;
     };
-    table_set_static(state, cache, key, mt);
-    mt
+    let Some(source_index) = metatable_index_table(state, base_ref) else {
+        return;
+    };
+    copy_world_frame_methods(state, table_ref, source_index);
+}
+
+fn copy_world_frame_methods(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+    source_index: GcRef<Table>,
+) {
+    for (key, value) in table_entries(state, source_index) {
+        let Some(name) = string_key_name(state, key) else {
+            continue;
+        };
+        if hidden_method_for_widget(WidgetType::Frame, name)
+            && !hidden_method_for_widget(WidgetType::WorldFrame, name)
+        {
+            raw_set(state, table_ref, key, value);
+        }
+    }
+    state.gc.barrier_back(table_ref);
 }
 
 fn build_widget_metatable(

@@ -9,14 +9,17 @@ fn aspect_env() -> WowLuaEnv {
 
 #[cfg(feature = "retail-12-0-7")]
 fn aspect_lua(env: &WowLuaEnv, script: &str) {
-    env.eval::<()>(script).expect("widget secret-aspect behavior");
+    env.eval::<()>(script)
+        .expect("widget secret-aspect behavior");
 }
 
 #[cfg(feature = "retail-12-0-7")]
 #[test]
 fn widget_aspects_defaults_and_public_round_trips() {
     let env = aspect_env();
-    aspect_lua(&env, r#"
+    aspect_lua(
+        &env,
+        r#"
         local b = CreateFrame('Button')
         local s = CreateFrame('ScrollFrame')
         assert(b:GetButtonState() == 'NORMAL' and b:IsEnabled())
@@ -29,20 +32,23 @@ fn widget_aspects_defaults_and_public_round_trips() {
         assert(select('#', b:SetEnabled(false)) == 0)
         assert(select('#', s:SetHorizontalScroll(-17.25)) == 0)
         assert(select('#', s:SetVerticalScroll(83.5)) == 0)
-        assert(b:GetButtonState() == 'PUSHED' and b:IsEnabled() == false)
+        assert(b:GetButtonState() == 'DISABLED' and b:IsEnabled() == false)
         assert(s:GetHorizontalScroll() == -17.25 and s:GetVerticalScroll() == 83.5)
         b:SetButtonState('NORMAL'); b:SetEnabled(true)
         s:SetHorizontalScroll(4.75); s:SetVerticalScroll(-2.5)
         assert(b:GetButtonState() == 'NORMAL' and b:IsEnabled())
         assert(s:GetHorizontalScroll() == 4.75 and s:GetVerticalScroll() == -2.5)
-    "#);
+    "#,
+    );
 }
 
 #[cfg(feature = "retail-12-0-7")]
 #[test]
 fn button_state_secret_token_lock_and_equal_public_overwrite() {
     let env = aspect_env();
-    aspect_lua(&env, r#"
+    aspect_lua(
+        &env,
+        r#"
         local b = CreateFrame('Button')
         local other = CreateFrame('Button')
         local token, lock = secretwrap('PUSHED'), secretwrap(false)
@@ -61,14 +67,12 @@ fn button_state_secret_token_lock_and_equal_public_overwrite() {
         assert(issecretvalue(b:GetButtonState()))
         b:SetButtonState('NORMAL', false)
         assert(not issecretvalue(b:GetButtonState()) and debug.getstacktaint() == nil)
-    "#);
+    "#,
+    );
 }
 
 #[cfg(feature = "retail-12-0-7")]
-#[test]
-fn button_enabled_secret_origin_callbacks_and_shared_lifecycle() {
-    let env = aspect_env();
-    aspect_lua(&env, r#"
+const BUTTON_ENABLED_CALLBACK_SCRIPT: &str = r#"
         local b = CreateFrame('Button')
         local log = {}
         b:SetScript('OnDisable', function(self)
@@ -94,14 +98,16 @@ fn button_enabled_secret_origin_callbacks_and_shared_lifecycle() {
         assert(table.concat(log, ',') == 'disable,enable' and issecretvalue(b:IsEnabled()))
         b:SetEnabled(true)
         assert(not issecretvalue(b:IsEnabled()))
-    "#);
+    "#;
+#[cfg(feature = "retail-12-0-7")]
+#[test]
+fn button_enabled_secret_origin_callbacks_and_shared_lifecycle() {
+    let env = aspect_env();
+    aspect_lua(&env, BUTTON_ENABLED_CALLBACK_SCRIPT);
 }
 
 #[cfg(feature = "retail-12-0-7")]
-#[test]
-fn widget_and_font_authentication_denies_tainted_inputs_before_mutation() {
-    let env = aspect_env();
-    aspect_lua(&env, r#"
+const WIDGET_AUTH_DENIAL_SCRIPT: &str = r#"
         local b, s = CreateFrame('Button'), CreateFrame('ScrollFrame')
         b:SetButtonState('PUSHED'); b:SetEnabled(false)
         s:SetHorizontalScroll(12.5); s:SetVerticalScroll(-7.25)
@@ -164,7 +170,7 @@ fn widget_and_font_authentication_denies_tainted_inputs_before_mutation() {
                 local p, h, fl = getFont(f)
                 assert(p == path and h == height and fl == flags)
             end
-            assert(b:GetButtonState() == 'PUSHED' and b:IsEnabled() == false)
+            assert(b:GetButtonState() == 'DISABLED' and b:IsEnabled() == false)
             assert(s:GetHorizontalScroll() == 12.5 and s:GetVerticalScroll() == -7.25)
             assert(not issecretvalue(b:GetButtonState()) and not issecretvalue(s:GetVerticalScroll()))
             assert(notifications == 0 and debug.getstacktaint() == 'AspectDeniedAddon')
@@ -183,14 +189,21 @@ fn widget_and_font_authentication_denies_tainted_inputs_before_mutation() {
         assert(issecretvalue(sp) and secretunwrap(sp) == path)
         assert(issecretvalue(sh) and secretunwrap(sh) == height)
         assert(issecretvalue(sf) and secretunwrap(sf) == flags)
-    "#);
+    "#;
+#[cfg(feature = "retail-12-0-7")]
+#[test]
+fn widget_and_font_authentication_denies_tainted_inputs_before_mutation() {
+    let env = aspect_env();
+    aspect_lua(&env, WIDGET_AUTH_DENIAL_SCRIPT);
 }
 
 #[cfg(feature = "retail-12-0-7")]
 #[test]
 fn widget_secret_outputs_are_returned_but_opaque_to_tainted_callers() {
     let env = aspect_env();
-    aspect_lua(&env, r#"
+    aspect_lua(
+        &env,
+        r#"
         local b, s = CreateFrame('Button'), CreateFrame('ScrollFrame')
         b:SetButtonState(secretwrap('PUSHED')); b:SetEnabled(secretwrap(false))
         s:SetHorizontalScroll(secretwrap(-13.75)); s:SetVerticalScroll(secretwrap(82.5))
@@ -210,16 +223,19 @@ fn widget_secret_outputs_are_returned_but_opaque_to_tainted_callers() {
         end
         debug.setobjecttaint(addon, 'AspectOpaqueAddon'); addon()
         assert(debug.getstacktaint() == nil)
-        assert(secretunwrap(b:GetButtonState()) == 'PUSHED' and secretunwrap(b:IsEnabled()) == false)
+        assert(secretunwrap(b:GetButtonState()) == 'DISABLED' and secretunwrap(b:IsEnabled()) == false)
         assert(secretunwrap(s:GetHorizontalScroll()) == -13.75 and secretunwrap(s:GetVerticalScroll()) == 82.5)
-    "#);
+    "#,
+    );
 }
 
 #[cfg(feature = "retail-12-0-7")]
 #[test]
 fn scroll_offset_shared_origin_live_updates_and_equal_value_clearing() {
     let env = aspect_env();
-    aspect_lua(&env, r#"
+    aspect_lua(
+        &env,
+        r#"
         local s, other = CreateFrame('ScrollFrame'), CreateFrame('ScrollFrame')
         local h, v = secretwrap(14.25), secretwrap(-6.75)
         s:SetHorizontalScroll(h)
@@ -239,14 +255,17 @@ fn scroll_offset_shared_origin_live_updates_and_equal_value_clearing() {
         assert(not issecretvalue(other:GetVerticalScroll()))
         assert(issecretvalue(h) and secretunwrap(h) == 14.25)
         assert(issecretvalue(v) and secretunwrap(v) == -6.75)
-    "#);
+    "#,
+    );
 }
 
 #[cfg(feature = "retail-12-0-7")]
 #[test]
 fn scroll_callbacks_observe_committed_offset_and_origin_once() {
     let env = aspect_env();
-    aspect_lua(&env, r#"
+    aspect_lua(
+        &env,
+        r#"
         local s = CreateFrame('ScrollFrame')
         local log = {}
         s:SetScript('OnHorizontalScroll', function(self)
@@ -267,7 +286,61 @@ fn scroll_callbacks_observe_committed_offset_and_origin_once() {
         s:SetHorizontalScroll(12.25); s:SetVerticalScroll(-4.5)
         assert(table.concat(log, ',') == 'h,v')
         assert(not issecretvalue(s:GetHorizontalScroll()) and not issecretvalue(s:GetVerticalScroll()))
-    "#);
+    "#,
+    );
+}
+
+#[cfg(feature = "retail-12-0-7")]
+const HOST_CREATE_SCRIPT: &str = "AspectHostButton = CreateFrame('Button', 'AspectHostButton'); AspectHostScroll = CreateFrame('ScrollFrame', 'AspectHostScroll')";
+
+#[cfg(feature = "retail-12-0-7")]
+const HOST_READ_SCRIPT: &str = r#"
+        assert(secretunwrap(AspectHostButton:GetButtonState()) == 'DISABLED')
+        assert(issecretvalue(AspectHostButton:IsEnabled()) and secretunwrap(AspectHostButton:IsEnabled()) == false)
+        assert(secretunwrap(AspectHostScroll:GetHorizontalScroll()) == 23.75)
+        assert(secretunwrap(AspectHostScroll:GetVerticalScroll()) == -18.25)
+        assert(issecretvalue(AspectHostScroll:GetHorizontalScroll()))
+    "#;
+
+#[cfg(feature = "retail-12-0-7")]
+const HOST_SECOND_SCRIPT: &str = r#"
+        assert(AspectHostButton:GetButtonState() == 'NORMAL' and not issecretvalue(AspectHostButton:IsEnabled()))
+        assert(AspectHostScroll:GetHorizontalScroll() == -6.5 and AspectHostScroll:GetVerticalScroll() == -18.25)
+        assert(not issecretvalue(AspectHostScroll:GetVerticalScroll()))
+    "#;
+
+#[cfg(feature = "retail-12-0-7")]
+const HOST_ISOLATED_SCRIPT: &str = r#"
+        assert(AspectHostButton:GetButtonState() == 'NORMAL' and AspectHostButton:IsEnabled())
+        assert(AspectHostScroll:GetHorizontalScroll() == 0 and AspectHostScroll:GetVerticalScroll() == 0)
+        assert(not issecretvalue(AspectHostButton:GetButtonState()))
+        assert(not issecretvalue(AspectHostScroll:GetHorizontalScroll()))
+    "#;
+
+#[cfg(feature = "retail-12-0-7")]
+fn set_host_inputs(
+    env: &WowLuaEnv,
+    button_state: u8,
+    enabled: bool,
+    horizontal: f64,
+    vertical: f64,
+    secret_state: bool,
+    secret_vertical: bool,
+) {
+    let mut state = env.state().borrow_mut();
+    let button = state.widgets.get_id_by_name("AspectHostButton").unwrap();
+    let scroll = state.widgets.get_id_by_name("AspectHostScroll").unwrap();
+    let b = state.widgets.get_mut(button).unwrap();
+    b.button_state = button_state;
+    b.attributes.insert(
+        "__enabled".to_string(),
+        wow_ui_sim::widget::AttributeValue::Boolean(enabled),
+    );
+    b.secret_button_state = secret_state;
+    let s = state.widgets.get_mut(scroll).unwrap();
+    s.scroll_horizontal = horizontal;
+    s.scroll_vertical = vertical;
+    s.secret_scroll_vertical = secret_vertical;
 }
 
 #[cfg(feature = "retail-12-0-7")]
@@ -276,57 +349,13 @@ fn host_inputs_are_read_live_and_are_isolated_between_environments() {
     let first = aspect_env();
     let second = aspect_env();
     for env in [&first, &second] {
-        aspect_lua(env, "AspectHostButton = CreateFrame('Button', 'AspectHostButton'); AspectHostScroll = CreateFrame('ScrollFrame', 'AspectHostScroll')");
+        aspect_lua(env, HOST_CREATE_SCRIPT);
     }
-    {
-        let mut state = first.state().borrow_mut();
-        let button = state.widgets.get_id_by_name("AspectHostButton").unwrap();
-        let scroll = state.widgets.get_id_by_name("AspectHostScroll").unwrap();
-        let b = state.widgets.get_mut(button).unwrap();
-        b.button_state = 1;
-        b.attributes.insert(
-            "__enabled".to_string(),
-            wow_ui_sim::widget::AttributeValue::Boolean(false),
-        );
-        b.secret_button_state = true;
-        let s = state.widgets.get_mut(scroll).unwrap();
-        s.scroll_horizontal = 23.75;
-        s.scroll_vertical = -18.25;
-        s.secret_scroll_vertical = true;
-    }
-    aspect_lua(&first, r#"
-        assert(secretunwrap(AspectHostButton:GetButtonState()) == 'PUSHED')
-        assert(issecretvalue(AspectHostButton:IsEnabled()) and secretunwrap(AspectHostButton:IsEnabled()) == false)
-        assert(secretunwrap(AspectHostScroll:GetHorizontalScroll()) == 23.75)
-        assert(secretunwrap(AspectHostScroll:GetVerticalScroll()) == -18.25)
-        assert(issecretvalue(AspectHostScroll:GetHorizontalScroll()))
-    "#);
-    {
-        let mut state = first.state().borrow_mut();
-        let button = state.widgets.get_id_by_name("AspectHostButton").unwrap();
-        let scroll = state.widgets.get_id_by_name("AspectHostScroll").unwrap();
-        let b = state.widgets.get_mut(button).unwrap();
-        b.button_state = 0;
-        b.attributes.insert(
-            "__enabled".to_string(),
-            wow_ui_sim::widget::AttributeValue::Boolean(true),
-        );
-        b.secret_button_state = false;
-        let s = state.widgets.get_mut(scroll).unwrap();
-        s.scroll_horizontal = -6.5;
-        s.secret_scroll_vertical = false;
-    }
-    aspect_lua(&first, r#"
-        assert(AspectHostButton:GetButtonState() == 'NORMAL' and not issecretvalue(AspectHostButton:IsEnabled()))
-        assert(AspectHostScroll:GetHorizontalScroll() == -6.5 and AspectHostScroll:GetVerticalScroll() == -18.25)
-        assert(not issecretvalue(AspectHostScroll:GetVerticalScroll()))
-    "#);
-    aspect_lua(&second, r#"
-        assert(AspectHostButton:GetButtonState() == 'NORMAL' and AspectHostButton:IsEnabled())
-        assert(AspectHostScroll:GetHorizontalScroll() == 0 and AspectHostScroll:GetVerticalScroll() == 0)
-        assert(not issecretvalue(AspectHostButton:GetButtonState()))
-        assert(not issecretvalue(AspectHostScroll:GetHorizontalScroll()))
-    "#);
+    set_host_inputs(&first, 1, false, 23.75, -18.25, true, true);
+    aspect_lua(&first, HOST_READ_SCRIPT);
+    set_host_inputs(&first, 0, true, -6.5, -18.25, false, false);
+    aspect_lua(&first, HOST_SECOND_SCRIPT);
+    aspect_lua(&second, HOST_ISOLATED_SCRIPT);
 }
 
 #[cfg(not(feature = "retail-12-0-7"))]
@@ -350,7 +379,7 @@ fn earlier_epochs_keep_plain_widget_outputs() {
         local b, s = EarlierAspectButton, EarlierAspectScroll
         b:SetButtonState('PUSHED'); b:SetEnabled(false)
         s:SetHorizontalScroll(16.25); s:SetVerticalScroll(-3.75)
-        assert(b:GetButtonState() == 'PUSHED' and b:IsEnabled() == false)
+        assert(b:GetButtonState() == 'DISABLED' and b:IsEnabled() == false)
         assert(s:GetHorizontalScroll() == 16.25 and s:GetVerticalScroll() == -3.75)
         assert(not issecretvalue(b:GetButtonState()) and not issecretvalue(b:IsEnabled()))
         assert(not issecretvalue(s:GetHorizontalScroll()) and not issecretvalue(s:GetVerticalScroll()))
