@@ -15,6 +15,16 @@ local function ensure_named_frame(frameType, name, parent)
     return CreateFrame(frameType or "Frame", name, parent)
 end
 
+local function create_named_child(parent, frameType, name)
+    if frameType == "Texture" then
+        return parent:CreateTexture(name)
+    end
+    if frameType == "FontString" then
+        return parent:CreateFontString(name)
+    end
+    return CreateFrame(frameType or "Frame", name, parent)
+end
+
 local function ensure_named_child(parent, key, frameType, name)
     if parent == nil then
         return nil
@@ -23,7 +33,7 @@ local function ensure_named_child(parent, key, frameType, name)
     if existing ~= nil then
         return existing
     end
-    local child = CreateFrame(frameType or "Frame", name, parent)
+    local child = create_named_child(parent, frameType, name)
     rawset(parent, key, child)
     return child
 end
