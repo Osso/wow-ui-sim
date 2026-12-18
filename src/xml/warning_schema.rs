@@ -227,8 +227,6 @@ worldframe|worldframe,frame,layoutframe|animations,attributes,forbiddenaspects,f
 const MAINLINE_PTR_DATA: &str = r#"absdimension|absdimension||
 absinset|absinset||
 absvalue|absvalue||
-accessrestriction|accessrestriction||
-accessrestrictions|accessrestrictions|accessrestriction|
 actor|actor|scripts|N
 alpha|alpha,animation|keyvalues,scripts|N
 anchor|anchor|offset|
@@ -236,7 +234,7 @@ anchors|anchors|anchor|
 animation|animation|keyvalues,scripts|N
 animationgroup|animationgroup|animation,keyvalues,scripts|NL
 animations|animations|animationgroup|
-archaeologydigsiteframe|archaeologydigsiteframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+archaeologydigsiteframe|archaeologydigsiteframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 attribute|attribute||N
 attributes|attributes|attribute|
 barcolor|barcolor,color||
@@ -244,32 +242,32 @@ bartexture|bartexture|animations,gradient,radialprogressbar,texcoords,anchors,co
 binding|binding||TN
 bindings|bindings|binding,modifiedclick|R
 blingtexture|blingtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-browser|browser,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
-button|button,frame,layoutframe|buttonfont,buttontext,disabledtexture,highlighttexture,normaltexture,pushedtextoffset,pushedtexture,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+browser|browser,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+button|button,frame,layoutframe|buttonfont,buttontext,disabledtexture,highlighttexture,normaltexture,pushedtextoffset,pushedtexture,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 buttontext|buttontext|fontheight,shadow,anchors,color,keyvalues,mixins,scripts,size|N
-checkbutton|checkbutton,button,frame,layoutframe|checkedtexture,disabledcheckedtexture,buttonfont,buttontext,disabledtexture,highlighttexture,normaltexture,pushedtextoffset,pushedtexture,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+checkbutton|checkbutton,button,frame,layoutframe|checkedtexture,disabledcheckedtexture,buttonfont,buttontext,disabledtexture,highlighttexture,normaltexture,pushedtextoffset,pushedtexture,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 checkedtexture|checkedtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-checkout|checkout,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
-cinematicmodel|cinematicmodel,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+checkout|checkout,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+cinematicmodel|cinematicmodel,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 color|color||
 coloralphatexture|coloralphatexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
 coloralphathumbtexture|coloralphathumbtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-colorselect|colorselect,frame,layoutframe|coloralphatexture,coloralphathumbtexture,colorvaluetexture,colorvaluethumbtexture,colorwheeltexture,colorwheelthumbtexture,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+colorselect|colorselect,frame,layoutframe|coloralphatexture,coloralphathumbtexture,colorvaluetexture,colorvaluethumbtexture,colorwheeltexture,colorwheelthumbtexture,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 colorvaluetexture|colorvaluetexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
 colorvaluethumbtexture|colorvaluethumbtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
 colorwheeltexture|colorwheeltexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
 colorwheelthumbtexture|colorwheelthumbtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
 controlpoint|controlpoint||
 controlpoints|controlpoints|controlpoint|
-cooldown|cooldown,frame,layoutframe|blingtexture,edgetexture,swipetexture,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+cooldown|cooldown,frame,layoutframe|blingtexture,edgetexture,swipetexture,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 disabledcheckedtexture|disabledcheckedtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
 disabledfont|disabledfont,buttonfont|color,shadow|N
 disabledtexture|disabledtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-dressupmodel|dressupmodel,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+dressupmodel|dressupmodel,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 edgetexture|edgetexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-editbox|editbox,frame,layoutframe|fontstring,highlightcolor,textinsets,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+editbox|editbox,frame,layoutframe|fontstring,highlightcolor,textinsets,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 flipbook|flipbook,animation|keyvalues,scripts|N
-fogofwarframe|fogofwarframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+fogofwarframe|fogofwarframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 font|font|color,shadow|N
 fontfamily|fontfamily|member|N
 fontheight|fontheight,value|absvalue|
@@ -279,9 +277,9 @@ fontstringheader2|fontstringheader2|fontheight,shadow,anchors,color,keyvalues,mi
 fontstringheader3|fontstringheader3|fontheight,shadow,anchors,color,keyvalues,mixins,scripts,size|N
 forbiddenaspect|forbiddenaspect||
 forbiddenaspects|forbiddenaspects|forbiddenaspect|
-frame|frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+frame|frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 frames|frames|frame|
-gametooltip|gametooltip,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+gametooltip|gametooltip,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 gradient|gradient|maxcolor,mincolor|
 highlightcolor|highlightcolor,color||
 highlightfont|highlightfont,buttonfont|color,shadow|N
@@ -300,19 +298,19 @@ masktexture|masktexture,texture,layoutframe|maskedtextures,animations,gradient,r
 maxcolor|maxcolor,color||
 maxresize|maxresize,dimension|absdimension,reldimension|
 member|member|font|
-messageframe|messageframe,frame,layoutframe|fontstring,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+messageframe|messageframe,frame,layoutframe|fontstring,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 mincolor|mincolor,color||
-minimap|minimap,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+minimap|minimap,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 minresize|minresize,dimension|absdimension,reldimension|
 mixin|mixin||
 mixins|mixins|mixin|
-model|model,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
-modelscene|modelscene,frame,layoutframe|viewinsets,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+model|model,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+modelscene|modelscene,frame,layoutframe|viewinsets,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 modifiedclick|modifiedclick||
-movieframe|movieframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+movieframe|movieframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 normalfont|normalfont,buttonfont|color,shadow|N
 normaltexture|normaltexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-offscreenframe|offscreenframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+offscreenframe|offscreenframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 offset|offset|absdimension|
 onanimfinished|onanimfinished,scripttype||T
 onanimstarted|onanimstarted,scripttype||T
@@ -369,7 +367,6 @@ onreceivedrag|onreceivedrag,scripttype||T
 onrequestnewsize|onrequestnewsize,scripttype||T
 onscrollrangechanged|onscrollrangechanged,scripttype||T
 onshow|onshow,scripttype||T
-onsignal|onsignal,scripttype||T
 onsizechanged|onsizechanged,scripttype||T
 onspacepressed|onspacepressed,scripttype||T
 onstop|onstop,scripttype||T
@@ -385,13 +382,13 @@ onvaluechanged|onvaluechanged,scripttype||T
 onverticalscroll|onverticalscroll,scripttype||T
 origin|origin,dimension|absdimension,reldimension|
 path|path,animation|controlpoints,keyvalues,scripts|N
-playermodel|playermodel,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+playermodel|playermodel,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 postclick|postclick,scripttype||T
 preclick|preclick,scripttype||T
 pushedfont|pushedfont,buttonfont|color,shadow|N
 pushedtextoffset|pushedtextoffset|absdimension|
 pushedtexture|pushedtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-questpoiframe|questpoiframe,poiframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+questpoiframe|questpoiframe,poiframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 radialprogress|radialprogress,animation|keyvalues,scripts|N
 radialprogressbar|radialprogressbar||
 rect|rect||
@@ -400,19 +397,19 @@ relinset|relinset||
 resizebounds|resizebounds|maxresize,minresize|
 rotation|rotation,animation|keyvalues,scripts|N
 scale|scale,animation|origin,keyvalues,scripts|N
-scenariopoiframe|scenariopoiframe,poiframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+scenariopoiframe|scenariopoiframe,poiframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 scopedmodifier|scopedmodifier|actor,animationgroup,layoutframe,script|
 script|script||T
 scripts|scripts|scripttype|
 scrollchild|scrollchild|frame|
-scrollframe|scrollframe,frame,layoutframe|scrollchild,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+scrollframe|scrollframe,frame,layoutframe|scrollchild,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 shadow|shadow|color,offset|
-simplehtml|simplehtml,frame,layoutframe|fontstring,fontstringheader1,fontstringheader2,fontstringheader3,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+simplehtml|simplehtml,frame,layoutframe|fontstring,fontstringheader1,fontstringheader2,fontstringheader3,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 size|size|absdimension|
-slider|slider,frame,layoutframe|thumbtexture,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
-statusbar|statusbar,frame,layoutframe|barcolor,bartexture,accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+slider|slider,frame,layoutframe|thumbtexture,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+statusbar|statusbar,frame,layoutframe|barcolor,bartexture,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 swipetexture|swipetexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
-tabardmodel|tabardmodel,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+tabardmodel|tabardmodel,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 texcoords|texcoords|rect|
 textinsets|textinsets,insets|absinset,relinset|
 texture|texture,layoutframe|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
@@ -420,9 +417,9 @@ texturecoordtranslation|texturecoordtranslation,animation|keyvalues,scripts|N
 thumbtexture|thumbtexture|animations,gradient,radialprogressbar,texcoords,anchors,color,keyvalues,mixins,scripts,size|N
 translation|translation,animation|keyvalues,scripts|N
 ui|ui|actor,animation,animationgroup,font,fontfamily,include,layoutframe,scopedmodifier,script|RC
-unitpositionframe|unitpositionframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
+unitpositionframe|unitpositionframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN
 viewinsets|viewinsets||
-worldframe|worldframe,frame,layoutframe|accessrestrictions,animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN"#;
+worldframe|worldframe,frame,layoutframe|animations,attributes,forbiddenaspects,frames,hitrectinsets,layers,resizebounds,anchors,color,keyvalues,mixins,scripts,size|IN"#;
 
 const FOREVER_DATA: &str = r#"absdimension|absdimension||
 absinset|absinset||
@@ -1278,12 +1275,12 @@ const MAINLINE_RUNTIME: ProductRuntime = ProductRuntime {
     create_frame_taint: true,
 };
 
-const MAINLINE_PTR_SCRIPT_TYPES: &str = "OnAnimFinished,OnAnimStarted,OnArrowPressed,OnAttributeChanged,OnButtonUpdate,OnChar,OnCharComposition,OnClick,OnColorSelect,OnCooldownDone,OnCursorChanged,OnDisable,OnDoubleClick,OnDragStart,OnDragStop,OnDressModel,OnEditFocusGained,OnEditFocusLost,OnEnable,OnEnter,OnEnterPressed,OnError,OnEscapePressed,OnEvent,OnExternalLink,OnFinished,OnGamePadButtonDown,OnGamePadButtonUp,OnGamePadStick,OnHide,OnHorizontalScroll,OnHyperlinkClick,OnHyperlinkEnter,OnHyperlinkLeave,OnInputLanguageChanged,OnKeyDown,OnKeyUp,OnLeave,OnLoad,OnLoop,OnMinMaxChanged,OnModelCleared,OnModelLoaded,OnModelLoading,OnMouseDown,OnMouseUp,OnMouseWheel,OnMovieFinished,OnPanFinished,OnPause,OnPlay,OnReceiveDrag,OnRequestNewSize,OnScrollRangeChanged,OnShow,OnSignal,OnSizeChanged,OnSpacePressed,OnStop,OnTabPressed,OnTextChanged,OnTextSet,OnTooltipCleared,OnTooltipSetDefaultAnchor,OnTooltipSetFramestack,OnUiMapChanged,OnUpdate,OnValueChanged,OnVerticalScroll,PostClick,PreClick";
+const MAINLINE_PTR_SCRIPT_TYPES: &str = "OnAnimFinished,OnAnimStarted,OnArrowPressed,OnAttributeChanged,OnButtonUpdate,OnChar,OnCharComposition,OnClick,OnColorSelect,OnCooldownDone,OnCursorChanged,OnDisable,OnDoubleClick,OnDragStart,OnDragStop,OnDressModel,OnEditFocusGained,OnEditFocusLost,OnEnable,OnEnter,OnEnterPressed,OnError,OnEscapePressed,OnEvent,OnExternalLink,OnFinished,OnGamePadButtonDown,OnGamePadButtonUp,OnGamePadStick,OnHide,OnHorizontalScroll,OnHyperlinkClick,OnHyperlinkEnter,OnHyperlinkLeave,OnInputLanguageChanged,OnKeyDown,OnKeyUp,OnLeave,OnLoad,OnLoop,OnMinMaxChanged,OnModelCleared,OnModelLoaded,OnModelLoading,OnMouseDown,OnMouseUp,OnMouseWheel,OnMovieFinished,OnPanFinished,OnPause,OnPlay,OnReceiveDrag,OnRequestNewSize,OnScrollRangeChanged,OnShow,OnSizeChanged,OnSpacePressed,OnStop,OnTabPressed,OnTextChanged,OnTextSet,OnTooltipCleared,OnTooltipSetDefaultAnchor,OnTooltipSetFramestack,OnUiMapChanged,OnUpdate,OnValueChanged,OnVerticalScroll,PostClick,PreClick";
 const MAINLINE_PTR_WARNERS: &str = "fontstring,line,texture,vectorgraphics,worldframe";
 const MAINLINE_PTR_RUNTIME: ProductRuntime = ProductRuntime {
     bare_script_warning: true,
     duplicate_file_load: true,
-    script_error: true,
+    script_error: false,
     create_frame_taint: true,
 };
 

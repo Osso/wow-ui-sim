@@ -8,7 +8,7 @@ OUT = Path(__file__).resolve().parents[1] / "src/xml/warning_schema.rs"
 
 PRODUCTS = {
     "MAINLINE": "wow",
-    "MAINLINE_PTR": "wowxptr",
+    "MAINLINE_PTR": "wowt",
     "FOREVER": "wowf",
     "CLASSIC": "wow_classic",
     "CLASSIC_ERA": "wow_classic_era",
@@ -17,7 +17,7 @@ PRODUCTS = {
 
 SCRIPT_TYPE_PRODUCTS = {
     "MAINLINE": "wow",
-    "MAINLINE_PTR": "wowxptr",
+    "MAINLINE_PTR": "wowt",
     "FOREVER": "wowf",
     "CLASSIC": "wow_classic",
     "CLASSIC_ERA": "wow_classic_era",
@@ -25,33 +25,52 @@ SCRIPT_TYPE_PRODUCTS = {
 }
 
 
-def runtime_config(product):
-    runtime = False
-    bare = false = duplicate = scripterror = create_frame_taint = False
+def runtime_lines(lines):
+    active = False
+    result = []
+    for line in lines:
+        if line == "runtime:":
+            active = True
+            continue
+        if active and line and not line.startswith(" "):
+            break
+        if active:
+            result.append(line)
+    return result
+
+
+def runtime_flag(lines, key):
+    for line in lines:
+        if line.startswith("  ") and not line.startswith("    "):
+            name, _, value = line.strip().partition(":")
+            if name == key:
+                return value.strip() == "true"
+    return False
+
+
+def runtime_warners(lines):
     warners = []
     in_warners = False
-    for line in (ROOT / product / "config.yaml").read_text().splitlines():
-        if line == "runtime:":
-            runtime = True
-            continue
-        if runtime and line and not line.startswith(" "):
-            break
-        if not runtime:
-            continue
+    for line in lines:
         if line.startswith("  ") and not line.startswith("    "):
             in_warners = line.strip() == "warners:"
-            key, _, value = line.strip().partition(":")
-            if key == "bareScriptWarning" and value.strip() == "true":
-                bare = True
-            elif key == "duplicatefileload" and value.strip() == "true":
-                duplicate = True
-            elif key == "scripterror" and value.strip() == "true":
-                scripterror = True
-            elif key == "createframetaint" and value.strip() == "true":
-                create_frame_taint = True
         elif in_warners and line.startswith("    ") and line.strip().endswith(":"):
             warners.append(line.strip()[:-1])
-    return bare, duplicate, scripterror, create_frame_taint, sorted(warners)
+    return sorted(warners)
+
+
+def runtime_config(product):
+    lines = runtime_lines((ROOT / product / "config.yaml").read_text().splitlines())
+    flags = [
+        runtime_flag(lines, key)
+        for key in (
+            "bareScriptWarning",
+            "duplicatefileload",
+            "scripterror",
+            "createframetaint",
+        )
+    ]
+    return flags[0], flags[1], flags[2], flags[3], runtime_warners(lines)
 
 
 def script_types(product):
@@ -85,8 +104,7 @@ def field(block, indent, name):
     prefix = " " * indent + name + ":"
     for line in block:
         if line.startswith(prefix):
-            value = line[len(prefix):].strip()
-            return value
+            return line[len(prefix) :].strip()
     return None
 
 
@@ -98,7 +116,11 @@ def direct_attrs(block):
             in_attrs = True
             continue
         if in_attrs:
-            if line.startswith("    ") and not line.startswith("      ") and line.strip().endswith(":"):
+            if (
+                line.startswith("    ")
+                and not line.startswith("      ")
+                and line.strip().endswith(":")
+            ):
                 attrs.add(line.strip()[:-1].lower())
             elif line and not line.startswith("    "):
                 break
@@ -124,82 +146,115 @@ def contents_tags(block):
     return tags, False
 
 
-def flatten(blocks):
-    extends = {}
-    sealed = {}
-    virtual = {}
-    roots = {}
-    containment = {}
-    direct_tags = {}
-    direct_text = {}
-    for tag, block in blocks.items():
-        extends[tag] = field(block, 2, "extends")
-        sealed[tag] = field(block, 2, "sealed") == "true"
-        virtual[tag] = field(block, 2, "virtual") == "true"
-        roots[tag] = field(block, 2, "root") == "true"
-        containment[tag] = field(block, 2, "containmentwarnings") == "true"
-        tags, text = contents_tags(block)
-        direct_tags[tag] = tags
-        direct_text[tag] = text
-    out = {}
-    for tag, block in blocks.items():
-        if virtual[tag]:
+def flatten_tables(blocks):
+    return {
+        "extends": {tag: field(block, 2, "extends") for tag, block in blocks.items()},
+        "sealed": {
+            tag: field(block, 2, "sealed") == "true" for tag, block in blocks.items()
+        },
+        "virtual": {
+            tag: field(block, 2, "virtual") == "true" for tag, block in blocks.items()
+        },
+        "roots": {tag: field(block, 2, "root") == "true" for tag, block in blocks.items()},
+        "containment": {
+            tag: field(block, 2, "containmentwarnings") == "true"
+            for tag, block in blocks.items()
+        },
+        "direct_tags": {tag: contents_tags(block)[0] for tag, block in blocks.items()},
+        "direct_text": {tag: contents_tags(block)[1] for tag, block in blocks.items()},
+    }
+
+
+def supertype_list(tag, extends, sealed):
+    key = tag.lower()
+    sup = [key]
+    climbing = not sealed[tag]
+    cur = tag
+    while extends[cur]:
+        nxt = extends[cur]
+        if climbing:
+            sup.append(nxt.lower())
+        cur = nxt
+        climbing = climbing and not sealed[cur]
+    return sup
+
+
+def content_list(tag, tables):
+    kids = []
+    text = False
+    cur = tag
+    while True:
+        text = text or tables["direct_text"][cur]
+        kids.extend(tables["direct_tags"][cur])
+        if not tables["extends"][cur]:
+            break
+        cur = tables["extends"][cur]
+    return kids, text
+
+
+def looping_attr_warned(block):
+    in_attrs = False
+    in_looping = False
+    for line in block:
+        if line == "  attributes:":
+            in_attrs = True
             continue
-        key = tag.lower()
-        sup = [key]
-        climbing = not sealed[tag]
-        cur = tag
-        while extends[cur]:
-            nxt = extends[cur]
-            if climbing:
-                sup.append(nxt.lower())
-            cur = nxt
-            climbing = climbing and not sealed[cur]
-        kids = []
-        text = False
-        cur = tag
-        while True:
-            text = text or direct_text[cur]
-            kids.extend(direct_tags[cur])
-            if not extends[cur]:
-                break
-            cur = extends[cur]
-        attrs = set()
-        warns_looping = False
-        cur = tag
-        while True:
-            attrs |= direct_attrs(blocks[cur])
-            cur_block = blocks[cur]
+        if not in_attrs:
+            continue
+        if (
+            line.startswith("    ")
+            and not line.startswith("      ")
+            and line.strip().endswith(":")
+        ):
+            in_looping = line.strip()[:-1].lower() == "looping"
+        elif in_looping and "warnsoninvalid: true" in line:
+            return True
+        elif line and not line.startswith("    "):
             in_attrs = False
-            in_looping = False
-            for line in cur_block:
-                if line == "  attributes:":
-                    in_attrs = True
-                    continue
-                if in_attrs:
-                    if line.startswith("    ") and not line.startswith("      ") and line.strip().endswith(":"):
-                        in_looping = line.strip()[:-1].lower() == "looping"
-                    elif in_looping and "warnsoninvalid: true" in line:
-                        warns_looping = True
-                    elif line and not line.startswith("    "):
-                        in_attrs = False
-            if not extends[cur]:
-                break
-            cur = extends[cur]
-        flags = []
-        if roots[tag]:
-            flags.append("R")
-        if containment[tag]:
-            flags.append("C")
-        if text:
-            flags.append("T")
-        if "intrinsic" in attrs:
-            flags.append("I")
-        if "name" in attrs:
-            flags.append("N")
-        if warns_looping:
-            flags.append("L")
-        out[key] = (sup, kids, "".join(flags))
+    return False
+
+
+def attribute_info(tag, blocks, extends):
+    attrs = set()
+    warns_looping = False
+    cur = tag
+    while True:
+        attrs |= direct_attrs(blocks[cur])
+        warns_looping = warns_looping or looping_attr_warned(blocks[cur])
+        if not extends[cur]:
+            break
+        cur = extends[cur]
+    return attrs, warns_looping
+
+
+def tag_flags(tag, tables, attrs, warns_looping, text):
+    flags = []
+    if tables["roots"][tag]:
+        flags.append("R")
+    if tables["containment"][tag]:
+        flags.append("C")
+    if text:
+        flags.append("T")
+    if "intrinsic" in attrs:
+        flags.append("I")
+    if "name" in attrs:
+        flags.append("N")
+    if warns_looping:
+        flags.append("L")
+    return "".join(flags)
+
+
+def flatten(blocks):
+    tables = flatten_tables(blocks)
+    out = {}
+    for tag in blocks:
+        if tables["virtual"][tag]:
+            continue
+        sup = supertype_list(tag, tables["extends"], tables["sealed"])
+        kids, text = content_list(tag, tables)
+        attrs, warns_looping = attribute_info(tag, blocks, tables["extends"])
+        flags = tag_flags(tag, tables, attrs, warns_looping, text)
+        out[tag.lower()] = (sup, kids, flags)
     return out
 
 
@@ -211,8 +266,8 @@ def encode(flat):
     return "\n".join(rows)
 
 
-def main():
-    parts = [
+def header_schema_parts():
+    return [
         "//! Generated XML warning schema. Source: wowless product xml.yaml.",
         "//! Regenerate with tools/gen_xml_warning_schema.py.",
         "",
@@ -230,6 +285,11 @@ def main():
         "    pub warns_looping: bool,",
         "}",
         "",
+    ]
+
+
+def header_access_parts():
+    return [
         "#[derive(Debug)]",
         "pub struct XmlProductSchema {",
         "    pub tags: HashMap<&'static str, XmlTagSchema>,",
@@ -243,13 +303,21 @@ def main():
         "}",
         "",
     ]
+
+
+def schema_data_parts():
+    parts = []
     for name, product in PRODUCTS.items():
         blocks = parse_blocks((ROOT / product / "xml.yaml").read_text())
         encoded = encode(flatten(blocks))
         assert '"#' not in encoded
         parts.append(f'const {name}_DATA: &str = r#"{encoded}"#;')
         parts.append("")
-    parts += [
+    return parts
+
+
+def schema_parse_parts():
+    return [
         "fn parse(data: &'static str) -> XmlProductSchema {",
         "    let mut tags = HashMap::new();",
         "    for line in data.lines() {",
@@ -275,6 +343,10 @@ def main():
         "}",
         "",
     ]
+
+
+def schema_accessor_parts():
+    parts = []
     for name in PRODUCTS:
         parts += [
             f"static {name}: OnceLock<XmlProductSchema> = OnceLock::new();",
@@ -283,6 +355,11 @@ def main():
             "}",
             "",
         ]
+    return parts
+
+
+def runtime_constant_parts():
+    parts = []
     for name, product in SCRIPT_TYPE_PRODUCTS.items():
         types = ",".join(script_types(product))
         bare, duplicate, scripterror, create_frame_taint, warners = runtime_config(product)
@@ -298,7 +375,11 @@ def main():
             "};",
             "",
         ]
-    parts += [
+    return parts
+
+
+def profile_api_parts():
+    return [
         "pub struct ProductRuntime {",
         "    pub bare_script_warning: bool,",
         "    pub duplicate_file_load: bool,",
@@ -309,25 +390,30 @@ def main():
         "fn active_variant() -> (&'static str, &'static str, &'static ProductRuntime) {",
         "    match crate::client_profile::ACTIVE {",
         "        crate::client_profile::ClientProfile::Retail => {",
-        '            (MAINLINE_SCRIPT_TYPES, MAINLINE_WARNERS, &MAINLINE_RUNTIME)',
+        "            (MAINLINE_SCRIPT_TYPES, MAINLINE_WARNERS, &MAINLINE_RUNTIME)",
         "        }",
         "        crate::client_profile::ClientProfile::Ptr => {",
-        '            (MAINLINE_PTR_SCRIPT_TYPES, MAINLINE_PTR_WARNERS, &MAINLINE_PTR_RUNTIME)',
+        "            (MAINLINE_PTR_SCRIPT_TYPES, MAINLINE_PTR_WARNERS, &MAINLINE_PTR_RUNTIME)",
         "        }",
         "        crate::client_profile::ClientProfile::Wrath => {",
-        '            (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME)',
+        "            (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME)",
         "        }",
         "        crate::client_profile::ClientProfile::Mists => {",
-        '            (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME)',
+        "            (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME)",
         "        }",
+    ]
+
+
+def profile_api_tail_parts():
+    return [
         "        crate::client_profile::ClientProfile::Era => {",
-        '            (CLASSIC_ERA_SCRIPT_TYPES, CLASSIC_ERA_WARNERS, &CLASSIC_ERA_RUNTIME)',
+        "            (CLASSIC_ERA_SCRIPT_TYPES, CLASSIC_ERA_WARNERS, &CLASSIC_ERA_RUNTIME)",
         "        }",
         "        crate::client_profile::ClientProfile::Anniversary => {",
-        '            (ANNIVERSARY_SCRIPT_TYPES, ANNIVERSARY_WARNERS, &ANNIVERSARY_RUNTIME)',
+        "            (ANNIVERSARY_SCRIPT_TYPES, ANNIVERSARY_WARNERS, &ANNIVERSARY_RUNTIME)",
         "        }",
         "        crate::client_profile::ClientProfile::WowForever => {",
-        '            (FOREVER_SCRIPT_TYPES, FOREVER_WARNERS, &FOREVER_RUNTIME)',
+        "            (FOREVER_SCRIPT_TYPES, FOREVER_WARNERS, &FOREVER_RUNTIME)",
         "        }",
         "    }",
         "}",
@@ -346,11 +432,10 @@ def main():
         "}",
         "",
     ]
-    # remove trailing empty duplicates generated earlier? no
-    for name in PRODUCTS:
-        pass
 
-    parts += [
+
+def active_schema_parts():
+    return [
         "pub fn active() -> &'static XmlProductSchema {",
         "    match crate::client_profile::ACTIVE {",
         "        crate::client_profile::ClientProfile::Retail => mainline(),",
@@ -364,6 +449,18 @@ def main():
         "}",
         "",
     ]
+
+
+def main():
+    parts = header_schema_parts()
+    parts += header_access_parts()
+    parts += schema_data_parts()
+    parts += schema_parse_parts()
+    parts += schema_accessor_parts()
+    parts += runtime_constant_parts()
+    parts += profile_api_parts()
+    parts += profile_api_tail_parts()
+    parts += active_schema_parts()
     OUT.write_text("\n".join(parts))
 
 
