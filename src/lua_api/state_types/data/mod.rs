@@ -1,6 +1,8 @@
 //! Data-only field modules moved out of c_api and lua_api::globals::real.
 
+#[cfg(feature = "retail-12-0-5")]
 pub mod action_count_info;
+#[cfg(feature = "retail-12-0-5")]
 pub mod aura_entry_ids;
 pub mod calendar_day_event_record;
 pub mod collection_name_search;
@@ -17,6 +19,7 @@ pub mod pvp_fields;
 pub mod recipe_rank_tooltip;
 pub mod spell_tooltip;
 pub mod tooltip_hyperlink_inputs;
+#[cfg(feature = "retail-12-0-5")]
 pub mod tooltip_item_context;
 pub mod transmog_collection_types;
 pub mod transmog_outfit_model;
