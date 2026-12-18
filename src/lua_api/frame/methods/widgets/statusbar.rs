@@ -2,7 +2,9 @@
 
 use super::shared::{opt_f32, rgba_from_stack, val_to_bool, val_to_f64};
 use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
-use crate::lua_api::globals::lua_duration_object::duration_has_secret_values;
+use crate::lua_api::globals::lua_duration_object::{
+    duration_has_secret_values, is_duration_object,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
     get_or_create_frame_fields, sync_child_to_rilua, table_get_static, table_set_static,
@@ -34,7 +36,7 @@ pub(super) fn statusbar_child_id(sim: &crate::lua_api::SimState, id: u64) -> Opt
 fn resolve_bar_id(state: &mut LuaState, id: u64, texture_val: rilua::Val) -> LuaResult<u64> {
     let existing = {
         let sim = borrow_state(state)?;
-        sim.widgets.get(id).and_then(|f| f.statusbar_bar_id)
+        statusbar_child_id(&sim, id)
     };
     if let Some(bar_id) = existing {
         return Ok(bar_id);
@@ -49,6 +51,7 @@ fn resolve_bar_id(state: &mut LuaState, id: u64, texture_val: rilua::Val) -> Lua
 fn create_bar_texture_child(state: &mut LuaState, id: u64) -> LuaResult<u64> {
     let mut child = crate::widget::Frame::new(WidgetType::Texture, None, Some(id));
     child.parent_key = Some("BarTexture".to_string());
+    child.vertex_color = Some(crate::widget::Color::new(1.0, 1.0, 1.0, 1.0));
     let child_id = child.id;
     {
         let mut sim = borrow_state_mut(state)?;
@@ -237,7 +240,9 @@ pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         apply_bar_texture(&mut sim, id, bar_id, path, file_id);
     }
-    Ok(0)
+    drop(sim);
+    state.push(Val::Bool(true));
+    Ok(1)
 }
 
 pub(super) fn get_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
@@ -341,7 +346,10 @@ pub(super) fn set_to_target_value(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_timer_duration(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let duration = stack_val(state, 2);
-    if cfg!(feature = "client-wowforever") && matches!(duration, Val::Userdata(_)) {
+    if cfg!(feature = "client-wowforever")
+        && matches!(duration, Val::Userdata(_))
+        && !is_duration_object(state, duration)
+    {
         return Err(rilua::runtime_error(
             "expected duration object, not userdata",
         ));

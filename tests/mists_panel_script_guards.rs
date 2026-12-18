@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::{os::unix::fs::PermissionsExt, process::Command};
 
 fn repo_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
 }
 
 fn read_repo_file(path: &str) -> String {
@@ -37,7 +37,8 @@ fn write_executable(path: &std::path::Path, contents: &str) {
 #[cfg(unix)]
 fn path_with_prepend(directory: &std::path::Path) -> std::ffi::OsString {
     let current_path = std::env::var_os("PATH").expect("PATH should be set");
-    let paths = std::iter::once(directory.to_path_buf()).chain(std::env::split_paths(&current_path));
+    let paths =
+        std::iter::once(directory.to_path_buf()).chain(std::env::split_paths(&current_path));
 
     std::env::join_paths(paths).expect("failed to prepend fake executable directory to PATH")
 }

@@ -13,7 +13,7 @@ use keybinding_panel_fixtures::setup_env;
 #[cfg(not(feature = "client-wrath"))]
 use keybinding_panel_fixtures::{BLIZZARD_ADDONS, BLIZZARD_TOKEN_UI_ADDON, blizzard_ui_dir};
 #[cfg(not(feature = "client-wrath"))]
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(not(feature = "client-wrath"))]
@@ -787,23 +787,28 @@ fn original_bag_new_item_glows_follow_owned_battle_pay_classification() {
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     disable_combined_bags(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearBags()
         A_Admin.AddBagItem(0, 1, 6948)
         A_Admin.AddBagItem(0, 2, 6948)
         A_Admin.SetBagItemBattlePay(0, 1, true)
         ToggleAllBags()
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
     assert_eq!(battle_pay_glows(&env), (true, false, false, true));
-    env.exec("A_Admin.SetBagItemBattlePay(0, 1, false); A_Admin.SetBagItemBattlePay(0, 2, true)").unwrap();
+    env.exec("A_Admin.SetBagItemBattlePay(0, 1, false); A_Admin.SetBagItemBattlePay(0, 2, true)")
+        .unwrap();
     env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
     assert_eq!(battle_pay_glows(&env), (false, true, true, false));
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn battle_pay_glows(env: &WowLuaEnv) -> (bool, bool, bool, bool) {
-    env.eval(r#"
+    env.eval(
+        r#"
         assert(ContainerFrame1:IsShown() and ContainerFrame1.refresh == nil)
         local slots = {}
         for _, button in ContainerFrame1:EnumerateValidItems() do
@@ -811,7 +816,9 @@ fn battle_pay_glows(env: &WowLuaEnv) -> (bool, bool, bool, bool) {
         end
         return slots[1].BattlepayItemTexture:IsShown(), slots[1].NewItemTexture:IsShown(),
                slots[2].BattlepayItemTexture:IsShown(), slots[2].NewItemTexture:IsShown()
-    "#).unwrap()
+    "#,
+    )
+    .unwrap()
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

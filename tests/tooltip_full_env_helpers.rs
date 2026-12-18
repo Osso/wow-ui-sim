@@ -104,7 +104,7 @@ pub fn load_full_env_without_post_load_with_addon_hook(
     env.set_screen_size(1024.0, 768.0);
 
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
 

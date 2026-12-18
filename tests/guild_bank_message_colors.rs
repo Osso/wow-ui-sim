@@ -3,7 +3,7 @@
     feature = "gui"
 ))]
 
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
@@ -54,7 +54,10 @@ fn log_glyph_colors(env: &WowLuaEnv) -> Vec<[f32; 4]> {
     let sim = env.state().borrow();
     let log = sim.widgets.get_id_by_name("GuildBankMessageFrame").unwrap();
     let log = sim.widgets.get(log).unwrap();
-    let container = sim.widgets.get(log.children_keys["FontStringContainer"]).unwrap();
+    let container = sim
+        .widgets
+        .get(log.children_keys["FontStringContainer"])
+        .unwrap();
     let buckets = [container.children.clone()];
     let params = RegistryQuadBatchParams::new(&sim.widgets, (1600.0, 1200.0), &buckets)
         .root_name(Some("GuildBankMessageFrame"))

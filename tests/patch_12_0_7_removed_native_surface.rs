@@ -15,7 +15,7 @@ const DEPRECATED_FILES: &[&str] = &[
 
 fn read_cached_lua(relative_path: &str) -> String {
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     let path = addons.join(relative_path);
     std::fs::read_to_string(&path)
@@ -492,7 +492,7 @@ fn minimap_removals_survive_full_cached_game_ui_startup() {
 
     let env = WowLuaEnv::new().unwrap();
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     env.set_screen_size(1024.0, 768.0);
     env.set_screen_mode(ScreenKind::Game);

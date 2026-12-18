@@ -437,7 +437,7 @@ fn raid_target_icons_update_real_blizzard_target_frame_consumer() {
             |env, _loaded| {
                 // Exercise the complete Lua consumer, not historical XML construction.
                 let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-                    std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+                    std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")),
                 );
                 let source = std::fs::read_to_string(
                     addons.join("Blizzard_UnitFrame/Mainline/TargetFrame.lua"),
@@ -677,7 +677,8 @@ fn target_priority_highlight_preserves_selection_and_releases_request() {
     assert_priority_request(&env, true, true, false);
     env.exec("ClearTarget(); assert(select('#', TargetPriorityHighlightStart())==0 and UnitGUID('target')==nil)").unwrap();
     assert_priority_request(&env, false, false, true);
-    env.exec("TargetPriorityHighlightEnd(); assert(UnitGUID('target')==nil)").unwrap();
+    env.exec("TargetPriorityHighlightEnd(); assert(UnitGUID('target')==nil)")
+        .unwrap();
     assert_priority_request(&env, false, false, false);
 }
 
@@ -688,6 +689,11 @@ fn assert_priority_request(env: &WowLuaEnv, delay: bool, has_target: bool, activ
     assert_eq!(held.active, active);
     assert_eq!(held.use_start_delay, delay);
     assert_eq!(held.deadline, None);
-    assert_eq!(held.saved_guid.as_deref(), sim.current_target.as_ref().map(|target| target.guid.as_str()));
+    assert_eq!(
+        held.saved_guid.as_deref(),
+        sim.current_target
+            .as_ref()
+            .map(|target| target.guid.as_str())
+    );
     assert_eq!(held.saved_guid.is_some(), has_target);
 }

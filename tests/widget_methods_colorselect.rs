@@ -350,8 +350,13 @@ fn original_color_picker_clamps_opening_opacity() {
         &["Blizzard_ColorPickerFrame"],
         &[],
         |env, loaded| {
-            assert!(loaded.iter().any(|name| name == "Blizzard_ColorPickerFrame"));
-            env.exec(r#"
+            assert!(
+                loaded
+                    .iter()
+                    .any(|name| name == "Blizzard_ColorPickerFrame")
+            );
+            env.exec(
+                r#"
                 local frame = ColorPickerFrame
                 for _, case in ipairs({{-0.25, 0}, {1.25, 1}}) do
                     frame:Hide()
@@ -360,7 +365,9 @@ fn original_color_picker_clamps_opening_opacity() {
                     assert(frame:GetColorAlpha() == case[2], 'opening opacity not clamped')
                 end
                 frame:Hide()
-            "#).unwrap();
+            "#,
+            )
+            .unwrap();
         },
     );
 }
@@ -1020,7 +1027,7 @@ fn test_statusbar_timer_duration_round_trips_duration_object() {
             duration.debugTag = "statusbar-timer"
             sb:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate, Enum.StatusBarTimerDirection.RemainingTime)
             local stored = sb:GetTimerDuration()
-            return rawequal(duration, stored), stored.debugTag, type(stored) == "table"
+            return rawequal(duration, stored), stored.debugTag, type(stored) == "userdata"
         "#,
         )
         .unwrap();
@@ -1032,6 +1039,6 @@ fn test_statusbar_timer_duration_round_trips_duration_object() {
     assert_eq!(result.1, "statusbar-timer");
     assert!(
         result.2,
-        "status bar timer should stay a LuaDurationObject table"
+        "status bar timer should stay a LuaDurationObject userdata"
     );
 }

@@ -147,7 +147,7 @@ fn seed_owned_decor_pet(env: &WowLuaEnv) {
 
 fn doc_path(doc_file: &str) -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
     .join("Blizzard_APIDocumentationGenerated")
     .join(doc_file)

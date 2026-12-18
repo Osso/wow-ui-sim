@@ -105,7 +105,7 @@ pub(crate) fn hook_component_allowed(
 }
 
 /// AlwaysPropagateInput forces mouse and keyboard propagation for this frame.
-pub(crate) fn input_propagation_forced(state: &mut LuaState, frame_id: u64) -> LuaResult<bool> {
+pub fn input_propagation_forced(state: &mut LuaState, frame_id: u64) -> LuaResult<bool> {
     let mask = borrow_state(state)?
         .widgets
         .get(frame_id)

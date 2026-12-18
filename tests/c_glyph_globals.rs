@@ -3,6 +3,10 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn source_path(relative_path: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
+
 fn arm_cursor_glyph(env: &WowLuaEnv, name: &str) {
     let mut state = env.state().borrow_mut();
     state.glyph.pending_glyph_name = Some(name.to_string());
@@ -12,11 +16,11 @@ fn arm_cursor_glyph(env: &WowLuaEnv, name: &str) {
 #[test]
 fn glyph_globals_live_under_real_globals_boundary() {
     assert!(
-        !std::path::Path::new("src/lua_api/globals/glyph_state.rs").exists(),
+        !source_path("src/lua_api/globals/glyph_state.rs").exists(),
         "glyph globals are modeled through SimState and belong under globals::real",
     );
     assert!(
-        std::path::Path::new("src/lua_api/globals/real/glyph_state.rs").exists(),
+        source_path("src/lua_api/globals/real/glyph_state.rs").exists(),
         "glyph globals should stay classified as real modeled Lua globals",
     );
 }

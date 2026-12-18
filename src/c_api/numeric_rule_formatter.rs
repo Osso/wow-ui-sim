@@ -5,11 +5,11 @@ mod model;
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::methods::{
-    call_function_state, create_string, registry_get, registry_set, table_get, table_set_static,
+    call_function_state, create_string, registry_get, registry_set, table_get,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use model::Breakpoint;
-use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table, value::Userdata};
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 const METATABLE: &str = "NumericRuleFormatter";
@@ -57,33 +57,27 @@ fn register_rounding_enum(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn metatable(state: &mut LuaState) -> LuaResult<GcRef<Table>> {
-    let table = rilua::stdlib::new_metatable(state, METATABLE)?;
-    if !matches!(
-        table_get(state, Val::Table(table), "FormatNumber"),
-        Val::Function(_)
-    ) {
-        table_set_static(state, Val::Table(table), "__index", Val::Table(table));
+fn push_formatter(state: &mut LuaState, formatter: NumericRuleFormatter) -> LuaResult<u32> {
+    if let Some(prepared) = crate::c_api::luaobject::prepare_type(state, METATABLE)? {
         for (name, method) in [
-            ("FormatNumber", format_number as rilua::RustFn),
-            ("AddBreakpoint", add_breakpoint),
+            ("AddBreakpoint", add_breakpoint as rilua::RustFn),
             ("ClearBreakpoints", clear_breakpoints),
             ("Copy", copy),
             ("GetBreakpoints", get_breakpoints),
             ("SetBreakpoints", set_breakpoints),
         ] {
-            table_set_rust_fn_static(state, table, name, method)?;
+            table_set_rust_fn_static(state, prepared.methods, name, method)?;
         }
+        let shared = crate::c_api::numeric_formatter::shared_format_number(state);
+        crate::lua_api::methods::table_set_static(
+            state,
+            Val::Table(prepared.methods),
+            "FormatNumber",
+            shared,
+        );
     }
-    Ok(table)
-}
-
-fn push_formatter(state: &mut LuaState, formatter: NumericRuleFormatter) -> LuaResult<u32> {
-    let table = metatable(state)?;
-    let object = state
-        .gc
-        .alloc_userdata(Userdata::with_metatable(Box::new(formatter), table));
-    state.push(Val::Userdata(object));
+    let object = crate::c_api::luaobject::allocate_object(state, METATABLE, formatter)?;
+    state.push(object);
     Ok(1)
 }
 
@@ -106,7 +100,6 @@ fn formatter(state: &LuaState, object: Val) -> LuaResult<&NumericRuleFormatter> 
 }
 
 /// Test actual host-owned identity, not the public FormatNumber property.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn is_formatter(state: &LuaState, object: Val) -> bool {
     formatter(state, object).is_ok()
 }
@@ -125,11 +118,9 @@ fn formatter_mut(state: &mut LuaState) -> LuaResult<&mut NumericRuleFormatter> {
         .ok_or_else(|| runtime_error("incompatible NumericRuleFormatter receiver"))
 }
 
-fn format_number(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn format_stack_input(state: &mut LuaState, object: Val) -> LuaResult<Val> {
     let input = read_format_input(state)?;
-    let result = format_value(state, stack_val(state, 1), input)?;
-    state.push(result);
-    Ok(1)
+    format_value(state, object, input)
 }
 
 /// Native dispatch only: decoded numbers cannot reach a replaced Lua FormatNumber.

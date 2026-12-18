@@ -162,7 +162,7 @@ fn fixture() -> WowLuaEnv {
 /// as test data, never inspect simulator source or internal dispatch choices.
 fn install_cached_shape_checker(env: &WowLuaEnv) {
     let docs = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ))
     .join("Blizzard_APIDocumentationGenerated");
     let mut definitions = Vec::new();

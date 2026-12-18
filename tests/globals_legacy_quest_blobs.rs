@@ -2,9 +2,7 @@
 
 //! Tests for quest log, POI blobs, map ID, tooltip, and cursor position.
 
-use wow_ui_sim::iced_app::{
-    RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs,
-};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -524,19 +522,37 @@ fn test_get_cursor_position_updates_dynamically() {
 fn original_scenario_blob_refresh_renders_only_the_selected_map() {
     use wow_ui_sim::lua_api::state::ScenarioMapPois;
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"], &[], |env, _| {
+        &[
+            "Blizzard_WorldMap",
+            "Blizzard_FrameXML",
+            "Blizzard_UIParentPanelManager",
+        ],
+        &[],
+        |env, _| {
             let mut sim = env.state().borrow_mut();
             sim.scenario.in_scenario = true;
-            sim.scenario_presentation.map_pois.insert(2248, ScenarioMapPois {
-                polygons: vec![vec![(0.1,0.1), (0.5,0.1), (0.5,0.5)]],
-                ..Default::default()
-            });
+            sim.scenario_presentation.map_pois.insert(
+                2248,
+                ScenarioMapPois {
+                    polygons: vec![vec![(0.1, 0.1), (0.5, 0.1), (0.5, 0.5)]],
+                    ..Default::default()
+                },
+            );
             drop(sim);
             env.exec(SCENARIO_BLOB_TEST).unwrap();
             for (map, visible) in [(2248, true), (84, false)] {
-                env.exec(&format!("ScenarioBlobTest:SetMapID({map}); ScenarioBlobTest:Refresh()")).unwrap();
+                env.exec(&format!(
+                    "ScenarioBlobTest:SetMapID({map}); ScenarioBlobTest:Refresh()"
+                ))
+                .unwrap();
                 let batch = build_quads(env);
-                assert_eq!(batch.texture_requests.iter().any(|request| request.path.ends_with("UI-QuestBlob-Inside")), visible);
+                assert_eq!(
+                    batch
+                        .texture_requests
+                        .iter()
+                        .any(|request| request.path.ends_with("UI-QuestBlob-Inside")),
+                    visible
+                );
             }
         },
     );

@@ -635,6 +635,7 @@ pub(crate) mod spell_tooltip_cost;
 #[cfg(test)]
 mod spell_tooltip_cost_tests;
 pub(crate) mod talent_spell;
+pub use talent_spell::spell_id_for_talent;
 pub(crate) mod unit_aura_access;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod unit_comparison;
@@ -722,6 +723,7 @@ pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_upgrade_preview;
+pub(crate) mod luaobject;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod merchant_repair;
 pub(crate) mod new_items;
@@ -756,7 +758,13 @@ pub(crate) mod loss_of_control;
 mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]
 pub(crate) mod native_icu;
-#[cfg(feature = "numeric-rule-formatters")]
+pub(crate) mod numeric_formatter;
+#[cfg(any(
+    feature = "numeric-rule-formatters",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) mod numeric_rule_formatter;
 pub(crate) mod on_update_modes;
 #[cfg(feature = "retail-12-0-5")]

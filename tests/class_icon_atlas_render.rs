@@ -29,7 +29,7 @@ fn named_rect(env: &WowLuaEnv, name: &str, width: f32, height: f32) -> (f32, f32
         .widgets
         .get_id_by_name(name)
         .unwrap_or_else(|| panic!("{name} should exist"));
-    let rect = wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, id, width, height);
+    let rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, id, width, height);
     (rect.x, rect.y, rect.width, rect.height)
 }
 

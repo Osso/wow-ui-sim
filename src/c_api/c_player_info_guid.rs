@@ -3,7 +3,8 @@
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    feature = "retail-12-0-5"
 ))]
 pub(crate) mod player_location;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

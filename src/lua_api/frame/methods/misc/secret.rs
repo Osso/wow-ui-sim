@@ -3,8 +3,12 @@
 //! Explicit masks track declarations. Forever's context-access query uses the
 //! ObjectSecurity mask for its return, but does not enforce other methods.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+#[cfg(any(feature = "forbidden-aspects", not(feature = "retail-12-0-5")))]
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
+#[cfg(any(feature = "forbidden-aspects", not(feature = "retail-12-0-5")))]
+use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 #[cfg(feature = "forbidden-aspects")]
 use rilua::runtime_error;
 use rilua::vm::gc::arena::GcRef;

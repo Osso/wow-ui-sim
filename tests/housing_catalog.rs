@@ -160,19 +160,42 @@ fn housing_catalog_empty_surface_remains_registered() {
 #[test]
 fn original_market_cart_uses_distinct_preview_visibility() {
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &ui,
-        &["Blizzard_SharedXML", "Blizzard_StaticPopup", "Blizzard_HousingMarketCart"],
+        &[
+            "Blizzard_SharedXML",
+            "Blizzard_StaticPopup",
+            "Blizzard_HousingMarketCart",
+        ],
         &[],
     );
-    assert!(loaded.iter().any(|name| name == "Blizzard_HousingMarketCart"));
-    env.state().borrow_mut().housing.catalog.shown_preview_guids.insert("Preview-Decor-1001".into());
+    assert!(
+        loaded
+            .iter()
+            .any(|name| name == "Blizzard_HousingMarketCart")
+    );
+    env.state()
+        .borrow_mut()
+        .housing
+        .catalog
+        .shown_preview_guids
+        .insert("Preview-Decor-1001".into());
     env.exec(ORIGINAL_CART_PREVIEW_SCRIPT).unwrap();
     let sim = env.state().borrow();
-    assert!(!sim.housing.catalog.shown_preview_guids.contains("Preview-Decor-1001"));
-    assert!(sim.housing.catalog.shown_preview_guids.contains("Preview-Decor-1002"));
+    assert!(
+        !sim.housing
+            .catalog
+            .shown_preview_guids
+            .contains("Preview-Decor-1001")
+    );
+    assert!(
+        sim.housing
+            .catalog
+            .shown_preview_guids
+            .contains("Preview-Decor-1002")
+    );
 }
 
 #[cfg(feature = "client-retail")]

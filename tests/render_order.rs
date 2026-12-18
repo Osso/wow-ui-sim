@@ -6,7 +6,7 @@ use crate::common;
 mod render_order_support;
 
 use render_order_support::*;
-use wow_ui_sim::iced_app::compute_frame_rect;
+use sim_gui::iced_app::compute_frame_rect;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::headless::render_to_image;
 

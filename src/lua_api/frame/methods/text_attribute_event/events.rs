@@ -75,6 +75,7 @@ pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let event = canonical_frame_event(event);
+    ensure_unregisterable_event(state, id, &event)?;
     let was_registered = remove_registered_event(state, id, &event)?;
     if was_registered {
         rilua_hlist_unregister_individual(state, id, &event)?;
@@ -98,6 +99,22 @@ fn remove_registered_event(state: &mut LuaState, id: u64, event: &str) -> LuaRes
         .widgets
         .unregister_event_listener(id, event))
 }
+fn ensure_unregisterable_event(state: &mut LuaState, id: u64, event: &str) -> LuaResult<()> {
+    if crate::event::is_registerable_event(event) {
+        return Ok(());
+    }
+    let sim = borrow_state(state)?;
+    let frame_name = sim
+        .widgets
+        .get(id)
+        .and_then(|frame| frame.name.clone())
+        .unwrap_or_else(|| "Frame".to_string());
+    Err(runtime_error(format!(
+        "{}:UnregisterEvent(): Attempt to unregister unknown event \"{}\"",
+        frame_name, event
+    )))
+}
+
 fn ensure_registerable_event(state: &mut LuaState, id: u64, event: &str) -> LuaResult<()> {
     if crate::event::is_registerable_event(event) {
         return Ok(());

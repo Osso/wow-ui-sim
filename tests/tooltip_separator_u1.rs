@@ -1,6 +1,6 @@
 #![cfg(all(feature = "gui", feature = "client-retail"))]
 
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -113,7 +113,10 @@ fn retail_u1_original_separator_spans_its_blank_row() {
 
     env.exec("U1Tooltip:ClearLines(); U1Tooltip:AddLine('Replacement'); U1Tooltip:Show()")
         .unwrap();
-    assert!(emitted_dividers(&env).is_empty(), "cleared attachment is not drawn");
+    assert!(
+        emitted_dividers(&env).is_empty(),
+        "cleared attachment is not drawn"
+    );
 }
 
 #[test]

@@ -12,7 +12,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{call_error_handler_state, get_scripts_for_dispatch};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 
 // ── Button attribute helpers ──────────────────────────────────────────────────
 
@@ -32,7 +32,6 @@ pub(super) fn sync_button_slot_visibility(sim: &mut crate::lua_api::SimState, bu
         "NormalTexture",
         "PushedTexture",
         "DisabledTexture",
-        "HighlightTexture",
         "CheckedTexture",
         "DisabledCheckedTexture",
     ] {
@@ -64,6 +63,9 @@ pub(super) fn set_button_enabled_value(
                 "__enabled".to_string(),
                 crate::widget::AttributeValue::Boolean(enabled),
             );
+            if !enabled {
+                frame.button_state = 0;
+            }
         }
         sync_button_slot_visibility(&mut sim, id);
     }
@@ -218,37 +220,72 @@ fn collect_click_registration_args(
     buttons
 }
 
+fn parse_button_state_token(name: &str) -> LuaResult<(bool, bool)> {
+    match name.to_ascii_uppercase().as_str() {
+        "NORMAL" => Ok((true, false)),
+        "PUSHED" => Ok((true, true)),
+        "DISABLED" => Ok((false, false)),
+        _ => Err(runtime_error(format!(
+            "Button:SetButtonState(): Invalid button state \"{name}\""
+        ))),
+    }
+}
+
+fn write_button_state_fields(
+    state: &mut LuaState,
+    id: u64,
+    pushed: bool,
+    secret: bool,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(frame) = sim.widgets.get_mut_visual(id) {
+        frame.button_state = if pushed { 1 } else { 0 };
+        if cfg!(feature = "retail-12-0-7") {
+            // INFERRED: public overwrite clears only this input's origin.
+            frame.secret_button_state = secret;
+        }
+    }
+    sync_button_slot_visibility(&mut sim, id);
+    Ok(())
+}
+
 pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
     let secret = super::super::secret_origin::authenticate_retail_arguments(state)?;
     let id = frame_id_from_stack(state, 1)?;
     let state_name = String::from_stack(state, 2)?;
-    let pushed = state_name.eq_ignore_ascii_case("PUSHED");
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut_visual(id) {
-            frame.button_state = if pushed { 1 } else { 0 };
-            if cfg!(feature = "retail-12-0-7") {
-                // INFERRED: public overwrite clears only this input's origin.
-                frame.secret_button_state = secret;
-            }
-        }
-        sync_button_slot_visibility(&mut sim, id);
-    }
+    let (enabled, pushed) = parse_button_state_token(&state_name)?;
+    let was_enabled = borrow_state(state)?
+        .widgets
+        .get(id)
+        .map(button_enabled)
+        .unwrap_or(true);
+    set_button_enabled_value(state, id, enabled)?;
+    write_button_state_fields(state, id, pushed, secret)?;
     refresh_button_font(state, id)?;
+    if was_enabled != enabled {
+        fire_enable_disable_script(state, id, enabled)?;
+    }
     Ok(0)
 }
 
 pub(super) fn get_button_state(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (pushed, secret) = {
+    let (enabled, pushed, secret) = {
         let sim = borrow_state(state)?;
         let frame = sim.widgets.get(id);
+        let enabled = frame.map(button_enabled).unwrap_or(true);
         let pushed = frame.is_some_and(|frame| frame.button_state == 1);
         let secret = cfg!(feature = "retail-12-0-7")
             && frame.is_some_and(|frame| frame.secret_button_state || frame.secret_button_enabled);
-        (pushed, secret)
+        (enabled, pushed, secret)
     };
-    let name = if pushed { "PUSHED" } else { "NORMAL" };
+    let name = if !enabled {
+        "DISABLED"
+    } else if pushed {
+        "PUSHED"
+    } else {
+        "NORMAL"
+    };
     let name_val = if secret {
         rilua::table_security::wrap_host_secret_string(state, name)
     } else {
@@ -453,7 +490,7 @@ fn active_button_font_slot(state: &LuaState, id: u64) -> LuaResult<Option<&'stat
     }))
 }
 
-pub(crate) fn refresh_button_font(state: &mut LuaState, id: u64) -> LuaResult<()> {
+pub fn refresh_button_font(state: &mut LuaState, id: u64) -> LuaResult<()> {
     let Some(slot) = active_button_font_slot(state, id)? else {
         return Ok(());
     };

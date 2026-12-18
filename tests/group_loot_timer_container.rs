@@ -46,7 +46,9 @@ fn group_loot_events_cancel_only_the_matching_container_timer() {
 
 #[cfg(feature = "client-retail")]
 fn load_retail_game_event_router(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!("CARGO_MANIFEST_DIR")));
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
+    )));
     let game_addon = ui.join("Blizzard_Game");
     let toc = find_toc_file(&game_addon).expect("Retail Blizzard_Game TOC must exist");
     load_addon(&env.loader_env(), &toc)

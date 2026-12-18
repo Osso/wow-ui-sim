@@ -37,8 +37,14 @@ fn manual_clock_state_is_host_owned_not_raw_writable_table_storage() {
         r#"
         local clock = C_DurationUtil.CreateManualClock(8.25)
         assert(type(clock) == 'userdata')
+        assert(clock.time == nil)
         assert(not pcall(rawset, clock, 'time', 999))
-        assert(not pcall(function() clock.time = 999 end))
+        clock.time = 999
+        local duration = C_DurationUtil.CreateDuration()
+        duration:SetClock(clock); duration:SetTimeFromStart(0, 10)
+        assert(duration:GetElapsedDuration() == 8.25)
+        assert(clock.time == 999 and clock:GetTime() == 8.25)
+        clock.time = nil
         assert(not pcall(function() clock.GetTime = function() return 999 end end))
         clock:AdvanceTime(0.5)
         assert(clock:GetTime() == 8.75)

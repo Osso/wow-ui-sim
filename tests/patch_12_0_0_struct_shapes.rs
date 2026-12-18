@@ -6,7 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// every parent field rather than only a patch's changed fields.
 pub(crate) fn assert_shape(env: &WowLuaEnv, file: &str, name: &str, getter: &str) {
     let path = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ))
     .join("Blizzard_APIDocumentationGenerated")
     .join(file);

@@ -4,7 +4,7 @@ use crate::common;
 use crate::common::blizzard_ui_dir;
 
 use iced::Point;
-use wow_ui_sim::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
+use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
@@ -198,7 +198,10 @@ fn assert_glue_login_account_helpers_available(env: &WowLuaEnv) {
                 "#,
         )
         .expect("glue login stubs should be callable");
-    assert!(stubs_present, "login boot should expose required glue account helpers");
+    assert!(
+        stubs_present,
+        "login boot should expose required glue account helpers"
+    );
 }
 
 fn assert_glue_login_helper_errors_absent(env: &WowLuaEnv) {
@@ -224,7 +227,10 @@ fn assert_account_login_visible(env: &WowLuaEnv) {
     let account_login_visible: bool = env
         .eval("return AccountLogin ~= nil and AccountLogin:IsShown()")
         .expect("AccountLogin visibility should be queryable");
-    assert!(account_login_visible, "login screen should show AccountLogin");
+    assert!(
+        account_login_visible,
+        "login screen should show AccountLogin"
+    );
 }
 
 #[cfg(feature = "client-mists")]
@@ -232,7 +238,10 @@ fn assert_mists_glue_chat_frame_absent(env: &WowLuaEnv) {
     let chat_frame_exists: bool = env
         .eval("return ChatFrame1 ~= nil")
         .expect("ChatFrame1 presence should be queryable");
-    assert!(!chat_frame_exists, "Mists Glue must not create a chat placeholder");
+    assert!(
+        !chat_frame_exists,
+        "Mists Glue must not create a chat placeholder"
+    );
     let chat_addons_loaded: (bool, bool) = env
         .eval(
             r#"
@@ -444,15 +453,24 @@ fn assert_mists_glue_api_scopes(env: &WowLuaEnv) {
     let cursor_globals: bool = env
         .eval("return type(HideCursor) == 'function' and type(ShowCursor) == 'function'")
         .unwrap();
-    assert!(cursor_globals, "cursor visibility globals must be available in Glue");
+    assert!(
+        cursor_globals,
+        "cursor visibility globals must be available in Glue"
+    );
     let cinematic_started_available: bool = env
         .eval("return type(CinematicStarted) == 'function'")
         .unwrap();
-    assert!(cinematic_started_available, "CinematicStarted should be available in Glue");
+    assert!(
+        cinematic_started_available,
+        "CinematicStarted should be available in Glue"
+    );
     let returns_none: bool = env
         .eval("return select('#', HideCursor()) == 0 and select('#', ShowCursor()) == 0")
         .unwrap();
-    assert!(returns_none, "cursor visibility globals must return no values");
+    assert!(
+        returns_none,
+        "cursor visibility globals must return no values"
+    );
 }
 
 #[cfg(feature = "client-mists")]
@@ -464,11 +482,17 @@ fn assert_mists_game_api_scopes(env: &WowLuaEnv) {
     let cursor_globals_absent: bool = env
         .eval("return HideCursor == nil and ShowCursor == nil")
         .unwrap();
-    assert!(cursor_globals_absent, "cursor visibility globals must be Glue-only");
+    assert!(
+        cursor_globals_absent,
+        "cursor visibility globals must be Glue-only"
+    );
     let cinematic_started_available: bool = env
         .eval("return type(CinematicStarted) == 'function'")
         .unwrap();
-    assert!(cinematic_started_available, "CinematicStarted must be available in Game");
+    assert!(
+        cinematic_started_available,
+        "CinematicStarted must be available in Game"
+    );
 }
 
 #[cfg(feature = "client-mists")]
@@ -1971,14 +1995,17 @@ fn seed_two_retail_roster_records(env: &WowLuaEnv) -> (String, String) {
         .take(2)
         .cloned()
         .collect();
-    assert_eq!(accounts.len(), 2, "two backed WoW account rows are required");
+    assert_eq!(
+        accounts.len(),
+        2,
+        "two backed WoW account rows are required"
+    );
     let guids = (
         accounts[0].wow_account_guid.clone(),
         accounts[1].wow_account_guid.clone(),
     );
     assert_ne!(guids.0, guids.1, "backed roster GUIDs must be distinct");
-    env.state().borrow_mut().glue_login.characters =
-        accounts.into_iter().map(Into::into).collect();
+    env.state().borrow_mut().glue_login.characters = accounts.into_iter().map(Into::into).collect();
     seed_retail_waiting_vas_records(env, [&guids.0, &guids.1]);
     guids
 }
@@ -2094,7 +2121,10 @@ fn retail_disconnect_consumer_clears_pending_connection() {
 
 #[cfg(feature = "client-retail")]
 fn exercise_retail_queue_while_pending(env: &WowLuaEnv, guid: &str, absent_guid: &str) {
-    assert!(env.eval::<bool>("return IsCharacterListUpdatePending()").unwrap());
+    assert!(
+        env.eval::<bool>("return IsCharacterListUpdatePending()")
+            .unwrap()
+    );
     assert_eq!(retail_queue_time(env, guid), None);
     assert_eq!(retail_queue_time(env, absent_guid), None);
     reset_retail_queue_update_trace(env);
@@ -2108,7 +2138,10 @@ fn exercise_retail_queue_while_pending(env: &WowLuaEnv, guid: &str, absent_guid:
 #[cfg(feature = "client-retail")]
 fn exercise_retail_queue_after_full_list(env: &WowLuaEnv, guid: &str) {
     wow_ui_sim::startup::run_extra_update_ticks(env, 1);
-    assert!(!env.eval::<bool>("return IsCharacterListUpdatePending()").unwrap());
+    assert!(
+        !env.eval::<bool>("return IsCharacterListUpdatePending()")
+            .unwrap()
+    );
     reset_retail_queue_update_trace(env);
     call_retail_queue_consumer(env, guid, 5);
     assert_eq!(retail_queue_update_trace(env), guid);
@@ -2122,7 +2155,10 @@ fn exercise_retail_queue_for_second_nonzero(env: &WowLuaEnv, guid: &str) {
         .borrow_mut()
         .glue_login
         .seed_character_list_completion_state_for_host(2);
-    assert!(!env.eval::<bool>("return IsCharacterListUpdatePending()").unwrap());
+    assert!(
+        !env.eval::<bool>("return IsCharacterListUpdatePending()")
+            .unwrap()
+    );
     reset_retail_queue_update_trace(env);
     call_retail_queue_consumer(env, guid, 6);
     assert_eq!(retail_queue_update_trace(env), guid);

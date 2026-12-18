@@ -37,8 +37,10 @@ fn pet_existence_tracks_summon_and_dismiss_from_rust_state() {
     env.exec("assert(UnitExists('pet'), 'summoned wolf exists')")
         .unwrap();
     env.state().borrow_mut().pet.icon = None;
-    env.exec("assert(not UnitExists('pet'), 'dismissed wolf is absent'); assert(UnitExists('player'))")
-        .unwrap();
+    env.exec(
+        "assert(not UnitExists('pet'), 'dismissed wolf is absent'); assert(UnitExists('player'))",
+    )
+    .unwrap();
 }
 
 #[test]
@@ -144,10 +146,13 @@ fn missing_unit_aura_paths_preserve_results_errors_and_access_checks() {
         sim.party_members[0].buffs = vec![blessing.clone()];
         sim.party_members[0].debuffs = vec![sim.target_auras[0].clone()];
         sim.player.buffs.push(blessing.clone());
-        sim.spell_aura_durations.insert(53338, SpellAuraDuration {
-            base_duration_seconds: 12.0,
-            max_carryover_seconds: 3.0,
-        });
+        sim.spell_aura_durations.insert(
+            53338,
+            SpellAuraDuration {
+                base_duration_seconds: 12.0,
+                max_carryover_seconds: 3.0,
+            },
+        );
         blessing
     };
     {
@@ -159,11 +164,13 @@ fn missing_unit_aura_paths_preserve_results_errors_and_access_checks() {
         lua.set_global_val("SecretAuraID", secret).unwrap();
         lua.state_mut().pop();
     }
-    env.exec(include_str!("fixtures/unit_exists_aura_paths.lua")).unwrap();
+    env.exec(include_str!("fixtures/unit_exists_aura_paths.lua"))
+        .unwrap();
     for present in [false, true, false, true] {
         env.state().borrow_mut().current_target = present.then(target);
         env.state().borrow_mut().party_group_active = present;
-        env.exec(&format!("CheckStoredTargetAuras({present})")).unwrap();
+        env.exec(&format!("CheckStoredTargetAuras({present})"))
+            .unwrap();
         env.state().borrow_mut().restricted_actions[0] = 2;
         env.exec("CheckRestrictedTargetAccess()").unwrap();
         env.state().borrow_mut().restricted_actions[0] = 0;
@@ -187,8 +194,14 @@ fn focus_and_party_index_boundaries_follow_state_transitions() {
     for active in [false, true, false] {
         env.state().borrow_mut().party_group_active = active;
         for index in [0, 1, members, members + 1] {
-            let exists: bool = env.eval(&format!("return UnitExists('party{index}')")).unwrap();
-            assert_eq!(exists, active && index > 0 && index <= members, "party{index}, active={active}");
+            let exists: bool = env
+                .eval(&format!("return UnitExists('party{index}')"))
+                .unwrap();
+            assert_eq!(
+                exists,
+                active && index > 0 && index <= members,
+                "party{index}, active={active}"
+            );
         }
     }
 }
@@ -201,11 +214,12 @@ fn consumer_env(relative: &str) -> WowLuaEnv {
         &["Blizzard_FrameXMLUtil"],
         &[],
     );
-    let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
-    );
+    let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
+    ));
     let source = std::fs::read_to_string(addons.join(relative)).expect("cached Blizzard consumer");
-    env.exec(&source).expect("unmodified Blizzard consumer loads");
+    env.exec(&source)
+        .expect("unmodified Blizzard consumer loads");
     env
 }
 

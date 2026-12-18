@@ -10,10 +10,10 @@ mod spellbook_common;
 
 use std::path::PathBuf;
 
-use spellbook_common::*;
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+use spellbook_common::*;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::widget::WidgetRegistry;
 
@@ -925,7 +925,7 @@ fn spellbook_hover_tooltip_is_sized_and_on_screen() {
         {
             let mut state = env.state().borrow_mut();
             let _ = state.widgets.take_render_dirty();
-            wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+            sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
         }
 
         let tooltip_id = {
@@ -959,7 +959,7 @@ fn spellbook_hover_tooltip_is_sized_and_on_screen() {
 
         let buckets = build_strata_buckets(&env);
         let state = env.state().borrow();
-        let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+        let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
         assert!(
             tooltip_data.contains_key(&tooltip_id),
             "Tooltip render data should include GameTooltip after spellbook hover"

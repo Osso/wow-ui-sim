@@ -41,6 +41,7 @@ fn seconds_formatter_older_profiles_keep_whitespace_publication_unchanged() {
         assert(Enum.SecondsFormatterIntervalWhitespace == nil)
         local formatter = C_StringUtil.CreateSecondsFormatter()
         assert(formatter.SetStripIntervalWhitespace == nil)
+        assert(formatter.GetRounding == nil)
         assert(formatter:Format(90) == EXPECTED_FORMAT)
         "#
         .replace(
@@ -338,21 +339,13 @@ fn seconds_formatter_configuration_rejects_invalid_values_atomically() {
     .unwrap();
 }
 
-#[test]
-fn seconds_formatter_configuration_survives_gc_and_preserves_existing_methods() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+const RETAINED_SECONDS_FORMATTER_SETUP: &str = r#"
         RetainedSecondsFormatter = C_StringUtil.CreateSecondsFormatter()
         RetainedSecondsFormatter:SetApproximationSeconds(0.125)
         RetainedSecondsFormatter:SetMillisecondsThreshold(-8.5)
-        "#,
-    )
-    .unwrap();
-    env.exec("collectgarbage('collect'); collectgarbage('collect')")
-        .unwrap();
-    env.exec(
-        &r#"
+"#;
+
+const RETAINED_SECONDS_FORMATTER_ASSERTIONS: &str = r#"
         local formatter = RetainedSecondsFormatter
         assert(formatter:GetApproximationSeconds() == 0.125)
         assert(formatter:GetMillisecondsThreshold() == -8.5)
@@ -365,7 +358,11 @@ fn seconds_formatter_configuration_survives_gc_and_preserves_existing_methods() 
         formatter:SetMaxInterval(4)
         formatter:SetMaxIntervalCurve(curve)
         formatter:SetDesiredUnitCount(2)
-        assert(formatter.defaultAbbreviation == 2 and formatter.rounding == 1)
+        assert(formatter.defaultAbbreviation == nil and formatter.rounding == nil)
+        formatter.defaultAbbreviation = 0
+        formatter.rounding = 0
+        ROUNDING_GETTER
+        assert(formatter.defaultAbbreviation == 0 and formatter.rounding == 0)
         assert(formatter.canRoundUpLastUnit == true)
         assert(formatter.minInterval == 3 and formatter.maxInterval == 4)
         assert(formatter.maxIntervalCurve == curve and formatter.desiredUnitCount == 2)
@@ -373,9 +370,64 @@ fn seconds_formatter_configuration_survives_gc_and_preserves_existing_methods() 
         assert(formatter:GetApproximationSeconds() == 0.125)
         assert(formatter:GetMillisecondsThreshold() == -8.5)
         assert(C_StringUtil.CreateSecondsFormatter():GetApproximationSeconds() == 0)
-        "#.replace("FORMAT_ASSERTION", if cfg!(feature = "native-duration-formatting") {
-            "assert(not pcall(formatter.Format, formatter, 2.5)) -- Invalid max interval remains stored."
-        } else { "assert(formatter:Format(2.5) == '2.5')" }),
+"#;
+
+const LOWERCASE_CONFIGURATION_ASSERTIONS: &str = r#"
+        local formatter = C_StringUtil.CreateSecondsFormatter()
+        assert(formatter.defaultAbbreviation == nil and formatter.rounding == nil)
+        formatter:SetDefaultAbbreviation(2)
+        formatter:SetRounding(1)
+        ROUNDING_GETTER
+        local formatted = formatter:Format(90)
+        formatter.defaultAbbreviation = 0
+        formatter.rounding = 0
+        assert(formatter.defaultAbbreviation == 0 and formatter.rounding == 0)
+        ROUNDING_GETTER
+        assert(formatter:Format(90) == formatted)
+        local other = C_StringUtil.CreateSecondsFormatter()
+        assert(other.defaultAbbreviation == nil and other.rounding == nil)
+        other.defaultAbbreviation = 7
+        assert(other.defaultAbbreviation == 7 and formatter.defaultAbbreviation == 0)
+        assert(not pcall(function() formatter.GetDefaultAbbreviation = function() return 0 end end))
+        assert(formatter:GetDefaultAbbreviation() == 2)
+"#;
+
+fn rounding_getter_assertion() -> &'static str {
+    if cfg!(any(
+        feature = "retail-12-1-0",
+        feature = "client-wowforever"
+    )) {
+        "assert(type(formatter.GetRounding) == 'function' and formatter:GetDefaultAbbreviation() == 2 and formatter:GetRounding() == 1)"
+    } else {
+        "assert(formatter.GetRounding == nil and formatter:GetDefaultAbbreviation() == 2)"
+    }
+}
+
+fn retained_seconds_formatter_script() -> String {
+    let format_assertion = if cfg!(feature = "native-duration-formatting") {
+        "assert(not pcall(formatter.Format, formatter, 2.5)) -- Invalid max interval remains stored."
+    } else {
+        "assert(formatter:Format(2.5) == '2.5')"
+    };
+    RETAINED_SECONDS_FORMATTER_ASSERTIONS
+        .replace("ROUNDING_GETTER", rounding_getter_assertion())
+        .replace("FORMAT_ASSERTION", format_assertion)
+}
+
+#[test]
+fn seconds_formatter_configuration_survives_gc_and_preserves_existing_methods() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(RETAINED_SECONDS_FORMATTER_SETUP).unwrap();
+    env.exec("collectgarbage('collect'); collectgarbage('collect')")
+        .unwrap();
+    env.exec(&retained_seconds_formatter_script()).unwrap();
+}
+
+#[test]
+fn lowercase_abbreviation_and_rounding_fields_stay_per_instance_only() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        &LOWERCASE_CONFIGURATION_ASSERTIONS.replace("ROUNDING_GETTER", rounding_getter_assertion()),
     )
-    .unwrap();
+    .expect("lowercase abbreviation and rounding fields are ordinary independent fields");
 }

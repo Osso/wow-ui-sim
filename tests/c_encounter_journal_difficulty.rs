@@ -6,7 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load_encounter_journal(env: &WowLuaEnv) {
     let addon_dir = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
     .join("Blizzard_EncounterJournal");
     let toc = find_toc_file(&addon_dir).expect("Encounter Journal TOC should resolve");
@@ -167,9 +167,7 @@ const RAID_LOCK_BOSS_SETUP: &str = r#"
                 boss.DefeatedOverlay:IsShown()
             "#;
 
-fn read_raid_lock_boss_setup(
-    env: &WowLuaEnv,
-) -> (i32, i32, i32, i32, bool) {
+fn read_raid_lock_boss_setup(env: &WowLuaEnv) -> (i32, i32, i32, i32, bool) {
     env.eval(RAID_LOCK_BOSS_SETUP)
         .expect("the original boss-overlay consumer should read the selected raid state")
 }

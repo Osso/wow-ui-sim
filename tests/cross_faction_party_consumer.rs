@@ -89,7 +89,8 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
         &[],
         |env, _loaded| {
             env.state().borrow_mut().populate_shipped_scenario();
-            env.exec(r#"
+            env.exec(
+                r#"
                 A_Admin.SetPlayerLevel(89)
                 PVEFrame_ShowFrame('GroupFinderFrame', 'RaidFinderFrame')
                 RaidFinderFrame_UpdateAvailability()
@@ -103,7 +104,9 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
                 assert(selection:GetText() == "The Unbinding of Kith'ix")
                 RaidFinderQueueFrame_SetRaid(3316)
                 assert(selection:GetText() == 'The Soulcoilers')
-            "#).unwrap();
+            "#,
+            )
+            .unwrap();
         },
     );
 }
@@ -111,7 +114,9 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
 #[test]
 fn retail_raid_finder_body_follows_selected_wing() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_GroupFinder"], &[], |env, _| {
+        &["Blizzard_GroupFinder"],
+        &[],
+        |env, _| {
             env.state().borrow_mut().populate_shipped_scenario();
             env.exec(r#"
                 A_Admin.SetPlayerLevel(90)
@@ -179,7 +184,7 @@ fn assert_money_reward_geometry(
     fonts: &mut wow_ui_sim::render::WowFontSystem,
     amount: i32,
 ) {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::GlyphAtlas;
     let mut atlas = GlyphAtlas::new();
     let buckets = {

@@ -557,13 +557,13 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
           "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
           "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections",
           "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
           "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
         }
@@ -571,8 +571,8 @@
       "tests": [
         "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_rejects_click_before_checkbutton_or_handler_changes",
         "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_preserves_focus_and_cursor_while_engine_typing_continues",
-        "src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
-        "src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections"
+        "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
+        "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections"
       ],
       "assertions": [],
       "commit": "7d4ff6e8d",
@@ -620,14 +620,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query",
           "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
           "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
         }
       ],
       "tests": [
         "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_query_rejection_preserves_real_keyboard_focus",
-        "src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query"
+        "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query"
       ],
       "assertions": [],
       "commit": "7d4ff6e8d",

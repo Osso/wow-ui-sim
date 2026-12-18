@@ -98,7 +98,7 @@ fn val_to_rust_string(env: &WowLuaEnv, value: Val) -> String {
 post_wrath_ui_fixture! {
 fn blizzard_ui_dir() -> PathBuf {
     crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_SOURCE_ROOT"
     )))
 }
 }
@@ -107,7 +107,7 @@ fn blizzard_ui_dir() -> PathBuf {
 /// bootstrap copies were removed by 6a786fbd81.
 pub(super) fn load_blizzard_shared_xml_base(env: &WowLuaEnv) {
     let addons = crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_SOURCE_ROOT"
     )));
     let toc = find_toc_file(&addons.join("Blizzard_SharedXMLBase"))
         .expect("Blizzard_SharedXMLBase TOC should resolve");
@@ -465,69 +465,6 @@ fn test_set_get_hit_rect_insets() {
 
     let ok: bool = t.env.eval("return HIT_RECT_TEST_OK == true").unwrap();
     assert!(ok, "SetHitRectInsets / GetHitRectInsets Lua test failed");
-}
-
-#[cfg(feature = "gui")]
-#[test]
-fn test_hit_rect_insets_shrinks_hittable_rect() {
-    use crate::LayoutRect;
-    use crate::iced_app::build_hittable_rects;
-    use crate::iced_app::frame_collect::CollectedFrames;
-
-    let mut registry = crate::widget::WidgetRegistry::new();
-    let frame = crate::widget::Frame::default();
-    let id = frame.id;
-    registry.register(frame);
-    let frame = registry.get_mut(id).unwrap();
-    frame.hit_rect_insets = (10.0, 20.0, 5.0, 15.0);
-
-    let collected = CollectedFrames {
-        hittable: vec![(
-            id,
-            0,
-            LayoutRect {
-                x: 100.0,
-                y: 50.0,
-                width: 200.0,
-                height: 100.0,
-            },
-        )],
-    };
-
-    let result = build_hittable_rects(&collected, &registry);
-    assert_eq!(result.len(), 1);
-    let (rid, rect, _key) = &result[0];
-    assert_eq!(*rid, id);
-
-    let scale = crate::render::texture::UI_SCALE;
-    let expected_x = (100.0 + 10.0) * scale;
-    let expected_y = (50.0 + 5.0) * scale;
-    let expected_w = (200.0 - 10.0 - 20.0) * scale;
-    let expected_h = (100.0 - 5.0 - 15.0) * scale;
-    assert!(
-        (rect.x - expected_x).abs() < 0.01,
-        "x: {} != {}",
-        rect.x,
-        expected_x
-    );
-    assert!(
-        (rect.y - expected_y).abs() < 0.01,
-        "y: {} != {}",
-        rect.y,
-        expected_y
-    );
-    assert!(
-        (rect.width - expected_w).abs() < 0.01,
-        "w: {} != {}",
-        rect.width,
-        expected_w
-    );
-    assert!(
-        (rect.height - expected_h).abs() < 0.01,
-        "h: {} != {}",
-        rect.height,
-        expected_h
-    );
 }
 
 #[test]

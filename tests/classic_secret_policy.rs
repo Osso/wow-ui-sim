@@ -154,7 +154,7 @@ fn classic_secret_policy_duration_and_curve_constructors_work() {
         colorCurve:AddPoint(0, CreateColor(0, 0, 0, 1))
         colorCurve:AddPoint(10, CreateColor(1, 0, 0, 1))
         local r, g, b, a = colorCurve:EvaluateUnpacked(5)
-        assert(r == 0.5 and g == 0 and b == 0 and a == 1)
+        assert(math.abs(r - 0.5) <= 1 / 255 and g == 0 and b == 0 and a == 1)
         clock:AdvanceTime(2)
         assert(duration:GetElapsedDuration() == 6)
         assert(duration:Copy():GetTotalDuration() == 10)

@@ -60,20 +60,20 @@ index changes, so the hook does not add a duplicate event.
 
 ## Implementation inventory
 
-- `src/bin/wow_sim/startup.rs` resolves and seeds initial class/race/spec before loading addons.
-- `src/iced_app/app.rs` initializes class/race selectors from the resolved model.
-- `src/bin/wow_sim/class_spec.rs` resolves and applies the selected context.
-- `src/bin/wow_sim/main.rs` accepts and schedules the flags.
+- `crates/sim-gui/src/bin/wow_sim/startup.rs` resolves and seeds initial class/race/spec before loading addons.
+- `crates/sim-gui/src/iced_app/app.rs` initializes class/race selectors from the resolved model.
+- `crates/sim-gui/src/bin/wow_sim/class_spec.rs` resolves and applies the selected context.
+- `crates/sim-gui/src/bin/wow_sim/main.rs` accepts and schedules the flags.
 - `src/lua_api/env.rs` and `src/lua_api/env_rilua.rs` execute the scheduled hook.
 - `crates/sim-data/data/specializations.rs` returns class specializations in `order_index` order.
 
 ## Tests asserting this spec
 
 - `tests/cli_class_spec.rs` checks class and specialization pairs through `--exec-lua` and exercises the Blizzard Monk specialization content frame.
-- `src/bin/wow_sim/class_spec.rs` tests class/spec/race resolution, deferred race changes, and notification behavior.
-- `src/bin/wow_sim/main.rs` tests race-flag parsing alone and with class/spec.
-- `src/bin/wow_sim/startup_player_tests.rs` checks all three selections during addon initialization, atomic validation, late overrides/notifications, spec-only resolution (including a spec outside the initial class), headless isolation from GUI preferences, and reload preservation.
-- `src/iced_app/app_tests.rs` checks that GUI preferences preserve the resolved class/race and that selectors display them.
+- `crates/sim-gui/src/bin/wow_sim/class_spec.rs` tests class/spec/race resolution, deferred race changes, and notification behavior.
+- `crates/sim-gui/src/bin/wow_sim/main.rs` tests race-flag parsing alone and with class/spec.
+- `crates/sim-gui/src/bin/wow_sim/startup_player_tests.rs` checks all three selections during addon initialization, atomic validation, late overrides/notifications, spec-only resolution (including a spec outside the initial class), headless isolation from GUI preferences, and reload preservation.
+- `crates/sim-gui/src/iced_app/app_tests.rs` checks that GUI preferences preserve the resolved class/race and that selectors display them.
 
 ## Known gaps (current cycle)
 

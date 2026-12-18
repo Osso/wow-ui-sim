@@ -207,7 +207,7 @@ fn set_registry_bool(state: &mut LuaState, key: &'static str, value: bool) {
 // ── Addon existence / TOC ─────────────────────────────────────────────────────
 
 fn default_runtime_addon_bases() -> Vec<PathBuf> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let root = PathBuf::from(env!("WOW_UI_SIM_SOURCE_ROOT"));
     vec![
         crate::client_profile::blizzard_ui_addons_dir_under(&root),
         root.join("Interface/AddOns"),

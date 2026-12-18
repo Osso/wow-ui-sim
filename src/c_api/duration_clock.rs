@@ -1,6 +1,7 @@
 //! Host-owned manual duration clocks; numeric policies are documented as inferred.
-use crate::lua_api::methods::{table_get, table_set_static};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::c_api::luaobject::rust_closure;
+use crate::lua_api::methods::{create_string, create_table, table_get, table_set_static};
+use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table, value::Userdata};
 use rilua::{LuaResult, Val, runtime_error};
@@ -20,7 +21,12 @@ pub(crate) fn create(state: &mut LuaState) -> LuaResult<u32> {
         value => finite_number(value)?,
     };
     let metatable = ensure_metatable(state)?;
-    let clock = Userdata::with_metatable(Box::new(ManualClock { time }), metatable);
+    let env = create_table(state);
+    let Val::Table(env_ref) = env else {
+        unreachable!()
+    };
+    let mut clock = Userdata::with_metatable(Box::new(ManualClock { time }), metatable);
+    clock.set_env(Some(env_ref));
     let reference = state.gc.alloc_userdata(clock);
     state.push(Val::Userdata(reference));
     Ok(1)
@@ -29,19 +35,27 @@ pub(crate) fn create(state: &mut LuaState) -> LuaResult<u32> {
 fn ensure_metatable(state: &mut LuaState) -> LuaResult<GcRef<Table>> {
     let metatable = rilua::stdlib::new_metatable(state, METATABLE)?;
     if table_get(state, Val::Table(metatable), "__index") == Val::Nil {
-        table_set_rust_fn_static(state, metatable, "__index", read_property)?;
-        table_set_static(
-            state,
-            Val::Table(metatable),
-            "__metatable",
-            Val::Bool(false),
-        );
-        install_methods(state, metatable)?;
+        install_clock_metatable(state, metatable)?;
     }
     Ok(metatable)
 }
 
-fn install_methods(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
+fn install_clock_metatable(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
+    let methods = create_table(state);
+    install_methods(state, methods)?;
+    let index = rust_closure(state, clock_index, "clock.index", vec![methods]);
+    let newindex = rust_closure(state, clock_newindex, "clock.newindex", vec![methods]);
+    let type_name = create_string(state, METATABLE);
+    let tostring = rust_closure(state, clock_tostring, "clock.tostring", vec![type_name]);
+    let mt = Val::Table(metatable);
+    table_set_static(state, mt, "__index", index);
+    table_set_static(state, mt, "__newindex", newindex);
+    table_set_static(state, mt, "__tostring", tostring);
+    table_set_static(state, mt, "__metatable", Val::Bool(false));
+    Ok(())
+}
+
+fn install_methods(state: &mut LuaState, methods: Val) -> LuaResult<()> {
     for (name, method) in [
         ("GetTime", get_time as rilua::RustFn),
         ("SetTime", set_time),
@@ -49,7 +63,8 @@ fn install_methods(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<(
         ("RewindTime", rewind_time),
         ("ResetTime", reset_time),
     ] {
-        table_set_rust_fn_static(state, metatable, name, method)?;
+        let closure = crate::c_api::luaobject::rust_closure(state, method, name, Vec::new());
+        table_set_static(state, methods, name, closure);
     }
     Ok(())
 }
@@ -64,6 +79,18 @@ fn read_clock(state: &LuaState, value: Val) -> LuaResult<&ManualClock> {
         .get(reference)
         .and_then(|object| object.downcast_ref::<ManualClock>())
         .ok_or_else(|| runtime_error("incompatible LuaDurationManualClock receiver"))
+}
+
+pub(crate) fn manual_time(state: &LuaState, value: Val) -> Option<f64> {
+    let Val::Userdata(reference) = value else {
+        return None;
+    };
+    state
+        .gc
+        .userdata
+        .get(reference)
+        .and_then(|object| object.downcast_ref::<ManualClock>())
+        .map(|clock| clock.time)
 }
 
 fn write_time(state: &mut LuaState, value: Val, time: f64) -> LuaResult<()> {
@@ -88,18 +115,97 @@ fn finite_number(value: Val) -> LuaResult<f64> {
     }
 }
 
-/// Read-only time is the existing duration-core/timeline clock protocol;
-/// there is no mutable table storage or alternate manual-clock provider.
-fn read_property(state: &mut LuaState) -> LuaResult<u32> {
+fn clock_upvalue(state: &mut LuaState, index: usize) -> LuaResult<Val> {
+    let Val::Function(reference) = state.stack_get(state.call_stack[state.ci].func) else {
+        return Err(runtime_error("missing manual clock closure"));
+    };
+    let Some(rilua::vm::closure::Closure::Rust(closures)) = state.gc.closures.get(reference) else {
+        return Err(runtime_error("invalid manual clock closure"));
+    };
+    closures
+        .upvalues
+        .get(index)
+        .copied()
+        .ok_or_else(|| runtime_error("missing manual clock upvalue"))
+}
+
+fn raw_get(state: &LuaState, table: GcRef<Table>, key: Val) -> Val {
+    state
+        .gc
+        .tables
+        .get(table)
+        .map(|table| table.get(key, &state.gc.string_arena))
+        .unwrap_or(Val::Nil)
+}
+
+fn string_key(state: &LuaState, key: Val) -> Option<String> {
+    let Val::Str(reference) = key else {
+        return None;
+    };
+    state
+        .gc
+        .string_arena
+        .get(reference)
+        .and_then(|value| std::str::from_utf8(value.data()).ok().map(str::to_owned))
+}
+
+fn clock_index(state: &mut LuaState) -> LuaResult<u32> {
     let receiver = stack_val(state, 1);
     let key = stack_val(state, 2);
-    let time_key = Val::Str(state.gc.intern_string(b"time"));
-    let value = if key == time_key {
-        Val::Num(read_clock(state, receiver)?.time)
-    } else {
-        let metatable = rilua::stdlib::new_metatable(state, METATABLE)?;
-        state.gettable(Val::Table(metatable), key)?
+    let methods = clock_upvalue(state, 0)?;
+    if let Val::Table(methods_ref) = methods {
+        let method = raw_get(state, methods_ref, key);
+        if method != Val::Nil {
+            state.push(method);
+            return Ok(1);
+        }
+    }
+    let value = crate::c_api::luaobject::object_env(state, receiver)
+        .map(|env| raw_get(state, env, key))
+        .unwrap_or(Val::Nil);
+    state.push(value);
+    Ok(1)
+}
+
+fn is_metamethod(key: &str) -> bool {
+    matches!(
+        key,
+        "__eq" | "__index" | "__metatable" | "__newindex" | "__tostring"
+    )
+}
+
+fn clock_newindex(state: &mut LuaState) -> LuaResult<u32> {
+    let receiver = stack_val(state, 1);
+    let key = stack_val(state, 2);
+    let value = stack_val(state, 3);
+    let methods = clock_upvalue(state, 0)?;
+    let key_name = string_key(state, key);
+    let is_method = match methods {
+        Val::Table(methods_ref) => raw_get(state, methods_ref, key) != Val::Nil,
+        _ => false,
     };
+    if is_method || key_name.as_deref().is_some_and(is_metamethod) {
+        let rendered = key_name.unwrap_or_else(|| key.type_name().to_owned());
+        return Err(runtime_error(format!(
+            "Attempted to assign to read-only key {rendered}"
+        )));
+    }
+    let Some(env) = crate::c_api::luaobject::object_env(state, receiver) else {
+        return Err(runtime_error("missing manual clock fields"));
+    };
+    if let Some(table) = state.gc.tables.get_mut(env) {
+        table.raw_set(key, value, &state.gc.string_arena)?;
+    }
+    state.gc.barrier_back(env);
+    Ok(0)
+}
+
+fn clock_tostring(state: &mut LuaState) -> LuaResult<u32> {
+    let index = match stack_val(state, 1) {
+        Val::Userdata(reference) => reference.index(),
+        _ => 0,
+    };
+    let value = create_string(state, &format!("{METATABLE}: 0x{index:x}"));
     state.push(value);
     Ok(1)
 }

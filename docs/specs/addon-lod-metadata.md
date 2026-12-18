@@ -1,6 +1,6 @@
 # Third-party LoadOnDemand metadata
 
-Eligible third-party addons must be discoverable through `C_AddOns` before their code runs. `src/bin/wow_sim/addon_loading.rs` separates metadata registration from startup execution; see the [loading pipeline](../addon-loading-pipeline.md) and [bootstrap contract](addon-bootstrap-loading.md).
+Eligible third-party addons must be discoverable through `C_AddOns` before their code runs. `crates/sim-gui/src/bin/wow_sim/addon_loading.rs` separates metadata registration from startup execution; see the [loading pipeline](../addon-loading-pipeline.md) and [bootstrap contract](addon-bootstrap-loading.md).
 
 ## What it must do
 
@@ -18,15 +18,15 @@ Eligible third-party addons must be discoverable through `C_AddOns` before their
 
 ## Implementation inventory
 
-- `src/bin/wow_sim/addon_loading.rs` — eligible TOC discovery, complete metadata registration, then separate startup selection and dependency preload.
+- `crates/sim-gui/src/bin/wow_sim/addon_loading.rs` — eligible TOC discovery, complete metadata registration, then separate startup selection and dependency preload.
 - `src/c_api/c_addons.rs` — existing metadata and loaded-state queries; unchanged.
 - `src/c_api/c_addons_runtime.rs` — existing explicit load/dependency lifecycle; unchanged.
 
 ## Tests asserting this spec
 
-- `src/bin/wow_sim/addon_loading/tests.rs::third_party_lod_metadata_precedes_startup_and_explicit_load_runs_once` — real temporary eager/LoD addons, deferred Lua/XML and Blizzard dependency counters, metadata queries from the first startup script, explicit load, and repeated-load/count stability.
-- `src/bin/wow_sim/addon_loading/tests.rs::third_party_disabled_lod_metadata_retains_enable_state_and_dependencies` — effective disabled metadata and deferred missing dependency.
-- `src/bin/wow_sim/addon_loading/tests.rs::third_party_lod_discovery_preserves_screen_game_and_interface_filters` — LoD discovery still honors existing screen, game-type, and interface restrictions.
+- `crates/sim-gui/src/bin/wow_sim/addon_loading/tests.rs::third_party_lod_metadata_precedes_startup_and_explicit_load_runs_once` — real temporary eager/LoD addons, deferred Lua/XML and Blizzard dependency counters, metadata queries from the first startup script, explicit load, and repeated-load/count stability.
+- `crates/sim-gui/src/bin/wow_sim/addon_loading/tests.rs::third_party_disabled_lod_metadata_retains_enable_state_and_dependencies` — effective disabled metadata and deferred missing dependency.
+- `crates/sim-gui/src/bin/wow_sim/addon_loading/tests.rs::third_party_lod_discovery_preserves_screen_game_and_interface_filters` — LoD discovery still honors existing screen, game-type, and interface restrictions.
 - Existing tests in that same binary target cover bootstrap ordering, enabled filtering, and startup failure summaries.
 
 ## Verified proof

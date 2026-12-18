@@ -48,13 +48,13 @@ mod native_layout;
 pub(crate) mod scrollbar;
 
 #[cfg(feature = "gui")]
+use sim_gui::iced_app::{
+    RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
+};
+#[cfg(feature = "gui")]
 use std::cell::RefCell;
 #[cfg(feature = "gui")]
 use std::rc::Rc;
-#[cfg(feature = "gui")]
-use wow_ui_sim::iced_app::{
-    RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
-};
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "gui")]
@@ -295,12 +295,12 @@ fn build_screenshot_like_batch(
     let buckets = {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
         let _ = state.get_strata_buckets();
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let state = env.state().borrow();
-    let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+    let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
     build_quad_batch_for_registry(
         RegistryQuadBatchParams::new(&state.widgets, (width as f32, height as f32), &buckets)
             .root_name(filter)
@@ -762,7 +762,14 @@ fn test_chat_window_admin_inputs_render_as_docked_tabs() {
         .expect("chat window tab state");
     assert_eq!(
         tabs,
-        ("General Probe".into(), "Combat Probe".into(), true, true, true, true)
+        (
+            "General Probe".into(),
+            "Combat Probe".into(),
+            true,
+            true,
+            true,
+            true
+        )
     );
 }
 

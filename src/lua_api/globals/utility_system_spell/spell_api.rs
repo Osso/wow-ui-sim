@@ -450,7 +450,7 @@ fn set_calculator_field(
     field: &str,
     value: Val,
 ) -> LuaResult<()> {
-    if !matches!(calculator, Val::Table(_)) {
+    if !crate::c_api::luaobject::is_type(state, calculator, "UnitHealPredictionCalculator") {
         return Err(LuaError::Runtime(RuntimeError {
             message: "UnitHealPredictionCalculator expected".into(),
             level: 0,

@@ -142,24 +142,98 @@ local function __wow_public_set(object, key, value)
   object[key] = value
 end
 
-local function bindPublicObjectMethod(object, method)
+local __wow_debug_getmetatable = debug and debug.getmetatable
+local __wow_native_method_wrappers = setmetatable({}, { __mode = "k" })
+local __wow_native_method_indexes = setmetatable({}, { __mode = "k" })
+
+local function __wow_native_method_index(object)
+  local index = __wow_native_method_indexes[object]
+  if type(index) == "table" then
+    return index
+  end
+  local mt = __wow_debug_getmetatable and __wow_debug_getmetatable(object)
+  if type(mt) ~= "table" then
+    return nil
+  end
+  index = rawget(mt, "__index")
+  if type(index) ~= "table" then
+    return nil
+  end
+  __wow_native_method_indexes[object] = index
+  return index
+end
+
+local function __wow_is_native_method(publicObject, method, key)
+  if __wow_native_method_wrappers[method] then
+    return true
+  end
+  local index = __wow_native_method_index(publicObject)
+  if index == nil then
+    return false
+  end
+  return rawequal(method, rawget(index, key))
+end
+
+local function bindForbiddenViewMethod(publicObject, method, key)
+  if __wow_is_native_method(publicObject, method, key) then
+    local wrapper = function(receiver, ...)
+      return method(receiver or publicObject, ...)
+    end
+    __wow_native_method_wrappers[wrapper] = true
+    return wrapper
+  end
   return function(_, ...)
-    return method(object, ...)
+    return method(publicObject, ...)
   end
 end
 
 local function createForbiddenObjectTable(object)
   return setmetatable({ [0] = rawget(object, 0), __wowPublicObject = object }, {
-    __index = function(forbidden, key)
-      local method = object[key]
+    __index = function(_, key)
+      local method = rawget(object, key)
+      if method == nil then
+        method = object[key]
+      end
       if type(method) ~= "function" then
         return nil
       end
-      local receiver = key == "GetParent" and forbidden or object
-      return callPrivateProjectionFactory(bindPublicObjectMethod, receiver, method)
+      return callPrivateProjectionFactory(bindForbiddenViewMethod, object, method, key)
     end,
   })
 end
+
+local function makeForbiddenFrameView(object)
+  local normal_mt = getmetatable(object)
+  if type(normal_mt) ~= "table" then
+    return object
+  end
+  local normal_index = rawget(normal_mt, "__index")
+  if type(normal_index) == "table" then __wow_native_method_indexes[object] = normal_index end
+  local wrappers = {}
+  local forbidden_mt = {
+    __metatable = "Forbidden",
+    __index = function(_, key)
+      local value = rawget(object, key)
+      if value == nil and type(normal_index) == "table" then
+        value = rawget(normal_index, key)
+      end
+      if type(value) ~= "function" then
+        return value
+      end
+      local wrapper = wrappers[key]
+      if wrapper == nil then
+        wrapper = callPrivateProjectionFactory(bindForbiddenViewMethod, object, value, key)
+        wrappers[key] = wrapper
+      end
+      return wrapper
+    end,
+    __newindex = rawget(normal_mt, "__newindex"),
+  }
+  setmetatable(object, forbidden_mt)
+  return object
+end
+
+__wow_registry["__wow_forbidden_frame_proxy"] = makeForbiddenFrameView
 
 local function __wow_public_object(value)
   if type(value) ~= "table" then
@@ -271,6 +345,24 @@ local function __wow_xml_mixin_target_partition(object, targetPartition)
   return "public"
 end
 
+local function __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
+  if type(value) ~= "function" then
+    return value
+  end
+  if not wrapInbound and secureDelegates ~= true then
+    return value
+  end
+  local fn = value
+  return function(_self, ...)
+    local delegateSelf = wrapInbound and __wow_xml_object_partition(object, inboundName) or object
+    local projectResults = wrapInbound and targetName == "public"
+    if projectArguments then
+      return __wow_project_inbound_results(projectResults, callPrivateProjectionFactory(fn, delegateSelf, __wow_project_forbidden_arguments(...)))
+    end
+    return __wow_project_inbound_results(projectResults, fn(delegateSelf, ...))
+  end
+end
+
 function __wow_apply_xml_mixin(object, mixin, targetPartition, inboundPartition, secureDelegates)
   if type(mixin) ~= "table" then
     return object
@@ -284,19 +376,7 @@ function __wow_apply_xml_mixin(object, mixin, targetPartition, inboundPartition,
     and secureDelegates == true and inboundName == "forbidden"
 
   for key, value in pairs(__wow_resolve_secure_mixin_methods(mixin)) do
-    local applied = value
-    if type(value) == "function" and (wrapInbound or secureDelegates == true) then
-      local fn = value
-      applied = function(_self, ...)
-        local delegateSelf = wrapInbound and __wow_xml_object_partition(object, inboundName) or object
-        local projectResults = wrapInbound and targetName == "public"
-        if projectArguments then
-          return __wow_project_inbound_results(projectResults, callPrivateProjectionFactory(fn, delegateSelf, __wow_project_forbidden_arguments(...)))
-        end
-        return __wow_project_inbound_results(projectResults, fn(delegateSelf, ...))
-      end
-    end
-
+    local applied = __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
     if target == object then
       __wow_public_set(object, key, applied)
     else

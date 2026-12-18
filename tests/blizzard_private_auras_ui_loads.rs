@@ -1243,7 +1243,7 @@ fn blizzard_private_auras_ui_loads_without_addon_specific_lua_errors(env: &WowLu
 
 #[cfg(feature = "client-retail")]
 fn load_texture_hook_probe_addons(env: &WowLuaEnv) {
-    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let fixtures = PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("tests/fixtures");
     env.state()
         .borrow_mut()
         .addon_base_paths

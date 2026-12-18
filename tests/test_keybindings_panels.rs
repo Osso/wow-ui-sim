@@ -11,11 +11,11 @@ mod keybindings_panels_detail;
 mod token_ui_fixtures;
 
 use keybindings_panels_detail::{frame_is_shown, setup_env};
-use wow_ui_sim::client_profile::{self, ClientProfile};
 #[cfg(not(feature = "client-wrath"))]
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+use wow_ui_sim::client_profile::{self, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};

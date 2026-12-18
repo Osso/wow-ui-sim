@@ -64,7 +64,7 @@ fn load_fog_of_war_info_by_id() -> HashMap<i32, FogOfWarInfo> {
 
 fn fog_of_war_rows() -> Vec<(i32, i32, i32)> {
     include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_SOURCE_ROOT"),
         "/data/db2/UiMapFogOfWar.csv"
     ))
     .lines()
@@ -75,7 +75,7 @@ fn fog_of_war_rows() -> Vec<(i32, i32, i32)> {
 
 fn fog_of_war_visualizations() -> HashMap<i32, FogOfWarVisualizationRow> {
     include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_SOURCE_ROOT"),
         "/data/db2/UiMapFogOfWarVisualization.csv"
     ))
     .lines()

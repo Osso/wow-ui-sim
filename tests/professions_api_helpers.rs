@@ -35,7 +35,11 @@ fn professions_support_addons() -> Vec<(&'static str, PathBuf)> {
 /// ProfessionsUtil.lua:111 calls tAppendAll, owned by SharedXMLBase TableUtil.lua
 /// since d509ed6aec retired the bootstrap copy.
 fn shared_xml_base_toc(ui: &Path) -> PathBuf {
-    find_existing_toc(ui, "Blizzard_SharedXMLBase", &["Blizzard_SharedXMLBase.toc"])
+    find_existing_toc(
+        ui,
+        "Blizzard_SharedXMLBase",
+        &["Blizzard_SharedXMLBase.toc"],
+    )
 }
 
 fn shared_xml_game_toc(ui: &Path) -> PathBuf {
@@ -83,5 +87,7 @@ fn find_existing_toc(ui: &Path, addon: &str, candidates: &[&str]) -> PathBuf {
 }
 
 fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!("CARGO_MANIFEST_DIR")))
+    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
+    )))
 }

@@ -29,7 +29,7 @@ pub use glyph::{
     GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads,
 };
 #[cfg(feature = "gui")]
-pub(crate) use shader::ThreeSlicePathParams;
+pub use shader::ThreeSlicePathParams;
 #[cfg(feature = "gui")]
 pub use shader::{
     FrameQuadSnapshot, GpuBcTextureData, GpuTextureAtlas, GpuTextureData, NineSliceTextures,

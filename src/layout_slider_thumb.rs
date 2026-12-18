@@ -37,10 +37,7 @@ pub(crate) fn has_sized_slider_thumb_binding(registry: &WidgetRegistry, frame: &
 
 /// Admission uses the real stored layout result, never binding identity alone.
 /// Both query and render paths resolve dirty layout before consulting this.
-pub(crate) fn resolved_slider_thumb_rect(
-    registry: &WidgetRegistry,
-    frame: &Frame,
-) -> Option<LayoutRect> {
+pub fn resolved_slider_thumb_rect(registry: &WidgetRegistry, frame: &Frame) -> Option<LayoutRect> {
     bound_slider_thumb_parent(registry, frame)?;
     let rect = frame.layout_rect?;
     let finite_origin = rect.x.is_finite() && rect.y.is_finite();
