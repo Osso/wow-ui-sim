@@ -1368,6 +1368,7 @@ const READ_STREAM_SUMMARY_LUA: &str = r#"
     local layouts = C_EditMode.GetLayouts().layouts
     local names = {}
     for _, layout in ipairs(layouts) do table.insert(names, layout.layoutName) end
+    assert(#layouts[#layouts].systems == 1, "layout has one system")
     local system = layouts[#layouts].systems[1]
     local anchor = system.anchorInfo
     local setting = system.settings[1]

@@ -143,7 +143,11 @@ UNKNOWN).
     deletion index addresses the prior visible order (`Account` rows before `Character` rows
     when rule 14 is active, with hidden Character rows omitted), not storage order: the model
     resolves that visible index to the prior storage occurrence, removes it, and rematches
-    the saved rows against the survivors. No row-count equality precondition applies: hidden
+    the saved rows against the survivors. Deletion rematching indexes survivors once by a
+    canonical Lua-table value key and consumes first-unused equal survivors from per-key
+    queues, so it is linear in survivors plus saved rows even when hidden Character rows
+    remain. `SaveLayouts` itself keeps its pre-existing scan-per-saved-row matching cost (a
+    known gap). No row-count equality precondition applies: hidden
     Character rows can make the prior storage list longer than the saved rows plus one (for
     example equal Accounts with different spec bytes in mixed `{Account, Character}` storage
     where a hidden Character row is absent from the saved list). Thus deleting the middle or
@@ -246,13 +250,14 @@ and uncached paths); the cache overwrites supplied ids.
   equal-row deletion bytes (`edit_mode_cache_deleting_equal_row_keeps_survivor_bytes`), and
   ambiguous Retail/PTR block rows (`edit_mode_cache_retail_ambiguous_blocks_keep_rows_linear`,
   `edit_mode_cache_adversarial_ambiguous_blocks_keep_rows_linear`, with required-system
-  controls).
+  controls and one-system assertions in stream summaries).
 - `src/c_api/c_edit_mode_cache.rs` unit tests — linear truncated attempts, complete-stream
-  truncation status, bounded system reads for ambiguous blocks with positive required-system
-  controls and nonzero measured counts, Forever short-stream recovery, reviewer/adversarial
-  continuation settings value/order/work scaling from n to 2n, deletion-to-storage mapping
-  for all permutations of equal Accounts, mixed Character rows and both rule-14 states, and
-  reviewer/adversarial ambiguous-block linear scans.
+  truncation status, exact zero-system winner and one-system control read counts for
+  ambiguous blocks, Forever short-stream recovery, reviewer/adversarial
+  continuation settings positive/increasing value/order/work scaling from n to 2n,
+  deletion-to-storage mapping for all permutations of equal Accounts, mixed Character rows
+  and both rule-14 states, hidden-Character deletion comparison scaling from n to 2n, and
+  reviewer/adversarial ambiguous-block linear scans with exact zero/one system-read counts.
 - `tests/edit_mode_profile_registration.rs` — published member surface by profile.
 - `tests/edit_mode_cache_startup.rs` — file-cache import through real startup (Retail/PTR/
   Forever), empty-cache and file-backed Game Menu opener, original consumer switch.
@@ -301,6 +306,8 @@ and uncached paths); the cache overwrites supplied ids.
 - [ ] PTR byte grammar is UNKNOWN (no decompilation); PTR keeps the preset-derived model.
 - [ ] Era/Anniversary/Wrath native `C_EditMode` presence is UNKNOWN; Era/Anniversary publish
   the declared 11 members, Wrath publishes none.
+- [ ] `SaveLayouts` row matching keeps its pre-existing scan-per-saved-row cost; deletion
+  rematching is indexed, but changing the save path is outside this retirement's scope.
 
 ## Out of scope
 

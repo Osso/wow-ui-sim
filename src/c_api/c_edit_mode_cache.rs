@@ -11,7 +11,7 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 mod additions;
 mod share_codec;
@@ -845,8 +845,7 @@ impl EditModeCacheState {
     }
 
     fn rematch_spec_bytes(&mut self, existing: &[LayoutRow]) {
-        let values: Vec<EditModeValue> = self.layouts.iter().map(|row| row.value.clone()).collect();
-        let bytes = match_spec_bytes(existing, &values);
+        let bytes = match_spec_bytes_indexed(existing, &self.layouts);
         for (row, byte) in self.layouts.iter_mut().zip(bytes) {
             row.spec_byte = byte;
         }
@@ -893,9 +892,110 @@ fn take_spec_byte(existing: &[LayoutRow], value: &EditModeValue, used: &mut [boo
     0.0
 }
 
+#[derive(Hash, Eq, PartialEq, Ord, PartialOrd)]
+enum MatchKey {
+    Nil,
+    Bool(bool),
+    Number(u64),
+    String(String),
+    Table(Vec<(MatchField, MatchKey)>),
+}
+
+#[derive(Hash, Eq, PartialEq, Ord, PartialOrd)]
+enum MatchField {
+    Number(u64),
+    String(String),
+}
+
+fn match_number_key(number: f64) -> Option<u64> {
+    if number.is_nan() {
+        return None;
+    }
+    let normalized = if number == 0.0 { 0.0 } else { number };
+    Some(normalized.to_bits())
+}
+
+fn match_key(value: &EditModeValue) -> Option<MatchKey> {
+    match value {
+        EditModeValue::Nil => Some(MatchKey::Nil),
+        EditModeValue::Boolean(flag) => Some(MatchKey::Bool(*flag)),
+        EditModeValue::Number(number) => match_number_key(*number).map(MatchKey::Number),
+        EditModeValue::String(text) => Some(MatchKey::String(text.clone())),
+        EditModeValue::Table(entries) => table_match_key(entries).map(MatchKey::Table),
+    }
+}
+
+fn match_field(key: &EditModeKey) -> Option<MatchField> {
+    match key {
+        EditModeKey::Number(number) => match_number_key(*number).map(MatchField::Number),
+        EditModeKey::String(text) => Some(MatchField::String(text.clone())),
+    }
+}
+
+fn table_match_key(
+    entries: &[(EditModeKey, EditModeValue)],
+) -> Option<Vec<(MatchField, MatchKey)>> {
+    let mut fields = Vec::new();
+    for (key, value) in entries {
+        if matches!(value, EditModeValue::Nil) {
+            continue;
+        }
+        let field = match_field(key)?;
+        fields.push((field, match_key(value)?));
+    }
+    fields.sort();
+    Some(fields)
+}
+
+/// Index survivors once for deletion rematching so hidden rows do not
+/// restart equality searches; first-unused order is preserved per key.
+fn match_spec_bytes_indexed(existing: &[LayoutRow], saved: &[LayoutRow]) -> Vec<f64> {
+    let mut queues = survivor_queues(existing);
+    saved
+        .iter()
+        .map(|row| take_indexed_spec_byte(existing, &row.value, &mut queues))
+        .collect()
+}
+
+fn survivor_queues(existing: &[LayoutRow]) -> HashMap<MatchKey, VecDeque<usize>> {
+    let mut queues: HashMap<MatchKey, VecDeque<usize>> = HashMap::new();
+    for (index, row) in existing.iter().enumerate() {
+        if let Some(key) = match_key(&row.value) {
+            queues.entry(key).or_default().push_back(index);
+        }
+    }
+    queues
+}
+
+fn take_indexed_spec_byte(
+    existing: &[LayoutRow],
+    value: &EditModeValue,
+    queues: &mut HashMap<MatchKey, VecDeque<usize>>,
+) -> f64 {
+    let Some(key) = match_key(value) else {
+        return 0.0;
+    };
+    let Some(queue) = queues.get_mut(&key) else {
+        return 0.0;
+    };
+    while let Some(index) = queue.pop_front() {
+        let row = &existing[index];
+        if lua_table_value_eq(&row.value, value) {
+            return row.spec_byte;
+        }
+    }
+    0.0
+}
+
 /// Compare decoded and Lua-round-tripped values, treating an explicit Nil
 /// field and an absent field as the same (Lua tables omit nil values).
 fn lua_table_value_eq(left: &EditModeValue, right: &EditModeValue) -> bool {
+    #[cfg(test)]
+    record_equality_comparison();
+    lua_value_eq(left, right)
+}
+
+fn lua_value_eq(left: &EditModeValue, right: &EditModeValue) -> bool {
     match (left, right) {
         (EditModeValue::Boolean(a), EditModeValue::Boolean(b)) => a == b,
         (EditModeValue::Number(a), EditModeValue::Number(b)) => a == b,
@@ -921,7 +1021,7 @@ fn table_entries_eq(
     left.len() == right.len()
         && left.iter().all(|(left_key, left_value)| {
             right.iter().any(|(right_key, right_value)| {
-                keys_eq(left_key, right_key) && lua_table_value_eq(left_value, right_value)
+                keys_eq(left_key, right_key) && lua_value_eq(left_value, right_value)
             })
         })
 }
@@ -2304,6 +2404,7 @@ thread_local! {
     static PARSE_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static SYSTEM_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static SETTING_WORK: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static EQUALITY_COMPARISONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[cfg(test)]
@@ -2349,6 +2450,21 @@ fn reset_setting_work() {
 #[cfg(test)]
 fn setting_work_count() -> usize {
     SETTING_WORK.with(std::cell::Cell::get)
+}
+
+#[cfg(test)]
+fn record_equality_comparison() {
+    EQUALITY_COMPARISONS.with(|count| count.set(count.get() + 1));
+}
+
+#[cfg(test)]
+fn reset_equality_comparisons() {
+    EQUALITY_COMPARISONS.with(|count| count.set(0));
+}
+
+#[cfg(test)]
+fn equality_comparison_count() -> usize {
+    EQUALITY_COMPARISONS.with(std::cell::Cell::get)
 }
 
 #[cfg(test)]
@@ -2462,9 +2578,10 @@ mod tests {
         let settings = setting_rows(system);
         assert_eq!(settings.len(), 1);
         assert_eq!(setting_fields(&settings[0]), (Some(0.0), Some(0.0)));
-        assert!(
-            system_read_count() > 0,
-            "positive control measures system reads"
+        assert_eq!(
+            system_read_count(),
+            1,
+            "positive control measures one system read"
         );
     }
 
@@ -2535,6 +2652,8 @@ mod tests {
         let (double_work, doubled) = parse_with_setting_work(&reviewer_continuation_stream(200));
         reviewer_merged_settings(&parsed, 100);
         reviewer_merged_settings(&doubled, 200);
+        assert!(work > 0, "reviewer setting work is positive");
+        assert!(double_work > work, "reviewer setting work increases");
         assert!(
             double_work <= work * 2 + 4,
             "reviewer setting work {work} -> {double_work}"
@@ -2547,6 +2666,8 @@ mod tests {
         let (double_work, doubled) = parse_with_setting_work(&adversarial_continuation_stream(200));
         adversarial_merged_settings(&parsed, 100);
         adversarial_merged_settings(&doubled, 200);
+        assert!(work > 0, "adversarial setting work is positive");
+        assert!(double_work > work, "adversarial setting work increases");
         assert!(
             double_work <= work * 2 + 4,
             "adversarial setting work {work} -> {double_work}"
@@ -2605,6 +2726,71 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "client-wowforever")]
+    fn save_hidden_character_scaling_rows(env: &crate::lua_api::WowLuaEnv, n: usize) {
+        env.exec(&format!(
+            "local layouts = {{}}
+for _ = 1, {n} do
+    table.insert(layouts, {{layoutType = 2, layoutName = 'C', systems = {{}}}})
+end
+for _ = 1, {accounts} do
+    table.insert(layouts, {{layoutType = 1, layoutName = 'A', systems = {{}}}})
+end
+C_EditMode.SaveLayouts({{activeLayout = 1, layouts = layouts}})",
+            n = n,
+            accounts = n + 1,
+        ))
+        .expect("save n Characters and n+1 Accounts");
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn remove_first_visible_account(env: &crate::lua_api::WowLuaEnv, n: usize) {
+        let remaining: usize = env
+            .eval(
+                "local t = C_EditMode.GetLayouts()
+table.remove(t.layouts, 1)
+t.activeLayout = 1
+C_EditMode.SaveLayouts(t)
+return #t.layouts",
+            )
+            .expect("remove first visible Account and save");
+        assert_eq!(remaining, n, "GetLayouts exposes only Account rows");
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn hidden_character_deletion_comparisons(n: usize) -> usize {
+        let env = crate::lua_api::WowLuaEnv::new().expect("Lua environment");
+        save_hidden_character_scaling_rows(&env, n);
+        remove_first_visible_account(&env, n);
+        reset_equality_comparisons();
+        env.exec("C_EditMode.OnLayoutDeleted(4)")
+            .expect("notify deleted custom index 1");
+        let (active, count): (i32, usize) = env
+            .eval(
+                "local info = C_EditMode.GetLayouts()
+return info.activeLayout, #info.layouts",
+            )
+            .expect("read layouts after deletion");
+        assert_eq!((active, count), (1, n), "deletion keeps survivor rows");
+        equality_comparison_count()
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn hidden_character_deletion_rematch_comparisons_scale_linearly() {
+        let comparisons = hidden_character_deletion_comparisons(100);
+        let double_comparisons = hidden_character_deletion_comparisons(200);
+        assert!(comparisons > 0, "deletion comparison work is positive");
+        assert!(
+            double_comparisons > comparisons,
+            "deletion comparison work increases"
+        );
+        assert!(
+            double_comparisons <= comparisons * 2 + 4,
+            "hidden Character deletion comparisons {comparisons} -> {double_comparisons}"
+        );
+    }
+
     #[test]
     fn deletion_storage_mapping_preserves_visible_survivor_bytes_for_all_permutations() {
         let mut seed = vec![
@@ -2655,8 +2841,10 @@ mod tests {
         }
         reset_system_reads();
         let parsed = decode_account_cache(Some(&format!("{text}\0")));
-        assert!(system_read_count() <= 2 * blocks, "bounded system scans");
+        let reads = system_read_count();
+        assert!(reads <= 2 * blocks, "bounded system scans");
         if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+            assert_eq!(reads, 0, "zero-system winner constructs no systems");
             assert!(!parsed.missing_layouts);
             assert_eq!(parsed.layouts.len(), 4 * blocks);
             assert_eq!(layout_name(&parsed.layouts[0]), "99");
@@ -2665,9 +2853,10 @@ mod tests {
             let truncated = decode_account_cache(Some(&format!("{text} 3 New 1\0")));
             assert!(truncated.missing_layouts);
             assert_eq!(truncated.layouts.len(), 4 * blocks);
-            assert!(
-                system_read_count() <= 2 * blocks,
-                "bounded truncated recovery"
+            assert_eq!(
+                system_read_count(),
+                0,
+                "zero-system truncated winner constructs no systems"
             );
         }
         assert_positive_system_control();
@@ -2709,7 +2898,11 @@ mod tests {
         let text = ambiguous_block_stream(blocks, |k| k, " 4 7 0 0 X 0\0");
         reset_system_reads();
         let parsed = decode_account_cache(Some(&text));
-        assert!(system_read_count() <= 2 * blocks, "bounded system scans");
+        assert_eq!(
+            system_read_count(),
+            0,
+            "zero-system winner constructs no systems"
+        );
         assert!(!parsed.missing_layouts);
         assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
         let names: Vec<_> = parsed_layout_names(&parsed);
@@ -2732,7 +2925,11 @@ mod tests {
         let text = ambiguous_block_stream(blocks, |_| blocks + 50, " 4 7 0 0 X 0\0");
         reset_system_reads();
         let parsed = decode_account_cache(Some(&text));
-        assert!(system_read_count() <= 2 * blocks, "bounded system scans");
+        assert_eq!(
+            system_read_count(),
+            0,
+            "zero-system winner constructs no systems"
+        );
         assert!(!parsed.missing_layouts);
         assert_eq!(parsed.layouts.len(), 2 + 4 * blocks + 2);
         let names: Vec<_> = parsed_layout_names(&parsed);
