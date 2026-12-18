@@ -609,6 +609,7 @@ fn separate_flag3_function_object(state: &mut LuaState, value: Val, flag: u8) ->
             upvalues: Vec::new(),
             name: handler.name.clone(),
             env: handler.env,
+            leaf: handler.leaf,
         },
         Some(Closure::Rust(handler)) => {
             return Err(runtime_error(format!(
