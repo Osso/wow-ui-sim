@@ -1331,34 +1331,28 @@ pub struct ProductRuntime {
 }
 
 fn active_variant() -> (&'static str, &'static str, &'static ProductRuntime) {
+    use crate::client_profile::ClientProfile::{
+        Anniversary, Era, Mists, Ptr, Retail, WowForever, Wrath,
+    };
     match crate::client_profile::ACTIVE {
-        crate::client_profile::ClientProfile::Retail => {
-            (MAINLINE_SCRIPT_TYPES, MAINLINE_WARNERS, &MAINLINE_RUNTIME)
-        }
-        crate::client_profile::ClientProfile::Ptr => (
+        Retail => (MAINLINE_SCRIPT_TYPES, MAINLINE_WARNERS, &MAINLINE_RUNTIME),
+        Ptr => (
             MAINLINE_PTR_SCRIPT_TYPES,
             MAINLINE_PTR_WARNERS,
             &MAINLINE_PTR_RUNTIME,
         ),
-        crate::client_profile::ClientProfile::Wrath => {
-            (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME)
-        }
-        crate::client_profile::ClientProfile::Mists => {
-            (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME)
-        }
-        crate::client_profile::ClientProfile::Era => (
+        Wrath | Mists => (CLASSIC_SCRIPT_TYPES, CLASSIC_WARNERS, &CLASSIC_RUNTIME),
+        Era => (
             CLASSIC_ERA_SCRIPT_TYPES,
             CLASSIC_ERA_WARNERS,
             &CLASSIC_ERA_RUNTIME,
         ),
-        crate::client_profile::ClientProfile::Anniversary => (
+        Anniversary => (
             ANNIVERSARY_SCRIPT_TYPES,
             ANNIVERSARY_WARNERS,
             &ANNIVERSARY_RUNTIME,
         ),
-        crate::client_profile::ClientProfile::WowForever => {
-            (FOREVER_SCRIPT_TYPES, FOREVER_WARNERS, &FOREVER_RUNTIME)
-        }
+        WowForever => (FOREVER_SCRIPT_TYPES, FOREVER_WARNERS, &FOREVER_RUNTIME),
     }
 }
 

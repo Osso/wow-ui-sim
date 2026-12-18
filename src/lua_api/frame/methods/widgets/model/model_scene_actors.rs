@@ -20,10 +20,18 @@ fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
     let scene_id = frame_id_from_stack(state, 1)?;
     let name = opt_string(state, 2);
     let template_name = opt_string(state, 3);
-    let actor_template = template_name
-        .as_deref()
-        .and_then(crate::xml::get_actor_template);
-    if let Some(template_name) = template_name.as_deref()
+    let actor_template = resolve_actor_template(template_name.as_deref())?;
+    let tag = name.clone();
+    let actor_id = create_actor_frame(state, scene_id, name)?;
+    apply_actor_template_choice(state, actor_id, template_name.as_deref(), actor_template)?;
+    register_actor_in_scene(state, scene_id, actor_id, tag)?;
+    state.push(frame_ref(state, actor_id)?);
+    Ok(1)
+}
+
+fn resolve_actor_template(template_name: Option<&str>) -> LuaResult<Option<crate::xml::ActorXml>> {
+    let actor_template = template_name.and_then(crate::xml::get_actor_template);
+    if let Some(template_name) = template_name
         && actor_template.is_none()
         && crate::xml::get_template(template_name).is_none()
     {
@@ -31,8 +39,11 @@ fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
             "Unknown template: {template_name}"
         )));
     }
-    let tag = name.clone();
-    let actor_id = create_frame_instance(
+    Ok(actor_template)
+}
+
+fn create_actor_frame(state: &mut LuaState, scene_id: u64, name: Option<String>) -> LuaResult<u64> {
+    create_frame_instance(
         state,
         WidgetType::Frame,
         "ModelSceneActor",
@@ -40,10 +51,19 @@ fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
         Some(scene_id),
         true,
         None,
-    )?;
+    )
+}
+
+fn apply_actor_template_choice(
+    state: &mut LuaState,
+    actor_id: u64,
+    template_name: Option<&str>,
+    actor_template: Option<crate::xml::ActorXml>,
+) -> LuaResult<()> {
     if let Some(template) = actor_template {
-        apply_actor_template(state, actor_id, &template)?;
-    } else if let Some(template_name) = template_name.as_deref() {
+        return apply_actor_template(state, actor_id, &template);
+    }
+    if let Some(template_name) = template_name {
         crate::lua_api::globals::create_frame::apply_runtime_template_chain(
             state,
             actor_id,
@@ -51,21 +71,27 @@ fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
             true,
         )?;
     }
+    Ok(())
+}
+
+fn register_actor_in_scene(
+    state: &mut LuaState,
+    scene_id: u64,
+    actor_id: u64,
+    tag: Option<String>,
+) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(scene) = sim.widgets.get_mut_visual(scene_id) {
         let model = scene.model_state_mut();
         model.model_scene_actor_ids.push(actor_id);
-        if let Some(tag) = tag.filter(|t| !t.is_empty()) {
+        if let Some(tag) = tag.filter(|tag| !tag.is_empty()) {
             model
                 .model_scene_actor_tags
                 .retain(|(existing, _)| existing != &tag);
             model.model_scene_actor_tags.push((tag, actor_id));
         }
     }
-    drop(sim);
-    let actor = frame_ref(state, actor_id)?;
-    state.push(actor);
-    Ok(1)
+    Ok(())
 }
 
 fn apply_actor_template(
