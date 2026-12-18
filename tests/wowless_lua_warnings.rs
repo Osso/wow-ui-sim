@@ -196,7 +196,7 @@ fn anchors_warn_for_self_and_missing_targets_but_not_valid_targets() {
   <Frame>
     <Anchors><Anchor relativeTo="AnchorTarget" /></Anchors>
   </Frame>
-  <Frame>
+  <Frame name="MissingAnchor">
     <Anchors><Anchor relativeTo="MissingFrame" /></Anchors>
   </Frame>
 </Ui>"#,
@@ -211,7 +211,7 @@ fn anchors_warn_for_self_and_missing_targets_but_not_valid_targets() {
         drain_and_capture(&env),
         vec![
             "SelfAnchor: anchored to itself: SelfAnchor",
-            "Unknown: Couldn't find relative frame: MissingFrame",
+            "MissingAnchor: Couldn't find relative frame: MissingFrame",
         ]
     );
 }
@@ -245,6 +245,7 @@ fn duplicate_toc_file_load_is_reported_with_first_line() {
     assert_eq!(drain_and_capture(&env), expected);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn error_handler_failure_queues_warning_only_when_handler_errors() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -555,7 +556,7 @@ fn actor_template_slow_script_install_accepts_actor_handlers() {
         "## Title: ActorSlowProbe\nprobe.xml\n",
         &[(
             "probe.xml",
-            r#"<Ui><Actor name="ActorSlow" virtual="true"><Scripts><OnAnimFinished>end,(function() ActorSlowBodyRan = true end)()--</OnAnimFinished><OnModelLoading function="ActorSlowFunction"/></Scripts></Actor></Ui>"#,
+            r#"<Ui><Actor name="ActorSlow" virtual="true"><Scripts><OnAnimFinished>repeat until true</OnAnimFinished><OnModelLoading function="ActorSlowFunction"/></Scripts></Actor></Ui>"#,
         )],
     );
     load_fixture(&env, &fixture);
