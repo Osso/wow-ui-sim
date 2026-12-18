@@ -61,6 +61,87 @@ mod scripts {
         assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
     "#;
 
+    pub const FORBIDDEN_RECEIVER_PARENT_LUA: &str = r#"
+        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+        local parent = CreateFrame('Frame', nil, UIParent)
+        parent:SetForbidden(true)
+        local privateParent = project(parent)
+        local child = CreateFrame('Frame', 'ReviewNamedChild', privateParent)
+        assert(rawequal(child, project(child)))
+        assert(rawequal(child:GetParent(), privateParent))
+        local getParent = child.GetParent
+        assert(rawequal(getParent(child), privateParent), 'bound method must dispatch on supplied receiver')
+        assert(rawequal(child:GetParent():GetParent(), project(UIParent)),
+            'forbidden ancestor traversal must preserve receiver view')
+        local publicParent = CreateFrame('Frame', nil, UIParent)
+        local publicChild = CreateFrame('Frame', 'ReviewPublicNamedChild', publicParent)
+        assert(rawequal(publicChild:GetParent(), publicParent), 'public parent control must retain public parent')
+        assert(not rawequal(publicChild, project(publicChild)),
+            'public child must remain distinct from private projection')
+    "#;
+
+    pub const FORBIDDEN_RECEIVER_CALLBACK_LUA: &str = r#"
+        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+        local publicFrame = CreateFrame('Frame', nil, UIParent)
+        local privateFrame = project(publicFrame)
+        assert(not rawequal(publicFrame, privateFrame))
+        local seenSelf, seenText
+        publicFrame:SetUpdateCallback(function(self, text)
+            seenSelf = self
+            seenText = text
+        end)
+        privateFrame:NotifyUpdate('receiver-dispatch')
+        assert(rawequal(seenSelf, privateFrame), 'callback must receive supplied private receiver')
+        assert(seenText == 'receiver-dispatch', 'callback must preserve argument values')
+        assert(not rawequal(seenSelf, publicFrame), 'callback must not receive public receiver')
+    "#;
+
+    pub const FORBIDDEN_RECEIVER_FIELD_WRITE_LUA: &str = r#"
+        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+        local publicScene = CreateFrame('ModelScene', nil, UIParent)
+        local privateScene = project(publicScene)
+        assert(not rawequal(publicScene, privateScene))
+        local callback = function(scene) return scene end
+        privateScene:SetResetCallback(callback)
+        assert(rawequal(privateScene.resetCallback, callback), 'private setter must write supplied receiver')
+        assert(publicScene.resetCallback == nil, 'private receiver write must not leak to public table')
+        privateScene:SetResetCallback(nil)
+        assert(privateScene.resetCallback == nil and publicScene.resetCallback == nil)
+        local publicActor = publicScene:CreateActor('ReceiverFieldWriteActor')
+        local privateActor = project(publicActor)
+        assert(not rawequal(publicActor, privateActor))
+        if type(publicActor.GetModelUnitGUID) == 'function' then
+            A_Admin.SetTarget('ReceiverFieldWriteUnit', 63, 1, true)
+            assert(publicActor:SetModelByUnit('target') == true)
+            local guid = publicActor:GetModelUnitGUID()
+            assert(guid ~= '', 'live actor GUID must be nonempty')
+            assert(privateActor:GetModelUnitGUID() == guid,
+                'private actor handle must resolve native identity')
+        end
+    "#;
+
+    pub const FORBIDDEN_RECEIVER_FIELD_READ_LUA: &str = r#"
+        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+        local publicFrame = CreateFrame('Frame', nil, UIParent)
+        local privateFrame = project(publicFrame)
+        assert(not rawequal(publicFrame, privateFrame))
+        local count, seen = 0, nil
+        local timer = {}
+        timer.OnUpdate = function(updated)
+            count = count + 1
+            seen = updated
+        end
+        privateFrame.activeTimers = { timer }
+        privateFrame:ForceUpdateTimers()
+        assert(count == 1, 'private timer read must dispatch supplied receiver')
+        assert(rawequal(seen, timer), 'timer callback must receive stored timer')
+        assert(publicFrame.activeTimers == nil, 'private timer field must stay isolated')
+        local group = privateFrame:GetOrCreateGroup('SyncReceiverGroup', 5)
+        assert(type(group) == 'table' and group.groupText == 'SyncReceiverGroup' and group.order == 5)
+        assert(rawequal(privateFrame.groups[1], group), 'group must be stored on supplied receiver')
+        assert(publicFrame.groups == nil, 'private group storage must stay isolated')
+    "#;
+
     pub const WORLD_FRAME_LUA: &str = r#"
         local function assert_world_scroll()
             assert(type(WorldFrame.GetVerticalScroll) == 'function')
@@ -368,6 +449,52 @@ fn forbidden_scoped_frame_preserves_public_identity() {
         ],
     );
     env.exec(scripts::FORBIDDEN_IDENTITY_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_receiver_parent_view_follows_supplied_handle() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::FORBIDDEN_RECEIVER_PARENT_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_receiver_callback_receives_supplied_handle() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::FORBIDDEN_RECEIVER_CALLBACK_LUA).unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_receiver_field_write_stays_on_supplied_handle() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::FORBIDDEN_RECEIVER_FIELD_WRITE_LUA)
+        .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_receiver_field_read_dispatches_supplied_handle() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::FORBIDDEN_RECEIVER_FIELD_READ_LUA)
+        .unwrap();
 }
 
 #[cfg(any(

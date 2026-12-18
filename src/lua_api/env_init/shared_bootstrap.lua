@@ -143,8 +143,8 @@ local function __wow_public_set(object, key, value)
 end
 
 local function bindPublicObjectMethod(object, method)
-  return function(_, ...)
-    return method(object, ...)
+  return function(receiver, ...)
+    return method(receiver or object, ...)
   end
 end
 

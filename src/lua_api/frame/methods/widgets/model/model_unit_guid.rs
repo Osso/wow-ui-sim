@@ -22,7 +22,10 @@ fn reject_secret_arguments(state: &LuaState) -> LuaResult<()> {
 pub(super) fn get_model_unit_guid(state: &mut LuaState) -> LuaResult<u32> {
     reject_secret_arguments(state)?;
     // Native backing ignores forgeable frame[0] and Lua GetObjectType overrides.
-    let id = native_frame_id_from_val(state, stack_val(state, 1))
+    let value = stack_val(state, 1);
+    #[cfg(feature = "forbidden-aspects")]
+    let value = crate::lua_api::script_object_transfer::project_public(state, value);
+    let id = native_frame_id_from_val(state, value)
         .ok_or_else(|| runtime_error("GetModelUnitGUID expects a native actor handle"))?;
     let guid = {
         let sim = borrow_state(state)?;
