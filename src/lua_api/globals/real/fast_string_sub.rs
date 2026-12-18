@@ -75,13 +75,27 @@ fn fast_sub_bounds(state: &LuaState) -> Option<(GcRef<LuaString>, usize, usize, 
         }
     };
     let len = state.gc.string_arena.get(source)?.data().len() as i64;
-    let (start, end) = positive_sub_range(len, start_raw, end_arg)
-        .unwrap_or_else(|| relative_sub_range(len, start_raw, end_arg));
+    let (start, end) = fast_sub_range(len, start_raw, end_arg);
     if start <= end {
         Some((source, start - 1, end, len as usize))
     } else {
         Some((source, 0, 0, len as usize))
     }
+}
+
+#[inline]
+fn fast_sub_range(len: i64, start_raw: f64, end_arg: Option<f64>) -> (usize, usize) {
+    if start_raw == 1.0 {
+        if let Some(end) = end_arg {
+            if end.is_finite() && end >= 0.0 {
+                return (1, (end as i64).min(len).max(0) as usize);
+            }
+        } else {
+            return (1, len as usize);
+        }
+    }
+    positive_sub_range(len, start_raw, end_arg)
+        .unwrap_or_else(|| relative_sub_range(len, start_raw, end_arg))
 }
 
 #[inline]
