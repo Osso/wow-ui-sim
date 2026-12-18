@@ -4,9 +4,9 @@ use super::types::UiXml;
 
 /// Parse a WoW UI XML file from a string.
 pub fn parse_xml(xml: &str) -> Result<UiXml, quick_xml::DeError> {
-    let fixed = preprocess_xml(xml)?;
-    let annotated = annotate_script_handler_lines(&fixed)?;
-    quick_xml::de::from_str(&annotated)
+    let annotated = annotate_script_handler_lines(xml)?;
+    let fixed = preprocess_xml(&annotated)?;
+    quick_xml::de::from_str(&fixed)
 }
 
 /// Add a synthetic `@__wow_line` attribute to `<Scripts>` handler elements
@@ -33,6 +33,7 @@ fn annotate_script_handler_lines(xml: &str) -> Result<String, quick_xml::DeError
                 let name = element.name();
                 if local_tag_name(name.as_ref()) == b"Scripts" {
                     scripts_depth += 1;
+                    out.push_str(&xml[start..end]);
                 } else if scripts_depth > 0 && is_script_handler_tag(local_tag_name(name.as_ref()))
                 {
                     let line = newlines.partition_point(|offset| *offset < start) + 1;
@@ -868,6 +869,17 @@ mod tests {
         assert!(!result.contains("<!--@non-debug@-->"));
         assert!(!result.contains("<!--@end-non-debug@-->"));
         assert!(result.contains(r#"<Script file="LibStub\LibStub.lua"/>"#));
+    }
+
+    #[test]
+    fn test_parse_script_handler_keeps_scripts_and_original_line() {
+        let xml = "<Ui>\n<!-- comment -->\n<Frame>\n<Scripts>\n<OnLoad>foo()</OnLoad>\n</Scripts>\n</Frame>\n</Ui>";
+        let ui = parse_xml(xml).expect("XML with handler should parse");
+        let super::super::types::XmlElement::Frame(frame) = &ui.elements[0] else {
+            panic!("expected frame");
+        };
+        let scripts = frame.scripts().expect("scripts preserved");
+        assert_eq!(scripts.on_load[0].source_line, 5);
     }
 
     #[test]
