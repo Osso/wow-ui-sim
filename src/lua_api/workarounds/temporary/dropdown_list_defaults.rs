@@ -129,10 +129,14 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-// Retail and Forever use the original dropdown templates (fallback retired by c41f3201e2).
+// Retail, PTR, and Forever use the original dropdown templates (fallback retired by c41f3201e2).
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
