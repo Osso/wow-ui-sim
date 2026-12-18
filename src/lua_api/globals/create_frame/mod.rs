@@ -292,7 +292,15 @@ fn resolve_runtime_widget_type(frame_type: &str) -> LuaResult<WidgetType> {
     }
     let mapped_frame_type =
         crate::xml::widget_type_for_tag(frame_type).map(|(widget_type, _)| widget_type);
-    let widget_type_name = mapped_frame_type.unwrap_or(frame_type);
+    let intrinsic_template =
+        crate::xml::get_template(frame_type).filter(|entry| entry.frame.intrinsic == Some(true));
+    let widget_type_name = mapped_frame_type
+        .or_else(|| {
+            intrinsic_template
+                .as_ref()
+                .map(|entry| entry.widget_type.as_str())
+        })
+        .unwrap_or(frame_type);
 
     WidgetType::from_str(widget_type_name)
         .ok_or_else(|| rilua::runtime_error(format!("unknown frame type '{frame_type}'")))
@@ -356,9 +364,14 @@ fn ensure_untainted_creation_allowed(state: &LuaState, frame_type: &str) -> LuaR
 }
 
 fn build_runtime_inherits(frame_type: &str, explicit_inherits: Option<&str>) -> Option<String> {
-    let intrinsic =
-        crate::xml::widget_type_for_tag(frame_type).and_then(|(_, intrinsic)| intrinsic);
-    template_chain::build_child_inherits(intrinsic, explicit_inherits)
+    let registered_intrinsic = crate::xml::widget_type_for_tag(frame_type)
+        .and_then(|(_, intrinsic)| intrinsic)
+        .or_else(|| {
+            crate::xml::get_template(frame_type)
+                .filter(|entry| entry.frame.intrinsic == Some(true))
+                .map(|_| frame_type)
+        });
+    template_chain::build_child_inherits(registered_intrinsic, explicit_inherits)
 }
 
 // ---------------------------------------------------------------------------

@@ -10,7 +10,7 @@ use rilua::LuaApiMut;
 use rilua::table_security::is_secret_value;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
 use crate::lua_api::methods::{registry_get, registry_set};
@@ -48,7 +48,7 @@ pub(crate) fn register_retail_secret_values(lua: &mut rilua::Lua) -> LuaResult<(
 #[cfg(feature = "retail-12-1-0")]
 fn securecallfunction_source(state: &mut LuaState) -> LuaResult<u32> {
     if state.base >= state.top {
-        return Ok(0);
+        return Err(runtime_error("attempt to call a nil value"));
     }
     let function = state.base;
     state.call_function(function, rilua::vm::callinfo::LUA_MULTRET)?;

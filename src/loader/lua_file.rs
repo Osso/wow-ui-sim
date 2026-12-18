@@ -17,6 +17,7 @@ use super::error::LoadError;
 use super::{LoadTiming, LuaFileTiming};
 
 /// Load a Lua file into the environment with addon varargs.
+#[cfg(test)]
 pub fn load_lua_file(
     env: &LoaderEnv<'_>,
     path: &Path,
@@ -38,16 +39,6 @@ pub(crate) fn load_lua_file_named(
 }
 
 // temporary: lt-635e proxy on Retail 12.1.5; other profiles replay in secureenv.
-pub(crate) fn load_secure_replay_lua_file(
-    env: &LoaderEnv<'_>,
-    path: &Path,
-    ctx: &AddonContext,
-    timing: &mut LoadTiming,
-) -> Result<(), LoadError> {
-    let chunk_name = wow_chunk_name_for_addon(path, ctx);
-    load_secure_replay_lua_file_named(env, path, &chunk_name, ctx, timing)
-}
-
 pub(crate) fn load_secure_replay_lua_file_named(
     env: &LoaderEnv<'_>,
     path: &Path,
@@ -385,6 +376,7 @@ pub(crate) fn xml_file_chunk_name(ctx: &AddonContext, relative: &str) -> String 
     )
 }
 
+#[cfg(test)]
 fn wow_chunk_name_for_addon(path: &Path, ctx: &AddonContext) -> String {
     let Ok(relative) = path.strip_prefix(ctx.addon_root) else {
         return wow_chunk_name(path);
@@ -393,6 +385,7 @@ fn wow_chunk_name_for_addon(path: &Path, ctx: &AddonContext) -> String {
 }
 
 /// Transform path to WoW-style chunk name for debugstack.
+#[cfg(test)]
 fn wow_chunk_name(path: &Path) -> String {
     let path_str = path.display().to_string().replace('\\', "/");
     if let Some(pos) = path_str.find("AddOns/") {

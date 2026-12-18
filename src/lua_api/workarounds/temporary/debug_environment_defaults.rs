@@ -86,33 +86,35 @@ if debugstack == nil then
     if not debug or not debug.getinfo then
       return ""
     end
-    local start = (tonumber(level) or 1) + 1
-    local lines = {}
-    local depth = start
+    local current = tonumber(level) or 1
+    local ntop = tonumber(count1) or 120
+    local nbase = tonumber(count2) or 10
+    local startlevel = current
+    local firstpart = true
+    local parts = {}
     while true do
-      local info = debug.getinfo(depth, "Sln")
+      local info = debug.getinfo(current + 1, "Sln")
       if not info then break end
-      local source = info.source
-      if type(source) == "string" and source ~= "" then
-        lines[#lines + 1] = debugstack_line(info)
+      current = current + 1
+      if (ntop + startlevel) < current and firstpart then
+        if not debug.getinfo(current + nbase + 1, "Sln") then
+          current = current - 1
+        else
+          parts[#parts + 1] = "..."
+          while debug.getinfo(current + nbase + 1, "Sln") do
+            current = current + 1
+          end
+        end
+        firstpart = false
+      else
+        local source = info.source
+        local valid = info.what == "C" or (type(source) == "string" and source ~= "")
+        if valid then
+          parts[#parts + 1] = debugstack_line(info) .. "\n"
+        end
       end
-      depth = depth + 1
     end
-
-    if count1 or count2 then
-      local top = tonumber(count1) or 12
-      local bottom = tonumber(count2) or 10
-      if #lines > top + bottom then
-        local kept = {}
-        for i = 1, top do kept[#kept + 1] = lines[i] end
-        kept[#kept + 1] = "..."
-        for i = #lines - bottom + 1, #lines do kept[#kept + 1] = lines[i] end
-        return table.concat(kept, "\n") .. "\n"
-      end
-    end
-    local stack = table.concat(lines, "\n")
-    if stack ~= "" then stack = stack .. "\n" end
-    return stack
+    return table.concat(parts)
   end
 end
 

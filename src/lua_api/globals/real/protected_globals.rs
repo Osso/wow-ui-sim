@@ -227,7 +227,8 @@ fn invoke_secure_primitive(
     arguments: &[Val],
 ) -> LuaResult<u32> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    use crate::lua_api::script_helpers::{call_error_handler_state, protected_call_state};
+    use crate::lua_api::globals::utility_system_spell::securecall_error_message;
+    use crate::lua_api::script_helpers::{call_error_handler_raw_state, protected_call_state};
     let start = state.top;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         match protected_call_state(state, original, arguments) {
@@ -237,9 +238,10 @@ fn invoke_secure_primitive(
                 }
             }
             Err(error) => {
-                let message = crate::lua_api::methods::val_to_string(state, error)
-                    .unwrap_or_else(|| error.type_name().to_owned());
-                call_error_handler_state(state, &message);
+                let frame = arguments.get(1).copied();
+                let message = securecall_error_message(state, frame, error);
+                call_error_handler_raw_state(state, &message);
+                state.push(Val::Nil);
             }
         }
     } else {

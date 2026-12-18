@@ -618,7 +618,7 @@ fn push_securecall_results(
     }
 }
 
-fn securecall_error_message(state: &LuaState, frame: Option<Val>, error: Val) -> String {
+pub(crate) fn securecall_error_message(state: &LuaState, frame: Option<Val>, error: Val) -> String {
     let mut message = match error {
         Val::Str(_) | Val::Num(_) | Val::Bool(_) => {
             crate::lua_api::methods::val_to_string(state, error)

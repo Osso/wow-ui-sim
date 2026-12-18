@@ -185,7 +185,7 @@ fn xml_inline_syntax_error_reports_raw_and_processing_continues() {
         addon.join("probe.xml"),
         r#"<Ui>
         <Script>InlineBefore = true</Script>
-        <Script>local = broken</Script>
+        <Script>return 'syntax' +</Script>
         <Script>InlineAfter = true</Script>
         </Ui>"#,
     )
