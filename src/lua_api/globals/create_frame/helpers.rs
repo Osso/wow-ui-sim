@@ -343,6 +343,10 @@ fn copy_table_into_frame(state: &mut LuaState, frame_id: u64, source: Val) {
         return;
     };
 
+    if let Some(methods_ref) = secure_mixin_methods_table(state, source_ref) {
+        copy_table_entries_into_frame(state, frame_ref_val, methods_ref);
+        return;
+    }
     copy_table_entries_into_frame(state, frame_ref_val, source_ref);
     let index_key = hot_metatable_key(state, metatable_idx::INDEX);
     let index_table = state
@@ -361,18 +365,60 @@ fn copy_table_into_frame(state: &mut LuaState, frame_id: u64, source: Val) {
     }
 }
 
+fn secure_mixin_methods_table(
+    state: &mut LuaState,
+    source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
+    let key = state.gc.intern_string_static(b"__secureMixinMethods");
+    let secureenv = registry_get(state, "__secureenv");
+    if let Some(methods) = mixin_methods_from_registry(state, secureenv, key, source_ref) {
+        return Some(methods);
+    }
+    let global = Val::Table(state.global);
+    mixin_methods_from_registry(state, global, key, source_ref)
+}
+
+fn mixin_methods_from_registry(
+    state: &LuaState,
+    registry: Val,
+    key: rilua::vm::gc::arena::GcRef<rilua::vm::value::LuaString>,
+    source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
+    let Val::Table(registry_ref) = registry else {
+        return None;
+    };
+    let registry_table = state.gc.tables.get(registry_ref)?;
+    let methods_registry = registry_table.get_str(key, &state.gc.string_arena);
+    let Val::Table(methods_registry_ref) = methods_registry else {
+        return None;
+    };
+    let methods = state
+        .gc
+        .tables
+        .get(methods_registry_ref)?
+        .get(Val::Table(source_ref), &state.gc.string_arena);
+    match methods {
+        Val::Table(methods_ref) => Some(methods_ref),
+        _ => None,
+    }
+}
+
 fn copy_table_entries_into_frame(
     state: &mut LuaState,
     frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
     source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) {
+    let frame_index = frame_method_index(state, frame_ref);
     let array_values = state
         .gc
         .tables
         .get(source_ref)
         .map(|table| table.array_slice().to_vec())
         .unwrap_or_default();
-    let hash_entries = collect_filtered_hash_entries(state, source_ref);
+    let hash_entries: Vec<_> = collect_filtered_hash_entries(state, source_ref)
+        .into_iter()
+        .filter(|(key, value)| !native_method_shadows(state, frame_ref, frame_index, *key, *value))
+        .collect();
     if let Some(fields_table) = state.gc.tables.get_mut(frame_ref) {
         for (index, value) in array_values.into_iter().enumerate() {
             let _ =
@@ -383,6 +429,52 @@ fn copy_table_entries_into_frame(
         }
     }
     state.gc.barrier_back(frame_ref);
+}
+
+fn frame_method_index(
+    state: &mut LuaState,
+    frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
+    let index_key = hot_metatable_key(state, metatable_idx::INDEX);
+    let metatable_ref = state
+        .gc
+        .tables
+        .get(frame_ref)
+        .and_then(|table| table.metatable())?;
+    let index = state
+        .gc
+        .tables
+        .get(metatable_ref)?
+        .get_str(index_key, &state.gc.string_arena);
+    match index {
+        Val::Table(index_ref) => Some(index_ref),
+        _ => None,
+    }
+}
+
+fn native_method_shadows(
+    state: &LuaState,
+    frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    frame_index: Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>>,
+    key: Val,
+    value: Val,
+) -> bool {
+    if !matches!(value, Val::Function(_)) {
+        return false;
+    }
+    let raw = state
+        .gc
+        .tables
+        .get(frame_ref)
+        .map(|table| table.get(key, &state.gc.string_arena))
+        .unwrap_or(Val::Nil);
+    if raw != Val::Nil {
+        return false;
+    }
+    frame_index
+        .and_then(|index| state.gc.tables.get(index))
+        .map(|table| table.get(key, &state.gc.string_arena) != Val::Nil)
+        .unwrap_or(false)
 }
 
 fn collect_filtered_hash_entries(

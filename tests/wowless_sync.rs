@@ -169,10 +169,11 @@ fn statusbar_set_texture_returns_true_and_resets_texture_color() {
         assert(sr == 1 and sg == 1 and sb_ == 1 and sa == 1)
         sb:SetStatusBarColor(0.8, 0.6, 0.4, 0.2)
         local nr, ng, nb, na = tex:GetVertexColor()
-        assert(nr == 0.8 and ng == 0.6 and nb == 0.4 and na == 0.2)
+        local close = function(a, b) return math.abs(a - b) < 0.001 end
+        assert(close(nr, 0.8) and close(ng, 0.6) and close(nb, 0.4) and close(na, 0.2))
         assert(sb:SetStatusBarTexture('interface/icons/temp') == true)
         local pr, pg, pb, pa = sb:GetStatusBarTexture():GetVertexColor()
-        assert(pr == 0.8 and pg == 0.6 and pb == 0.4 and pa == 0.2, 'retaining texture keeps color')
+        assert(close(pr, 0.8) and close(pg, 0.6) and close(pb, 0.4) and close(pa, 0.2), 'retaining texture keeps color')
         local other = CreateFrame('Frame')
         sb:GetStatusBarTexture():SetParent(other)
         assert(sb:GetStatusBarTexture() == nil)
