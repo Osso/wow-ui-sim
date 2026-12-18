@@ -389,13 +389,17 @@ end
 if mapvalues == nil then
   function mapvalues(fn, ...)
     local count = select("#", ...)
+    if type(fn) ~= "function" then
+      local got = count == 0 and "no value" or type(fn)
+      error("bad argument #1 to '?' (function expected, got " .. got .. ")", 0)
+    end
     if count == 0 then
       return
     end
 
     local values = {}
     for index = 1, count do
-      values[index] = fn(select(index, ...))
+      values[index] = fn((select(index, ...)))
     end
 
     return unpack(values, 1, count)

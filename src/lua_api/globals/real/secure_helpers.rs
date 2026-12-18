@@ -19,6 +19,13 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::collections::HashMap;
 
+fn securecopy_error(state: &LuaState, message: &str) -> rilua::LuaError {
+    let taint = rilua::api::stack_taint_origin(state)
+        .map(|origin| format!("Lua Taint: {origin}"))
+        .unwrap_or_else(|| "No Lua Taint".to_owned());
+    runtime_error(format!("{message}\n{taint}"))
+}
+
 const DEFAULT_MAX_TRAVERSAL_DEPTH: f64 = 100.0;
 
 /// Maintain the current secure allowlist on profiles whose generated docs declare these names.
@@ -355,14 +362,21 @@ impl SecureCopy {
             if self.permit_script_objects {
                 return Ok(value);
             }
-            return Err(runtime_error("securecopy: cannot copy a script object"));
+            return Err(securecopy_error(
+                state,
+                "securecopy(): cannot securely copy a script object table (operation not permitted by this call)",
+            ));
         }
         if let Some(copy) = self.copies.get(&source) {
             return Ok(Val::Table(*copy));
         }
         if depth > self.max_depth {
-            return Err(runtime_error(
-                "securecopy: maximum traversal depth exceeded",
+            return Err(securecopy_error(
+                state,
+                &format!(
+                    "securecopy(): attempted to deep copy a table exceeding the maximum traversal depth of {}",
+                    self.max_depth
+                ),
             ));
         }
         let copy = state.gc.alloc_table(Table::new());
