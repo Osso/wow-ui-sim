@@ -412,6 +412,138 @@ class SlotBuildTests(unittest.TestCase):
         self.assertFalse((target / ".owner").exists())
         self.assertEqual((target / ".owner.released.foreign").read_text(), "foreign")
 
+    def test_invalid_owner_names_are_rejected_before_claim_or_release(self):
+        target = self.slot / "slot-invalid"
+        for owner in ("lane/slot", "..", "lane/..", "", "   ", "\t\n"):
+            with self.subTest(owner=owner), self.assertRaisesRegex(ValueError, "owner"):
+                self.module.claim_slot(target, owner)
+            self.assertFalse(target.exists())
+        (self.slot / ".owner").write_text("lane/slot")
+        with self.assertRaisesRegex(ValueError, "owner"):
+            self.module.release_lease(self.slot, "lane/slot", strict=True)
+        self.assertEqual((self.slot / ".owner").read_text(), "lane/slot")
+
+    def test_concurrent_release_and_reclaim_keeps_new_owner(self):
+        slot = self.slot
+        owner_file = slot / ".owner"
+        owner_file.write_text("owner-a")
+        paused = threading.Event()
+        resume = threading.Event()
+        stale_thread = None
+        original_read_text = Path.read_text
+
+        def pause_stale_read(path, *args, **kwargs):
+            content = original_read_text(path, *args, **kwargs)
+            if (path == owner_file and threading.current_thread() is stale_thread
+                    and not paused.is_set()):
+                paused.set()
+                if not resume.wait(5):
+                    raise AssertionError("stale release was not resumed")
+            return content
+
+        outcomes = {}
+
+        def release_stale():
+            outcomes["stale"] = self.module.release_lease(slot, "owner-a")
+
+        def release_first():
+            outcomes["first"] = self.module.release_lease(slot, "owner-a")
+
+        def reclaim():
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                try:
+                    current = owner_file.read_text()
+                except FileNotFoundError:
+                    current = None
+                if current != "owner-a":
+                    break
+                time.sleep(0.005)
+            try:
+                outcomes["claim"] = self.module.claim_slot(slot, "owner-b")
+            except Exception as error:
+                outcomes["claim_error"] = error
+
+        stale_thread = threading.Thread(target=release_stale)
+        with patch.object(Path, "read_text", pause_stale_read):
+            stale_thread.start()
+            self.assertTrue(paused.wait(5), "stale release did not read owner")
+            first = threading.Thread(target=release_first)
+            claim = threading.Thread(target=reclaim)
+            first.start()
+            claim.start()
+            time.sleep(0.2)
+            resume.set()
+            stale_thread.join(5)
+            first.join(5)
+            claim.join(5)
+        self.assertFalse(stale_thread.is_alive())
+        self.assertFalse(first.is_alive())
+        self.assertFalse(claim.is_alive())
+        self.assertNotIn("claim_error", outcomes)
+        self.assertEqual(owner_file.read_text(), "owner-b")
+        self.assertEqual((slot / ".owner.released.owner-a").read_text(), "owner-a")
+
+    def test_pre_worker_launch_failure_releases_new_claim(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        argv = [sys.executable, "-c", "import sys; sys.exit(7)"]
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "build_argv", return_value=argv):
+            with self.assertRaisesRegex(ValueError, "failed before worker entry"):
+                self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                  "--unit", "pre-worker-fail", "--owner", "lane-owner",
+                                  "--capacity-id", "cap", "--",
+                                  "/usr/bin/cargo", "test", "--no-run",
+                                  "--message-format=json"])
+        self.assertFalse((target / ".owner").exists())
+        self.assertEqual((target / ".owner.released.lane-owner").read_text(), "lane-owner")
+        state = json.loads((target / "receipts/pre-worker-fail.unit.json").read_text())
+        self.assertEqual(state["returncode"], 7)
+
+    def test_pre_worker_launch_failure_honors_retention(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        argv = [sys.executable, "-c", "import sys; sys.exit(7)"]
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "build_argv", return_value=argv):
+            with self.assertRaisesRegex(ValueError, "failed before worker entry"):
+                self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                  "--unit", "pre-worker-retain", "--owner", "lane-owner",
+                                  "--capacity-id", "cap", "--retain-lease", "--",
+                                  "/usr/bin/cargo", "test", "--no-run",
+                                  "--message-format=json"])
+        self.assertEqual((target / ".owner").read_text(), "lane-owner")
+        self.assertFalse((target / ".owner.released.lane-owner").exists())
+
+    def test_pre_execute_check_failure_releases_claim(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity",
+                             side_effect=ValueError("capacity refused")), \
+                patch.object(self.module, "launch_unit") as launch:
+            with self.assertRaisesRegex(ValueError, "capacity refused"):
+                self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                  "--unit", "capacity-fail", "--owner", "lane-owner",
+                                  "--capacity-id", "cap", "--",
+                                  "/usr/bin/cargo", "test", "--no-run",
+                                  "--message-format=json"])
+        launch.assert_not_called()
+        self.assertFalse((target / ".owner").exists())
+        self.assertEqual((target / ".owner.released.lane-owner").read_text(), "lane-owner")
+
     def test_run_claims_executes_and_releases_even_on_failure(self):
         target = self.slot / "slot-3"
         with patch.object(self.module, "TARGET_ROOT", self.slot):

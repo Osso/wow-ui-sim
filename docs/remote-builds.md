@@ -44,13 +44,21 @@ The launcher owns the slot lease. `--slot auto`, or omitting `--slot`, picks the
 first free slot in `SLOTS` by exclusive `O_EXCL` creation of `slot-N/.owner`
 (mode `0600`, exact `--owner` string, no newline). Explicit `--slot N` claims an
 absent owner, reuses an owner equal to `--owner`, and rejects a foreign owner.
+Owner names must contain non-whitespace text and must not contain `/` or `..`;
+invalid names are rejected before any claim, run, or release. Claims and releases
+hold an exclusive `flock` on `slot-N/.owner.lock`, so a release checks the current
+owner and renames `.owner` to `.owner.released.<owner>` atomically with respect
+to another claim or release. `full-suite` uses the same lock for its claim and
+release paths.
 Launch prints `slot=N` and the unit name. The `--execute` worker renames `.owner`
 to `.owner.released.<owner>` when the build finishes, success or failure, only if
 the content still equals the owner. Use `--release --slot N --owner X` after
 direct test runs, or `--run --slot N --owner X -- <command...>` to claim, run, and
 release. `full-suite` passes `--retain-lease` because it keeps its claim until its
-tests finish. Existing JSON markers remain unchanged for running lanes. A newly claimed
-lease is released if admission or launch fails.
+tests finish. Existing JSON markers remain unchanged for running lanes. A newly
+claimed lease is released if admission, a pre-worker check, or launch before
+`--execute` fails; `--retain-lease` keeps it. If a unit is killed with `SIGKILL`,
+verify that the worker and Cargo have stopped before `--release`.
 The launcher checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and
 refuses anything except a literal `ADD` verdict. It does not poll for admission.
 For the pre-claim check, use the same `CAPACITY_ID` and
