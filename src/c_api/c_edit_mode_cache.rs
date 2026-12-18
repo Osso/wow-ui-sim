@@ -2749,7 +2749,7 @@ C_EditMode.SaveLayouts({{activeLayout = 1, layouts = layouts}})",
 
     #[cfg(feature = "client-wowforever")]
     fn remove_first_visible_account(env: &crate::lua_api::WowLuaEnv, n: usize) {
-        let remaining: usize = env
+        let remaining: i32 = env
             .eval(
                 "local t = C_EditMode.GetLayouts()
 table.remove(t.layouts, 1)
@@ -2758,7 +2758,10 @@ C_EditMode.SaveLayouts(t)
 return #t.layouts",
             )
             .expect("remove first visible Account and save");
-        assert_eq!(remaining, n, "GetLayouts exposes only Account rows");
+        assert_eq!(
+            remaining as usize, n,
+            "GetLayouts exposes only Account rows"
+        );
     }
 
     #[cfg(feature = "client-wowforever")]
@@ -2769,13 +2772,17 @@ return #t.layouts",
         reset_equality_comparisons();
         env.exec("C_EditMode.OnLayoutDeleted(4)")
             .expect("notify deleted custom index 1");
-        let (active, count): (i32, usize) = env
+        let (active, count): (i32, i32) = env
             .eval(
                 "local info = C_EditMode.GetLayouts()
 return info.activeLayout, #info.layouts",
             )
             .expect("read layouts after deletion");
-        assert_eq!((active, count), (1, n), "deletion keeps survivor rows");
+        assert_eq!(
+            (active, count as usize),
+            (1, n),
+            "deletion keeps survivor rows"
+        );
         equality_comparison_count()
     }
 
