@@ -143,7 +143,7 @@ pub fn apply_delay_with_tick(env: &WowLuaEnv, delay: Option<u64>) {
         if env.state().borrow().simulator_exit_requested {
             break;
         }
-        env.state().borrow_mut().ensure_layout_rects();
+        env.state().borrow_mut().ensure_heartbeat_layout_rects();
         if let Err(error) = env.fire_on_update(now.duration_since(previous).as_secs_f64()) {
             log_with_timestamp(env, &format!("[delay OnUpdate] error: {error}"));
         }
@@ -221,7 +221,7 @@ pub fn apply_ui_scale(env: &WowLuaEnv, ui_scale: f32) {
 /// Fire extra OnUpdate ticks so deferred UI can process in headless commands.
 pub fn run_extra_update_ticks(env: &WowLuaEnv, n: usize) {
     for _ in 0..n {
-        env.state().borrow_mut().ensure_layout_rects();
+        env.state().borrow_mut().ensure_heartbeat_layout_rects();
         fire_one_on_update_tick(env);
         process_pending_timers(env);
     }

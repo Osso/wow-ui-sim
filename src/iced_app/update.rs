@@ -454,7 +454,6 @@ impl App {
         let mut timings = TickStageTimings::default();
         let pending_before = self.pending_dirty_ids.borrow_mut().take();
         let (m0, ids0) = self.take_render_dirty_with_ids();
-
         let started = std::time::Instant::now();
         self.run_wow_timers();
         timings.timers = started.elapsed();
@@ -463,37 +462,53 @@ impl App {
             *self.pending_dirty_ids.borrow_mut() = merge_dirty_ids([pending_before, ids0, ids1]);
             return (m0 | m1, timings);
         }
+        let (m2, ids2) = self.run_tick_layout_and_on_update(&mut timings);
+        let (m3, ids3) = self.run_tick_health_and_casting(&mut timings);
+        let (m4, ids4) = self.run_tick_cooldowns();
+        *self.pending_dirty_ids.borrow_mut() =
+            merge_dirty_ids([pending_before, ids0, ids1, ids2, ids3, ids4]);
+        (m0 | m1 | m2 | m3 | m4, timings)
+    }
 
+    fn run_tick_layout_and_on_update(
+        &mut self,
+        timings: &mut TickStageTimings,
+    ) -> (u16, Option<FxHashSet<u64>>) {
         let t_layout = std::time::Instant::now();
-        self.env.borrow().state().borrow_mut().ensure_layout_rects();
+        self.env
+            .borrow()
+            .state()
+            .borrow_mut()
+            .ensure_heartbeat_layout_rects();
         timings.layout = t_layout.elapsed();
-
         timings.on_update = self.fire_on_update();
         #[cfg(feature = "simulated-mouse-input")]
         if !self.exit_requested() {
             self.dispatch_simulated_mouse_inputs();
         }
-        let (m2, ids2) = self.take_render_dirty_with_ids();
+        self.take_render_dirty_with_ids()
+    }
 
+    fn run_tick_health_and_casting(
+        &mut self,
+        timings: &mut TickStageTimings,
+    ) -> (u16, Option<FxHashSet<u64>>) {
         let started = std::time::Instant::now();
         if !self.exit_requested() {
             self.tick_party_health();
         }
         timings.party_health = started.elapsed();
-
         let started = std::time::Instant::now();
         if !self.exit_requested() {
             self.tick_casting();
         }
         timings.casting = started.elapsed();
-        let (m3, ids3) = self.take_render_dirty_with_ids();
+        self.take_render_dirty_with_ids()
+    }
 
+    fn run_tick_cooldowns(&self) -> (u16, Option<FxHashSet<u64>>) {
         self.mark_active_cooldown_widgets_dirty();
-        let (m4, ids4) = self.take_render_dirty_with_ids();
-
-        *self.pending_dirty_ids.borrow_mut() =
-            merge_dirty_ids([pending_before, ids0, ids1, ids2, ids3, ids4]);
-        (m0 | m1 | m2 | m3 | m4, timings)
+        self.take_render_dirty_with_ids()
     }
 
     pub(super) fn take_render_dirty_with_ids(&self) -> (u16, Option<FxHashSet<u64>>) {

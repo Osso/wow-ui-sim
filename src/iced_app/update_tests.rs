@@ -117,6 +117,69 @@ fn format_tick_stage_log_includes_nested_on_update_breakdown() {
     assert!(log.contains("ready=42"));
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const GUI_HEARTBEAT_FIXTURE: &str = r#"
+local hidden = CreateFrame('Frame', 'GuiHeartbeatHidden', UIParent)
+hidden:SetSize(100, 100)
+hidden:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 100, -100)
+assert(hidden:GetRect())
+hidden:Hide()
+local visible = CreateFrame('Frame', 'GuiHeartbeatVisible', UIParent)
+visible:SetSize(100, 100)
+visible:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 300, -100)
+assert(visible:GetRect())
+local probe = CreateFrame('Frame', 'GuiHeartbeatProbe', UIParent)
+probe:SetSize(10, 10)
+probe:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 0, 0)
+GuiHeartbeatTicks = 0
+probe:SetScript('OnUpdate', function()
+    GuiHeartbeatTicks = GuiHeartbeatTicks + 1
+    GuiHeartbeatHiddenValid = GuiHeartbeatHidden:IsRectValid()
+    GuiHeartbeatVisibleValid = GuiHeartbeatVisible:IsRectValid()
+end)
+C_Timer.After(0, function()
+    GuiHeartbeatHidden:SetWidth(200)
+    GuiHeartbeatVisible:SetWidth(200)
+end)
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn gui_tick_heartbeat_filters_hidden_frame_with_visible_control() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.screen_size.set(Size::new(1024.0, 768.0));
+    app.selected_rot_level = "Off".to_string();
+    app.strata_dirty.set(0);
+    {
+        let env = app.env.borrow();
+        env.set_screen_size(1024.0, 768.0);
+        env.exec(GUI_HEARTBEAT_FIXTURE).unwrap();
+    }
+    app.last_on_update_time = std::time::Instant::now() - std::time::Duration::from_millis(50);
+    let _ = app.collect_tick_dirty();
+    let env = app.env.borrow();
+    let ticks: f64 = env.eval("return GuiHeartbeatTicks").unwrap();
+    let hidden_valid: bool = env.eval("return GuiHeartbeatHiddenValid").unwrap();
+    let visible_valid: bool = env.eval("return GuiHeartbeatVisibleValid").unwrap();
+    assert!(ticks > 0.0, "GUI tick must dispatch OnUpdate");
+    assert!(
+        !hidden_valid,
+        "GUI timer tick must not validate a hidden dirty frame"
+    );
+    assert!(
+        visible_valid,
+        "GUI timer tick must validate a visible dirty control frame"
+    );
+}
+
 #[test]
 fn collect_tick_dirty_preserves_preexisting_dirty_ids() {
     let mut app = build_test_app(ScreenKind::Game);

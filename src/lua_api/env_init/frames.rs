@@ -160,13 +160,19 @@ fn sync_child_key(
     key: String,
 ) -> rilua::LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
+    let parent_changed = sim
+        .widgets
+        .get(parent_id)
+        .is_some_and(|parent| parent.children_keys.get(&key).copied() != Some(child_id));
     if let Some(parent) = sim.widgets.get_mut(parent_id) {
         parent.children_keys.insert(key.clone(), child_id);
     }
     if let Some(child) = sim.widgets.get_mut(child_id) {
         child.parent_key.get_or_insert(key);
     }
-
+    if parent_changed {
+        sim.widgets.note_heartbeat_consumer_change();
+    }
     Ok(())
 }
 
@@ -176,8 +182,12 @@ fn remove_child_key(
     key: &str,
 ) -> rilua::LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    if let Some(parent) = sim.widgets.get_mut(parent_id) {
-        parent.children_keys.remove(key);
+    let removed = sim
+        .widgets
+        .get_mut(parent_id)
+        .is_some_and(|parent| parent.children_keys.remove(key).is_some());
+    if removed {
+        sim.widgets.note_heartbeat_consumer_change();
     }
     Ok(())
 }

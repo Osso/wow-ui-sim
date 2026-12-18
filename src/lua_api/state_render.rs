@@ -266,10 +266,17 @@ impl SimState {
     }
 
     fn hidden_button_texture_has_visible_parent(&self, frame: &crate::widget::Frame) -> bool {
-        hidden_region_can_render(frame)
-            && frame
-                .parent_id
-                .is_some_and(|parent_id| self.widgets.is_ancestor_visible(parent_id))
+        if !hidden_region_can_render(frame) {
+            return false;
+        }
+        let Some(parent_id) = frame.parent_id else {
+            return false;
+        };
+        let Some(key) = frame.parent_key.as_deref() else {
+            return false;
+        };
+        self.widgets.child_slot_maps_to(parent_id, key, frame.id)
+            && self.widgets.is_ancestor_visible(parent_id)
     }
 
     /// Find region and frame roots in one scan of the visible strata IDs.

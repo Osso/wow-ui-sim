@@ -647,35 +647,66 @@ fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirt
     );
 }
 
+fn frame_valid(env: &crate::lua_api::WowLuaEnv, name: &str) -> bool {
+    let state = env.state();
+    let sim = state.borrow();
+    let id = sim.widgets.get_id_by_name(name).unwrap();
+    sim.widgets.get(id).unwrap().rect_valid
+}
+
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
     feature = "client-wowforever"
 ))]
-#[test]
-fn heartbeat_hidden_chain_relation_work_is_shared_and_idle_ticks_are_free() {
-    const N: usize = 24;
-    let env = crate::lua_api::WowLuaEnv::new().unwrap();
-    env.set_screen_size(1024.0, 768.0);
+fn hidden_work_setup(depth: usize) -> String {
     let mut setup = String::from(
         "HiddenWork = {}\nlocal previous = CreateFrame('Frame', 'HiddenWorkRoot', UIParent)\nprevious:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 10, -10)\n",
     );
-    for index in 1..=N {
+    for index in 1..=depth {
         setup.push_str(&format!(
             "local f{index}=CreateFrame('Frame','HiddenWorkFrame{index}',UIParent)\nf{index}:SetSize(100,20)\nf{index}:SetPoint('LEFT',previous,'RIGHT',0,0)\nHiddenWork[{index}]=f{index}\nprevious=f{index}\n"
         ));
     }
-    env.exec(&setup).unwrap();
-    env.state().borrow_mut().ensure_layout_rects();
+    setup
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn hidden_work_dirty_script(depth: usize) -> String {
     let mut dirty = String::from("HiddenWorkRoot:Hide()\n");
-    for index in 1..=N {
+    for index in 1..=depth {
         dirty.push_str(&format!(
             "HiddenWork[{index}]:Hide()\nHiddenWork[{index}]:SetWidth({})\n",
             110 + index
         ));
     }
     dirty.push_str("HiddenWorkRoot:SetWidth(120)\n");
-    env.exec(&dirty).unwrap();
+    dirty
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn assert_hidden_work_invalid(env: &crate::lua_api::WowLuaEnv, depth: usize) {
+    for index in 1..=depth {
+        let name = format!("HiddenWorkFrame{index}");
+        assert!(!frame_valid(env, &name), "{name} must stay invalid");
+    }
+    assert!(!frame_valid(env, "HiddenWorkRoot"));
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn assert_shared_relation_work(env: &crate::lua_api::WowLuaEnv, depth: usize) {
     env.state()
         .borrow()
         .widgets
@@ -685,7 +716,7 @@ fn heartbeat_hidden_chain_relation_work_is_shared_and_idle_ticks_are_free() {
     let first = env.state().borrow().widgets.heartbeat_relation_visits.get();
     assert!(first > 0, "heartbeat must evaluate pending hidden roots");
     assert!(
-        first <= 2 * (N as u64 + 1),
+        first <= 2 * (depth as u64 + 1),
         "shared reachability visits each root once, got {first}"
     );
     for _ in 0..8 {
@@ -696,10 +727,120 @@ fn heartbeat_hidden_chain_relation_work_is_shared_and_idle_ticks_are_free() {
         first,
         "idle ticks must not re-walk deferred hidden roots"
     );
-    for index in 1..=N {
-        let name = format!("HiddenWorkFrame{index}");
-        let state = env.state().borrow();
-        let id = state.widgets.get_id_by_name(&name).unwrap();
-        assert!(!state.widgets.get(id).unwrap().rect_valid);
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn heartbeat_hidden_chain_relation_work_is_shared_and_idle_ticks_are_free() {
+    const DEPTH: usize = 24;
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.set_screen_size(1024.0, 768.0);
+    env.exec(&hidden_work_setup(DEPTH)).unwrap();
+    env.state().borrow_mut().ensure_layout_rects();
+    env.exec(&hidden_work_dirty_script(DEPTH)).unwrap();
+    assert_shared_relation_work(&env, DEPTH);
+    assert_hidden_work_invalid(&env, DEPTH);
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn nested_work_setup(depth: usize) -> String {
+    let mut setup = String::from(
+        "local previous=CreateFrame('Frame','NestedWorkParent',UIParent)\nprevious:SetSize(100,100)\nprevious:SetPoint('TOPLEFT',UIParent,'TOPLEFT',10,-10)\n",
+    );
+    for index in 1..=depth {
+        setup.push_str(&format!(
+            "local frame{index}=CreateFrame('Frame','NestedWorkFrame{index}',previous)\nframe{index}:SetSize(100,20)\nframe{index}:Show()\nframe{index}:SetPoint('TOPLEFT',UIParent,'TOPLEFT',0,0)\nprevious=frame{index}\n"
+        ));
     }
+    setup.push_str(
+        "local control=CreateFrame('Frame','NestedWorkControl',UIParent)\ncontrol:SetSize(100,40)\ncontrol:SetPoint('TOPLEFT',UIParent,'TOPLEFT',20,-20)\nassert(control:GetRect())\nlocal driver=CreateFrame('Frame','NestedWorkDriver',UIParent)\ndriver:SetSize(10,10)\ndriver:SetPoint('TOPLEFT',UIParent,'TOPLEFT',0,0)\nNestedWorkTick=0\ndriver:SetScript('OnUpdate',function()\nNestedWorkTick=NestedWorkTick+1\nNestedWorkParent:SetWidth(100+(NestedWorkTick%2))\nNestedWorkControl:SetWidth(100+(NestedWorkTick%2))\nend)\n",
+    );
+    setup
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn nested_work_env(depth: usize) -> crate::lua_api::WowLuaEnv {
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.set_screen_size(1024.0, 768.0);
+    env.exec(&nested_work_setup(depth)).unwrap();
+    env.state().borrow_mut().ensure_layout_rects();
+    env.exec("NestedWorkParent:Hide()").unwrap();
+    env
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn run_nested_work_tick(env: &crate::lua_api::WowLuaEnv) -> (u64, u64) {
+    {
+        let state = env.state();
+        let sim = state.borrow();
+        sim.widgets.heartbeat_relation_visits.set(0);
+        sim.widgets.heartbeat_ancestry_visits.set(0);
+    }
+    env.fire_on_update(0.016).unwrap();
+    let state = env.state();
+    let sim = state.borrow();
+    (
+        sim.widgets.heartbeat_relation_visits.get(),
+        sim.widgets.heartbeat_ancestry_visits.get(),
+    )
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn assert_nested_work_state(env: &crate::lua_api::WowLuaEnv, depth: usize) {
+    assert!(!frame_valid(env, "NestedWorkParent"));
+    for index in 1..=depth {
+        let name = format!("NestedWorkFrame{index}");
+        assert!(!frame_valid(env, &name), "{name} must stay invalid");
+    }
+    assert!(frame_valid(env, "NestedWorkControl"));
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn nested_hidden_parent_resize_work_scales_linearly_with_depth() {
+    const SHALLOW: usize = 16;
+    const DEEP: usize = 32;
+    let shallow = nested_work_env(SHALLOW);
+    let deep = nested_work_env(DEEP);
+    let (shallow_rel, shallow_anc) = run_nested_work_tick(&shallow);
+    let (deep_rel, deep_anc) = run_nested_work_tick(&deep);
+    assert!(shallow_rel > 0 && shallow_anc > 0);
+    assert!(
+        deep_rel <= 2 * shallow_rel,
+        "relation visits must scale linearly: {shallow_rel} -> {deep_rel}"
+    );
+    assert!(
+        deep_anc <= 2 * shallow_anc,
+        "ancestry visits must scale linearly: {shallow_anc} -> {deep_anc}"
+    );
+    for _ in 0..3 {
+        run_nested_work_tick(&shallow);
+        run_nested_work_tick(&deep);
+    }
+    assert_nested_work_state(&shallow, SHALLOW);
+    assert_nested_work_state(&deep, DEEP);
 }

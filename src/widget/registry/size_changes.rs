@@ -67,8 +67,18 @@ impl WidgetRegistry {
         if roots.is_empty() {
             return Default::default();
         }
-        let (predecessors, terminals) = self.collect_heartbeat_consumer_graph(roots);
+        let mut visibility = rustc_hash::FxHashMap::default();
+        let (predecessors, terminals) =
+            self.collect_heartbeat_consumer_graph(roots, &mut visibility);
         let needed = self.consumers_reaching_terminal(&predecessors, terminals);
+        self.partition_heartbeat_roots(roots, &needed)
+    }
+
+    fn partition_heartbeat_roots(
+        &self,
+        roots: &rustc_hash::FxHashSet<u64>,
+        needed: &rustc_hash::FxHashSet<u64>,
+    ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
         let mut visible = rustc_hash::FxHashSet::default();
         let mut hidden = rustc_hash::FxHashSet::default();
         for &root in roots {
@@ -84,24 +94,44 @@ impl WidgetRegistry {
     fn collect_heartbeat_consumer_graph(
         &self,
         roots: &rustc_hash::FxHashSet<u64>,
+        visibility: &mut rustc_hash::FxHashMap<u64, bool>,
     ) -> (rustc_hash::FxHashMap<u64, Vec<u64>>, Vec<u64>) {
         let mut visited = rustc_hash::FxHashSet::default();
         let mut stack: Vec<u64> = roots.iter().copied().collect();
         let mut predecessors = rustc_hash::FxHashMap::default();
         let mut terminals = Vec::new();
         while let Some(id) = stack.pop() {
-            if !visited.insert(id) {
-                continue;
-            }
-            #[cfg(test)]
-            self.heartbeat_relation_visits
-                .set(self.heartbeat_relation_visits.get() + 1);
-            if self.heartbeat_consumer_needs(id) {
-                terminals.push(id);
-            }
-            self.push_heartbeat_consumers(id, &mut stack, &mut predecessors, &visited);
+            self.visit_heartbeat_node(
+                id,
+                visibility,
+                &mut visited,
+                &mut predecessors,
+                &mut terminals,
+                &mut stack,
+            );
         }
         (predecessors, terminals)
+    }
+
+    fn visit_heartbeat_node(
+        &self,
+        id: u64,
+        visibility: &mut rustc_hash::FxHashMap<u64, bool>,
+        visited: &mut rustc_hash::FxHashSet<u64>,
+        predecessors: &mut rustc_hash::FxHashMap<u64, Vec<u64>>,
+        terminals: &mut Vec<u64>,
+        stack: &mut Vec<u64>,
+    ) {
+        if !visited.insert(id) {
+            return;
+        }
+        #[cfg(test)]
+        self.heartbeat_relation_visits
+            .set(self.heartbeat_relation_visits.get() + 1);
+        if self.heartbeat_consumer_needs(id, visibility) {
+            terminals.push(id);
+        }
+        self.push_heartbeat_consumers(id, stack, predecessors, visited);
     }
 
     fn push_heartbeat_consumers(
@@ -134,17 +164,55 @@ impl WidgetRegistry {
         }
     }
 
-    fn heartbeat_consumer_needs(&self, id: u64) -> bool {
-        if self.is_ancestor_visible(id) {
+    fn heartbeat_consumer_needs(
+        &self,
+        id: u64,
+        visibility: &mut rustc_hash::FxHashMap<u64, bool>,
+    ) -> bool {
+        if self.cached_ancestor_visible(id, visibility) {
             return true;
         }
         let Some(frame) = self.get(id) else {
             return false;
         };
-        frame.parent_key.as_deref() == Some("HighlightTexture")
-            && frame
-                .parent_id
-                .is_some_and(|parent_id| self.is_ancestor_visible(parent_id))
+        if frame.parent_key.as_deref() != Some("HighlightTexture") {
+            return false;
+        }
+        let Some(parent_id) = frame.parent_id else {
+            return false;
+        };
+        self.child_slot_maps_to(parent_id, "HighlightTexture", id)
+            && self.cached_ancestor_visible(parent_id, visibility)
+    }
+
+    fn cached_ancestor_visible(
+        &self,
+        id: u64,
+        cache: &mut rustc_hash::FxHashMap<u64, bool>,
+    ) -> bool {
+        let mut path = Vec::new();
+        let mut current = id;
+        let visible = loop {
+            if let Some(&visible) = cache.get(&current) {
+                break visible;
+            }
+            let Some(frame) = self.get(current) else {
+                break false;
+            };
+            path.push(current);
+            #[cfg(test)]
+            self.heartbeat_ancestry_visits
+                .set(self.heartbeat_ancestry_visits.get() + 1);
+            if !frame.is_displayed() {
+                break false;
+            }
+            match frame.parent_id {
+                Some(parent_id) => current = parent_id,
+                None => break true,
+            }
+        };
+        cache.extend(path.into_iter().map(|node| (node, visible)));
+        visible
     }
 
     fn consumers_reaching_terminal(

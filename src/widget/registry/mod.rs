@@ -72,6 +72,8 @@ pub struct WidgetRegistry {
     line_endpoint_dependents: FxHashMap<u64, FxHashSet<u64>>,
     #[cfg(test)]
     pub(crate) heartbeat_relation_visits: std::cell::Cell<u64>,
+    #[cfg(test)]
+    pub(crate) heartbeat_ancestry_visits: std::cell::Cell<u64>,
     /// Layout roots whose hit-grid entries must be repaired even after layout resolves.
     hit_grid_dirty_ids: FxHashSet<u64>,
     /// Frames with `layout_rect = None` that need layout computation.
@@ -95,36 +97,28 @@ impl WidgetRegistry {
     pub(super) const INITIAL_CAPACITY: usize = 65536;
 
     pub fn new() -> Self {
-        Self {
-            layout_pixel_scale: pixel_scale::LayoutPixelScale::default(),
-            widgets: frame_storage::FrameStorage::with_capacity(Self::INITIAL_CAPACITY),
-            names: Self::reserved_widget_map(Self::INITIAL_CAPACITY),
-            ordered_ids: Vec::with_capacity(Self::INITIAL_CAPACITY),
-            child_links: Self::initial_id_pair_set(),
-            event_listeners: Self::reserved_widget_map(512),
-            all_event_listeners: FxHashSet::with_capacity_and_hasher(64, Default::default()),
-            render_dirty_ids: RefCell::new(Self::initial_render_dirty_ids()),
-            render_dirty_sources: RefCell::new(Self::reserved_widget_map(64)),
-            current_dirty_source: RefCell::new(None),
-            anchor_dependents: anchor_dependents::AnchorDependents::default(),
-            ordered_anchor_dependents: FxHashMap::default(),
-            frame_anchor_targets: Self::reserved_widget_map(Self::INITIAL_CAPACITY),
-            rect_dirty_ids: Self::initial_id_set(),
-            heartbeat_pending_ids: FxHashSet::default(),
-            heartbeat_deferred_ids: FxHashSet::default(),
-            heartbeat_consumer_epoch: 0,
-            heartbeat_deferred_epoch: 0,
-            line_endpoint_dependents: FxHashMap::default(),
-            #[cfg(test)]
-            heartbeat_relation_visits: std::cell::Cell::new(0),
-            hit_grid_dirty_ids: Self::initial_id_set(),
-            pending_layout_ids: Self::initial_id_set(),
-            cooldown_ids: FxHashSet::default(),
-            editbox_ids: FxHashSet::default(),
-            anchor_edit_baselines: RefCell::new(FxHashMap::default()),
-            layout_canvas_size: None,
-            size_changed_ids: FxHashSet::default(),
-        }
+        let mut registry = Self::default();
+        registry.configure_geometry_storage();
+        registry.configure_heartbeat_storage();
+        registry
+    }
+
+    fn configure_geometry_storage(&mut self) {
+        self.widgets = frame_storage::FrameStorage::with_capacity(Self::INITIAL_CAPACITY);
+        self.names = Self::reserved_widget_map(Self::INITIAL_CAPACITY);
+        self.ordered_ids = Vec::with_capacity(Self::INITIAL_CAPACITY);
+        self.child_links = Self::initial_id_pair_set();
+        self.event_listeners = Self::reserved_widget_map(512);
+        self.all_event_listeners = FxHashSet::with_capacity_and_hasher(64, Default::default());
+        self.render_dirty_ids = RefCell::new(Self::initial_render_dirty_ids());
+        self.render_dirty_sources = RefCell::new(Self::reserved_widget_map(64));
+    }
+
+    fn configure_heartbeat_storage(&mut self) {
+        self.frame_anchor_targets = Self::reserved_widget_map(Self::INITIAL_CAPACITY);
+        self.rect_dirty_ids = Self::initial_id_set();
+        self.hit_grid_dirty_ids = Self::initial_id_set();
+        self.pending_layout_ids = Self::initial_id_set();
     }
 
     fn reserved_widget_map<K, V>(capacity: usize) -> FxHashMap<K, V> {
@@ -821,6 +815,12 @@ impl WidgetRegistry {
     pub(super) fn queue_heartbeat_dirty(&mut self, id: u64) {
         self.heartbeat_pending_ids.insert(id);
         self.heartbeat_deferred_ids.remove(&id);
+    }
+
+    /// Whether a parent's live child-key slot maps to this exact child id.
+    pub(crate) fn child_slot_maps_to(&self, parent_id: u64, key: &str, child_id: u64) -> bool {
+        self.get(parent_id)
+            .is_some_and(|parent| parent.children_keys.get(key).copied() == Some(child_id))
     }
 
     pub fn drain_hit_grid_dirty(&mut self) -> FxHashSet<u64> {
