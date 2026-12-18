@@ -212,7 +212,7 @@ fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> 
         .map(|item| item.inventory_type))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::item_spell::helpers::inv_type_to_class_id;
 
@@ -227,14 +227,14 @@ fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Forever reads the ranged slot (18). Retail has no ranged slot: bows, guns,
 /// crossbows and wands are main-hand weapons (slot 16). INFERRED (R-ag10-15).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const RANGED_WEAPON_SLOT: i32 = if cfg!(feature = "client-wowforever") {
     18
 } else {
     16
 };
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::item_spell::helpers::inv_type_to_class_id;
 

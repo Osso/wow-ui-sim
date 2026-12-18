@@ -126,7 +126,7 @@ macro_rules! build_empty_sim_state {
             kiosk_session: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             scripted_animation_effects: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
             store_glue: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -278,7 +278,7 @@ macro_rules! build_empty_sim_state {
             toc_cache: Default::default(),
             addon_saved_enable_state: None,
             addon_saved_version_check_enabled: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             scenario_observations: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_observations: Default::default(),
@@ -814,7 +814,7 @@ macro_rules! build_empty_sim_state {
             preferred_gamepad_interact_guid: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             last_interacted_guid: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
             #[cfg(feature = "client-retail")]
@@ -1313,7 +1313,7 @@ macro_rules! build_empty_sim_state {
             bnet_friends: default_bnet_friends(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_selected_friend_index: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             player_bnet_info: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             player_bnet_account_present: false,
@@ -1334,13 +1334,13 @@ macro_rules! build_empty_sim_state {
             social_ignores: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignored_guids: HashSet::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             bnet_blocked_entries: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             selected_social_ignore: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             selected_social_friend: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             selected_bnet_block: None,
             social_restrictions: SocialRestrictionsState::default(),
             #[cfg(feature = "cinematic-summary")]

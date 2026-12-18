@@ -33,7 +33,7 @@
 //!   `state.spell_loss_of_control`, or nil.
 
 mod autocast;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod presentation;
 
 use super::helpers::ensure_namespace;

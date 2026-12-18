@@ -13,7 +13,7 @@ pub struct SimState {
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,
     pub click_binding_profile: Vec<ClickBindingInfo>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) unit_observations:
@@ -64,7 +64,7 @@ pub struct SimState {
     /// INFERRED (R88fd; native evidence pending): host-supplied kiosk session.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
     /// Explicit empty-default R88q host inputs; no automatic server records.
@@ -986,7 +986,7 @@ pub struct SimState {
     pub preferred_gamepad_interact_guid: Option<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_interacted_guid: Option<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     #[cfg(feature = "client-retail")]
@@ -1624,7 +1624,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub bnet_selected_friend_index: Option<i32>,
     /// INFERRED local identity supplied to legacy `BNGetInfo` consumers.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub player_bnet_info: crate::lua_api::state_types::PlayerBattleNetInfo,
     /// Whether a local Battle.net account record was supplied for legacy getters.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1653,7 +1653,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
     /// Selected ignore identity; None means no supplied selection.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1662,7 +1662,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub selected_social_friend: Option<String>,
     /// Selected Battle.net block identity; None means no supplied selection.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub selected_bnet_block: Option<i32>,
     pub social_restrictions: SocialRestrictionsState,
     pub restricted_actions: [u8; 6],

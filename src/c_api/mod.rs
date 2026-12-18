@@ -70,7 +70,7 @@ pub(crate) mod kiosk;
     feature = "client-wowforever"
 ))]
 pub mod performance_bar;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod scenario_observations;
 pub(crate) mod tooltip_azerite_catalog_data;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
