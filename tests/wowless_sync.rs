@@ -142,6 +142,29 @@ mod scripts {
         assert(publicFrame.groups == nil, 'private group storage must stay isolated')
     "#;
 
+    pub const AURA_PROVIDER_PUBLIC_OVERRIDE_LUA: &str = r#"
+        local sawPrivate, overrideCalls = false, 0
+        local function initialize(button)
+            assert(button.UpdateAuraDisplay == nil)
+            local isShown = button.IsShown
+            button.IsShown = function(self)
+                overrideCalls = overrideCalls + 1
+                if not rawequal(self, button) and type(self.UpdateAuraDisplay) == 'function' then
+                    sawPrivate = true
+                end
+                return isShown(self)
+            end
+        end
+        local container = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+        local forbidden = (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(container)
+        local provider = __secureenv.AuraContainerUtil.CreateCustomFrameProvider(
+            forbidden, { batchSize = 1, initializeFrame = initialize })
+        local child = provider:AcquireFrame()
+        assert(type(child.UpdateAuraDisplay) == 'function')
+        assert(overrideCalls > 0, 'public IsShown override must run during AcquireFrame')
+        assert(not sawPrivate, 'public IsShown override must receive the public button')
+    "#;
+
     pub const WORLD_FRAME_LUA: &str = r#"
         local function assert_world_scroll()
             assert(type(WorldFrame.GetVerticalScroll) == 'function')
@@ -449,6 +472,28 @@ fn forbidden_scoped_frame_preserves_public_identity() {
         ],
     );
     env.exec(scripts::FORBIDDEN_IDENTITY_LUA).unwrap();
+}
+
+#[cfg(all(
+    feature = "forbidden-aspects",
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )
+))]
+#[test]
+fn forbidden_provider_public_is_shown_override_keeps_public_receiver() {
+    common::with_timeout(90, || {
+        common::blizzard_addon_harness::with_blizzard_addon_closure(
+            &["Blizzard_AuraContainer"],
+            &[],
+            |env, _| {
+                env.exec(scripts::AURA_PROVIDER_PUBLIC_OVERRIDE_LUA)
+                    .expect("public IsShown override must keep public receiver");
+            },
+        );
+    });
 }
 
 #[cfg(any(

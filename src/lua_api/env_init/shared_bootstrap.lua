@@ -142,21 +142,23 @@ local function __wow_public_set(object, key, value)
   object[key] = value
 end
 
-local function bindPublicObjectMethod(object, method)
+local function bindPublicObjectMethod(object, method, fixedReceiver)
   return function(receiver, ...)
-    return method(receiver or object, ...)
+    return method(fixedReceiver or receiver or object, ...)
   end
 end
 
 local function createForbiddenObjectTable(object)
   return setmetatable({ [0] = rawget(object, 0), __wowPublicObject = object }, {
     __index = function(forbidden, key)
-      local method = object[key]
+      local publicValue = rawget(object, key)
+      local method = publicValue ~= nil and publicValue or object[key]
       if type(method) ~= "function" then
         return nil
       end
       local receiver = key == "GetParent" and forbidden or object
-      return callPrivateProjectionFactory(bindPublicObjectMethod, receiver, method)
+      local fixedReceiver = publicValue ~= nil and object or nil
+      return callPrivateProjectionFactory(bindPublicObjectMethod, receiver, method, fixedReceiver)
     end,
   })
 end
@@ -172,6 +174,7 @@ local function makeForbiddenFrameView(object)
     __metatable = "Forbidden",
     __index = function(_, key)
       local value = rawget(object, key)
+      local fixedReceiver = value ~= nil and type(value) == "function" and object or nil
       if value == nil and type(normal_index) == "table" then
         value = rawget(normal_index, key)
       end
@@ -180,7 +183,7 @@ local function makeForbiddenFrameView(object)
       end
       local wrapper = wrappers[key]
       if wrapper == nil then
-        wrapper = callPrivateProjectionFactory(bindPublicObjectMethod, object, value)
+        wrapper = callPrivateProjectionFactory(bindPublicObjectMethod, object, value, fixedReceiver)
         wrappers[key] = wrapper
       end
       return wrapper
