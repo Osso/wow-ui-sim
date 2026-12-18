@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use iced::{Point, Rectangle, Size};
 use image::RgbaImage;
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::headless::{render_batches_to_images, render_to_image};
@@ -74,12 +74,12 @@ fn build_screenshot_like_batch(
     let buckets = {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
         let _ = state.get_strata_buckets();
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let state = env.state().borrow();
-    let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+    let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
     build_quad_batch_for_registry(
         RegistryQuadBatchParams::new(&state.widgets, (width as f32, height as f32), &buckets)
             .root_name(filter)
@@ -263,7 +263,7 @@ fn hero_icon_geometry(env: &WowLuaEnv) -> ((f32, f32, f32, f32), String) {
     ] {
         id = registry.get(id).unwrap().children_keys[key];
     }
-    let rect = wow_ui_sim::iced_app::compute_frame_rect(registry, id, 1024.0, 768.0);
+    let rect = sim_gui::iced_app::compute_frame_rect(registry, id, 1024.0, 768.0);
     let path = registry
         .get(id)
         .unwrap()
@@ -559,7 +559,7 @@ fn assert_mask_preserves_icon_pixels(mask_path: &str) {
     };
     let icon_rect = {
         let state = env.state().borrow();
-        wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, icon_id, 128.0, 128.0)
+        sim_gui::iced_app::compute_frame_rect(&state.widgets, icon_id, 128.0, 128.0)
     };
     let rendered_rect = (icon_rect.x, icon_rect.y, icon_rect.width, icon_rect.height);
 
@@ -651,7 +651,7 @@ fn hiding_hero_talents_container_only_changes_top_center_region() {
             .get(talents_frame_id)
             .and_then(|frame| frame.children_keys.get("HeroTalentsContainer"))
             .expect("HeroTalentsContainer child should exist");
-        let hero_rect = wow_ui_sim::iced_app::compute_frame_rect(
+        let hero_rect = sim_gui::iced_app::compute_frame_rect(
             &state.widgets,
             hero_container_id,
             1600.0,

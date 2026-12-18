@@ -24,7 +24,7 @@ fn load_bug_capture_addons() -> WowLuaEnv {
         BLIZZARD_ROOTS,
         &[],
     );
-    let addons = Path::new(env!("CARGO_MANIFEST_DIR")).join("Interface/AddOns");
+    let addons = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("Interface/AddOns");
     env.state()
         .borrow_mut()
         .addon_base_paths

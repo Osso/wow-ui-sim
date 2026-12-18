@@ -12,7 +12,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "optional-tests")]
 fn manifest_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
 }
 
 #[cfg(feature = "optional-tests")]

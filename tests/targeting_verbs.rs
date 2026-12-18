@@ -437,7 +437,7 @@ fn raid_target_icons_update_real_blizzard_target_frame_consumer() {
             |env, _loaded| {
                 // Exercise the complete Lua consumer, not historical XML construction.
                 let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-                    std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+                    std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")),
                 );
                 let source = std::fs::read_to_string(
                     addons.join("Blizzard_UnitFrame/Mainline/TargetFrame.lua"),

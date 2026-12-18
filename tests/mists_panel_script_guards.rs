@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::{os::unix::fs::PermissionsExt, process::Command};
 
 fn repo_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
 }
 
 fn read_repo_file(path: &str) -> String {

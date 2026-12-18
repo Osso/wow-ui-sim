@@ -9,7 +9,7 @@ fn env() -> WowLuaEnv {
 }
 
 fn diff_c_namespaces_path(file_name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
         .join("wow-client-diff")
         .join(file_name)

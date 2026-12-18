@@ -143,7 +143,7 @@ fn load_auto_roll_in_configured_world(
         world.instance_is_dynamic = false;
         world.instance_lfg_dungeon_id = None;
     }
-    let addons = Path::new(env!("CARGO_MANIFEST_DIR")).join("Interface/AddOns");
+    let addons = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("Interface/AddOns");
     env.state()
         .borrow_mut()
         .addon_base_paths

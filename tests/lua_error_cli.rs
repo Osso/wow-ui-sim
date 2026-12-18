@@ -290,7 +290,7 @@ fn run_cli(root: &Path, no_addons: bool, code: &str) -> Output {
         90,
         command
             .args(["--exec-lua", code, "lua-errors"])
-            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .current_dir(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
             .env_remove("WOW_SIM_NO_ADDONS")
             .env_remove("WOW_SIM_LOAD_OUT_OF_DATE_ADDONS")
             .env("WOW_SIM_ADDONS_PATH", root)

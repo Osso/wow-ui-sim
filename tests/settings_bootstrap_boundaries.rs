@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 fn source_path(relative_path: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(relative_path)
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
 }
 
 #[test]

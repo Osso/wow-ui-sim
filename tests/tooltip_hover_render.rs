@@ -80,7 +80,7 @@ fn test_tooltip_produces_quads_after_hover() {
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
     }
 
     // Check tooltip got sized
@@ -110,7 +110,7 @@ fn test_tooltip_produces_quads_after_hover() {
     // Check tooltip position (compute_frame_rect uses the anchor system)
     {
         let state = env.state().borrow();
-        let rect = wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
+        let rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
         eprintln!(
             "Tooltip rect: x={}, y={}, w={}, h={}",
             rect.x, rect.y, rect.width, rect.height
@@ -137,19 +137,15 @@ fn test_tooltip_produces_quads_after_hover() {
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let state = env.state().borrow();
-    let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+    let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
     assert!(!tooltip_data.is_empty(), "Tooltip render data should exist");
 
     let mut glyph_atlas = GlyphAtlas::new();
-    let batch = wow_ui_sim::iced_app::build_quad_batch_for_registry(
-        wow_ui_sim::iced_app::RegistryQuadBatchParams::new(
-            &state.widgets,
-            (1024.0, 768.0),
-            &buckets,
-        )
-        .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
-        .message_frames(Some(&state.message_frames))
-        .tooltip_data(Some(&tooltip_data)),
+    let batch = sim_gui::iced_app::build_quad_batch_for_registry(
+        sim_gui::iced_app::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+            .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
+            .message_frames(Some(&state.message_frames))
+            .tooltip_data(Some(&tooltip_data)),
     );
 
     // Tooltip renders via glyph quads (text) not texture quads.
@@ -189,7 +185,7 @@ fn test_character_slot_hover_tooltip_produces_quads() {
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
     }
 
     let gt_id = env
@@ -208,7 +204,7 @@ fn test_character_slot_hover_tooltip_produces_quads() {
 
     {
         let state = env.state().borrow();
-        let rect = wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
+        let rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
         assert!(rect.width > 0.0, "Tooltip rect width should be > 0");
         assert!(rect.height > 0.0, "Tooltip rect height should be > 0");
         assert!(
@@ -229,22 +225,18 @@ fn test_character_slot_hover_tooltip_produces_quads() {
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let state = env.state().borrow();
-    let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+    let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
     assert!(
         !tooltip_data.is_empty(),
         "Tooltip render data should exist after character slot hover"
     );
 
     let mut glyph_atlas = GlyphAtlas::new();
-    let batch = wow_ui_sim::iced_app::build_quad_batch_for_registry(
-        wow_ui_sim::iced_app::RegistryQuadBatchParams::new(
-            &state.widgets,
-            (1024.0, 768.0),
-            &buckets,
-        )
-        .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
-        .message_frames(Some(&state.message_frames))
-        .tooltip_data(Some(&tooltip_data)),
+    let batch = sim_gui::iced_app::build_quad_batch_for_registry(
+        sim_gui::iced_app::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+            .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
+            .message_frames(Some(&state.message_frames))
+            .tooltip_data(Some(&tooltip_data)),
     );
 
     assert!(
@@ -311,15 +303,13 @@ fn test_character_slot_hover_tooltip_is_positioned_to_right_of_slot() {
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
     }
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
-    let tooltip_rect =
-        wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
-    let slot_rect =
-        wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, slot_id, 1024.0, 768.0);
+    let tooltip_rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
+    let slot_rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, slot_id, 1024.0, 768.0);
     let slot_right = slot_rect.x + slot_rect.width;
     let tooltip_center_y = tooltip_rect.y + tooltip_rect.height / 2.0;
     let slot_center_y = slot_rect.y + slot_rect.height / 2.0;
@@ -383,7 +373,7 @@ fn test_character_slot_remains_hit_target_after_tooltip_resizes() {
     let mut font_sys = WowFontSystem::new();
     {
         let mut state = env.state().borrow_mut();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
         state.ensure_layout_rects();
     }
 
@@ -411,7 +401,7 @@ fn test_character_slot_remains_hit_target_after_tooltip_resizes() {
 
 fn frame_center(env: &wow_ui_sim::lua_api::WowLuaEnv, frame_id: u64) -> Point {
     let state = env.state().borrow();
-    let rect = wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, frame_id, 1024.0, 768.0);
+    let rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, frame_id, 1024.0, 768.0);
     Point::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
 }
 
@@ -423,8 +413,8 @@ fn topmost_hit_at(env: &wow_ui_sim::lua_api::WowLuaEnv, point: Point) -> Option<
         .expect("strata buckets should be available")
         .clone();
     let collected =
-        wow_ui_sim::iced_app::frame_collect::collect_hittable_frames(&state.widgets, &buckets);
-    let hittable = wow_ui_sim::iced_app::build_hittable_rects(&collected, &state.widgets);
+        sim_gui::iced_app::frame_collect::collect_hittable_frames(&state.widgets, &buckets);
+    let hittable = sim_gui::iced_app::build_hittable_rects(&collected, &state.widgets);
     hittable
         .iter()
         .rev()
@@ -468,7 +458,7 @@ fn test_buff_icon_hover_tooltip_produces_quads() {
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
     }
 
     let gt_id = env
@@ -487,7 +477,7 @@ fn test_buff_icon_hover_tooltip_produces_quads() {
 
     {
         let state = env.state().borrow();
-        let rect = wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
+        let rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
         assert!(rect.width > 0.0, "Tooltip rect width should be > 0");
         assert!(rect.height > 0.0, "Tooltip rect height should be > 0");
         assert!(
@@ -508,22 +498,18 @@ fn test_buff_icon_hover_tooltip_produces_quads() {
         state.strata_buckets.as_ref().unwrap().clone()
     };
     let state = env.state().borrow();
-    let tooltip_data = wow_ui_sim::iced_app::tooltip::collect_tooltip_data(&state);
+    let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
     assert!(
         !tooltip_data.is_empty(),
         "Tooltip render data should exist after buff hover"
     );
 
     let mut glyph_atlas = GlyphAtlas::new();
-    let batch = wow_ui_sim::iced_app::build_quad_batch_for_registry(
-        wow_ui_sim::iced_app::RegistryQuadBatchParams::new(
-            &state.widgets,
-            (1024.0, 768.0),
-            &buckets,
-        )
-        .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
-        .message_frames(Some(&state.message_frames))
-        .tooltip_data(Some(&tooltip_data)),
+    let batch = sim_gui::iced_app::build_quad_batch_for_registry(
+        sim_gui::iced_app::RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+            .text_ctx(Some((&mut font_sys, &mut glyph_atlas)))
+            .message_frames(Some(&state.message_frames))
+            .tooltip_data(Some(&tooltip_data)),
     );
 
     assert!(

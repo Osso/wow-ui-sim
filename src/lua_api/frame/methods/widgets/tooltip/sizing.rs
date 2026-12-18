@@ -76,7 +76,7 @@ fn measure_native_tooltip_geometry(
     sim: &mut crate::lua_api::state::SimState,
     tooltip_id: u64,
 ) {
-    use crate::iced_app::tooltip::measure_tooltip;
+    use crate::tooltip_measure::measure_tooltip;
     let (width, height) = match lua
         .app_data::<crate::lua_api::env::WowLuaAppData>()
         .and_then(|app| app.font_system.as_ref())
@@ -105,7 +105,7 @@ pub(crate) fn size_wrath_tooltip_on_show(
     tooltip_id: u64,
 ) {
     let mut font = crate::render::font::WowFontSystem::new();
-    let (width, height) = crate::iced_app::tooltip::measure_tooltip(sim, tooltip_id, &mut font);
+    let (width, height) = crate::tooltip_measure::measure_tooltip(sim, tooltip_id, &mut font);
     if let Some(frame) = sim.widgets.get_mut_visual(tooltip_id) {
         frame.width = width;
         frame.height = height;

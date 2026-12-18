@@ -44,7 +44,7 @@ fn load_tooltip_screen(screen: ScreenKind) -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     env.set_screen_mode(screen);
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     load_tooltip_addons(&env, &ui, screen);
     settle_headless_startup(&env);

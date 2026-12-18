@@ -8,21 +8,24 @@ import subprocess
 import sys
 
 FILTER = "intl_native::tests::"
+SIMULATOR_LIBRARIES = ("wow_ui_sim", "wow_ui_sim_core")
 
 
 def read_test_binary(build_log):
     executables = set()
     for line in build_log.read_text(encoding="utf-8-sig").splitlines():
         event = json.loads(line)
+        target = event.get("target", {})
         if (
             event.get("reason") == "compiler-artifact"
-            and event.get("target", {}).get("name") == "wow_ui_sim"
+            and target.get("name") in SIMULATOR_LIBRARIES
+            and target.get("test") is not False
             and event.get("profile", {}).get("test")
             and event.get("executable")
         ):
             executables.add(event["executable"])
     if len(executables) != 1:
-        raise RuntimeError(f"Expected one wow_ui_sim test binary, found {executables}")
+        raise RuntimeError(f"Expected one simulator library test binary, found {executables}")
     executable = Path(executables.pop()).resolve(strict=True)
     return executable
 

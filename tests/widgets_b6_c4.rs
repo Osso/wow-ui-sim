@@ -74,8 +74,8 @@ fn b6_c4_masked_utf8_glyphs_match_five_stars() {
     if ACTIVE != ClientProfile::Wrath {
         return;
     }
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use std::{cell::RefCell, rc::Rc};
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
     use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
     let env = WowLuaEnv::new().unwrap();

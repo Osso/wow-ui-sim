@@ -498,7 +498,7 @@ fn original_bag_headers_remain_drawn_after_column_wrap() {
 
 #[cfg(feature = "gui")]
 fn render_original_bag_titles(env: &WowLuaEnv, width: u32, height: u32) -> (image::RgbaImage, Vec<wow_ui_sim::LayoutRect>) {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, headless::render_to_image};
     use wow_ui_sim::texture::TextureManager;
     let mut fonts = WowFontSystem::new();
@@ -1764,7 +1764,7 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
 #[cfg(all(feature = "client-wowforever", feature = "gui"))]
 fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::{self, TooltipRender};
+    use sim_gui::iced_app::tooltip::{self, TooltipRender};
     use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();

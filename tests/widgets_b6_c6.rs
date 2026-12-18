@@ -26,7 +26,7 @@ fn advance_clock(env: &WowLuaEnv, seconds: f64) {
 #[cfg(feature = "gui")]
 fn glyph_alphas(env: &WowLuaEnv) -> Vec<f32> {
     use std::collections::HashMap;
-    use wow_ui_sim::iced_app::{
+    use sim_gui::iced_app::{
         DirtyStrataRebuildParams, rebuild_dirty_strata_batches_for_registry,
     };
     use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;

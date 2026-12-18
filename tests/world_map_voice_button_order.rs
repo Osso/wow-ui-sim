@@ -1,7 +1,7 @@
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
-use wow_ui_sim::iced_app::compute_frame_rect;
+use sim_gui::iced_app::compute_frame_rect;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const WORLD_MAP_ROOT_ADDONS: &[&str] = &[

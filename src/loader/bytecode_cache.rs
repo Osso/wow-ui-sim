@@ -174,7 +174,7 @@ fn cache_dir() -> Option<PathBuf> {
 }
 
 fn cache_namespace() -> String {
-    cache_namespace_for_manifest(env!("CARGO_MANIFEST_DIR"))
+    cache_namespace_for_manifest(env!("WOW_UI_SIM_SOURCE_ROOT"))
 }
 
 fn cache_namespace_for_manifest(manifest_dir: &str) -> String {

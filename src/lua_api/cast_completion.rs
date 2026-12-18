@@ -3,16 +3,16 @@
 use rilua::Val;
 
 #[cfg(all(test, feature = "player-cast-durations"))]
-#[path = "../iced_app/casting/duration_tests.rs"]
+#[path = "cast_completion/duration_tests.rs"]
 mod duration_tests;
 #[cfg(all(test, feature = "retail-12-1-0"))]
-#[path = "../iced_app/casting/input_tests.rs"]
+#[path = "cast_completion/input_tests.rs"]
 mod input_tests;
 #[cfg(all(test, feature = "retail-12-1-0"))]
-#[path = "../iced_app/casting/interrupted_tests.rs"]
+#[path = "cast_completion/interrupted_tests.rs"]
 mod interrupted_tests;
 #[cfg(all(test, feature = "retail-12-1-0"))]
-#[path = "../iced_app/casting/tests.rs"]
+#[path = "cast_completion/tests.rs"]
 mod tests;
 
 /// Take the completed cast and its resolved recipient before dispatching callbacks.

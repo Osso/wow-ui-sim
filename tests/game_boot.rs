@@ -13,7 +13,7 @@ use wow_ui_sim::toc::TocFile;
 const TEST_ADDONS: &[&str] = &["Wowless", "WowlessData"];
 
 fn addons_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Interface/AddOns")
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("Interface/AddOns")
 }
 
 fn scan_game_addons() -> Vec<(String, PathBuf)> {

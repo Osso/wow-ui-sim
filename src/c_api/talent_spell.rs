@@ -2,7 +2,7 @@
 
 use crate::traits::{TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB};
 
-pub(crate) fn spell_id_for_talent(talent_id: u32, selected_entry_id: Option<u32>) -> Option<u32> {
+pub fn spell_id_for_talent(talent_id: u32, selected_entry_id: Option<u32>) -> Option<u32> {
     if let Some(node) = TRAIT_NODE_DB.get(&talent_id) {
         let entry_id = selected_entry_id.or_else(|| node.entry_ids.first().copied())?;
         return spell_id_for_trait_entry(entry_id);

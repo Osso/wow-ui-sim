@@ -155,7 +155,7 @@ fn parse_waypoint_link(link: &str) -> Option<UserWaypoint> {
 fn waypoint_hyperlinks_round_trip_distinct_points() {
     let env = crate::lua_api::WowLuaEnv::new().unwrap();
     let ui = crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_SOURCE_ROOT"
     )));
     for path in [
         "Blizzard_SharedXML/Vector2D.lua",

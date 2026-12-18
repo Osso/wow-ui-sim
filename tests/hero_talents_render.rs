@@ -6,8 +6,8 @@
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::atlas::get_atlas_info;
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -151,7 +151,7 @@ fn hero_spec_icon_and_mask_quads_match_layout_rect() {
             .get("IconMask")
             .expect("IconMask child");
         let icon_rect =
-            wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, icon_id, 1024.0, 768.0);
+            sim_gui::iced_app::compute_frame_rect(&state.widgets, icon_id, 1024.0, 768.0);
         let icon_path = state
             .widgets
             .get(icon_id)
@@ -304,7 +304,7 @@ fn hero_spec_icon_crop_request_matches_atlas_entry() {
         Some(atlas.info.file),
         "Icon1 source must be the atlas backing file"
     );
-    let rect = wow_ui_sim::iced_app::compute_frame_rect(&state.widgets, icon_id, 1024.0, 768.0);
+    let rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, icon_id, 1024.0, 768.0);
     let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(
         &state.widgets,
         (1024.0, 768.0),

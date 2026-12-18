@@ -54,7 +54,7 @@ fn env() -> WowLuaEnv {
 }
 
 fn diff_path(file_name: &str) -> String {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
+    Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
         .join("wow-client-diff")
         .join(file_name)
@@ -85,7 +85,7 @@ fn method_baseline_key() -> String {
 }
 
 fn method_baseline_dir() -> std::path::PathBuf {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let root = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
         .join("wow-client-diff");
     let key = method_baseline_key();

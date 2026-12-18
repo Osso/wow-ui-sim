@@ -101,7 +101,7 @@ pub struct TextStyle {
     pub alpha_gradient: Option<crate::widget::AlphaGradient>,
 }
 
-pub(crate) fn emit_styled_text_quads(
+pub fn emit_styled_text_quads(
     batch: &mut QuadBatch,
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
@@ -188,22 +188,22 @@ fn paint_styled_text(
 }
 
 /// Geometry settings and current paint for an already prepared full-content buffer.
-pub(crate) struct PreparedBufferTextRequest<'a> {
-    pub(crate) buffer: &'a cosmic_text::Buffer,
-    pub(crate) bounds: Rectangle,
-    pub(crate) spacing: f32,
-    pub(crate) justify_h: TextJustify,
-    pub(crate) justify_v: TextJustify,
-    pub(crate) color: [f32; 4],
-    pub(crate) glyph_tex_index: i32,
-    pub(crate) shadow_color: Option<[f32; 4]>,
-    pub(crate) shadow_offset: (f32, f32),
-    pub(crate) outline: crate::widget::TextOutline,
+pub struct PreparedBufferTextRequest<'a> {
+    pub buffer: &'a cosmic_text::Buffer,
+    pub bounds: Rectangle,
+    pub spacing: f32,
+    pub justify_h: TextJustify,
+    pub justify_v: TextJustify,
+    pub color: [f32; 4],
+    pub glyph_tex_index: i32,
+    pub shadow_color: Option<[f32; 4]>,
+    pub shadow_offset: (f32, f32),
+    pub outline: crate::widget::TextOutline,
 }
 
 /// Emit every prepared run without reshaping or limiting it to the viewport.
 /// The caller clips the emitted quads after full-content alignment.
-pub(crate) fn emit_prepared_buffer_text_quads(
+pub fn emit_prepared_buffer_text_quads(
     batch: &mut QuadBatch,
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,

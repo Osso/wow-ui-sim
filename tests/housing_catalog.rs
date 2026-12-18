@@ -159,9 +159,7 @@ fn housing_catalog_empty_surface_remains_registered() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_market_cart_uses_distinct_preview_visibility() {
-    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )));
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")));
     let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &ui,
         &["Blizzard_SharedXML", "Blizzard_StaticPopup", "Blizzard_HousingMarketCart"],

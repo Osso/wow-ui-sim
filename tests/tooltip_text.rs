@@ -5,9 +5,9 @@
 mod tooltip_full_env_helpers;
 
 #[cfg(not(feature = "client-wrath"))]
-use tooltip_full_env_helpers::setup_full_env;
+use sim_gui::iced_app::compute_frame_rect;
 #[cfg(not(feature = "client-wrath"))]
-use wow_ui_sim::iced_app::compute_frame_rect;
+use tooltip_full_env_helpers::setup_full_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 // --- GetLeftLine / GetRightLine tests ---
@@ -480,7 +480,7 @@ fn prepare_tooltip_layout(env: &WowLuaEnv) {
 
     let mut font_sys = WowFontSystem::new();
     let mut state = env.state().borrow_mut();
-    wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
 }
 
 const LONG_WRAP_LINE: &str = "This is a very very very very very very very very very long line that should word-wrap within the tooltip width rather than expanding it to be extremely wide";

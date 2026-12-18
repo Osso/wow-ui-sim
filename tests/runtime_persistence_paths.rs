@@ -285,7 +285,7 @@ fn write(path: &Path, bytes: &[u8]) {
 #[test]
 fn tracked_paths_fit_windows_max_path_budget() {
     const MAX_REPO_RELATIVE_PATH: usize = 200;
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let repo = PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"));
     let output = match std::process::Command::new("git")
         .arg("-C")
         .arg(&repo)

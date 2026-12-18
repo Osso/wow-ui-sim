@@ -1,10 +1,14 @@
 use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const ADDON_NAME: &str = "PixelRoundingProbe";
 const ADDON_SOURCE: &str = "docs/addons/PixelRoundingProbe/PixelRoundingProbe.lua";
+
+fn source_path(relative_path: &str) -> PathBuf {
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
+}
 
 #[test]
 fn pixel_rounding_probe_records_read_only_cases_and_capture_errors() {
@@ -291,9 +295,10 @@ fn ptr_native_round_layout_matches_captured_fractional_geometry() {
     )
     .expect("source-derived PTR round-layout capture assertions");
     assert_eq!(env.process_timers().expect("process next-tick query"), 1);
-    assert!(env
-        .eval::<bool>("return pixelRoundingNextTickObserved")
-        .expect("read next-tick result"));
+    assert!(
+        env.eval::<bool>("return pixelRoundingNextTickObserved")
+            .expect("read next-tick result")
+    );
 }
 
 #[cfg(feature = "retail-12-1-5")]
@@ -358,7 +363,8 @@ fn ptr_pixel_rounding_environment() -> WowLuaEnv {
 #[test]
 fn bootstrap_probe_preserves_session_order_across_saved_variable_restore() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         GetBuildInfo = function() return "12.1.5", "69594", "Aug 28 2026", 120105 end
         C_AddOns.IsAddOnLoaded = function() return false, false end
         InClickBindingMode = function() return false end
@@ -366,17 +372,22 @@ fn bootstrap_probe_preserves_session_order_across_saved_variable_restore() {
             assert(name == "BootstrapOrderProbe_B", "must not load Blizzard addons")
             return true
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     load_bootstrap_file(&env, "B", "Bootstrap.lua");
     load_bootstrap_file(&env, "A", "A.lua");
-    env.exec("BootstrapOrderProbeDB = { events = { 'stale' } }").unwrap();
-    env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("BootstrapOrderProbe_A")]).unwrap();
+    env.exec("BootstrapOrderProbeDB = { events = { 'stale' } }")
+        .unwrap();
+    env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("BootstrapOrderProbe_A")])
+        .unwrap();
     env.exec("assert(BootstrapOrderProbeDB.events[1].tag == 'B:bootstrap', 'restored data replaced current session')").unwrap();
     load_bootstrap_file(&env, "C", "C.lua");
     load_bootstrap_file(&env, "D", "Before.lua");
     load_bootstrap_file(&env, "D", "Bootstrap.lua");
     load_bootstrap_file(&env, "D", "Normal.lua");
-    env.exec(r#"
+    env.exec(
+        r#"
         local db = BootstrapOrderProbeDB
         assert(db.events[1].tag == "B:bootstrap", "retain bootstrap before A")
         assert(db.events[2].tag == "A:eager", "discard restored stale records")
@@ -391,7 +402,9 @@ fn bootstrap_probe_preserves_session_order_across_saved_variable_restore() {
         assert(db.counts['B:bootstrap'] == 1)
         assert(db.counts['load:before'] == 2 and db.counts['load:after'] == 2)
         assert(db.events[#db.events].loadResult.ok == true)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -410,12 +423,21 @@ fn bootstrap_probe_records_explicit_load_and_repeat_without_loading_blizzard() {
             return true
         end
     "#).unwrap();
-    for (function, file) in [("probeBefore", "Before.lua"), ("probeBootstrap", "Bootstrap.lua"), ("probeAfter", "Normal.lua")] {
-        let source = fs::read_to_string(format!("docs/addons/BootstrapOrderProbe_B/{file}")).unwrap();
-        env.exec(&format!("function {function}()\n{source}\nend")).unwrap();
+    for (function, file) in [
+        ("probeBefore", "Before.lua"),
+        ("probeBootstrap", "Bootstrap.lua"),
+        ("probeAfter", "Normal.lua"),
+    ] {
+        let source = fs::read_to_string(source_path(&format!(
+            "docs/addons/BootstrapOrderProbe_B/{file}"
+        )))
+        .unwrap();
+        env.exec(&format!("function {function}()\n{source}\nend"))
+            .unwrap();
     }
     load_bootstrap_file(&env, "A", "A.lua");
-    env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("BootstrapOrderProbe_A")]).unwrap();
+    env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("BootstrapOrderProbe_A")])
+        .unwrap();
     load_bootstrap_file(&env, "C", "C.lua");
     env.exec(r#"
         SlashCmdList.BOOTSTRAPORDERPROBE('load')
@@ -438,13 +460,25 @@ fn bootstrap_probe_records_explicit_load_and_repeat_without_loading_blizzard() {
 #[test]
 fn bootstrap_probe_completed_capture_survives_two_reloads_and_replacement() {
     let first = bootstrap_capture_session(None);
-    first.exec("SlashCmdList.BOOTSTRAPORDERPROBE('load'); SlashCmdList.BOOTSTRAPORDERPROBE('load')").unwrap();
+    first
+        .exec("SlashCmdList.BOOTSTRAPORDERPROBE('load'); SlashCmdList.BOOTSTRAPORDERPROBE('load')")
+        .unwrap();
     let saved = save_bootstrap_capture(&first);
     let second = bootstrap_capture_session(Some(&saved));
-    assert_eq!(save_bootstrap_capture(&second), saved, "first reload discarded completed capture");
+    assert_eq!(
+        save_bootstrap_capture(&second),
+        saved,
+        "first reload discarded completed capture"
+    );
     let third = bootstrap_capture_session(Some(&save_bootstrap_capture(&second)));
-    assert_eq!(save_bootstrap_capture(&third), saved, "second reload discarded completed capture");
-    third.exec(r#"
+    assert_eq!(
+        save_bootstrap_capture(&third),
+        saved,
+        "second reload discarded completed capture"
+    );
+    third
+        .exec(
+            r#"
         local completed = BootstrapOrderProbeDB
         C_AddOns.LoadAddOn = function() return false, 'TEST_FAILURE' end
         SlashCmdList.BOOTSTRAPORDERPROBE('load')
@@ -457,9 +491,14 @@ fn bootstrap_probe_completed_capture_survives_two_reloads_and_replacement() {
         assert(BootstrapOrderProbeDB.complete)
         assert(BootstrapOrderProbeDB.counts['load:after'] == 2)
         assert(BootstrapOrderProbeDB.events[#BootstrapOrderProbeDB.events].loadResult.ok == false)
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     let replaced = save_bootstrap_capture(&third);
-    assert_eq!(save_bootstrap_capture(&bootstrap_capture_session(Some(&replaced))), replaced);
+    assert_eq!(
+        save_bootstrap_capture(&bootstrap_capture_session(Some(&replaced))),
+        replaced
+    );
 }
 
 #[test]
@@ -477,32 +516,42 @@ fn bootstrap_probe_publishes_detached_results_and_preserves_partial_errors() {
     "#).unwrap();
     let partial = save_bootstrap_capture(&env);
     let reloaded = bootstrap_capture_session(Some(&partial));
-    assert_eq!(save_bootstrap_capture(&reloaded), partial, "reload discarded partial load error");
+    assert_eq!(
+        save_bootstrap_capture(&reloaded),
+        partial,
+        "reload discarded partial load error"
+    );
 }
 
 fn bootstrap_capture_session(saved: Option<&str>) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         GetBuildInfo = function() return '12.1.5', '69594', 'Aug 28 2026', 120105 end
         C_AddOns.IsAddOnLoaded = function() return false, false end
         C_AddOns.LoadAddOn = function(name)
             assert(name == 'BootstrapOrderProbe_B', 'only load probe B')
             return true
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     load_bootstrap_file(&env, "B", "Bootstrap.lua");
     load_bootstrap_file(&env, "A", "A.lua");
     if let Some(saved) = saved {
-        env.exec(&format!("BootstrapOrderProbeDB = {saved}")).unwrap();
+        env.exec(&format!("BootstrapOrderProbeDB = {saved}"))
+            .unwrap();
     }
-    env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("BootstrapOrderProbe_A")]).unwrap();
+    env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("BootstrapOrderProbe_A")])
+        .unwrap();
     load_bootstrap_file(&env, "C", "C.lua");
     env.fire_event("PLAYER_LOGIN").unwrap();
     env
 }
 
 fn save_bootstrap_capture(env: &WowLuaEnv) -> String {
-    env.eval(r#"
+    env.eval(
+        r#"
         local function serialize(value)
             if type(value) == 'string' then return string.format('%q', value) end
             if type(value) ~= 'table' then return tostring(value) end
@@ -514,17 +563,19 @@ fn save_bootstrap_capture(env: &WowLuaEnv) -> String {
             return '{' .. table.concat(fields, ',') .. '}'
         end
         return serialize(BootstrapOrderProbeDB)
-    "#).unwrap()
+    "#,
+    )
+    .unwrap()
 }
 
 fn load_bootstrap_file(env: &WowLuaEnv, addon: &str, file: &str) {
-    let path = format!("docs/addons/BootstrapOrderProbe_{addon}/{file}");
+    let path = source_path(&format!("docs/addons/BootstrapOrderProbe_{addon}/{file}"));
     let source = fs::read_to_string(&path).unwrap();
     env.exec(&source).unwrap();
 }
 
 fn load_probe_source(env: &WowLuaEnv) {
-    let source = fs::read_to_string(Path::new(ADDON_SOURCE))
+    let source = fs::read_to_string(source_path(ADDON_SOURCE))
         .unwrap_or_else(|error| panic!("read {ADDON_SOURCE}: {error}"));
     let addon_table = env.create_addon_table().expect("create addon table");
     env.loader_env()

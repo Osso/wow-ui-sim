@@ -1111,6 +1111,7 @@ fn reference_path(reference: &str) -> &str {
 fn git_reference(reference: &str) -> Option<(&str, &str)> {
     let rest = reference.strip_prefix(GIT_REFERENCE_PREFIX)?;
     let (revision, path) = rest.split_once(':')?;
+    let path = reference_path(path);
     if revision.is_empty() || path.is_empty() {
         return None;
     }

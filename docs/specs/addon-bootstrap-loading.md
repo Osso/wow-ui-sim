@@ -20,7 +20,7 @@ Retail 12.1 and cumulative PTR startup execute annotated files from eligible Loa
 
 - `src/loader/addon.rs` — bootstrap file selection and completion separate from full loading.
 - `src/loader/mod.rs`, `startup_addons.rs` — `StartupAddon` records and `retail-12-1-0`-gated `Full`/`BootstrapOnly` ordered discovery.
-- `src/bin/wow_sim/addon_loading.rs` — startup dispatch, timing, and `ADDON_LOADED` delivery only for full loads.
+- `crates/sim-gui/src/bin/wow_sim/addon_loading.rs` — startup dispatch, timing, and `ADDON_LOADED` delivery only for full loads.
 
 ## Tests asserting this spec
 

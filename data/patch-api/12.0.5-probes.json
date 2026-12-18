@@ -247,13 +247,13 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/iced_app/mouse_tests.rs::mouse_focus_order_tracks_gui_hover_after_raise_and_lower",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests.rs::mouse_focus_order_tracks_gui_hover_after_raise_and_lower",
           "summary": "GUI mouse-move hit testing keeps the higher raw-level frame as both GetMouseFocus and GetMouseFoci()[1] across Raise and Lower, then clears focus when hidden.",
-          "source_hash": "7547737232f4e1779763829b063d0fdc49506472412a6307b5b24bc449c92c4d"
+          "source_hash": "13bdd5b4f3f0373b163eb13d323533b8e02cd977ac393a83bed3d5d4300121aa"
         }
       ],
       "tests": [
-        "src/iced_app/mouse_tests.rs::mouse_focus_order_tracks_gui_hover_after_raise_and_lower"
+        "crates/sim-gui/src/iced_app/mouse_tests.rs::mouse_focus_order_tracks_gui_hover_after_raise_and_lower"
       ],
       "assertions": [],
       "commit": "253bb77f1",
@@ -679,15 +679,15 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/iced_app/resize_event_tests.rs::ui_scale_cvar_change_fires_pair_before_cvar_update",
+          "reference": "git:97e6714468:src/iced_app/resize_event_tests.rs::ui_scale_cvar_change_fires_pair_before_cvar_update",
           "summary": "uiScale and useUiScale changes expose the new effective scale while the old CVar remains visible during DISPLAY_SIZE_CHANGED and UI_SCALE_CHANGED, then store the CVar and dispatch CVAR_UPDATE.",
           "source_hash": "18656a3c64c518b2a44aa132f8a3ed06c7d6c7c51deb4fc705c9d334505a7fc7"
         }
       ],
       "tests": [
-        "src/iced_app/resize_event_tests.rs::resizing_window_fires_display_size_changed_then_ui_scale_changed",
-        "src/iced_app/resize_event_tests.rs::startup_fires_display_scale_pair_before_player_login_not_after",
-        "src/iced_app/resize_event_tests.rs::ui_scale_cvar_change_fires_pair_before_cvar_update"
+        "crates/sim-gui/src/iced_app/resize_event_tests.rs::resizing_window_fires_display_size_changed_then_ui_scale_changed",
+        "crates/sim-gui/src/iced_app/resize_event_tests.rs::startup_fires_display_scale_pair_before_player_login_not_after",
+        "crates/sim-gui/src/iced_app/resize_event_tests.rs::ui_scale_cvar_change_fires_pair_before_cvar_update"
       ],
       "assertions": [],
       "commit": "198927536",

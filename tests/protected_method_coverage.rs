@@ -8,7 +8,7 @@ fn loaded_env() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     env.set_screen_mode(ScreenKind::Game);
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     wow_ui_sim::xml::register_intrinsic_templates();
@@ -764,7 +764,7 @@ fn protected_lower_preserves_hit_order_in_combat() {
         sim.ensure_layout_rects();
         let buckets = sim.get_strata_buckets().unwrap().clone();
         let collected =
-            wow_ui_sim::iced_app::frame_collect::collect_hittable_frames(&sim.widgets, &buckets);
+            sim_gui::iced_app::frame_collect::collect_hittable_frames(&sim.widgets, &buckets);
         collected
             .hittable
             .iter()

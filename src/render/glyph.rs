@@ -18,7 +18,7 @@ use crate::widget::TextJustify;
 mod inline_emit;
 mod text_emit;
 pub use inline_emit::{InlineTextRequest, InlineTextRun, emit_inline_markup_quads};
-pub(crate) use text_emit::{
+pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
 pub use text_emit::{StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads};
@@ -136,7 +136,7 @@ impl GlyphAtlas {
         Self::with_raster_scale(1.0)
     }
 
-    pub(crate) fn with_raster_scale(raster_scale: f32) -> Self {
+    pub fn with_raster_scale(raster_scale: f32) -> Self {
         assert!(raster_scale.is_finite() && raster_scale > 0.0);
         Self {
             raster_scale,

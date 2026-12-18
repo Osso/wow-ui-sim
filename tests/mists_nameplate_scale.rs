@@ -36,7 +36,7 @@ fn load_mists_nameplate_fixture() -> WowLuaEnv {
 
 fn load_nameplate_lua(env: &WowLuaEnv, file: &str) {
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     let path = addons.join("Blizzard_NamePlates").join(file);
     let source = std::fs::read_to_string(&path)

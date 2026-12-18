@@ -23,9 +23,7 @@
 
 use crate::common;
 
-use wow_ui_sim::iced_app::{
-    RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs,
-};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry_with_quest_blobs};
 #[cfg(not(feature = "client-retail"))]
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;

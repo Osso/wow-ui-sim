@@ -21,8 +21,7 @@ pub fn is_bc_supported() -> bool {
 }
 
 /// Override BC support flag for tests.
-#[cfg(test)]
-pub(crate) fn set_bc_supported_for_tests(supported: bool) -> bool {
+pub fn set_bc_supported_for_tests(supported: bool) -> bool {
     BC_SUPPORTED.swap(supported, std::sync::atomic::Ordering::Relaxed)
 }
 

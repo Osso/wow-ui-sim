@@ -5,7 +5,7 @@
 ))]
 
 use iced::Point;
-use wow_ui_sim::iced_app::{MouseSequenceStep as Step, run_headless_mouse_sequence};
+use sim_gui::iced_app::{MouseSequenceStep as Step, run_headless_mouse_sequence};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-retail")]
