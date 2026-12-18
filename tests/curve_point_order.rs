@@ -260,3 +260,55 @@ fn curve_secret_coordinates_stay_secret_through_getters_copy_and_evaluate() {
     env.exec(SECRET_CURVE_COORDINATES)
         .expect("secret curve coordinates stay secret through getters, Copy, and Evaluate");
 }
+
+const COLOR_STEP_FACTORY_SECRECY: &str = r#"
+        local step = C_CurveUtil.CreateColorCurve()
+        step:SetType(Enum.LuaCurveType.Step)
+        step:AddPoint(0, CreateColor(secretwrap(0.375), 0, 0, 1))
+        step:AddPoint(1, CreateColor(0.75, 0, 0, 1))
+        local original = CreateColor
+        local calls = {}
+        CreateColor = function(...)
+            local args = {...}
+            calls[#calls + 1] = args
+            return original(...)
+        end
+        local selected = step:Evaluate(1)
+        local firstCalls = #calls
+        local hidden = step:Evaluate(0)
+        CreateColor = original
+        assert(firstCalls == 1, 'expected one factory call, got ' .. firstCalls)
+        local publicArgs = calls[1]
+        assert(publicArgs[1] == 0.75 and publicArgs[2] == 0 and publicArgs[3] == 0
+            and publicArgs[4] == 1, 'selected point channels not forwarded')
+        assert(issecretvalue(selected), 'secret curve result lost wrapper')
+        local selectedColor = secretunwrap(selected)
+        assert(selectedColor.r == 0.75 and selectedColor.g == 0 and selectedColor.b == 0
+            and selectedColor.a == 1, 'selected point color mismatch')
+        assert(#calls == 2, 'expected a second factory call for secret selected point')
+        local secretArgs = calls[2]
+        assert(issecretvalue(secretArgs[1]), 'selected secret channel was decoded for factory')
+        assert(secretunwrap(secretArgs[1]) == 0.375, 'selected secret channel mismatch')
+        assert(secretArgs[2] == 0 and secretArgs[3] == 0 and secretArgs[4] == 1)
+        assert(issecretvalue(hidden), 'secret selected point result lost wrapper')
+        local hiddenColor = secretunwrap(hidden)
+        assert(issecretvalue(hiddenColor.r) and secretunwrap(hiddenColor.r) == 0.375,
+            'returned secret channel lost wrapping')
+        for index, args in ipairs(calls) do
+            for _, value in ipairs(args) do
+                assert(not (type(value) == 'number' and value == 0.375),
+                    'decoded secret leaked in factory call ' .. index)
+                if not issecretvalue(value) then
+                    assert(value == 0.75 or value == 0 or value == 1,
+                        'unselected channel leaked in factory call ' .. index)
+                end
+            end
+        end
+"#;
+
+#[test]
+fn color_step_factory_only_receives_wrapped_selected_point_channels() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(COLOR_STEP_FACTORY_SECRECY)
+        .expect("color Step evaluation must not disclose unselected or decoded channels");
+}
