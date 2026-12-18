@@ -77,6 +77,11 @@ fn gather_self_and_extra_args(state: &LuaState, obj: Val, nargs: usize) -> Vec<V
 
 /// Invoke the method and report failures through the error handler.
 fn dispatch_securecall(state: &mut LuaState, method: Val, args: &[Val]) -> LuaResult<u32> {
+    if method == Val::Nil {
+        call_error_handler_raw_state(state, "attempt to call a nil value");
+        state.push(Val::Nil);
+        return Ok(1);
+    }
     match protected_call_state(state, method, args) {
         Ok(results) => {
             let count = results.len() as u32;
