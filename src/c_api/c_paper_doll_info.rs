@@ -38,7 +38,9 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
         // Retail PaperDollInfoDocumentation.lua:258; Forever:267.
         table_set_rust_fn_static(state, ns, "OffhandHasShield", offhand_has_shield)?;
     }
-    register_cursor_queries(state, ns)
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    register_cursor_queries(state, ns)?;
+    Ok(())
 }
 
 fn register_stats(
@@ -95,12 +97,12 @@ fn register_inventory_queries(
     Ok(())
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_cursor_queries(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,

@@ -94,13 +94,13 @@ fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> 
     Ok(accepted)
 }
 
-fn dispatch_combined_bags_change(state: &mut LuaState, name: &str, old: bool) -> LuaResult<()> {
+fn dispatch_combined_bags_change(_state: &mut LuaState, _name: &str, _old: bool) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api()
-        && name.eq_ignore_ascii_case("combinedBags")
+        && _name.eq_ignore_ascii_case("combinedBags")
     {
-        let new = borrow_state(state)?.cvars.get_bool("combinedBags");
-        if old != new {
+        let new = borrow_state(_state)?.cvars.get_bool("combinedBags");
+        if _old != new {
             dispatch_event_now(state, "USE_COMBINED_BAGS_CHANGED", &[Val::Bool(new)])?;
         }
     }

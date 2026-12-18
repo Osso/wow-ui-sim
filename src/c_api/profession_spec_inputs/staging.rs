@@ -4,7 +4,9 @@
 use super::ProfessionSpecInputs;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::FromStack;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
@@ -69,14 +71,14 @@ impl ProfessionSpecInputs {
     }
 }
 
-pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+pub(crate) fn register(_state: &mut LuaState, _ns: GcRef<Table>) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         // SharedTraitsDocumentation.lua StageConfig/CommitConfig/RollbackConfig
         // Retail/Forever/PTR; original ProfessionsSpecializations OnShow:212.
-        table_set_rust_fn_static(state, ns, "StageConfig", stage)?;
-        table_set_rust_fn_static(state, ns, "CommitConfig", commit)?;
-        table_set_rust_fn_static(state, ns, "RollbackConfig", rollback)?;
+        table_set_rust_fn_static(_state, _ns, "StageConfig", stage)?;
+        table_set_rust_fn_static(_state, _ns, "CommitConfig", commit)?;
+        table_set_rust_fn_static(_state, _ns, "RollbackConfig", rollback)?;
     }
     Ok(())
 }

@@ -1,12 +1,21 @@
 //! Host-supplied portrait presentation for the selected quest.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use super::{QuestLogIndexKind, classify_quest_log_index};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::client_profile::ACTIVE;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::SimState;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::borrow_state_mut;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_bridge::{FromStack, TableBuilder};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use rilua::LuaResult;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 #[derive(Debug, Clone)]
 pub struct QuestLogPortrait {
@@ -19,8 +28,8 @@ pub struct QuestLogPortrait {
 
 // R88h82 INFERRED: selected quest or explicit log-index lookup.
 // Retail/PTR/Forever QuestLogDocumentation.lua:457–474.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn register(state: &mut LuaState, ns: super::LogNamespace) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "GetQuestLogPortraitGiver", get_portrait)?;
     }

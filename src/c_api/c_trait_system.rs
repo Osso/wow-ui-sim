@@ -1,6 +1,8 @@
 //! Trait tree to system membership from the pinned public DB2 catalogue.
 use crate::c_api::helpers::read_untainted_signed32_argument;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::client_profile::ACTIVE;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -27,10 +29,10 @@ pub(crate) fn system_id(tree_id: u32) -> Option<u32> {
 
 // INFERRED: missing/zero system association yields no values. Retail
 // SharedTraitsDocumentation.lua:391; Forever/PTR :438.
-pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+pub(crate) fn register(_state: &mut LuaState, _ns: GcRef<Table>) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(state, ns, "GetSystemIDByTreeID", get_system_id)?;
+        table_set_rust_fn_static(_state, _ns, "GetSystemIDByTreeID", get_system_id)?;
     }
     Ok(())
 }

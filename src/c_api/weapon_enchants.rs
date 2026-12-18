@@ -3,7 +3,9 @@
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::api::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};

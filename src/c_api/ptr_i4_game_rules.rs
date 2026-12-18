@@ -38,6 +38,7 @@ fn register_ptr_game_rules(
     namespace: GcRef<Table>,
     enums: Val,
 ) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::ptr_store_override::register(state)?;
     let store = super::helpers::ensure_namespace(state, "C_StorePublic")?;
     table_set_rust_fn(

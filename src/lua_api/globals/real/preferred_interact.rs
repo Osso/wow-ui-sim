@@ -1,11 +1,15 @@
 //! Gamepad interaction preference stores a resolved identity, not a moving alias.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::{LuaApiMut, LuaResult, vm::state::LuaState};
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua.state_mut(),

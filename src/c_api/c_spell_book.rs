@@ -66,20 +66,20 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_spell_queries(
-    state: &mut LuaState,
-    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    _state: &mut LuaState,
+    _table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
-            state,
-            table_ref,
+            _state,
+            _table_ref,
             "IsSpellBookItemLowRank",
             is_spell_book_item_low_rank,
         )?;
         table_set_rust_fn_static(
-            state,
-            table_ref,
+            _state,
+            _table_ref,
             "IsSpellBookItemLooseFlyoutMember",
             is_spell_book_item_loose_flyout_member,
         )?;

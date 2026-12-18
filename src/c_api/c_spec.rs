@@ -319,12 +319,12 @@ fn register_c_specialization_info_inspect_method(
 }
 
 fn register_c_specialization_info_class_ids(
-    state: &mut LuaState,
-    t_ref: GcRef<Table>,
+    _state: &mut LuaState,
+    _t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(state, t_ref, "GetAllClassIDs", c_spec_get_all_class_ids)?;
+        table_set_rust_fn_static(_state, _t_ref, "GetAllClassIDs", c_spec_get_all_class_ids)?;
     }
     Ok(())
 }
@@ -355,16 +355,16 @@ fn register_c_specialization_info_pvp_availability_methods(
 }
 
 fn register_c_specialization_info_selection_methods(
-    state: &mut LuaState,
-    t_ref: GcRef<Table>,
+    _state: &mut LuaState,
+    _t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api()
-        && !holds_rust_fn(state, t_ref, "IsSpecSelectionEnabled")
+        && !holds_rust_fn(_state, _t_ref, "IsSpecSelectionEnabled")
     {
         table_set_rust_fn_static(
-            state,
-            t_ref,
+            _state,
+            _t_ref,
             "IsSpecSelectionEnabled",
             c_spec_is_spec_selection_enabled,
         )?;
@@ -373,17 +373,17 @@ fn register_c_specialization_info_selection_methods(
 }
 
 fn register_c_specialization_info_ptr_talent_point(
-    state: &mut LuaState,
-    t_ref: GcRef<Table>,
+    _state: &mut LuaState,
+    _t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     // Forever 70707 SpecializationInfoDocumentation.lua:330.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE.shares_retail_12_api()
-        && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
+        && !holds_rust_fn(_state, _t_ref, "HasPlayerEarnedATalentPoint")
     {
         table_set_rust_fn_static(
-            state,
-            t_ref,
+            _state,
+            _t_ref,
             "HasPlayerEarnedATalentPoint",
             c_spec_has_player_earned_a_talent_point,
         )?;

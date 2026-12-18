@@ -969,6 +969,7 @@ fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     guild_trade_skills::register(state)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     startup_service_observations::register(state)?;
     c_garrison_damage_classes::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

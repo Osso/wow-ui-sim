@@ -326,10 +326,10 @@ pub struct ParagonState {
     pub qualified: HashSet<i64>,
 }
 
-fn query_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<i64>> {
+fn query_id(state: &mut LuaState, _usage: &str) -> LuaResult<Option<i64>> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if ACTIVE.shares_retail_12_api() {
-        let id = super::reputation_model::required_id(state, usage)?;
+        let id = super::reputation_model::required_id(state, _usage)?;
         return Ok((id != 0).then_some(i64::from(id)));
     }
     Ok(match stack_val(state, 1) {

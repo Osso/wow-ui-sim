@@ -303,6 +303,7 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_unit_details(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::unit_power_display_mod::register_all(lua)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::preferred_interact::register_all(lua)?;
     super::unit_misc::register_all(lua)?;
     #[cfg(feature = "aura-containers")]
