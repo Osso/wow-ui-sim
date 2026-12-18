@@ -1,12 +1,24 @@
 //! INFERRED bank session, balance and tab operations shared by the two modern profiles.
 use super::{BankTabData, PurchasableBankTab, StartupInputs, read_bank_type};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::c_api::{helpers::set_table_array, item_location::read_numeric_item_slot};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::borrow_state_mut;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::methods::create_table;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::state::SimState;
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
+use rilua::LuaResult;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use rilua::Val;
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -4,13 +4,15 @@ pub(crate) mod bank_access;
 
 use std::collections::{HashMap, HashSet};
 
-use crate::c_api::helpers::{ensure_namespace, set_table_array};
+use crate::c_api::helpers::ensure_namespace;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
 pub use crate::lua_api::globals::auras::GroupBuffAlert;
-use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, create_table_with_fields,
-};
+use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_api::methods::{borrow_state_mut, table_get, val_to_string};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::methods::{create_string, create_table_with_fields};
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
