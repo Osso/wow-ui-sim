@@ -249,6 +249,20 @@ fn apply_chain_entries(
         apply_template_key_values(state, frame_id, entry.frame.all_key_values());
         attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
         restore_template_local_source(state, previous_local_source);
+    }
+    for entry in chain {
+        crate::lua_api::globals::template::direct::apply_xml_frame_level(
+            state,
+            frame_id,
+            &entry.frame,
+            "",
+        );
+        crate::lua_api::globals::template::direct::apply_xml_frame_strata(
+            state,
+            frame_id,
+            &entry.frame,
+            "",
+        );
         let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
         if let Some(scripts) = entry.frame.scripts() {
             apply_scripts_with_declaration_taint(

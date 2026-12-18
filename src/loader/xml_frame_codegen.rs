@@ -42,6 +42,15 @@ pub(super) fn build_frame_lua_code(
     if let Some(id) = frame.xml_id {
         lua_code.push_str(&format!("\n        frame:SetID({})", id));
     }
+    if let Some(strata) = frame.frame_strata.as_deref()
+        && !strata.eq_ignore_ascii_case("PARENT")
+        && crate::widget::FrameStrata::from_str(strata).is_some()
+    {
+        lua_code.push_str(&format!(
+            "\n        frame:SetFrameStrata(\"{}\")",
+            escape_lua_string(strata)
+        ));
+    }
     append_scripts_code(&mut lua_code, frame);
     lua_code
 }
