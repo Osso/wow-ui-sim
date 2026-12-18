@@ -143,6 +143,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
     let present = borrow_state(state)?.player.present;
     state.push(Val::Num(if present { 5.0 } else { 0.0 }));

@@ -155,12 +155,14 @@ fn unit_class_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn regional_unique_names_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.player.regional_unique_names_enabled;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_port_graveyard(state: &mut LuaState) -> LuaResult<u32> {
     let available = borrow_state(state)?.player.can_port_graveyard;
     state.push(Val::Bool(available));

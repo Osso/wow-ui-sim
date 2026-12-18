@@ -50,6 +50,7 @@ pub(crate) fn register_retail(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn get_search_result_leader_info(state: &mut LuaState) -> LuaResult<u32> {
     let result_id = u32::from_stack(state, 1)?;
     let leader = premade_listing(state, result_id)

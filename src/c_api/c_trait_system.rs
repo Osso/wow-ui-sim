@@ -1,11 +1,14 @@
 //! Trait tree to system membership from the pinned public DB2 catalogue.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::c_api::helpers::read_untainted_signed32_argument;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::client_profile::ACTIVE;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use rilua::Val;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -37,6 +40,7 @@ pub(crate) fn register(_state: &mut LuaState, _ns: GcRef<Table>) -> LuaResult<()
     Ok(())
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_system_id(state: &mut LuaState) -> LuaResult<u32> {
     let tree = read_untainted_signed32_argument(state, 1, "GetSystemIDByTreeID", "treeID")?;
     let Some(system) = u32::try_from(tree).ok().and_then(system_id) else {

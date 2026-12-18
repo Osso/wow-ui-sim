@@ -220,6 +220,7 @@ fn register_character_queries(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, pvp, "IsMatchComplete", match_complete)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_modern_shared_startup(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::WowForever {
         return Ok(());
@@ -237,6 +238,7 @@ fn register_modern_shared_startup(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, cvar, "RemoveTempCVar", remove_temporary_cvar)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_bank(state: &mut LuaState) -> LuaResult<()> {
     let bank = ensure_namespace(state, "C_Bank")?;
     for (name, method) in [
@@ -270,6 +272,7 @@ fn cursor_visible(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_purchase_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let allowed = borrow_state(state)?
@@ -316,6 +319,7 @@ fn set_should_use_player_bags_in_bank(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn are_any_bank_types_viewable(state: &mut LuaState) -> LuaResult<u32> {
     let viewable = !borrow_state(state)?
         .forever_startup
@@ -325,6 +329,7 @@ fn are_any_bank_types_viewable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_view_bank(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = read_bank_type(stack_val(state, 1))?;
     let viewable = borrow_state(state)?
@@ -341,6 +346,7 @@ fn set_bank_viewable_types(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn fetch_purchased_bank_tab_data(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = read_bank_type(stack_val(state, 1))?;
     let tabs = borrow_state(state)?
@@ -358,6 +364,7 @@ fn fetch_purchased_bank_tab_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn create_bank_tab_data(state: &mut LuaState, bank_type: i32, tab: &BankTabData) -> Val {
     let name = create_string(state, &tab.name);
     let cleanup = create_string(state, &tab.tab_cleanup_confirmation);
@@ -493,6 +500,7 @@ fn read_bank_type_ids(state: &LuaState, value: Val) -> LuaResult<Vec<i32>> {
         .collect()
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn next_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let host = borrow_state(state)?;
@@ -509,10 +517,12 @@ fn next_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
 /// R88h267 VERIFIED (70688): an existing offer's canAfford is exactly
 /// character money >= offered tab cost; equality is sufficient and no
 /// max-tab or ownership test is folded in.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn bank_offer_affordable(offer: &PurchasableBankTab, money: i64) -> bool {
     money >= 0 && (money as u64) >= offer.tab_cost
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn create_bank_offer_table(
     state: &mut LuaState,
     offer: &PurchasableBankTab,
@@ -533,6 +543,7 @@ fn create_bank_offer_table(
     )
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn has_max_bank_tabs(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let has_max = borrow_state(state)?
@@ -543,6 +554,7 @@ fn has_max_bank_tabs(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn bank_locked_reason(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let reason = borrow_state(state)?

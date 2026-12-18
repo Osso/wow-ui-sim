@@ -79,6 +79,7 @@ fn set_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, index))?;

@@ -143,6 +143,7 @@ fn register_season_surface(state: &mut LuaState) -> LuaResult<()> {
 
 // Forever 70707 SeasonInfoDocumentation.lua:29–37. Camelot PVPRankFrame.lua:80–87
 // explicitly handles zero when the server season end is unknown.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pvp_season_remaining(state: &mut LuaState) -> LuaResult<u32> {
     let host = borrow_state(state)?;
     let elapsed = host.clock_elapsed().as_secs_f64();

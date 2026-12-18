@@ -1,11 +1,12 @@
 //! Weapon enchant snapshots shared by C_Item and the legacy temporary-enchant query.
 
+use crate::lua_api::methods::borrow_state;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
+    borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use crate::lua_bridge::table_set_rust_fn_static;
-use crate::lua_bridge::{FromStack, stack_val};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -35,6 +36,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn cancel_enchant(state: &mut LuaState) -> LuaResult<u32> {
     let slot = validate_weapon_slot(stack_val(state, 1))?;
     let enchant_type = u32::from_stack(state, 2)?;
@@ -51,6 +53,7 @@ fn cancel_enchant(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn weapon_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = validate_weapon_slot(stack_val(state, 1))?;
     let enchants = borrow_state(state)?.weapon_enchants[slot].clone();
@@ -66,6 +69,7 @@ fn weapon_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn validate_weapon_slot(value: Val) -> LuaResult<usize> {
     match value {
         Val::Num(0.0) => Ok(0),
@@ -77,6 +81,7 @@ fn validate_weapon_slot(value: Val) -> LuaResult<usize> {
     }
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn serialize_enchant(state: &mut LuaState, enchant: &WeaponEnchant) -> Val {
     let entry = create_table(state);
     table_set(state, entry, "hasEnchant", Val::Bool(true));

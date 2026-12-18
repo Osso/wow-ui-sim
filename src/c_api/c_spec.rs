@@ -938,6 +938,7 @@ fn holds_rust_fn(state: &mut LuaState, table_ref: LuaTableRef, name: &'static st
     }
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_spec_is_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let class_id = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if !matches!(class_id, Val::Num(_)) {
@@ -968,6 +969,7 @@ pub(crate) fn set_has_earned_talent_point(state: &mut LuaState) -> LuaResult<u32
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_spec_has_player_earned_a_talent_point(state: &mut LuaState) -> LuaResult<u32> {
     // Supplied lifetime history, not an inference from level or current ranks.
     let has_earned = borrow_state(state)?.talents.has_earned_talent_point;
@@ -1037,6 +1039,7 @@ fn push_specialization_defaults(state: &mut LuaState) {
     }
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_spec_get_all_class_ids(state: &mut LuaState) -> LuaResult<u32> {
     let ids: Vec<u32> = super::class_catalog::selected_ids()
         .iter()

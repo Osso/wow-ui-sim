@@ -2,13 +2,18 @@
 //! baseline of supplied path ranks. StageConfig is idempotent while editing;
 //! changes remain visible until the user commits or rolls back that config.
 use super::ProfessionSpecInputs;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use rilua::Val;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
 type Ranks = HashMap<i32, i32>;
@@ -19,6 +24,7 @@ impl ProfessionSpecInputs {
             .filter_map(|(&(path, id), ranks)| (id == config).then_some((path, ranks.current)))
             .collect()
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn has_config(&self, config: i32) -> bool {
         self.trait_config_ids.contains(&config)
             || self
@@ -26,6 +32,7 @@ impl ProfessionSpecInputs {
                 .iter()
                 .any(|entry| entry.config_id == config)
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn stage(&mut self, config: i32) -> bool {
         if !self.has_config(config) {
             return false;
@@ -50,6 +57,7 @@ impl ProfessionSpecInputs {
             .get(&(path, config))
             .is_some_and(|ranks| ranks.current > baseline.get(&path).copied().unwrap_or_default())
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn commit(&mut self, config: i32) -> bool {
         if !self.staged_baselines.contains_key(&config) {
             return false;
@@ -58,6 +66,7 @@ impl ProfessionSpecInputs {
         self.staged_baselines.insert(config, current);
         true
     }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn rollback(&mut self, config: i32) -> bool {
         let Some(baseline) = self.staged_baselines.get(&config) else {
             return false;
@@ -82,6 +91,7 @@ pub(crate) fn register(_state: &mut LuaState, _ns: GcRef<Table>) -> LuaResult<()
     }
     Ok(())
 }
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn stage(state: &mut LuaState) -> LuaResult<u32> {
     let id = Option::<i32>::from_stack(state, 1)?;
     let success = match id {
@@ -91,6 +101,7 @@ fn stage(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(success));
     Ok(1)
 }
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn finish_edit(
     state: &mut LuaState,
     update: fn(&mut ProfessionSpecInputs, i32) -> bool,
@@ -103,6 +114,7 @@ fn finish_edit(
     state.push(Val::Bool(success));
     Ok(1)
 }
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn commit(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-retail")]
     {
@@ -118,6 +130,7 @@ fn commit(state: &mut LuaState) -> LuaResult<u32> {
     }
     finish_edit(state, ProfessionSpecInputs::commit)
 }
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn rollback(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     if let Some(result) = finish_legacy(state, true)? {
