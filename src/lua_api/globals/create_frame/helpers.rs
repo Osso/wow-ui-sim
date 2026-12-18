@@ -2,8 +2,11 @@
 
 use crate::lua_api::hot_literals::{hot_metatable_key, metatable_idx};
 use crate::lua_api::methods::{
-    borrow_state, call_function_state, create_string, create_table, extract_frame_id, frame_ref,
-    get_or_create_frame_fields, registry_get, table_get, table_set,
+    borrow_state, call_function_state, call_function_state_multi, create_string, create_table,
+    extract_frame_id, frame_ref, get_or_create_frame_fields, registry_get, table_get, table_set,
+};
+use crate::lua_api::script_helpers::{
+    current_rust_args, new_rust_script_closure, rust_closure_upvalues,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -344,7 +347,7 @@ fn copy_table_into_frame(state: &mut LuaState, frame_id: u64, source: Val) {
     };
 
     if let Some(methods_ref) = secure_mixin_methods_table(state, source_ref) {
-        copy_table_entries_into_frame(state, frame_ref_val, methods_ref);
+        copy_secure_mixin_entries_into_frame(state, frame_ref_val, methods_ref);
         return;
     }
     copy_table_entries_into_frame(state, frame_ref_val, source_ref);
@@ -403,12 +406,11 @@ fn mixin_methods_from_registry(
     }
 }
 
-fn copy_table_entries_into_frame(
+fn copy_secure_mixin_entries_into_frame(
     state: &mut LuaState,
     frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
     source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) {
-    let frame_index = frame_method_index(state, frame_ref);
     let array_values = state
         .gc
         .tables
@@ -417,8 +419,86 @@ fn copy_table_entries_into_frame(
         .unwrap_or_default();
     let hash_entries: Vec<_> = collect_filtered_hash_entries(state, source_ref)
         .into_iter()
-        .filter(|(key, value)| !native_method_shadows(state, frame_ref, frame_index, *key, *value))
+        .map(|(key, value)| {
+            let value = if matches!(value, Val::Function(_)) {
+                new_rust_script_closure(
+                    state,
+                    invoke_secure_mixin_method,
+                    "SecureMixinMethod",
+                    vec![value],
+                )
+            } else {
+                value
+            };
+            (key, value)
+        })
         .collect();
+    write_frame_entries(state, frame_ref, array_values, hash_entries);
+}
+
+fn invoke_secure_mixin_method(state: &mut LuaState) -> LuaResult<u32> {
+    let upvalues = rust_closure_upvalues(state)?;
+    let Some(Val::Function(method)) = upvalues.first().copied() else {
+        return Ok(0);
+    };
+    let args: Vec<Val> = current_rust_args(state)
+        .into_iter()
+        .map(|arg| {
+            if matches!(arg, Val::Function(_)) {
+                new_rust_script_closure(
+                    state,
+                    invoke_wrapped_secure_argument,
+                    "SecureMixinArgument",
+                    vec![arg],
+                )
+            } else {
+                arg
+            }
+        })
+        .collect();
+    let results = call_function_state_multi(state, Val::Function(method), &args)?;
+    push_results(state, &results);
+    Ok(results.len() as u32)
+}
+
+fn invoke_wrapped_secure_argument(state: &mut LuaState) -> LuaResult<u32> {
+    let upvalues = rust_closure_upvalues(state)?;
+    let Some(Val::Function(callback)) = upvalues.first().copied() else {
+        return Ok(0);
+    };
+    let args = current_rust_args(state);
+    let results = call_function_state_multi(state, Val::Function(callback), &args)?;
+    push_results(state, &results);
+    Ok(results.len() as u32)
+}
+
+fn push_results(state: &mut LuaState, results: &[Val]) {
+    for value in results {
+        state.push(*value);
+    }
+}
+
+fn copy_table_entries_into_frame(
+    state: &mut LuaState,
+    frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) {
+    let array_values = state
+        .gc
+        .tables
+        .get(source_ref)
+        .map(|table| table.array_slice().to_vec())
+        .unwrap_or_default();
+    let hash_entries = collect_filtered_hash_entries(state, source_ref);
+    write_frame_entries(state, frame_ref, array_values, hash_entries);
+}
+
+fn write_frame_entries(
+    state: &mut LuaState,
+    frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    array_values: Vec<Val>,
+    hash_entries: Vec<(Val, Val)>,
+) {
     if let Some(fields_table) = state.gc.tables.get_mut(frame_ref) {
         for (index, value) in array_values.into_iter().enumerate() {
             let _ =
@@ -429,52 +509,6 @@ fn copy_table_entries_into_frame(
         }
     }
     state.gc.barrier_back(frame_ref);
-}
-
-fn frame_method_index(
-    state: &mut LuaState,
-    frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
-    let index_key = hot_metatable_key(state, metatable_idx::INDEX);
-    let metatable_ref = state
-        .gc
-        .tables
-        .get(frame_ref)
-        .and_then(|table| table.metatable())?;
-    let index = state
-        .gc
-        .tables
-        .get(metatable_ref)?
-        .get_str(index_key, &state.gc.string_arena);
-    match index {
-        Val::Table(index_ref) => Some(index_ref),
-        _ => None,
-    }
-}
-
-fn native_method_shadows(
-    state: &LuaState,
-    frame_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-    frame_index: Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>>,
-    key: Val,
-    value: Val,
-) -> bool {
-    if !matches!(value, Val::Function(_)) {
-        return false;
-    }
-    let raw = state
-        .gc
-        .tables
-        .get(frame_ref)
-        .map(|table| table.get(key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    if raw != Val::Nil {
-        return false;
-    }
-    frame_index
-        .and_then(|index| state.gc.tables.get(index))
-        .map(|table| table.get(key, &state.gc.string_arena) != Val::Nil)
-        .unwrap_or(false)
 }
 
 fn collect_filtered_hash_entries(

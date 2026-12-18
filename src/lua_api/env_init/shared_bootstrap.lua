@@ -303,10 +303,6 @@ local function __wow_xml_mixin_target_partition(object, targetPartition)
   return "public"
 end
 
-local function __wow_xml_mixin_shadows_native(object, key, value)
-  return type(value) == "function" and rawget(object, key) == nil and object[key] ~= nil
-end
-
 local function __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
   if type(value) ~= "function" then
     return value
@@ -338,13 +334,11 @@ function __wow_apply_xml_mixin(object, mixin, targetPartition, inboundPartition,
     and secureDelegates == true and inboundName == "forbidden"
 
   for key, value in pairs(__wow_resolve_secure_mixin_methods(mixin)) do
-    if not __wow_xml_mixin_shadows_native(object, key, value) then
-      local applied = __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
-      if target == object then
-        __wow_public_set(object, key, applied)
-      else
-        rawset(target, key, applied)
-      end
+    local applied = __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
+    if target == object then
+      __wow_public_set(object, key, applied)
+    else
+      rawset(target, key, applied)
     end
   end
   return object

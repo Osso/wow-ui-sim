@@ -299,3 +299,44 @@ fn scoped_given_env_fallback_does_not_leave_addon_table_metatable() {
         "scoped fallback must resolve globals without retaining a metatable on the addon table"
     );
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn plain_xml_mixin_overrides_named_base_method() {
+    let env = WowLuaEnv::new().unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(
+        directory.path().join("SyncFixture.toc"),
+        "## Title: SyncFixture\ninit.lua\nframe.xml\n",
+    )
+    .unwrap();
+    std::fs::write(
+        directory.path().join("init.lua"),
+        "_G.PlainOverrideSentinel = {}\nPlainOverrideMixin = {}\nfunction PlainOverrideMixin:GetFontString() return _G.PlainOverrideSentinel end\n",
+    )
+    .unwrap();
+    std::fs::write(
+        directory.path().join("frame.xml"),
+        r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="PlainOverrideFrame" mixin="PlainOverrideMixin"/>
+        </Ui>"#,
+    )
+    .unwrap();
+    let loaded = wow_ui_sim::loader::load_addon(
+        &env.loader_env(),
+        &directory.path().join("SyncFixture.toc"),
+    )
+    .unwrap();
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+    let overrides: bool = env
+        .eval("return PlainOverrideFrame:GetFontString() == PlainOverrideSentinel")
+        .unwrap();
+    assert!(
+        overrides,
+        "plain XML mixin method must override the base method table"
+    );
+}
