@@ -403,6 +403,8 @@ pub enum FrameElement {
     MapScene(FrameXml),
     ScopedModifier(super::types::ScopedModifierXml),
     Line(FrameXml),
+    #[serde(other)]
+    Unknown,
 }
 
 fn preserved_frame_alias_type(tag: &str) -> Option<&'static str> {
