@@ -1685,8 +1685,8 @@ fn journal_only_show_collected_cvar_gates_tabs_on_collectible_state() {
                 .expect("the Retail surface must stay callable");
             assert_eq!(
                 published,
-                (false, false, false),
-                "the Retail pin declares and consumes none of the collected-only predicates"
+                (true, true, true),
+                "the declared Retail profile publishes the collected-only predicates"
             );
         }
 
