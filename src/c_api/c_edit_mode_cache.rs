@@ -2843,32 +2843,64 @@ return info.activeLayout, #info.layouts",
         text
     }
 
-    #[test]
-    fn ambiguous_recovery_system_reads_stay_linear() {
-        let blocks = 100;
+    fn ambiguous_recovery_stream(blocks: usize) -> String {
         let mut text = String::from("2 0");
         for k in (0..blocks).rev() {
             text.push_str(&format!(" 4 1 {k} 0 8 1 0 4 X 0 0 3 0 0"));
         }
+        text
+    }
+
+    fn assert_retail_ambiguous_zero_system_reads(blocks: usize, text: &str, parsed: &ParsedCache) {
+        assert_eq!(
+            system_read_count(),
+            0,
+            "zero-system winner constructs no systems"
+        );
+        assert!(!parsed.missing_layouts);
+        assert_eq!(parsed.layouts.len(), 4 * blocks);
+        assert_eq!(layout_name(&parsed.layouts[0]), "99");
+        assert_eq!(layout_name(&parsed.layouts[2]), "X");
+        reset_system_reads();
+        let truncated = decode_account_cache(Some(&format!("{text} 3 New 1\0")));
+        assert!(truncated.missing_layouts);
+        assert_eq!(truncated.layouts.len(), 4 * blocks);
+        assert_eq!(
+            system_read_count(),
+            0,
+            "zero-system truncated winner constructs no systems"
+        );
+    }
+
+    fn assert_forever_zero_system_stream() {
+        reset_system_reads();
+        let zero = decode_account_cache(Some("2 0 4 1 A 0\0"));
+        assert_eq!(
+            system_read_count(),
+            0,
+            "zero-system Forever winner constructs no systems"
+        );
+        assert!(!zero.missing_layouts);
+        assert_eq!(parsed_layout_names(&zero), ["A"]);
+        assert!(
+            zero.layouts
+                .iter()
+                .all(|row| layout_systems(row).is_empty())
+        );
+    }
+
+    #[test]
+    fn ambiguous_recovery_system_reads_stay_linear() {
+        let blocks = 100;
+        let text = ambiguous_recovery_stream(blocks);
         reset_system_reads();
         let parsed = decode_account_cache(Some(&format!("{text}\0")));
         let reads = system_read_count();
         assert!(reads <= 2 * blocks, "bounded system scans");
-        if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-            assert_eq!(reads, 0, "zero-system winner constructs no systems");
-            assert!(!parsed.missing_layouts);
-            assert_eq!(parsed.layouts.len(), 4 * blocks);
-            assert_eq!(layout_name(&parsed.layouts[0]), "99");
-            assert_eq!(layout_name(&parsed.layouts[2]), "X");
-            reset_system_reads();
-            let truncated = decode_account_cache(Some(&format!("{text} 3 New 1\0")));
-            assert!(truncated.missing_layouts);
-            assert_eq!(truncated.layouts.len(), 4 * blocks);
-            assert_eq!(
-                system_read_count(),
-                0,
-                "zero-system truncated winner constructs no systems"
-            );
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            assert_forever_zero_system_stream();
+        } else {
+            assert_retail_ambiguous_zero_system_reads(blocks, &text, &parsed);
         }
         assert_positive_system_control();
     }

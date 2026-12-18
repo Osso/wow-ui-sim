@@ -306,8 +306,29 @@ and uncached paths); the cache overwrites supplied ids.
 - [ ] PTR byte grammar is UNKNOWN (no decompilation); PTR keeps the preset-derived model.
 - [ ] Era/Anniversary/Wrath native `C_EditMode` presence is UNKNOWN; Era/Anniversary publish
   the declared 11 members, Wrath publishes none.
-- [ ] `SaveLayouts` row matching keeps its pre-existing scan-per-saved-row cost; deletion
-  rematching is indexed, but changing the save path is outside this retirement's scope.
+- [ ] **KNOWN GAP — index growth rehashes wide survivors:** the indexed deletion rematch
+  builds `HashMap<MatchKey, VecDeque<usize>>` and inserts every distinct survivor;
+  `MatchKey::hash` hashes the full recursive Lua value. Trigger shape: on Forever with rule
+  14 off, save `[D, A, C1, …, Cn]` where C1 is a recovered hidden Character with n alternating
+  setting ids (each other C has one setting and a distinct offset); remove D, save `[A]`, and
+  notify `OnLayoutDeleted(4)`. The total input is linear in n, but C1 is hashed again at each
+  map growth, revisiting 500 setting records at n=100 and 1,200 at n=200 (excluding initial
+  insertion), while the row comparison counter stays at one. Real caches hold a handful of
+  layouts; this known cost gap is recorded and not fixed.
+- [ ] **KNOWN GAP — quadratic settings notification comparison:** `rematch_spec_bytes` finds
+  the exact canonical key, then calls `lua_table_value_eq` again. Trigger shape: keep one
+  hidden Character plus D and A, put n alternating-id settings on A as a dense array with
+  distinct numeric keys 1..n, then use getter → remove D → save → `OnLayoutDeleted(4)`.
+  `left.iter().all` restarts `right.iter().any` for each key, producing n(n+1)/2 `keys_eq`
+  calls (5,050 → 20,100 for n=100 → 200); the requested predecessor did no notification row
+  comparison. Real caches hold a handful of layouts; this known gap (new versus the
+  predecessor) is recorded and not fixed.
+- [ ] **KNOWN GAP — pre-existing `SaveLayouts` quadratic matching:** `SaveLayouts` row matching
+  keeps its scan-per-saved-row `match_spec_bytes` cost (O(existing × saved) equality checks).
+  Trigger shape: saving many rows where each saved row scans prior existing rows; this was
+  already present in the predecessor and is outside this retirement's scope. Deletion
+  rematching is indexed, and real caches hold a handful of layouts; this known gap remains
+  open.
 
 ## Out of scope
 
