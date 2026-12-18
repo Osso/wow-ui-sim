@@ -569,7 +569,7 @@ fn strsub(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn strconcat(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn strconcat(state: &mut LuaState) -> LuaResult<u32> {
     let nargs = state.top.saturating_sub(state.base);
     let mut result = String::new();
     for index in 0..nargs {
