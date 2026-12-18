@@ -323,19 +323,16 @@ const COLOR_HOOK_HELPER: &str = r#"
             end)
         end
         local function assert_observed_result(color, label)
+            assert(#observed == 1, label .. ' factory calls: ' .. #observed)
             local expected = {color.r, color.g, color.b, color.a}
-            for _, args in ipairs(observed) do
-                local matches = true
-                for index = 1, 4 do
-                    local value = args[index]
-                    if type(value) ~= 'number'
-                        or math.abs(value - expected[index]) > 0.000001 then
-                        matches = false
-                    end
+            local args = observed[1]
+            for index = 1, 4 do
+                local value = args[index]
+                if type(value) ~= 'number'
+                    or math.abs(value - expected[index]) > 0.000001 then
+                    error(label .. ' result did not reach hooked CreateColor')
                 end
-                if matches then return end
             end
-            error(label .. ' result did not reach hooked CreateColor')
         end
 "#;
 
@@ -356,9 +353,13 @@ fn hooked_create_color_observes_public_linear_result() {
         curve:AddPoint(0, CreateColor(0, 0, 0, 1))
         curve:AddPoint(1, CreateColor(1, 0, 0, 1))
         observe_factory()
-        local color = curve:Evaluate(0.5)
-        assert(color.r == 0.5 and color.g == 0 and color.b == 0 and color.a == 1)
-        assert_observed_result(color, 'Linear')
+        local low = curve:Evaluate(0.25)
+        assert(low.r == 0.25 and low.g == 0 and low.b == 0 and low.a == 1)
+        assert_observed_result(low, 'Linear first')
+        observed = {}
+        local high = curve:Evaluate(0.75)
+        assert(high.r == 0.75 and high.g == 0 and high.b == 0 and high.a == 1)
+        assert_observed_result(high, 'Linear second')
 "#,
         "public Linear result must reach hooked CreateColor",
     );
@@ -374,10 +375,17 @@ fn hooked_create_color_observes_public_cosine_result() {
         curve:AddPoint(0, CreateColor(0, 0, 1, 1))
         curve:AddPoint(1, CreateColor(1, 0, 0, 1))
         observe_factory()
-        local color = curve:Evaluate(0.5)
-        assert(math.abs(color.r - 0.5) < 0.000001
-            and math.abs(color.b - 0.5) < 0.000001)
-        assert_observed_result(color, 'Cosine')
+        local first = curve:Evaluate(0.25)
+        local firstWeight = (1 - math.cos(math.pi * 0.25)) * 0.5
+        assert(math.abs(first.r - firstWeight) < 0.000001
+            and math.abs(first.b - (1 - firstWeight)) < 0.000001)
+        assert_observed_result(first, 'Cosine first')
+        observed = {}
+        local second = curve:Evaluate(0.75)
+        local secondWeight = (1 - math.cos(math.pi * 0.75)) * 0.5
+        assert(math.abs(second.r - secondWeight) < 0.000001
+            and math.abs(second.b - (1 - secondWeight)) < 0.000001)
+        assert_observed_result(second, 'Cosine second')
 "#,
         "public Cosine result must reach hooked CreateColor",
     );
@@ -395,9 +403,13 @@ fn hooked_create_color_observes_public_cubic_result() {
         curve:AddPoint(2, CreateColor(1, 0, 0, 1))
         curve:AddPoint(3, CreateColor(1, 0, 0, 1))
         observe_factory()
-        local color = curve:Evaluate(1.5)
-        assert(math.abs(color.r - 0.5) < 0.000001)
-        assert_observed_result(color, 'Cubic')
+        local first = curve:Evaluate(1.25)
+        assert(math.abs(first.r - 0.203125) < 0.000001)
+        assert_observed_result(first, 'Cubic first')
+        observed = {}
+        local second = curve:Evaluate(1.75)
+        assert(math.abs(second.r - 0.796875) < 0.000001)
+        assert_observed_result(second, 'Cubic second')
 "#,
         "public Cubic result must reach hooked CreateColor",
     );
@@ -415,6 +427,84 @@ fn hooked_create_color_observes_public_empty_result() {
         assert_observed_result(color, 'Empty')
 "#,
         "public empty color result must reach hooked CreateColor",
+    );
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+const CUBIC_EVALUATE_REMOVES_POINT_FROM_HOOK: &str = r#"
+        local curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Cubic)
+        for i = 0, 3 do
+            curve:AddPoint(i, CreateColor(i < 2 and 0 or 1, 0, 0, 1))
+        end
+        local removed = false
+        local calls = {}
+        hooksecurefunc('CreateColor', function(...)
+            calls[#calls + 1] = {...}
+            if not removed then
+                removed = true
+                curve:RemovePoint(4)
+            end
+        end)
+        local color = curve:Evaluate(1.5)
+        assert(color.r == 0.5, 'blended red expected 0.5, got ' .. tostring(color.r))
+        assert(#calls == 1, 'expected one factory call, got ' .. #calls)
+        assert(calls[1][1] == 0.5 and calls[1][2] == 0 and calls[1][3] == 0
+            and calls[1][4] == 1, 'hook did not observe blended result')
+        assert(curve:GetPointCount() == 3, 'hook removal did not leave three points')
+"#;
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+const COLOR_ENDPOINT_PROBES: &str = r#"
+        local linear = C_CurveUtil.CreateColorCurve()
+        linear:SetType(Enum.LuaCurveType.Linear)
+        linear:AddPoint(0, CreateColor(0.2, 0, 0, 1))
+        linear:AddPoint(1, CreateColor(0.8, 0, 0, 1))
+        local cubic = C_CurveUtil.CreateColorCurve()
+        cubic:SetType(Enum.LuaCurveType.Cubic)
+        cubic:AddPoint(0, CreateColor(0, 0, 0, 1))
+        cubic:AddPoint(1, CreateColor(0.25, 0, 0, 1))
+        cubic:AddPoint(2, CreateColor(0.75, 0, 0, 1))
+        cubic:AddPoint(3, CreateColor(1, 0, 0, 1))
+        local single = C_CurveUtil.CreateColorCurve()
+        single:AddPoint(0, CreateColor(0.4, 0, 0, 1))
+        observe_factory()
+        local low = linear:Evaluate(-1)
+        assert(low.r == 0.2)
+        assert_observed_result(low, 'Linear low endpoint')
+        observed = {}
+        local high = linear:Evaluate(2)
+        assert(high.r == 0.8)
+        assert_observed_result(high, 'Linear high endpoint')
+        observed = {}
+        local before = cubic:Evaluate(0.5)
+        assert(before.r == 0.25)
+        assert_observed_result(before, 'Cubic lower clamp')
+        observed = {}
+        local after = cubic:Evaluate(2.5)
+        assert(after.r == 0.75)
+        assert_observed_result(after, 'Cubic upper clamp')
+        observed = {}
+        local constant = single:Evaluate(5)
+        assert(constant.r == 0.4)
+        assert_observed_result(constant, 'Single-point endpoint')
+"#;
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn hooked_create_color_mutation_during_cubic_evaluate_keeps_result() {
+    run_color_hook_probe(
+        CUBIC_EVALUATE_REMOVES_POINT_FROM_HOOK,
+        "Cubic evaluation must finish reading points before the public factory hook runs",
+    );
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn hooked_create_color_observes_endpoint_results_once() {
+    run_color_hook_probe(
+        COLOR_ENDPOINT_PROBES,
+        "endpoint evaluation must call hooked CreateColor exactly once",
     );
 }
 
