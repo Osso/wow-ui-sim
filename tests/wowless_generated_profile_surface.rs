@@ -10,7 +10,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn declared_modern_surface_returns_state_backed_values() {
     let env = WowLuaEnv::new().expect("create bare simulator environment");
-    env.exec(
+    let script = format!(
         r#"
         local function expect_function(name, namespace, field)
             local ns = rawget(_G, namespace)
@@ -59,9 +59,27 @@ fn declared_modern_surface_returns_state_backed_values() {
         assert(type(C_WarbandScene.WarbandScenesAvailable()) == 'boolean')
         assert(type(C_TransmogCollection.HasAnyAppearance()) == 'boolean')
         assert(type(C_TransmogSets.HasAnyValidSets()) == 'boolean')
+
+        local forever = {forever}
+        assert(C_VideoOptions.IsLinearEnabledOnStart() == forever)
+        assert(C_VideoOptions.IsOutlineModeSupported() == (not forever))
+        assert(C_VideoOptions.IsPBRWaterSupported() == forever)
+        assert(C_VideoOptions.IsSecondaryLightingSupported() == forever)
+        assert(C_VideoOptions.AreHighResTexturesAvailable() == false)
+        assert(C_MountJournal.MountEquipmentAvailable() == true)
+        assert(C_HeirloomInfo.HeirloomsAvailable() == true)
+        assert(C_WarbandScene.WarbandScenesAvailable() == true)
+        assert(C_MountJournal.HasDisplayableMount() == false)
+        assert(C_ToyBoxInfo.HasAnyToy() == false)
         "#,
-    )
-    .expect("declared modern namespace surface");
+        forever = if cfg!(feature = "client-wowforever") {
+            "true"
+        } else {
+            "false"
+        },
+    );
+    env.exec(&script)
+        .expect("declared modern namespace surface");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -83,7 +101,11 @@ fn raid_list_status_projection_tracks_supplied_input() {
     .expect("raid list status projection");
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn daylight_projection_tracks_supplied_input() {
     let env = WowLuaEnv::new().expect("create bare simulator environment");
@@ -117,7 +139,35 @@ fn game_rule_queries_track_supplied_rule_values() {
         A_Admin.SetGameRule('SelfFoundAllowed', 1)
         assert(C_GameRules.IsHardcoreActive() == true)
         assert(C_GameRules.IsSelfFoundAllowed() == true)
+        A_Admin.SetGameRule(10, 0)
+        A_Admin.SetGameRule(22, 0)
+        assert(C_GameRules.IsHardcoreActive() == false)
+        assert(C_GameRules.IsSelfFoundAllowed() == false)
+        A_Admin.SetGameRule(10, 1)
+        A_Admin.SetGameRule(22, 1)
+        assert(C_GameRules.IsHardcoreActive() == true)
+        assert(C_GameRules.IsSelfFoundAllowed() == true)
         "#,
     )
     .expect("game rule queries");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn transmog_set_availability_tracks_supplied_catalog() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    env.exec(
+        r#"
+        assert(C_TransmogSets.HasAnyValidSets() == false)
+        A_Admin.SetTransmogSetCatalog({
+            { setID = 1, name = 'Generated Set', collected = true, validForCharacter = true },
+        })
+        assert(C_TransmogSets.HasAnyValidSets() == true)
+        A_Admin.SetTransmogSetCatalog({
+            { setID = 2, name = 'Invalid Set', collected = true, validForCharacter = false },
+        })
+        assert(C_TransmogSets.HasAnyValidSets() == false)
+        "#,
+    )
+    .expect("transmog set availability projection");
 }
