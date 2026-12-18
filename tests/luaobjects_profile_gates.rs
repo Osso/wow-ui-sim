@@ -15,17 +15,12 @@ const HISTORICAL_RETAIL_12_0_0_CHECK: &str = r#"
         assert(prediction.GetTotalIncomingHeals == nil)
 "#;
 
-const CURRENT_FORMATTERS_AND_PREDICTION_CHECK: &str = r#"
+const CURRENT_BASE_FORMATTERS_AND_PREDICTION_CHECK: &str = r#"
         local abbreviated = C_StringUtil.CreateAbbreviatedNumberFormatter()
-        local numeric = C_StringUtil.CreateNumericRuleFormatter()
-        numeric:SetBreakpoints({ { threshold = 0, format = '%.0f ticks' } })
         assert(abbreviated:FormatNumber(1234) == '1.2k')
         assert(abbreviated:FormatNumber(2500) == '2.5k')
         local duration = C_DurationUtil.CreateDuration()
-        duration:SetTimeFromStart(0, 12)
-        assert(duration:FormatTotalDuration(numeric) == '12 ticks')
         duration:SetTimeFromStart(0, 19)
-        assert(duration:FormatTotalDuration(numeric) == '19 ticks')
         assert(duration:FormatTotalDuration(abbreviated) == '19')
         duration:SetTimeFromStart(0, 2500)
         assert(duration:FormatTotalDuration(abbreviated) == '2.5k')
@@ -34,6 +29,21 @@ const CURRENT_FORMATTERS_AND_PREDICTION_CHECK: &str = r#"
         assert(prediction:GetMissingHealth() == 75)
         assert(prediction:GetCurrentHealthPercent() == 0.25)
         assert(prediction:GetMissingHealthPercent() == 0.75)
+"#;
+
+const NUMERIC_RULE_FORMATTERS_CHECK: &str = r#"
+        local numeric = C_StringUtil.CreateNumericRuleFormatter()
+        numeric:SetBreakpoints({ { threshold = 0, format = '%.0f ticks' } })
+        local duration = C_DurationUtil.CreateDuration()
+        duration:SetTimeFromStart(0, 12)
+        assert(duration:FormatTotalDuration(numeric) == '12 ticks')
+        duration:SetTimeFromStart(0, 19)
+        assert(duration:FormatTotalDuration(numeric) == '19 ticks')
+"#;
+
+const HISTORICAL_RETAIL_NUMERIC_RULE_ABSENCE_CHECK: &str = r#"
+        assert(C_StringUtil.CreateNumericRuleFormatter == nil)
+        assert(Enum.NumericRuleFormatRounding == nil)
 "#;
 
 #[cfg(all(
@@ -59,6 +69,12 @@ fn historical_retail_1200_omits_later_formatter_duration_and_heal_surfaces() {
 #[test]
 fn current_profiles_publish_formatter_duration_and_heal_surfaces() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(CURRENT_FORMATTERS_AND_PREDICTION_CHECK)
-        .expect("current Retail/PTR/Forever publish the 12.0.5 and 12.0.1 surfaces");
+    env.exec(CURRENT_BASE_FORMATTERS_AND_PREDICTION_CHECK)
+        .expect("current Retail/PTR/Forever publish abbreviated, duration and prediction surfaces");
+    #[cfg(feature = "numeric-rule-formatters")]
+    env.exec(NUMERIC_RULE_FORMATTERS_CHECK)
+        .expect("Retail 12.1+ and Forever publish numeric-rule formatter outputs");
+    #[cfg(not(feature = "numeric-rule-formatters"))]
+    env.exec(HISTORICAL_RETAIL_NUMERIC_RULE_ABSENCE_CHECK)
+        .expect("Retail 12.0.5/12.0.7 omit the 12.1 numeric-rule formatter surface");
 }
