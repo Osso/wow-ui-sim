@@ -81,6 +81,18 @@ fn read_clock(state: &LuaState, value: Val) -> LuaResult<&ManualClock> {
         .ok_or_else(|| runtime_error("incompatible LuaDurationManualClock receiver"))
 }
 
+pub(crate) fn manual_time(state: &LuaState, value: Val) -> Option<f64> {
+    let Val::Userdata(reference) = value else {
+        return None;
+    };
+    state
+        .gc
+        .userdata
+        .get(reference)
+        .and_then(|object| object.downcast_ref::<ManualClock>())
+        .map(|clock| clock.time)
+}
+
 fn write_time(state: &mut LuaState, value: Val, time: f64) -> LuaResult<()> {
     let Val::Userdata(reference) = value else {
         return Err(runtime_error("expected LuaDurationManualClock receiver"));

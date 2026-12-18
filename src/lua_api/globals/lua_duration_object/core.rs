@@ -213,6 +213,9 @@ fn clock_time(state: &mut LuaState, object: Val) -> LuaResult<f64> {
 }
 
 fn read_clock_time(state: &mut LuaState, clock: Val) -> LuaResult<Val> {
+    if let Some(time) = crate::c_api::duration_clock::manual_time(state, clock) {
+        return Ok(Val::Num(time));
+    }
     let key = state.gc.intern_string(b"time");
     state.gettable(clock, Val::Str(key))
 }

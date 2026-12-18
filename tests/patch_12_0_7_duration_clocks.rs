@@ -40,6 +40,9 @@ fn manual_clock_state_is_host_owned_not_raw_writable_table_storage() {
         assert(clock.time == nil)
         assert(not pcall(rawset, clock, 'time', 999))
         clock.time = 999
+        local duration = C_DurationUtil.CreateDuration()
+        duration:SetClock(clock); duration:SetTimeFromStart(0, 10)
+        assert(duration:GetElapsedDuration() == 8.25)
         assert(clock.time == 999 and clock:GetTime() == 8.25)
         clock.time = nil
         assert(not pcall(function() clock.GetTime = function() return 999 end end))
