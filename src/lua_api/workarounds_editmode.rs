@@ -231,35 +231,40 @@ fn fix_set_point_override_3arg(env: &WowLuaEnv) {
     let _ = env.exec(SYNC_EDIT_MODE_SET_POINT_OVERRIDES_LUA);
 }
 
-/// Guard action bar positioning methods against nil frame positions.
+const GUARD_ACTION_BAR_LIMITS_LUA: &str = r#"
+if not EditModeManagerFrameMixin then return end
+local function install(target)
+    function target:GetRightActionBarTopLimit()
+        if MinimapCluster and MinimapCluster.IsInDefaultPosition
+                and MinimapCluster:IsInDefaultPosition() then
+            local bottom = MinimapCluster:GetBottom()
+            if bottom then return bottom - 10 end
+        end
+        return UIParent:GetTop()
+    end
+    function target:GetRightActionBarBottomLimit()
+        if MicroButtonAndBagsBar then
+            local top = MicroButtonAndBagsBar:GetTop()
+            if top then return top + 24 end
+        end
+        return 0
+    end
+end
+install(EditModeManagerFrameMixin)
+if EditModeManagerFrame then
+    install(EditModeManagerFrame)
+end
+"#;
+
+/// Guard action bar positioning methods against missing frame positions.
 ///
-/// `GetRightActionBarTopLimit` calls `MinimapCluster:GetBottom() - 10`, which
-/// returns nil when MinimapCluster hasn't been laid out yet. Similarly,
-/// `GetRightActionBarBottomLimit` calls `MicroButtonAndBagsBar:GetTop() + 24`.
-/// During the real UpdateLayoutInfo (EDIT_MODE_LAYOUTS_UPDATED event), layout
-/// hasn't run yet, so these frame positions are nil. Fall back to UIParent
-/// boundaries when the frame position isn't available.
+/// The Mainline EditMode override calls `MinimapCluster:IsInDefaultPosition()`,
+/// which is absent on the simulator's MinimapCluster, and both limits rely on
+/// frame bounds that can be nil before layout. Blizzard's override replaces the
+/// mixin methods during addon load, so install the fallback on the mixin and on
+/// the existing manager frame.
 fn guard_action_bar_limits(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if not EditModeManagerFrameMixin then return end
-        function EditModeManagerFrameMixin:GetRightActionBarTopLimit()
-            if MinimapCluster and MinimapCluster.IsInDefaultPosition
-                    and MinimapCluster:IsInDefaultPosition() then
-                local bottom = MinimapCluster:GetBottom()
-                if bottom then return bottom - 10 end
-            end
-            return UIParent:GetTop()
-        end
-        function EditModeManagerFrameMixin:GetRightActionBarBottomLimit()
-            if MicroButtonAndBagsBar then
-                local top = MicroButtonAndBagsBar:GetTop()
-                if top then return top + 24 end
-            end
-            return 0
-        end
-    "#,
-    );
+    let _ = env.exec(GUARD_ACTION_BAR_LIMITS_LUA);
 }
 
 /// Provide a fallback GetDefaultAnchor for frames that query it.
