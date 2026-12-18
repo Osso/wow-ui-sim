@@ -113,7 +113,7 @@ impl WidgetRegistry {
         }
     }
 
-    pub(crate) fn wake_deferred_roots_in_subtree(&mut self, root: u64) {
+    pub fn wake_deferred_roots_in_subtree(&mut self, root: u64) {
         if self.heartbeat_deferred_ids.is_empty() {
             return;
         }
