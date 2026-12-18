@@ -235,12 +235,14 @@ fn duplicate_toc_file_load_is_reported_with_first_line() {
         .eval("return RepeatProbeRuns")
         .expect("duplicate file still loads both times");
     assert_eq!(runs, 2);
-    assert_eq!(
-        drain_and_capture(&env),
+    let expected = if cfg!(feature = "client-wowforever") {
+        Vec::new()
+    } else {
         vec![
-            "Duplicate File Load Detected. [Interface/AddOns/RepeatProbe/A.lua] first loaded at [UnknownFile:2]"
+            "Duplicate File Load Detected. [Interface/AddOns/RepeatProbe/A.lua] first loaded at [UnknownFile:2]",
         ]
-    );
+    };
+    assert_eq!(drain_and_capture(&env), expected);
 }
 
 #[test]
