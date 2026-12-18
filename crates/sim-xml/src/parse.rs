@@ -32,7 +32,7 @@ fn annotate_script_lines(xml: &str) -> Result<String, quick_xml::DeError> {
             .count();
         let slice = &xml[offset..end];
         offset = end;
-        if matches!(event, Event::Eof) {
+        if matches!(&event, Event::Eof) {
             break;
         }
         annotate_script_event(&mut out, &event, slice, event_line, &mut scripts_depth);

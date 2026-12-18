@@ -76,7 +76,8 @@ fn restore_xml_creation_deferral(state: &mut LuaState, previous: Option<bool>) -
     let Some(previous) = previous else {
         return Ok(());
     };
-    borrow_state_mut(state)?.defer_xml_frame_anchors = previous;
+    let mut sim = borrow_state_mut(state)?;
+    sim.defer_xml_frame_anchors = previous;
     Ok(())
 }
 
