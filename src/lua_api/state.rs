@@ -769,7 +769,7 @@ macro_rules! build_empty_sim_state {
             party_group_active: $runtime.party_group_active,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             party_policy_flags: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             raid_list_status: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             instance_abandon_vote: Default::default(),
@@ -1285,7 +1285,7 @@ macro_rules! build_empty_sim_state {
             calendar_now: Default::default(),
             weekly_reset_schedule: Default::default(),
             date_and_time_observation: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             is_day_time: false,
             calendar_displayed_month: Default::default(),
             calendar_next_club_id: None,

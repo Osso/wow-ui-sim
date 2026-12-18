@@ -927,7 +927,7 @@ pub struct SimState {
     pub party_group_active: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) party_policy_flags: crate::c_api::c_party_info::PartyPolicyFlags,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) raid_list_status: crate::c_api::c_party_info::raid_list::RaidListStatus,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) instance_abandon_vote: crate::c_api::c_party_info::InstanceAbandonVoteState,
@@ -1584,7 +1584,7 @@ pub struct SimState {
     pub(crate) weekly_reset_schedule: crate::c_api::c_date_and_time::WeeklyResetSchedule,
     pub(crate) date_and_time_observation: crate::c_api::c_date_and_time::DateAndTimeObservation,
     /// Supplied game-world daylight observation, independent of civil time.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) is_day_time: bool,
     pub calendar_displayed_month: crate::c_api::c_calendar::DisplayedMonth,
     pub calendar_next_club_id: Option<u64>,

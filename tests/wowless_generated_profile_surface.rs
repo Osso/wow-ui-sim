@@ -1,0 +1,123 @@
+//! Regression coverage for product-declared modern namespace publication.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[test]
+fn declared_modern_surface_returns_state_backed_values() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    env.exec(
+        r#"
+        local function expect_function(name, namespace, field)
+            local ns = rawget(_G, namespace)
+            assert(type(ns) == 'table', namespace .. ' namespace missing')
+            assert(type(rawget(ns, field)) == 'function', name .. ' missing')
+        end
+
+        for _, field in ipairs({
+            'IsLinearEnabledOnStart',
+            'IsOutlineModeSupported',
+            'IsPBRWaterSupported',
+            'IsSecondaryLightingSupported',
+            'AreHighResTexturesAvailable',
+        }) do
+            expect_function('C_VideoOptions.' .. field, 'C_VideoOptions', field)
+            local result = C_VideoOptions[field]()
+            assert(type(result) == 'boolean', field .. ' must return boolean')
+            assert(select('#', C_VideoOptions[field]()) == 1, field .. ' arity')
+        end
+
+        expect_function('C_MountJournal.MountEquipmentAvailable', 'C_MountJournal', 'MountEquipmentAvailable')
+        expect_function('C_MountJournal.HasDisplayableMount', 'C_MountJournal', 'HasDisplayableMount')
+        expect_function('C_ToyBoxInfo.HasAnyToy', 'C_ToyBoxInfo', 'HasAnyToy')
+        expect_function('C_HeirloomInfo.HeirloomsAvailable', 'C_HeirloomInfo', 'HeirloomsAvailable')
+        expect_function('C_WarbandScene.WarbandScenesAvailable', 'C_WarbandScene', 'WarbandScenesAvailable')
+        expect_function('C_TransmogCollection.HasAnyAppearance', 'C_TransmogCollection', 'HasAnyAppearance')
+        expect_function('C_TransmogSets.HasAnyValidSets', 'C_TransmogSets', 'HasAnyValidSets')
+        expect_function('C_DateAndTime.IsDayTime', 'C_DateAndTime', 'IsDayTime')
+        expect_function('C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd', 'C_SeasonInfo', 'GetTimeUntilCurrentPVPSeasonEnd')
+        expect_function('C_GameRules.IsHardcoreActive', 'C_GameRules', 'IsHardcoreActive')
+        expect_function('C_GameRules.IsSelfFoundAllowed', 'C_GameRules', 'IsSelfFoundAllowed')
+        expect_function('C_GameRules.IsSDHDToggleEnabled', 'C_GameRules', 'IsSDHDToggleEnabled')
+        expect_function('C_GameRules.AccountHasSDEnabled', 'C_GameRules', 'AccountHasSDEnabled')
+        expect_function('C_GameRules.SetSDHDToggleValue', 'C_GameRules', 'SetSDHDToggleValue')
+
+        assert(type(C_DateAndTime.IsDayTime()) == 'boolean')
+        assert(type(C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd()) == 'number')
+        assert(type(C_GameRules.IsHardcoreActive()) == 'boolean')
+        assert(type(C_GameRules.IsSelfFoundAllowed()) == 'boolean')
+        assert(type(C_GameRules.IsSDHDToggleEnabled()) == 'boolean')
+        assert(type(C_GameRules.AccountHasSDEnabled()) == 'boolean')
+        assert(type(C_MountJournal.MountEquipmentAvailable()) == 'boolean')
+        assert(type(C_MountJournal.HasDisplayableMount()) == 'boolean')
+        assert(type(C_ToyBoxInfo.HasAnyToy()) == 'boolean')
+        assert(type(C_HeirloomInfo.HeirloomsAvailable()) == 'boolean')
+        assert(type(C_WarbandScene.WarbandScenesAvailable()) == 'boolean')
+        assert(type(C_TransmogCollection.HasAnyAppearance()) == 'boolean')
+        assert(type(C_TransmogSets.HasAnyValidSets()) == 'boolean')
+        "#,
+    )
+    .expect("declared modern namespace surface");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn raid_list_status_projection_tracks_supplied_input() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    env.exec(
+        r#"
+        assert(type(C_PartyInfo.IsRaidListSupported) == 'function')
+        assert(type(C_PartyInfo.IsRaidListEnabled) == 'function')
+        A_Admin.SetRaidListStatus(false, false)
+        assert(C_PartyInfo.IsRaidListSupported() == false and C_PartyInfo.IsRaidListEnabled() == false)
+        A_Admin.SetRaidListStatus(true, false)
+        assert(C_PartyInfo.IsRaidListSupported() == true and C_PartyInfo.IsRaidListEnabled() == false)
+        A_Admin.SetRaidListStatus(true, true)
+        assert(C_PartyInfo.IsRaidListSupported() == true and C_PartyInfo.IsRaidListEnabled() == true)
+        "#,
+    )
+    .expect("raid list status projection");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn daylight_projection_tracks_supplied_input() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    env.exec(
+        r#"
+        assert(C_DateAndTime.IsDayTime() == false)
+        A_Admin.SetDayTime(true)
+        assert(C_DateAndTime.IsDayTime() == true)
+        A_Admin.SetDayTime(false)
+        assert(C_DateAndTime.IsDayTime() == false)
+        "#,
+    )
+    .expect("daylight projection");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn game_rule_queries_track_supplied_rule_values() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    env.exec(
+        r#"
+        A_Admin.SetGameRule('HardcoreRuleset', 0)
+        A_Admin.SetGameRule('SelfFoundAllowed', 0)
+        assert(C_GameRules.IsHardcoreActive() == false)
+        assert(C_GameRules.IsSelfFoundAllowed() == false)
+        A_Admin.SetGameRule('HardcoreRuleset', 1)
+        A_Admin.SetGameRule('SelfFoundAllowed', 1)
+        assert(C_GameRules.IsHardcoreActive() == true)
+        assert(C_GameRules.IsSelfFoundAllowed() == true)
+        "#,
+    )
+    .expect("game rule queries");
+}

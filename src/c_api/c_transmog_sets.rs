@@ -23,11 +23,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let namespace = ensure_namespace(state, "C_TransmogSets")?;
         table_set_rust_fn_static(state, namespace, "HasAnyValidSets", catalog::has_any_valid)?;
     }

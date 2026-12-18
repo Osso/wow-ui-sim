@@ -8,11 +8,11 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let (namespace, enums) = register_shared_game_rules(state)?;
-    if ACTIVE == ClientProfile::Ptr {
+    if ACTIVE != ClientProfile::WowForever {
         register_ptr_game_rules(state, namespace, enums)?;
     }
     Ok(())
@@ -38,7 +38,6 @@ fn register_ptr_game_rules(
     namespace: GcRef<Table>,
     enums: Val,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-ptr")]
     super::ptr_store_override::register(state)?;
     let store = super::helpers::ensure_namespace(state, "C_StorePublic")?;
     table_set_rust_fn(
@@ -106,13 +105,13 @@ fn is_rewards_shop_enabled_rules(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_hardcore_active(state: &mut LuaState) -> LuaResult<u32> {
-    let active = borrow_state(state)?.game_rules.hardcore_active;
+    let active = super::c_game_rules::read_numeric_rule_active(state, 10)?;
     state.push(Val::Bool(active));
     Ok(1)
 }
 
 fn is_self_found_allowed(state: &mut LuaState) -> LuaResult<u32> {
-    let allowed = borrow_state(state)?.game_rules.self_found_allowed;
+    let allowed = super::c_game_rules::read_numeric_rule_active(state, 22)?;
     state.push(Val::Bool(allowed));
     Ok(1)
 }

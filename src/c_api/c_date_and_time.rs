@@ -62,7 +62,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             crate::c_api::c_calendar::civil::current_calendar_time,
         )?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsDayTime", is_day_time)?;
     table_set_rust_fn_static(
         state,
@@ -118,7 +118,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 // Forever DateAndTimeDocumentation.lua:135–155: query and synchronous transition.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_day_time(state: &mut LuaState) -> LuaResult<u32> {
     let day = borrow_state(state)?.is_day_time;
     state.push(Val::Bool(day));
