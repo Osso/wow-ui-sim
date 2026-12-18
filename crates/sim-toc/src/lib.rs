@@ -94,6 +94,8 @@ pub struct TocFile<P: Selection> {
     /// Files annotated with `[Bootstrap]`, aligned with `files`.
     /// The annotation does not reorder files or create a separate load pass.
     pub file_is_bootstrap: Vec<bool>,
+    /// Source line number for each entry in `files`.
+    pub file_lines: Vec<usize>,
     /// Per-file environment override from `[LoadIntoEnvironment ...]`.
     /// `None` means inherit the addon's default environment.
     pub file_env_overrides: Vec<Option<bool>>,
@@ -116,6 +118,7 @@ impl<P: Selection> std::fmt::Debug for TocFile<P> {
             .field("metadata", &self.metadata)
             .field("files", &self.files)
             .field("file_is_bootstrap", &self.file_is_bootstrap)
+            .field("file_lines", &self.file_lines)
             .field("file_env_overrides", &self.file_env_overrides)
             .field("file_env_allows", &self.file_env_allows)
             .field("file_screen_allows", &self.file_screen_allows)
@@ -422,7 +425,13 @@ struct ParsedToc {
 }
 
 impl ParsedToc {
-    fn push_line<P: Selection>(&mut self, addon_dir: &Path, line: &str, locale: &TocLocale) {
+    fn push_line<P: Selection>(
+        &mut self,
+        addon_dir: &Path,
+        line: &str,
+        locale: &TocLocale,
+        line_number: usize,
+    ) {
         if let Some(rest) = line.strip_prefix("##") {
             insert_metadata::<P>(
                 &mut self.metadata,
@@ -433,7 +442,7 @@ impl ParsedToc {
             );
         } else if !line.is_empty() && !line.starts_with('#') {
             self.file_entries
-                .push_file_entry::<P>(addon_dir, line.trim_end(), locale);
+                .push_file_entry::<P>(addon_dir, line.trim_end(), locale, line_number);
         }
     }
 }
@@ -442,6 +451,7 @@ impl ParsedToc {
 struct ParsedFileEntries {
     files: Vec<PathBuf>,
     file_is_bootstrap: Vec<bool>,
+    file_lines: Vec<usize>,
     file_env_overrides: Vec<Option<bool>>,
     file_env_allows: Vec<Option<bool>>,
     file_screen_allows: Vec<Option<String>>,
@@ -449,7 +459,13 @@ struct ParsedFileEntries {
 
 impl ParsedFileEntries {
     /// Process a non-metadata, non-comment TOC line as a file path entry.
-    fn push_file_entry<P: Selection>(&mut self, addon_dir: &Path, line: &str, locale: &TocLocale) {
+    fn push_file_entry<P: Selection>(
+        &mut self,
+        addon_dir: &Path,
+        line: &str,
+        locale: &TocLocale,
+        line_number: usize,
+    ) {
         if !is_allowed_game_type::<P>(line) && !P::is_mists_game_menu_shared_file(addon_dir, line) {
             return;
         }
@@ -470,6 +486,7 @@ impl ParsedFileEntries {
         }
 
         self.file_is_bootstrap.push(has_bootstrap_annotation(&line));
+        self.file_lines.push(line_number);
         self.files.push(PathBuf::from(file_path));
         self.file_env_overrides
             .push(parse_load_into_environment(&line));
@@ -498,8 +515,8 @@ impl<P: Selection> TocFile<P> {
     pub fn parse_with_locale(addon_dir: &Path, contents: &str, locale: &TocLocale) -> Self {
         let mut parsed = ParsedToc::default();
         let contents = contents.strip_prefix('\u{feff}').unwrap_or(contents);
-        for line in contents.lines() {
-            parsed.push_line::<P>(addon_dir, line.trim_start(), locale);
+        for (index, line) in contents.lines().enumerate() {
+            parsed.push_line::<P>(addon_dir, line.trim_start(), locale, index + 1);
         }
         let ParsedToc {
             metadata,
@@ -515,6 +532,7 @@ impl<P: Selection> TocFile<P> {
             metadata,
             files: file_entries.files,
             file_is_bootstrap: file_entries.file_is_bootstrap,
+            file_lines: file_entries.file_lines,
             file_env_overrides: file_entries.file_env_overrides,
             file_env_allows: file_entries.file_env_allows,
             file_screen_allows: file_entries.file_screen_allows,

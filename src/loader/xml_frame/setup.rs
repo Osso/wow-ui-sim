@@ -404,6 +404,11 @@ fn apply_xml_properties_direct(
     direct::apply_xml_size(state, frame_id, frame, inherits);
     direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
     direct::apply_xml_anchors(state, frame_id, frame, inherits, parent);
+    for warning in &frame.dynamic_intrinsic_warnings {
+        state
+            .borrow_mut()
+            .queue_operation_warning(format!("Unknown frame type: {warning}"));
+    }
     direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
     direct::apply_xml_frame_level(state, frame_id, frame, inherits);
     direct::apply_xml_hidden(state, frame_id, frame, inherits);

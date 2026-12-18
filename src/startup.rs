@@ -6,7 +6,7 @@
 
 use crate::lua_api::WowLuaEnv;
 use crate::screen::ScreenKind;
-use rilua::Val;
+use rilua::{LuaApiMut, Val};
 
 const UNIT_FRAME_SET_UNIT_LUA: &str = r#"
     if not UnitFrame_SetUnit then return end
@@ -107,6 +107,11 @@ fn log_with_timestamp(env: &WowLuaEnv, message: &str) {
 /// Process any C_Timer callbacks that became ready during startup.
 pub fn process_pending_timers(env: &WowLuaEnv) {
     for _ in 0..10 {
+        if let Err(e) =
+            crate::lua_api::warnings::drain_pending_warnings_state(env.rilua_mut().state_mut())
+        {
+            log_with_timestamp(env, &format!("[Warnings] error: {e}"));
+        }
         match env.process_timers() {
             Ok(0) => break,
             Ok(_) => {}

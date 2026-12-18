@@ -40,7 +40,19 @@ pub fn create_frame(state: &mut LuaState) -> LuaResult<u32> {
     create_frame_from_args(state, args)
 }
 
-fn create_frame_from_args(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
+fn create_frame_from_args(state: &mut LuaState, args: CreateFrameArgs) -> LuaResult<u32> {
+    let is_xml_creation = borrow_state(state)?.suppress_runtime_on_load_depth > 0;
+    if !is_xml_creation {
+        crate::lua_api::warnings::begin_warning_operation_state(state)?;
+    }
+    let result = create_frame_from_args_inner(state, args);
+    if !is_xml_creation {
+        crate::lua_api::warnings::finish_warning_operation_state(state)?;
+    }
+    result
+}
+
+fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
     ensure_untainted_creation_allowed(state, &args.frame_type)?;
     let (parent_id, parent_explicit) =
         resolve_parent_id(state, args.parent_val, args.default_parent_allowed)?;
@@ -94,8 +106,8 @@ pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) use template_chain::{
     apply_runtime_template_chain, apply_runtime_template_chain_with_frame_overrides,
-    apply_template_scripts, first_fast_install_miss, replay_runtime_template_parent_links,
-    scripts_support_fast_install,
+    apply_template_scripts, fire_template_on_load, first_fast_install_miss,
+    replay_runtime_template_parent_links, scripts_support_fast_install,
 };
 struct CreateFrameArgs {
     frame_type: String,
@@ -251,7 +263,8 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     let inherits = val_to_string(state, stack_val(state, 4));
     let id = parse_frame_id(stack_val(state, 5));
     let template_initializer = parse_template_initializer(state, stack_val(state, 6))?;
-    let widget_type = resolve_runtime_widget_type(&frame_type)?;
+    emit_unknown_frame_type_warning(state, &frame_type);
+    let widget_type = resolve_runtime_widget_type(state, &frame_type)?;
     Ok(CreateFrameArgs {
         frame_type,
         widget_type,
@@ -263,6 +276,28 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
         template_initializer,
         initial_flags: None,
     })
+}
+
+fn emit_unknown_frame_type_warning(state: &mut LuaState, frame_type: &str) {
+    let lower = frame_type.to_ascii_lowercase();
+    let nested = match borrow_state(state) {
+        Ok(sim) => sim
+            .xml_intrinsics
+            .get(&lower)
+            .is_some_and(|intrinsic| intrinsic.nested),
+        Err(_) => false,
+    };
+    let invalid = resolve_runtime_widget_type_for_name(frame_type).is_err()
+        || matches!(
+            WidgetType::from_str(frame_type),
+            Some(WidgetType::FontString | WidgetType::Texture | WidgetType::Line)
+        );
+    if nested || (invalid && crate::xml::warns_unknown_type(&lower)) {
+        crate::lua_api::warnings::queue_warning_state(
+            state,
+            format!("Unknown frame type: {frame_type}"),
+        );
+    }
 }
 
 fn parse_frame_id(value: Val) -> Option<i32> {
@@ -282,7 +317,23 @@ fn parse_template_initializer(state: &LuaState, value: Val) -> LuaResult<Val> {
     Ok(initializer)
 }
 
-fn resolve_runtime_widget_type(frame_type: &str) -> LuaResult<WidgetType> {
+fn resolve_runtime_widget_type(state: &LuaState, frame_type: &str) -> LuaResult<WidgetType> {
+    resolve_runtime_widget_type_for_name(frame_type).map_err(|_| {
+        let runtime = crate::xml::runtime();
+        if runtime.create_frame_taint {
+            let taint = rilua::api::stack_taint_origin(state)
+                .map(|origin| format!("\nLua Taint: {origin}"))
+                .unwrap_or_default();
+            rilua::runtime_error(format!(
+                "CreateFrame(): Unknown frame type '{frame_type}'{taint}"
+            ))
+        } else {
+            rilua::runtime_error(format!("CreateFrame: Unknown frame type '{frame_type}'"))
+        }
+    })
+}
+
+fn resolve_runtime_widget_type_for_name(frame_type: &str) -> LuaResult<WidgetType> {
     // 12.1.0: addons can no longer create WorldFrame instances; the XML tag
     // fallback to Frame must not leak into CreateFrame.
     if frame_type.eq_ignore_ascii_case("WorldFrame") {

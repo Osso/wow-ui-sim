@@ -5,13 +5,113 @@ use super::types::UiXml;
 /// Parse a WoW UI XML file from a string.
 pub fn parse_xml(xml: &str) -> Result<UiXml, quick_xml::DeError> {
     let fixed = preprocess_xml(xml)?;
+    let fixed = annotate_script_lines(&fixed);
     quick_xml::de::from_str(&fixed)
+}
+
+/// Add a compiler-only `wowline` attribute to script handler elements so
+/// later compilation can use the client `*UnknownFile:<line>_<name>` chunk.
+fn annotate_script_lines(xml: &str) -> String {
+    let bytes = xml.as_bytes();
+    let mut out = String::with_capacity(xml.len() + 64);
+    let mut index = 0usize;
+    let mut line = 1usize;
+    let mut scripts_depth = 0usize;
+    while index < bytes.len() {
+        if bytes[index] != b'<' {
+            let ch = xml[index..].chars().next().unwrap();
+            out.push(ch);
+            index += ch.len_utf8();
+            if ch == '\n' {
+                line += 1;
+            }
+            continue;
+        }
+        let start = index;
+        index += 1;
+        if index >= bytes.len() {
+            out.push('<');
+            break;
+        }
+        if matches!(bytes[index], b'!' | b'?') {
+            let end = xml[index..]
+                .find('>')
+                .map(|offset| index + offset + 1)
+                .unwrap_or(bytes.len());
+            let segment = &xml[start..end];
+            out.push_str(segment);
+            line += segment.bytes().filter(|byte| *byte == b'\n').count();
+            index = end;
+            continue;
+        }
+        let closing = bytes[index] == b'/';
+        if closing {
+            index += 1;
+        }
+        let name_start = index;
+        while index < bytes.len()
+            && !bytes[index].is_ascii_whitespace()
+            && !matches!(bytes[index], b'>' | b'/')
+        {
+            index += 1;
+        }
+        let name = &xml[name_start..index];
+        let mut end = index;
+        let mut quote = None;
+        while end < bytes.len() {
+            let byte = bytes[end];
+            if let Some(q) = quote {
+                if byte == q {
+                    quote = None;
+                }
+            } else if matches!(byte, b'"' | b'\'') {
+                quote = Some(byte);
+            } else if byte == b'>' {
+                break;
+            }
+            end += 1;
+        }
+        let tag_end = end.min(bytes.len());
+        let self_closing = tag_end > start && tag_end > 0 && bytes[tag_end - 1] == b'/';
+        let name_lower = name.to_ascii_lowercase();
+        if name_lower == "scripts" {
+            if closing {
+                scripts_depth = scripts_depth.saturating_sub(1);
+            } else if !self_closing {
+                scripts_depth += 1;
+            }
+        }
+        let segment = &xml[start..=tag_end.min(bytes.len().saturating_sub(1))];
+        if !closing && scripts_depth > 0 && name_lower != "scripts" {
+            if self_closing {
+                let insert_at = segment.rfind("/>").unwrap_or(segment.len());
+                out.push_str(&segment[..insert_at]);
+                out.push_str(&format!(" wowline=\"{line}\""));
+                out.push_str(&segment[insert_at..]);
+            } else {
+                let insert_at = segment.rfind('>').unwrap_or(segment.len());
+                out.push_str(&segment[..insert_at]);
+                out.push_str(&format!(" wowline=\"{line}\""));
+                out.push_str(&segment[insert_at..]);
+            }
+        } else {
+            out.push_str(segment);
+        }
+        line += segment.bytes().filter(|byte| *byte == b'\n').count();
+        index = (tag_end + 1).min(bytes.len());
+    }
+    out
 }
 
 /// Parse a WoW UI XML file from disk.
 ///
 /// Applies fixups for known Blizzard XML quirks before parsing.
 pub fn parse_xml_file(path: &std::path::Path) -> Result<UiXml, XmlLoadError> {
+    parse_xml_file_with_source(path).map(|(_, ui)| ui)
+}
+
+/// Read and parse an XML file, retaining its original source for caller diagnostics.
+pub fn parse_xml_file_with_source(path: &std::path::Path) -> Result<(String, UiXml), XmlLoadError> {
     let contents = std::fs::read_to_string(path).map_err(|source| XmlLoadError::IoWithPath {
         path: path.to_path_buf(),
         source,
@@ -33,7 +133,7 @@ pub fn parse_xml_file(path: &std::path::Path) -> Result<UiXml, XmlLoadError> {
             }
         }
     }
-    Ok(ui)
+    Ok((contents, ui))
 }
 
 fn binding_source_lines(contents: &str) -> Result<Vec<usize>, quick_xml::DeError> {

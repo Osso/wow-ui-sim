@@ -54,12 +54,34 @@ fn register_evaluate_xml_wrapper(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
-    let source = val_to_string(state, stack_val(state, 1))
+    let target = stack_val(state, 1);
+    let source = val_to_string(state, stack_val(state, 2))
         .ok_or_else(|| runtime_error("XML script source expected"))?;
-    let handler = match evaluate_wrapper(state, &source) {
+    let chunk_name = val_to_string(state, stack_val(state, 3))
+        .unwrap_or_else(|| "*UnknownFile:0_Xml".to_string());
+    let key = format!("{chunk_name}\0{source}");
+    let broken = crate::lua_api::methods::borrow_state(state)?
+        .broken_scripts
+        .contains(&key);
+    if broken {
+        let (object_type, debug_name) = script_object_label(state, target);
+        crate::lua_api::warnings::queue_operation_warning_state(
+            state,
+            format!(
+                "{object_type} {debug_name}: Attempt to reuse function 0 with different environment"
+            ),
+        );
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    let handler = match evaluate_wrapper(state, &source, &chunk_name) {
         Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
         Err(error) => {
+            crate::lua_api::methods::borrow_state_mut(state)?
+                .broken_scripts
+                .insert(key);
             crate::lua_api::script_helpers::call_error_handler_state(state, &error);
+            crate::lua_api::warnings::queue_operation_warning_state(state, error.clone());
             Val::Nil
         }
     };
@@ -67,11 +89,39 @@ fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn script_object_label(state: &mut LuaState, target: Val) -> (String, String) {
+    let frame_id = crate::lua_api::methods::extract_frame_id(state, target);
+    let Some(frame_id) = frame_id else {
+        return ("Frame".to_string(), "Unknown".to_string());
+    };
+    let sim = crate::lua_api::methods::borrow_state(state).expect("state is available");
+    let Some(frame) = sim.widgets.get(frame_id) else {
+        return ("Frame".to_string(), "Unknown".to_string());
+    };
+    let object_type = if frame.widget_type == crate::widget::WidgetType::WorldFrame {
+        "Frame".to_string()
+    } else {
+        frame
+            .object_type_name
+            .clone()
+            .unwrap_or_else(|| frame.widget_type.as_str().to_string())
+    };
+    let debug_name = frame
+        .name
+        .clone()
+        .unwrap_or_else(|| format!("{}:{frame_id}", frame.widget_type.as_str()));
+    (object_type, debug_name)
+}
+
 /// Protected compile+call. `protected_call_state` closes upvalues left
 /// open by the failed call before the error handler runs, so a handler
 /// reading a captured local (e.g. via `debug.traceback`) sees its value.
-fn evaluate_wrapper(state: &mut LuaState, source: &str) -> Result<Vec<Val>, String> {
-    let loader = compile_wrapper(state, source).map_err(|error| error.to_string())?;
+fn evaluate_wrapper(
+    state: &mut LuaState,
+    source: &str,
+    chunk_name: &str,
+) -> Result<Vec<Val>, String> {
+    let loader = compile_wrapper(state, source, chunk_name).map_err(|error| error.to_string())?;
     crate::lua_api::script_helpers::protected_call_state(state, Val::Function(loader.gc_ref()), &[])
         .map_err(|error| {
             val_to_string(state, error).unwrap_or_else(|| "XML wrapper failed".to_string())
@@ -97,10 +147,14 @@ fn current_function_env(state: &mut LuaState) -> Option<rilua::Table> {
         })
 }
 
-fn compile_wrapper(state: &mut LuaState, source: &str) -> LuaResult<rilua::Function> {
+fn compile_wrapper(
+    state: &mut LuaState,
+    source: &str,
+    chunk_name: &str,
+) -> LuaResult<rilua::Function> {
     let env = current_function_env(state)
         .ok_or_else(|| runtime_error("XML wrapper requires a loader environment"))?;
-    let loader = state.load(source)?;
+    let loader = LuaApiMut::load_bytes(state, source.as_bytes(), chunk_name)?;
     rilua::api::state_set_fenv(state, &loader, &env)?;
     Ok(loader)
 }

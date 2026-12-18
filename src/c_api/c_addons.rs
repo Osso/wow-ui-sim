@@ -658,7 +658,10 @@ pub fn c_addons_load_addon(state: &mut LuaState) -> LuaResult<u32> {
     let Some(addon_name) = addon_name_from_value(state, stack_val(state, 1)) else {
         return push_load_result(state, false, Some("MISSING"));
     };
-    match request_addon_load(state, &addon_name, false) {
+    crate::lua_api::warnings::begin_warning_operation_state(state)?;
+    let result = request_addon_load(state, &addon_name, false);
+    crate::lua_api::warnings::finish_warning_operation_state(state)?;
+    match result {
         Ok(()) => push_load_result(state, true, None),
         Err(reason) => push_load_result(state, false, Some(&reason)),
     }

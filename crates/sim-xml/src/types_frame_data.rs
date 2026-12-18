@@ -95,6 +95,122 @@ impl_frame_data_for!(
     "Returns `None` for `ScopedModifier` which has no `FrameXml`."
 );
 
+impl XmlElement {
+    pub fn as_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+        match self {
+            #[cfg(feature = "aura-xml-widgets")]
+            Self::AuraContainer(f) => Some((f, "AuraContainer")),
+            #[cfg(feature = "aura-xml-widgets")]
+            Self::ManagedAuraContainer(f) => Some((f, "ManagedAuraContainer")),
+            #[cfg(feature = "aura-xml-widgets")]
+            Self::AuraButton(f) => Some((f, "AuraButton")),
+            Self::Frame(f) => Some((f, "Frame")),
+            Self::Button(f) => Some((f, "Button")),
+            Self::ItemButton(f) => Some((f, "ItemButton")),
+            Self::CheckButton(f) => Some((f, "CheckButton")),
+            Self::EditBox(f) => Some((f, "EditBox")),
+            Self::ScrollFrame(f) => Some((f, "ScrollFrame")),
+            Self::Slider(f) => Some((f, "Slider")),
+            Self::StatusBar(f) => Some((f, "StatusBar")),
+            Self::GameTooltip(f) => Some((f, "GameTooltip")),
+            Self::ColorSelect(f) => Some((f, "ColorSelect")),
+            Self::Model(f) => Some((f, "Model")),
+            Self::ModelScene(f) => Some((f, "ModelScene")),
+            Self::EventFrame(f) => Some((f, "EventFrame")),
+            Self::CinematicModel(f) => Some((f, "CinematicModel")),
+            Self::PlayerModel(f) => Some((f, "PlayerModel")),
+            Self::DressUpModel(f) => Some((f, "DressUpModel")),
+            Self::Browser(f) => Some((f, "Browser")),
+            Self::Minimap(f) => Some((f, "Minimap")),
+            Self::MessageFrame(f) => Some((f, "MessageFrame")),
+            Self::MovieFrame(f) => Some((f, "MovieFrame")),
+            Self::ScrollingMessageFrame(f) => Some((f, "ScrollingMessageFrame")),
+            Self::SimpleHTML(f) => Some((f, "SimpleHTML")),
+            Self::WorldFrame(f) => Some((f, "WorldFrame")),
+            Self::DropDownToggleButton(f) => Some((f, "DropDownToggleButton")),
+            Self::DropdownButton(f) => Some((f, "DropdownButton")),
+            Self::EventButton(f) => Some((f, "EventButton")),
+            Self::EventEditBox(f) => Some((f, "EventEditBox")),
+            Self::Cooldown(f) => Some((f, "Cooldown")),
+            Self::TaxiRouteFrame(f) => Some((f, "TaxiRouteFrame")),
+            Self::ModelFFX(f) => Some((f, "ModelFFX")),
+            Self::TabardModel(f) => Some((f, "TabardModel")),
+            Self::UiCamera(f) => Some((f, "UiCamera")),
+            Self::UnitPositionFrame(f) => Some((f, "UnitPositionFrame")),
+            Self::OffScreenFrame(f) => Some((f, "OffScreenFrame")),
+            Self::Checkout(f) => Some((f, "Checkout")),
+            Self::FogOfWarFrame(f) => Some((f, "FogOfWarFrame")),
+            Self::QuestPOIFrame(f) => Some((f, "QuestPOIFrame")),
+            Self::ArchaeologyDigSiteFrame(f) => Some((f, "ArchaeologyDigSiteFrame")),
+            Self::ScenarioPOIFrame(f) => Some((f, "ScenarioPOIFrame")),
+            Self::UIThemeContainerFrame(f) => Some((f, "UIThemeContainerFrame")),
+            Self::EventScrollFrame(f) => Some((f, "EventScrollFrame")),
+            Self::ContainedAlertFrame(f) => Some((f, "ContainedAlertFrame")),
+            Self::MapScene(f) => Some((f, "MapScene")),
+            Self::Line(f) => Some((f, "Line")),
+            _ => None,
+        }
+    }
+}
+
+impl FrameElement {
+    pub fn as_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+        match self {
+            #[cfg(feature = "aura-xml-widgets")]
+            Self::AuraContainer(f) => Some((f, "AuraContainer")),
+            #[cfg(feature = "aura-xml-widgets")]
+            Self::ManagedAuraContainer(f) => Some((f, "ManagedAuraContainer")),
+            #[cfg(feature = "aura-xml-widgets")]
+            Self::AuraButton(f) => Some((f, "AuraButton")),
+            Self::Frame(f) => Some((f, "Frame")),
+            Self::Button(f) => Some((f, "Button")),
+            Self::ItemButton(f) => Some((f, "ItemButton")),
+            Self::CheckButton(f) => Some((f, "CheckButton")),
+            Self::EditBox(f) => Some((f, "EditBox")),
+            Self::ScrollFrame(f) => Some((f, "ScrollFrame")),
+            Self::Slider(f) => Some((f, "Slider")),
+            Self::StatusBar(f) => Some((f, "StatusBar")),
+            Self::GameTooltip(f) => Some((f, "GameTooltip")),
+            Self::ColorSelect(f) => Some((f, "ColorSelect")),
+            Self::Model(f) => Some((f, "Model")),
+            Self::ModelScene(f) => Some((f, "ModelScene")),
+            Self::EventFrame(f) => Some((f, "EventFrame")),
+            Self::CinematicModel(f) => Some((f, "CinematicModel")),
+            Self::PlayerModel(f) => Some((f, "PlayerModel")),
+            Self::DressUpModel(f) => Some((f, "DressUpModel")),
+            Self::Browser(f) => Some((f, "Browser")),
+            Self::Minimap(f) => Some((f, "Minimap")),
+            Self::MessageFrame(f) => Some((f, "MessageFrame")),
+            Self::MovieFrame(f) => Some((f, "MovieFrame")),
+            Self::ScrollingMessageFrame(f) => Some((f, "ScrollingMessageFrame")),
+            Self::SimpleHTML(f) => Some((f, "SimpleHTML")),
+            Self::WorldFrame(f) => Some((f, "WorldFrame")),
+            Self::DropDownToggleButton(f) => Some((f, "DropDownToggleButton")),
+            Self::DropdownButton(f) => Some((f, "DropdownButton")),
+            Self::EventButton(f) => Some((f, "EventButton")),
+            Self::EventEditBox(f) => Some((f, "EventEditBox")),
+            Self::Cooldown(f) => Some((f, "Cooldown")),
+            Self::TaxiRouteFrame(f) => Some((f, "TaxiRouteFrame")),
+            Self::ModelFFX(f) => Some((f, "ModelFFX")),
+            Self::TabardModel(f) => Some((f, "TabardModel")),
+            Self::UiCamera(f) => Some((f, "UiCamera")),
+            Self::UnitPositionFrame(f) => Some((f, "UnitPositionFrame")),
+            Self::OffScreenFrame(f) => Some((f, "OffScreenFrame")),
+            Self::Checkout(f) => Some((f, "Checkout")),
+            Self::FogOfWarFrame(f) => Some((f, "FogOfWarFrame")),
+            Self::QuestPOIFrame(f) => Some((f, "QuestPOIFrame")),
+            Self::ArchaeologyDigSiteFrame(f) => Some((f, "ArchaeologyDigSiteFrame")),
+            Self::ScenarioPOIFrame(f) => Some((f, "ScenarioPOIFrame")),
+            Self::UIThemeContainerFrame(f) => Some((f, "UIThemeContainerFrame")),
+            Self::EventScrollFrame(f) => Some((f, "EventScrollFrame")),
+            Self::ContainedAlertFrame(f) => Some((f, "ContainedAlertFrame")),
+            Self::MapScene(f) => Some((f, "MapScene")),
+            Self::Line(f) => Some((f, "Line")),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::types::ScopedModifierXml;

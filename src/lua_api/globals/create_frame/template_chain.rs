@@ -60,6 +60,10 @@ pub(crate) fn replay_runtime_template_parent_links(
     apply_template_parent_links(state, frame_id, &chain)
 }
 
+pub(crate) fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    runtime::fire_frame_on_load_reporting_errors(state, frame_id)
+}
+
 pub(crate) use runtime_synthetic_children::ensure_runtime_slider_children;
 
 pub(crate) fn apply_runtime_template_chain_with_frame_overrides(
@@ -249,6 +253,12 @@ fn apply_chain_entries(
         attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
         restore_template_local_source(state, previous_local_source);
         let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
+        for warning in &entry.frame.dynamic_intrinsic_warnings {
+            crate::lua_api::warnings::queue_operation_warning_state(
+                state,
+                format!("Unknown frame type: {warning}"),
+            );
+        }
         if let Some(scripts) = entry.frame.scripts() {
             apply_scripts_with_declaration_taint(
                 state,
