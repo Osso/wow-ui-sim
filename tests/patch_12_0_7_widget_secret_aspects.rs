@@ -349,13 +349,13 @@ fn host_inputs_are_read_live_and_are_isolated_between_environments() {
     let first = aspect_env();
     let second = aspect_env();
     for env in [&first, &second] {
-        aspect_lua(env, HOST_SCRIPT_3);
+        aspect_lua(env, HOST_CREATE_SCRIPT);
     }
     set_host_inputs(&first, 1, false, 23.75, -18.25, true, true);
-    aspect_lua(&first, HOST_SCRIPT_0);
+    aspect_lua(&first, HOST_READ_SCRIPT);
     set_host_inputs(&first, 0, true, -6.5, -18.25, false, false);
-    aspect_lua(&first, HOST_SCRIPT_1);
-    aspect_lua(&second, HOST_SCRIPT_2);
+    aspect_lua(&first, HOST_SECOND_SCRIPT);
+    aspect_lua(&second, HOST_ISOLATED_SCRIPT);
 }
 
 #[cfg(not(feature = "retail-12-0-7"))]
