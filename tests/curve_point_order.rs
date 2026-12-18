@@ -313,3 +313,135 @@ fn color_step_factory_only_receives_wrapped_selected_point_channels() {
     env.exec(COLOR_STEP_FACTORY_SECRECY)
         .expect("color Step evaluation must not disclose unselected or decoded channels");
 }
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+const COLOR_HOOK_HELPER: &str = r#"
+        local observed = {}
+        local function observe_factory()
+            hooksecurefunc('CreateColor', function(...)
+                observed[#observed + 1] = {...}
+            end)
+        end
+        local function assert_observed_result(color, label)
+            local expected = {color.r, color.g, color.b, color.a}
+            for _, args in ipairs(observed) do
+                local matches = true
+                for index = 1, 4 do
+                    local value = args[index]
+                    if type(value) ~= 'number'
+                        or math.abs(value - expected[index]) > 0.000001 then
+                        matches = false
+                    end
+                end
+                if matches then return end
+            end
+            error(label .. ' result did not reach hooked CreateColor')
+        end
+"#;
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn run_color_hook_probe(body: &str, expectation: &str) {
+    let env = WowLuaEnv::new().unwrap();
+    let script = format!("{COLOR_HOOK_HELPER}\n{body}");
+    env.exec(&script).expect(expectation);
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn hooked_create_color_observes_public_linear_result() {
+    run_color_hook_probe(
+        r#"
+        local curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Linear)
+        curve:AddPoint(0, CreateColor(0, 0, 0, 1))
+        curve:AddPoint(1, CreateColor(1, 0, 0, 1))
+        observe_factory()
+        local color = curve:Evaluate(0.5)
+        assert(color.r == 0.5 and color.g == 0 and color.b == 0 and color.a == 1)
+        assert_observed_result(color, 'Linear')
+"#,
+        "public Linear result must reach hooked CreateColor",
+    );
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn hooked_create_color_observes_public_cosine_result() {
+    run_color_hook_probe(
+        r#"
+        local curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Cosine)
+        curve:AddPoint(0, CreateColor(0, 0, 1, 1))
+        curve:AddPoint(1, CreateColor(1, 0, 0, 1))
+        observe_factory()
+        local color = curve:Evaluate(0.5)
+        assert(math.abs(color.r - 0.5) < 0.000001
+            and math.abs(color.b - 0.5) < 0.000001)
+        assert_observed_result(color, 'Cosine')
+"#,
+        "public Cosine result must reach hooked CreateColor",
+    );
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn hooked_create_color_observes_public_cubic_result() {
+    run_color_hook_probe(
+        r#"
+        local curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Cubic)
+        curve:AddPoint(0, CreateColor(0, 0, 0, 1))
+        curve:AddPoint(1, CreateColor(0, 0, 0, 1))
+        curve:AddPoint(2, CreateColor(1, 0, 0, 1))
+        curve:AddPoint(3, CreateColor(1, 0, 0, 1))
+        observe_factory()
+        local color = curve:Evaluate(1.5)
+        assert(math.abs(color.r - 0.5) < 0.000001)
+        assert_observed_result(color, 'Cubic')
+"#,
+        "public Cubic result must reach hooked CreateColor",
+    );
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn hooked_create_color_observes_public_empty_result() {
+    run_color_hook_probe(
+        r#"
+        local curve = C_CurveUtil.CreateColorCurve()
+        observe_factory()
+        local color = curve:Evaluate(0)
+        assert(color.r == 0 and color.g == 0 and color.b == 0 and color.a == 0)
+        assert_observed_result(color, 'Empty')
+"#,
+        "public empty color result must reach hooked CreateColor",
+    );
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn hooked_create_color_observes_step_selected_channels_only() {
+    run_color_hook_probe(
+        r#"
+        local curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Step)
+        curve:AddPoint(0, CreateColor(0.25, 0.5, 0.75, 1))
+        curve:AddPoint(1, CreateColor(0.9, 0.8, 0.7, 1))
+        observe_factory()
+        local first = curve:Evaluate(0)
+        assert(#observed == 1, 'Step first selection factory calls: ' .. #observed)
+        local firstArgs = observed[1]
+        assert(firstArgs[1] == 0.25 and firstArgs[2] == 0.5
+            and firstArgs[3] == 0.75 and firstArgs[4] == 1)
+        assert_observed_result(first, 'Step')
+        observed = {}
+        local second = curve:Evaluate(1)
+        assert(#observed == 1, 'Step second selection factory calls: ' .. #observed)
+        local secondArgs = observed[1]
+        assert(secondArgs[1] == 0.9 and secondArgs[2] == 0.8
+            and secondArgs[3] == 0.7 and secondArgs[4] == 1)
+        assert_observed_result(second, 'Step')
+"#,
+        "public Step result must reach hooked CreateColor with selected channels only",
+    );
+}
