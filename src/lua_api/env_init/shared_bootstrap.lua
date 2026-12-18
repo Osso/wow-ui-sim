@@ -143,8 +143,12 @@ local function __wow_public_set(object, key, value)
 end
 
 local __wow_debug_getinfo = debug and debug.getinfo
+local __wow_native_method_wrappers = setmetatable({}, { __mode = "k" })
 
 local function __wow_is_native_method(method)
+  if __wow_native_method_wrappers[method] then
+    return true
+  end
   if __wow_debug_getinfo == nil then
     return false
   end
@@ -154,9 +158,11 @@ end
 
 local function bindForbiddenViewMethod(publicObject, method)
   if __wow_is_native_method(method) then
-    return function(receiver, ...)
+    local wrapper = function(receiver, ...)
       return method(receiver or publicObject, ...)
     end
+    __wow_native_method_wrappers[wrapper] = true
+    return wrapper
   end
   return function(_, ...)
     return method(publicObject, ...)
