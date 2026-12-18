@@ -40,7 +40,7 @@ fn cached_or_built_widget_metatable(
     state: &mut LuaState,
     base_mt_ref: GcRef<Table>,
     widget_type: WidgetType,
-    cache: GcRef<Table>,
+    cache: Val,
     key: &'static str,
     options: (bool, bool, bool),
 ) -> Option<Val> {

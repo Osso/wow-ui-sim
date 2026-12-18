@@ -439,13 +439,16 @@ fn secure_mixin_delegate(state: &mut LuaState, source: Val, key: Val, method: Va
         return method;
     };
     let source_cache = table_value(state, cache_ref, source);
-    let Val::Table(source_cache_ref) = source_cache else {
-        let created = create_table(state);
-        let Val::Table(created_ref) = created else {
-            return method;
-        };
-        write_table_value(state, cache_ref, source, created);
-        created_ref
+    let source_cache_ref = match source_cache {
+        Val::Table(source_cache_ref) => source_cache_ref,
+        _ => {
+            let created = create_table(state);
+            let Val::Table(created_ref) = created else {
+                return method;
+            };
+            write_table_value(state, cache_ref, source, created);
+            created_ref
+        }
     };
     let cached = table_value(state, source_cache_ref, key);
     if matches!(cached, Val::Function(_)) {
