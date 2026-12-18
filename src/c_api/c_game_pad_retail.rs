@@ -37,7 +37,7 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
     let requested = crate::lua_bridge::stack_val(state, 1);
     let identity = {
         let sim = borrow_state(state)?;
-        let gamepad = &sim.scenario_observations.gamepad_runtime;
+        let gamepad = &sim.gamepad_runtime;
         gamepad
             .request_matches(requested)
             .then(|| gamepad.mapped_identity())
@@ -49,7 +49,7 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
     };
     let mapped = create_table(state);
     state.push(mapped);
-    super::scenario_observations::gamepad_runtime::encode_identity(state, mapped, &name, &label);
+    super::gamepad_runtime::encode_identity(state, mapped, &name, &label);
     encode_empty_samples(state, mapped);
     Ok(1)
 }

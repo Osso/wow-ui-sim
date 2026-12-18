@@ -5,7 +5,9 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_bridge::{FromStack, TableBuilder};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -97,12 +99,14 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetVirtualGamepad", supply_device)?
         .set_function("GetVirtualGamepadVibration", vibration_output)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_device(state: &mut LuaState) -> LuaResult<u32> {
     let device: Option<VirtualDevice> = read_input(state)?;
     if let Some(device) = &device {
@@ -222,6 +226,7 @@ fn stop_vibration(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn vibration_output(state: &mut LuaState) -> LuaResult<u32> {
     let kind = config::read_string(state, stack_val(state, 1))?;
     let intensity = borrow_state(state)?
@@ -233,6 +238,7 @@ fn vibration_output(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn read_input<T: serde::de::DeserializeOwned>(state: &mut LuaState) -> LuaResult<T> {
     let json = String::from_stack(state, 1)?;
     serde_json::from_str(&json)

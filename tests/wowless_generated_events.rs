@@ -17,6 +17,15 @@ const REGISTERABLE_EVENT: &str = "HOUSING_BLUEPRINT_RENAME_SUCCESS";
 #[cfg(feature = "client-wowforever")]
 const NON_REGISTERABLE_EVENT: &str = "PRODUCT_CHOICE_UPDATE";
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const RESTRICTED_CALLBACK_RESULT: &str = "false";
+#[cfg(feature = "client-ptr")]
+const RESTRICTED_CALLBACK_RESULT: &str = "true";
+#[cfg(feature = "client-ptr")]
+const GLOBAL_UNREGISTER_RESULT: &str = "nil";
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const GLOBAL_UNREGISTER_RESULT: &str = "true";
+
 #[test]
 fn wowless_event_fixture_semantics() {
     let env = WowLuaEnv::new().expect("create bare simulator environment");
@@ -66,20 +75,22 @@ fn wowless_event_fixture_semantics() {
 
         local restricted_callback = "MINIMAP_PING"
         ok, result = pcall(frame.RegisterEventCallback, frame, restricted_callback, nop)
-        assert(ok and result == false, tostring(result))
+        assert(ok and result == {restricted_callback_result}, tostring(result))
         ok, result = pcall(frame.UnregisterEvent, frame, restricted_callback)
         assert(ok and result == false, tostring(result))
         ok, result = pcall(_G.RegisterEventCallback, restricted_callback, nop)
-        assert(ok and result == false, tostring(result))
+        assert(ok and result == {restricted_callback_result}, tostring(result))
         ok, result = pcall(_G.UnregisterEventCallback, restricted_callback, nop)
-        assert(ok and result == false, tostring(result))
+        assert(ok and result == {global_unregister_result}, tostring(result))
 
         local callback_error = 'Frame:RegisterEventCallback(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEventCallback, frame, nonregisterable, nop)
         assert(not ok and result == callback_error, tostring(result))
         "#,
         registerable = REGISTERABLE_EVENT,
-        nonregisterable = NON_REGISTERABLE_EVENT
+        nonregisterable = NON_REGISTERABLE_EVENT,
+        restricted_callback_result = RESTRICTED_CALLBACK_RESULT,
+        global_unregister_result = GLOBAL_UNREGISTER_RESULT
     );
     env.exec(&script).expect("event fixture semantics");
 }
