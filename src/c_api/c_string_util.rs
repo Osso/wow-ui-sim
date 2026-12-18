@@ -88,7 +88,7 @@ fn register_formatting_helpers(state: &mut LuaState, _ns: GcRef<Table>) -> LuaRe
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     register_functions(
         state,
-        ns,
+        _ns,
         &[("StripTextureMarkupForLooseFiles", strip_loose_file_textures)],
     )?;
     #[cfg(any(
