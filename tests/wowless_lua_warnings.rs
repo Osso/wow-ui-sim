@@ -873,6 +873,8 @@ fn xml_diagnostics_honor_source_location_lookup_cvar() {
         drain_and_capture(&env),
         vec!["Interface/AddOns/LocationProbe/probe.xml:2 Unrecognized XML: LocationUnknown"]
     );
+    env.exec("CapturedWarnings = {}")
+        .expect("clear captured warnings");
     env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '0')")
         .expect("disable source location lookup");
     let bare = write_fixture(
