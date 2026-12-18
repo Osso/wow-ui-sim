@@ -549,7 +549,6 @@ mod tests {
             hot_literals: None,
             global_slots: None,
             addon_modules: None,
-            table_next_cache: None,
         });
 
         install_global_slots_from_env(&mut lua, Some("1"));

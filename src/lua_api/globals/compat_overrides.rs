@@ -24,7 +24,6 @@
 //!   Verified by the `frame_mixin_index` test below.
 
 use crate::lua_api::SimState;
-use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{
     borrow_state_mut, extract_frame_id, frame_ref, registry_get, registry_set, state_handle,
     table_get_static, val_to_string,
@@ -347,11 +346,21 @@ fn install_next(lua: &mut rilua::Lua) -> LuaResult<()> {
         }
         registry_set(lua.state_mut(), ORIGINAL_NEXT_KEY, original);
     }
-    LuaApiMut::register_function(lua, "next", custom_next)?;
+    LuaApiMut::register_leaf_function(lua, "next", custom_next)?;
     Ok(())
 }
 
+#[inline]
 fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
+    if state.in_leaf_call() {
+        return custom_next_leaf(state);
+    }
+    custom_next_framed(state)
+}
+
+#[cold]
+#[inline(never)]
+fn custom_next_framed(state: &mut LuaState) -> LuaResult<u32> {
     if state.top.saturating_sub(state.base) < 1 {
         return lua_next(state);
     }
@@ -359,74 +368,229 @@ fn custom_next(state: &mut LuaState) -> LuaResult<u32> {
         return lua_next(state);
     };
     let key = stack_val(state, 2);
+    let Some((cursor, version)) = table_next_cursor(state, table_ref, key) else {
+        return next_via_table_checked(state, table_ref, key);
+    };
+    match next_cached_table(state, table_ref, key, cursor, version)? {
+        CachedStep::Done => {
+            state.push(Val::Nil);
+            Ok(1)
+        }
+        CachedStep::Found(next_key, next_value, next_cursor, version) => {
+            store_table_next_cache(state, table_ref, version, next_key, next_cursor);
+            state.push_two(next_key, next_value);
+            Ok(2)
+        }
+        CachedStep::Invalid => next_via_table_checked(state, table_ref, key),
+    }
+}
+
+#[inline(always)]
+fn custom_next_leaf(state: &mut LuaState) -> LuaResult<u32> {
+    let base = state.base;
+    if state.top <= base {
+        return Ok(rilua::LEAF_FALLBACK_RESULT);
+    }
+    let Val::Table(table_ref) = state.stack[base] else {
+        return Ok(rilua::LEAF_FALLBACK_RESULT);
+    };
+    let key = if state.top > base + 1 {
+        state.stack[base + 1]
+    } else {
+        Val::Nil
+    };
+    let count = if key.is_nil() {
+        leaf_next_nil(state, table_ref)
+    } else {
+        leaf_next_cached(state, table_ref, key)
+    };
+    match count {
+        Some(count) => Ok(count),
+        None => leaf_next_uncached(state, table_ref, key),
+    }
+}
+
+#[inline]
+fn leaf_next_uncached(
+    state: &mut LuaState,
+    table_ref: GcRef<RiluaTable>,
+    key: Val,
+) -> LuaResult<u32> {
     check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
-    match table_next_cursor(state, table_ref, key) {
-        Some(cursor) => next_cached_table(state, table_ref, cursor),
+    clear_table_next_cache(state, table_ref);
+    let next = {
+        let table = state
+            .gc
+            .tables
+            .get(table_ref)
+            .ok_or_else(|| runtime_error("bad argument #1 to 'next' (invalid table)"))?;
+        table.next(key, &state.gc.string_arena)?
+    };
+    match next {
+        Some((next_key, next_value)) => {
+            state.leaf_result_two(next_key, next_value);
+            Ok(2)
+        }
         None => {
-            clear_table_next_cache(state);
-            next_via_table(state, table_ref, key)
+            state.leaf_result(0, Val::Nil);
+            Ok(1)
         }
     }
 }
 
-fn table_next_cursor(state: &LuaState, table_ref: GcRef<RiluaTable>, key: Val) -> Option<u64> {
-    if key.is_nil() {
-        return Some(0);
+#[inline]
+fn leaf_next_nil(state: &mut LuaState, table_ref: GcRef<RiluaTable>) -> Option<u32> {
+    let step = {
+        let table = state.gc.tables.get(table_ref)?;
+        if table.security_flags() != 0 {
+            return None;
+        }
+        let version = table.version();
+        next_table_raw_entry(table, 0).map(|(key, value, cursor)| (version, key, value, cursor))
+    };
+    let slot = table_next_slot(table_ref);
+    match step {
+        Some((version, key, value, cursor)) => {
+            state.table_next_cache[slot] = Some((table_ref, version, key, cursor));
+            state.leaf_result_two(key, value);
+            Some(2)
+        }
+        None => {
+            state.table_next_cache[slot] = None;
+            state.leaf_result(0, Val::Nil);
+            Some(1)
+        }
     }
-    let (table, last_key, cursor) = state.app_data::<WowLuaAppData>()?.table_next_cache?;
-    if table != table_ref || last_key != key {
+}
+
+#[inline]
+fn leaf_next_cached(state: &mut LuaState, table_ref: GcRef<RiluaTable>, key: Val) -> Option<u32> {
+    let slot = table_next_slot(table_ref);
+    let (cached_table, version, last_key, cursor) = state.table_next_cache[slot]?;
+    if cached_table != table_ref || !same_next_key(last_key, key) {
         return None;
     }
-    cursor_after_key(state, table_ref, key, cursor).then_some(cursor)
-}
-
-fn cursor_after_key(state: &LuaState, table_ref: GcRef<RiluaTable>, key: Val, cursor: u64) -> bool {
-    let Some(table) = state.gc.tables.get(table_ref) else {
-        return false;
+    let step = {
+        let table = state.gc.tables.get(table_ref)?;
+        let table_version = table.version();
+        if table_version != version || table.security_flags() != 0 {
+            return None;
+        }
+        next_table_raw_entry(table, cursor)
+            .map(|(key, value, cursor)| (table_version, key, value, cursor))
     };
-    let array_pos = (cursor >> 32) as u32;
-    let hash_pos = cursor as u32;
-    if array_pos != u32::MAX {
-        return array_pos > 0
-            && (array_pos as usize) <= table.array_len()
-            && key == Val::Num(f64::from(array_pos));
+    match step {
+        Some((version, key, value, cursor)) => {
+            state.table_next_cache[slot] = Some((table_ref, version, key, cursor));
+            state.leaf_result_two(key, value);
+            Some(2)
+        }
+        None => {
+            state.table_next_cache[slot] = None;
+            state.leaf_result(0, Val::Nil);
+            Some(1)
+        }
     }
-    hash_pos > 0
-        && table
-            .hash_node_kv(hash_pos - 1)
-            .is_some_and(|(stored_key, _)| stored_key == key)
 }
 
-fn clear_table_next_cache(state: &mut LuaState) {
-    if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
-        app.table_next_cache = None;
+#[inline]
+fn next_via_table_checked(
+    state: &mut LuaState,
+    table_ref: GcRef<RiluaTable>,
+    key: Val,
+) -> LuaResult<u32> {
+    check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
+    clear_table_next_cache(state, table_ref);
+    next_via_table(state, table_ref, key)
+}
+
+#[inline]
+fn store_table_next_cache(
+    state: &mut LuaState,
+    table_ref: GcRef<RiluaTable>,
+    version: u32,
+    key: Val,
+    cursor: u64,
+) {
+    state.table_next_cache[table_next_slot(table_ref)] = Some((table_ref, version, key, cursor));
+}
+
+#[inline]
+fn table_next_slot(table_ref: GcRef<RiluaTable>) -> usize {
+    table_ref.index() as usize & 7
+}
+
+#[inline]
+fn table_next_cursor(
+    state: &LuaState,
+    table_ref: GcRef<RiluaTable>,
+    key: Val,
+) -> Option<(u64, u32)> {
+    if key.is_nil() {
+        return Some((0, 0));
     }
+    let (table, version, last_key, cursor) = state.table_next_cache[table_next_slot(table_ref)]?;
+    (table == table_ref && same_next_key(last_key, key)).then_some((cursor, version))
+}
+
+#[inline]
+fn same_next_key(left: Val, right: Val) -> bool {
+    if let (Val::Str(a), Val::Str(b)) = (left, right) {
+        return a == b;
+    }
+    match (left, right) {
+        (Val::Nil, Val::Nil) => true,
+        (Val::Bool(a), Val::Bool(b)) => a == b,
+        (Val::Num(a), Val::Num(b)) => a == b,
+        (Val::Table(a), Val::Table(b)) => a == b,
+        (Val::Function(a), Val::Function(b)) => a == b,
+        (Val::Userdata(a), Val::Userdata(b)) => a == b,
+        (Val::Thread(a), Val::Thread(b)) => a == b,
+        (Val::LightUserdata(a), Val::LightUserdata(b)) => a == b,
+        _ => false,
+    }
+}
+
+#[inline]
+fn clear_table_next_cache(state: &mut LuaState, table_ref: GcRef<RiluaTable>) {
+    state.table_next_cache[table_next_slot(table_ref)] = None;
+}
+
+enum CachedStep {
+    Invalid,
+    Done,
+    Found(Val, Val, u64, u32),
 }
 
 fn next_cached_table(
     state: &mut LuaState,
     table_ref: GcRef<RiluaTable>,
-    mut cursor: u64,
-) -> LuaResult<u32> {
-    loop {
-        let Some((next_key, next_value, next_cursor)) =
-            next_table_raw_entry(state, table_ref, cursor)
-        else {
-            clear_table_next_cache(state);
-            state.push(Val::Nil);
-            return Ok(1);
+    key: Val,
+    cursor: u64,
+    cached_version: u32,
+) -> LuaResult<CachedStep> {
+    let step = {
+        let Some(table) = state.gc.tables.get(table_ref) else {
+            return Ok(CachedStep::Invalid);
         };
-        cursor = next_cursor;
-        if next_value.is_nil() {
-            continue;
+        let version = table.version();
+        if !key.is_nil() && version != cached_version {
+            return Ok(CachedStep::Invalid);
         }
-        if let Some(app) = state.app_data_mut::<WowLuaAppData>() {
-            app.table_next_cache = Some((table_ref, next_key, cursor));
+        if table.security_flags() != 0 {
+            check_table_access(state, table_ref, Some(key), TableAccess::Iterate)?;
         }
-        state.push(next_key);
-        state.push(next_value);
-        return Ok(2);
+        match next_table_raw_entry(table, cursor) {
+            Some((next_key, next_value, next_cursor)) => {
+                CachedStep::Found(next_key, next_value, next_cursor, version)
+            }
+            None => CachedStep::Done,
+        }
+    };
+    if matches!(step, CachedStep::Done) {
+        clear_table_next_cache(state, table_ref);
     }
+    Ok(step)
 }
 
 fn next_via_table(state: &mut LuaState, table_ref: GcRef<RiluaTable>, key: Val) -> LuaResult<u32> {
@@ -442,19 +606,14 @@ fn next_via_table(state: &mut LuaState, table_ref: GcRef<RiluaTable>, key: Val) 
         state.push(Val::Nil);
         return Ok(1);
     };
-    state.push(next_key);
-    state.push(next_value);
+    state.push_two(next_key, next_value);
     Ok(2)
 }
 
-fn next_table_raw_entry(
-    state: &LuaState,
-    table_ref: GcRef<RiluaTable>,
-    cursor: u64,
-) -> Option<(Val, Val, u64)> {
+#[inline(always)]
+fn next_table_raw_entry(table: &RiluaTable, cursor: u64) -> Option<(Val, Val, u64)> {
     let array_pos = (cursor >> 32) as u32;
     let hash_pos = cursor as u32;
-    let table = state.gc.tables.get(table_ref)?;
     let array = table.array_slice();
     if array_pos != u32::MAX {
         for index in (array_pos as usize)..array.len() {
@@ -465,16 +624,12 @@ fn next_table_raw_entry(
         }
     }
     let start = if array_pos == u32::MAX { hash_pos } else { 0 };
-    for index in start..table.hash_node_count() {
-        let Some((key, value)) = table.hash_node_kv(index) else {
-            continue;
-        };
-        if !value.is_nil() {
-            let next = (u64::from(u32::MAX) << 32) | u64::from(index + 1);
-            return Some((key, value, next));
-        }
+    let (index, key, value) = table.next_hash_from(start)?;
+    if value.is_nil() {
+        return None;
     }
-    None
+    let next = (u64::from(u32::MAX) << 32) | u64::from(index + 1);
+    Some((key, value, next))
 }
 
 // ── ipairs(frame) children iterator ──────────────────────────────────────────

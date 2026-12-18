@@ -23,20 +23,33 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::c_gamepad_ui::register(state)?;
     register_gamepad_tables(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::c_edit_mode::register(state)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        super::c_edit_mode_cache::register(state)?;
-    }
+    register_edit_mode_cache(state)?;
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::gamepad_action_bar_constants::register(state);
     #[cfg(feature = "client-wowforever")]
     register_forever_profile_tables(state)?;
     super::reincarnation::register(state)?;
+    Ok(())
+}
+
+/// Shipped declarations/consumers support the 11 cache members on
+/// Retail, PTR, Forever, Mists, Era and Anniversary. Wrath has no Edit
+/// Mode entry or Edit Mode declarations, so it publishes none. No
+/// `__LoadCache` is published (VERIFIED Q1).
+fn register_edit_mode_cache(state: &mut LuaState) -> LuaResult<()> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
+            | crate::client_profile::ClientProfile::Anniversary
+    ) {
+        super::c_edit_mode_cache::register(state)?;
+    }
     Ok(())
 }
 

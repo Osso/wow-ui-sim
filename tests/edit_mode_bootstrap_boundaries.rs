@@ -13,11 +13,20 @@ fn edit_mode_cache_defaults_are_not_runtime_bootstrap_fallbacks() {
     ] {
         assert!(
             !bootstrap.contains(needle),
-            "{needle} must live in the explicit temporary EditMode cache workaround boundary, not runtime bootstrap"
+            "{needle} must not be a bootstrap fallback (the Rust model in src/c_api owns EditMode cache state)"
         );
         assert!(
             !shared_bootstrap.contains(needle),
-            "{needle} must live in the explicit temporary EditMode cache workaround boundary, not shared bootstrap"
+            "{needle} must not be a bootstrap fallback (the Rust model in src/c_api owns EditMode cache state)"
         );
     }
+}
+
+#[test]
+fn edit_mode_load_cache_is_not_published() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("create Lua environment");
+    let present: bool = env
+        .eval("return rawget(C_EditMode or {}, '__LoadCache') ~= nil")
+        .expect("read __LoadCache");
+    assert!(!present, "VERIFIED (Q1): no native Lua __LoadCache exists");
 }
