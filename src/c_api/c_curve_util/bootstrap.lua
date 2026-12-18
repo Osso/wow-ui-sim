@@ -2,6 +2,7 @@ local readCurveInput, wrapCurveOutput, readCurveNumber, isForever = ...
 local luaobject = debug.getregistry().__wow_luaobject
 local objects = setmetatable({}, {__mode='k'})
 debug.getregistry().__wow_curve_objects = objects
+local internalColor = CreateColor
 
 local function state(object, expected)
     local value = objects[object]
@@ -49,7 +50,7 @@ local function stored_number(value)
 end
 
 local function plain_color(value)
-    return CreateColor(
+    return internalColor(
         stored_number(value.r), stored_number(value.g),
         stored_number(value.b), stored_number(value.a))
 end
@@ -60,31 +61,36 @@ local function plain_point_value(point, isColor)
 end
 
 local function quantize_channel(value)
-    return (math.floor(value * 255 + 0.5) % 256) / 255
+    return (math.floor(readCurveNumber(value) * 255 + 0.5) % 256) / 255
 end
 
-local function quantize_color(color)
-    return CreateColor(
-        quantize_channel(color.r), quantize_channel(color.g),
-        quantize_channel(color.b), quantize_channel(color.a))
+local function quantize_channels(color)
+    return quantize_channel(color.r), quantize_channel(color.g),
+        quantize_channel(color.b), quantize_channel(color.a)
 end
 
 local function interpolate(left, right, fraction, isColor)
     if not isColor then return left + (right - left) * fraction end
-    return CreateColor(
+    return internalColor(
         left.r + (right.r - left.r) * fraction,
         left.g + (right.g - left.g) * fraction,
         left.b + (right.b - left.b) * fraction,
         left.a + (right.a - left.a) * fraction)
 end
 
-local function evaluate_step(points, target, isColor)
-    local value = plain_point_value(points[1], isColor)
+local function step_point(points, target)
+    local selected = points[1]
     for index = 2, #points do
         if target < stored_number(points[index].x) then break end
-        value = plain_point_value(points[index], isColor)
+        selected = points[index]
     end
-    return copy_value(value, isColor)
+    return selected
+end
+
+local function evaluate_step(points, target, isColor)
+    local point = step_point(points, target)
+    if isColor then return copy_value(point.y, true) end
+    return stored_number(point.y)
 end
 
 local function evaluate_linear(points, target, isColor)
@@ -126,7 +132,7 @@ local function catmull_channel(p0, p1, p2, p3, t)
 end
 
 local function catmull_color(a, b, c, d, t)
-    return CreateColor(
+    return internalColor(
         catmull_channel(a.r, b.r, c.r, d.r, t),
         catmull_channel(a.g, b.g, c.g, d.g, t),
         catmull_channel(a.b, b.b, c.b, d.b, t),
@@ -165,7 +171,7 @@ end
 
 local function evaluate_color_curve(s, target)
     local points = s.points
-    if #points == 0 then return CreateColor(0, 0, 0, 0) end
+    if #points == 0 then return internalColor(0, 0, 0, 0) end
     if #points == 1 then return evaluate_step(points, target, true) end
     local kind = s.curveType
     local value
@@ -356,6 +362,19 @@ local function install_scalar_evaluate(methods, kind)
     end
 end
 
+local function install_evaluate_unpacked(methods, kind)
+    function methods:EvaluateUnpacked(x)
+        local s = state(self, kind)
+        local input, inputSecret = readCurveInput(x)
+        local r, g, b, a = quantize_channels(evaluate_color_curve(s, input))
+        if inputSecret or s.secretMarker == 1 then
+            return wrapCurveOutput(r), wrapCurveOutput(g),
+                wrapCurveOutput(b), wrapCurveOutput(a)
+        end
+        return r, g, b, a
+    end
+end
+
 local function install_color_evaluate(methods, kind)
     function methods:Evaluate(x)
         local s = state(self, kind)
@@ -364,16 +383,7 @@ local function install_color_evaluate(methods, kind)
         if inputSecret or s.secretMarker == 1 then return wrapCurveOutput(color) end
         return color
     end
-    function methods:EvaluateUnpacked(x)
-        local s = state(self, kind)
-        local input, inputSecret = readCurveInput(x)
-        local color = quantize_color(evaluate_color_curve(s, input))
-        if inputSecret or s.secretMarker == 1 then
-            return wrapCurveOutput(color.r), wrapCurveOutput(color.g),
-                wrapCurveOutput(color.b), wrapCurveOutput(color.a)
-        end
-        return color.r, color.g, color.b, color.a
-    end
+    install_evaluate_unpacked(methods, kind)
 end
 
 local function make_methods(kind, isColor, create)
