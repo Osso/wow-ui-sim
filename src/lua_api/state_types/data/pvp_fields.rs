@@ -116,12 +116,14 @@ pub struct RatedMatchDeserterPenalty {
     pub queue_penalty_duration: i32,
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone, Copy)]
 pub struct CrowdControlWindow {
     pub start_time: f64,
     pub duration: f64,
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct ArenaOpponent {
     pub guid: String,
@@ -129,6 +131,12 @@ pub struct ArenaOpponent {
     pub spec_id: u32,
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct PvpMatchFlags {
     pub brawl: bool,

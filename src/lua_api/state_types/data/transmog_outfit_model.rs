@@ -76,6 +76,7 @@ impl Default for OutfitState {
     }
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct SheatheChoice {
