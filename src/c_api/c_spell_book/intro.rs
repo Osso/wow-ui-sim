@@ -1,7 +1,9 @@
 //! Forever SpellBookDocumentation.lua:11 and 784.
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+#[cfg(feature = "client-wowforever")]
+use crate::lua_bridge::TableBuilder;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 

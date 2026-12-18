@@ -6,6 +6,7 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+#[cfg(feature = "client-wowforever")]
 use std::sync::OnceLock;
 
 #[cfg(feature = "client-wowforever")]
