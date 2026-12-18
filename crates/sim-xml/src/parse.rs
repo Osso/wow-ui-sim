@@ -12,77 +12,127 @@ pub fn parse_xml(xml: &str) -> Result<UiXml, quick_xml::DeError> {
 static NEXT_SCRIPT_DECLARATION_ID: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(1);
 
+struct ScanState {
+    line: usize,
+    scripts_depth: usize,
+}
+
 /// Add compiler-only line and declaration attributes to script handler tags.
 fn annotate_script_lines(xml: &str) -> Result<String, quick_xml::DeError> {
-    use quick_xml::events::Event;
-    let mut reader = quick_xml::Reader::from_str(xml);
     let mut out = String::with_capacity(xml.len() + 128);
-    let mut offset = 0usize;
-    let mut line = 1usize;
-    let mut scripts_depth = 0usize;
-    loop {
-        let event = reader
-            .read_event()
-            .map_err(quick_xml::DeError::InvalidXml)?;
-        let end = (reader.buffer_position() as usize).min(xml.len());
-        let event_line = line;
-        line += xml.as_bytes()[offset..end]
-            .iter()
-            .filter(|byte| **byte == b'\n')
-            .count();
-        let slice = &xml[offset..end];
-        offset = end;
-        if matches!(&event, Event::Eof) {
-            break;
-        }
-        annotate_script_event(&mut out, &event, slice, event_line, &mut scripts_depth);
+    let mut state = ScanState {
+        line: 1,
+        scripts_depth: 0,
+    };
+    let mut index = 0usize;
+    while index < xml.len() {
+        index = annotate_next(xml, index, &mut state, &mut out);
     }
     Ok(out)
 }
 
-fn annotate_script_event(
-    out: &mut String,
-    event: &quick_xml::events::Event<'_>,
-    slice: &str,
-    line: usize,
-    scripts_depth: &mut usize,
-) {
-    use quick_xml::events::Event;
-    match event {
-        Event::Start(element) if is_scripts_tag(element.name().as_ref()) => {
-            *scripts_depth += 1;
-            out.push_str(slice);
-        }
-        Event::Start(_) => append_script_tag(out, slice, line, *scripts_depth > 0),
-        Event::Empty(element) => {
-            let inside_script = *scripts_depth > 0 && !is_scripts_tag(element.name().as_ref());
-            append_script_tag(out, slice, line, inside_script);
-        }
-        Event::End(element) => {
-            if is_scripts_tag(element.name().as_ref()) {
-                *scripts_depth = scripts_depth.saturating_sub(1);
-            }
-            out.push_str(slice);
-        }
-        _ => out.push_str(slice),
+fn annotate_next(xml: &str, index: usize, state: &mut ScanState, out: &mut String) -> usize {
+    if xml.as_bytes()[index] != b'<' {
+        let ch = xml[index..].chars().next().expect("UTF-8 character");
+        out.push(ch);
+        state.line += usize::from(ch == '\n');
+        return index + ch.len_utf8();
     }
-}
-
-fn is_scripts_tag(name: &[u8]) -> bool {
-    name.eq_ignore_ascii_case(b"Scripts")
-}
-
-fn append_script_tag(out: &mut String, slice: &str, line: usize, annotate: bool) {
-    let Some(close) = slice.rfind('>') else {
-        out.push_str(slice);
-        return;
+    let consumed = copy_special_tag(xml, index, out);
+    if consumed > 0 {
+        state.line += newline_count(&xml[index..index + consumed]);
+        return index + consumed;
+    }
+    let Some(end) = scan_tag_end(xml.as_bytes(), index) else {
+        out.push_str(&xml[index..]);
+        return xml.len();
     };
-    if !annotate {
-        out.push_str(slice);
-        return;
+    annotate_tag(xml, index, end, state, out);
+    state.line += newline_count(&xml[index..=end]);
+    end + 1
+}
+
+fn newline_count(text: &str) -> usize {
+    text.bytes().filter(|byte| *byte == b'\n').count()
+}
+
+fn copy_special_tag(xml: &str, start: usize, out: &mut String) -> usize {
+    let tail = &xml[start..];
+    let (prefix, suffix) = if tail.starts_with("<!--") {
+        (4, "-->")
+    } else if tail.starts_with("<![CDATA[") {
+        (9, "]]>")
+    } else if tail.starts_with("<?") || tail.starts_with("<!") {
+        (2, ">")
+    } else {
+        return 0;
+    };
+    let Some(offset) = tail[prefix..].find(suffix) else {
+        out.push_str(tail);
+        return tail.len();
+    };
+    let consumed = prefix + offset + suffix.len();
+    out.push_str(&tail[..consumed]);
+    consumed
+}
+
+fn scan_tag_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut index = start + 1;
+    let mut quote = None;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if let Some(open) = quote {
+            if byte == open {
+                quote = None;
+            }
+        } else if matches!(byte, b'"' | b'\'') {
+            quote = Some(byte);
+        } else if byte == b'>' {
+            return Some(index);
+        }
+        index += 1;
     }
-    let insert = if slice[..close].ends_with('/') {
-        close - 1
+    None
+}
+
+fn annotate_tag(xml: &str, start: usize, end: usize, state: &mut ScanState, out: &mut String) {
+    let bytes = xml.as_bytes();
+    let closing = bytes.get(start + 1) == Some(&b'/');
+    let name = tag_name(xml, start + 1 + usize::from(closing));
+    let segment = &xml[start..=end];
+    let self_closing = segment[..segment.len() - 1].trim_end().ends_with('/');
+    let is_scripts = name.eq_ignore_ascii_case("Scripts");
+    if is_scripts {
+        if closing {
+            state.scripts_depth = state.scripts_depth.saturating_sub(1);
+        } else if !self_closing {
+            state.scripts_depth += 1;
+        }
+    }
+    if !closing && state.scripts_depth > 0 && !is_scripts {
+        append_script_tag(out, segment, state.line);
+    } else {
+        out.push_str(segment);
+    }
+}
+
+fn tag_name(xml: &str, start: usize) -> &str {
+    let bytes = xml.as_bytes();
+    let mut end = start;
+    while end < bytes.len()
+        && !bytes[end].is_ascii_whitespace()
+        && !matches!(bytes[end], b'>' | b'/')
+    {
+        end += 1;
+    }
+    &xml[start..end]
+}
+
+fn append_script_tag(out: &mut String, slice: &str, line: usize) {
+    let close = slice.rfind('>').expect("scanned tag has closing bracket");
+    let before = &slice[..close];
+    let insert = if before.trim_end().ends_with('/') {
+        before.trim_end().len() - 1
     } else {
         close
     };

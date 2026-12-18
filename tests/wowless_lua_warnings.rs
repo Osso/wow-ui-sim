@@ -545,6 +545,28 @@ fn actor_template_binds_all_six_valid_scripts() {
 }
 
 #[test]
+fn actor_template_slow_script_install_accepts_actor_handlers() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "ActorSlowProbe",
+        "## Title: ActorSlowProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui><Actor name="ActorSlow" virtual="true"><Scripts><OnAnimFinished>end,(function() ActorSlowBodyRan = true end)()--</OnAnimFinished><OnModelLoading function="ActorSlowFunction"/></Scripts></Actor></Ui>"#,
+        )],
+    );
+    load_fixture(&env, &fixture);
+    let bound: bool = env.eval(r#"
+        ActorSlowFunction = function() end
+        local actor = CreateFrame("ModelScene"):CreateActor(nil, "ActorSlow")
+        return actor:GetScript("OnAnimFinished") ~= nil and actor:GetScript("OnModelLoading") == ActorSlowFunction
+    "#).expect("actor slow script install");
+    assert!(bound, "slow script install must bind every actor handler");
+    assert_eq!(drain_and_capture(&env), Vec::<String>::new());
+}
+
+#[test]
 fn actor_template_preserves_declaration_taint_across_addons() {
     let env = WowLuaEnv::new().expect("Lua environment");
     let owner = write_fixture(
