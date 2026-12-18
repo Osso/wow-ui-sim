@@ -9,8 +9,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+from unittest.mock import patch
 
 
 RUNNER = Path(__file__).with_name("full_suite.py")
@@ -1479,6 +1481,93 @@ class CvarIsolationTests(unittest.TestCase):
     def test_content_change_still_fails(self):
         with self.assertRaisesRegex(ValueError, 'persisted CVar file changed'):
             self.run_suite_body(lambda: self.source.write_text('{"a": 2}'))
+
+
+class SlotLeaseLockTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('lease_runner', RUNNER)
+        self.runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.runner)
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name)
+        self.slot = self.home / '.cache/wow-ui-sim-targets/slot-3'
+        self.slot.mkdir(parents=True)
+        capacity = self.home / '.worktrees/logs/capacity.sh'
+        capacity.parent.mkdir(parents=True)
+        write_executable(capacity, "print('agents | ADD: available')\n")
+        self.env = patch.dict(os.environ, {'HOME': str(self.home)})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def test_concurrent_release_and_reclaim_keeps_new_owner(self):
+        sha_a = 'a' * 40
+        sha_b = 'b' * 40
+        owner_a = self.runner.claim_slot(self.slot, sha_a, 'ptr')
+        owner_file = self.slot / '.owner'
+        paused = threading.Event()
+        resume = threading.Event()
+        stale_thread = None
+        original_read_text = Path.read_text
+
+        def pause_stale_read(path, *args, **kwargs):
+            content = original_read_text(path, *args, **kwargs)
+            if (path == owner_file and threading.current_thread() is stale_thread
+                    and not paused.is_set()):
+                paused.set()
+                if not resume.wait(5):
+                    raise AssertionError('stale release was not resumed')
+            return content
+
+        outcomes = {}
+
+        def release_stale():
+            outcomes['stale'] = self.runner.release_slot(self.slot, sha_a, 'ptr', owner_a)
+
+        def release_first():
+            try:
+                outcomes['first'] = self.runner.release_slot(self.slot, sha_a, 'ptr', owner_a)
+            except Exception as error:
+                outcomes['first_error'] = error
+
+        def reclaim():
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                try:
+                    current = owner_file.read_text()
+                except FileNotFoundError:
+                    current = None
+                if current != owner_a:
+                    break
+                time.sleep(0.005)
+            try:
+                outcomes['claim'] = self.runner.claim_slot(self.slot, sha_b, 'ptr')
+            except Exception as error:
+                outcomes['claim_error'] = error
+
+        stale_thread = threading.Thread(target=release_stale)
+        with patch.object(Path, 'read_text', pause_stale_read):
+            stale_thread.start()
+            self.assertTrue(paused.wait(5), 'stale release did not read owner')
+            first = threading.Thread(target=release_first)
+            claim = threading.Thread(target=reclaim)
+            first.start()
+            claim.start()
+            time.sleep(0.2)
+            resume.set()
+            stale_thread.join(5)
+            first.join(5)
+            claim.join(5)
+        self.assertFalse(stale_thread.is_alive())
+        self.assertFalse(first.is_alive())
+        self.assertFalse(claim.is_alive())
+        self.assertNotIn('claim_error', outcomes)
+        owner_b = f'full-suite {sha_b[:12]} ptr'
+        self.assertEqual(outcomes.get('claim'), owner_b)
+        self.assertEqual(owner_file.read_text(), owner_b)
+        released = (self.home / '.local/state/wow-ui-sim/handoff/full-suite' /
+                    f'{sha_a[:12]}-ptr/slot-3.owner.released')
+        self.assertEqual(released.read_text(), owner_a)
 
 
 if __name__ == "__main__":
