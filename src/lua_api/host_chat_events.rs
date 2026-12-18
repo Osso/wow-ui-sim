@@ -3,7 +3,9 @@
 use super::WowLuaEnv;
 use super::host_chat_inputs::{DiscordChatInfo, HostChatArgument, HostChatMessage};
 use crate::event::EventArg;
-use crate::lua_api::methods::{create_string, create_table, table_set};
+use crate::lua_api::methods::create_string;
+#[cfg(feature = "retail-12-1-0")]
+use crate::lua_api::methods::{create_table, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, Val};
 
