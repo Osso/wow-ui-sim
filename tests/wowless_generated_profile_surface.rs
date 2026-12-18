@@ -202,3 +202,24 @@ fn collection_predicates_follow_supplied_collection_state() {
     )
     .expect("cleared collection state must disable collected predicates");
 }
+
+#[test]
+fn build_identity_functions_match_profile() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    let test_build = if cfg!(feature = "client-ptr") {
+        "true"
+    } else {
+        "false"
+    };
+    let linux_client = if cfg!(target_os = "linux") {
+        "true"
+    } else {
+        "false"
+    };
+    env.exec(&format!(
+        "assert(IsTestBuild() == {test_build});\
+         assert(IsDebugBuild() == false);\
+         assert(IsLinuxClient() == {linux_client})"
+    ))
+    .expect("profile build identity values");
+}
