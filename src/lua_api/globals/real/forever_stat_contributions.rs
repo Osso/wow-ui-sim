@@ -104,7 +104,11 @@ const GLOBALS: &[(&str, RustFn)] = &[
 ];
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(());
     }
     for &(name, function) in GLOBALS {

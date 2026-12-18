@@ -25,7 +25,7 @@ mod cancellation;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let public = super::ensure_namespace(state, "C_UnitAuras")?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, public, "ClearBlockedAuras", clear_blocked_auras)?;
     }
@@ -55,7 +55,7 @@ fn register_caster_guid(
     state: &mut LuaState,
     public: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
+    if cfg!(modern_retail_api) {
         table_set_rust_fn_static(state, public, "GetAuraCasterGUID", get_aura_caster_guid)?;
     } else if cfg!(feature = "retail-12-1-0") {
         crate::c_api::mark_namespace_keys_removed(state, public, &["GetAuraCasterGUID"]);

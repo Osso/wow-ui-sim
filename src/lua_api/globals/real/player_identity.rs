@@ -155,14 +155,14 @@ fn unit_class_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn regional_unique_names_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.player.regional_unique_names_enabled;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn can_port_graveyard(state: &mut LuaState) -> LuaResult<u32> {
     let available = borrow_state(state)?.player.can_port_graveyard;
     state.push(Val::Bool(available));
@@ -173,8 +173,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetRealmName", get_realm_name)?;
     LuaApiMut::register_function(lua, "SelectedRealmName", selected_realm_name)?;
     LuaApiMut::register_function(lua, "GetNormalizedRealmName", get_normalized_realm_name)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         LuaApiMut::register_function(lua, "CanPortGraveyard", can_port_graveyard)?;
         LuaApiMut::register_function(
             lua,

@@ -13,7 +13,7 @@ use std::collections::HashMap;
 #[derive(Debug, Default)]
 pub(crate) struct SpellPresentation {
     appearances: HashMap<u32, Vec<u32>>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     toggles: std::collections::HashSet<(String, u32)>,
 }
 

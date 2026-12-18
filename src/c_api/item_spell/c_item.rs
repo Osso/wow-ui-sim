@@ -169,7 +169,7 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
         )?;
     }
     // Forever ItemDocumentation.lua:262 declares the same ItemLocation query.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,

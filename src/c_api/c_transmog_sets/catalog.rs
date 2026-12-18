@@ -845,7 +845,7 @@ fn is_available(entry: &TransmogSetInfo) -> bool {
     entry.valid_for_character && (!entry.hidden_until_collected || entry.collected)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(super) fn has_any_valid(state: &mut LuaState) -> LuaResult<u32> {
     let valid = borrow_state(state)?
         .transmog_sets

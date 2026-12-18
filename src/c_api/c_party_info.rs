@@ -37,7 +37,7 @@ mod loot_method;
 pub(crate) mod pending_invites;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod ping_restrictions;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod raid_list;
 #[cfg(feature = "retail-12-0-7")]
 pub(crate) mod roles_1207;
@@ -190,8 +190,14 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
         super::challenge_run::is_active,
     )?;
     register_group_membership_probes(state, table_ref)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    raid_list::register(state, table_ref)?;
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        raid_list::register(state, table_ref)?;
+    }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_modern_party_commands(state, table_ref)?;
     register_min_level_query(state, table_ref)?;
@@ -323,7 +329,7 @@ fn register_vote_responses(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
 /// isOwner, response, groupResponses).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     let builder = raid_list::register_admin(builder)?;
     builder
         .set_function(

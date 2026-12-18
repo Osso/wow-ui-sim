@@ -247,6 +247,7 @@ const QUERIES: &[(&str, RustFn)] = &[
     ),
 ];
 
+#[cfg(modern_retail_api)]
 const MODERN_SOCIAL_QUERIES: &[(&str, RustFn)] = &[
     ("PlatformIsHandheld", platform_is_handheld),
     ("ShouldDisplayRaidRolesInSocialFrame", display_raid_roles),
@@ -259,6 +260,7 @@ const MODERN_SOCIAL_QUERIES: &[(&str, RustFn)] = &[
 ];
 
 // Forever PlayerScriptDocumentation.lua:1738. The consumer also checks difficulty.
+#[cfg(modern_retail_api)]
 fn show_story_raid_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.world.story_raid_social_tooltip;
     state.push(Val::Bool(enabled));
@@ -269,8 +271,12 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         for &(name, handler) in MODERN_SOCIAL_QUERIES {
             LuaApiMut::register_function(lua, name, handler)?;
         }
@@ -367,12 +373,14 @@ fn player_difficulty_change(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(modern_retail_api)]
 fn platform_is_handheld(state: &mut LuaState) -> LuaResult<u32> {
     let handheld = borrow_state(state)?.global_observations.platform_handheld;
     state.push(Val::Bool(handheld));
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn display_raid_roles(state: &mut LuaState) -> LuaResult<u32> {
     let display = borrow_state(state)?
         .global_observations

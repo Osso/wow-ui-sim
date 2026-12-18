@@ -4,7 +4,7 @@
 mod retail_inputs;
 
 use crate::c_api::c_secrets::push_stat_number;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state_types::CharacterStats;
@@ -166,28 +166,28 @@ fn get_ranged_haste(state: &mut LuaState) -> LuaResult<u32> {
     get_haste(state)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_ranged_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.ranged_hit_modifier_pct;
     state.push(Val::Num(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_armor_penetration(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.armor_penetration;
     state.push(Val::Num(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_spell_penetration(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.player.stats.spell_penetration;
     state.push(Val::Num(value));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -197,7 +197,7 @@ fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -207,7 +207,7 @@ fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> {
     let sim = borrow_state(state)?;
     Ok(sim
@@ -218,7 +218,7 @@ fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> 
         .map(|item| item.inventory_type))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::item_spell::helpers::inv_type_to_class_id;
 
@@ -233,14 +233,14 @@ fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Forever reads the ranged slot (18). Retail has no ranged slot: bows, guns,
 /// crossbows and wands are main-hand weapons (slot 16). INFERRED (R-ag10-15).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const RANGED_WEAPON_SLOT: i32 = if cfg!(feature = "client-wowforever") {
     18
 } else {
     16
 };
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::item_spell::helpers::inv_type_to_class_id;
 
@@ -252,7 +252,7 @@ fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn unit_has_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -286,7 +286,7 @@ fn get_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     push_player_stat(state, |stats| stats.hit_modifier)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn unit_uses_ammo(state: &mut LuaState) -> LuaResult<u32> {
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
@@ -308,7 +308,7 @@ fn unit_uses_ammo(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_offhand_hit_modifier(state: &mut LuaState) -> LuaResult<u32> {
     push_player_stat(state, |stats| stats.offhand_hit_modifier)
 }
@@ -427,21 +427,17 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("GetHaste", get_haste),
     ("GetMeleeHaste", get_melee_haste),
     ("GetRangedHaste", get_ranged_haste),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("GetRangedHitModifier", get_ranged_hit_modifier),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("GetArmorPenetration", get_armor_penetration),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     ("GetSpellPenetration", get_spell_penetration),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     ("GetOverrideAPBySpellPower", get_override_ap_by_spell_power),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     ("GetOverrideSpellPowerByAP", get_override_spell_power_by_ap),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     ("IsDualWielding", is_dual_wielding),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     ("IsRangedWeapon", is_ranged_weapon),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     ("UnitHasRelicSlot", unit_has_relic_slot),
     ("GetHitModifier", get_hit_modifier),
     ("GetSpellHitModifier", get_spell_hit_modifier),
@@ -472,8 +468,14 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Forever 70707 PlayerScriptDocumentation.lua:660-668 and WM99.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(lua, "GetRangedHitModifier", get_ranged_hit_modifier)?;
+        LuaApiMut::register_function(lua, "GetArmorPenetration", get_armor_penetration)?;
         LuaApiMut::register_function(lua, "GetOffhandHitModifier", get_offhand_hit_modifier)?;
         LuaApiMut::register_function(lua, "UnitUsesAmmo", unit_uses_ammo)?;
     }

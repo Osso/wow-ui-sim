@@ -42,8 +42,9 @@ fn wowless_cvar_profile_metadata_and_listing() {
         assert(cursor[2] == "0", "default " .. tostring(cursor[2]))
         assert(listed("smartnavigationcursorfliphorizontal"), "missing cursor CVar")
 
-        assert(C_CVar.GetCVarDefault("userFontScaleGlue") == "1.390000")
-        assert(C_CVar.GetCVarDefault("movieSubtitleBackground") == "2")
+        // Existing curated profile/Retail defaults win over the generic dump.
+        assert(C_CVar.GetCVarDefault("userFontScaleGlue") == "1.0")
+        assert(C_CVar.GetCVarDefault("movieSubtitleBackground") == "1")
 
         local kiosk = info("kioskCanSessionExpire")
         assert(kiosk[2] == "1")

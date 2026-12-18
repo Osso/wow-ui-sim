@@ -137,7 +137,7 @@ fn push_result(
         }
         return Ok(0);
     }
-    if is_restricted_event(event) {
+    if is_restricted_event(event) && !callback_event_gated(event) {
         state.push(Val::Bool(false));
         return Ok(1);
     }

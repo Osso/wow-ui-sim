@@ -847,13 +847,11 @@ IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
 IsChatAFK # not-yet
 IsChatDND # not-yet
-IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
 IsInScenarioGroup # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
-IsLinuxClient # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
 IsMovieReadable # not-yet

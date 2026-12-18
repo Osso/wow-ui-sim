@@ -176,7 +176,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetQuestLogRewardHonor", return_zero),
     ("GetQuestLogRewardTitle", return_nil),
     // Mainline/QuestInfo.lua: Retail 634, PTR and Forever 640.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     (
         "ProcessQuestLogRewardFactions",
         super::reward_factions::prepare_selected_reward_factions,

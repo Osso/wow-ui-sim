@@ -16,7 +16,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetDeviceMappedState",
         get_device_mapped_state,
     )?;
-    table_set_rust_fn_static(state, namespace, "IsEnabled", is_enabled)
+    table_set_rust_fn_static(state, namespace, "IsEnabled", is_enabled)?;
+    #[cfg(modern_retail_api)]
+    super::gamepad_configuration::register(state)?;
+    Ok(())
 }
 
 fn get_all_device_ids(state: &mut LuaState) -> LuaResult<u32> {

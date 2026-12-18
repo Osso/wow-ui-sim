@@ -121,8 +121,12 @@ fn register_c_specialization_info_profile_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         register_c_specialization_info_forever_methods(state, t_ref)?;
     }
     register_c_specialization_info_talent_info(state, t_ref)?;
@@ -131,17 +135,20 @@ fn register_c_specialization_info_profile_methods(
     #[cfg(feature = "client-retail")]
     register_c_specialization_info_retail_pvp_methods(state, t_ref)?;
     register_c_specialization_info_inspect_method(state, t_ref)?;
+    #[cfg(modern_retail_api)]
     register_c_specialization_info_class_ids(state, t_ref)?;
     register_c_specialization_info_pvp_availability_methods(state, t_ref)?;
+    #[cfg(modern_retail_api)]
     register_c_specialization_info_selection_methods(state, t_ref)?;
+    #[cfg(modern_retail_api)]
     register_c_specialization_info_ptr_talent_point(state, t_ref)?;
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod forever_groups;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_forever_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -318,13 +325,17 @@ fn register_c_specialization_info_inspect_method(
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_class_ids(
-    _state: &mut LuaState,
-    _t_ref: GcRef<Table>,
+    state: &mut LuaState,
+    t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(_state, _t_ref, "GetAllClassIDs", c_spec_get_all_class_ids)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, t_ref, "GetAllClassIDs", c_spec_get_all_class_ids)?;
     }
     Ok(())
 }
@@ -354,17 +365,21 @@ fn register_c_specialization_info_pvp_availability_methods(
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_selection_methods(
-    _state: &mut LuaState,
-    _t_ref: GcRef<Table>,
+    state: &mut LuaState,
+    t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api()
-        && !holds_rust_fn(_state, _t_ref, "IsSpecSelectionEnabled")
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) && !holds_rust_fn(state, t_ref, "IsSpecSelectionEnabled")
     {
         table_set_rust_fn_static(
-            _state,
-            _t_ref,
+            state,
+            t_ref,
             "IsSpecSelectionEnabled",
             c_spec_is_spec_selection_enabled,
         )?;
@@ -372,18 +387,22 @@ fn register_c_specialization_info_selection_methods(
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_ptr_talent_point(
-    _state: &mut LuaState,
-    _t_ref: GcRef<Table>,
+    state: &mut LuaState,
+    t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     // Forever 70707 SpecializationInfoDocumentation.lua:330.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api()
-        && !holds_rust_fn(_state, _t_ref, "HasPlayerEarnedATalentPoint")
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
     {
         table_set_rust_fn_static(
-            _state,
-            _t_ref,
+            state,
+            t_ref,
             "HasPlayerEarnedATalentPoint",
             c_spec_has_player_earned_a_talent_point,
         )?;
@@ -938,7 +957,7 @@ fn holds_rust_fn(state: &mut LuaState, table_ref: LuaTableRef, name: &'static st
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn c_spec_is_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let class_id = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if !matches!(class_id, Val::Num(_)) {
@@ -969,7 +988,7 @@ pub(crate) fn set_has_earned_talent_point(state: &mut LuaState) -> LuaResult<u32
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn c_spec_has_player_earned_a_talent_point(state: &mut LuaState) -> LuaResult<u32> {
     // Supplied lifetime history, not an inference from level or current ranks.
     let has_earned = borrow_state(state)?.talents.has_earned_talent_point;
@@ -1039,7 +1058,7 @@ fn push_specialization_defaults(state: &mut LuaState) {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn c_spec_get_all_class_ids(state: &mut LuaState) -> LuaResult<u32> {
     let ids: Vec<u32> = super::class_catalog::selected_ids()
         .iter()
@@ -1119,7 +1138,7 @@ fn c_spec_can_player_use_talent_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(group, Val::Nil) {

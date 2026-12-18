@@ -76,8 +76,12 @@ fn register_c_traits_tree_query_fns(state: &mut LuaState, table_ref: LuaTableRef
         "GetTraitCurrencyInfo",
         c_traits_get_trait_currency_info,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -94,6 +98,7 @@ fn register_c_traits_tree_query_fns(state: &mut LuaState, table_ref: LuaTableRef
     table_set_rust_fn_static(state, table_ref, "GetTreeHash", c_traits_get_tree_hash)?;
     table_set_rust_fn_static(state, table_ref, "GetTreeInfo", c_traits_get_tree_info)?;
     table_set_rust_fn_static(state, table_ref, "GetTreeNodes", c_traits_get_tree_nodes)?;
+    #[cfg(modern_retail_api)]
     crate::c_api::c_trait_system::register(state, table_ref)?;
     Ok(())
 }
@@ -101,6 +106,7 @@ fn register_c_traits_tree_query_fns(state: &mut LuaState, table_ref: LuaTableRef
 fn register_c_traits_action_fns(state: &mut LuaState, table_ref: LuaTableRef) -> LuaResult<()> {
     register_c_traits_system_action_fns(state, table_ref)?;
     register_c_traits_staged_action_fns(state, table_ref)?;
+    #[cfg(modern_retail_api)]
     crate::c_api::profession_spec_inputs::staging::register(state, table_ref)?;
     register_c_traits_rank_action_fns(state, table_ref)?;
     Ok(())

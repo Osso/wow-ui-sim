@@ -51,10 +51,10 @@ pub mod c_tooltip_info_hyperlink;
 pub(crate) mod c_tooltip_info_instance_lock;
 pub(crate) mod c_tooltip_info_inventory_by_id;
 pub(crate) mod c_tooltip_info_item_key;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod c_tooltip_info_item_sources;
 pub(crate) mod c_tooltip_info_loot;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
@@ -117,7 +117,7 @@ pub mod mount_filters;
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub mod ptr_store_override;
 pub(crate) mod quest_difficulty;
 pub mod quest_objectives;
@@ -161,7 +161,7 @@ pub mod action_usability;
 mod addon_messages;
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 mod api_gaps_44_tests;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod applied_item_transmog;
 #[cfg(feature = "aura-instance-enumeration")]
 pub mod aura_duration;
@@ -378,7 +378,7 @@ pub(crate) mod c_perks_categories;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_perks_program;
 pub mod c_pet_battles;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub mod c_pet_forever;
 pub(crate) mod c_pet_item;
 pub(crate) mod c_pet_journal;
@@ -474,7 +474,7 @@ pub(crate) mod quest_map_observations;
 pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod startup_service_observations;
 mod transmog_custom_set_import;
 pub(crate) use lfr_availability::stock_lfr_availability;
@@ -568,7 +568,7 @@ pub(crate) mod reputation_admin;
 pub mod reputation_model;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod secure_transfer;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub mod spell_reagent_inventory;
 pub mod store_catalog_model;
 pub mod store_glue_model;
@@ -792,7 +792,7 @@ pub use tooltip_item_context::ItemTooltipContext;
 pub mod weapon_enchants;
 pub mod world_loot_object;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
 #[cfg(feature = "client-wowforever")]
@@ -805,9 +805,9 @@ pub(crate) mod forever_finite_constants;
 pub(crate) mod forever_tutorial_and_names;
 #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
 mod gamepad_action_bar_constants;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod gamepad_configuration;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod gamepad_runtime;
 mod voice_provider_enum;
 
@@ -978,7 +978,7 @@ fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     guild_trade_skills::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     startup_service_observations::register(state)?;
     c_garrison_damage_classes::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

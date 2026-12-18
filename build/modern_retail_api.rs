@@ -1,0 +1,24 @@
+//! Shared cfg alias for the Retail-12.1.5/PTR/PTR-era modern API surface plus Forever.
+//!
+//! The workspace feature graph cannot add a new Cargo feature without changing
+//! Cargo.toml, so build scripts emit this alias once from the existing feature
+//! set. Profile code uses `#[cfg(modern_retail_api)]` instead of repeating the
+//! feature list.
+
+pub fn emit() {
+    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_RETAIL_12_1_5");
+    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_CLIENT_WOWFOREVER");
+    println!("cargo:rustc-check-cfg=cfg(modern_retail_api)");
+    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_CLIENT_PTR");
+    println!("cargo:rustc-check-cfg=cfg(ptr_forever_api)");
+    if std::env::var_os("CARGO_FEATURE_RETAIL_12_1_5").is_some()
+        || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
+    {
+        println!("cargo:rustc-cfg=modern_retail_api");
+    }
+    if std::env::var_os("CARGO_FEATURE_CLIENT_PTR").is_some()
+        || std::env::var_os("CARGO_FEATURE_CLIENT_WOWFOREVER").is_some()
+    {
+        println!("cargo:rustc-cfg=ptr_forever_api");
+    }
+}

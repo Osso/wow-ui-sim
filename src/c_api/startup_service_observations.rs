@@ -8,7 +8,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(());
     }
     let account = super::helpers::ensure_namespace(state, "C_AccountServices")?;

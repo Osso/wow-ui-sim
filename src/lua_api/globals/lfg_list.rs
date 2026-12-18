@@ -814,7 +814,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     ) {
         register_creation_methods(state, table_ref)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_forever_methods(state, table_ref)?;
     }
@@ -873,7 +873,7 @@ fn register_creation_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> L
     )
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn register_forever_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     use crate::c_api::c_lfg_list_members as members;
     register_lfg_list_methods(

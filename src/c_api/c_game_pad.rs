@@ -1,9 +1,14 @@
 //! Bounded Forever gamepad capability, mapped sticks and free-look-hover policy.
 
+#[cfg(ptr_forever_api)]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
+#[cfg(ptr_forever_api)]
 use crate::lua_api::script_helpers::fire_named_event_state;
+#[cfg(ptr_forever_api)]
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+#[cfg(ptr_forever_api)]
 use rilua::vm::state::LuaState;
+#[cfg(ptr_forever_api)]
 use rilua::{LuaResult, Val, runtime_error};
 
 /// Simulator input for one named stick. Coordinates are model inputs only;
@@ -22,6 +27,7 @@ pub struct MappedStickSnapshot {
     pub sticks: Vec<MappedStick>,
 }
 
+#[cfg(ptr_forever_api)]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_GamePad")?;
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
@@ -56,6 +62,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::gamepad_configuration::register(state)
 }
 
+#[cfg(ptr_forever_api)]
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
     // Explicit supplied capability, independent of mapped sticks. Projecting the
     // existing GamePadEnable CVar is simulator policy, not native detection.
@@ -64,12 +71,14 @@ fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(ptr_forever_api)]
 fn get_allow_hover_events_with_free_look(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.gamepad_allow_hover_events_with_free_look;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
+#[cfg(ptr_forever_api)]
 fn set_allow_hover_events_with_free_look(state: &mut LuaState) -> LuaResult<u32> {
     // AllowedWhenUntainted: use VM access checks without clearing caller taint.
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
@@ -97,8 +106,9 @@ fn set_allow_hover_events_with_free_look(state: &mut LuaState) -> LuaResult<u32>
     Ok(0)
 }
 
+#[cfg(ptr_forever_api)]
 fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     let identity = match read_mapped_identity(state)? {
         Ok(identity) => identity,
         Err(()) => {
@@ -107,23 +117,24 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let snapshot = borrow_state(state)?.gamepad_mapped_sticks.clone();
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     let snapshot = snapshot.or_else(|| identity.as_ref().map(|_| MappedStickSnapshot::default()));
     let Some(snapshot) = snapshot else {
         state.push(Val::Nil);
         return Ok(1);
     };
     let mapped = encode_mapped_sticks(state, &snapshot);
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     if let Some((name, label)) = identity {
         super::gamepad_runtime::encode_identity(state, mapped, &name, &label);
     }
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     let _ = mapped;
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
+#[cfg(ptr_forever_api)]
 fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, String)>, ()>> {
     let requested = stack_val(state, 1);
     let sim = borrow_state(state)?;
@@ -134,6 +145,7 @@ fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, St
     Ok(Ok(gamepad.mapped_identity()))
 }
 
+#[cfg(ptr_forever_api)]
 fn encode_mapped_sticks(state: &mut LuaState, snapshot: &MappedStickSnapshot) -> Val {
     let mapped = create_table(state);
     state.push(mapped);
@@ -153,6 +165,7 @@ fn encode_mapped_sticks(state: &mut LuaState, snapshot: &MappedStickSnapshot) ->
     mapped
 }
 
+#[cfg(ptr_forever_api)]
 fn stick_index_to_config_name(state: &mut LuaState) -> LuaResult<u32> {
     // Only the ordinary numeric loop is source-observed. No coercion or
     // implicit secret unwrapping; rejection is explicit simulator policy.

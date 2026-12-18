@@ -1,4 +1,4 @@
-//! WM65/WM67 cursor item slot compatibility for `C_PaperDollInfo.CursorCanGoInSlot`.
+//! WM65/WM67 cursor item slot compatibility for `C_PaperDollInfo.CanCursorCanGoInSlot`.
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::c_api::item_spell::item_child::ItemChildEquipment;
@@ -28,8 +28,10 @@ fn env_with_bag_item(item_id: u32) -> WowLuaEnv {
 }
 
 fn can_go(env: &WowLuaEnv, slot: &str) -> bool {
-    env.eval(&format!("return C_PaperDollInfo.CursorCanGoInSlot({slot})"))
-        .unwrap()
+    env.eval(&format!(
+        "return C_PaperDollInfo.CanCursorCanGoInSlot({slot})"
+    ))
+    .unwrap()
 }
 
 #[test]
@@ -73,7 +75,7 @@ fn slot_argument_is_decremented_before_truncation() {
     assert!(can_go(&env, "36"));
     assert!(can_go(&env, "4294967295"));
     for rejected in ["nil", "-1", "4294967296", "{}"] {
-        let call = format!("return pcall(C_PaperDollInfo.CursorCanGoInSlot, {rejected})");
+        let call = format!("return pcall(C_PaperDollInfo.CanCursorCanGoInSlot, {rejected})");
         let accepted: bool = env.eval(&call).unwrap();
         assert!(!accepted, "{rejected} should raise");
     }

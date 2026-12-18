@@ -18,7 +18,7 @@ pub(super) struct ContentAvailability {
     invasions_in_player_area: bool,
     immersive_interaction_active: bool,
     raid_lock_extension_enabled: bool,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     raid_lock_extension_supported: bool,
     available_campaign_ids: Vec<u32>,
     default_order_skill_line_id: Option<u32>,
@@ -118,8 +118,12 @@ fn register_raidlocks(state: &mut LuaState) -> LuaResult<()> {
             raid_lock_extension_enabled,
         )],
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         register_methods(
             state,
             "C_RaidLocks",

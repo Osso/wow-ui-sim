@@ -7,7 +7,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_PlayerInfo")?;

@@ -3,7 +3,7 @@
 //! Filename-to-fileID/style conversion is not inferred. Until the host supplies
 //! both numeric fields, the documented optional query result is unavailable.
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod preferred_play;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -87,8 +87,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetGuildRankOrder", get_guild_rank_order)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         preferred_play::register(state, namespace)?;
         let account = ensure_namespace(state, "C_AccountServices")?;
         table_set_rust_fn_static(

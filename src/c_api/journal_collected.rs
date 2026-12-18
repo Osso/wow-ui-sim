@@ -31,7 +31,11 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
 fn publishes_collected_predicates() -> bool {
-    crate::client_profile::ACTIVE.shares_retail_12_api()
+    matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    )
 }
 
 pub(crate) fn register_has_displayable_mount(tb: TableBuilder) -> LuaResult<TableBuilder> {

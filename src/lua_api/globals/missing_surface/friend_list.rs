@@ -80,8 +80,12 @@ pub(super) fn register_friend_list_surface(state: &mut LuaState) -> LuaResult<()
     table_set_rust_fn_static(state, table_ref, "GetWhoInfo", get_who_info)?;
     table_set_rust_fn_static(state, table_ref, "GetNumWhoResults", get_num_who_results)?;
     table_set_rust_fn_static(state, table_ref, "SetWhoToUi", set_who_to_ui)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(state, table_ref, "GetWhoRaceFilters", get_who_race_filters)?;
     }
     table_set_rust_fn_static(state, table_ref, "ShowFriends", show_friends)?;
@@ -186,7 +190,7 @@ fn get_who_info(state: &mut LuaState) -> LuaResult<u32> {
 /// Best guess (UNVERIFIED native roster): the core playable races of the
 /// character-create race fixture, keyed by ChrRaces ID.
 /// See docs/specs/forever-lfg-vanilla-style-inputs.md.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const WHO_RACE_FILTERS: &[(i32, &str)] = &[
     (1, "Human"),
     (2, "Orc"),
@@ -204,7 +208,7 @@ const WHO_RACE_FILTERS: &[(i32, &str)] = &[
 ];
 
 /// Returns a fresh `WhoFilter` array; the WhoList consumer sorts it in place.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_who_race_filters(state: &mut LuaState) -> LuaResult<u32> {
     let filters = create_table(state);
     state.push(filters);

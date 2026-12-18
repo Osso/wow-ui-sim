@@ -18,15 +18,16 @@ const REGISTERABLE_EVENT: &str = "HOUSING_BLUEPRINT_RENAME_SUCCESS";
 const NON_REGISTERABLE_EVENT: &str = "PRODUCT_CHOICE_UPDATE";
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-const RESTRICTED_CALLBACK_RESULT: &str = "false";
+const FRAME_RESTRICTED_CALLBACK_RESULT: &str = "true";
 #[cfg(feature = "client-ptr")]
-const RESTRICTED_CALLBACK_RESULT: &str = "true";
+const FRAME_RESTRICTED_CALLBACK_RESULT: &str = "false";
+const GLOBAL_RESTRICTED_CALLBACK_RESULT: &str = "true";
 #[cfg(feature = "client-ptr")]
 const GLOBAL_UNREGISTER_RESULT: &str = "nil";
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const GLOBAL_UNREGISTER_RESULT: &str = "true";
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-const RESTRICTED_GLOBAL_UNREGISTER_RESULT: &str = "false";
+const RESTRICTED_GLOBAL_UNREGISTER_RESULT: &str = "true";
 #[cfg(feature = "client-ptr")]
 const RESTRICTED_GLOBAL_UNREGISTER_RESULT: &str = "nil";
 
@@ -49,18 +50,17 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(frame.RegisterEvent, frame, restricted)
         assert(ok and result == false, tostring(result))
         ok, result = pcall(frame.UnregisterEvent, frame, restricted)
-        assert(ok and result == false, tostring(result))
+        assert(ok and result == true, tostring(result))
 
         local register_error = 'Frame:RegisterEvent(): Frame:RegisterEvent(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEvent, frame, nonregisterable)
         assert(not ok and result == register_error, tostring(result))
-        local unregister_error = 'Frame:UnregisterEvent(): Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.UnregisterEvent, frame, nonregisterable)
-        assert(not ok and result == unregister_error, tostring(result))
+        assert(ok and result == false, tostring(result))
 
         local cross_product = "GLYPH_REMOVED"
         ok, result = pcall(frame.UnregisterEvent, frame, cross_product)
-        assert(not ok and string.find(result, 'Attempt to unregister unknown event "' .. cross_product .. '"', 1, true), tostring(result))
+        assert(ok and result == false, tostring(result))
 
         local synthetic_unknown = "WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST"
         ok, result = pcall(frame.UnregisterEvent, frame, synthetic_unknown)
@@ -79,11 +79,9 @@ fn wowless_event_fixture_semantics() {
 
         local restricted_callback = "MINIMAP_PING"
         ok, result = pcall(frame.RegisterEventCallback, frame, restricted_callback, nop)
-        assert(ok and result == {restricted_callback_result}, tostring(result))
-        ok, result = pcall(frame.UnregisterEvent, frame, restricted_callback)
-        assert(ok and result == false, tostring(result))
+        assert(ok and result == {frame_restricted_callback_result}, tostring(result))
         ok, result = pcall(_G.RegisterEventCallback, restricted_callback, nop)
-        assert(ok and result == {restricted_callback_result}, tostring(result))
+        assert(ok and result == {global_restricted_callback_result}, tostring(result))
         ok, result = pcall(_G.UnregisterEventCallback, restricted_callback, nop)
         assert(ok and result == {restricted_global_unregister_result}, tostring(result))
 
@@ -103,7 +101,8 @@ fn wowless_event_fixture_semantics() {
         "#,
         registerable = REGISTERABLE_EVENT,
         nonregisterable = NON_REGISTERABLE_EVENT,
-        restricted_callback_result = RESTRICTED_CALLBACK_RESULT,
+        frame_restricted_callback_result = FRAME_RESTRICTED_CALLBACK_RESULT,
+        global_restricted_callback_result = GLOBAL_RESTRICTED_CALLBACK_RESULT,
         global_unregister_result = GLOBAL_UNREGISTER_RESULT,
         restricted_global_unregister_result = RESTRICTED_GLOBAL_UNREGISTER_RESULT
     );

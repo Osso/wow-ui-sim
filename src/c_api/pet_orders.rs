@@ -2,7 +2,7 @@
 //! dragged cursor payloads. The selected gamepad UI confirms through a screen
 //! click. This models the pending command, not a world position or pet movement.
 
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -10,7 +10,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !ACTIVE.shares_retail_12_api() {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
     let state = lua.state_mut();

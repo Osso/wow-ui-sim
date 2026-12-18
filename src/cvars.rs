@@ -397,6 +397,9 @@ fn insert_social_ui_cvar(
 
 fn parse_default_cvars() -> (HashMap<String, String>, HashMap<String, String>) {
     let (mut defaults, mut original_names) = parse_cvar_yaml(include_str!("cvars.yaml"));
+    // Wowless product defaults fill the profile registry first; later
+    // profile-specific blocks carry stronger native evidence and win.
+    apply_profile_cvars(&mut defaults, &mut original_names);
     insert_collected_journal_cvar(&mut defaults, &mut original_names);
     insert_preset_and_forever_cvars(&mut defaults, &mut original_names);
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wrath"))]
@@ -404,7 +407,6 @@ fn parse_default_cvars() -> (HashMap<String, String>, HashMap<String, String>) {
     insert_profile_cvars(&mut defaults, &mut original_names);
     insert_script_bucket_cvars(&mut defaults, &mut original_names);
     remove_profile_cvars(&mut defaults, &mut original_names);
-    apply_profile_cvars(&mut defaults, &mut original_names);
     (defaults, original_names)
 }
 
@@ -412,16 +414,15 @@ fn apply_profile_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
+    // Wowless fills only keys without stronger curated or profile evidence.
     for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
         let key = name.to_lowercase();
         original_names
             .entry(key.clone())
             .or_insert_with(|| name.to_owned());
-        if let Some(value) = metadata.default {
-            defaults.insert(key.clone(), value.to_owned());
-        } else {
-            defaults.entry(key).or_default();
-        }
+        defaults
+            .entry(key)
+            .or_insert_with(|| metadata.default.unwrap_or_default().to_owned());
     }
 }
 

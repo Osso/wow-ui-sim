@@ -7,7 +7,7 @@
 //! inferred model, not a measurement of installed texture packs. Ordinary
 //! extra-argument handling and the single-boolean return convention are inferred.
 
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -15,7 +15,7 @@ use rilua::{LuaResult, Val};
 const HIGH_RES_TEXTURE_CAPABILITY: u8 = 0;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !ACTIVE.shares_retail_12_api() {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;

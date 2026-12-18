@@ -17,7 +17,7 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_string};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::methods::{table_get_static, val_to_string};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
@@ -94,9 +94,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Retail {
         #[cfg(feature = "client-retail")]
         graphics::register(state)?;
-        return register_video_capability_queries(state, namespace);
+        return Ok(());
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     table_set_rust_fn_static(
         state,
         state.global,
@@ -141,7 +141,7 @@ fn register_legacy_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
 
 // INFERRED R88h121: the original Forever Graphics.lua:103 and :138–267
 // consume a reason index (1 = VRN_ILLEGAL), with no error for valid options.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn graphics_setting_support(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let value = i32::from_stack(state, 2)?;
@@ -153,7 +153,7 @@ fn graphics_setting_support(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn graphics_setting_maximum(key: &str, caps: &VideoCapabilityBytes) -> Option<i32> {
     match key {
         "graphicsshadowquality" => Some(5),

@@ -5,11 +5,18 @@ use std::path::{Path, PathBuf};
 mod intl_native;
 #[path = "build/locked_rilua.rs"]
 mod locked_rilua;
+#[path = "build/modern_retail_api.rs"]
+mod modern_retail_api;
 
 fn main() {
+    modern_retail_api::emit();
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("manifest dir"));
     let root = repository_root(&manifest_dir);
     println!("cargo:rerun-if-changed={}", root.join("build.rs").display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("build/modern_retail_api.rs").display()
+    );
     let package = std::env::var("CARGO_PKG_NAME").unwrap_or_default();
     if package == "wow-ui-sim-core" {
         publish_core_build_env(&root);

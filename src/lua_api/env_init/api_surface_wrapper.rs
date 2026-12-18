@@ -62,30 +62,35 @@ fn wrap_declared_lua(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn forward_to_lua(state: &mut LuaState) -> LuaResult<u32> {
+fn wrapped_lua_key(state: &LuaState) -> Option<String> {
     let function = state.stack_get(state.call_stack[state.ci].func);
-    let key = match function {
-        Val::Function(reference) => state.gc.closures.get(reference).and_then(|closure| {
-            if let Closure::Rust(closure) = closure {
-                closure
-                    .name
-                    .strip_prefix("declared_lua_api:")
-                    .map(str::to_owned)
-            } else {
-                None
-            }
-        }),
-        _ => None,
+    let Val::Function(reference) = function else {
+        return None;
     };
-    let original = match key {
-        Some(key) => {
-            let originals = registry_get(state, ORIGINALS_KEY);
-            table_get(state, originals, &key)
-        }
-        None => Val::Nil,
+    let closure = state.gc.closures.get(reference)?;
+    let Closure::Rust(closure) = closure else {
+        return None;
     };
+    closure
+        .name
+        .strip_prefix("declared_lua_api:")
+        .map(str::to_owned)
+}
+
+fn wrapped_lua_original(state: &mut LuaState) -> Val {
+    let Some(key) = wrapped_lua_key(state) else {
+        return Val::Nil;
+    };
+    let originals = registry_get(state, ORIGINALS_KEY);
+    table_get(state, originals, &key)
+}
+
+fn forward_to_lua(state: &mut LuaState) -> LuaResult<u32> {
+    let original = wrapped_lua_original(state);
     if !matches!(original, Val::Function(_)) {
-        return Ok(0);
+        return Err(rilua::runtime_error(
+            "declared Lua API wrapper lost its original function",
+        ));
     }
     let arguments: Vec<Val> = (state.base..state.top)
         .map(|index| state.stack_get(index))

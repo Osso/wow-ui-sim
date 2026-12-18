@@ -234,7 +234,7 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         "ObserveGamepadTargetSelection",
         gamepad_targeting::observe_selection,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     let builder = crate::c_api::gamepad_runtime::register_admin(builder)?;
     let builder = builder.set_function(
         "SetCharacterlessLoginActive",

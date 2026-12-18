@@ -38,7 +38,7 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
         // Retail PaperDollInfoDocumentation.lua:258; Forever:267.
         table_set_rust_fn_static(state, ns, "OffhandHasShield", offhand_has_shield)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     register_cursor_queries(state, ns)?;
     Ok(())
 }
@@ -97,12 +97,12 @@ fn register_inventory_queries(
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn register_cursor_queries(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
+    use crate::client_profile::{ACTIVE, ClientProfile};
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
@@ -110,10 +110,16 @@ fn register_cursor_queries(
             "CanAutoEquipCursorItem",
             crate::c_api::item_spell::cursor_slot_compatibility::can_auto_equip_cursor_item,
         )?;
+        // Retail 12.1.5 PaperDollInfoDocumentation.lua:20; PTR/Forever :41.
+        let name = if ACTIVE == ClientProfile::Retail {
+            "CanCursorCanGoInSlot"
+        } else {
+            "CursorCanGoInSlot"
+        };
         table_set_rust_fn_static(
             state,
             ns,
-            "CursorCanGoInSlot",
+            name,
             crate::c_api::item_spell::cursor_slot_compatibility::can_cursor_go_in_slot,
         )?;
     }

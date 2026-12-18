@@ -251,7 +251,7 @@ const ITEM_SEARCH_RESULTS_UPDATED: &str = "ITEM_SEARCH_RESULTS_UPDATED";
 
 // Forever 70707 AuctionHouseDocumentation.lua:358–370. INFERRED sample
 // selection: first listing for the complete key, with player enchants/gems cleared.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
     let link = with_item_search_buckets(state, arg, |buckets| {
@@ -266,7 +266,7 @@ fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn clean_sample_link(link: &str) -> Option<String> {
     let (_, payload) = link.split_once("item:")?;
     let payload = payload.split('|').next()?;

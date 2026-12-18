@@ -1,9 +1,9 @@
 // C_GamePad.GetAllConfigIDs: GamePadDocumentation.lua:117.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 use super::gamepad_runtime::read_input;
 use super::gamepad_runtime::register_methods;
 use crate::c_api::helpers::set_table_array;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_table, create_table_with_fields};
 use rilua::vm::state::LuaState;
@@ -20,7 +20,7 @@ pub(crate) struct ConfigId {
     pub(crate) product_id: Option<u32>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let records = read_input(state)?;
     borrow_state_mut(state)?.gamepad_configuration_ids = records;
@@ -28,7 +28,7 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     super::gamepad_runtime::register(state)?;
     register_methods(
         state,

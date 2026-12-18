@@ -42,7 +42,7 @@ pub struct SpellBookItemAutoCast {
     pub auto_cast_enabled: bool,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod intro;
 
 pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
@@ -54,10 +54,15 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     register_catalog_projections(state, table_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     supplemental::register(state, table_ref)?;
+    #[cfg(modern_retail_api)]
     register_profile_spell_queries(state, table_ref)?;
     register_spell_flyout_queries(state, table_ref)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         intro::register(state, table_ref)?;
     }
     #[cfg(feature = "client-mists")]
@@ -65,21 +70,25 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_profile_spell_queries(
-    _state: &mut LuaState,
-    _table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(
-            _state,
-            _table_ref,
+            state,
+            table_ref,
             "IsSpellBookItemLowRank",
             is_spell_book_item_low_rank,
         )?;
         table_set_rust_fn_static(
-            _state,
-            _table_ref,
+            state,
+            table_ref,
             "IsSpellBookItemLooseFlyoutMember",
             is_spell_book_item_loose_flyout_member,
         )?;
@@ -160,7 +169,7 @@ fn catalog_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
 
 // INFERRED R88h83: resolve the slot and bank to the spell before reading its
 // learned-level metadata. Retail SpellBookDocumentation.lua:287; Forever/PTR:307.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn catalog_learn_level(state: &mut LuaState) -> LuaResult<u32> {
     let id = catalog_spell_id(state)?;
     let level = id
@@ -290,7 +299,7 @@ fn register_spell_book_item_queries(
 ) -> LuaResult<()> {
     register_spell_book_item_identity_queries(state, table_ref)?;
     register_spell_book_item_runtime_queries(state, table_ref)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
@@ -763,17 +772,17 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn is_spell_book_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     read_spell_book_item_flag(state, |sim| &sim.spellbook_low_rank)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn is_spell_book_item_loose_flyout_member(state: &mut LuaState) -> LuaResult<u32> {
     read_spell_book_item_flag(state, |sim| &sim.spellbook_loose_flyout_members)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn read_spell_book_item_flag(
     state: &mut LuaState,
     select: fn(&crate::lua_api::state::SimState) -> &std::collections::HashSet<u32>,

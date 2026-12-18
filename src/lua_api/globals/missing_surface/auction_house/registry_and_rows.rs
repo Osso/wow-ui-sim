@@ -234,8 +234,12 @@ fn register_auction_house_methods(state: &mut LuaState, table_ref: GcRef<Table>)
     for &(name, func) in AUCTION_HOUSE_METHODS {
         table_set_rust_fn_static(state, table_ref, name, func)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(state, table_ref, "GetItemKeySampleLink", sample_item_link)?;
     }
     Ok(())

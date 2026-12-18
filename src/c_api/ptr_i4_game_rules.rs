@@ -8,11 +8,11 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !ACTIVE.shares_retail_12_api() {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
     let (namespace, enums) = register_shared_game_rules(state)?;
-    if ACTIVE != ClientProfile::WowForever {
+    if ACTIVE == ClientProfile::Ptr {
         register_ptr_game_rules(state, namespace, enums)?;
     }
     Ok(())
@@ -38,7 +38,7 @@ fn register_ptr_game_rules(
     namespace: GcRef<Table>,
     enums: Val,
 ) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     super::ptr_store_override::register(state)?;
     let store = super::helpers::ensure_namespace(state, "C_StorePublic")?;
     table_set_rust_fn(

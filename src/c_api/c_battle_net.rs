@@ -34,7 +34,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod blocked;
 
 type BattleNetTable = GcRef<Table>;
@@ -53,6 +53,16 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
     register_texture_methods(state, table_ref)?;
     #[cfg(feature = "bnet-presence")]
     register_presence_methods(state, table_ref)?;
+    #[cfg(feature = "bnet-chat")]
+    super::addon_messages::register_bnet_chat(state, table_ref)?;
+    register_friend_query_methods(state, table_ref)?;
+    register_profile_battle_net_methods(state, table_ref)
+}
+
+fn register_profile_battle_net_methods(
+    state: &mut LuaState,
+    table_ref: BattleNetTable,
+) -> LuaResult<()> {
     // Pinned Forever BattleNetDocumentation.lua:303 declares `SendGameData`.
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
@@ -61,14 +71,14 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
         "SendGameData",
         super::addon_messages::send_game_data,
     )?;
-    #[cfg(feature = "bnet-chat")]
-    super::addon_messages::register_bnet_chat(state, table_ref)?;
-    register_friend_query_methods(state, table_ref)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(state, table_ref, "SetBlocked", blocked::set_blocked)?;
     }
-    // Retail 12.1.0+ and Forever 1.60.1 BattleNetDocumentation.lua declare these.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         || crate::client_profile::ACTIVE_INTERFACE_VERSION >= 120100
@@ -227,8 +237,12 @@ fn register_account_feature_methods(
     for (name, method) in methods {
         table_set_rust_fn_static(state, table_ref, name, method)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         register_invite_text_features(state, table_ref)?;
     }
     Ok(())

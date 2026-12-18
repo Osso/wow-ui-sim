@@ -19,12 +19,12 @@ pub struct CharacterStats {
     pub stamina: f64,
     pub intellect: f64,
     /// Forever-only unseeded spirit; zero is an explicit simulator default.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub spirit: f64,
     /// Forever-only explicit row modifiers; zero means no modeled source contributes.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub ranged_hit_modifier_pct: f64,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub armor_penetration: f64,
     /// Explicit penetration amount; unconfigured zero is a simulator guess.
     pub spell_penetration: f64,

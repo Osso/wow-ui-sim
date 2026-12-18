@@ -12,16 +12,46 @@ fn active_product() -> Option<EventProduct> {
     }
 }
 
+fn product_knows_event(product: EventProduct, name: &str) -> bool {
+    product_events::is_registerable(product, name)
+        || product_events::is_callback(product, name)
+        || product_events::is_restricted(product, name)
+        || product_events::is_valid(product, name)
+}
+
+fn product_or_base<T>(
+    product: EventProduct,
+    name: &str,
+    product_query: fn(EventProduct, &str) -> T,
+    base_query: fn(&str) -> T,
+) -> T {
+    if product_knows_event(product, name) {
+        product_query(product, name)
+    } else {
+        base_query(name)
+    }
+}
+
 pub fn is_callback_event(name: &str) -> bool {
     if let Some(product) = active_product() {
-        return product_events::is_callback(product, name);
+        return product_or_base(
+            product,
+            name,
+            product_events::is_callback,
+            sim_event::is_callback_event,
+        );
     }
     sim_event::is_callback_event(name)
 }
 
 pub fn is_restricted_event(name: &str) -> bool {
     if let Some(product) = active_product() {
-        return product_events::is_restricted(product, name);
+        return product_or_base(
+            product,
+            name,
+            product_events::is_restricted,
+            sim_event::is_restricted_event,
+        );
     }
     sim_event::is_restricted_event(name)
 }
@@ -143,29 +173,14 @@ fn is_world_loot_equipment_event(name: &str) -> bool {
     ) && name == "PLAYER_EQUIPED_SPELLS_CHANGED"
 }
 
-const SIMULATOR_RUNTIME_REGISTERABLE_EVENTS: &[&str] = &[
-    "EXTERNAL_EVENT_LAUNCH_URL_FAILED",
-    "SECURE_TRANSFER_CONFIRM_HOUSING_PURCHASE",
-];
-
-fn is_simulator_runtime_registerable(name: &str) -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) && SIMULATOR_RUNTIME_REGISTERABLE_EVENTS
-        .binary_search(&name)
-        .is_ok()
-}
-
 pub fn is_registerable_event(name: &str) -> bool {
     if let Some(product) = active_product() {
         return is_world_loot_equipment_event(name)
-            || is_simulator_runtime_registerable(name)
             || is_ptr_event(name)
             || crate::c_api::forever_startup::accepts_event(name)
-            || product_events::is_registerable(product, name);
+            || product_or_base(product, name, product_events::is_registerable, |event| {
+                sim_event::is_registerable_event(event, POLICY)
+            });
     }
     is_world_loot_equipment_event(name)
         || is_ptr_event(name)
@@ -175,24 +190,16 @@ pub fn is_registerable_event(name: &str) -> bool {
 pub fn is_valid_event(name: &str) -> bool {
     if let Some(product) = active_product() {
         return is_world_loot_equipment_event(name)
-            || is_simulator_runtime_registerable(name)
             || is_ptr_event(name)
             || crate::c_api::forever_startup::accepts_event(name)
-            || product_events::is_valid(product, name);
+            || product_or_base(product, name, product_events::is_valid, |event| {
+                sim_event::is_valid_event(event, POLICY)
+            });
     }
     is_world_loot_equipment_event(name)
         || is_ptr_event(name)
         || crate::c_api::forever_startup::accepts_event(name)
         || sim_event::is_valid_event(name, POLICY)
-}
-pub(crate) fn unregister_unknown_event_error(name: &str) -> bool {
-    let Some(product) = active_product() else {
-        return false;
-    };
-    !is_simulator_runtime_registerable(name)
-        && product_events::is_known_event(name)
-        && !product_events::is_registerable(product, name)
-        && !product_events::is_callback(product, name)
 }
 
 #[cfg(all(test, feature = "profile-retail"))]
