@@ -175,13 +175,7 @@ fn resolve_frame_name(
                 Some(n.clone())
             }
         }
-        None => {
-            if parent_for_name.is_some() {
-                Some(format!("__{}_{}", creator.unwrap_or("anon"), rand_id()))
-            } else {
-                None // Anonymous top-level frames are templates
-            }
-        }
+        None => Some(format!("__{}_{}", creator.unwrap_or("anon"), rand_id())),
     }
 }
 
