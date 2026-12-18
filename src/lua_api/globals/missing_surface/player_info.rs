@@ -112,6 +112,7 @@ fn get_display_id(state: &mut LuaState) -> LuaResult<u32> {
 // PlayerInfoDocumentation.lua:140 (Forever).
 // INFERRED: reuse the Forever stable-pet display_id already backing
 // C_StableInfo reads; an absent slot reads 0.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pet_stable_display_id(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let id = borrow_state(state)?
