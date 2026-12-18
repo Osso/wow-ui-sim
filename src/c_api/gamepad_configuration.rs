@@ -3,9 +3,9 @@
 use super::gamepad_runtime::read_input;
 use super::gamepad_runtime::register_methods;
 use crate::c_api::helpers::set_table_array;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_table, create_table_with_fields,
-};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, create_table, create_table_with_fields};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
