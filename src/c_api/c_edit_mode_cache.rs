@@ -990,7 +990,7 @@ fn take_indexed_spec_byte(
 /// Compare decoded and Lua-round-tripped values, treating an explicit Nil
 /// field and an absent field as the same (Lua tables omit nil values).
 fn lua_table_value_eq(left: &EditModeValue, right: &EditModeValue) -> bool {
-    #[cfg(test)]
+    #[cfg(all(test, feature = "client-wowforever"))]
     record_equality_comparison();
     lua_value_eq(left, right)
 }
@@ -2404,6 +2404,10 @@ thread_local! {
     static PARSE_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static SYSTEM_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static SETTING_WORK: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(all(test, feature = "client-wowforever"))]
+thread_local! {
     static EQUALITY_COMPARISONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -2452,17 +2456,17 @@ fn setting_work_count() -> usize {
     SETTING_WORK.with(std::cell::Cell::get)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "client-wowforever"))]
 fn record_equality_comparison() {
     EQUALITY_COMPARISONS.with(|count| count.set(count.get() + 1));
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "client-wowforever"))]
 fn reset_equality_comparisons() {
     EQUALITY_COMPARISONS.with(|count| count.set(0));
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "client-wowforever"))]
 fn equality_comparison_count() -> usize {
     EQUALITY_COMPARISONS.with(std::cell::Cell::get)
 }
