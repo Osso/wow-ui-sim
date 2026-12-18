@@ -94,14 +94,6 @@ fn curve_indices_truncate_and_truncated_indices_select_expected_points() {
             assert(not pcall(curve.RemovePoint, curve, index), "RemovePoint accepted bad index")
         end
         assert(curve:GetPoint(1.9).x == 0 and curve:GetPoint(1.9).y == 7)
-        local half = C_CurveUtil.CreateCurve()
-        half:AddPoint(0, 7)
-        half:AddPoint(5, 11)
-        half:AddPoint(9, 13)
-        local half_first = half:GetPoint(0.5)
-        assert(half_first.x == 0 and half_first.y == 7)
-        half:RemovePoint(0.5)
-        assert(half:GetPointCount() == 2 and half:GetPoint(1).x == 5)
         curve:RemovePoint(2.9)
         assert(curve:GetPointCount() == 2)
         local first, second = curve:GetPoint(1), curve:GetPoint(2)
@@ -115,6 +107,24 @@ fn curve_indices_truncate_and_truncated_indices_select_expected_points() {
     .expect(
         "truncated indices select and remove one-based points while bad numeric conversions error",
     );
+}
+
+#[test]
+fn curve_fractional_half_index_truncates_after_subtraction() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local curve = C_CurveUtil.CreateCurve()
+        curve:AddPoint(0, 7)
+        curve:AddPoint(5, 11)
+        curve:AddPoint(9, 13)
+        local first = curve:GetPoint(0.5)
+        assert(first.x == 0 and first.y == 7)
+        curve:RemovePoint(0.5)
+        assert(curve:GetPointCount() == 2 and curve:GetPoint(1).x == 5)
+        "#,
+    )
+    .expect("0.5 subtracts one and truncates toward zero to the first stored point");
 }
 
 const SCALAR_POINT_COLLECTION: &str = r#"
