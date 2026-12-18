@@ -7,6 +7,19 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const REPRESENTATION_PROBE: &str = r#"
+local function is_lua_function(func)
+    return (pcall(coroutine.create, func))
+end
+assert(type(C_AddOns.GetAddOnMetadata) == "function")
+assert(not is_lua_function(C_AddOns.GetAddOnMetadata), "declared namespace API must be a C closure")
+assert(C_AddOns.GetAddOnMetadata("NoSuchAddon", "Title") == nil)
+assert(type(GetAddOnMetadata) == "function")
+assert(is_lua_function(GetAddOnMetadata), "undeclared compatibility global must be a Lua closure")
+assert(GetAddOnMetadata("NoSuchAddon", "Title") == nil)
+assert(not rawequal(GetAddOnMetadata, C_AddOns.GetAddOnMetadata))
+"#;
+
 #[test]
 fn wowless_generated_stdlib_aliases_are_distinct_closures() {
     let env = WowLuaEnv::new().expect("create bare simulator environment");
@@ -47,4 +60,11 @@ fn wowless_generated_retail_library_aliases_are_distinct_closures() {
         "#,
     )
     .expect("retail library aliases should remain callable and distinct");
+}
+
+#[test]
+fn wowless_generated_declared_apis_are_c_closures_and_compat_globals_are_lua_closures() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    env.exec(REPRESENTATION_PROBE)
+        .expect("declared API representation contract");
 }
