@@ -1,19 +1,32 @@
 //! Profile defaults, separate from saved Edit Mode layout selection.
 
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Initial Forever preset observed in the supplied 1.60.1.69913 capture.
-/// Input-style changes do not change this modeled default.
-const DEFAULT_LAYOUT_MODERN: u32 = 0;
+/// VERIFIED (Q8): a native `GetEditModeDefaultLayout` exists on Forever
+/// and PTR only and returns one number: 2 when the global flag byte == 1,
+/// otherwise the manager's +0x72 byte. GetLayouts' Q3 fallback reads +0x72
+/// only (no flag override); both native writers are UNKNOWN. Forever static
+/// initialization sets +0x72 to 0 (C Q3 addendum); PTR initial byte is
+/// UNKNOWN and shares the modeled 0 until evidence distinguishes it.
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    // VERIFIED (Q8): Forever and PTR only; absent on Retail and Mists.
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Ptr
+    ) {
+        return Ok(());
+    }
     let namespace = super::ensure_namespace(state, "C_EditMode")?;
     table_set_rust_fn_static(state, namespace, "GetEditModeDefaultLayout", default_layout)
 }
 
 fn default_layout(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(DEFAULT_LAYOUT_MODERN as f64));
+    let value = borrow_state(state)?.edit_mode_cache.default_layout_number();
+    state.push(Val::Num(value));
     Ok(1)
 }

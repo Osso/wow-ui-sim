@@ -17,18 +17,20 @@ use wow_ui_sim::screen::ScreenKind;
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
 
+#[cfg(feature = "client-wowforever")]
+const ACCOUNT_CACHE: &[u8] =
+    include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account-forever.txt");
+#[cfg(not(feature = "client-wowforever"))]
 const ACCOUNT_CACHE: &[u8] =
     include_bytes!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
-const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0 0\0";
-const MISALIGNED_CHARACTER_CACHE: &[u8] = b"invalid 2 4 2 0 0\0";
+#[cfg(feature = "client-wowforever")]
+const FIRST_LAYOUT_TOKENS: usize = 457;
+#[cfg(not(feature = "client-wowforever"))]
+const FIRST_LAYOUT_TOKENS: usize = 561;
+const CHARACTER_CACHE: &[u8] = b"2 2 2 2 0\0";
+const MISALIGNED_CHARACTER_CACHE: &[u8] = b"2 2 2 4 0\0";
 
-fn import_cache(
-    env: &WowLuaEnv,
-    root: &Path,
-    snapshot: Option<&str>,
-    account_cache: &[u8],
-    character_cache: &[u8],
-) {
+fn import_cache(env: &WowLuaEnv, root: &Path, account_cache: &[u8], character_cache: &[u8]) {
     let wtf = root.join("WTF");
     let account = wtf.join("Account/TestAccount");
     let character = account.join("Test Realm/Testchar");
@@ -47,9 +49,10 @@ fn import_cache(
         "Test Realm",
         "Testchar",
     ));
+    env.state().borrow_mut().player.active_spec_index = 1;
     let loaded = env
         .loader_env()
-        .with_state(|state| manager.load_edit_mode_cache(state, 2, snapshot))
+        .with_state(|state| manager.load_edit_mode_cache(state))
         .expect("production file-cache import");
     assert!(loaded, "provided cache must be imported");
 }
@@ -106,6 +109,29 @@ pub(crate) fn load_whole_game_ui(env: &WowLuaEnv) -> Vec<String> {
     warnings
 }
 
+fn open_edit_mode_through_game_menu(env: &WowLuaEnv) {
+    env.send_key_press("ESCAPE", None).expect("open Game Menu");
+    env.exec(
+        r#"
+        assert(GameMenuFrame:IsShown(), "Game Menu is shown")
+        local editButton
+        local pool = GameMenuFrame.buttonPool
+        if pool then
+            for button in pool:EnumerateActive() do
+                if button:GetText() == HUD_EDIT_MODE_MENU then editButton = button end
+            end
+        end
+        for _, button in ipairs(GameMenuFrame.buttons or {}) do
+            if button:GetText() == HUD_EDIT_MODE_MENU then editButton = button end
+        end
+        assert(editButton, "Edit Mode button")
+        editButton:Click()
+        assert(EditModeManagerFrame:IsEditModeActive(), "Edit Mode opens")
+        "#,
+    )
+    .expect("enter Edit Mode through the Game Menu");
+}
+
 fn dispatch_specialization_change(env: &WowLuaEnv) {
     env.exec("beforeEditModeDispatch = EditModeManagerFrame.layoutInfo")
         .expect("record prior layout");
@@ -125,12 +151,12 @@ fn dispatch_specialization_change(env: &WowLuaEnv) {
 fn truncated_account_cache_does_not_fabricate_layouts() {
     test_timeout! {
         let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
-        let cache = text.split_whitespace().take(561).collect::<Vec<_>>().join(" ");
+        let cache = text.split_whitespace().take(FIRST_LAYOUT_TOKENS).collect::<Vec<_>>().join(" ");
         for name in ["LayoutOne", "LayoutTwo"] {
             let cache = cache.replace("Ultrawide", name);
             let temp = tempfile::tempdir().expect("isolated cache");
             let env = WowLuaEnv::new().expect("fresh environment");
-            import_cache(&env, temp.path(), None, cache.as_bytes(), CHARACTER_CACHE);
+            import_cache(&env, temp.path(), cache.as_bytes(), CHARACTER_CACHE);
             load_whole_game_ui(&env);
             dispatch_specialization_change(&env);
             env.exec(&format!(r#"
@@ -149,41 +175,60 @@ fn truncated_account_cache_does_not_fabricate_layouts() {
     }
 }
 
+fn run_truncated_startup(
+    temp: &tempfile::TempDir,
+    wtf: &Path,
+    cache: String,
+) -> std::process::Output {
+    let account = wtf.join("Account/TestAccount");
+    let character = account.join("Test Realm/Testchar");
+    std::fs::create_dir_all(&character).expect("create cache tree");
+    std::fs::write(account.join("edit-mode-cache-account.txt"), cache).expect("write cache");
+    std::fs::write(
+        character.join("edit-mode-cache-character.txt"),
+        CHARACTER_CACHE,
+    )
+    .expect("write character cache");
+    bounded_process::output(
+        90,
+        Command::new(env!("CARGO_BIN_EXE_wow-sim"))
+            .arg("--session-wtf-path")
+            .arg(temp.path().join("data/wow-sim"))
+            .args(["--no-addons", "--no-saved-vars", "lua-errors"])
+            .env("WOW_SIM_WTF_PATH", wtf)
+            .env("WOW_SIM_WTF_ACCOUNT", "TestAccount")
+            .env("WOW_SIM_WTF_REALM", "Test Realm")
+            .env("WOW_SIM_WTF_CHARACTER", "Testchar")
+            .env_remove("RUST_LOG"),
+    )
+    .expect("run default startup")
+}
+
+fn assert_truncated_startup_warns(keep: usize, header: &[&str]) {
+    let temp = tempfile::tempdir().expect("isolated cache");
+    let wtf = temp.path().join("WTF");
+    let cache = header[..keep].join(" ");
+    let output = run_truncated_startup(&temp, &wtf, cache);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "startup failed for keep {keep}: {stderr}"
+    );
+    assert!(
+        stderr.contains("EditMode account cache declares layout rows that are missing"),
+        "missing default warning for keep {keep}: {stderr}"
+    );
+}
+
 #[test]
 fn truncated_account_cache_warns_during_default_startup() {
     test_timeout! {
         let text = std::str::from_utf8(ACCOUNT_CACHE).expect("fixture text");
-        let header = text.split_whitespace().take(38).collect::<Vec<_>>();
-        for count in [1, 2] {
-            let temp = tempfile::tempdir().expect("isolated cache");
-            let wtf = temp.path().join("WTF");
-            let account = wtf.join("Account/TestAccount");
-            let character = account.join("Test Realm/Testchar");
-            std::fs::create_dir_all(&character).expect("create cache tree");
-            let cache = format!("{count} {}", header[1..].join(" "));
-            std::fs::write(account.join("edit-mode-cache-account.txt"), cache).expect("write cache");
-            std::fs::write(character.join("edit-mode-cache-character.txt"), CHARACTER_CACHE).expect("write character cache");
-            let output =bounded_process::output(
-                90,
-                Command::new(env!("CARGO_BIN_EXE_wow-sim"))
-                .arg("--session-wtf-path")
-                .arg(temp.path().join("data/wow-sim"))
-                .args(["--no-addons", "--no-saved-vars", "lua-errors"])
-                .env("WOW_SIM_WTF_PATH", &wtf)
-                .env("WOW_SIM_WTF_ACCOUNT", "TestAccount")
-                .env("WOW_SIM_WTF_REALM", "Test Realm")
-                .env("WOW_SIM_WTF_CHARACTER", "Testchar")
-                .env_remove("RUST_LOG")
-                .env_remove("WOW_SIM_EDIT_MODE_LAYOUT")
-                ).expect("run default startup");
-            assert!(output.status.success(),
-                "startup failed for count {count}: {}\nstdout: {}\nstderr: {}",
-                output.status,
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr));
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            assert!(stderr.contains("EditMode account cache declares layout rows that are missing"),
-                "missing default warning for count {count}: {stderr}");
+        // VERIFIED (Q2): token0 is version 2, token1 is 36 setting values, so
+        // the first layout header starts at token 38.
+        let header = text.split_whitespace().take(120).collect::<Vec<_>>();
+        for keep in [39usize, 120] {
+            assert_truncated_startup_warns(keep, &header);
         }
     }
 }
@@ -195,7 +240,7 @@ fn complete_account_cache_preserves_both_layouts() {
         let text = text.replace("Ultrawide", "LayoutOne").replace("Widescreen", "LayoutTwo");
         let temp = tempfile::tempdir().expect("isolated cache");
         let env = WowLuaEnv::new().expect("fresh environment");
-        import_cache(&env, temp.path(), None, text.as_bytes(), CHARACTER_CACHE);
+        import_cache(&env, temp.path(), text.as_bytes(), CHARACTER_CACHE);
         load_whole_game_ui(&env);
         dispatch_specialization_change(&env);
         env.exec(r#"
@@ -219,7 +264,7 @@ fn native_preset_index_two_keeps_classic_and_horizontal_micro_menu() {
         let temp = tempfile::tempdir().expect("create isolated cache fixture");
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
         env.set_display_size(1920.0, 1080.0).expect("display input");
-        import_cache(&env, temp.path(), None, ACCOUNT_CACHE, CHARACTER_CACHE);
+        import_cache(&env, temp.path(), ACCOUNT_CACHE, CHARACTER_CACHE);
         env.exec("assert(C_EditMode.GetLayouts().activeLayout == 2, 'native cache-index readiness')")
             .expect("unaltered character-cache active index");
         let warnings = load_whole_game_ui(&env);
@@ -240,55 +285,154 @@ fn native_preset_index_two_keeps_classic_and_horizontal_micro_menu() {
     }
 }
 
+fn assert_startup_consumer_layout(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wowforever") {
+        env.exec(
+            r#"
+            assert(C_EditMode.GetLayouts().activeLayout == 0,
+                "Forever selected 2 publishes preferred 0")
+            assert(EditModeManagerFrame:GetActiveLayoutInfo() == nil,
+                "preferred 0 has no row 0")
+            "#,
+        )
+        .expect("original Forever startup consumer selection");
+        return;
+    }
+    env.exec(
+        r#"
+        assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Classic",
+            "original startup consumer selects cached Classic")
+        "#,
+    )
+    .expect("original startup consumer selects cached Classic");
+}
+
+fn call_original_layout_selector(env: &WowLuaEnv) -> (bool, String, i32) {
+    env.eval(
+        r#"
+        local presetCount = #EditModePresetLayoutManager:GetCopyOfPresetLayouts()
+        local savedIndex = presetCount + 2
+        local ok, err = pcall(
+            EditModeManagerFrame.SelectLayout,
+            EditModeManagerFrame,
+            savedIndex
+        )
+        return ok, tostring(err or ""), savedIndex
+        "#,
+    )
+    .expect("call original EditMode layout selector")
+}
+
+fn assert_original_selector_result(ok: bool, error: &str) {
+    if cfg!(feature = "client-wowforever") {
+        eprintln!("KNOWN GAP (native SetActiveLayout notification timing UNKNOWN): {error}");
+        assert!(!ok, "Forever original selector hits the recorded gap");
+        assert!(
+            error.contains("EditModeManager.lua:") && error.contains("nil value"),
+            "observable manager notify error: {error}"
+        );
+        return;
+    }
+    assert!(ok, "original selector succeeds: {error}");
+}
+
+fn switch_to_saved_layout_after_startup(env: &WowLuaEnv) {
+    assert_startup_consumer_layout(env);
+    let (ok, error, saved_index) = call_original_layout_selector(env);
+    assert_original_selector_result(ok, &error);
+    let active: i32 = env
+        .eval("return C_EditMode.GetLayouts().activeLayout")
+        .expect("read active after original selector");
+    assert_eq!(
+        active, saved_index,
+        "original selector stores the combined index"
+    );
+    dispatch_specialization_change(env);
+    env.exec(
+        r#"
+        assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Widescreen",
+            "original manager applies the saved layout after specialization change")
+        "#,
+    )
+    .expect("original EditMode layout switch");
+}
+
 #[test]
 fn original_edit_mode_consumer_switches_to_saved_layout_after_startup() {
     test_timeout! {
         let temp = tempfile::tempdir().expect("create isolated cache fixture");
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
-        import_cache(
-            &env,
-            temp.path(),
-            None,
-            ACCOUNT_CACHE,
-            MISALIGNED_CHARACTER_CACHE,
-        );
+        import_cache(&env, temp.path(), ACCOUNT_CACHE, MISALIGNED_CHARACTER_CACHE);
         load_whole_game_ui(&env);
-        dispatch_specialization_change(&env);
-        env.exec(r#"
-            local presetCount = #EditModePresetLayoutManager:GetCopyOfPresetLayouts()
-            local savedIndex = presetCount + 2
-            assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Classic",
-                "original startup consumer selects cached Classic")
-            EditModeManagerFrame:SelectLayout(savedIndex)
-            assert(C_EditMode.GetLayouts().activeLayout == savedIndex,
-                "original layout selector stores the combined index")
-            EditModeManagerFrame:UpdateLayoutInfo(C_EditMode.GetLayouts())
-            assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == "Widescreen",
-                "original manager applies the saved layout after selection")
-        "#).expect("original EditMode startup and layout switch");
+        open_edit_mode_through_game_menu(&env);
+        switch_to_saved_layout_after_startup(&env);
     }
 }
 
+fn open_new_layout_dialog_from_empty_cache(env: &WowLuaEnv) -> Vec<String> {
+    crate::common::panel_fixtures::clear_recorded_lua_errors(env);
+    env.exec(
+        r#"
+        local function menuRow(text)
+            local f = EnumerateFrames()
+            while f do
+                if f:IsVisible() and f:IsObjectType('Button') then
+                    if f:GetText() == text then return f end
+                    for _, region in ipairs({f:GetRegions()}) do
+                        if region:IsObjectType('FontString') and region:GetText() == text then return f end
+                    end
+                end
+                f = EnumerateFrames(f)
+            end
+        end
+        local frame = EditModeManagerFrame
+        frame.LayoutDropdown:OpenMenu()
+        A_Admin.AdvanceTime(.3)
+        local row = assert(menuRow(EditModeLayoutManagerUtil.GetNewLayoutText(false)), 'New Layout row missing')
+        row:Click('LeftButton')
+        A_Admin.AdvanceTime(.3)
+        "#,
+    )
+    .expect("real New Layout dropdown action executes");
+    crate::common::panel_fixtures::recorded_lua_errors(env)
+}
+
+fn assert_empty_cache_new_layout_gap(env: &WowLuaEnv) {
+    let errors = open_new_layout_dialog_from_empty_cache(env);
+    eprintln!("KNOWN GAP (UNKNOWN native empty-cache choice): {errors:?}");
+    // KNOWN GAP: UNKNOWN native empty-cache choice; no value is invented.
+    assert!(
+        errors.iter().any(|error| {
+            error.contains("EditModeManager.lua:")
+                && error.contains("attempt to index local 'layout' (a nil value)")
+        }),
+        "UNKNOWN native empty-cache manager choice must expose the nil layout error, got {errors:?}"
+    );
+}
+
 #[test]
-fn explicit_layout_overrides_keep_widescreen_through_whole_startup() {
+fn empty_cache_edit_mode_opens_through_game_menu() {
     test_timeout! {
-        for preferred in ["Widescreen", "wIdEsCrEeN", "2", "10"] {
-            let temp = tempfile::tempdir().expect("create isolated override fixture");
-            let env = WowLuaEnv::new().expect("fresh pre-addon environment");
-            env.set_display_size(1920.0, 1080.0).expect("display input");
-            import_cache(&env, temp.path(), Some(preferred), ACCOUNT_CACHE, CHARACTER_CACHE);
-            let warnings = load_whole_game_ui(&env);
-            env.exec(r#"
-                local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
-                assert(EditModeManagerFrame.layoutInfo.activeLayout == #presets + 2,
-                    'explicit Widescreen override must address the combined list')
-                assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == 'Widescreen',
-                    'explicit override identity must survive preset insertion')
-                local width, height = MicroMenu:GetSize()
-                assert(width > 0 and height > width,
-                    'explicit Widescreen retains its vertical Micro Menu')
-            "#).unwrap_or_else(|error| panic!("whole startup override {preferred}: {error}"));
-            assert!(warnings.is_empty(), "startup warnings for {preferred}: {warnings:?}");
-        }
+        // VERIFIED (Q7): raw active is 0 on an empty cache. No fallback
+        // preset selection is invented for the manager copy.
+        let env = WowLuaEnv::new().expect("fresh pre-addon environment");
+        load_whole_game_ui(&env);
+        let raw: i32 = env
+            .eval("return C_EditMode.GetLayouts().activeLayout")
+            .expect("raw unset active");
+        assert_eq!(raw, 0, "VERIFIED (Q7): unset active is 0");
+        env.exec(
+            "assert(EditModeManagerFrame.layoutInfo.activeLayout == 0, \
+             'manager copy keeps the unmodified raw sentinel')",
+        )
+        .expect("no manager-copy sentinel remap");
+        env.exec("A_Admin.SetManualClock(100)")
+            .expect("fixed clock for dropdown actions");
+        open_edit_mode_through_game_menu(&env);
+        assert_empty_cache_new_layout_gap(&env);
+        let after: i32 = env
+            .eval("return C_EditMode.GetLayouts().activeLayout")
+            .expect("raw unset active after opening");
+        assert_eq!(after, 0, "opening Edit Mode does not invent activeLayout");
     }
 }

@@ -289,6 +289,7 @@ fn activate_specialization_now(state: &mut LuaState, target_index: i32) -> LuaRe
         sim.player.active_spec_index = target_index;
         sim.player.pending_spec_change = None;
         sim.casting = None;
+        sim.sync_edit_mode_spec_slot();
     }
 
     let player = create_string(state, "player");
