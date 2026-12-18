@@ -593,6 +593,16 @@ pub fn call_error_handler(lua: &mut rilua::Lua, error_msg: &str) {
 
 /// State-only variant for RustFn call sites that only hold `&mut LuaState`.
 pub fn call_error_handler_state(state: &mut LuaState, error_msg: &str) {
+    dispatch_error_handler(state, error_msg, true);
+}
+
+/// Deliver the message to the error handler without appending a traceback.
+/// The canonical error sink still records the augmented form.
+pub fn call_error_handler_raw_state(state: &mut LuaState, error_msg: &str) {
+    dispatch_error_handler(state, error_msg, false);
+}
+
+fn dispatch_error_handler(state: &mut LuaState, error_msg: &str, augment: bool) {
     let collected_error = augment_error_with_traceback(state, error_msg);
     let _ = sink_lua_error(
         state,
@@ -605,7 +615,12 @@ pub fn call_error_handler_state(state: &mut LuaState, error_msg: &str) {
     let Val::Function(_) = handler else {
         return;
     };
-    let msg_ref = state.gc.intern_string(collected_error.as_bytes());
+    let handler_msg = if augment {
+        collected_error
+    } else {
+        error_msg.to_string()
+    };
+    let msg_ref = state.gc.intern_string(handler_msg.as_bytes());
     let _ = protected_call_state_with_policy(
         state,
         handler,

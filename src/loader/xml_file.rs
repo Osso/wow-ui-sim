@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_table};
 use crate::lua_api::methods::{create_string, table_get_static, table_set_static};
-use crate::lua_api::script_helpers::call_error_handler_state;
+use crate::lua_api::script_helpers::{call_error_handler_raw_state, call_error_handler_state};
 use crate::xml::{FrameXml, XmlElement, parse_xml_file};
 use rilua::vm::table::Table;
 use rilua::{Function, LuaApiMut, Val};
@@ -577,7 +577,13 @@ fn process_script(
         };
         let script_path = resolve_path_with_fallback(xml_dir, ctx.addon_root, file);
         let result = load_xml_lua_file(env, &script_path, ctx, timing, warnings).map(|_| 1);
-        let count = continue_wrath_parent_after_child(file, result)?;
+        let count = match result {
+            Ok(count) => count,
+            Err(error) => {
+                tracing::warn!("Script file error ({}): {}", file, error);
+                0
+            }
+        };
         if !uses_wrath_file_diagnostics() {
             return Ok(count);
         }
@@ -588,7 +594,9 @@ fn process_script(
     let Some(inline) = &s.inline else {
         return Ok(file_count);
     };
-    run_inline_script(env, ctx, inline, timing)?;
+    if let Err(error) = run_inline_script(env, ctx, inline, timing) {
+        tracing::warn!("Inline script error: {error}");
+    }
     Ok(file_count + 1)
 }
 
@@ -665,8 +673,12 @@ fn compile_inline_script(
     timing.lua_exec_time += compile_elapsed;
 
     func_result.map_err(|e| {
-        report_xml_error(env, &e.to_string());
-        LoadError::Lua(e.to_string())
+        let message = e.to_string();
+        let _ = env.with_state(|state| {
+            call_error_handler_raw_state(state, &message);
+            Ok::<(), crate::Error>(())
+        });
+        LoadError::Lua(message)
     })
 }
 
@@ -701,7 +713,7 @@ fn call_inline_script(
             rilua::Val::Function(func.gc_ref()),
             &[addon_name, ctx.table],
         ) {
-            call_error_handler_state(state, &e.to_string());
+            call_error_handler_raw_state(state, &e.to_string());
             tracing::warn!("Inline script error: {}", e);
         }
         Ok::<(), LoadError>(())
@@ -758,22 +770,6 @@ fn load_xml_lua_file(
         record_file_diagnostic(warnings, ctx, path, "Error loading");
     }
     result
-}
-
-fn continue_wrath_parent_after_child(
-    file: &str,
-    result: Result<usize, LoadError>,
-) -> Result<usize, LoadError> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return result;
-    }
-    match result {
-        Ok(count) => Ok(count),
-        Err(error) => {
-            tracing::warn!("Included file error ({}): {}", file, error);
-            Ok(0)
-        }
-    }
 }
 
 /// Extract the FrameXml data, widget type, and optional intrinsic name from an XmlElement.
