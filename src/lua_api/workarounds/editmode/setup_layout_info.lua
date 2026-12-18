@@ -326,7 +326,8 @@
         -- RefreshStatusTrackingBar2 is edit-mode-only (EditModeManager.lua:2489,
         -- reached from OnEditModeEnter): it sets isInEditMode and highlights
         -- the secondary container, which then rendered its selection brackets
-        -- outside edit mode. syncStatusTrackingBars below applies the setting.
+        -- outside edit mode. ShowStatusTrackingBar2 initializes its checkbox only;
+        -- it does not remove the secondary container from manager capacity.
 
         local function getActiveLayoutInfo()
             local layoutInfo = emm.layoutInfo
@@ -395,15 +396,7 @@
                 end
             end
 
-            local shown = getAccountSettingBool(accountEnum.ShowStatusTrackingBar2)
             local manager = StatusTrackingBarManager
-            local secondary = SecondaryStatusTrackingBarContainer
-            if shown == nil then
-                return
-            end
-
-            setStatusTrackingContainerAvailable(secondary, shown)
-
             if type(manager) == "table" and type(manager.UpdateBarsShown) == "function" then
                 pcall(manager.UpdateBarsShown, manager)
             end

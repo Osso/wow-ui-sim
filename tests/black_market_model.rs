@@ -343,10 +343,14 @@ fn black_market_time_hover_sizes_both_duration_tooltips() {
     let env = load_game_ui_with_black_market();
     open_black_market(&env, TWO_LISTINGS_STATE);
     let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
-    let cases = [(701, "AUCTION_TIME_LEFT2_DETAIL"), (702, "AUCTION_TIME_LEFT4_DETAIL")];
+    let cases = [
+        (701, "AUCTION_TIME_LEFT2_DETAIL"),
+        (702, "AUCTION_TIME_LEFT4_DETAIL"),
+    ];
     for (id, localized_text) in cases {
         env.exec("GameTooltip:Hide()").unwrap();
-        env.exec(&format!("local id = {id}\n{MARKET_CONTROLS}{MARKET_HOVER}")).unwrap();
+        env.exec(&format!("local id = {id}\n{MARKET_CONTROLS}{MARKET_HOVER}"))
+            .unwrap();
         let expected: String = env.eval(&format!("return {localized_text}")).unwrap();
         assert_duration_render(&env, &mut fonts, &expected);
     }
@@ -359,8 +363,12 @@ fn forever_black_market_time_hover_sizes_before_the_next_update() {
     open_black_market(&env, TWO_LISTINGS_STATE);
     let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
     let mut sizes = Vec::new();
-    for (id, text) in [(701, "AUCTION_TIME_LEFT2_DETAIL"), (702, "AUCTION_TIME_LEFT4_DETAIL")] {
-        env.exec("GameTooltip:Hide(); GameTooltip:SetSize(1, 1)").unwrap();
+    for (id, text) in [
+        (701, "AUCTION_TIME_LEFT2_DETAIL"),
+        (702, "AUCTION_TIME_LEFT4_DETAIL"),
+    ] {
+        env.exec("GameTooltip:Hide(); GameTooltip:SetSize(1, 1)")
+            .unwrap();
         let size: (f64, f64) = env.eval(&format!(
             "local id = {id}\n{MARKET_CONTROLS}{MARKET_HOVER}\nreturn GameTooltip:GetWidth(), GameTooltip:GetHeight()"
         )).unwrap();
@@ -368,12 +376,19 @@ fn forever_black_market_time_hover_sizes_before_the_next_update() {
         let expected: String = env.eval(&format!("return {text}")).unwrap();
         assert_duration_render(&env, &mut fonts, &expected);
     }
-    assert!(sizes.iter().all(|&(w, h)| w > 1.0 && h > 1.0), "hover must size both tooltips immediately: {sizes:?}");
+    assert!(
+        sizes.iter().all(|&(w, h)| w > 1.0 && h > 1.0),
+        "hover must size both tooltips immediately: {sizes:?}"
+    );
 }
 
 #[cfg(feature = "gui")]
-fn assert_duration_render(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::font::WowFontSystem, expected: &str) {
-    use wow_ui_sim::iced_app::{compute_frame_rect, tooltip};
+fn assert_duration_render(
+    env: &WowLuaEnv,
+    fonts: &mut wow_ui_sim::render::font::WowFontSystem,
+    expected: &str,
+) {
+    use sim_gui::iced_app::{compute_frame_rect, tooltip};
     let mut sim = env.state().borrow_mut();
     tooltip::prepare_tooltip_layout(&mut sim, fonts);
     let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -383,7 +398,12 @@ fn assert_duration_render(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::font:
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].left_text, expected);
     assert!(!lines[0].left_hidden, "duration text is hidden: {expected}");
-    assert!(rect.width > 0.0 && rect.height > 0.0, "{expected}: {}x{}", rect.width, rect.height);
+    assert!(
+        rect.width > 0.0 && rect.height > 0.0,
+        "{expected}: {}x{}",
+        rect.width,
+        rect.height
+    );
 }
 
 #[test]
@@ -400,7 +420,8 @@ fn black_market_refresh_removes_featured_card() {
         let snapshot = serde_json::json!({"items": items, "viewOnly": false});
         env.exec(&format!("A_Admin.SetBlackMarketState([[{snapshot}]])"))
             .unwrap();
-        env.eval::<(bool, bool, i32, bool)>(MARKET_FEATURED_CARD).unwrap()
+        env.eval::<(bool, bool, i32, bool)>(MARKET_FEATURED_CARD)
+            .unwrap()
     });
     assert_eq!(cases, [(true, false, 1, false), (true, false, 0, true)]);
 }
@@ -408,7 +429,8 @@ fn black_market_refresh_removes_featured_card() {
 #[cfg(feature = "client-wowforever")]
 fn replay_market_transition(script: &str) {
     let env = load_game_ui_with_black_market();
-    env.exec("A_Admin.SetManualClock(100); A_Admin.SetMoney(100000)").unwrap();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.SetMoney(100000)")
+        .unwrap();
     let view_only = TWO_LISTINGS_STATE.replace("\"viewOnly\":false", "\"viewOnly\":true");
     env.exec(&format!(
         "local writable = [[{TWO_LISTINGS_STATE}]]; local readOnly = [[{view_only}]]\n{MARKET_CONTROLS}{MARKET_TRANSITION_HELPERS}{script}"
@@ -449,7 +471,8 @@ const MARKET_TRANSITION_HELPERS: &str = r#"
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn black_market_bid_controls_follow_both_mode_transitions() {
-    replay_market_transition(r#"
+    replay_market_transition(
+        r#"
         open(readOnly); assert(controls(false), 'fresh view-only controls')
         A_Admin.SetBlackMarketState(writable); A_Admin.AdvanceTime(.25)
         local writableControls = controls(true)
@@ -459,13 +482,15 @@ fn black_market_bid_controls_follow_both_mode_transitions() {
         A_Admin.SetBlackMarketState(readOnly); A_Admin.AdvanceTime(.25)
         assert(writableControls and hiddenControls and controls(false),
                'mode transition controls: '..tostring(writableControls)..':'..tostring(controls(false)))
-    "#);
+    "#,
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn black_market_view_only_rejects_stale_confirmations() {
-    replay_market_transition(r#"
+    replay_market_transition(
+        r#"
         for _, case in ipairs({{701, 30000, 20000}, {702, 40000, 10000}}) do
             local id, bid, original = unpack(case)
             open(writable)
@@ -483,7 +508,8 @@ fn black_market_view_only_rejects_stale_confirmations() {
             bidState(id, bid, true, 2)
             BlackMarketFrame_Hide()
         end
-    "#);
+    "#,
+    );
 }
 
 #[cfg(feature = "client-wowforever")]

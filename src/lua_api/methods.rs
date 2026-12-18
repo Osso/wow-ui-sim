@@ -24,7 +24,7 @@ mod frame_fields;
 mod frame_metatable;
 mod hot_static_literals;
 pub use frame_fields::get_or_create_frame_fields;
-use frame_metatable::frame_metatable_for_widget_type;
+use frame_metatable::{frame_metatable_for_widget_type, seed_world_frame_methods};
 
 /// Extract the frame ID (u64) from a Lua argument (a backed table).
 ///
@@ -159,6 +159,7 @@ pub fn frame_ref(state: &mut LuaState, id: u64) -> LuaResult<Val> {
     let (lo, hi) = unpack_id(id);
     let table_ref = create_frame_table(state, lo, hi);
     attach_frame_metatable(state, table_ref, id);
+    seed_world_frame_methods(state, table_ref, id);
     // Frame backing tables are never deleted — wow-sim never removes a
     // frame from the registry. They must still be traversed by GC because
     // addons can store live Lua functions and tables directly on frame refs.

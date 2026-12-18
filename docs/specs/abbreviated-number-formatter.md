@@ -4,7 +4,7 @@ Retail 12.0.5 adds `C_StringUtil.CreateAbbreviatedNumberFormatter`. The typed mo
 
 ## What it must do
 
-- [ ] Gate the factory at `retail-12-0-5`; return typed userdata implementing AddBreakpoint, ClearBreakpoints, Copy, GetBreakpoints, ResetBreakpoints, SetBreakpoints, and the common documented NumericFormatter FormatNumber method.
+- [x] Publish the factory only where documented: Retail 12.0.5+, PTR, and Forever; historical Retail 12.0.0 and Wrath omit it, while Mists, Era, and Anniversary publish it with their cached StringUtil documentation. Return typed userdata implementing AddBreakpoint, ClearBreakpoints, Copy, GetBreakpoints, ResetBreakpoints, SetBreakpoints, and the common documented NumericFormatter FormatNumber method.
 - [ ] Format `123456` as `123k` (factory documentation example); support custom breakpoint rows and abbreviation global lookup.
 - [ ] Own input/readback/copy data independently; validate replacements and additions before changing existing state.
 - [ ] Clear to an empty configuration; reset to modeled locale defaults.

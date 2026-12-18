@@ -43,7 +43,7 @@ fn unanchored_professions_flyout_does_not_draw_its_sibling_anchored_regions() {
 
 #[cfg(feature = "gui")]
 fn tooltip_quads_in_flyout_box(env: &wow_ui_sim::lua_api::WowLuaEnv, x: f32, y: f32) -> usize {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     let mut sim = env.state().borrow_mut();
     sim.ensure_layout_rects();
     let buckets = sim.get_strata_buckets().unwrap().clone();
@@ -182,7 +182,8 @@ fn original_macro_popup_creates_two_named_records() {
     for name in ["Audit Healing", "Audit Travel"] {
         env.exec(&format!("MacroNewButton:Click(); assert(MacroPopupFrame:IsVisible()); MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText('{name}')")).unwrap();
         // Text-change dispatch is deferred until the outer host call returns.
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             local popup = MacroPopupFrame
             assert(popup.BorderBox.OkayButton:IsEnabled(), 'valid name must enable confirmation')
             popup.BorderBox.OkayButton:Click()
@@ -190,7 +191,9 @@ fn original_macro_popup_creates_two_named_records() {
             local index = GetMacroIndexByName('{name}')
             assert(index > 0 and GetMacroInfo(index) == '{name}', 'macro record missing')
             assert(MacroFrame:GetSelectedIndex() == index)
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     }
 }
 
@@ -198,8 +201,12 @@ fn original_macro_popup_creates_two_named_records() {
 fn class_spellbook_selects_camelot_starter_catalogue() {
     for (class_id, name, spell) in [(1, "Warrior", 78), (8, "Mage", 133)] {
         let env = full_panel_env();
-        env.exec(&format!("A_Admin.SetPlayerClass({class_id}); PlayerSpellsUtil.ToggleSpellBookFrame()")).unwrap();
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            "A_Admin.SetPlayerClass({class_id}); PlayerSpellsUtil.ToggleSpellBookFrame()"
+        ))
+        .unwrap();
+        env.exec(&format!(
+            r#"
             local book = PlayerSpellsFrame.SpellBookFrame
             assert(book:IsVisible())
             local category = book.categoryMixins[2]
@@ -210,7 +217,9 @@ fn class_spellbook_selects_camelot_starter_catalogue() {
                 if item.spellBookItemInfo then seen[item.spellBookItemInfo.spellID] = true end
             end
             assert(seen[{spell}] and not seen[35395])
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     }
 }
 
@@ -218,13 +227,16 @@ fn class_spellbook_selects_camelot_starter_catalogue() {
 fn class_action_bar_shows_class_specific_icons() {
     let env = full_panel_env();
     for (class_id, spell_id, icon_id) in [(1, 78, 132282), (8, 133, 135812)] {
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             A_Admin.SetPlayerClass({class_id})
             assert(select(2, GetActionInfo(1)) == {spell_id})
             assert(ActionButton1:IsVisible() and ActionButton1.icon:IsVisible())
             assert(ActionButton1.icon:GetTexture() == {icon_id}, 'exact selected class icon')
             assert(not HasAction(5) and not ActionButton5.icon:IsShown())
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     }
 }
 
@@ -248,7 +260,8 @@ fn original_raid_container_lays_out_two_roster_sizes() {
 #[test]
 fn original_edit_mode_layout_menu_lists_two_keyboard_presets() {
     let env = full_panel_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         ShowUIPanel(EditModeManagerFrame)
         local dropdown = EditModeManagerFrame.LayoutDropdown
         dropdown:OpenMenu()
@@ -259,7 +272,9 @@ fn original_edit_mode_layout_menu_lists_two_keyboard_presets() {
         for _, name in ipairs({LAYOUT_STYLE_MODERN, LAYOUT_STYLE_CLASSIC}) do
             assert(labels[HUD_EDIT_MODE_PRESET_LAYOUT:format(name)], name)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -287,7 +302,8 @@ const CALENDAR_INVITES: &str = r#"
 #[test]
 fn original_calendar_type_dropdown_lists_default_and_supplied_labels() {
     let env = full_panel_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         ToggleCalendar()
         CalendarDayContextMenu_CreateEvent(CalendarDayButton18)
         local dropdown = CalendarCreateEventFrame.EventTypeDropdown
@@ -298,13 +314,16 @@ fn original_calendar_type_dropdown_lists_default_and_supplied_labels() {
             labels[MenuUtil.GetElementText(row) or ''] = true
         end
         assert(labels[CALENDAR_TYPE_PVP] and labels[CALENDAR_TYPE_OTHER])
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn occupied_raid_rows_are_above_their_empty_slots() {
     let env = full_panel_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPartySize(4)
         C_PartyInfo.ConvertToRaid()
         A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
@@ -319,7 +338,9 @@ fn occupied_raid_rows_are_above_their_empty_slots() {
         A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
         assert(RaidGroupButton1:IsVisible() and not RaidGroupButton5:IsShown())
         assert(not RaidGroup1Slot5.button)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -345,7 +366,8 @@ fn original_merchant_money_frame_reads_supplied_offer_prices() {
 #[test]
 fn original_tts_dropdown_lists_supplied_provider_voices() {
     let env = full_panel_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetTtsVoices({{voiceID=0,name='Audit Standard'},{voiceID=1,name='Audit Alternate'}})
         ToggleTextToSpeechFrame()
         local dropdown = TextToSpeechFrame.PanelContainer.TtsVoiceDropdown
@@ -356,13 +378,16 @@ fn original_tts_dropdown_lists_supplied_provider_voices() {
             labels[MenuUtil.GetElementText(row) or ''] = true
         end
         assert(labels['Audit Standard'] and labels['Audit Alternate'])
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn help_navigation_reports_service_unavailable() {
     let env = full_panel_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         ToggleHelpFrame()
         assert(HelpFrame:IsVisible() and StaticPopup_FindVisible('WEB_PROXY_FAILED'))
         StaticPopup_Hide('WEB_PROXY_FAILED')
@@ -370,7 +395,9 @@ fn help_navigation_reports_service_unavailable() {
         assert(not HelpFrame:IsShown() and not StaticPopup_FindVisible('WEB_PROXY_FAILED'))
         ToggleHelpFrame()
         assert(HelpFrame:IsVisible() and StaticPopup_FindVisible('WEB_PROXY_FAILED'))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -435,7 +462,12 @@ fn offline_audio_assist_shows_local_accessibility_settings() {
     let error_count = env.state().borrow().lua_errors.len();
     env.exec(AUDIO_ASSIST_OFFLINE).unwrap();
     let state = env.state().borrow();
-    assert_eq!(state.lua_errors.len(), error_count, "{:?}", state.lua_errors);
+    assert_eq!(
+        state.lua_errors.len(),
+        error_count,
+        "{:?}",
+        state.lua_errors
+    );
 }
 
 const AUDIO_ASSIST_OFFLINE: &str = r#"

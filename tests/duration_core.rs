@@ -1,5 +1,85 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const SECRET_INPUT_LIFECYCLE_LUA: &str = r#"
+        local d = C_DurationUtil.CreateDuration()
+        local clock = C_DurationUtil.CreateManualClock(25)
+        d:SetClock(clock)
+        assert(not d:HasSecretValues())
+        d:SetTimeFromEnd(secretwrap(50, 30, nil))
+        assert(d:HasSecretValues() and d:GetStartTime() == 20)
+        assert(d:GetEndTime() == 50 and d:GetTotalDuration() == 30)
+        assert(d:GetRemainingDuration() == 25 and d:GetModRate() == 1)
+        assert(not pcall(rawget, d, -1), 'userdata timing must not be raw-readable')
+        local copy = d:Copy()
+        local assigned = C_DurationUtil.CreateDuration()
+        assigned:Assign(d)
+        for _, other in ipairs({copy, assigned}) do
+            assert(other ~= d and other:HasSecretValues())
+            assert(other:GetClock() == clock and other:GetStartTime() == 20)
+            assert(not pcall(rawget, other, -1), 'copy must not be raw-readable')
+        end
+        d:SetTimeFromStart(10, 20, 2)
+        assert(d:HasSecretValues() and d:GetEndTime() == 20)
+        d:SetTimeSpan(secretwrap(12), 18)
+        assert(d:GetTotalDuration() == 6 and d:HasSecretValues())
+        d:Reset()
+        assert(d:IsZero() and d:HasSecretValues() and d:GetClock() == clock)
+        local plain = C_DurationUtil.CreateDuration()
+        plain:SetTimeFromStart(3, 4)
+        d:Assign(plain)
+        assert(d:HasSecretValues() and d:GetStartTime() == 3)
+        assert(d:GetClock() == nil and d:GetTotalDuration() == 4)
+        d:SetToDefaults()
+        assert(not d:HasSecretValues() and d:IsZero() and d:GetClock() == nil)
+        assert(d:GetStartTime() == 0 and d:GetTotalDuration() == 0)
+        assert(copy:HasSecretValues() and copy:GetStartTime() == 20)
+        assert(assigned:HasSecretValues() and assigned:GetTotalDuration() == 30)
+"#;
+
+const SECRET_TAINTED_QUERIES_LUA: &str = r#"
+        local d = C_DurationUtil.CreateDuration()
+        local clock = C_DurationUtil.CreateManualClock(25)
+        d:SetClock(clock)
+        d:SetTimeFromStart(secretwrap(20, 30, 1))
+        local wrapped = secretwrap(12)
+        local plain = C_DurationUtil.CreateDuration()
+        plain:SetTimeFromStart(2, 3)
+        local function tainted()
+            assert(not issecure() and d:HasSecretValues())
+            local copied = d:Copy()
+            assert(copied:HasSecretValues())
+            for _, name in ipairs({
+                'GetStartTime', 'GetEndTime', 'GetTotalDuration', 'GetElapsedDuration',
+                'GetRemainingDuration', 'GetElapsedPercent', 'GetRemainingPercent',
+                'GetModRate', 'GetClockTime', 'IsZero', 'HasStarted', 'HasExpired', 'IsActive'
+            }) do
+                local ok = pcall(d[name], d)
+                assert(not ok, name .. ' disclosed secret timing')
+                assert(not pcall(copied[name], copied), name .. ' copy bypass')
+            end
+            for _, mutate in ipairs({
+                function() d:SetTimeFromStart(1,2) end,
+                function() d:SetTimeFromEnd(9,2) end,
+                function() d:SetTimeSpan(1,2) end,
+                function() plain:SetTimeFromStart(wrapped,2) end,
+                function() plain:Assign(d) end,
+                function() d:Assign(plain) end,
+                function() d:Reset() end,
+                function() d:SetToDefaults() end,
+                function() d:SetClock({time=30}) end,
+            }) do assert(not pcall(mutate), 'tainted mutation accepted') end
+            assert(not plain:HasSecretValues() and plain:GetStartTime() == 2)
+            assert(plain:GetTotalDuration() == 3)
+            assert(d:HasSecretValues(), 'rejection preserved secret timing')
+            assert(not pcall(rawget, d, -1), 'secret timing must not be raw-readable')
+            assert(not pcall(d.GetStartTime, d), 'rejection kept timing secret')
+        end
+        debug.setobjecttaint(tainted, 'DurationCoreProbe')
+        tainted()
+        assert(issecure() and d:GetStartTime() == 20 and d:GetTotalDuration() == 30)
+        assert(d:GetClock() == clock and d:GetClockTime() == 25)
+"#;
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_native_aura_button_preserves_wrapped_duration_arguments() {
@@ -97,103 +177,16 @@ fn retail_native_custom_aura_reads_wrapped_asset_fields() {
 #[test]
 fn duration_core_secret_inputs_store_wrappers_and_preserve_lifecycle() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local d = C_DurationUtil.CreateDuration()
-        local clock = C_DurationUtil.CreateManualClock(25)
-        d:SetClock(clock)
-        assert(not d:HasSecretValues())
-        d:SetTimeFromEnd(secretwrap(50, 30, nil))
-        assert(d:HasSecretValues() and d:GetStartTime() == 20)
-        assert(d:GetEndTime() == 50 and d:GetTotalDuration() == 30)
-        assert(d:GetRemainingDuration() == 25 and d:GetModRate() == 1)
-        for _, slot in ipairs({-1, -2, -3}) do
-            assert(issecretvalue(rawget(d, slot)), 'timing must not leak through rawget')
-        end
-        local copy = d:Copy()
-        local assigned = C_DurationUtil.CreateDuration()
-        assigned:Assign(d)
-        for _, other in ipairs({copy, assigned}) do
-            assert(other ~= d and other:HasSecretValues())
-            assert(other:GetClock() == clock and other:GetStartTime() == 20)
-            for _, slot in ipairs({-1, -2, -3}) do
-                assert(issecretvalue(rawget(other, slot)), 'copy must not expose plain timing')
-            end
-        end
-        d:SetTimeFromStart(10, 20, 2)
-        assert(d:HasSecretValues() and d:GetEndTime() == 20)
-        d:SetTimeSpan(secretwrap(12), 18)
-        assert(d:GetTotalDuration() == 6 and d:HasSecretValues())
-        d:Reset()
-        assert(d:IsZero() and d:HasSecretValues() and d:GetClock() == clock)
-        for _, slot in ipairs({-1, -2, -3}) do assert(issecretvalue(rawget(d, slot))) end
-        local plain = C_DurationUtil.CreateDuration()
-        plain:SetTimeFromStart(3, 4)
-        d:Assign(plain)
-        assert(d:HasSecretValues() and d:GetStartTime() == 3)
-        assert(d:GetClock() == nil and d:GetTotalDuration() == 4)
-        d:SetToDefaults()
-        assert(not d:HasSecretValues() and d:IsZero() and d:GetClock() == nil)
-        for _, slot in ipairs({-1, -2, -3}) do assert(type(rawget(d, slot)) == 'number') end
-        assert(copy:HasSecretValues() and copy:GetStartTime() == 20)
-        assert(assigned:HasSecretValues() and assigned:GetTotalDuration() == 30)
-    "#,
-    )
-    .expect("secret duration lifecycle preserves opaque timing until defaults clear it");
+    env.exec(SECRET_INPUT_LIFECYCLE_LUA)
+        .expect("secret duration lifecycle preserves opaque timing until defaults clear it");
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn duration_core_secret_tainted_queries_and_mutations_reject_atomically() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local d = C_DurationUtil.CreateDuration()
-        local clock = C_DurationUtil.CreateManualClock(25)
-        d:SetClock(clock)
-        d:SetTimeFromStart(secretwrap(20, 30, 1))
-        local wrapped = secretwrap(12)
-        local plain = C_DurationUtil.CreateDuration()
-        plain:SetTimeFromStart(2, 3)
-        local saved = {rawget(d,-1), rawget(d,-2), rawget(d,-3)}
-        local function tainted()
-            assert(not issecure() and d:HasSecretValues())
-            local copied = d:Copy()
-            assert(copied:HasSecretValues())
-            for _, name in ipairs({
-                'GetStartTime', 'GetEndTime', 'GetTotalDuration', 'GetElapsedDuration',
-                'GetRemainingDuration', 'GetElapsedPercent', 'GetRemainingPercent',
-                'GetModRate', 'GetClockTime', 'IsZero', 'HasStarted', 'HasExpired', 'IsActive'
-            }) do
-                local ok = pcall(d[name], d)
-                assert(not ok, name .. ' disclosed secret timing')
-                assert(not pcall(copied[name], copied), name .. ' copy bypass')
-            end
-            for _, mutate in ipairs({
-                function() d:SetTimeFromStart(1,2) end,
-                function() d:SetTimeFromEnd(9,2) end,
-                function() d:SetTimeSpan(1,2) end,
-                function() plain:SetTimeFromStart(wrapped,2) end,
-                function() plain:Assign(d) end,
-                function() d:Assign(plain) end,
-                function() d:Reset() end,
-                function() d:SetToDefaults() end,
-                function() d:SetClock({time=30}) end,
-            }) do assert(not pcall(mutate), 'tainted mutation accepted') end
-            assert(not plain:HasSecretValues() and plain:GetStartTime() == 2)
-            assert(plain:GetTotalDuration() == 3)
-            for index, slot in ipairs({-1,-2,-3}) do
-                assert(rawget(d,slot) == saved[index], 'rejection mutated timing')
-                assert(not pcall(secretunwrap, rawget(d,slot)), 'raw slot bypass')
-            end
-        end
-        debug.setobjecttaint(tainted, 'DurationCoreProbe')
-        tainted()
-        assert(issecure() and d:GetStartTime() == 20 and d:GetTotalDuration() == 30)
-        assert(d:GetClock() == clock and d:GetClockTime() == 25)
-    "#,
-    )
-    .expect("tainted callers cannot disclose or mutate secret duration timing");
+    env.exec(SECRET_TAINTED_QUERIES_LUA)
+        .expect("tainted callers cannot disclose or mutate secret duration timing");
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -204,7 +197,6 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
         r#"
         local d = C_DurationUtil.CreateDuration()
         d:SetTimeFromStart(secretwrap(20,30,2))
-        local saved = {rawget(d,-1),rawget(d,-2),rawget(d,-3)}
         local invalid = newproxy(true)
         for _, mutate in ipairs({
             function() d:SetTimeFromStart(invalid, 2) end,
@@ -217,7 +209,6 @@ fn duration_core_secret_invalid_arguments_leave_all_slots_unchanged() {
         }) do
             assert(not pcall(mutate))
             assert(d:HasSecretValues())
-            for index,slot in ipairs({-1,-2,-3}) do assert(rawget(d,slot) == saved[index]) end
             assert(d:GetStartTime() == 20 and d:GetTotalDuration() == 15 and d:GetModRate() == 2)
         end
         local plain = C_DurationUtil.CreateDuration()
@@ -477,7 +468,7 @@ fn duration_core_default_clock_and_instances() {
         r#"
         local before = GetTime()
         local d = C_DurationUtil.CreateDuration()
-        assert(type(d) == 'table' and getmetatable(d) == false)
+        assert(type(d) == 'userdata' and getmetatable(d) == false)
         d:SetTimeFromStart(30, 30)
         local now = d:GetClockTime()
         assert(before >= 40 and now >= before)
@@ -506,7 +497,7 @@ fn duration_copy_preserves_timing_and_returns_one_independent_object() {
             return ...
         end
         local copy = check_return(source:Copy())
-        assert(type(copy) == 'table' and copy ~= source and not rawequal(copy, source))
+        assert(type(copy) == 'userdata' and copy ~= source and not rawequal(copy, source))
         assert(copy:GetStartTime() == 10 and copy:GetEndTime() == 20, 'Copy timing')
         assert(copy:GetModRate() == 2 and copy:GetTotalDuration() == 10)
         assert(copy:GetTotalDuration(Enum.DurationTimeModifier.BaseTime) == 20)
@@ -943,11 +934,11 @@ fn duration_curve_missing_and_wrong_curves_are_rejected_without_mutation() {
 fn duration_curve_unsupported_color_interpolation_propagates_evaluator_error() {
     duration_curve_env().exec(r#"
         local curve = NewDurationColorCurve(10)
-        curve:SetType(Enum.LuaCurveType.Cubic)
+        curve:SetType(99)
         local expected = 'Color curve interpolation type is not modeled'
         local ok, directError = pcall(curve.Evaluate, curve, 5)
         assert(not ok and tostring(directError):find(expected, 1, true),
-            'fixture must exercise the existing unsupported Cubic color evaluator')
+            'fixture must exercise an unsupported color curve mode')
         for _, entry in ipairs(methods) do
             local succeeded, message = pcall(duration[entry[1]], duration, curve)
             assert(not succeeded, entry[1] .. ' must propagate the curve error')

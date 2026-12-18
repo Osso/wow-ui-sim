@@ -19,7 +19,7 @@ use wow_ui_sim::startup::{fire_one_on_update_tick, fire_startup_events, process_
 
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
 }
 
@@ -64,7 +64,7 @@ fn create_env() -> WowLuaEnv {
 
 /// Query a frame's computed rect: (x, y, width, height) via layout's compute_frame_rect.
 fn frame_rect(env: &WowLuaEnv, name: &str) -> (f32, f32, f32, f32) {
-    use wow_ui_sim::iced_app::layout::compute_frame_rect;
+    use sim_gui::iced_app::layout::compute_frame_rect;
     let state = env.state().borrow();
     let id = state
         .widgets

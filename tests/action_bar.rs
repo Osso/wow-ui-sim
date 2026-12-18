@@ -79,6 +79,11 @@ fn build_action_bar_env() -> WowLuaEnv {
         }
     }
 
+    // Fixture selects preset 1 before the manager copy is initialized;
+    // empty-cache manager selection is UNKNOWN.
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec("C_EditMode.SetActiveLayout(1)")
+        .expect("select fixture preset");
     env.apply_post_load_workarounds();
     common::supply_watched_reputation(&env);
     fire_startup_events(&env);
@@ -468,29 +473,48 @@ fn supply_watched_reputation_row(env: &WowLuaEnv) {
 #[test]
 fn original_status_manager_uses_distinct_host_supplied_reputation_rows() {
     let env = env_with_action_bar();
-    env.exec(
-        r#"A_Admin.SetReputationFactions({
-            { factionID = 72, name = "", reaction = 5,
+    supply_distinct_reputation_row(
+        &env,
+        r#"{ factionID = 72, name = "", reaction = 5,
               currentReactionThreshold = 0, nextReactionThreshold = 1000,
-              currentStanding = 250, isWatched = true },
-        }); StatusTrackingBarManager:UpdateBarsShown()"#,
-    )
-    .expect("first supplied row should reach the original status manager");
+              currentStanding = 250, isWatched = true }"#,
+        72,
+    );
     settle_status_bar_fades(&env);
     let without_name = status_manager_shows_reputation(&env);
 
-    env.exec(
-        r#"A_Admin.SetReputationFactions({
-            { factionID = 2570, name = "Hallowfall Arathi", reaction = 6,
+    supply_distinct_reputation_row(
+        &env,
+        r#"{ factionID = 2570, name = "Hallowfall Arathi", reaction = 6,
               currentReactionThreshold = 1000, nextReactionThreshold = 5000,
-              currentStanding = 3000, isWatched = true },
-        }); StatusTrackingBarManager:UpdateBarsShown()"#,
-    )
-    .expect("second supplied row should reach the original status manager");
+              currentStanding = 3000, isWatched = true }"#,
+        2570,
+    );
     settle_status_bar_fades(&env);
     let with_name = status_manager_shows_reputation(&env);
 
     assert_eq!((without_name, with_name), (false, true));
+}
+
+fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        env.exec(&format!("A_Admin.SetReputationFactions({{ {row} }})"))
+            .expect("supplied reputation row should be accepted");
+    } else {
+        // PTR and Classic profiles keep the documented seeded legacy
+        // C_Reputation surface; docs/admin-api/reputation.md does not register
+        // the host-fed admin function there.
+        env.exec(&format!(
+            "__wow_reputation_state.factions = {{ {row} }}; \
+             __wow_reputation_state.watchedFactionID = {watched_id}"
+        ))
+        .expect("legacy reputation row should be accepted");
+    }
+    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
+        .expect("original status tracking update should run");
 }
 
 fn status_manager_shows_reputation(env: &WowLuaEnv) -> bool {
@@ -503,6 +527,23 @@ fn status_manager_shows_reputation(env: &WowLuaEnv) -> bool {
         return false"#,
     )
     .expect("read selected status manager output")
+}
+
+#[test]
+fn edit_mode_layout_update_does_not_call_missing_minimap_default_position() {
+    let env = env_with_action_bar();
+    let errors: Vec<String> = env
+        .state()
+        .borrow()
+        .lua_errors
+        .iter()
+        .filter(|error| error.contains("IsInDefaultPosition"))
+        .cloned()
+        .collect();
+    assert!(
+        errors.is_empty(),
+        "original EditMode manager layout update must not call missing MinimapCluster:IsInDefaultPosition: {errors:?}"
+    );
 }
 
 /// Moving XP from the main to the secondary container fades both out first, then

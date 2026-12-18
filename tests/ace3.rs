@@ -211,7 +211,7 @@ fn test_load_game_menu() {
         return;
     }
     let blizzard_ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")),
     );
 
     if !blizzard_ui.exists() {

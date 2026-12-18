@@ -196,11 +196,7 @@ fn apply_slider_value(
 }
 
 #[cfg(feature = "gui")]
-pub(crate) fn set_slider_value_from_drag(
-    state: &mut LuaState,
-    id: u64,
-    value: f64,
-) -> LuaResult<()> {
+pub fn set_slider_value_from_drag(state: &mut LuaState, id: u64, value: f64) -> LuaResult<()> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let Some(slider) = sim.widgets.get(id) else {

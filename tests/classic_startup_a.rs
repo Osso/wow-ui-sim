@@ -5,7 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load_cached(env: &WowLuaEnv, relative: &str) {
     let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     let source = std::fs::read_to_string(root.join(relative))
         .unwrap_or_else(|error| panic!("read {relative}: {error}"));

@@ -8,21 +8,21 @@ fn env() -> WowLuaEnv {
 }
 
 fn diff_constants_missing_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
         .join("wow-client-diff")
         .join("diff_constants_missing.txt")
 }
 
 fn diff_constants_wrong_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("docs")
         .join("wow-client-diff")
         .join("diff_constants_wrong.txt")
 }
 
 fn missing_constants_lua_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("src")
         .join("lua_api")
         .join("globals")

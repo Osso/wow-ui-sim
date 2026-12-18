@@ -7,7 +7,7 @@ use crate::perf_base_game;
 use std::time::Duration;
 use std::time::Instant;
 
-use wow_ui_sim::iced_app::benchmark_lfg_panel_open_in_gui;
+use sim_gui::iced_app::benchmark_lfg_panel_open_in_gui;
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;

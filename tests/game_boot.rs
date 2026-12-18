@@ -13,7 +13,7 @@ use wow_ui_sim::toc::TocFile;
 const TEST_ADDONS: &[&str] = &["Wowless", "WowlessData"];
 
 fn addons_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Interface/AddOns")
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("Interface/AddOns")
 }
 
 fn scan_game_addons() -> Vec<(String, PathBuf)> {
@@ -85,9 +85,16 @@ fn load_blizzard_game_addons(env: &WowLuaEnv) {
     if cfg!(feature = "client-wowforever") {
         // GroupFinderVanillaStyle_LoadUI is published by its LoD bootstrap.
         // The shipped Camelot startup stream includes that bootstrap before world entry.
-        for addon in wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
-            wow_ui_sim::loader::load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
-                .unwrap_or_else(|err| panic!("[load {}] FAILED: {err}", addon.name));
+        for addon in
+            wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game)
+        {
+            wow_ui_sim::loader::load_startup_addon(
+                &env.loader_env(),
+                &addon.toc_path,
+                addon.kind,
+                None,
+            )
+            .unwrap_or_else(|err| panic!("[load {}] FAILED: {err}", addon.name));
         }
     } else {
         let blizzard = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);

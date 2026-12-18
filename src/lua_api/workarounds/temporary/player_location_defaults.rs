@@ -151,7 +151,7 @@ mod tests {
         env.set_screen_mode(ScreenKind::Login);
 
         let ui = crate::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-            "CARGO_MANIFEST_DIR"
+            "WOW_UI_SIM_SOURCE_ROOT"
         )));
         let addons = crate::loader::discover_blizzard_addons_for_screen(&ui, ScreenKind::Login);
         assert!(
@@ -245,7 +245,7 @@ mod tests {
         );
 
         let ui = crate::client_profile::blizzard_ui_addons_dir_under(Path::new(env!(
-            "CARGO_MANIFEST_DIR"
+            "WOW_UI_SIM_SOURCE_ROOT"
         )));
         let addons = crate::loader::discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
         assert!(addons.iter().any(|(name, _)| name == "Blizzard_ObjectAPI"));

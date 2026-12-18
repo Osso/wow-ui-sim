@@ -1,24 +1,33 @@
 //! AbbreviateConfig userdata plus, on retail-12-0-5/Forever, the typed
 //! abbreviated-number formatter (see `formatter` submodule).
 mod config;
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod formatter;
 mod model;
 
-#[cfg(feature = "retail-12-0-5")]
-pub(crate) use formatter::format_value;
-#[cfg(feature = "retail-12-0-5")]
-pub(crate) use formatter::is_formatter;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-pub(crate) use formatter::{abbreviate_number, register};
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-mod formatter;
+pub(crate) use formatter::abbreviate_number;
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) use formatter::{
+    format_input as abbreviated_format_input, format_value, is_formatter, register,
+};
 
-use crate::lua_api::methods::{table_get, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use model::Breakpoint;
-use rilua::vm::{state::LuaState, value::Userdata};
+use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-const CONFIG_METATABLE: &str = "AbbreviateConfig";
 
 /// `AbbreviateConfig` userdata (AbbreviateConfigAPIDocumentation.lua):
 /// owns copied breakpoint rows behind Get/SetAbbreviateNumberData.
@@ -38,14 +47,7 @@ pub(crate) fn register_config(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn push_config(state: &mut LuaState, object: AbbreviateConfig) -> LuaResult<u32> {
-    let metatable = rilua::stdlib::new_metatable(state, CONFIG_METATABLE)?;
-    if table_get(state, Val::Table(metatable), "__index") == Val::Nil {
-        table_set_static(
-            state,
-            Val::Table(metatable),
-            "__index",
-            Val::Table(metatable),
-        );
+    if let Some(prepared) = crate::c_api::luaobject::prepare_type(state, "AbbreviateConfig")? {
         for (name, method) in [
             (
                 "GetAbbreviateNumberData",
@@ -53,13 +55,11 @@ fn push_config(state: &mut LuaState, object: AbbreviateConfig) -> LuaResult<u32>
             ),
             ("SetAbbreviateNumberData", set_abbreviate_data),
         ] {
-            table_set_rust_fn_static(state, metatable, name, method)?;
+            table_set_rust_fn_static(state, prepared.methods, name, method)?;
         }
     }
-    let reference = state
-        .gc
-        .alloc_userdata(Userdata::with_metatable(Box::new(object), metatable));
-    state.push(Val::Userdata(reference));
+    let object = crate::c_api::luaobject::allocate_object(state, "AbbreviateConfig", object)?;
+    state.push(object);
     Ok(1)
 }
 

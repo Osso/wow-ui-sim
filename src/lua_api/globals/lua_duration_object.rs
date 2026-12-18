@@ -1,73 +1,23 @@
-//! LuaDurationObject table-proxy type for WoW duration tracking.
-//!
-//! Implements `C_DurationUtil.CreateDuration()` which returns a plain Lua
-//! table with a shared metatable.  The result is `type() == "table"` — not
-//! userdata — matching the rilua proxy convention used by `AbbreviateConfig`,
-//! `FunctionContainer`, etc.
-//!
-//! The shared metatable is stored in the rilua registry under the key
-//! `__duration_obj_mt`.  The methods table (all method closures) is stored
-//! under `__duration_obj_methods`.  The per-instance numeric ID is stored at
-//! the integer key `0` in each object table (not writable via `__newindex`
-//! since that only guards string keys).
-//!
-//! Wired from `register_tail_globals` in `register.rs`, after
-//! `missing_surface::register_all`, so the duration surface is installed before
-//! Blizzard/addon Lua can request duration objects.
+//! LuaDurationObject userdata type for WoW duration tracking.
 
 pub(crate) mod core;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) mod formatting;
 
-use crate::lua_api::methods::{
-    call_function_state, create_table, registry_get, registry_set, table_get, table_set,
-    table_set_static,
-};
+use crate::lua_api::methods::{call_function_state, create_table, registry_set, table_set_static};
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
-use std::sync::atomic::{AtomicU64, Ordering};
 
-static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-
-const MT_KEY: &'static str = "__duration_obj_mt";
 const METHODS_KEY: &'static str = "__duration_obj_methods";
 
-/// Method names that `__newindex` treats as read-only.
-const METHOD_NAMES: &[&str] = &[
-    "Assign",
-    "Copy",
-    "EvaluateElapsedDuration",
-    "EvaluateElapsedPercent",
-    "EvaluateRemainingDuration",
-    "EvaluateRemainingPercent",
-    "EvaluateTotalDuration",
-    "GetClock",
-    "GetClockTime",
-    "GetElapsedDuration",
-    "GetElapsedPercent",
-    "GetEndTime",
-    "GetModRate",
-    "GetRemainingDuration",
-    "GetRemainingPercent",
-    "GetStartTime",
-    "GetTotalDuration",
-    "HasExpired",
-    "HasSecretValues",
-    "HasStarted",
-    "IsActive",
-    "IsZero",
-    "Reset",
-    "SetClock",
-    "SetTimeFromEnd",
-    "SetTimeFromStart",
-    "SetTimeSpan",
-    "SetToDefaults",
-];
-
-/// Metamethod names that are also read-only.
-const META_NAMES: &[&str] = &["__eq", "__index", "__metatable", "__newindex", "__tostring"];
+pub(crate) struct DurationObject;
 
 // ── Public entry point ────────────────────────────────────────────────────────
 
@@ -79,50 +29,47 @@ const META_NAMES: &[&str] = &["__eq", "__index", "__metatable", "__newindex", "_
 /// nil (matching the master behaviour).
 pub fn register_lua_duration_object(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
+    ensure_type(state)?;
+    let namespace = duration_namespace(state);
+    install_duration_factories(state, namespace);
+    install_legacy_current_time(state, namespace);
+    Ok(())
+}
 
-    // Build the shared metatable once and stash it in the registry.
-    ensure_metatable(state);
-
+fn duration_namespace(state: &mut LuaState) -> Val {
     let global = Val::Table(state.global);
+    let existing = crate::lua_api::methods::table_get(state, global, "C_DurationUtil");
+    if let Val::Table(_) = existing {
+        return existing;
+    }
+    let namespace = create_table(state);
+    crate::lua_api::methods::table_set(state, global, "C_DurationUtil", namespace);
+    namespace
+}
 
-    // Reuse or create C_DurationUtil namespace.
-    let ns = {
-        let existing = crate::lua_api::methods::table_get(state, global, "C_DurationUtil");
-        if let Val::Table(_) = existing {
-            existing
-        } else {
-            let ns = create_table(state);
-            crate::lua_api::methods::table_set(state, global, "C_DurationUtil", ns);
-            ns
-        }
-    };
-
-    // Install CreateDuration.
+fn install_duration_factories(state: &mut LuaState, namespace: Val) {
     let create_fn = make_closure(state, "C_DurationUtil.CreateDuration", create_duration);
-    table_set_static(state, ns, "CreateDuration", create_fn);
-
+    table_set_static(state, namespace, "CreateDuration", create_fn);
     // The shared modeled provider also serves existing Classic/earlier callers.
     let create_clock_fn = make_closure(
         state,
         "C_DurationUtil.CreateManualClock",
         crate::c_api::duration_clock::create,
     );
-    table_set_static(state, ns, "CreateManualClock", create_clock_fn);
+    table_set_static(state, namespace, "CreateManualClock", create_clock_fn);
+}
 
-    // Install GetCurrentTime only if missing; Retail 12.0.7 removed it.
-    let existing = crate::lua_api::methods::table_get(state, ns, "GetCurrentTime");
+fn install_legacy_current_time(state: &mut LuaState, namespace: Val) {
+    let existing = crate::lua_api::methods::table_get(state, namespace, "GetCurrentTime");
     if existing == Val::Nil && !cfg!(feature = "retail-12-0-7") {
         let get_time_fn = make_closure(state, "C_DurationUtil.GetCurrentTime", get_current_time);
-        table_set_static(state, ns, "GetCurrentTime", get_time_fn);
+        table_set_static(state, namespace, "GetCurrentTime", get_time_fn);
     }
-
-    Ok(())
 }
 
 /// Create a new `LuaDurationObject` table value for callers that expose
 /// duration objects through other namespaces such as `C_ActionBar`.
 pub(crate) fn new_duration_object_value(state: &mut LuaState) -> Val {
-    ensure_metatable(state);
     new_duration_object(state)
 }
 
@@ -169,105 +116,24 @@ fn get_current_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `__index(table, key)` — look up `key` in the instance table first, then
-/// fall back to the shared methods table.
-fn duration_index(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let self_val = crate::lua_bridge::stack_val(state, 1);
-    let key = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-
-    // Raw read from the instance table.
-    let raw = match self_val {
-        Val::Table(t_ref) => {
-            let key_ref = state.gc.intern_string(key.as_bytes());
-            state
-                .gc
-                .tables
-                .get(t_ref)
-                .map(|t| t.get_str(key_ref, &state.gc.string_arena))
-                .unwrap_or(Val::Nil)
-        }
-        _ => Val::Nil,
-    };
-    if raw != Val::Nil {
-        state.push(raw);
-        return Ok(1);
-    }
-
-    // Fall back to methods table.
-    let methods = registry_get(state, METHODS_KEY);
-    let val = match methods {
-        Val::Table(_) => crate::lua_api::methods::table_get(state, methods, &key),
-        _ => Val::Nil,
-    };
-    state.push(val);
-    Ok(1)
-}
-
-/// `__newindex(table, key, value)` — block writes to read-only keys; raw-set
-/// everything else directly into the instance table.
-fn duration_newindex(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let self_val = crate::lua_bridge::stack_val(state, 1);
-    let key = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    let value = crate::lua_bridge::stack_val(state, 3);
-
-    if is_readonly_key(&key) {
-        return Err(rilua::runtime_error(format!(
-            "Attempted to assign to read-only key {}",
-            key
-        )));
-    }
-
-    if let Val::Table(t_ref) = self_val {
-        let key_ref = state.gc.intern_string(key.as_bytes());
-        if let Some(t) = state.gc.tables.get_mut(t_ref) {
-            let _ = t.raw_set(Val::Str(key_ref), value, &state.gc.string_arena);
-        }
-        state.gc.barrier_back(t_ref);
-    }
-    Ok(0)
-}
-
-/// `__tostring(table)` — returns `"LuaDurationObject: 0x<hex-id>"`.
-fn duration_tostring(state: &mut LuaState) -> LuaResult<u32> {
-    let self_val = crate::lua_bridge::stack_val(state, 1);
-    let id = match self_val {
-        Val::Table(t_ref) => state
-            .gc
-            .tables
-            .get(t_ref)
-            .map(|t| t.get_int(0))
-            .and_then(|v| {
-                if let Val::Num(n) = v {
-                    Some(n as u64)
-                } else {
-                    None
-                }
-            })
-            .unwrap_or(0),
-        _ => 0,
-    };
-    let s = format!("LuaDurationObject: 0x{:016x}", id);
-    let val = create_string_static_owned(state, &s);
-    state.push(val);
-    Ok(1)
-}
-
 // ── Method bodies ─────────────────────────────────────────────────────────────
+
+pub(crate) fn is_duration_object(state: &LuaState, object: Val) -> bool {
+    let Val::Userdata(reference) = object else {
+        return false;
+    };
+    state
+        .gc
+        .userdata
+        .get(reference)
+        .and_then(|value| value.downcast_ref::<DurationObject>())
+        .is_some()
+}
 
 pub(crate) fn require_duration(state: &mut LuaState, index: i32) -> LuaResult<Val> {
     let object = crate::lua_bridge::stack_val(state, index);
-    let expected = registry_get(state, MT_KEY);
-    if let (Val::Table(reference), Val::Table(metatable)) = (object, expected) {
-        let actual = state
-            .gc
-            .tables
-            .get(reference)
-            .and_then(|table| table.metatable());
-        if actual == Some(metatable) {
-            return Ok(object);
-        }
+    if is_duration_object(state, object) {
+        return Ok(object);
     }
     Err(rilua::runtime_error(format!(
         "expected LuaDurationObject at argument {index}"
@@ -291,7 +157,7 @@ fn m_copy(state: &mut LuaState) -> LuaResult<u32> {
 
 fn m_get_clock(state: &mut LuaState) -> LuaResult<u32> {
     let object = crate::lua_bridge::stack_val(state, 1);
-    let clock = table_get(state, object, "clock");
+    let clock = core::read_clock_binding(state, object);
     state.push(clock);
     Ok(1)
 }
@@ -303,7 +169,7 @@ fn m_set_clock(state: &mut LuaState) -> LuaResult<u32> {
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 2))?;
     let object = require_duration(state, 1)?;
     core::require_secret_access(state, object)?;
-    table_set(state, object, "clock", clock);
+    core::write_clock_binding(state, object, clock);
     Ok(0)
 }
 
@@ -326,84 +192,35 @@ fn m_has_secret_values(state: &mut LuaState) -> LuaResult<u32> {
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
-/// Returns true if `key` is a method or metamethod name (write-protected).
-fn is_readonly_key(key: &str) -> bool {
-    #[cfg(feature = "retail-12-0-5")]
-    if formatting::METHOD_NAMES.contains(&key) {
-        return true;
-    }
-    METHOD_NAMES.contains(&key) || META_NAMES.contains(&key)
-}
-
-/// Allocate a new duration proxy table, assign the shared metatable, and
-/// store the instance ID at integer key 0.
+/// Allocate a new duration userdata and initialize its private timing table.
 fn new_duration_object(state: &mut LuaState) -> Val {
-    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-    let obj_ref = state.gc.alloc_table(Table::new());
-
-    // Store instance ID at integer key 0 (invisible to string-keyed __newindex).
-    if let Some(t) = state.gc.tables.get_mut(obj_ref) {
-        let _ = t.raw_set(Val::Num(0.0), Val::Num(id as f64), &state.gc.string_arena);
-    }
-
-    // Attach shared metatable.
-    let mt = registry_get(state, MT_KEY);
-    if let (Val::Table(_), Val::Table(mt_ref)) = (Val::Table(obj_ref), mt) {
-        if let Some(t) = state.gc.tables.get_mut(obj_ref) {
-            t.set_metatable(Some(mt_ref));
-        }
-    }
-
-    state.gc.barrier_back(obj_ref);
-    let object = Val::Table(obj_ref);
+    ensure_type(state).expect("duration object protocol initialization");
+    let object =
+        crate::c_api::luaobject::allocate_object(state, "LuaDurationObject", DurationObject)
+            .expect("duration object allocation");
+    core::attach_slots(state, object).expect("duration object timing table");
     core::initialize(state, object);
     object
 }
 
-/// Build (or retrieve from the registry) the shared metatable.
-///
-/// The metatable has:
-/// - `__index`    → Rust fn (instance raw → methods fallback)
-/// - `__newindex` → Rust fn (blocks method-name writes)
-/// - `__tostring` → Rust fn (formats with instance ID)
-/// - `__metatable` = false  (hides the metatable from Lua `getmetatable`)
-fn ensure_metatable(state: &mut LuaState) {
-    // Already built in a previous call.
-    if let Val::Table(_) = registry_get(state, MT_KEY) {
-        return;
-    }
-
-    // Build the shared methods table.
-    let methods = build_methods_table(state);
-    registry_set(state, METHODS_KEY, methods);
-
-    // Build the metatable.
-    let mt = create_table(state);
-
-    let index_fn = make_closure(state, "__duration_index", duration_index);
-    table_set_static(state, mt, "__index", index_fn);
-
-    let newindex_fn = make_closure(state, "__duration_newindex", duration_newindex);
-    table_set_static(state, mt, "__newindex", newindex_fn);
-
-    let tostring_fn = make_closure(state, "__duration_tostring", duration_tostring);
-    table_set_static(state, mt, "__tostring", tostring_fn);
-
-    // __metatable = false hides the metatable (getmetatable returns false).
-    table_set_static(state, mt, "__metatable", Val::Bool(false));
-
-    registry_set(state, MT_KEY, mt);
-}
-
-/// Build the shared methods table installed as the fallback for `__index`.
-fn build_methods_table(state: &mut LuaState) -> Val {
-    let methods = create_table(state);
+fn ensure_type(state: &mut LuaState) -> LuaResult<()> {
+    let Some(prepared) = crate::c_api::luaobject::prepare_type(state, "LuaDurationObject")? else {
+        return Ok(());
+    };
+    let methods = Val::Table(prepared.methods);
     install_lifecycle_methods(state, methods);
     install_query_methods(state, methods);
     core::register(state, methods);
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     formatting::register(state, methods);
-    methods
+    registry_set(state, METHODS_KEY, methods);
+    Ok(())
 }
 
 /// Install Assign and Copy — methods that write or clone the duration object.
@@ -459,13 +276,4 @@ fn make_closure(state: &mut LuaState, name: &'static str, func: rilua::RustFn) -
     use rilua::vm::closure::{Closure, RustClosure};
     let closure = Closure::Rust(RustClosure::new(func, name));
     Val::Function(state.gc.alloc_closure(closure))
-}
-
-/// Intern an owned string and return it as a `Val::Str`.
-///
-/// Unlike `create_string_static`, this handles runtime-built strings such as
-/// the `__tostring` output.
-fn create_string_static_owned(state: &mut LuaState, s: &str) -> Val {
-    let r = state.gc.intern_string(s.as_bytes());
-    Val::Str(r)
 }

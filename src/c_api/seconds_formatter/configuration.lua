@@ -163,19 +163,20 @@ end
 
 function methods:FormatZero(abbreviation) return methods.Format(self, 0, abbreviation) end
 
-local prototype = newproxy(true)
-local metatable = getmetatable(prototype)
-metatable.__index = function(object, key)
-  local values = configuration(object)
-  local method = methods[key]
-  if method ~= nil then return method end
-  return values[key]
-end
-metatable.__newindex = function() error("SecondsFormatter fields are read-only", 2) end
-metatable.__metatable = false
+local luaobject = debug.getregistry().__wow_luaobject
+local formatter_type = luaobject.make_type(
+  "SecondsFormatter",
+  methods,
+  { FormatNumber = luaobject.shared_format_number() },
+  { lookup = function(object, key)
+      if key == "defaultAbbreviation" or key == "rounding" then return nil end
+      local values = configurations[object]
+      if values ~= nil then return values[key] end
+      return nil
+    end })
 
 function C_StringUtil.CreateSecondsFormatter()
-  local object = newproxy(prototype)
+  local object = formatter_type.new()
   configurations[object] = new_configuration()
   return object
 end

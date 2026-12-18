@@ -20,6 +20,17 @@ struct ResolvedTexturePath {
 
 // ── Visibility logic ──────────────────────────────────────────────────────────
 
+fn frame_bool_attribute(frame: &crate::widget::Frame, name: &str, default: bool) -> bool {
+    frame
+        .attributes
+        .get(name)
+        .and_then(|value| match value {
+            crate::widget::AttributeValue::Boolean(flag) => Some(*flag),
+            _ => None,
+        })
+        .unwrap_or(default)
+}
+
 pub(super) fn button_texture_should_show(
     sim: &crate::lua_api::SimState,
     button_id: u64,
@@ -29,30 +40,18 @@ pub(super) fn button_texture_should_show(
         .widgets
         .get(button_id)
         .map(|frame| {
-            let enabled = frame
-                .attributes
-                .get("__enabled")
-                .and_then(|v| match v {
-                    crate::widget::AttributeValue::Boolean(b) => Some(*b),
-                    _ => None,
-                })
-                .unwrap_or(true);
-            let checked = frame
-                .attributes
-                .get("__checked")
-                .and_then(|v| match v {
-                    crate::widget::AttributeValue::Boolean(b) => Some(*b),
-                    _ => None,
-                })
-                .unwrap_or(false);
-            (enabled, checked, frame.button_state)
+            (
+                frame_bool_attribute(frame, "__enabled", true),
+                frame_bool_attribute(frame, "__checked", false),
+                frame.button_state,
+            )
         })
         .unwrap_or((true, false, 0));
     match parent_key {
         "NormalTexture" => enabled && button_state == 0,
         "PushedTexture" => enabled && button_state == 1,
         "DisabledTexture" => !enabled,
-        "HighlightTexture" => false,
+        "HighlightTexture" => true,
         "CheckedTexture" => enabled && checked,
         "DisabledCheckedTexture" => !enabled && checked,
         _ => true,

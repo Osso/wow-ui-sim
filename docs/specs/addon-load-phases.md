@@ -87,7 +87,7 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 - `src/loader/addon_order.rs` — orders packaged startup addons and dependencies.
 - `src/loader/mod.rs` — discovers startup roots and prerequisite addons.
 - `src/loader/startup_addons.rs` — builds the ordered startup stream, registers follower declarations, and submits startup followers.
-- `src/bin/wow_sim/addon_loading.rs` — registers packaged follower declarations before Blizzard startup, registers third-party declarations, and skips startup roots already loaded by followers.
+- `crates/sim-gui/src/bin/wow_sim/addon_loading.rs` — registers packaged follower declarations before Blizzard startup, registers third-party declarations, and skips startup roots already loaded by followers.
 - `src/c_api/c_addons.rs` — exposes startup follower processing through the runtime loader.
 - `src/c_api/c_addons_runtime.rs` — resolves runtime dependencies and submits `LoadWith` followers.
 - `src/c_api/helpers.rs`, `src/c_api/secure_publication.rs`, and generated `src/c_api/secure_publication_data.rs` — route implemented members through verified R88y flags; the source CSV and generator are `data/secure-publication/retail-12-1-5-70688.csv` and `tools/gen_r88y_secure_publication.py`. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.

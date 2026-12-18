@@ -137,3 +137,12 @@ fn seed_console_saved_variables_without_persistence(
         ));
     }
 }
+
+#[cfg(test)]
+#[test]
+fn saved_variables_tracing_target_keeps_crate_prefix() {
+    assert_eq!(
+        module_path!(),
+        "wow_ui_sim_core::loader::addon_saved_variables"
+    );
+}

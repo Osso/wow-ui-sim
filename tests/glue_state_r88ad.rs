@@ -18,7 +18,7 @@ fn login_env() -> common::LockedEnv {
         env.set_screen_size(1024.0, 768.0);
         env.set_screen_mode(ScreenKind::Login);
         let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-            env!("CARGO_MANIFEST_DIR"),
+            env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
         ));
         for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Login) {
             load_addon(&env.loader_env(), &toc)

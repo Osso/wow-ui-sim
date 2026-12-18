@@ -1,0 +1,168 @@
+[package]
+name = "sim-gui"
+version.workspace = true
+edition = "2024"
+license = "GPL-3.0-only"
+description = "Iced GUI front end and simulator binaries for wow-ui-sim"
+default-run = "wow-sim"
+
+[lib]
+name = "sim_gui"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wow-sim"
+path = "src/bin/wow_sim/main.rs"
+
+[[bin]]
+name = "bench_spellbook"
+path = "src/bin/bench_spellbook.rs"
+required-features = ["gui", "tools"]
+
+[[bin]]
+name = "bench_steady_state"
+path = "src/bin/bench_steady_state.rs"
+required-features = ["gui", "tools"]
+
+[dependencies]
+wow-ui-sim = { package = "wow-ui-sim-core", path = "../wow-ui-sim-core", default-features = false }
+clap = { version = "4", features = ["derive"] }
+dirs = "5.0"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+serde_json = "1.0"
+libc = "0.2"
+image = "0.25"
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "2fc5a775df2fd5997e2b6f16cd38d99adefb3b80" }
+rustc-hash = "2.1.2"
+tokio = { version = "1", features = ["sync", "rt", "time"] }
+iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
+iced-dynamic = { path = "../../iced-dynamic", optional = true }
+iced_wgpu = { version = "0.14", optional = true, path = "../../iced-wgpu-patched" }
+iced_runtime = { version = "0.14", optional = true }
+wgpu = { version = "27.0", optional = true }
+bytemuck = { version = "1.21", features = ["derive"], optional = true }
+pollster = { version = "0.4", optional = true }
+webp = { version = "0.3.1", optional = true }
+winapi = { version = "0.3", features = ["winuser"], optional = true }
+asset-resolver = { git = "https://github.com/world-of-osso/asset-resolver", rev = "33bfe439df82cd2f69257798fd163abc42f8f4a3", optional = true }
+cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
+cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
+cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+image-blp = "1"
+tempfile = "3"
+pollster = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+sha2 = "0.10"
+tracing = "0.1"
+wow-ui-sim-test-harness = { path = "../test-harness" }
+sim-data = { path = "../sim-data" }
+sim-data-profile = { path = "../sim-data-profile" }
+sim-texture = { path = "../sim-texture" }
+sim-toc = { path = "../sim-toc" }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+wow-ui-sim-dylib = { path = "../wow-ui-sim-dylib" }
+
+[[test]]
+name = "integration"
+path = "../../tests/integration.rs"
+
+[[test]]
+name = "run_tests_cli"
+path = "../../tests/cli/run_tests.rs"
+
+[[test]]
+name = "prefork_full_ui"
+path = "../../tests/prefork_full_ui.rs"
+harness = false
+required-features = ["prefork-full-ui"]
+
+[features]
+optional-tests = ["wow-ui-sim/optional-tests"]
+tools = ["wow-ui-sim/tools"]
+ellesmere-acceptance = ["wow-ui-sim/ellesmere-acceptance", "client-wowforever"]
+default = ["sound", "gui", "casc", "client-retail"]
+sound = ["wow-ui-sim/sound", "casc"]
+gui = ["wow-ui-sim/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:iced-layout-inspector", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
+casc = ["wow-ui-sim/casc", "dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats"]
+fast-build = ["gui", "wow-ui-sim/fast-build", "dep:iced-dynamic"]
+rehash-stats = ["wow-ui-sim/rehash-stats"]
+intern-stats = ["wow-ui-sim/intern-stats"]
+housing-room-queries = ["wow-ui-sim/housing-room-queries"]
+housing-blueprints = ["wow-ui-sim/housing-blueprints", "housing-room-queries"]
+housing-host-state = ["wow-ui-sim/housing-host-state"]
+profession-spec-paths = ["wow-ui-sim/profession-spec-paths"]
+housing-inspect-mode = ["wow-ui-sim/housing-inspect-mode"]
+house-exterior-model = ["wow-ui-sim/house-exterior-model"]
+unit-aura-queries = ["wow-ui-sim/unit-aura-queries"]
+aura-instance-cancel = ["wow-ui-sim/aura-instance-cancel"]
+bnet-chat = ["wow-ui-sim/bnet-chat"]
+bnet-presence = ["wow-ui-sim/bnet-presence"]
+bnet-friend-social = ["wow-ui-sim/bnet-friend-social"]
+simulated-mouse-input = ["wow-ui-sim/simulated-mouse-input"]
+encounter-warning-settings = ["wow-ui-sim/encounter-warning-settings"]
+encounter-warning-visibility = ["wow-ui-sim/encounter-warning-visibility"]
+encounter-warning-previews = ["wow-ui-sim/encounter-warning-previews"]
+lfg-endgame-edit-policy = ["wow-ui-sim/lfg-endgame-edit-policy"]
+nameplate-configuration = ["wow-ui-sim/nameplate-configuration"]
+explicit-stat-inputs = ["wow-ui-sim/explicit-stat-inputs"]
+garrison-host-inputs = ["wow-ui-sim/garrison-host-inputs"]
+lair-state-queries = ["wow-ui-sim/lair-state-queries"]
+temporary-enchant-cancel = ["wow-ui-sim/temporary-enchant-cancel"]
+quest-hub-relations = ["wow-ui-sim/quest-hub-relations"]
+fullscreen-browser-close = ["wow-ui-sim/fullscreen-browser-close"]
+rest-policy-flags = ["wow-ui-sim/rest-policy-flags"]
+boolean-color-selection = ["wow-ui-sim/boolean-color-selection"]
+nameplate-hit-test-insets = ["wow-ui-sim/nameplate-hit-test-insets"]
+cooldown-alert-types = ["wow-ui-sim/cooldown-alert-types"]
+spell-classification-queries = ["wow-ui-sim/spell-classification-queries"]
+player-combat-query = ["wow-ui-sim/player-combat-query"]
+raid-target-removal = ["wow-ui-sim/raid-target-removal"]
+world-marker-placement = ["wow-ui-sim/world-marker-placement"]
+totem-duration = ["wow-ui-sim/totem-duration"]
+table-count-info = ["wow-ui-sim/table-count-info"]
+weather-state = ["wow-ui-sim/weather-state"]
+cinematic-summary = ["wow-ui-sim/cinematic-summary"]
+vehicle-seats = ["wow-ui-sim/vehicle-seats"]
+unit-role-assignment = ["wow-ui-sim/unit-role-assignment"]
+charged-power-points = ["wow-ui-sim/charged-power-points"]
+retail-12-0-0 = ["wow-ui-sim/retail-12-0-0", "rest-policy-flags", "player-combat-query", "raid-target-removal", "boolean-color-selection", "bnet-chat", "nameplate-configuration", "cooldown-alert-types", "spell-classification-queries", "encounter-warning-settings", "aura-instance-enumeration", "action-spell-range", "housing-host-state"]
+retail-12-0-5 = ["wow-ui-sim/retail-12-0-5", "retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model"]
+retail-12-0-7 = ["wow-ui-sim/retail-12-0-7", "retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries"]
+retail-12-1-0 = ["wow-ui-sim/retail-12-1-0", "retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close"]
+retail-12-1-5 = ["wow-ui-sim/retail-12-1-5", "retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects"]
+native-duration-formatting = ["wow-ui-sim/native-duration-formatting"]
+base-spell-relationships = ["wow-ui-sim/base-spell-relationships"]
+maw-power-model = ["wow-ui-sim/maw-power-model"]
+maw-power-rarity-info = ["wow-ui-sim/maw-power-rarity-info", "maw-power-model"]
+action-spell-range = ["wow-ui-sim/action-spell-range"]
+aura-spell-classifications = ["wow-ui-sim/aura-spell-classifications"]
+timed-signal-maps = ["wow-ui-sim/timed-signal-maps"]
+aura-xml-widgets = ["wow-ui-sim/aura-xml-widgets"]
+aura-containers = ["wow-ui-sim/aura-containers", "aura-instance-enumeration"]
+aura-instance-enumeration = ["wow-ui-sim/aura-instance-enumeration"]
+on-update-modes = ["wow-ui-sim/on-update-modes"]
+player-cast-durations = ["wow-ui-sim/player-cast-durations"]
+forbidden-aspects = ["wow-ui-sim/forbidden-aspects"]
+forbidden-animation-aspects = ["wow-ui-sim/forbidden-animation-aspects", "forbidden-aspects"]
+numeric-rule-formatters = ["wow-ui-sim/numeric-rule-formatters"]
+interaction-dialogs = ["wow-ui-sim/interaction-dialogs"]
+quest-giver-requests = ["wow-ui-sim/quest-giver-requests"]
+player-requests = ["wow-ui-sim/player-requests", "interaction-dialogs"]
+prefork-full-ui = ["wow-ui-sim/prefork-full-ui"]
+profile-retail = ["wow-ui-sim/profile-retail"]
+client-retail = ["wow-ui-sim/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths"]
+client-ptr = ["wow-ui-sim/client-ptr", "retail-12-1-5", "unit-role-assignment"]
+client-wrath = ["wow-ui-sim/client-wrath", "action-spell-range"]
+client-mists = ["wow-ui-sim/client-mists", "prefork-full-ui"]
+client-era = ["wow-ui-sim/client-era", "aura-spell-classifications"]
+client-anniversary = ["wow-ui-sim/client-anniversary", "aura-spell-classifications"]
+client-wowforever = ["wow-ui-sim/client-wowforever", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info"]

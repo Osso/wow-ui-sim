@@ -129,7 +129,7 @@ fn aura_instance_ids_private_queries_follow_existing_private_state() {
 fn aura_instance_ids_source_reports_filter_match_separately() {
     let env = seeded_env();
     let path = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ))
     .join("Blizzard_AuraContainer/Blizzard_AuraContainerSources.lua");
     env.exec(&std::fs::read_to_string(path).unwrap()).unwrap();

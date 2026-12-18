@@ -45,17 +45,41 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
 }
 
 fn detach_from_old_parent(widgets: &mut WidgetRegistry, child_id: u64, old_parent_id: Option<u64>) {
-    if let Some(old_pid) = old_parent_id
-        && let Some(old_parent) = widgets.get_mut_visual(old_pid)
-    {
-        old_parent.children.retain(|&id| id != child_id);
-        old_parent
-            .children_keys
-            .retain(|_, value| *value != child_id);
+    if let Some(old_pid) = old_parent_id {
+        let detached_button_text = detached_text_from_button(widgets, child_id, old_pid);
+        if let Some(old_parent) = widgets.get_mut_visual(old_pid) {
+            old_parent.children.retain(|&id| id != child_id);
+            old_parent
+                .children_keys
+                .retain(|_, value| *value != child_id);
+            if detached_button_text {
+                clear_button_text_fields(old_parent);
+            }
+        }
     }
     if let Some(child) = widgets.get_mut_visual(child_id) {
         child.parent_key = None;
     }
+}
+
+fn detached_text_from_button(widgets: &WidgetRegistry, child_id: u64, parent_id: u64) -> bool {
+    let is_font_string = widgets
+        .get(child_id)
+        .is_some_and(|child| child.widget_type == crate::widget::WidgetType::FontString);
+    let parent = widgets.get(parent_id);
+    is_font_string
+        && parent.is_some_and(|p| {
+            matches!(
+                p.widget_type,
+                crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
+            ) && p.children_keys.get("Text") == Some(&child_id)
+        })
+}
+
+fn clear_button_text_fields(button: &mut crate::widget::Frame) {
+    button.text = None;
+    button.text_stripped = None;
+    button.text_segments.clear();
 }
 
 fn read_parent_props(

@@ -3,8 +3,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn item_quality_color_reads_current_globals() {
     let env = WowLuaEnv::new().unwrap();
-    let getter = if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath { "GetItemQualityColor" } else { "C_Item.GetItemQualityColor" };
-    env.exec(&format!("__test_quality_getter = {getter}")).unwrap();
+    let getter =
+        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+            "GetItemQualityColor"
+        } else {
+            "C_Item.GetItemQualityColor"
+        };
+    env.exec(&format!("__test_quality_getter = {getter}"))
+        .unwrap();
     install_quality_channels(&env);
     env.exec(QUALITY_GLOBALS_PROBE).unwrap();
 }
@@ -20,7 +26,8 @@ fn install_quality_channels(env: &WowLuaEnv) {
         } else {
             f64::from(byte as f32 / 255.0)
         };
-        env.exec(&format!("qualityBytes[{byte}] = {channel}")).unwrap();
+        env.exec(&format!("qualityBytes[{byte}] = {channel}"))
+            .unwrap();
     }
     let setup = if modern {
         "function QualityChannel(i) return qualityBytes[i*16] end; function QualityExpected(v) return qualityBytes[math.floor(v*255+0.5)] end"
@@ -74,9 +81,9 @@ fn merchant_product_info_reports_the_indexed_quality_color() {
     env.exec("RegisterPlayerInteraction = function() end")
         .unwrap();
 
-    let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
-    );
+    let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
+    ));
     let consumer_path = addons.join("Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua");
     let source = std::fs::read_to_string(&consumer_path)
         .unwrap_or_else(|error| panic!("read {}: {error}", consumer_path.display()));
@@ -127,7 +134,7 @@ fn mists_ui_parent_builds_colors_from_current_globals() {
     )
     .unwrap();
     let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     let source =
         std::fs::read_to_string(root.join("Blizzard_UIParent/Mists/UIParent.lua")).unwrap();

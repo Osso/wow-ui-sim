@@ -89,6 +89,14 @@ fn raw_field(state: &mut LuaState, value: Val, name: &'static [u8]) -> Val {
         .unwrap_or(Val::Nil)
 }
 
+pub(crate) fn project_forbidden_frame(state: &mut LuaState, value: Val) -> LuaResult<Val> {
+    let constructor = registry_get(state, "__wow_forbidden_frame_proxy");
+    if !matches!(constructor, Val::Function(_)) {
+        return Ok(value);
+    }
+    call_function_state(state, constructor, &[value])
+}
+
 pub(crate) fn project_public(state: &mut LuaState, value: Val) -> Val {
     let public = raw_field(state, value, b"__wowPublicObject");
     if native_frame_id_from_val(state, public).is_none() {

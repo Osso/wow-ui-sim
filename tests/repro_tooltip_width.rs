@@ -28,7 +28,10 @@ fn test_tooltip_width_with_colors() {
     .unwrap();
     let width_without_markup = measure_tooltip_width(&env, &mut font_system);
 
-    assert!(width_without_markup > 30.0, "visible text must contribute width");
+    assert!(
+        width_without_markup > 30.0,
+        "visible text must contribute width"
+    );
     assert!(
         (width_with_markup - width_without_markup).abs() < 1.0,
         "nested color markup must not change tooltip width: {width_with_markup} vs {width_without_markup}"
@@ -37,7 +40,7 @@ fn test_tooltip_width_with_colors() {
 
 fn measure_tooltip_width(env: &WowLuaEnv, font_system: &mut WowFontSystem) -> f32 {
     let mut state = env.state().borrow_mut();
-    wow_ui_sim::iced_app::tooltip::prepare_tooltip_layout(&mut state, font_system);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, font_system);
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     state.widgets.get(id).unwrap().width
 }

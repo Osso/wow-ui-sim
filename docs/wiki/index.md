@@ -5607,3 +5607,7 @@ The [VAS system page](systems/store-secure-vas.md) records the empty-default Ret
 ## [2026-12-09] investigation | Pet Journal, LFG reward hover and Adventure Map insets
 
 [Selected original consumers](investigations/consumer-selection-and-red-proof.md#pet-journal-lfg-reward-hover-and-adventure-map-inset-inputs) separate species and instance flags, encounter masks and inset descriptors.
+
+## [2026-12-17] investigation | Rilua globals enumeration performance
+
+[Generic next/string cache work](investigations/rilua-globals-enumeration-performance.md) records the 46,525-key Retail workload, quiet opt21 SCAN 177–247 ms versus globals-b 737–1106 ms, load-sensitive runs, and W20 GlobalStrings masking. Later rilua-taint-path work completes the tainted globals builder in 175 ms and the intact Retail suite with zero watchdog lines.

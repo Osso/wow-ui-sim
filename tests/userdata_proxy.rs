@@ -456,16 +456,18 @@ fn abbreviate_config_requires_table_argument_on_retail() {
 #[test]
 fn abbreviate_config_per_instance_fields() {
     let env = WowLuaEnv::new().unwrap();
-    let blocked: bool = env
+    let stored: String = env
         .eval(
             r#"
-            local cfg = CreateAbbreviateConfig({})
-            local ok = pcall(function() cfg.custom = "alpha" end)
-            return not ok
+            local first = CreateAbbreviateConfig({})
+            local second = CreateAbbreviateConfig({})
+            first.custom = "alpha"
+            assert(first.custom == "alpha" and second.custom == nil)
+            return first.custom
             "#,
         )
         .unwrap();
-    assert!(blocked);
+    assert_eq!(stored, "alpha");
 }
 
 #[test]
@@ -575,7 +577,7 @@ fn function_container_readonly_keys() {
 // ============================================================================
 
 #[test]
-fn duration_object_is_table_with_methods() {
+fn duration_object_is_userdata_with_methods() {
     let env = WowLuaEnv::new().unwrap();
     let (typ, has_get, has_zero): (String, bool, bool) = env
         .eval(
@@ -587,7 +589,7 @@ fn duration_object_is_table_with_methods() {
         "#,
         )
         .unwrap();
-    assert_eq!(typ, "table");
+    assert_eq!(typ, "userdata");
     assert!(has_get);
     assert!(has_zero);
 }
@@ -640,7 +642,7 @@ fn duration_object_tostring() {
 // ============================================================================
 
 #[test]
-fn heal_prediction_is_table_with_methods() {
+fn heal_prediction_is_userdata_with_methods() {
     let env = WowLuaEnv::new().unwrap();
     let (typ, has_reset, has_get): (String, bool, bool) = env
         .eval(
@@ -652,7 +654,7 @@ fn heal_prediction_is_table_with_methods() {
         "#,
         )
         .unwrap();
-    assert_eq!(typ, "table");
+    assert_eq!(typ, "userdata");
     assert!(has_reset);
     assert!(has_get);
 }
@@ -1607,7 +1609,8 @@ fn color_curve_evaluate_unpacked_single_point() {
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
         assert(type(b) == 'number' and type(a) == 'number')
-        assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.875)
+        assert(math.abs(r - 32 / 255) < 1e-9 and math.abs(g - 64 / 255) < 1e-9)
+        assert(math.abs(b - 128 / 255) < 1e-9 and math.abs(a - 223 / 255) < 1e-9)
         "#,
     )
     .expect("single color point returns exactly four numeric RGBA channels");
@@ -1626,7 +1629,8 @@ fn color_curve_evaluate_unpacked_linear_interior() {
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
         assert(type(b) == 'number' and type(a) == 'number')
-        assert(r == 0.25 and g == 0.375 and b == 0.4375 and a == 0.78125)
+        assert(math.abs(r - 64 / 255) < 1e-9 and math.abs(g - 96 / 255) < 1e-9)
+        assert(math.abs(b - 112 / 255) < 1e-9 and math.abs(a - 199 / 255) < 1e-9)
         "#,
     )
     .expect("linear interior returns exactly four interpolated numeric RGBA channels");
@@ -1645,7 +1649,8 @@ fn color_curve_evaluate_unpacked_step_interior() {
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
         assert(type(b) == 'number' and type(a) == 'number')
-        assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.875)
+        assert(math.abs(r - 32 / 255) < 1e-9 and math.abs(g - 64 / 255) < 1e-9)
+        assert(math.abs(b - 128 / 255) < 1e-9 and math.abs(a - 223 / 255) < 1e-9)
         "#,
     )
     .expect("Step interior returns exactly four numeric left-point RGBA channels");

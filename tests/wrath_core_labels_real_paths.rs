@@ -331,7 +331,7 @@ fn render_glyphs(
     fonts: &std::rc::Rc<std::cell::RefCell<wow_ui_sim::render::WowFontSystem>>,
     root: &str,
 ) -> Vec<([f32; 2], [f32; 2])> {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::{GlyphAtlas, shader::GLYPH_ATLAS_TEX_INDEX};
     let mut glyphs = GlyphAtlas::new();
     let mut sim = env.state().borrow_mut();

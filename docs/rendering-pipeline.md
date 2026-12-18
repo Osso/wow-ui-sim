@@ -143,7 +143,7 @@ Set viewport and scissor to widget bounds, bind pipeline/uniforms/textures, draw
 
 ## Iced Integration
 
-**File:** `src/iced_app/render.rs`
+**File:** `crates/sim-gui/src/iced_app/render.rs`
 
 ### shader::Program Implementation
 
@@ -360,34 +360,34 @@ frame-level sort.
 
 ## Mouse Hit Testing
 
-**File:** `src/iced_app/view.rs`
+**Files:** `crates/sim-gui/src/iced_app/frame_collect.rs`, `crates/sim-gui/src/iced_app/hit_grid.rs`, `crates/sim-gui/src/iced_app/view/hit_testing.rs`
 
-### Excluded Frames (lines 21-25)
+### Excluded Frames (`frame_collect.rs` lines 10-19)
 
-`UIParent`, `Minimap`, `WorldFrame`, `DEFAULT_CHAT_FRAME`, `ChatFrame1`, `EventToastManagerFrame`, `EditModeManagerFrame`
+`HIT_TEST_EXCLUDED`: `UIParent`, `Minimap`, `WorldFrame`, `DEFAULT_CHAT_FRAME`, `ChatFrame1`, `EventToastManagerFrame`, `EditModeManagerFrame`
 
-### Hit-Test Building (lines 31-63)
+### Hit-Test Building (`frame_collect.rs` lines 156-190)
 
-Filter visible, mouse-enabled, non-excluded frames. Hit ordering consumes flattened render-bucket rank rather than reconstructing raw strata/level order, so grouped descendants cannot steal input through an independent panel. The rank persists through coalesced Hide→Show and is invalidated when reparenting changes owner groups.
+`collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit ordering consumes flattened render-bucket rank rather than reconstructing raw strata/level order, so grouped descendants cannot steal input through an independent panel. The rank persists through coalesced Hide→Show and is invalidated when reparenting changes owner groups.
 
-### Query (lines 512-524)
+### Query (`view/hit_testing.rs` lines 34-47)
 
-Iterate in reverse render order. Return first frame containing the point.
+`hit_test()` asks `HitGrid::topmost_matching_at()` for the topmost mouse-accepting frame, then descends to the deepest eligible child under the pointer.
 
 ---
 
 ## Alpha Propagation
 
-**File:** `src/iced_app/render.rs` lines 344-376
+**File:** `crates/sim-gui/src/iced_app/strata_emit.rs` lines 32-58
 
 ```rust
-fn collect_ancestor_visible_ids(registry) -> HashMap<u64, f32> {
-    // BFS from roots, effective_alpha = parent_alpha * frame.alpha
-    // Only descend into visible children
+fn chain_effective_alpha_from(start_id: Option<u64>, registry) -> f32 {
+    // Walk parent_id chain; return 0.0 if a frame is not displayed
+    // Multiply each frame.alpha while walking toward the root
 }
 ```
 
-Each frame receives `eff_alpha = parent_alpha * own_alpha`. Frames with alpha <= 0 are skipped during rendering.
+Each frame receives `effective_alpha = parent_alpha * own_alpha`. Frames with `effective_alpha <= 0` are skipped during rendering.
 
 ---
 
@@ -446,8 +446,8 @@ Framebuffer (presented by iced)
 | Shader Source | `src/render/shader/quad.wgsl` | WGSL vertex/fragment shaders |
 | Texture Atlas | `src/render/shader/atlas.rs` | Tiered atlases, UV computation |
 | Primitive | `src/render/shader/primitive.rs` | WowUiPrimitive, texture resolution |
-| Rendering | `src/iced_app/render.rs` | Frame traversal, quad emission |
-| Hit Testing | `src/iced_app/view.rs` | Strata sorting, containment tests |
+| Rendering | `crates/sim-gui/src/iced_app/render.rs` | Frame traversal, quad emission |
+| Hit Testing | `crates/sim-gui/src/iced_app/view.rs` | Strata sorting, containment tests |
 | Glyphs | `src/render/glyph.rs` | GlyphAtlas, text emission |
 | Fonts | `src/render/font.rs` | cosmic-text integration |
 | Headless Render | `src/render/headless.rs` | Single-image and shared-atlas screenshot pipeline |

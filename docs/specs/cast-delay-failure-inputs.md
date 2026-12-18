@@ -32,7 +32,7 @@ The input accepts any active timed-cast state, including an expired deadline not
 
 ## Tests asserting this spec
 
-- `src/iced_app/casting/input_tests.rs`: actual spell producers, delay/failure callbacks, completion/effect boundary, reentrancy and specialization leak regression.
+- `src/lua_api/cast_completion/input_tests.rs`: actual spell producers, delay/failure callbacks, completion/effect boundary, reentrancy and specialization leak regression.
 - `tests/spell_casting.rs`: real Blizzard cast bar consumer.
 
 ### Development proof

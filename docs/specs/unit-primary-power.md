@@ -20,7 +20,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 - `tests/forever_transaction_consumers.rs::class_and_form_change_original_power_bar`
 
-- `src/bin/wow_sim/startup.rs::tests::shipped_scenario_uses_selected_class_power`
+- `crates/sim-gui/src/bin/wow_sim/startup.rs::tests::shipped_scenario_uses_selected_class_power`
 
 ## Known gaps (current cycle)
 

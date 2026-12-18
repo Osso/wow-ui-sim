@@ -161,7 +161,11 @@ fn supply_heirloom_specializations(env: &WowLuaEnv) {
     let mut warrior = warrior;
     warrior.name = "Warrior heirloom".into();
     mage.name = "Mage heirloom".into();
-    let [warrior_spec, mage_spec] = if cfg!(feature = "client-wowforever") { [1491, 1482] } else { [71, 62] };
+    let [warrior_spec, mage_spec] = if cfg!(feature = "client-wowforever") {
+        [1491, 1482]
+    } else {
+        [71, 62]
+    };
     for (id, spec) in [(warrior.item_id, warrior_spec), (mage.item_id, mage_spec)] {
         sim.item_spec_records.insert(
             (id, band),
@@ -382,7 +386,13 @@ const ACHIEVEMENT_PROGRESS_CASE: &str = r#"
 fn achievement_summary_progress_matches_completed_records() {
     use wow_ui_sim::c_api::c_calendar::CivilDateTime;
     with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
-        env.state().borrow_mut().calendar_now = CivilDateTime { year: 2026, month: 3, day: 7, hour: 12, minute: 0 };
+        env.state().borrow_mut().calendar_now = CivilDateTime {
+            year: 2026,
+            month: 3,
+            day: 7,
+            hour: 12,
+            minute: 0,
+        };
         env.exec(ACHIEVEMENT_PROGRESS_CASE).unwrap();
     });
 }
@@ -423,13 +433,18 @@ const DUNGEON_FINDER_BODY: &str = r#"
 #[test]
 fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
     with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
-        env.exec("A_Admin.SetPlayerLevel(75); PVEFrame_ToggleFrame()").unwrap();
-        let empty: (bool, bool, Option<String>, bool, Option<String>, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        env.exec("A_Admin.SetPlayerLevel(75); PVEFrame_ToggleFrame()")
+            .unwrap();
+        let empty: (bool, bool, Option<String>, bool, Option<String>, bool) =
+            env.eval(DUNGEON_FINDER_BODY).unwrap();
         assert!(!empty.0 && !empty.1 && !empty.3 && !empty.5);
         supply_dungeon_reward_summary(env);
-        let populated: (bool, bool, String, bool, String, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        let populated: (bool, bool, String, bool, String, bool) =
+            env.eval(DUNGEON_FINDER_BODY).unwrap();
         // The original LFGFrame retries only when truncated; both denominations fit here.
-        let (amount, money): (i32, String) = env.eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(123400)").unwrap();
+        let (amount, money): (i32, String) = env
+            .eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(123400)")
+            .unwrap();
         assert_eq!(amount, 123400);
         assert_eq!(populated, (true, true, money, true, "975".into(), true));
     });
@@ -439,13 +454,22 @@ fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
 fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
     use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
     let mut sim = env.state().borrow_mut();
-    let dungeon_type_id = sim.lfd_dungeons.iter().find(|row| row.dungeon_id == 1203).unwrap().type_id;
+    let dungeon_type_id = sim
+        .lfd_dungeons
+        .iter()
+        .find(|row| row.dungeon_id == 1203)
+        .unwrap()
+        .type_id;
     sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
         dungeon_id: 1203,
         dungeon_type_id,
         money_amount: 123400,
         experience_gained: 975,
-        rewards: vec![LfgTooltipReward { reward_id: 6948, quantity: 1, is_currency: false }],
+        rewards: vec![LfgTooltipReward {
+            reward_id: 6948,
+            quantity: 1,
+            is_currency: false,
+        }],
         ..Default::default()
     }];
     sim.lfg_tooltip_rewards_ready = true;
@@ -488,17 +512,28 @@ fn original_bag_headers_remain_drawn_after_column_wrap() {
         env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
         env.exec("ToggleAllBags()").unwrap();
         let (image, rects) = render_original_bag_titles(&env, width, height);
-        assert!(rects[4].x < rects[0].x, "fourth bag must wrap to a new column");
+        assert!(
+            rects[4].x < rects[0].x,
+            "fourth bag must wrap to a new column"
+        );
         for (index, rect) in rects.iter().enumerate() {
-            assert!(gold_title_pixels(&image, rect) > 10, "bag {} has no drawn title at {width}x{height}", index + 1);
+            assert!(
+                gold_title_pixels(&image, rect) > 10,
+                "bag {} has no drawn title at {width}x{height}",
+                index + 1
+            );
         }
         env.exec("CloseAllBags()").unwrap();
     }
 }
 
 #[cfg(feature = "gui")]
-fn render_original_bag_titles(env: &WowLuaEnv, width: u32, height: u32) -> (image::RgbaImage, Vec<wow_ui_sim::LayoutRect>) {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+fn render_original_bag_titles(
+    env: &WowLuaEnv,
+    width: u32,
+    height: u32,
+) -> (image::RgbaImage, Vec<wow_ui_sim::LayoutRect>) {
+    use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, headless::render_to_image};
     use wow_ui_sim::texture::TextureManager;
     let mut fonts = WowFontSystem::new();
@@ -506,17 +541,31 @@ fn render_original_bag_titles(env: &WowLuaEnv, width: u32, height: u32) -> (imag
     let mut sim = env.state().borrow_mut();
     sim.ensure_layout_rects();
     let buckets = sim.get_strata_buckets().unwrap().clone();
-    let rects = (1..=5).map(|index| {
-        let id = sim.widgets.get_id_by_name(&format!("ContainerFrame{index}TitleText")).unwrap();
-        assert!(sim.widgets.is_ancestor_visible(id));
-        let title = sim.widgets.get(id).unwrap();
-        assert!(title.layout_rect.is_some());
-        title.layout_rect.unwrap()
-    }).collect();
-    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&sim.widgets, (width as f32, height as f32), &buckets)
-        .root_name(Some("ContainerFrameContainer")).text_ctx(Some((&mut fonts, &mut glyphs))));
+    let rects = (1..=5)
+        .map(|index| {
+            let id = sim
+                .widgets
+                .get_id_by_name(&format!("ContainerFrame{index}TitleText"))
+                .unwrap();
+            assert!(sim.widgets.is_ancestor_visible(id));
+            let title = sim.widgets.get(id).unwrap();
+            assert!(title.layout_rect.is_some());
+            title.layout_rect.unwrap()
+        })
+        .collect();
+    let batch = build_quad_batch_for_registry(
+        RegistryQuadBatchParams::new(&sim.widgets, (width as f32, height as f32), &buckets)
+            .root_name(Some("ContainerFrameContainer"))
+            .text_ctx(Some((&mut fonts, &mut glyphs))),
+    );
     let (pixels, size, _) = glyphs.texture_data();
-    let image = render_to_image(&batch, &mut TextureManager::new(), width, height, Some((pixels, size)));
+    let image = render_to_image(
+        &batch,
+        &mut TextureManager::new(),
+        width,
+        height,
+        Some((pixels, size)),
+    );
     (image, rects)
 }
 
@@ -526,11 +575,13 @@ fn gold_title_pixels(image: &image::RgbaImage, rect: &wow_ui_sim::LayoutRect) ->
     let top = rect.y.max(0.0) as u32;
     let right = ((rect.x + rect.width).ceil() as u32).min(image.width());
     let bottom = ((rect.y + rect.height).ceil() as u32).min(image.height());
-    (top..bottom).flat_map(|y| (left..right).map(move |x| (x,y)))
-        .filter(|&(x,y)| {
-            let [r,g,b,_] = image.get_pixel(x,y).0;
+    (top..bottom)
+        .flat_map(|y| (left..right).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            let [r, g, b, _] = image.get_pixel(x, y).0;
             r > 120 && g > 100 && f32::from(b) < f32::from(g) * 0.6
-        }).count()
+        })
+        .count()
 }
 
 #[test]
@@ -539,7 +590,10 @@ fn edit_mode_grid_stays_below_translucent_dialog_at_two_spacings() {
     env.exec("ShowUIPanel(EditModeManagerFrame)").unwrap();
     let mut counts = Vec::new();
     for spacing in [20, 40] {
-        env.exec(&format!("EditModeManagerFrame.Grid:SetGridSpacing({spacing}); EditModeManagerFrame.Grid:Show()")).unwrap();
+        env.exec(&format!(
+            "EditModeManagerFrame.Grid:SetGridSpacing({spacing}); EditModeManagerFrame.Grid:Show()"
+        ))
+        .unwrap();
         counts.push(assert_grid_before_dialog(&env));
     }
     assert!(counts[0] > counts[1] && counts[1] > 2);
@@ -549,14 +603,24 @@ fn assert_grid_before_dialog(env: &WowLuaEnv) -> usize {
     let mut sim = env.state().borrow_mut();
     let buckets = sim.get_strata_buckets().unwrap().clone();
     let order: Vec<_> = buckets.iter().flatten().copied().collect();
-    let manager = sim.widgets.get(sim.widgets.get_id_by_name("EditModeManagerFrame").unwrap()).unwrap();
+    let manager = sim
+        .widgets
+        .get(sim.widgets.get_id_by_name("EditModeManagerFrame").unwrap())
+        .unwrap();
     let grid = sim.widgets.get(manager.children_keys["Grid"]).unwrap();
     let border = sim.widgets.get(manager.children_keys["Border"]).unwrap();
     let bg = sim.widgets.get(border.children_keys["Bg"]).unwrap();
     assert_eq!(bg.color_texture.unwrap().a, 0.8);
     let background_index = order.iter().position(|&id| id == bg.id).unwrap();
-    let title_index = order.iter().position(|&id| id == manager.children_keys["Title"]).unwrap();
-    let lines: Vec<_> = grid.children.iter().filter(|&&id| sim.widgets.is_ancestor_visible(id)).collect();
+    let title_index = order
+        .iter()
+        .position(|&id| id == manager.children_keys["Title"])
+        .unwrap();
+    let lines: Vec<_> = grid
+        .children
+        .iter()
+        .filter(|&&id| sim.widgets.is_ancestor_visible(id))
+        .collect();
     for &&id in &lines {
         let index = order.iter().position(|&entry| entry == id).unwrap();
         assert!(index < background_index && index < title_index);
@@ -569,9 +633,14 @@ fn assert_grid_before_dialog(env: &WowLuaEnv) -> usize {
 fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
     with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
         env.exec("PVEFrame_ToggleFrame()").unwrap();
-        for (level, id, name) in [(70, 2516, "Random Dungeon (The War Within)"), (90, 2748, "Random Heroic (Midnight: Season 1)")] {
+        for (level, id, name) in [
+            (70, 2516, "Random Dungeon (The War Within)"),
+            (90, 2748, "Random Heroic (Midnight: Season 1)"),
+        ] {
             env.exec(&format!("A_Admin.SetPlayerLevel({level}); LFDQueueFrame_SetType(GetRandomDungeonBestChoice())")).unwrap();
-            let (actual_id, title): (i32, String) = env.eval("return LFDQueueFrame.type, LFDQueueFrame.TypeDropdown:GetText()").unwrap();
+            let (actual_id, title): (i32, String) = env
+                .eval("return LFDQueueFrame.type, LFDQueueFrame.TypeDropdown:GetText()")
+                .unwrap();
             assert_eq!((actual_id, title.as_str()), (id, name));
         }
     });
@@ -758,7 +827,8 @@ fn bulletin_board_request_displays_supplied_roster() {
 fn bulletin_board_invite_button_tracks_neighborhood_manager() {
     with_shipped_retail_ui(|env| {
         env.exec(BULLETIN_REPLY).unwrap();
-        env.exec(r#"
+        env.exec(
+            r#"
             local board = HousingBulletinBoardFrame
             local info = {neighborhoodOwnerType = Enum.NeighborhoodOwnerType.Charter,
                           neighborhoodName = 'Oak Grove'}
@@ -768,7 +838,9 @@ fn bulletin_board_invite_button_tracks_neighborhood_manager() {
                 assert(board.ResidentsTab.InviteResidentButton:IsVisible() == manager,
                        'invite permission differs from supplied manager status')
             end
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -776,8 +848,10 @@ fn bulletin_board_invite_button_tracks_neighborhood_manager() {
 #[test]
 fn housing_market_shop_tracks_supplied_featured_availability() {
     with_shipped_retail_ui(|env| {
-        env.set_server_mirrored_cvar("bpayStoreEnable", "1").unwrap();
-        env.exec(r#"
+        env.set_server_mirrored_cvar("bpayStoreEnable", "1")
+            .unwrap();
+        env.exec(
+            r#"
             assert(C_AddOns.IsAddOnLoaded('Blizzard_HousingEventHandler'))
             A_Admin.SetHousingMarketShopEnabled(true)
             for _, case in ipairs({{'[5001]', true, 1}, {'[]', false, 0}, {'[77001]', true, 0}}) do
@@ -788,7 +862,9 @@ fn housing_market_shop_tracks_supplied_featured_availability() {
             end
             A_Admin.SetHousingMarketShopEnabled(false)
             assert(not HousingFramesUtil.IsHousingMarketShopAvailable())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -796,7 +872,8 @@ fn housing_market_shop_tracks_supplied_featured_availability() {
 #[test]
 fn exterior_hide_decor_checkbox_tracks_visibility_changes() {
     with_shipped_retail_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
             local mode = Enum.HouseEditorMode.ExteriorCustomization
             A_Admin.SetHouseEditorStatus(true, Enum.HousingResult.Success, mode)
             A_Admin.SetHouseEditorModeAvailability(mode, Enum.HousingResult.Success)
@@ -813,7 +890,9 @@ fn exterior_hide_decor_checkbox_tracks_visibility_changes() {
             assert(not C_HouseExterior.IsExteriorDecorHidden())
             button:Click()
             assert(C_HouseExterior.IsExteriorDecorHidden())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -1028,7 +1107,9 @@ fn retail_compact_raid_self_alias_paints_player_auras() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_compact_raid_self_alias_paints_player_auras() {
-    crate::common::forever_game_env().exec(RAID_SELF_AURAS).unwrap();
+    crate::common::forever_game_env()
+        .exec(RAID_SELF_AURAS)
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -1225,33 +1306,42 @@ fn retail_settings_binding_row_refreshes_twice() {
     });
 }
 
-
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_soulbind_socket_transactions_and_links() {
     let env = retail_visible_ui_env(true);
-    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
-    env.exec(include_str!("fixtures/soulbind_socket_transactions.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua"))
+        .unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_transactions.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_soulbind_socket_transactions_and_links() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
-    env.exec(include_str!("fixtures/soulbind_socket_forever.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua"))
+        .unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_forever.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_soulbind_viewer_uses_supplied_state() {
     let env = crate::common::forever_game_env();
-    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
-    env.exec(include_str!("fixtures/soulbind_viewer_forever.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua"))
+        .unwrap();
+    env.exec(include_str!("fixtures/soulbind_viewer_forever.lua"))
+        .unwrap();
     for other_active in [false, true] {
         env.exec("SoulbindViewer:OpenSoulbind(1)").unwrap();
-        let soulbind: i32 = env.eval("return Enum.PlayerInteractionType.Soulbind").unwrap();
-        let other: i32 = env.eval("return Enum.PlayerInteractionType.Merchant").unwrap();
+        let soulbind: i32 = env
+            .eval("return Enum.PlayerInteractionType.Soulbind")
+            .unwrap();
+        let other: i32 = env
+            .eval("return Enum.PlayerInteractionType.Merchant")
+            .unwrap();
         {
             let mut sim = env.state().borrow_mut();
             sim.active_player_interactions.insert(soulbind);
@@ -1262,7 +1352,10 @@ fn forever_original_soulbind_viewer_uses_supplied_state() {
         env.exec("SoulbindViewer:Hide()").unwrap();
         let sim = env.state().borrow();
         assert!(!sim.active_player_interactions.contains(&soulbind));
-        assert_eq!(sim.active_player_interactions.contains(&other), other_active);
+        assert_eq!(
+            sim.active_player_interactions.contains(&other),
+            other_active
+        );
     }
 }
 
@@ -1278,31 +1371,38 @@ fn soulbind_selection_env() -> WowLuaEnv {
 #[test]
 fn original_soulbind_activation_and_branch_selection() {
     let env = soulbind_selection_env();
-    env.exec(include_str!("fixtures/soulbind_selection_snapshot.lua")).unwrap();
-    env.exec(include_str!("fixtures/soulbind_selection_routes.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_selection_snapshot.lua"))
+        .unwrap();
+    env.exec(include_str!("fixtures/soulbind_selection_routes.lua"))
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_soulbind_collection_socket_lookup() {
     let env = soulbind_selection_env();
-    env.exec(include_str!("fixtures/soulbind_selection_snapshot.lua")).unwrap();
-    env.exec(include_str!("fixtures/soulbind_collection_routes.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_selection_snapshot.lua"))
+        .unwrap();
+    env.exec(include_str!("fixtures/soulbind_collection_routes.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_ui32_cooldown() {
     let env = retail_visible_ui_env(true);
-    env.exec(include_str!("fixtures/ui32_cooldown.lua")).unwrap();
+    env.exec(include_str!("fixtures/ui32_cooldown.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_ui32_soulbind() {
     let env = retail_visible_ui_env(true);
-    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
-    env.exec(include_str!("fixtures/ui32_soulbind.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua"))
+        .unwrap();
+    env.exec(include_str!("fixtures/ui32_soulbind.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -1332,27 +1432,32 @@ fn retail_ui32_guild() {
 #[test]
 fn original_runeforge_catalog_and_quotes() {
     let env = soulbind_selection_env();
-    env.exec(include_str!("fixtures/runeforge_catalog_quotes.lua")).unwrap();
+    env.exec(include_str!("fixtures/runeforge_catalog_quotes.lua"))
+        .unwrap();
 }
 
 #[test]
 fn original_runeforge_availability() {
     let env = soulbind_selection_env();
-    env.exec(include_str!("fixtures/runeforge_availability.lua")).unwrap();
+    env.exec(include_str!("fixtures/runeforge_availability.lua"))
+        .unwrap();
 }
 
 #[test]
 fn original_combine_bags_checkbox_changes_container_mode() {
     let env = crate::common::panel_fixtures::setup_env();
     #[cfg(feature = "client-wowforever")]
-    env.exec(r#"
+    env.exec(
+        r#"
         function presetBagCategory()
             for _, category in ipairs(SettingsPanel:GetAllCategories()) do
                 if category:GetName() == PRESET_LABEL then return category:GetID() end
             end
             error('missing original Preset category')
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.exec(COMBINE_BAGS_CHECKBOX).unwrap();
 }
 
@@ -1385,7 +1490,12 @@ const COMBINE_BAGS_CHECKBOX: &str = r#"
 #[test]
 fn original_customer_recipe_rows_open_order_form() {
     let env = retail_visible_ui_env(true);
-    env.state().borrow_mut().crafting.reagents.order_posting_fees.extend([((46625, 0, 2), 12500), ((46644, 0, 2), 64000)]);
+    env.state()
+        .borrow_mut()
+        .crafting
+        .reagents
+        .order_posting_fees
+        .extend([((46625, 0, 2), 12500), ((46644, 0, 2), 64000)]);
     env.exec(CUSTOMER_RECIPE_ROWS).unwrap();
 }
 
@@ -1474,7 +1584,8 @@ fn item_consumer_env() -> WowLuaEnv {
 #[test]
 fn original_item_context_filters() {
     let env = item_consumer_env();
-    env.exec(include_str!("fixtures/item_context_filters.lua")).unwrap();
+    env.exec(include_str!("fixtures/item_context_filters.lua"))
+        .unwrap();
 }
 
 #[test]
@@ -1498,21 +1609,36 @@ fn supply_item_reward(env: &WowLuaEnv, item_id: u32) {
     let mut row = QuestLogEntry::new_supplied(90001, "Reward classification".into(), false);
     row.is_world_quest = true;
     row.reward_items = vec![QuestRewardItem {
-        name: "Supplied reward".into(), texture: "Interface\\Icons\\INV_Misc_QuestionMark".into(),
-        count: 1, quality: 1, is_usable: true, item_id: Some(item_id),
+        name: "Supplied reward".into(),
+        texture: "Interface\\Icons\\INV_Misc_QuestionMark".into(),
+        count: 1,
+        quality: 1,
+        is_usable: true,
+        item_id: Some(item_id),
     }];
-    env.supply_quest_scenario(QuestScenario { entries: vec![row], ..Default::default() }).unwrap();
+    env.supply_quest_scenario(QuestScenario {
+        entries: vec![row],
+        ..Default::default()
+    })
+    .unwrap();
 }
 
 #[test]
 fn original_world_quest_item_reward_classifications() {
     let env = item_consumer_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetItemRewardClassification(6948, true, false)
         A_Admin.SetItemRewardClassification(159, false, true)
         A_Admin.SetItemRewardClassification(117, false, false)
-    "#).unwrap();
-    for (id, flag) in [(6948, "WORLD_QUEST_REWARD_TYPE_FLAG_ANIMA"), (159, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER"), (117, "0")] {
+    "#,
+    )
+    .unwrap();
+    for (id, flag) in [
+        (6948, "WORLD_QUEST_REWARD_TYPE_FLAG_ANIMA"),
+        (159, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER"),
+        (117, "0"),
+    ] {
         supply_item_reward(&env, id);
         env.exec(&format!(r#"
             assert(debug.getinfo(WorldMap_GetWorldQuestRewardType,'S').source:find('WorldMapFrame.lua',1,true))
@@ -1525,38 +1651,77 @@ fn original_world_quest_item_reward_classifications() {
 #[test]
 fn original_item_confirmation_dialogs() {
     let env = item_consumer_env();
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948, 1); A_Admin.AddBagItem(0, 2, 159, 1)").unwrap();
+    env.exec(
+        "A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948, 1); A_Admin.AddBagItem(0, 2, 159, 1)",
+    )
+    .unwrap();
     use wow_ui_sim::c_api::item_spell::item_confirmations::ConfirmationKind::*;
     for (kind, api, dialog) in [
         (BindAction, "ActionBindsItem", "ACTION_WILL_BIND_ITEM"),
         (BindEnchant, "BindEnchant", "BIND_ENCHANT"),
         (ReplaceEnchant, "ReplaceEnchant", "REPLACE_ENCHANT"),
-        (ReplaceTradeEnchant, "ReplaceTradeEnchant", "TRADE_REPLACE_ENCHANT"),
-        (ReplaceTradeskillEnchant, "ReplaceTradeskillEnchant", "REPLACE_TRADESKILL_ENCHANT"),
+        (
+            ReplaceTradeEnchant,
+            "ReplaceTradeEnchant",
+            "TRADE_REPLACE_ENCHANT",
+        ),
+        (
+            ReplaceTradeskillEnchant,
+            "ReplaceTradeskillEnchant",
+            "REPLACE_TRADESKILL_ENCHANT",
+        ),
     ] {
         assert_confirmation_dialog(&env, kind, api, dialog);
     }
 }
 
-fn assert_confirmation_dialog(env: &WowLuaEnv, kind: wow_ui_sim::c_api::item_spell::item_confirmations::ConfirmationKind, api: &str, dialog: &str) {
+fn assert_confirmation_dialog(
+    env: &WowLuaEnv,
+    kind: wow_ui_sim::c_api::item_spell::item_confirmations::ConfirmationKind,
+    api: &str,
+    dialog: &str,
+) {
     use wow_ui_sim::c_api::item_spell::item_confirmations::{ConfirmationKind, ConfirmationTarget};
     for (slot, spell) in [(1, 1719), (2, 20154)] {
         let target = if kind == ConfirmationKind::ReplaceTradeEnchant {
             format!("'trade-target-{slot}'")
-        } else { format!("ItemLocation:CreateFromBagAndSlot(0,{slot})") };
-        env.exec(&format!("A_Admin.SetPendingItemConfirmation('{api}', {target}, {spell})")).unwrap();
-        let pending = env.state().borrow().item_confirmations.pending.clone().unwrap();
+        } else {
+            format!("ItemLocation:CreateFromBagAndSlot(0,{slot})")
+        };
+        env.exec(&format!(
+            "A_Admin.SetPendingItemConfirmation('{api}', {target}, {spell})"
+        ))
+        .unwrap();
+        let pending = env
+            .state()
+            .borrow()
+            .item_confirmations
+            .pending
+            .clone()
+            .unwrap();
         assert_eq!(pending.kind, kind);
         assert_eq!(pending.spell_id, Some(spell));
-        assert_eq!(pending.target, if kind == ConfirmationKind::ReplaceTradeEnchant {
-            ConfirmationTarget::Trade(format!("trade-target-{slot}"))
-        } else { ConfirmationTarget::Owned(env.state().borrow().bag_items[&(0, slot)].owned_identity.unwrap()) });
+        assert_eq!(
+            pending.target,
+            if kind == ConfirmationKind::ReplaceTradeEnchant {
+                ConfirmationTarget::Trade(format!("trade-target-{slot}"))
+            } else {
+                ConfirmationTarget::Owned(
+                    env.state().borrow().bag_items[&(0, slot)]
+                        .owned_identity
+                        .unwrap(),
+                )
+            }
+        );
         let previous = env.state().borrow().item_confirmations.submitted.len();
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             local callback = StaticPopupDialogs['{dialog}'].OnAccept
             assert(debug.getinfo(callback, 'S').source:find('GameDialogDefs.lua', 1, true))
             callback(nil, nil); callback(nil, nil)
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
         let sim = env.state().borrow();
         assert!(sim.item_confirmations.pending.is_none());
         assert_eq!(sim.item_confirmations.submitted.len(), previous + 1);
@@ -1568,14 +1733,24 @@ fn assert_confirmation_dialog(env: &WowLuaEnv, kind: wow_ui_sim::c_api::item_spe
 fn original_world_quest_currency_dependency() {
     use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestRewardCurrency, QuestScenario};
     let env = item_consumer_env();
-    for (id, flag) in [(2003, "WORLD_QUEST_REWARD_TYPE_FLAG_RESOURCES"), (1553, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER")] {
+    for (id, flag) in [
+        (2003, "WORLD_QUEST_REWARD_TYPE_FLAG_RESOURCES"),
+        (1553, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER"),
+    ] {
         let mut row = QuestLogEntry::new_supplied(90001, "Currency reward".into(), false);
         row.is_world_quest = true;
         row.currency_rewards = vec![QuestRewardCurrency {
-            currency_id: id, name: "Supplied currency".into(), texture: String::new(),
-            total_reward_amount: 9, base_reward_amount: Some(9),
+            currency_id: id,
+            name: "Supplied currency".into(),
+            texture: String::new(),
+            total_reward_amount: 9,
+            base_reward_amount: Some(9),
         }];
-        env.supply_quest_scenario(QuestScenario { entries: vec![row], ..Default::default() }).unwrap();
+        env.supply_quest_scenario(QuestScenario {
+            entries: vec![row],
+            ..Default::default()
+        })
+        .unwrap();
         env.exec(&format!("local ok, flags = WorldMap_GetWorldQuestRewardType(90001); assert(ok and flags == {flag}, tostring(flags))")).unwrap();
     }
 }
@@ -1583,31 +1758,36 @@ fn original_world_quest_currency_dependency() {
 #[test]
 fn profession_operation_estimates_reach_original_form() {
     let env = item_consumer_env();
-    env.exec(include_str!("fixtures/profession_operation_estimates.lua")).unwrap();
+    env.exec(include_str!("fixtures/profession_operation_estimates.lua"))
+        .unwrap();
 }
 
 #[test]
 fn profession_respec_dialog_tracks_request_and_npc() {
     let env = item_consumer_env();
-    env.exec(include_str!("fixtures/profession_respec_dialog.lua")).unwrap();
+    env.exec(include_str!("fixtures/profession_respec_dialog.lua"))
+        .unwrap();
 }
 
 #[test]
 fn profession_order_controls_follow_supplied_state() {
     let env = item_consumer_env();
-    env.exec(include_str!("fixtures/profession_order_controls.lua")).unwrap();
+    env.exec(include_str!("fixtures/profession_order_controls.lua"))
+        .unwrap();
 }
 
 #[test]
 fn profession_recraft_item_context_matches_eligible_items() {
     let env = item_consumer_env();
-    env.exec(include_str!("fixtures/profession_recraft_context.lua")).unwrap();
+    env.exec(include_str!("fixtures/profession_recraft_context.lua"))
+        .unwrap();
 }
 
 #[test]
 fn profession_recraft_transition_opens_distinct_recipes() {
     let env = item_consumer_env();
-    env.exec(include_str!("fixtures/profession_recipe_open.lua")).unwrap();
+    env.exec(include_str!("fixtures/profession_recipe_open.lua"))
+        .unwrap();
 }
 
 #[test]
@@ -1620,7 +1800,8 @@ fn original_commentator_scoreboard_and_nameplate() {
         "local forever = {}\n{}",
         cfg!(feature = "client-wowforever"),
         include_str!("fixtures/commentator_scoreboard_and_nameplate.lua")
-    )).unwrap();
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -1653,7 +1834,10 @@ const PROFESSION_SLOT_HOVER: &str = r#"
 #[cfg(feature = "client-retail")]
 fn check_profession_slot(slot: i32, accessory: &str) {
     with_shipped_retail_ui(|env| {
-        env.exec(&format!("local SLOT, ACCESSORY = {slot}, '{accessory}'\n{PROFESSION_SLOT_HOVER}")).unwrap();
+        env.exec(&format!(
+            "local SLOT, ACCESSORY = {slot}, '{accessory}'\n{PROFESSION_SLOT_HOVER}"
+        ))
+        .unwrap();
     });
 }
 
@@ -1718,7 +1902,8 @@ const ACHIEVEMENT_CATEGORY_HOVER: &str = r#"
 #[cfg(feature = "client-retail")]
 fn check_achievement_category(input: &str) {
     with_shipped_retail_ui(|env| {
-        env.exec(&format!("{input}\n{ACHIEVEMENT_CATEGORY_HOVER}")).unwrap();
+        env.exec(&format!("{input}\n{ACHIEVEMENT_CATEGORY_HOVER}"))
+            .unwrap();
     });
 }
 
@@ -1734,7 +1919,6 @@ fn professions_hover_embeds_progress_below_title() {
     check_achievement_category("local ID,EARNED,CATEGORY,EXPECTED=116,false,'Professions','0/1'");
 }
 
-
 #[test]
 fn backpack_hover_displays_selected_socket_rows() {
     let env = item_consumer_env();
@@ -1742,7 +1926,8 @@ fn backpack_hover_displays_selected_socket_rows() {
     let items = "local items = {211993, 221125}; local retail = true";
     #[cfg(feature = "client-wowforever")]
     let items = "local items = {1728, 128934}; local retail = false";
-    env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
+    env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}"))
+        .unwrap();
 }
 
 #[cfg(all(feature = "client-wowforever", feature = "gui"))]
@@ -1752,8 +1937,12 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
     for (index, colors) in [(1, vec!["Blue", "Red"]), (2, vec!["Yellow"])] {
         for inventory in [true, false] {
             let initialize_clock = index == 1 && inventory;
-            let input = format!("local items={{1728,128934}}; local retail=false; local selected={index}; local inventoryOnly={inventory}; local keepClock={}", !initialize_clock);
-            env.exec(&format!("{input}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
+            let input = format!(
+                "local items={{1728,128934}}; local retail=false; local selected={index}; local inventoryOnly={inventory}; local keepClock={}",
+                !initialize_clock
+            );
+            env.exec(&format!("{input}\n{BACKPACK_SOCKET_HOVER}"))
+                .unwrap();
             assert_eq!(rendered_socket_colors(&env), colors);
             env.exec("GameTooltip:Hide()").unwrap();
             assert!(rendered_socket_colors(&env).is_empty());
@@ -1764,7 +1953,7 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
 #[cfg(all(feature = "client-wowforever", feature = "gui"))]
 fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::{self, TooltipRender};
+    use sim_gui::iced_app::tooltip::{self, TooltipRender};
     use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();
@@ -1775,13 +1964,28 @@ fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
     let bounds = Rectangle::new(Point::ORIGIN, Size::new(frame.width, frame.height));
     let data = tooltip::collect_tooltip_data(&sim);
     let mut batch = QuadBatch::new();
-    tooltip::build_tooltip_quads(TooltipRender {
-        batch: &mut batch, bounds, tooltip_data: Some(&data), id,
-        eff_alpha: frame.alpha, eff_scale: frame.effective_scale, draw_background: false,
-    }, &mut Some((&mut fonts, &mut glyphs)));
-    let mut colors: Vec<_> = batch.texture_requests.iter().filter_map(|request| {
-        request.path.strip_prefix("Interface\\ItemSocketingFrame\\UI-EmptySocket-").map(str::to_owned)
-    }).collect();
+    tooltip::build_tooltip_quads(
+        TooltipRender {
+            batch: &mut batch,
+            bounds,
+            tooltip_data: Some(&data),
+            id,
+            eff_alpha: frame.alpha,
+            eff_scale: frame.effective_scale,
+            draw_background: false,
+        },
+        &mut Some((&mut fonts, &mut glyphs)),
+    );
+    let mut colors: Vec<_> = batch
+        .texture_requests
+        .iter()
+        .filter_map(|request| {
+            request
+                .path
+                .strip_prefix("Interface\\ItemSocketingFrame\\UI-EmptySocket-")
+                .map(str::to_owned)
+        })
+        .collect();
     colors.sort();
     colors
 }
@@ -1874,9 +2078,11 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
 #[test]
 fn retail_housing_catalog_inserts_selected_decor_chat_link() {
     let env = retail_visible_ui_env(true);
-    env.exec(SUPPLY_CHAT_LINK_ENTRIES).expect("open supplied catalog entries");
+    env.exec(SUPPLY_CHAT_LINK_ENTRIES)
+        .expect("open supplied catalog entries");
     env.process_timers().expect("deliver house response");
-    env.exec(CATALOG_CHAT_LINKS).expect("original catalog chat link interaction");
+    env.exec(CATALOG_CHAT_LINKS)
+        .expect("original catalog chat link interaction");
 }
 
 #[cfg(feature = "client-retail")]
@@ -1934,8 +2140,13 @@ fn required_currency_hover(index: i32) {
     let env = item_consumer_env();
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
-    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
-    env.exec(include_str!("fixtures/ui_fix_47_quest_currency.lua")).unwrap();
+    env.exec(&format!(
+        "auditIndex = {index}; auditForever = {}",
+        cfg!(feature = "client-wowforever")
+    ))
+    .unwrap();
+    env.exec(include_str!("fixtures/ui_fix_47_quest_currency.lua"))
+        .unwrap();
 }
 
 #[test]
@@ -1950,8 +2161,13 @@ fn original_quest_required_currency_second_hover() {
 
 fn equipment_action_hover(index: i32) {
     let env = item_consumer_env();
-    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
-    env.exec(include_str!("fixtures/ui_fix_47_equipment_action.lua")).unwrap();
+    env.exec(&format!(
+        "auditIndex = {index}; auditForever = {}",
+        cfg!(feature = "client-wowforever")
+    ))
+    .unwrap();
+    env.exec(include_str!("fixtures/ui_fix_47_equipment_action.lua"))
+        .unwrap();
     #[cfg(feature = "client-wowforever")]
     supply_forever_equipment_action(&env, index);
     env.exec("AuditEquipmentActionHover()").unwrap();
@@ -1964,11 +2180,20 @@ fn supply_forever_equipment_action(env: &WowLuaEnv, index: i32) {
     // action using the saved set ID, then notify the original action bar.
     let name = ["Audit Gear", "Audit Travel"][(index - 1) as usize];
     let (slot, id): (i32, i32) = env
-        .eval(&format!("return ActionButton12.action, C_EquipmentSet.GetEquipmentSetID('{name}')"))
+        .eval(&format!(
+            "return ActionButton12.action, C_EquipmentSet.GetEquipmentSetID('{name}')"
+        ))
         .unwrap();
-    env.exec(&format!("A_Admin.ClearActionSlot({slot})")).unwrap();
-    env.state().borrow_mut().action_collections.insert(u32::try_from(slot).unwrap(), CollectionAction::EquipmentSet(id));
-    env.exec(&format!("A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', {slot}); A_Admin.AdvanceTime(.4)")).unwrap();
+    env.exec(&format!("A_Admin.ClearActionSlot({slot})"))
+        .unwrap();
+    env.state().borrow_mut().action_collections.insert(
+        u32::try_from(slot).unwrap(),
+        CollectionAction::EquipmentSet(id),
+    );
+    env.exec(&format!(
+        "A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', {slot}); A_Admin.AdvanceTime(.4)"
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -1983,7 +2208,11 @@ fn original_equipment_action_second_hover() {
 
 fn assert_required_item_hover(index: u32) {
     let env = item_consumer_env();
-    env.exec(&format!("local INDEX={index}\n{}", include_str!("fixtures/quest_required_item_hover.lua"))).unwrap();
+    env.exec(&format!(
+        "local INDEX={index}\n{}",
+        include_str!("fixtures/quest_required_item_hover.lua")
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -1999,7 +2228,11 @@ fn original_required_sword_hover() {
 fn assert_pet_action_hover(index: u32) {
     let env = item_consumer_env();
     env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
-    env.exec(&format!("local SLOT={index}\n{}", include_str!("fixtures/pet_action_tooltip_hover.lua"))).unwrap();
+    env.exec(&format!(
+        "local SLOT={index}\n{}",
+        include_str!("fixtures/pet_action_tooltip_hover.lua")
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -2014,8 +2247,13 @@ fn original_pet_kill_command_hover() {
 
 fn outfit_action_hover(index: i32) {
     let env = item_consumer_env();
-    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
-    env.exec(include_str!("fixtures/ui_fix_48_outfit_action.lua")).unwrap();
+    env.exec(&format!(
+        "auditIndex = {index}; auditForever = {}",
+        cfg!(feature = "client-wowforever")
+    ))
+    .unwrap();
+    env.exec(include_str!("fixtures/ui_fix_48_outfit_action.lua"))
+        .unwrap();
 }
 
 #[test]
@@ -2032,7 +2270,8 @@ fn original_outfit_action_second_hover() {
 fn slotted_keystone_hover(index: i32) {
     let env = item_consumer_env();
     env.exec(&format!("auditIndex = {index}")).unwrap();
-    env.exec(include_str!("fixtures/ui_fix_48_keystone.lua")).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_48_keystone.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -2077,10 +2316,10 @@ fn original_merchant_cost_honor_hover() {
     merchant_currency_cost_hover(1792, name);
 }
 
-
 fn targeting_chat_env() -> WowLuaEnv {
     let env = item_consumer_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
         if popup then popup:GetButton2():Click() end
         A_Admin.SetPartySize(2)
@@ -2093,14 +2332,17 @@ fn targeting_chat_env() -> WowLuaEnv {
             box:GetScript('OnEnterPressed')(box)
             assert(box:GetText() == '', 'original chat must clear draft')
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env
 }
 
 #[test]
 fn bare_focus_command_selects_current_target() {
     let env = targeting_chat_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         ClearFocus()
         for _, unit in ipairs({'party1', 'party2'}) do
             TargetUnit(unit)
@@ -2109,17 +2351,24 @@ fn bare_focus_command_selects_current_target() {
             assert(UnitGUID('focus') == guid, 'bare focus must select '..unit)
             assert(FocusFrame:IsVisible() and UnitGUID('target') == guid)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn bare_assist_command_selects_supplied_unit_target() {
     let env = targeting_chat_env();
     for (unit, recipient) in [("party1", "party2"), ("party2", "player")] {
-        let guid: String = env.eval(&format!("return UnitGUID('{recipient}')")).unwrap();
+        let guid: String = env
+            .eval(&format!("return UnitGUID('{recipient}')"))
+            .unwrap();
         for command in ["/assist", "/assist target"] {
             env.exec(&format!("TargetUnit('{unit}')")).unwrap();
-            env.state().borrow_mut().unit_target_guids.insert("target".into(), guid.clone());
+            env.state()
+                .borrow_mut()
+                .unit_target_guids
+                .insert("target".into(), guid.clone());
             env.exec(&format!("AuditSendTargetCommand('{command}'); assert(UnitIsUnit('target', '{recipient}'), '{command} must select {recipient}')")).unwrap();
         }
     }

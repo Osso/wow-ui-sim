@@ -42,12 +42,7 @@ const UTILITY_GLOBALS: &str = r#"
 "#;
 
 #[cfg(feature = "retail-12-0-7")]
-#[test]
-fn test_patch_12_0_7_duration_objects_and_text_binding() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
+const DURATION_OBJECTS_AND_BINDING_LUA: &str = r#"
             local clock = C_DurationUtil.CreateManualClock(5)
             if clock:GetTime() ~= 5 then return "DurationClock.GetTime" end
             clock:SetTime(11)
@@ -103,21 +98,16 @@ fn test_patch_12_0_7_duration_objects_and_text_binding() {
             if binding:GetTimeModifier() ~= 1 then return "DurationTextBinding.SetTimeModifier" end
             binding:SetUpdateInterval(0.25)
             if binding:GetUpdateInterval() ~= 0.25 then return "DurationTextBinding.SetUpdateInterval" end
-            binding:SetClock(clock)
-            if binding:GetClock() ~= clock then return "DurationTextBinding clock" end
+            if binding.SetClock ~= nil or binding.GetClock ~= nil or binding.IsActive ~= nil then
+                return "DurationTextBinding undeclared clock or active methods"
+            end
 
             binding:Disable()
-            if binding:IsEnabled() ~= false or binding:IsActive() ~= false then
-                return "DurationTextBinding.Disable"
-            end
+            if binding:IsEnabled() ~= false then return "DurationTextBinding.Disable" end
             binding:Enable()
-            if binding:IsEnabled() ~= true or binding:IsActive() ~= true then
-                return "DurationTextBinding.Enable"
-            end
+            if binding:IsEnabled() ~= true then return "DurationTextBinding.Enable" end
             binding:SetEnabled(false)
-            if binding:IsEnabled() ~= false or binding:IsActive() ~= false then
-                return "DurationTextBinding.SetEnabled false"
-            end
+            if binding:IsEnabled() ~= false then return "DurationTextBinding.SetEnabled false" end
             binding:SetEnabled(true)
             if binding:IsEnabled() ~= true then return "DurationTextBinding.SetEnabled true" end
             if binding:HasSecretValues() ~= false then return "DurationTextBinding.HasSecretValues" end
@@ -140,10 +130,13 @@ fn test_patch_12_0_7_duration_objects_and_text_binding() {
                 return "DurationTextBinding.SetToDefaults text"
             end
             return "ok"
-            "#,
-        )
-        .unwrap();
+"#;
 
+#[cfg(feature = "retail-12-0-7")]
+#[test]
+fn test_patch_12_0_7_duration_objects_and_text_binding() {
+    let env = WowLuaEnv::new().unwrap();
+    let result: String = env.eval(DURATION_OBJECTS_AND_BINDING_LUA).unwrap();
     assert_eq!(result, "ok");
 }
 

@@ -1,6 +1,6 @@
 //! Tests for frame level behavior: SetFrameLevel, SetFixedFrameLevel, SetParent interaction.
 
-use wow_ui_sim::iced_app::frame_collect::collect_hittable_frames;
+use sim_gui::iced_app::frame_collect::collect_hittable_frames;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const FRAME_LEVEL_DELTA_SCENARIO: &str = r#"

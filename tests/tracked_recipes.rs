@@ -12,7 +12,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::saved_variables::SavedVariablesManager;
 
 fn admin_toc_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Interface/AddOns/Admin/Admin.toc")
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("Interface/AddOns/Admin/Admin.toc")
 }
 
 fn load_admin_with_saved_vars(env: &WowLuaEnv, mgr: &mut SavedVariablesManager) {

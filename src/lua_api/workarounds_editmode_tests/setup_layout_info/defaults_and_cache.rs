@@ -443,8 +443,8 @@ fn setup_layout_info_initializes_account_settings_from_saved_cache() {
         .expect("read status tracking manager profile state");
 
     assert_eq!(
-        status_tracking_container_count, 0,
-        "profile-hidden status tracking bars should be removed from manager capacity"
+        status_tracking_container_count, 1,
+        "only the profile-hidden primary bar should be removed from manager capacity"
     );
     assert!(
         status_tracking_main_hidden,
@@ -455,12 +455,12 @@ fn setup_layout_info_initializes_account_settings_from_saved_cache() {
         "profile-hidden status tracking bar 1 should clear the main shown bar"
     );
     assert!(
-        status_tracking_secondary_hidden,
-        "disabled status tracking bar 2 should hide the secondary container"
+        !status_tracking_secondary_hidden,
+        "ShowStatusTrackingBar2 checkbox does not hide the secondary container at startup"
     );
     assert_eq!(
-        status_tracking_secondary_bar, -1,
-        "disabled status tracking bar 2 should clear the secondary shown bar"
+        status_tracking_secondary_bar, 1,
+        "the secondary container stays available to the status tracking manager"
     );
     assert!(
         status_tracking_manager_updated,

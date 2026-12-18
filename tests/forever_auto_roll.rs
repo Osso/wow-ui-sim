@@ -143,7 +143,7 @@ fn load_auto_roll_in_configured_world(
         world.instance_is_dynamic = false;
         world.instance_lfg_dungeon_id = None;
     }
-    let addons = Path::new(env!("CARGO_MANIFEST_DIR")).join("Interface/AddOns");
+    let addons = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join("Interface/AddOns");
     env.state()
         .borrow_mut()
         .addon_base_paths
@@ -454,7 +454,12 @@ fn assert_untouched_roll(env: &WowLuaEnv, roll_id: i32) {
     assert_eq!(roll.roll_id, roll_id);
     assert_eq!(roll.roll_time, 30.0);
     assert_eq!(roll.name.as_deref(), Some(ITEM_NAME));
-    assert_eq!(roll.texture, Some(wow_ui_sim::lua_api::state::LootRollTexture::Path(ITEM_TEXTURE.into())));
+    assert_eq!(
+        roll.texture,
+        Some(wow_ui_sim::lua_api::state::LootRollTexture::Path(
+            ITEM_TEXTURE.into()
+        ))
+    );
     assert_eq!(roll.quality, 4);
     assert_eq!(roll.item_level, 639);
     assert_eq!(roll.count, 1);

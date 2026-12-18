@@ -19,7 +19,7 @@ fn record_prepare_time(elapsed: Duration) {
 }
 
 /// Drain the GPU prepare time accumulated since the previous call.
-pub(crate) fn take_prepare_time() -> Duration {
+pub fn take_prepare_time() -> Duration {
     Duration::from_nanos(PREPARE_NANOS.swap(0, std::sync::atomic::Ordering::Relaxed))
 }
 
@@ -33,7 +33,7 @@ pub(crate) use super::primitive_textures::{
 };
 
 #[derive(Debug, Default)]
-pub(crate) struct TextureRequestTracker {
+pub struct TextureRequestTracker {
     handles: HashMap<String, Vec<TextureRequestHandle>>,
 }
 
@@ -42,12 +42,12 @@ impl TextureRequestTracker {
         self.handles.entry(path.to_string()).or_default()
     }
 
-    pub(crate) fn register_request(&mut self, request: &crate::render::TextureRequest) {
+    pub fn register_request(&mut self, request: &crate::render::TextureRequest) {
         self.handles_for_path_mut(&request.path)
             .push(request.handle.clone());
     }
 
-    pub(crate) fn register_batch(&mut self, batch: &QuadBatch) {
+    pub fn register_batch(&mut self, batch: &QuadBatch) {
         for request in batch
             .texture_requests
             .iter()
@@ -57,7 +57,7 @@ impl TextureRequestTracker {
         }
     }
 
-    pub(crate) fn mark_failed(&mut self, path: &str) {
+    pub fn mark_failed(&mut self, path: &str) {
         if let Some(handles) = self.handles.get(path) {
             for handle in handles {
                 if handle.is_pending() && !handle.is_staged() {
@@ -67,7 +67,7 @@ impl TextureRequestTracker {
         }
     }
 
-    pub(crate) fn mark_staged(&mut self, path: &str) {
+    pub fn mark_staged(&mut self, path: &str) {
         if let Some(handles) = self.handles.get(path) {
             for handle in handles {
                 if handle.is_pending() {
@@ -97,20 +97,20 @@ impl TextureRequestTracker {
         }
     }
 
-    pub(crate) fn needs_force_rgba_retry(&self, path: &str) -> bool {
+    pub fn needs_force_rgba_retry(&self, path: &str) -> bool {
         self.handles
             .get(path)
             .is_some_and(|handles| handles.iter().any(TextureRequestHandle::needs_force_rgba))
     }
 
-    pub(crate) fn ready_count(&self) -> usize {
+    pub fn ready_count(&self) -> usize {
         self.handles
             .values()
             .map(|handles| handles.iter().filter(|handle| handle.is_ready()).count())
             .sum()
     }
 
-    pub(crate) fn staged_count(&self) -> usize {
+    pub fn staged_count(&self) -> usize {
         self.handles
             .values()
             .map(|handles| handles.iter().filter(|handle| handle.is_staged()).count())
@@ -137,7 +137,7 @@ pub struct WowUiPrimitive {
     /// Small overlay batch (cursor, hover highlight) appended after world quads.
     pub overlay: QuadBatch,
     /// Fixed scene extent in game layout units. The shader widget owns the destination bounds.
-    pub(crate) scene_size: Option<iced::Size>,
+    pub scene_size: Option<iced::Size>,
     /// Background clear color.
     pub clear_color: [f32; 4],
     /// Texture data to upload (path -> image data).
@@ -149,7 +149,7 @@ pub struct WowUiPrimitive {
     /// Size of the glyph atlas (width = height).
     pub glyph_atlas_size: u32,
     /// Shared app-side tracker for per-request texture upload handles.
-    pub(crate) texture_requests: Option<Arc<Mutex<TextureRequestTracker>>>,
+    pub texture_requests: Option<Arc<Mutex<TextureRequestTracker>>>,
 }
 
 impl WowUiPrimitive {

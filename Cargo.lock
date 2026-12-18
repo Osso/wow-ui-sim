@@ -4966,7 +4966,7 @@ dependencies = [
 [[package]]
 name = "rilua"
 version = "0.1.21"
-source = "git+https://github.com/Osso/rilua.git?rev=dfb33a0df6e0e3d085c461e1506bec27ac0f642e#dfb33a0df6e0e3d085c461e1506bec27ac0f642e"
+source = "git+https://github.com/Osso/rilua.git?rev=2fc5a775df2fd5997e2b6f16cd38d99adefb3b80#2fc5a775df2fd5997e2b6f16cd38d99adefb3b80"
 dependencies = [
  "smallvec",
 ]
@@ -5418,6 +5418,48 @@ dependencies = [
 [[package]]
 name = "sim-event"
 version = "0.1.0"
+
+[[package]]
+name = "sim-gui"
+version = "0.1.0"
+dependencies = [
+ "asset-resolver",
+ "bytemuck",
+ "cascette-client-storage",
+ "cascette-crypto",
+ "cascette-formats",
+ "clap",
+ "dirs",
+ "iced",
+ "iced-dynamic",
+ "iced-layout-inspector",
+ "iced_runtime",
+ "iced_wgpu",
+ "image 0.25.9",
+ "image-blp",
+ "libc",
+ "pollster",
+ "rilua",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sim-data",
+ "sim-data-profile",
+ "sim-texture",
+ "sim-toc",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "webp",
+ "wgpu",
+ "winapi",
+ "winresource",
+ "wow-ui-sim-core",
+ "wow-ui-sim-dylib",
+ "wow-ui-sim-test-harness",
+]
 
 [[package]]
 name = "sim-lua-bridge"
@@ -7663,6 +7705,7 @@ dependencies = [
  "sim-data",
  "sim-data-profile",
  "sim-event",
+ "sim-gui",
  "sim-lua-bridge",
  "sim-render",
  "sim-texture",
@@ -7682,8 +7725,77 @@ dependencies = [
  "wgpu",
  "winapi",
  "winresource",
+ "wow-ui-sim-core",
  "wow-ui-sim-dylib",
  "wow-ui-sim-test-harness",
+]
+
+[[package]]
+name = "wow-ui-sim-core"
+version = "0.1.0"
+dependencies = [
+ "asset-resolver",
+ "base64",
+ "bytemuck",
+ "casc-extract",
+ "cascette-client-storage",
+ "cascette-crypto",
+ "cascette-formats",
+ "cc",
+ "clap",
+ "cosmic-text",
+ "dirs",
+ "fixed_decimal",
+ "flate2",
+ "glob",
+ "httpdate",
+ "iced",
+ "iced-dynamic",
+ "iced_runtime",
+ "iced_wgpu",
+ "icu_casemap",
+ "icu_collator",
+ "icu_locale",
+ "icu_locale_core",
+ "icu_normalizer",
+ "icu_plurals",
+ "icu_properties",
+ "icu_segmenter",
+ "image 0.25.9",
+ "image-blp",
+ "libc",
+ "phf",
+ "pkg-config",
+ "pollster",
+ "quick-xml",
+ "regex",
+ "reqwest 0.12.28",
+ "rilua",
+ "rodio",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sim-data",
+ "sim-data-profile",
+ "sim-event",
+ "sim-lua-bridge",
+ "sim-render",
+ "sim-texture",
+ "sim-toc",
+ "sim-widget",
+ "sim-xml",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "unicode-blocks",
+ "vcpkg",
+ "walkdir",
+ "webp",
+ "wgpu",
+ "winresource",
 ]
 
 [[package]]

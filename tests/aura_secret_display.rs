@@ -108,6 +108,45 @@ fn aura_secret_duration_widget_handoffs_keep_readout_restricted() {
     "#).unwrap();
 }
 
+const FOREVER_TIMER_DURATION_REJECTION_LUA: &str = r#"
+        local plain = C_DurationUtil.CreateDuration()
+        plain:SetTimeFromStart(0, 10)
+        local bar = CreateFrame('StatusBar')
+        bar:SetTimerDuration(plain)
+        local secret = C_DurationUtil.CreateDuration()
+        secret:SetTimeFromStart(secretwrap(0), 20)
+        local wrapped = secretwrap(secret)
+        local clock = C_DurationUtil.CreateManualClock(3)
+        local unrelated = newproxy(true)
+        local function addon()
+            for _, candidate in ipairs({ wrapped, clock, unrelated }) do
+                local ok, err = pcall(bar.SetTimerDuration, bar, candidate)
+                assert(not ok, 'timer duration accepted non-duration userdata')
+                assert(tostring(err):find('expected duration object, not userdata', 1, true), tostring(err))
+                assert(bar:GetTimerDuration() == plain, 'rejected input replaced timer duration')
+                assert(type(bar:GetValue()) == 'number', 'rejection dropped timing read access')
+            end
+        end
+        debug.setobjecttaint(addon, 'StatusBarDurationProbe')
+        addon()
+        bar:SetTimerDuration(secret)
+        local function reject_on_secret()
+            local ok, err = pcall(bar.SetTimerDuration, bar, clock)
+            assert(not ok and tostring(err):find('expected duration object, not userdata', 1, true))
+            assert(not pcall(bar.GetTimerDuration, bar), 'rejected write cleared secret timing')
+        end
+        debug.setobjecttaint(reject_on_secret, 'StatusBarDurationProbe')
+        reject_on_secret()
+        assert(bar:GetTimerDuration() == secret)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_statusbar_timer_duration_rejects_wrapped_and_unrelated_userdata() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FOREVER_TIMER_DURATION_REJECTION_LUA).unwrap();
+}
+
 #[cfg(feature = "forbidden-aspects")]
 #[test]
 fn aura_secret_geometry_decodes_native_arguments_and_keeps_mixed_origins() {

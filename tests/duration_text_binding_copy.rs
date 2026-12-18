@@ -254,11 +254,7 @@ fn binding_environment() -> WowLuaEnv {
     env
 }
 
-#[test]
-fn duration_binding_userdata_copy_retains_resources_through_collection() {
-    let env = binding_environment();
-    env.exec(
-        r#"
+const BINDING_COPY_RETENTION_LUA: &str = r#"
         local source = C_DurationUtil.CreateDurationTextBinding()
         assert(type(source) == 'userdata')
         assert(not pcall(rawget, source, 'duration'))
@@ -266,11 +262,11 @@ fn duration_binding_userdata_copy_retains_resources_through_collection() {
 
         local duration = C_DurationUtil.CreateDuration()
         local clock = C_DurationUtil.CreateManualClock(12)
+        duration:SetClock(clock)
         local label = CreateFrame('Frame'):CreateFontString()
         local formatter = CreateBindingFormatter('retained:%.0f')
         local curve = C_CurveUtil.CreateColorCurve()
         source:SetDuration(duration)
-        source:SetClock(clock)
         source:SetFontString(label)
         source:SetFormatter(formatter)
         source:SetTextColorCurve(curve, Enum.DurationTextBindingProperty.RemainingDuration)
@@ -283,10 +279,10 @@ fn duration_binding_userdata_copy_retains_resources_through_collection() {
         assert(identity[retained], 'retained binding keeps its table-key identity')
         for index = 1, 5 do assert(resources[index] ~= nil, 'copied resource was collected') end
         assert(retained:GetDuration() == resources[1])
-        assert(retained:GetClock() == resources[2])
+        assert(retained:GetDuration():GetClock() == resources[2])
         assert(retained:GetFontString() == resources[3])
         assert(retained:GetTextColorCurve() == resources[5])
-        retained:GetClock():SetTime(29)
+        retained:GetDuration():GetClock():SetTime(29)
         assert(resources[2]:GetTime() == 29)
         retained:SetDuration(CreateBindingDuration(17))
         retained:UpdateFontString()
@@ -294,28 +290,28 @@ fn duration_binding_userdata_copy_retains_resources_through_collection() {
         resources[4]:SetBreakpoints({{threshold=0, format='shared:%.0f'}})
         retained:UpdateFontString()
         assert(resources[3]:GetText() == 'shared:17')
-        "#,
-    )
-    .expect("userdata binding retains identity and copied resource handles through collection");
-}
+"#;
 
 #[test]
-fn duration_binding_assign_preserves_receiver_and_configuration_handles() {
+fn duration_binding_userdata_copy_retains_resources_through_collection() {
     let env = binding_environment();
-    env.exec(
-        r#"
+    env.exec(BINDING_COPY_RETENTION_LUA)
+        .expect("userdata binding retains identity and copied resource handles through collection");
+}
+
+const BINDING_ASSIGN_HANDLES_LUA: &str = r#"
         local source = C_DurationUtil.CreateDurationTextBinding()
         local target = C_DurationUtil.CreateDurationTextBinding()
         local retainedTarget = target
         local duration = C_DurationUtil.CreateDuration()
         local clock = C_DurationUtil.CreateManualClock(12)
+        duration:SetClock(clock)
         local label = CreateFrame('Frame'):CreateFontString()
         local formatter = C_StringUtil.CreateNumericRuleFormatter()
         formatter:SetBreakpoints({{threshold=0, step=1, rounding=Enum.NumericRuleFormatRounding.Up, format='%.0f'}})
         local curve = C_CurveUtil.CreateColorCurve()
         local property = Enum.DurationTextBindingProperty.RemainingPercent
         source:SetDuration(duration)
-        source:SetClock(clock)
         source:SetFontString(label)
         source:SetFormatter(formatter)
         source:SetTextColorCurve(curve, property)
@@ -327,7 +323,7 @@ fn duration_binding_assign_preserves_receiver_and_configuration_handles() {
 
         assert(select('#', target:Assign(source)) == 0)
         assert(target == retainedTarget and target ~= source)
-        assert(target:GetDuration() == duration and target:GetClock() == clock)
+        assert(target:GetDuration() == duration and target:GetDuration():GetClock() == clock)
         assert(target:GetFontString() == label)
         local copiedCurve, copiedProperty = target:GetTextColorCurve()
         assert(copiedCurve == curve and copiedProperty == property)
@@ -342,9 +338,13 @@ fn duration_binding_assign_preserves_receiver_and_configuration_handles() {
         formatter:SetBreakpoints({{threshold=0, format='%.1f'}})
         assert(target:GetFormattedText() == '8.2', 'formatter handle remains shared')
         assert(source:GetDuration() == duration, 'receiver reconfiguration must not alter source')
-        "#,
-    )
-    .expect("Assign copies configuration without replacing the receiver or cloning handles");
+"#;
+
+#[test]
+fn duration_binding_assign_preserves_receiver_and_configuration_handles() {
+    let env = binding_environment();
+    env.exec(BINDING_ASSIGN_HANDLES_LUA)
+        .expect("Assign copies configuration without replacing the receiver or cloning handles");
 }
 
 #[test]

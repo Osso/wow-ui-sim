@@ -4739,3 +4739,15 @@ Recorded the selected consumers and handoff evidence for separate species/instan
 ## [2026-12-09] implementation | Retail audit 56 pet ability links
 
 Updated [the collection investigation](investigations/retail-visible-ui-audit8.md#collections) with proc-turn ordering and hint-flag boundaries from R88h258.
+
+## [2026-12-17] investigation | Rilua globals enumeration performance
+
+Recorded [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) and the W20 global-count change.
+
+## [2026-12-17] implementation | Rilua leaf-path coherence rework
+
+Updated [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) with the four coherence fixes, differential proptests, and 10-run globals timing medians.
+
+## [2026-12-18] implementation | Rilua taint-path globals completion
+
+Updated [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) with the generic VM changes and intact-suite result: the tainted globals builder now returns a table in 175.40 ms with zero watchdog lines.

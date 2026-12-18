@@ -4,7 +4,8 @@ use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::startup::{fire_one_on_update_tick, fire_startup_events, process_pending_timers};
 
-const ACCOUNT_CACHE: &str = include_str!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
+const ACCOUNT_CACHE: &str =
+    include_str!("fixtures/frame_position_replay/edit-mode-cache-account.txt");
 
 #[test]
 fn captured_ultrawide_configuration_reproduces_frame_anchors_and_rects() {
@@ -68,19 +69,35 @@ fn load_captured_configuration() -> WowLuaEnv {
 }
 
 fn load_captured_layout(env: &WowLuaEnv) {
-    let cache = ACCOUNT_CACHE.trim_end_matches('\n');
-    env.exec(&format!(
-        "C_EditMode.__LoadCache([=[{cache}]=] .. string.char(0), nil, 1, 'Ultrawide')"
-    ))
-    .expect("load captured account layout input");
+    // Host-side load (VERIFIED Q1: no native Lua loader). The character
+    // cache slot index 0 selects combined index presets+1,
+    // i.e. the first saved layout (Ultrawide in this fixture).
+    let account = ACCOUNT_CACHE.to_owned();
+    let presets: f64 = env
+        .eval("return Enum.EditModePresetLayoutsMeta.NumValues")
+        .expect("read preset layout count");
+    let active = presets + 1.0;
+    let character = format!("{active} {active} {active} {active} {active}\0");
+    env.state().borrow_mut().player.active_spec_index = 1;
+    env.loader_env()
+        .with_state(|state| {
+            wow_ui_sim::c_api::c_edit_mode_cache::load_caches(
+                state,
+                Some(account.as_str()),
+                Some(character.as_str()),
+            );
+            Ok::<bool, wow_ui_sim::Error>(true)
+        })
+        .expect("load captured account layout input");
 }
 
 fn load_replay_addons(env: &WowLuaEnv) {
-    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
+    )));
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     for (name, path) in discover_blizzard_addons(&ui) {
-        load_addon(&env.loader_env(), &path)
-            .unwrap_or_else(|error| panic!("load {name}: {error}"));
+        load_addon(&env.loader_env(), &path).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
 }
 

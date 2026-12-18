@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -142,25 +143,37 @@ def require_capacity(sha, profile):
         raise ValueError(f"capacity refused: {result.stdout.strip()} {result.stderr.strip()}")
 
 
+@contextmanager
+def slot_owner_lock(target):
+    with open(target / ".owner.lock", "a+b") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(stream, fcntl.LOCK_UN)
+
+
 def claim_slot(target, sha, profile):
     require_capacity(sha, profile)
     owner = f"full-suite {sha[:12]} {profile}"
-    try:
-        fd = os.open(target / ".owner", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError as error:
-        raise ValueError(f"slot owner already exists: {target / '.owner'}") from error
-    with os.fdopen(fd, "w") as stream:
-        stream.write(owner)
+    with slot_owner_lock(target):
+        try:
+            fd = os.open(target / ".owner", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError as error:
+            raise ValueError(f"slot owner already exists: {target / '.owner'}") from error
+        with os.fdopen(fd, "w") as stream:
+            stream.write(owner)
     return owner
 
 
 def release_slot(target, sha, profile, owner):
-    claim = target / ".owner"
-    if claim.read_text() != owner:
-        raise ValueError(f"slot owner changed: {claim}")
-    dest = Path.home() / ".local/state/wow-ui-sim/handoff/full-suite" / f"{sha[:12]}-{profile}"
-    dest.mkdir(parents=True, exist_ok=True)
-    claim.replace(dest / f"{target.name}.owner.released")
+    with slot_owner_lock(target):
+        claim = target / ".owner"
+        if claim.read_text() != owner:
+            raise ValueError(f"slot owner changed: {claim}")
+        dest = Path.home() / ".local/state/wow-ui-sim/handoff/full-suite" / f"{sha[:12]}-{profile}"
+        dest.mkdir(parents=True, exist_ok=True)
+        claim.replace(dest / f"{target.name}.owner.released")
 
 
 class SlotStateUnknown(Exception):
@@ -212,7 +225,7 @@ def build_unit(checkout, target, profile, jobs, owner, log, unit, slot, optional
     if optional:
         features += ["--features", "optional-tests"]
     cmd = ["slot-build.py", "--worktree", str(checkout), "--slot", slot, "--unit", unit,
-           "--owner", owner, "--capacity-id", unit, "--", "cargo", "test", "--no-run",
+           "--owner", owner, "--capacity-id", unit, "--retain-lease", "--", "cargo", "test", "--no-run",
            "--all-targets", "--locked", "--offline", "--message-format=json", f"-j{jobs}", *features]
     env = dict(os.environ, PATH=os.environ.get("PATH", "") + os.pathsep + str(REPO / "scripts"))
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
@@ -265,14 +278,37 @@ def dylib_dir(receipt):
     return dirs.pop()
 
 
-def additional_test_targets(receipt):
+def simulator_library_targets(checkout):
+    """Select the one test-enabled simulator library and list simulator library names."""
+    root = tomllib.loads((checkout / "Cargo.toml").read_text())
+    names, enabled = [], []
+    for member in root.get("workspace", {}).get("members", ["."]):
+        manifest_path = checkout / member / "Cargo.toml"
+        if not manifest_path.is_file():
+            continue
+        manifest = tomllib.loads(manifest_path.read_text())
+        package = manifest.get("package", {}).get("name")
+        if package not in ("wow-ui-sim", "wow-ui-sim-core"):
+            continue
+        lib = manifest.get("lib", {})
+        name = lib.get("name") or package.replace("-", "_")
+        names.append(name)
+        if lib.get("test", True) is not False:
+            enabled.append(name)
+    if len(enabled) != 1:
+        raise ValueError(f"expected one test-enabled simulator library, found {enabled}")
+    return enabled[0], names
+
+
+def additional_test_targets(receipt, excluded=()):
     targets = []
+    skip = ("integration", "prefork_full_ui", *excluded)
     for artifact in receipt.get("reported_artifacts", []):
         target = artifact.get("target", {})
         kind = target.get("kind", [])
         name = target.get("name")
         if (artifact.get("executable") and artifact.get("profile", {}).get("test")
-                and name not in ("integration", "prefork_full_ui", "wow_ui_sim") and kind):
+                and name not in skip and kind):
             targets.append((f"{kind[0]}:{name}", name, kind[0]))
     return targets
 
@@ -747,9 +783,10 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                     configure_test_slice(test_slice, budget)
                     env = dict(os.environ, CARGO_TARGET_DIR=str(target_dir), RUST_TEST_THREADS=JOBS,
                                WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots), CARGO_TERM_COLOR="never")
+                    library, simulator_names = simulator_library_targets(checkout)
                     with isolated_cvars(env, log) as env:
-                        targets = [("integration", "integration", "test"), ("prefork", "prefork_full_ui", "test"), ("lib", "wow_ui_sim", "lib")]
-                        extra_targets = additional_test_targets(receipt)
+                        targets = [("integration", "integration", "test"), ("prefork", "prefork_full_ui", "test"), ("lib", library, "lib")]
+                        extra_targets = additional_test_targets(receipt, simulator_names)
                         targets.extend(extra_targets)
                         for step, _, _ in extra_targets:
                             result["steps"][step] = {"status": "not_run"}

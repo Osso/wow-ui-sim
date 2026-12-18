@@ -6,7 +6,7 @@ use wow_ui_sim::screen::ScreenKind;
 
 fn blizzard_ui_dir() -> std::path::PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
 }
 
@@ -33,7 +33,9 @@ fn original_processor_respects_distinct_message_limits() {
         assert_eq!(env.state().borrow().combat_log_history.message_limit, limit);
         for tick in 1..=limit {
             env.process_timers().unwrap();
-            let running: bool = env.eval("return __combatLogHistoryTestProcessor:IsRefiltering()").unwrap();
+            let running: bool = env
+                .eval("return __combatLogHistoryTestProcessor:IsRefiltering()")
+                .unwrap();
             assert_eq!(running, tick < limit);
         }
     }
@@ -41,7 +43,8 @@ fn original_processor_respects_distinct_message_limits() {
 }
 
 fn install_message_event_observer(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         __combatLogMessageEvents = {}
         local frame = CreateFrame('Frame')
         frame:RegisterEvent('COMBAT_LOG_MESSAGE')
@@ -49,17 +52,35 @@ fn install_message_event_observer(env: &WowLuaEnv) {
             assert(r == 1 and g == 1 and b == 1 and order == Enum.CombatLogMessageOrder.Oldest)
             table.insert(__combatLogMessageEvents, text)
         end)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 fn assert_observed_backfill_lines(env: &WowLuaEnv) {
-    let expected = ["COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_SECOND"];
+    let expected = [
+        "COMBATLOG_TEST_THIRD",
+        "COMBATLOG_TEST_THIRD",
+        "COMBATLOG_TEST_SECOND",
+    ];
     let sim = env.state().borrow();
-    let messages: Vec<_> = sim.combat_log_history.created_messages.iter().map(|m| m.text.as_str()).collect();
+    let messages: Vec<_> = sim
+        .combat_log_history
+        .created_messages
+        .iter()
+        .map(|m| m.text.as_str())
+        .collect();
     assert_eq!(messages, expected);
-    assert!(sim.combat_log_history.created_messages.iter().all(|m| m.color == [1.0; 3] && !m.newest));
+    assert!(
+        sim.combat_log_history
+            .created_messages
+            .iter()
+            .all(|m| m.color == [1.0; 3] && !m.newest)
+    );
     drop(sim);
-    let emitted: String = env.eval("return table.concat(__combatLogMessageEvents, ',')").unwrap();
+    let emitted: String = env
+        .eval("return table.concat(__combatLogMessageEvents, ',')")
+        .unwrap();
     assert_eq!(emitted, expected.join(","));
 }
 
@@ -143,7 +164,13 @@ fn assert_empty_refilter_completed(env: &WowLuaEnv) {
         "#,
     )
     .expect("empty history should finish without output");
-    assert!(env.state().borrow().combat_log_history.created_messages.is_empty());
+    assert!(
+        env.state()
+            .borrow()
+            .combat_log_history
+            .created_messages
+            .is_empty()
+    );
 }
 
 fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
@@ -178,7 +205,10 @@ fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
 }
 
 fn supply_host_history_and_refilter(env: &WowLuaEnv) {
-    env.exec("A_Admin.SetCombatLogEntries({{1,'COMBATLOG_TEST_FIRST'},{2,'COMBATLOG_TEST_SECOND'}})").unwrap();
+    env.exec(
+        "A_Admin.SetCombatLogEntries({{1,'COMBATLOG_TEST_FIRST'},{2,'COMBATLOG_TEST_SECOND'}})",
+    )
+    .unwrap();
     env.exec("__combatLogHistoryTestProcessor:StartRefiltering()")
         .expect("processor should start with supplied history");
     env.process_timers()
@@ -196,7 +226,10 @@ fn assert_distinct_history_was_replayed(env: &WowLuaEnv) {
         assert_eq!(messages[0].text, "COMBATLOG_TEST_SECOND");
         assert_eq!(messages[1].text, "COMBATLOG_TEST_FIRST");
     }
-    assert!(env.eval::<bool>("return __combatLogHistoryTestProcessor:IsRefiltering()").unwrap());
+    assert!(
+        env.eval::<bool>("return __combatLogHistoryTestProcessor:IsRefiltering()")
+            .unwrap()
+    );
     env.exec("__combatLogHistoryTestProcessor:StopRefiltering()")
         .expect("test processor ticker should stop after two observed entries");
 }

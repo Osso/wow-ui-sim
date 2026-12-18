@@ -1,6 +1,6 @@
 # Numeric rule formatter
 
-`C_StringUtil.CreateNumericRuleFormatter` creates a stateful userdata formatter for Retail 12.1+ and Forever through the shared `numeric-rule-formatters` capability. Rules and components follow the pinned Blizzard `NumericRuleFormatterAPIDocumentation.lua`, `NumericRuleFormatterSharedDocumentation.lua`, and `NumericFormatterAPIDocumentation.lua` contracts. Resource-bar countdowns consume it through duration text bindings.
+`C_StringUtil.CreateNumericRuleFormatter` creates a stateful userdata formatter for Retail 12.1+, PTR, and Forever plus Mists, Era, and Anniversary where their cached documentation declares it; historical Retail 12.0.0 and Wrath omit it. The shared `numeric-rule-formatters` capability covers modern Retail, and the classic profiles use the same model. Rules and components follow the pinned Blizzard `NumericRuleFormatterAPIDocumentation.lua`, `NumericRuleFormatterSharedDocumentation.lua`, and `NumericFormatterAPIDocumentation.lua` contracts. Resource-bar countdowns consume it through duration text bindings.
 
 ## What it must do
 

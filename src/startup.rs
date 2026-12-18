@@ -614,7 +614,7 @@ fn finish_post_login_events(env: &WowLuaEnv) {
     seed_buff_durations(env);
 }
 
-pub(crate) fn resize_party_state(state: &mut crate::lua_api::SimState, size: usize) {
+pub fn resize_party_state(state: &mut crate::lua_api::SimState, size: usize) {
     let clamped_size = size.min(4);
     let defaults = crate::lua_api::game_data::default_party();
     while state.party_members.len() < clamped_size {
@@ -684,7 +684,7 @@ fn fire_unit_aura(env: &WowLuaEnv) {
 /// CompactRaidFrameManager_UpdateShown() which errors on missing dividerVerticalPool,
 /// preventing PartyFrame:UpdatePartyFrames() from re-showing them.
 /// This safety net shows each member frame individually with pcall wrappers.
-pub(crate) fn refresh_party_frames(env: &WowLuaEnv) {
+pub fn refresh_party_frames(env: &WowLuaEnv) {
     fire_simple_event(env, "GROUP_ROSTER_UPDATE");
     if matches!(
         crate::client_profile::ACTIVE,

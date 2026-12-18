@@ -42,7 +42,8 @@ cargo test --no-default-features --features sound,gui,casc,client-retail,optiona
 
 ## Implementation inventory
 
-- `Cargo.toml`: five utility target gates; dependency-free `tools` feature.
+- Root `Cargo.toml`: `wow-cli`, `bench_talents`, and `panel-visual-metrics` `tools` gates; dependency-free `tools` feature.
+- `crates/sim-gui/Cargo.toml`: `bench_spellbook` and `bench_steady_state` `gui`/`tools` gates; the un-gated `wow-sim` binary target.
 - `xtask/src/main.rs`: utility admission for both release binaries.
 - `scripts/build-host.py`: utility admission for native `wow-cli` selection.
 - `scripts/setup-blizzard-ui.{sh,ps1}`, `scripts/test-retail-casc-isolation.py`, and Mists utility build scripts: explicit utility admission.

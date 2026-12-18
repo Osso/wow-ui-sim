@@ -2,8 +2,11 @@
 //! line-right-clicked, text-copied, mark-display-dirty, fade resets, font-string-by-id.
 
 use crate::lua_api::methods::{
-    borrow_state_mut, call_function_state, frame_id_from_stack, frame_ref,
-    get_or_create_frame_fields, table_get, table_set,
+    borrow_state_mut, call_function_state, call_function_state_multi, frame_id_from_stack,
+    frame_ref, get_or_create_frame_fields, table_get, table_set,
+};
+use crate::lua_api::script_helpers::{
+    current_rust_args, new_rust_script_closure, rust_closure_upvalues,
 };
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -72,10 +75,9 @@ pub(super) fn set_on_text_copied_callback(state: &mut LuaState) -> LuaResult<u32
     let fields = get_or_create_frame_fields(state, id);
     match func {
         Val::Function(_) => {
+            let wrapped = wrapped_text_copied_callback(state, func);
             table_set(state, fields, ON_TEXT_COPIED_ORIG, func);
-            // Store an alias under the public key too (the original does a wrapper,
-            // but we simplify: both keys point to the same function).
-            table_set(state, fields, ON_TEXT_COPIED_CB, func);
+            table_set(state, fields, ON_TEXT_COPIED_CB, wrapped);
         }
         _ => {
             table_set(state, fields, ON_TEXT_COPIED_CB, Val::Nil);
@@ -83,6 +85,28 @@ pub(super) fn set_on_text_copied_callback(state: &mut LuaState) -> LuaResult<u32
         }
     }
     Ok(0)
+}
+
+fn wrapped_text_copied_callback(state: &mut LuaState, callback: Val) -> Val {
+    new_rust_script_closure(
+        state,
+        invoke_wrapped_text_copied_callback,
+        "onTextCopiedCallback",
+        vec![callback],
+    )
+}
+
+fn invoke_wrapped_text_copied_callback(state: &mut LuaState) -> LuaResult<u32> {
+    let upvalues = rust_closure_upvalues(state)?;
+    let Some(Val::Function(callback)) = upvalues.first().copied() else {
+        return Ok(0);
+    };
+    let args = current_rust_args(state);
+    let results = call_function_state_multi(state, Val::Function(callback), &args)?;
+    for value in results.iter().copied() {
+        state.push(value);
+    }
+    Ok(results.len() as u32)
 }
 
 pub(super) fn mark_display_dirty(state: &mut LuaState) -> LuaResult<u32> {

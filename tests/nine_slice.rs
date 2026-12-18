@@ -4,7 +4,7 @@
 use crate::common;
 
 use common::env_with_shared_xml;
-use wow_ui_sim::iced_app::{
+use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
 

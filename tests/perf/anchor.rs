@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use wow_ui_sim::iced_app::compute_frame_rect;
+use sim_gui::iced_app::compute_frame_rect;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const PERF_SCREEN_SIZE: (f32, f32) = (1024.0, 768.0);

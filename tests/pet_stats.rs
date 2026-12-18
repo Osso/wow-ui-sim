@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn source_path(relative_path: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(relative_path)
+    PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")).join(relative_path)
 }
 
 fn env() -> WowLuaEnv {

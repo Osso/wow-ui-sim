@@ -79,7 +79,18 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
   -- instances via newproxy(prototype), and a weak map from each userdata to its
   -- backing state table. __eq compares backing identity, so a proxy and its
   -- source compare equal while remaining distinct as raw table keys.
+  local luaobject = debug.getregistry().__wow_luaobject
   local backing = setmetatable({}, { __mode = "k" })
+  local objectIds = setmetatable({}, { __mode = "k" })
+  local nextObjectId = 0
+  local metamethods = luaobject and luaobject.metamethods or
+    { __eq = true, __index = true, __metatable = true, __newindex = true, __tostring = true }
+
+  local function assignId(u)
+    nextObjectId = nextObjectId + 1
+    objectIds[u] = nextObjectId
+    return u
+  end
 
   local function buildPrototype(methods)
     local proto = newproxy(true)
@@ -93,8 +104,8 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
       return state and state[key]
     end
     mt.__newindex = function(u, key, value)
-      if methods[key] ~= nil then
-        error("attempt to assign read-only key '" .. tostring(key) .. "'", 2)
+      if methods[key] ~= nil or metamethods[key] then
+        error("Attempted to assign to read-only key " .. tostring(key), 2)
       end
       local state = backing[u]
       if state then
@@ -104,13 +115,16 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
     mt.__eq = function(a, b)
       return backing[a] == backing[b]
     end
+    mt.__tostring = function(u)
+      return "LuaFunctionContainer: 0x" .. string.format("%x", objectIds[u] or 0)
+    end
     mt.__metatable = false -- set last; getmetatable() returns false afterwards
     return proto
   end
 
   -- A fresh object: distinct userdata with its own backing state table.
   local function newObject(proto, initialState)
-    local u = newproxy(proto)
+    local u = assignId(newproxy(proto))
     backing[u] = initialState or {}
     return u
   end
@@ -122,7 +136,7 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
     if not state then
       return u
     end
-    local p = newproxy(u) -- shares u's metatable
+    local p = assignId(newproxy(u)) -- shares u's metatable
     backing[p] = state
     return p
   end
@@ -171,9 +185,13 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
     end
   end
 
-  local containerProto = buildPrototype(methods)
+  local publicMethods = {}
+  for name, fn in pairs(methods) do
+    publicMethods[name] = luaobject.wrap_method(fn, "LuaFunctionContainer." .. name)
+  end
+  local containerProto = buildPrototype(publicMethods)
   -- Internal bridge: validate actual backing membership without invoking user code.
-  debug.getregistry().__wow_function_containers = { objects = backing, invoke = methods.Invoke }
+  debug.getregistry().__wow_function_containers = { objects = backing, invoke = publicMethods.Invoke }
 
   function C_FunctionContainers.CreateCallback(fn)
     if not isLuaFunction(fn) then
@@ -303,13 +321,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[test]
-    fn installs_proxy_factories() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-
-        let result: String = env
-            .eval(
-                r#"
+    const PROXY_FACTORIES_PROBE_LUA: &str = r#"
                 if type(C_CurveUtil.CreateCurve) ~= "function" then return "curve" end
                 if type(C_CurveUtil.CreateColorCurve) ~= "function" then return "color_curve" end
                 if type(C_FunctionContainers.CreateCallback) ~= "function" then return "callback" end
@@ -332,7 +344,10 @@ mod tests {
                 formatter:SetMinInterval(Enum.SecondsFormatterInterval.Seconds)
                 formatter:SetMaxIntervalCurve(curve)
                 formatter:SetDesiredUnitCount(1)
-                if formatter.defaultAbbreviation ~= Enum.SecondsFormatterAbbreviation.OneLetter then return "seconds_formatter_abbrev" end
+                if formatter.defaultAbbreviation ~= nil then return "seconds_formatter_property" end
+                formatter.defaultAbbreviation = 0
+                if formatter:GetDefaultAbbreviation() ~= Enum.SecondsFormatterAbbreviation.OneLetter then return "seconds_formatter_abbrev" end
+                if formatter.defaultAbbreviation ~= 0 then return "seconds_formatter_field" end
                 local invoked = nil
                 local callback = C_FunctionContainers.CreateCallback(function(value) invoked = value end)
                 if type(callback) ~= "userdata" then return "callback_type" end
@@ -353,10 +368,14 @@ mod tests {
                 prediction:SetDamageAbsorbClampMode(2)
                 if prediction:GetDamageAbsorbClampMode() ~= 2 then return "prediction" end
                 return "ok"
-                "#,
-            )
-            .expect("proxy factory probe should run");
+"#;
 
+    #[test]
+    fn installs_proxy_factories() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env
+            .eval(PROXY_FACTORIES_PROBE_LUA)
+            .expect("proxy factory probe should run");
         assert_eq!(result, "ok");
     }
 }

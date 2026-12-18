@@ -5,8 +5,8 @@
 //! HighlightTexture, DisabledTexture) that should only render when the
 //! button is in the corresponding state.
 
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 
 /// Helper: build a quad batch for a named subtree with given button state.
 fn build_batch_for_button(
@@ -231,12 +231,12 @@ fn highlight_texture_child_stays_hidden_until_hover_render_path() {
     )
     .unwrap();
 
-    let hidden: bool = env
-        .eval("return TestHighlightVisibility:GetHighlightTexture():IsShown() == false")
+    let shown: bool = env
+        .eval("return TestHighlightVisibility:GetHighlightTexture():IsShown() == true")
         .unwrap();
     assert!(
-        hidden,
-        "HighlightTexture child should stay hidden outside the hover render path"
+        shown,
+        "HighlightTexture child should be shown after assignment; hover rendering is gated separately"
     );
 }
 

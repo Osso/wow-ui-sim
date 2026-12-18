@@ -4,7 +4,6 @@ mod render;
 #[cfg(feature = "native-duration-formatting")]
 mod units;
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{call_function_state, registry_get};
 use crate::lua_api::methods::{
     create_string, create_table, registry_set, table_set, table_set_static,
@@ -284,7 +283,6 @@ fn retain_host_dispatch(state: &mut LuaState, results: &[Val]) -> LuaResult<()> 
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn is_formatter(state: &mut LuaState, object: Val) -> LuaResult<bool> {
     let validator = registry_get(state, IDENTITY);
     if validator == Val::Nil {
@@ -299,7 +297,6 @@ pub(crate) fn is_formatter(state: &mut LuaState, object: Val) -> LuaResult<bool>
 }
 
 /// Invoke the captured common contract with opaque input, never a public Lua override.
-#[cfg(feature = "retail-12-0-5")]
 pub(crate) fn call_format_number(state: &mut LuaState, object: Val, input: Val) -> LuaResult<Val> {
     if !is_formatter(state, object)? {
         return Err(runtime_error("expected SecondsFormatter"));

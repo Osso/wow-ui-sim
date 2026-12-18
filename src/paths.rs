@@ -365,7 +365,7 @@ pub(crate) fn bundled_addons_path_candidates() -> Vec<PathBuf> {
     if let Ok(exe_path) = std::env::current_exe() {
         paths.extend(bundled_addons_path_candidates_for_exe(&exe_path));
     }
-    paths.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Interface/AddOns"));
+    paths.push(PathBuf::from(env!("WOW_UI_SIM_SOURCE_ROOT")).join("Interface/AddOns"));
     paths
 }
 

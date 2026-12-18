@@ -469,7 +469,7 @@ fn b28_inferred_type_and_numeric_boundary_policy_is_not_numeric_coercion() {
 fn b24_cached_legacy_forwarding_keeps_out_of_combat_permission_and_removal() {
     let env = environment();
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     let source =
         std::fs::read_to_string(addons.join("Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua"))

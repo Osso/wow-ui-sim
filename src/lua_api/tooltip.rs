@@ -266,14 +266,14 @@ impl TooltipData {
         self.lines.iter().map(|line| line.attachments().len()).sum()
     }
 
-    pub(crate) fn row_reservation(&self, index: usize) -> TooltipRowReservation {
+    pub fn row_reservation(&self, index: usize) -> TooltipRowReservation {
         self.row_reservations
             .get(index)
             .copied()
             .unwrap_or_default()
     }
 
-    pub(crate) fn left_line_is_hidden(
+    pub fn left_line_is_hidden(
         &self,
         widgets: &crate::widget::WidgetRegistry,
         index: usize,
@@ -284,7 +284,7 @@ impl TooltipData {
             .is_some_and(|line| !line.visible)
     }
 
-    pub(crate) fn right_line_is_hidden(
+    pub fn right_line_is_hidden(
         &self,
         widgets: &crate::widget::WidgetRegistry,
         index: usize,

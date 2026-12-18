@@ -66,7 +66,7 @@ fn load_trainer_env() -> WowLuaEnv {
 
 fn load_original_trainer_ui(env: &WowLuaEnv) {
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )));
     let addon = ui.join("Blizzard_TrainerUI");
     let toc = find_toc_file(&addon).expect("pinned TrainerUI TOC should resolve");

@@ -25,9 +25,9 @@ fn get_talent_info_returns_nil() {
 
 #[cfg(feature = "client-retail")]
 fn load_original_specialization_addon(env: &WowLuaEnv) {
-    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
-    ));
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
+    )));
     let toc = wow_ui_sim::loader::discover_blizzard_addons_for_screen(
         &ui,
         wow_ui_sim::screen::ScreenKind::Game,
@@ -66,7 +66,9 @@ fn get_talent_info_by_specialization_returns_nil() {
 #[test]
 fn get_num_spell_book_skill_lines_returns_seeded_lines() {
     let env = env();
-    let n: i32 = env.eval("return C_SpellBook.GetNumSpellBookSkillLines()").unwrap();
+    let n: i32 = env
+        .eval("return C_SpellBook.GetNumSpellBookSkillLines()")
+        .unwrap();
     assert_eq!(n, 7);
 }
 
@@ -90,7 +92,9 @@ fn get_spell_book_skill_line_info_returns_class_and_spec_data() {
 #[test]
 fn get_spell_book_skill_line_info_nil_for_out_of_range_index() {
     let env = env();
-    let v: Option<String> = env.eval("return C_SpellBook.GetSpellBookSkillLineInfo(9999)").unwrap();
+    let v: Option<String> = env
+        .eval("return C_SpellBook.GetSpellBookSkillLineInfo(9999)")
+        .unwrap();
     assert_eq!(v, None);
 }
 
@@ -101,7 +105,14 @@ fn get_specialization_info_for_class_id_stops_after_class_specs() {
         .eval("return GetSpecializationInfoForClassID(2, 1), GetSpecializationInfoForClassID(2, 4)")
         .unwrap();
 
-    assert_eq!(first_spec_id, if cfg!(feature = "client-wowforever") { 1486 } else { 65 });
+    assert_eq!(
+        first_spec_id,
+        if cfg!(feature = "client-wowforever") {
+            1486
+        } else {
+            65
+        }
+    );
     assert_eq!(fourth_spec_id, None);
 }
 
@@ -174,7 +185,7 @@ fn specialization_class_id_cooldown_viewer_uses_cross_class_tag() {
     let env = env();
     env.state().borrow_mut().player.class_index = 2;
     let addons = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("CARGO_MANIFEST_DIR"),
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
     for file in [
         "CooldownViewerSettingsConstants.lua",
@@ -205,7 +216,14 @@ fn specialization_class_id_preserves_non_retail_player_selection() {
             "return C_SpecializationInfo.GetSpecializationInfo(1, false, false, nil, nil, nil, 8)",
         )
         .unwrap();
-    assert_eq!(id, if cfg!(feature = "client-wowforever") { 1486 } else { 65 });
+    assert_eq!(
+        id,
+        if cfg!(feature = "client-wowforever") {
+            1486
+        } else {
+            65
+        }
+    );
 }
 
 // ── PvP talents ───────────────────────────────────────────────────────────────

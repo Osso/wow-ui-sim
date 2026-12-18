@@ -15,7 +15,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 const DIFFICULTY_CSV: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
+    env!("WOW_UI_SIM_SOURCE_ROOT"),
     "/data/db2/retail-12.1.5.70961/Difficulty.csv"
 ));
 

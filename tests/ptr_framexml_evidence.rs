@@ -17,7 +17,7 @@ fn evidence_bytes(root: &Path, reference: &str) -> Vec<u8> {
 
 #[test]
 fn ptr_framexml_manifest_evidence_hashes_match() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"));
     let manifest: serde_json::Value =
         serde_json::from_slice(&fs::read(root.join("data/patch-api/12.1-framexml.json")).unwrap())
             .unwrap();

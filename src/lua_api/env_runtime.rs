@@ -27,7 +27,7 @@ struct TimerReplySnapshot {
     pending_completions: usize,
 }
 // Blizzard SharedXML PixelUtil uses this reference height for pixel/UI conversion.
-pub(crate) const UI_REFERENCE_HEIGHT: f32 = 768.0;
+pub const UI_REFERENCE_HEIGHT: f32 = 768.0;
 const SCREEN_SIZE_GLOBALS_LUA: &str = r#"
 function GetScreenWidth()
     local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
@@ -245,12 +245,22 @@ impl WowLuaEnv {
         crate::lua_api::workarounds_editmode::invoke_anchor_changed_hooks(self);
     }
 
-    /// Select which UI surface should be loaded.
     pub fn set_screen_mode(&self, screen_kind: ScreenKind) {
         self.state.borrow_mut().set_screen_kind(screen_kind);
         self.republish_db2_global_strings(screen_kind);
         self.update_screen_mode_workarounds(screen_kind);
         self.update_screen_mode_registrations(screen_kind);
+    }
+
+    /// Test-only Rust fixture seed for shared Forever/PTR default-layout
+    /// inputs; this is not a Lua API or a modeled native writer.
+    #[doc(hidden)]
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+    pub fn seed_edit_mode_default_layout_fixture(&self, preferred: u8, flag: u8) {
+        self.state()
+            .borrow_mut()
+            .edit_mode_cache
+            .seed_default_layout_fixture(preferred, flag);
     }
 
     fn republish_db2_global_strings(&self, screen_kind: ScreenKind) {
@@ -622,7 +632,7 @@ impl WowLuaEnv {
     }
 
     /// Fire OnUpdate handlers and return stage timings for profiling.
-    pub(crate) fn fire_on_update_timed(
+    pub fn fire_on_update_timed(
         &self,
         elapsed: f64,
     ) -> Result<super::on_update::OnUpdateStageTimings> {

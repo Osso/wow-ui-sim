@@ -16,7 +16,8 @@ const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
 /// Default WoW font (Friz Quadrata).
 pub const DEFAULT_WOW_FONT: &str = WOW_FONT_FRIZ;
 
-pub(crate) use sim_render::font::{line_height_for_font_size, spaced_text_height};
+pub use sim_render::font::line_height_for_font_size;
+pub(crate) use sim_render::font::spaced_text_height;
 
 /// Font entry mapping a WoW path to a fontdb family name.
 #[derive(Debug, Clone)]
