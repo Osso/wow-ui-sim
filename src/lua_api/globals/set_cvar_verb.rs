@@ -101,7 +101,7 @@ fn dispatch_combined_bags_change(_state: &mut LuaState, _name: &str, _old: bool)
     {
         let new = borrow_state(_state)?.cvars.get_bool("combinedBags");
         if _old != new {
-            dispatch_event_now(state, "USE_COMBINED_BAGS_CHANGED", &[Val::Bool(new)])?;
+            dispatch_event_now(_state, "USE_COMBINED_BAGS_CHANGED", &[Val::Bool(new)])?;
         }
     }
     Ok(())
