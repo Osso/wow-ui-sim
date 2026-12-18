@@ -30,12 +30,12 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::lua_api::methods::{call_function_state, create_string, table_get_static};
+use crate::lua_api::methods::call_function_state;
+use rilua::LuaApiMut;
+use rilua::Val;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, Val};
 
-const EDIT_MODE_LAYOUT_ENV: &str = "WOW_SIM_EDIT_MODE_LAYOUT";
 use saved_variables_parse::parse_saved_variables_file_with_cache;
 use saved_variables_serialize::serialize_assignment;
 use saved_variables_table_size_cache::{load_table_size_cache, save_table_size_cache};
@@ -357,48 +357,24 @@ impl SavedVariablesManager {
         }
     }
 
-    /// Load the EditMode layout cache and select the active layout.
-    ///
-    /// The active layout is chosen with this priority:
-    /// 1. `WOW_SIM_EDIT_MODE_LAYOUT` env var (explicit manual override)
-    /// 2. `snapshot_layout` (the active layout name captured by ServerSnapshot
-    ///    from a live client — see `server_snapshot_import`)
-    /// 3. the active-layout index recorded in the WTF character cache
-    pub fn load_edit_mode_cache(
-        &self,
-        state: &mut LuaState,
-        active_spec_index: i32,
-        snapshot_layout: Option<&str>,
-    ) -> crate::Result<bool> {
+    /// Load the EditMode layout caches host-side (no native Lua loader;
+    /// see `c_edit_mode_cache::load_caches`). The active layout comes
+    /// from the character cache slot for the player's current spec.
+    pub fn load_edit_mode_cache(&self, state: &mut LuaState) -> crate::Result<bool> {
         let Some(config) = self.wtf_config.as_ref() else {
             return Ok(false);
         };
 
         let account_cache = read_optional_file(&config.edit_mode_account_cache_file())?;
         let character_cache = read_optional_file(&config.edit_mode_character_cache_file())?;
-        if account_cache.is_none() && character_cache.is_none() {
-            return Ok(false);
-        }
-
-        let c_edit_mode = LuaApiMut::get_global_val(state, "C_EditMode");
-        let load_cache = table_get_static(state, c_edit_mode, "__LoadCache");
-        let account_arg = optional_string_arg(state, account_cache.as_deref());
-        let character_arg = optional_string_arg(state, character_cache.as_deref());
-        let preferred_layout = std::env::var(EDIT_MODE_LAYOUT_ENV)
-            .ok()
-            .or_else(|| snapshot_layout.map(str::to_string));
-        let preferred_layout_arg = optional_string_arg(state, preferred_layout.as_deref());
-        let missing_layouts = call_function_state(
+        // VERIFIED (Q3/EM2): initialize the preset count even when both
+        // files are absent, so SetActiveLayout(4) works without caches.
+        let truncated = crate::c_api::c_edit_mode_cache::load_caches(
             state,
-            load_cache,
-            &[
-                account_arg,
-                character_arg,
-                Val::Num(active_spec_index as f64),
-                preferred_layout_arg,
-            ],
-        )?;
-        if matches!(missing_layouts, Val::Bool(true)) {
+            account_cache.as_deref(),
+            character_cache.as_deref(),
+        );
+        if truncated {
             crate::logging::eprintln_elapsed(
                 "Warning: EditMode account cache declares layout rows that are missing",
             );
@@ -939,12 +915,6 @@ fn read_optional_file(path: &Path) -> crate::Result<Option<String>> {
     }
     let content = fs::read_to_string(path).map_err(|e| crate::Error::Other(e.to_string()))?;
     Ok(Some(content))
-}
-
-fn optional_string_arg(state: &mut LuaState, value: Option<&str>) -> Val {
-    value
-        .map(|text| create_string(state, text))
-        .unwrap_or(Val::Nil)
 }
 
 fn get_global(state: &mut LuaState, name: &str) -> Val {

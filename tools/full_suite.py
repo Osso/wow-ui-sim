@@ -142,25 +142,37 @@ def require_capacity(sha, profile):
         raise ValueError(f"capacity refused: {result.stdout.strip()} {result.stderr.strip()}")
 
 
+@contextmanager
+def slot_owner_lock(target):
+    with open(target / ".owner.lock", "a+b") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(stream, fcntl.LOCK_UN)
+
+
 def claim_slot(target, sha, profile):
     require_capacity(sha, profile)
     owner = f"full-suite {sha[:12]} {profile}"
-    try:
-        fd = os.open(target / ".owner", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError as error:
-        raise ValueError(f"slot owner already exists: {target / '.owner'}") from error
-    with os.fdopen(fd, "w") as stream:
-        stream.write(owner)
+    with slot_owner_lock(target):
+        try:
+            fd = os.open(target / ".owner", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError as error:
+            raise ValueError(f"slot owner already exists: {target / '.owner'}") from error
+        with os.fdopen(fd, "w") as stream:
+            stream.write(owner)
     return owner
 
 
 def release_slot(target, sha, profile, owner):
-    claim = target / ".owner"
-    if claim.read_text() != owner:
-        raise ValueError(f"slot owner changed: {claim}")
-    dest = Path.home() / ".local/state/wow-ui-sim/handoff/full-suite" / f"{sha[:12]}-{profile}"
-    dest.mkdir(parents=True, exist_ok=True)
-    claim.replace(dest / f"{target.name}.owner.released")
+    with slot_owner_lock(target):
+        claim = target / ".owner"
+        if claim.read_text() != owner:
+            raise ValueError(f"slot owner changed: {claim}")
+        dest = Path.home() / ".local/state/wow-ui-sim/handoff/full-suite" / f"{sha[:12]}-{profile}"
+        dest.mkdir(parents=True, exist_ok=True)
+        claim.replace(dest / f"{target.name}.owner.released")
 
 
 class SlotStateUnknown(Exception):
@@ -212,7 +224,7 @@ def build_unit(checkout, target, profile, jobs, owner, log, unit, slot, optional
     if optional:
         features += ["--features", "optional-tests"]
     cmd = ["slot-build.py", "--worktree", str(checkout), "--slot", slot, "--unit", unit,
-           "--owner", owner, "--capacity-id", unit, "--", "cargo", "test", "--no-run",
+           "--owner", owner, "--capacity-id", unit, "--retain-lease", "--", "cargo", "test", "--no-run",
            "--all-targets", "--locked", "--offline", "--message-format=json", f"-j{jobs}", *features]
     env = dict(os.environ, PATH=os.environ.get("PATH", "") + os.pathsep + str(REPO / "scripts"))
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True)

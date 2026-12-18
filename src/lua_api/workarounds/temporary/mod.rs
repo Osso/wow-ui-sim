@@ -105,8 +105,6 @@ pub(crate) mod dispatcher_surface;
 pub(crate) mod dropdown_list_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod dye_color_defaults;
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-pub(crate) mod edit_mode_cache_defaults;
 #[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
 pub(crate) mod encounter_state;
 pub(crate) mod environment_cleanup_restore;

@@ -1,4 +1,4 @@
-use super::{EditModeValue, build_layout_info, enum_field_number};
+use super::{EditModeValue, build_layout_info};
 use crate::c_api::helpers::{read_untainted_signed32_argument, read_untainted_truthy_argument};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
@@ -19,9 +19,8 @@ fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
     let added = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
     let activate = read_untainted_truthy_argument(state, 2, NAME, USAGE)?;
     read_untainted_truthy_argument(state, 3, NAME, USAGE)?;
-    let presets = enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues")
-        .ok_or_else(|| rilua::runtime_error("Edit Mode preset count is not registered"))?;
-    if !accept_added_layout(state, f64::from(added), presets, activate)? {
+    let rule_14 = super::game_rule_14_active(state);
+    if !accept_added_layout(state, f64::from(added), activate, rule_14)? {
         return Ok(0);
     }
     let layout_info = build_layout_info(state)?;
@@ -37,13 +36,14 @@ fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
 fn accept_added_layout(
     state: &LuaState,
     added: f64,
-    presets: f64,
     activate: bool,
+    rule_14: bool,
 ) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let cache = &mut sim.edit_mode_cache;
+    let presets = cache.preset_count();
     let first = presets + 1.0;
-    let end = presets + cache.layouts.len() as f64;
+    let end = presets + cache.visible_layout_count(rule_14) as f64;
     if !(first..=end).contains(&added) {
         return Ok(false);
     }
@@ -59,9 +59,8 @@ fn on_layout_deleted(state: &mut LuaState) -> LuaResult<u32> {
     const NAME: &str = "OnLayoutDeleted";
     const USAGE: &str = "Usage: C_EditMode.OnLayoutDeleted(deletedLayoutIndex)";
     let deleted = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
-    let presets = enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues")
-        .ok_or_else(|| rilua::runtime_error("Edit Mode preset count is not registered"))?;
-    if !update_deleted_layout(state, f64::from(deleted), presets)? {
+    let rule_14 = super::game_rule_14_active(state);
+    if !update_deleted_layout(state, f64::from(deleted), rule_14)? {
         return Ok(0);
     }
     let layout_info = build_layout_info(state)?;
@@ -73,14 +72,18 @@ fn on_layout_deleted(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn update_deleted_layout(state: &LuaState, deleted: f64, presets: f64) -> LuaResult<bool> {
+fn update_deleted_layout(state: &LuaState, deleted: f64, rule_14: bool) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let cache = &mut sim.edit_mode_cache;
+    let presets = cache.preset_count();
     let end = presets + cache.layouts.len() as f64;
     if deleted <= presets || deleted > end + 1.0 {
         return Ok(false);
     }
-    let active = cache.initial_active_layout().number().unwrap_or(1.0);
+    cache.preserve_deleted_row_bytes((deleted - presets) as usize, rule_14);
+    let active = cache.initial_active_layout().number().unwrap_or(0.0);
+    // PRESERVATION (base shim additions): deleting the active custom row
+    // selects index 1 (first preset), not the Q7 unset sentinel 0.
     let next = if active == deleted {
         1.0
     } else if active > deleted {
@@ -89,5 +92,13 @@ fn update_deleted_layout(state: &LuaState, deleted: f64, presets: f64) -> LuaRes
         active
     };
     cache.active_layout = EditModeValue::Number(next);
+    // Vendor DeleteLayout removes the row and shifts higher indices.
+    for slot in &mut cache.character_slots {
+        if *slot == deleted {
+            *slot = 0.0;
+        } else if *slot > deleted {
+            *slot -= 1.0;
+        }
+    }
     Ok(true)
 }

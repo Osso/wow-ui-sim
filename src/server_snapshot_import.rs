@@ -143,10 +143,8 @@ pub fn load_addon_enable_overrides(
 /// client. Returns `None` when no snapshot, no captured EditMode data, or an
 /// empty layout name is present.
 ///
-/// This feeds the EditMode cache loader as the preferred active layout, so the
-/// simulator picks the same layout the live client had instead of relying on
-/// the (sometimes stale) WTF `edit-mode-cache-character.txt` index or a manual
-/// `WOW_SIM_EDIT_MODE_LAYOUT` override.
+/// Diagnostic only: native layout selection has no preferred-layout
+/// parameter (VERIFIED Q4), so the name no longer feeds cache loading.
 pub fn load_edit_mode_layout(
     env: &WowLuaEnv,
     saved_vars: &mut SavedVariablesManager,

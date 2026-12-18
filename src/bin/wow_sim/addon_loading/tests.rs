@@ -343,7 +343,7 @@ fn optional_import_failures_do_not_block_registered_saved_variables() {
         .with_state(|state| manager.init_for_addon(state, "Healthy", &["HealthyDB".into()], &[]))
         .unwrap();
     env.exec("HealthyDB = { value = 'healthy edit' }").unwrap();
-    load_edit_mode_cache(&env, Some(&manager), None);
+    load_edit_mode_cache(&env, Some(&manager));
     let mut manager = Some(manager);
     let _ = merged_addon_enable_overrides(&env, &mut manager);
     env.finalize_session(&mut manager).unwrap();
