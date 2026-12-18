@@ -814,7 +814,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     ) {
         register_creation_methods(state, table_ref)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_forever_methods(state, table_ref)?;
     }
     crate::c_api::c_lfg_list_applicants::register(state)

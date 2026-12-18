@@ -5,7 +5,7 @@
 
 pub(crate) mod unknown_policy;
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state_mut, table_get};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -50,7 +50,7 @@ impl SpellRangeVisualizationState {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Ptr {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // Pinned PTR ActionBarFrameDocumentation.lua:35–44,960–969.

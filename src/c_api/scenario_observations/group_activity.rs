@@ -64,7 +64,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ],
         )?;
         crate::lua_api::globals::real::closest_unit_position::register(state)?;
-        #[cfg(feature = "client-wowforever")]
         crate::lua_api::globals::real::closest_unit_position::register_game_object(state)?;
     }
     Ok(())

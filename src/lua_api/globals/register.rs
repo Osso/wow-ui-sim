@@ -516,7 +516,6 @@ fn register_actor_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::combat_stats::register_all(lua)?;
     super::real::wrath_inventory_candidates::register_all(lua)?;
     super::real::wrath_relic_slot::register_all(lua)?;
-    #[cfg(feature = "client-wowforever")]
     super::real::forever_stat_contributions::register_all(lua)?;
     super::real::pet_stats::register_all(lua)?;
     super::cooldown_probes::register_all(lua)?;
@@ -573,6 +572,9 @@ fn register_world_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_plain_host_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
+    LuaApiMut::register_function(lua, "IsLinuxClient", is_linux_client)?;
+    LuaApiMut::register_function(lua, "IsDebugBuild", is_debug_build)?;
+    LuaApiMut::register_function(lua, "IsTestBuild", is_test_build)?;
     let modern_plain_globals = ACTIVE.shares_retail_12_api();
     let classic_markers = matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary);
     super::real::window_mode::register(lua)?;
@@ -876,4 +878,19 @@ mod tests {
         assert_eq!(result.0, "number");
         assert!(result.1, "GetServerTime should return current Unix seconds");
     }
+}
+
+fn is_linux_client(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    state.push(rilua::Val::Bool(cfg!(target_os = "linux")));
+    Ok(1)
+}
+
+fn is_debug_build(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    state.push(rilua::Val::Bool(false));
+    Ok(1)
+}
+
+fn is_test_build(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    state.push(rilua::Val::Bool(false));
+    Ok(1)
 }

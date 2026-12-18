@@ -80,9 +80,9 @@ pub(super) fn register_friend_list_surface(state: &mut LuaState) -> LuaResult<()
     table_set_rust_fn_static(state, table_ref, "GetWhoInfo", get_who_info)?;
     table_set_rust_fn_static(state, table_ref, "GetNumWhoResults", get_num_who_results)?;
     table_set_rust_fn_static(state, table_ref, "SetWhoToUi", set_who_to_ui)?;
-    // Forever 70707 FriendListDocumentation.lua:219 declares GetWhoRaceFilters.
-    #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(state, table_ref, "GetWhoRaceFilters", get_who_race_filters)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(state, table_ref, "GetWhoRaceFilters", get_who_race_filters)?;
+    }
     table_set_rust_fn_static(state, table_ref, "ShowFriends", show_friends)?;
     crate::c_api::who_routing::register_c_friend_list(state, table_ref)
 }

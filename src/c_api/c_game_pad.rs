@@ -24,12 +24,14 @@ pub struct MappedStickSnapshot {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_GamePad")?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetDeviceMappedState",
-        get_device_mapped_state,
-    )?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetDeviceMappedState",
+            get_device_mapped_state,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         namespace,
@@ -95,7 +97,7 @@ fn set_allow_hover_events_with_free_look(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let identity = match read_mapped_identity(state)? {
         Ok(identity) => identity,
         Err(()) => {
@@ -104,25 +106,25 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let snapshot = borrow_state(state)?.gamepad_mapped_sticks.clone();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let snapshot = snapshot.or_else(|| identity.as_ref().map(|_| MappedStickSnapshot::default()));
     let Some(snapshot) = snapshot else {
         state.push(Val::Nil);
         return Ok(1);
     };
     let mapped = encode_mapped_sticks(state, &snapshot);
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if let Some((name, label)) = identity {
         super::scenario_observations::gamepad_runtime::encode_identity(
             state, mapped, &name, &label,
         );
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let _ = mapped;
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, String)>, ()>> {
     let requested = stack_val(state, 1);
     let sim = borrow_state(state)?;

@@ -5,7 +5,6 @@ pub mod active_list;
 mod commands;
 #[cfg(feature = "client-retail")]
 mod diet;
-#[cfg(feature = "client-wowforever")]
 pub mod forever;
 pub mod pet_info;
 pub mod pet_spec_infos;
@@ -54,8 +53,9 @@ fn register_stable_core(state: &mut LuaState) -> LuaResult<()> {
         s.push(Val::Bool(available));
         Ok(1)
     })?;
-    #[cfg(feature = "client-wowforever")]
-    forever::register(state)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        forever::register(state)?;
+    }
     Ok(())
 }
 

@@ -76,7 +76,7 @@ fn register_c_traits_tree_query_fns(state: &mut LuaState, table_ref: LuaTableRef
         "GetTraitCurrencyInfo",
         c_traits_get_trait_currency_info,
     )?;
-    if cfg!(feature = "client-wowforever") {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,

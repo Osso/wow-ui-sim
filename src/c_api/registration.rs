@@ -23,8 +23,9 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::c_gamepad_ui::register(state)?;
     register_gamepad_tables(state)?;
-    #[cfg(feature = "client-wowforever")]
-    super::c_edit_mode::register(state)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        super::c_edit_mode::register(state)?;
+    }
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -54,12 +55,7 @@ fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         super::c_game_pad_retail::register(state)?;
     }
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         super::c_game_pad::register(state)?;
     }
     Ok(())
@@ -122,8 +118,9 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::trait_group_currency::register(state)?;
     super::quest_difficulty::register(state)?;
     super::c_pet_talent_tree::register(state)?;
-    #[cfg(feature = "client-wowforever")]
-    super::c_pet_forever::register(state)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        super::c_pet_forever::register(state)?;
+    }
     super::c_prof_specs_reminders::register(state)?;
     super::c_prof_specs_skill_lines::register(state)?;
     #[cfg(feature = "client-wowforever")]
@@ -224,7 +221,10 @@ fn register_addon_chat_senders(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::addon_messages::register_chat(state)?;
     #[cfg(feature = "retail-12-0-0")]
-    super::addon_messages::register_retail_chat(state)?;
+    {
+        super::addon_messages::register_retail_chat(state)?;
+        super::addon_messages::register_chat_logged(state)?;
+    }
     super::addon_messages::register_commentator_chat(state)
 }
 

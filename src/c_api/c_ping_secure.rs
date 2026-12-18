@@ -46,6 +46,10 @@ fn is_retail_12_1_5() -> bool {
 }
 
 pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        let ping = ensure_namespace(state, "C_Ping")?;
+        table_set_rust_fn_static(ping, "TogglePingListener", toggle_ping_listener)?;
+    }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_ping_target_options(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;

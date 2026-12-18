@@ -65,7 +65,6 @@ fn supply_toggle(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
 pub(super) fn is_active_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell = super::read_public_spell_identifier_at(state, 1, "C_Spell.IsActiveSpell")?;
     let unit = Option::<String>::from_stack(state, 2)?;

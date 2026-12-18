@@ -1,7 +1,7 @@
 //! WM101 Forever trait-group display records, supplied in provider order.
 use std::collections::HashMap;
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, table_set_num,
 };
@@ -29,7 +29,7 @@ pub struct GroupDisplayState {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // Forever SharedTraitsDocumentation.lua:297-310,1080-1092.

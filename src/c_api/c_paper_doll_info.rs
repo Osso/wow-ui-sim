@@ -99,24 +99,18 @@ fn register_cursor_queries(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    // Retail PaperDollInfoDocumentation.lua:11; Forever:20.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             ns,
             "CanAutoEquipCursorItem",
             crate::c_api::item_spell::cursor_slot_compatibility::can_auto_equip_cursor_item,
         )?;
-        // Retail PaperDollInfoDocumentation.lua:20; Forever:41.
         table_set_rust_fn_static(
             state,
             ns,
-            if ACTIVE == ClientProfile::WowForever {
-                "CursorCanGoInSlot"
-            } else {
-                "CanCursorCanGoInSlot"
-            },
+            "CursorCanGoInSlot",
             crate::c_api::item_spell::cursor_slot_compatibility::can_cursor_go_in_slot,
         )?;
     }

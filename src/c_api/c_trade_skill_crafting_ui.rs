@@ -15,7 +15,7 @@ pub struct TradeSkillCraftingUiInputs {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Ptr {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_TradeSkillUI")?;

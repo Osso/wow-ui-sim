@@ -8,16 +8,10 @@ use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     LuaApiMut::register_function(state, "UnitIsGameObject", is_game_object)?;
-    if cfg!(feature = "client-wowforever") {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(state, "UnitHasLootInteraction", has_loot)?;
         LuaApiMut::register_function(state, "UnitIsInInteractRange", in_range)?;
-    }
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )) {
         LuaApiMut::register_function(state, "UnitIsInteractable", interactable)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         LuaApiMut::register_function(state, "SetUnitCursorTexture", set_unit_cursor_texture)?;
     }
     Ok(())
@@ -46,7 +40,6 @@ fn interactable(state: &mut LuaState) -> LuaResult<u32> {
 
 // Retail UnitDocumentation.lua:586; Forever :595.
 // INFERRED: the default selection uses supplied art for the resolved unit (R88h232).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_unit_cursor_texture(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{call_function_state, create_string, frame_id_from_stack};
     use crate::lua_bridge::stack_val;

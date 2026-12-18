@@ -1,6 +1,6 @@
 //! R63 field publication; R112 empty host catalog/text-map simulator policy.
 //! Native fresh rows/order remain unknown; R65 specifies text input/publication.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -24,7 +24,7 @@ pub struct CreditsState {
     pub texts: HashMap<i32, String>,
 }
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     table_set_rust_fn_static(state, state.global, "GetCreditsDisplayInfo", display)?;

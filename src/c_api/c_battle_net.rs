@@ -64,8 +64,9 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(feature = "bnet-chat")]
     super::addon_messages::register_bnet_chat(state, table_ref)?;
     register_friend_query_methods(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(state, table_ref, "SetBlocked", blocked::set_blocked)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(state, table_ref, "SetBlocked", blocked::set_blocked)?;
+    }
     // Retail 12.1.0+ and Forever 1.60.1 BattleNetDocumentation.lua declare these.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
@@ -225,12 +226,12 @@ fn register_account_feature_methods(
     for (name, method) in methods {
         table_set_rust_fn_static(state, table_ref, name, method)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    register_invite_text_features(state, table_ref)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        register_invite_text_features(state, table_ref)?;
+    }
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
 fn register_invite_text_features(state: &mut LuaState, table: BattleNetTable) -> LuaResult<()> {
     // 70707 BattleNetDocumentation.lua:29,179.
     table_set_rust_fn_static(
@@ -247,14 +248,12 @@ fn register_invite_text_features(state: &mut LuaState, table: BattleNetTable) ->
     )
 }
 
-#[cfg(feature = "client-wowforever")]
 fn are_real_id_friends_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.player_bnet_info.is_real_id_enabled;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
 fn friend_level_from_text(state: &mut LuaState) -> LuaResult<u32> {
     let text = String::from_stack(state, 1)?;
     // INFERRED precedence (R88h156); 70707 BattleNetSharedDocumentation.lua:13–15.

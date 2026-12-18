@@ -43,16 +43,11 @@ pub struct StartupInputs {
     pub external_event: Option<ExternalEvent>,
     pub group_buff_alerts: Vec<GroupBuffAlert>,
     /// Ordered, host-supplied account locale catalog.
-    #[cfg(feature = "client-wowforever")]
     pub preferred_locales: Vec<(i32, String)>,
     /// Selected provider observation, independent of voice login and connection.
-    #[cfg(feature = "client-wowforever")]
     pub active_voice_provider_id: u8,
-    #[cfg(feature = "client-wowforever")]
     pub preferred_voice_provider_id: u8,
-    #[cfg(feature = "client-wowforever")]
     pub party_voice_provider_id: Option<u8>,
-    #[cfg(feature = "client-wowforever")]
     pub discord_voice_enabled: bool,
 }
 
@@ -79,8 +74,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Ptr {
         register_ptr_startup(state)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_bank(state)?;
+        register_modern_shared_startup(state)?;
     }
     if ACTIVE == ClientProfile::WowForever {
         register_forever_startup(state)?;
@@ -221,6 +217,23 @@ fn register_character_queries(state: &mut LuaState) -> LuaResult<()> {
     )?;
     let pvp = ensure_namespace(state, "C_PvP")?;
     table_set_rust_fn_static(state, pvp, "IsMatchComplete", match_complete)
+}
+
+fn register_modern_shared_startup(state: &mut LuaState) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::WowForever {
+        return Ok(());
+    }
+    register_character_queries(state)?;
+    let account = ensure_namespace(state, "C_AccountServices")?;
+    table_set_rust_fn_static(
+        state,
+        account,
+        "GetPreferredDatacenterLocalities",
+        preferred_datacenter_localities,
+    )?;
+    let cvar = ensure_namespace(state, "C_CVar")?;
+    table_set_rust_fn_static(state, cvar, "SetTempCVar", set_temporary_cvar)?;
+    table_set_rust_fn_static(state, cvar, "RemoveTempCVar", remove_temporary_cvar)
 }
 
 fn register_bank(state: &mut LuaState) -> LuaResult<()> {

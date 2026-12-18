@@ -113,20 +113,22 @@ fn register_raidlocks(state: &mut LuaState) -> LuaResult<()> {
     register_methods(
         state,
         "C_RaidLocks",
-        &[
-            // RaidLocksDocumentation.lua:44
-            (
-                "IsRaidLockExtendFeatureEnabled",
-                raid_lock_extension_enabled,
-            ),
-            // Forever RaidLocksDocumentation.lua:53.
-            #[cfg(feature = "client-wowforever")]
-            (
+        &[(
+            "IsRaidLockExtendFeatureEnabled",
+            raid_lock_extension_enabled,
+        )],
+    )?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        register_methods(
+            state,
+            "C_RaidLocks",
+            &[(
                 "IsRaidLockExtendFeatureSupported",
                 raid_lock_extension_supported,
-            ),
-        ],
-    )
+            )],
+        )?;
+    }
+    Ok(())
 }
 
 fn register_campaigninfo(state: &mut LuaState) -> LuaResult<()> {
@@ -239,7 +241,6 @@ fn raid_lock_extension_enabled(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-wowforever")]
 fn raid_lock_extension_supported(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.content_availability.raid_lock_extension_supported)

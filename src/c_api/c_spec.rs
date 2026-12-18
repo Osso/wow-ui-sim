@@ -121,8 +121,9 @@ fn register_c_specialization_info_profile_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
-    register_c_specialization_info_forever_methods(state, t_ref)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        register_c_specialization_info_forever_methods(state, t_ref)?;
+    }
     register_c_specialization_info_talent_info(state, t_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_c_specialization_info_pvp_selection_methods(state, t_ref)?;
@@ -136,10 +137,8 @@ fn register_c_specialization_info_profile_methods(
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_groups;
 
-#[cfg(feature = "client-wowforever")]
 fn register_c_specialization_info_forever_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -359,11 +358,8 @@ fn register_c_specialization_info_selection_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) && !holds_rust_fn(state, t_ref, "IsSpecSelectionEnabled")
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
+        && !holds_rust_fn(state, t_ref, "IsSpecSelectionEnabled")
     {
         table_set_rust_fn_static(
             state,
@@ -380,11 +376,8 @@ fn register_c_specialization_info_ptr_talent_point(
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     // Forever 70707 SpecializationInfoDocumentation.lua:330.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
+        && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
     {
         table_set_rust_fn_static(
             state,
@@ -1121,7 +1114,6 @@ fn c_spec_can_player_use_talent_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-wowforever")]
 fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(group, Val::Nil) {

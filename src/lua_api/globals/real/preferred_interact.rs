@@ -5,7 +5,7 @@ use crate::lua_bridge::FromStack;
 use rilua::{LuaApiMut, LuaResult, vm::state::LuaState};
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if cfg!(feature = "client-wowforever") {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua.state_mut(),
             "SetPreferredGamepadInteractTarget",

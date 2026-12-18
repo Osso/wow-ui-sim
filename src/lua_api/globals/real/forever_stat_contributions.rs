@@ -104,6 +104,9 @@ const GLOBALS: &[(&str, RustFn)] = &[
 ];
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(());
+    }
     for &(name, function) in GLOBALS {
         LuaApiMut::register_function(lua, name, function)?;
     }
