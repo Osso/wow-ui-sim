@@ -485,11 +485,10 @@ fn scoped_env_metatable_is_empty(
     state: &rilua::vm::state::LuaState,
     metatable_ref: TableRef,
 ) -> bool {
-    state
-        .gc
-        .tables
-        .get(metatable_ref)
-        .is_none_or(|table| table.array_slice().is_empty() && table.hash_entries().is_empty())
+    state.gc.tables.get(metatable_ref).is_none_or(|table| {
+        table.array_slice().iter().all(|value| value.is_nil())
+            && table.hash_entries().iter().all(|(_, value)| value.is_nil())
+    })
 }
 
 fn is_retail_secure_addon(ctx: &AddonContext<'_>) -> bool {
