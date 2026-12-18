@@ -319,11 +319,7 @@ fn register_c_specialization_info_class_ids(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, t_ref, "GetAllClassIDs", c_spec_get_all_class_ids)?;
     }
     Ok(())
