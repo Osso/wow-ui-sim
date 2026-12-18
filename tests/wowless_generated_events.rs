@@ -90,6 +90,16 @@ fn wowless_event_fixture_semantics() {
         local callback_error = 'Frame:RegisterEventCallback(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEventCallback, frame, nonregisterable, nop)
         assert(not ok and result == callback_error, tostring(result))
+
+        for _, runtime_event in ipairs({{
+            "EXTERNAL_EVENT_LAUNCH_URL_FAILED",
+            "SECURE_TRANSFER_CONFIRM_HOUSING_PURCHASE",
+        }}) do
+            ok, result = pcall(frame.RegisterEvent, frame, runtime_event)
+            assert(ok and result == true, runtime_event .. ': ' .. tostring(result))
+            ok, result = pcall(frame.UnregisterEvent, frame, runtime_event)
+            assert(ok and result == true, runtime_event .. ': ' .. tostring(result))
+        end
         "#,
         registerable = REGISTERABLE_EVENT,
         nonregisterable = NON_REGISTERABLE_EVENT,
