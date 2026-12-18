@@ -12,7 +12,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{call_error_handler_state, get_scripts_for_dispatch};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 
 // ── Button attribute helpers ──────────────────────────────────────────────────
 

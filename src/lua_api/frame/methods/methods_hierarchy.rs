@@ -65,12 +65,14 @@ fn detach_from_old_parent(widgets: &mut WidgetRegistry, child_id: u64, old_paren
 fn detached_text_from_button(widgets: &WidgetRegistry, child_id: u64, parent_id: u64) -> bool {
     let is_font_string = widgets
         .get(child_id)
-        .is_some_and(|child| child.widget_type == WidgetType::FontString);
+        .is_some_and(|child| child.widget_type == crate::widget::WidgetType::FontString);
     let parent = widgets.get(parent_id);
     is_font_string
         && parent.is_some_and(|p| {
-            matches!(p.widget_type, WidgetType::Button | WidgetType::CheckButton)
-                && p.children_keys.get("Text") == Some(&child_id)
+            matches!(
+                p.widget_type,
+                crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
+            ) && p.children_keys.get("Text") == Some(&child_id)
         })
 }
 

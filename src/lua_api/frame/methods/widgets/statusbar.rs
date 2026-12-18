@@ -238,6 +238,7 @@ pub(super) fn set_status_bar_texture(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         apply_bar_texture(&mut sim, id, bar_id, path, file_id);
     }
+    drop(sim);
     state.push(Val::Bool(true));
     Ok(1)
 }

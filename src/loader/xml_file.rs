@@ -413,7 +413,7 @@ fn scoped_modifier_env(
         .with_state(|state| {
             let fallback = scoped_script_fallback_env(state, ctx.use_secure_env)?;
             let guard = ensure_scoped_script_env_fallback(state, env_ref, fallback)?;
-            Ok((Val::Table(env_ref), guard))
+            Ok::<_, crate::Error>((Val::Table(env_ref), guard))
         })
         .map_err(|e| LoadError::Lua(e.to_string()))?;
     Ok((Some(value), guard))

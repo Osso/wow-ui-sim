@@ -96,7 +96,7 @@ fn wrapped_text_copied_callback(state: &mut LuaState, callback: Val) -> Val {
 fn invoke_wrapped_text_copied_callback(state: &mut LuaState) -> LuaResult<u32> {
     let upvalues = crate::lua_api::script_helpers::rust_closure_upvalues(state)?;
     if let Some(Val::Function(callback)) = upvalues.first().copied() {
-        call_function_state(state, callback, &[])?;
+        call_function_state(state, Val::Function(callback), &[])?;
     }
     Ok(0)
 }
