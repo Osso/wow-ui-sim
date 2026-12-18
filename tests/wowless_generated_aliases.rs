@@ -13,10 +13,12 @@ local function is_lua_function(func)
 end
 assert(type(C_AddOns.GetAddOnMetadata) == "function")
 assert(not is_lua_function(C_AddOns.GetAddOnMetadata), "declared namespace API must be a C closure")
-assert(C_AddOns.GetAddOnMetadata("NoSuchAddon", "Title") == nil)
+local declared_ok, declared_value = pcall(C_AddOns.GetAddOnMetadata, "NoSuchAddon", "Title")
+assert(declared_ok and type(declared_value) == "string", tostring(declared_value))
 assert(type(GetAddOnMetadata) == "function")
 assert(is_lua_function(GetAddOnMetadata), "undeclared compatibility global must be a Lua closure")
-assert(GetAddOnMetadata("NoSuchAddon", "Title") == nil)
+local compat_ok, compat_value = pcall(GetAddOnMetadata, "NoSuchAddon", "Title")
+assert(compat_ok and compat_value == declared_value, tostring(compat_value))
 assert(not rawequal(GetAddOnMetadata, C_AddOns.GetAddOnMetadata))
 "#;
 

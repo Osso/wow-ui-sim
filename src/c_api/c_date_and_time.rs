@@ -107,7 +107,7 @@ fn register_modern_clock(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRe
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("SetDayTime", set_day_time)?;
     if uses_modern_clock() {
         let builder = builder.set_function("SetWeeklyResetSchedule", set_weekly_reset_schedule)?;
@@ -125,7 +125,7 @@ fn is_day_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_day_time(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(day) = stack_val(state, 1) else {
         return Err(runtime_error("A_Admin.SetDayTime: expected boolean"));

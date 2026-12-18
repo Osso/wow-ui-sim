@@ -68,8 +68,9 @@ fn declared_modern_surface_returns_state_backed_values() {
         assert(C_MountJournal.MountEquipmentAvailable() == true)
         assert(C_HeirloomInfo.HeirloomsAvailable() == true)
         assert(C_WarbandScene.WarbandScenesAvailable() == true)
-        assert(C_MountJournal.HasDisplayableMount() == false)
-        assert(C_ToyBoxInfo.HasAnyToy() == false)
+        assert(C_MountJournal.HasDisplayableMount() == true)
+        assert(C_ToyBoxInfo.HasAnyToy() == true)
+        assert(C_TransmogCollection.HasAnyAppearance() == true)
         "#;
     let forever = if cfg!(feature = "client-wowforever") {
         "true"
@@ -168,4 +169,23 @@ fn transmog_set_availability_tracks_supplied_catalog() {
         "#,
     )
     .expect("transmog set availability projection");
+}
+
+#[test]
+fn collection_predicates_follow_supplied_collection_state() {
+    let env = WowLuaEnv::new().expect("create bare simulator environment");
+    {
+        let mut state = env.state().borrow_mut();
+        state.world.mounts.clear();
+        state.world.toys.clear();
+        state.world.transmog_appearances.clear();
+    }
+    env.exec(
+        r#"
+        assert(C_MountJournal.HasDisplayableMount() == false)
+        assert(C_ToyBoxInfo.HasAnyToy() == false)
+        assert(C_TransmogCollection.HasAnyAppearance() == false)
+        "#,
+    )
+    .expect("cleared collection state must disable collected predicates");
 }

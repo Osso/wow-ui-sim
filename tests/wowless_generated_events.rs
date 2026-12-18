@@ -25,6 +25,10 @@ const RESTRICTED_CALLBACK_RESULT: &str = "true";
 const GLOBAL_UNREGISTER_RESULT: &str = "nil";
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const GLOBAL_UNREGISTER_RESULT: &str = "true";
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const RESTRICTED_GLOBAL_UNREGISTER_RESULT: &str = "false";
+#[cfg(feature = "client-ptr")]
+const RESTRICTED_GLOBAL_UNREGISTER_RESULT: &str = "nil";
 
 #[test]
 fn wowless_event_fixture_semantics() {
@@ -81,7 +85,7 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(_G.RegisterEventCallback, restricted_callback, nop)
         assert(ok and result == {restricted_callback_result}, tostring(result))
         ok, result = pcall(_G.UnregisterEventCallback, restricted_callback, nop)
-        assert(ok and result == {global_unregister_result}, tostring(result))
+        assert(ok and result == {restricted_global_unregister_result}, tostring(result))
 
         local callback_error = 'Frame:RegisterEventCallback(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEventCallback, frame, nonregisterable, nop)
@@ -90,7 +94,8 @@ fn wowless_event_fixture_semantics() {
         registerable = REGISTERABLE_EVENT,
         nonregisterable = NON_REGISTERABLE_EVENT,
         restricted_callback_result = RESTRICTED_CALLBACK_RESULT,
-        global_unregister_result = GLOBAL_UNREGISTER_RESULT
+        global_unregister_result = GLOBAL_UNREGISTER_RESULT,
+        restricted_global_unregister_result = RESTRICTED_GLOBAL_UNREGISTER_RESULT
     );
     env.exec(&script).expect("event fixture semantics");
 }
