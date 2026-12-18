@@ -19,13 +19,17 @@ pub(super) fn frame_metatable_for_widget_type(
         && widget_type == WidgetType::PlayerModel
         && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath;
     let cache = registry_table_or_create(state, FRAME_MT_CACHE_KEY);
-    // WorldFrame reports Frame but retains the otherwise complete base index.
-    let key = match widget_type {
-        WidgetType::WorldFrame => "WorldFrame",
+    // WorldFrame reports Frame and shares the ordinary Frame metatable.
+    let effective_widget_type = if widget_type == WidgetType::WorldFrame {
+        WidgetType::Frame
+    } else {
+        widget_type
+    };
+    let key = match effective_widget_type {
         WidgetType::PlayerModel if cinematic_model => "CinematicModel",
         WidgetType::Frame if model_scene_actor => "ModelSceneActor",
         WidgetType::MessageFrame if plain_wrath_message_frame => "WrathMessageFrame",
-        _ => widget_type.as_str(),
+        _ => effective_widget_type.as_str(),
     };
     if let cached @ Val::Table(_) = table_get_static(state, cache, key) {
         return cached;
@@ -34,7 +38,7 @@ pub(super) fn frame_metatable_for_widget_type(
     let Some(mt) = build_widget_metatable(
         state,
         base_mt_ref,
-        widget_type,
+        effective_widget_type,
         plain_wrath_message_frame,
         cinematic_model,
         model_scene_actor,

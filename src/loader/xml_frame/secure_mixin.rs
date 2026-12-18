@@ -20,7 +20,6 @@ use crate::lua_api::LoaderEnv;
 
 pub(super) fn apply_secure_mixins(env: &LoaderEnv<'_>, secure_mixin_attr: &str) {
     let transform = r#"
-        local names = ...
         __secureMixinMethods = __secureMixinMethods or {}
         for _, name in ipairs(names) do
             local mv = _G[name] or (__secureenv and rawget(__secureenv, name))

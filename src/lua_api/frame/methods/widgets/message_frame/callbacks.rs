@@ -72,15 +72,31 @@ pub(super) fn set_on_text_copied_callback(state: &mut LuaState) -> LuaResult<u32
     let fields = get_or_create_frame_fields(state, id);
     match func {
         Val::Function(_) => {
+            let wrapped = wrapped_text_copied_callback(state, func);
             table_set(state, fields, ON_TEXT_COPIED_ORIG, func);
-            // Store an alias under the public key too (the original does a wrapper,
-            // but we simplify: both keys point to the same function).
-            table_set(state, fields, ON_TEXT_COPIED_CB, func);
+            table_set(state, fields, ON_TEXT_COPIED_CB, wrapped);
         }
         _ => {
             table_set(state, fields, ON_TEXT_COPIED_CB, Val::Nil);
             table_set(state, fields, ON_TEXT_COPIED_ORIG, Val::Nil);
         }
+    }
+    Ok(0)
+}
+
+fn wrapped_text_copied_callback(state: &mut LuaState, callback: Val) -> Val {
+    crate::lua_api::script_helpers::new_rust_script_closure(
+        state,
+        invoke_wrapped_text_copied_callback,
+        "onTextCopiedCallback",
+        vec![callback],
+    )
+}
+
+fn invoke_wrapped_text_copied_callback(state: &mut LuaState) -> LuaResult<u32> {
+    let upvalues = crate::lua_api::script_helpers::rust_closure_upvalues(state)?;
+    if let Some(Val::Function(callback)) = upvalues.first().copied() {
+        call_function_state(state, callback, &[])?;
     }
     Ok(0)
 }

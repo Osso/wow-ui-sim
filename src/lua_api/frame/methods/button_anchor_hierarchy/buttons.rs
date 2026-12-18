@@ -64,6 +64,9 @@ pub(super) fn set_button_enabled_value(
                 "__enabled".to_string(),
                 crate::widget::AttributeValue::Boolean(enabled),
             );
+            if !enabled {
+                frame.button_state = 0;
+            }
         }
         sync_button_slot_visibility(&mut sim, id);
     }
@@ -218,15 +221,30 @@ fn collect_click_registration_args(
     buttons
 }
 
+fn parse_button_state_token(name: &str) -> LuaResult<(bool, bool)> {
+    match name.to_ascii_uppercase().as_str() {
+        "NORMAL" => Ok((true, false)),
+        "PUSHED" => Ok((true, true)),
+        "DISABLED" => Ok((false, false)),
+        _ => Err(runtime_error(format!(
+            "Button:SetButtonState(): Invalid button state \"{name}\""
+        ))),
+    }
+}
+
 pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
     let secret = super::super::secret_origin::authenticate_retail_arguments(state)?;
     let id = frame_id_from_stack(state, 1)?;
     let state_name = String::from_stack(state, 2)?;
-    let pushed = state_name.eq_ignore_ascii_case("PUSHED");
+    let (enabled, pushed) = parse_button_state_token(&state_name)?;
     {
         let mut sim = borrow_state_mut(state)?;
         if let Some(frame) = sim.widgets.get_mut_visual(id) {
             frame.button_state = if pushed { 1 } else { 0 };
+            frame.attributes.insert(
+                "__enabled".to_string(),
+                crate::widget::AttributeValue::Boolean(enabled),
+            );
             if cfg!(feature = "retail-12-0-7") {
                 // INFERRED: public overwrite clears only this input's origin.
                 frame.secret_button_state = secret;
@@ -240,15 +258,22 @@ pub(super) fn set_button_state(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_button_state(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (pushed, secret) = {
+    let (enabled, pushed, secret) = {
         let sim = borrow_state(state)?;
         let frame = sim.widgets.get(id);
+        let enabled = frame.map(button_enabled).unwrap_or(true);
         let pushed = frame.is_some_and(|frame| frame.button_state == 1);
         let secret = cfg!(feature = "retail-12-0-7")
             && frame.is_some_and(|frame| frame.secret_button_state || frame.secret_button_enabled);
-        (pushed, secret)
+        (enabled, pushed, secret)
     };
-    let name = if pushed { "PUSHED" } else { "NORMAL" };
+    let name = if !enabled {
+        "DISABLED"
+    } else if pushed {
+        "PUSHED"
+    } else {
+        "NORMAL"
+    };
     let name_val = if secret {
         rilua::table_security::wrap_host_secret_string(state, name)
     } else {

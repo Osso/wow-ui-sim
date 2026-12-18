@@ -161,6 +161,38 @@ local function createForbiddenObjectTable(object)
   })
 end
 
+local __wow_forbidden_frame_views = setmetatable({}, { __mode = "k" })
+
+local function createForbiddenFrameView(object)
+  local view
+  view = setmetatable({ [0] = rawget(object, 0) }, {
+    __metatable = "Forbidden",
+    __index = function(_, key)
+      local value = object[key]
+      if type(value) ~= "function" then
+        return value
+      end
+      local receiver = key == "GetParent" and view or object
+      return callPrivateProjectionFactory(bindPublicObjectMethod, receiver, value)
+    end,
+    __newindex = function(_, key, value)
+      object[key] = value
+    end,
+  })
+  return view
+end
+
+local function getForbiddenFrameView(object)
+  local cached = __wow_forbidden_frame_views[object]
+  if cached == nil then
+    cached = callPrivateProjectionFactory(createForbiddenFrameView, object)
+    __wow_forbidden_frame_views[object] = cached
+  end
+  return cached
+end
+
+__wow_registry["__wow_forbidden_frame_proxy"] = getForbiddenFrameView
+
 local function __wow_public_object(value)
   if type(value) ~= "table" then
     return value
@@ -271,6 +303,28 @@ local function __wow_xml_mixin_target_partition(object, targetPartition)
   return "public"
 end
 
+local function __wow_xml_mixin_shadows_native(object, key, value)
+  return type(value) == "function" and rawget(object, key) == nil and object[key] ~= nil
+end
+
+local function __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
+  if type(value) ~= "function" then
+    return value
+  end
+  if not wrapInbound and secureDelegates ~= true then
+    return value
+  end
+  local fn = value
+  return function(_self, ...)
+    local delegateSelf = wrapInbound and __wow_xml_object_partition(object, inboundName) or object
+    local projectResults = wrapInbound and targetName == "public"
+    if projectArguments then
+      return __wow_project_inbound_results(projectResults, callPrivateProjectionFactory(fn, delegateSelf, __wow_project_forbidden_arguments(...)))
+    end
+    return __wow_project_inbound_results(projectResults, fn(delegateSelf, ...))
+  end
+end
+
 function __wow_apply_xml_mixin(object, mixin, targetPartition, inboundPartition, secureDelegates)
   if type(mixin) ~= "table" then
     return object
@@ -284,23 +338,13 @@ function __wow_apply_xml_mixin(object, mixin, targetPartition, inboundPartition,
     and secureDelegates == true and inboundName == "forbidden"
 
   for key, value in pairs(__wow_resolve_secure_mixin_methods(mixin)) do
-    local applied = value
-    if type(value) == "function" and (wrapInbound or secureDelegates == true) then
-      local fn = value
-      applied = function(_self, ...)
-        local delegateSelf = wrapInbound and __wow_xml_object_partition(object, inboundName) or object
-        local projectResults = wrapInbound and targetName == "public"
-        if projectArguments then
-          return __wow_project_inbound_results(projectResults, callPrivateProjectionFactory(fn, delegateSelf, __wow_project_forbidden_arguments(...)))
-        end
-        return __wow_project_inbound_results(projectResults, fn(delegateSelf, ...))
+    if not __wow_xml_mixin_shadows_native(object, key, value) then
+      local applied = __wow_xml_mixin_applied_value(object, targetName, inboundName, wrapInbound, secureDelegates, projectArguments, value)
+      if target == object then
+        __wow_public_set(object, key, applied)
+      else
+        rawset(target, key, applied)
       end
-    end
-
-    if target == object then
-      __wow_public_set(object, key, applied)
-    else
-      rawset(target, key, applied)
     end
   end
   return object
