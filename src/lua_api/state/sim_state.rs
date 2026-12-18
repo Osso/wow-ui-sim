@@ -905,6 +905,7 @@ pub struct SimState {
     pub texture_manager: std::rc::Rc<std::cell::RefCell<crate::texture::TextureManager>>,
     pub create_frame_initial_hidden: Option<bool>,
     pub suppress_runtime_on_load_depth: u32,
+    pub defer_xml_frame_anchors: bool,
     pub xml_load_addon_depth: u32,
     pub mouse_position: Option<(f32, f32)>,
     /// Pending pointer displacement in unscaled screen coordinates.

@@ -287,11 +287,7 @@ fn emit_unknown_frame_type_warning(state: &mut LuaState, frame_type: &str) {
             .is_some_and(|intrinsic| intrinsic.nested),
         Err(_) => false,
     };
-    let invalid = resolve_runtime_widget_type_for_name(frame_type).is_err()
-        || matches!(
-            WidgetType::from_str(frame_type),
-            Some(WidgetType::FontString | WidgetType::Texture | WidgetType::Line)
-        );
+    let invalid = resolve_runtime_widget_type_for_name(frame_type).is_err();
     if nested || (invalid && crate::xml::warns_unknown_type(&lower)) {
         crate::lua_api::warnings::queue_warning_state(
             state,
@@ -345,8 +341,12 @@ fn resolve_runtime_widget_type_for_name(frame_type: &str) -> LuaResult<WidgetTyp
         crate::xml::widget_type_for_tag(frame_type).map(|(widget_type, _)| widget_type);
     let widget_type_name = mapped_frame_type.unwrap_or(frame_type);
 
-    WidgetType::from_str(widget_type_name)
-        .ok_or_else(|| rilua::runtime_error(format!("unknown frame type '{frame_type}'")))
+    match WidgetType::from_str(widget_type_name) {
+        Some(WidgetType::FontString | WidgetType::Texture | WidgetType::Line) | None => Err(
+            rilua::runtime_error(format!("unknown frame type '{frame_type}'")),
+        ),
+        Some(widget_type) => Ok(widget_type),
+    }
 }
 
 fn resolve_frame_name(

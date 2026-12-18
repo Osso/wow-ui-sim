@@ -171,11 +171,13 @@ fn exec_create_frame(
         let previous = (
             state.create_frame_initial_hidden,
             state.suppress_runtime_on_load_depth,
+            state.defer_xml_frame_anchors,
         );
         state.create_frame_initial_hidden = Some(setup.initial_hidden);
         // Direct construction already passes fire_on_load=false explicitly.
         // Generated Lua consumes this marker when registering its root frame.
         state.suppress_runtime_on_load_depth = u32::from(slow_source.is_some());
+        state.defer_xml_frame_anchors = true;
         previous
     };
     let exec_result = match slow_source.as_deref() {
@@ -186,6 +188,7 @@ fn exec_create_frame(
         let mut state = env.state().borrow_mut();
         state.create_frame_initial_hidden = previous.0;
         state.suppress_runtime_on_load_depth = previous.1;
+        state.defer_xml_frame_anchors = previous.2;
     }
     exec_result
 }
