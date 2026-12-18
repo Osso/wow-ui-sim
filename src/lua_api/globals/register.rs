@@ -516,6 +516,7 @@ fn register_actor_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::combat_stats::register_all(lua)?;
     super::real::wrath_inventory_candidates::register_all(lua)?;
     super::real::wrath_relic_slot::register_all(lua)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::forever_stat_contributions::register_all(lua)?;
     super::real::pet_stats::register_all(lua)?;
     super::cooldown_probes::register_all(lua)?;
