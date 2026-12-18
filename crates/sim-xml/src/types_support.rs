@@ -341,218 +341,131 @@ pub struct ScriptsXml {
     pub on_tooltip_set_equipment_set: Vec<ScriptBodyXml>,
 }
 
-impl ScriptsXml {
-    pub fn present_entries(&self) -> Vec<(&'static str, &[ScriptBodyXml])> {
-        let all = [
-            ("OnAnimFinished", self.on_anim_finished.as_slice()),
-            ("OnAnimStarted", self.on_anim_started.as_slice()),
-            ("OnArrowPressed", self.on_arrow_pressed.as_slice()),
-            ("OnAttributeChanged", self.on_attribute_changed.as_slice()),
-            ("OnButtonUpdate", self.on_button_update.as_slice()),
-            ("OnChar", self.on_char.as_slice()),
-            ("OnCharComposition", self.on_char_composition.as_slice()),
-            ("OnClick", self.on_click.as_slice()),
-            ("OnColorSelect", self.on_color_select.as_slice()),
-            ("OnCooldownDone", self.on_cooldown_done.as_slice()),
-            ("OnCursorChanged", self.on_cursor_changed.as_slice()),
-            ("OnDisable", self.on_disable.as_slice()),
-            ("OnDoubleClick", self.on_double_click.as_slice()),
-            ("OnDragStart", self.on_drag_start.as_slice()),
-            ("OnDragStop", self.on_drag_stop.as_slice()),
-            ("OnDressModel", self.on_dress_model.as_slice()),
-            ("OnEditFocusGained", self.on_edit_focus_gained.as_slice()),
-            ("OnEditFocusLost", self.on_edit_focus_lost.as_slice()),
-            ("OnEnable", self.on_enable.as_slice()),
-            ("OnEnter", self.on_enter.as_slice()),
-            ("OnEnterPressed", self.on_enter_pressed.as_slice()),
-            ("OnError", self.on_error.as_slice()),
-            ("OnEscapePressed", self.on_escape_pressed.as_slice()),
-            ("OnEvent", self.on_event.as_slice()),
-            ("OnExternalLink", self.on_external_link.as_slice()),
-            ("OnFinished", self.on_finished.as_slice()),
-            (
-                "OnGamePadButtonDown",
-                self.on_game_pad_button_down.as_slice(),
-            ),
-            ("OnGamePadButtonUp", self.on_game_pad_button_up.as_slice()),
-            ("OnGamePadStick", self.on_game_pad_stick.as_slice()),
-            ("OnHide", self.on_hide.as_slice()),
-            ("OnHorizontalScroll", self.on_horizontal_scroll.as_slice()),
-            ("OnHyperlinkClick", self.on_hyperlink_click.as_slice()),
-            ("OnHyperlinkEnter", self.on_hyperlink_enter.as_slice()),
-            ("OnHyperlinkLeave", self.on_hyperlink_leave.as_slice()),
-            (
-                "OnInputLanguageChanged",
-                self.on_input_language_changed.as_slice(),
-            ),
-            ("OnKeyDown", self.on_key_down.as_slice()),
-            ("OnKeyUp", self.on_key_up.as_slice()),
-            ("OnLeave", self.on_leave.as_slice()),
-            ("OnLoad", self.on_load.as_slice()),
-            ("OnLoop", self.on_loop.as_slice()),
-            ("OnMinMaxChanged", self.on_min_max_changed.as_slice()),
-            ("OnModelCleared", self.on_model_cleared.as_slice()),
-            ("OnModelLoaded", self.on_model_loaded.as_slice()),
-            ("OnModelLoading", self.on_model_loading.as_slice()),
-            ("OnMouseDown", self.on_mouse_down.as_slice()),
-            ("OnMouseUp", self.on_mouse_up.as_slice()),
-            ("OnMouseWheel", self.on_mouse_wheel.as_slice()),
-            ("OnMovieFinished", self.on_movie_finished.as_slice()),
-            ("OnPanFinished", self.on_pan_finished.as_slice()),
-            ("OnPause", self.on_pause.as_slice()),
-            ("OnPlay", self.on_play.as_slice()),
-            ("OnReceiveDrag", self.on_receive_drag.as_slice()),
-            ("OnRequestNewSize", self.on_request_new_size.as_slice()),
-            (
-                "OnScrollRangeChanged",
-                self.on_scroll_range_changed.as_slice(),
-            ),
-            ("OnShow", self.on_show.as_slice()),
-            ("OnSignal", self.on_signal.as_slice()),
-            ("OnSizeChanged", self.on_size_changed.as_slice()),
-            ("OnSpacePressed", self.on_space_pressed.as_slice()),
-            ("OnStop", self.on_stop.as_slice()),
-            ("OnTabPressed", self.on_tab_pressed.as_slice()),
-            ("OnTextChanged", self.on_text_changed.as_slice()),
-            ("OnTextSet", self.on_text_set.as_slice()),
-            ("OnTooltipAddMoney", self.on_tooltip_add_money.as_slice()),
-            ("OnTooltipCleared", self.on_tooltip_cleared.as_slice()),
-            (
-                "OnTooltipSetAchievement",
-                self.on_tooltip_set_achievement.as_slice(),
-            ),
-            (
-                "OnTooltipSetDefaultAnchor",
-                self.on_tooltip_set_default_anchor.as_slice(),
-            ),
-            (
-                "OnTooltipSetEquipmentSet",
-                self.on_tooltip_set_equipment_set.as_slice(),
-            ),
-            (
-                "OnTooltipSetFramestack",
-                self.on_tooltip_set_framestack.as_slice(),
-            ),
-            ("OnTooltipSetItem", self.on_tooltip_set_item.as_slice()),
-            ("OnTooltipSetQuest", self.on_tooltip_set_quest.as_slice()),
-            ("OnTooltipSetSpell", self.on_tooltip_set_spell.as_slice()),
-            ("OnTooltipSetUnit", self.on_tooltip_set_unit.as_slice()),
-            ("OnUiMapChanged", self.on_ui_map_changed.as_slice()),
-            ("OnUpdate", self.on_update.as_slice()),
-            ("OnValueChanged", self.on_value_changed.as_slice()),
-            ("OnVerticalScroll", self.on_vertical_scroll.as_slice()),
-            ("PostClick", self.post_click.as_slice()),
-            ("PreClick", self.pre_click.as_slice()),
-        ];
-        all.into_iter()
-            .filter(|(_, scripts)| !scripts.is_empty())
-            .collect()
-    }
+macro_rules! script_handler_fields {
+    ($(($name:literal, $field:ident)),+ $(,)?) => {
+        impl ScriptsXml {
+            pub fn ordered_entries(&self) -> Vec<(&'static str, &ScriptBodyXml)> {
+                let mut entries = Vec::new();
+                $(
+                    for body in &self.$field {
+                        entries.push(($name, body, body.declaration_id.unwrap_or(0)));
+                    }
+                )+
+                entries.sort_by_key(|(_, body, declaration)| {
+                    (*declaration, body.source_line.unwrap_or(0))
+                });
+                entries
+                    .into_iter()
+                    .map(|(name, body, _)| (name, body))
+                    .collect()
+            }
 
-    pub fn handler_scripts(&self, handler: &str) -> ScriptsXml {
-        let mut out = ScriptsXml::default();
-        match handler {
-            "OnAnimFinished" => out.on_anim_finished = self.on_anim_finished.clone(),
-            "OnAnimStarted" => out.on_anim_started = self.on_anim_started.clone(),
-            "OnArrowPressed" => out.on_arrow_pressed = self.on_arrow_pressed.clone(),
-            "OnAttributeChanged" => out.on_attribute_changed = self.on_attribute_changed.clone(),
-            "OnButtonUpdate" => out.on_button_update = self.on_button_update.clone(),
-            "OnChar" => out.on_char = self.on_char.clone(),
-            "OnCharComposition" => out.on_char_composition = self.on_char_composition.clone(),
-            "OnClick" => out.on_click = self.on_click.clone(),
-            "OnColorSelect" => out.on_color_select = self.on_color_select.clone(),
-            "OnCooldownDone" => out.on_cooldown_done = self.on_cooldown_done.clone(),
-            "OnCursorChanged" => out.on_cursor_changed = self.on_cursor_changed.clone(),
-            "OnDisable" => out.on_disable = self.on_disable.clone(),
-            "OnDoubleClick" => out.on_double_click = self.on_double_click.clone(),
-            "OnDragStart" => out.on_drag_start = self.on_drag_start.clone(),
-            "OnDragStop" => out.on_drag_stop = self.on_drag_stop.clone(),
-            "OnDressModel" => out.on_dress_model = self.on_dress_model.clone(),
-            "OnEditFocusGained" => out.on_edit_focus_gained = self.on_edit_focus_gained.clone(),
-            "OnEditFocusLost" => out.on_edit_focus_lost = self.on_edit_focus_lost.clone(),
-            "OnEnable" => out.on_enable = self.on_enable.clone(),
-            "OnEnter" => out.on_enter = self.on_enter.clone(),
-            "OnEnterPressed" => out.on_enter_pressed = self.on_enter_pressed.clone(),
-            "OnError" => out.on_error = self.on_error.clone(),
-            "OnEscapePressed" => out.on_escape_pressed = self.on_escape_pressed.clone(),
-            "OnEvent" => out.on_event = self.on_event.clone(),
-            "OnExternalLink" => out.on_external_link = self.on_external_link.clone(),
-            "OnFinished" => out.on_finished = self.on_finished.clone(),
-            "OnGamePadButtonDown" => {
-                out.on_game_pad_button_down = self.on_game_pad_button_down.clone()
+            pub fn handler_scripts(&self, handler: &str) -> ScriptsXml {
+                let mut out = ScriptsXml::default();
+                match handler {
+                    $( $name => out.$field = self.$field.clone(), )+
+                    _ => {}
+                }
+                out
             }
-            "OnGamePadButtonUp" => out.on_game_pad_button_up = self.on_game_pad_button_up.clone(),
-            "OnGamePadStick" => out.on_game_pad_stick = self.on_game_pad_stick.clone(),
-            "OnHide" => out.on_hide = self.on_hide.clone(),
-            "OnHorizontalScroll" => out.on_horizontal_scroll = self.on_horizontal_scroll.clone(),
-            "OnHyperlinkClick" => out.on_hyperlink_click = self.on_hyperlink_click.clone(),
-            "OnHyperlinkEnter" => out.on_hyperlink_enter = self.on_hyperlink_enter.clone(),
-            "OnHyperlinkLeave" => out.on_hyperlink_leave = self.on_hyperlink_leave.clone(),
-            "OnInputLanguageChanged" => {
-                out.on_input_language_changed = self.on_input_language_changed.clone()
+
+            pub fn handler_count(&self, handler: &str) -> usize {
+                match handler {
+                    $( $name => self.$field.len(), )+
+                    _ => 0,
+                }
             }
-            "OnKeyDown" => out.on_key_down = self.on_key_down.clone(),
-            "OnKeyUp" => out.on_key_up = self.on_key_up.clone(),
-            "OnLeave" => out.on_leave = self.on_leave.clone(),
-            "OnLoad" => out.on_load = self.on_load.clone(),
-            "OnLoop" => out.on_loop = self.on_loop.clone(),
-            "OnMinMaxChanged" => out.on_min_max_changed = self.on_min_max_changed.clone(),
-            "OnModelCleared" => out.on_model_cleared = self.on_model_cleared.clone(),
-            "OnModelLoaded" => out.on_model_loaded = self.on_model_loaded.clone(),
-            "OnModelLoading" => out.on_model_loading = self.on_model_loading.clone(),
-            "OnMouseDown" => out.on_mouse_down = self.on_mouse_down.clone(),
-            "OnMouseUp" => out.on_mouse_up = self.on_mouse_up.clone(),
-            "OnMouseWheel" => out.on_mouse_wheel = self.on_mouse_wheel.clone(),
-            "OnMovieFinished" => out.on_movie_finished = self.on_movie_finished.clone(),
-            "OnPanFinished" => out.on_pan_finished = self.on_pan_finished.clone(),
-            "OnPause" => out.on_pause = self.on_pause.clone(),
-            "OnPlay" => out.on_play = self.on_play.clone(),
-            "OnReceiveDrag" => out.on_receive_drag = self.on_receive_drag.clone(),
-            "OnRequestNewSize" => out.on_request_new_size = self.on_request_new_size.clone(),
-            "OnScrollRangeChanged" => {
-                out.on_scroll_range_changed = self.on_scroll_range_changed.clone()
-            }
-            "OnShow" => out.on_show = self.on_show.clone(),
-            "OnSignal" => out.on_signal = self.on_signal.clone(),
-            "OnSizeChanged" => out.on_size_changed = self.on_size_changed.clone(),
-            "OnSpacePressed" => out.on_space_pressed = self.on_space_pressed.clone(),
-            "OnStop" => out.on_stop = self.on_stop.clone(),
-            "OnTabPressed" => out.on_tab_pressed = self.on_tab_pressed.clone(),
-            "OnTextChanged" => out.on_text_changed = self.on_text_changed.clone(),
-            "OnTextSet" => out.on_text_set = self.on_text_set.clone(),
-            "OnTooltipAddMoney" => out.on_tooltip_add_money = self.on_tooltip_add_money.clone(),
-            "OnTooltipCleared" => out.on_tooltip_cleared = self.on_tooltip_cleared.clone(),
-            "OnTooltipSetAchievement" => {
-                out.on_tooltip_set_achievement = self.on_tooltip_set_achievement.clone()
-            }
-            "OnTooltipSetDefaultAnchor" => {
-                out.on_tooltip_set_default_anchor = self.on_tooltip_set_default_anchor.clone()
-            }
-            "OnTooltipSetEquipmentSet" => {
-                out.on_tooltip_set_equipment_set = self.on_tooltip_set_equipment_set.clone()
-            }
-            "OnTooltipSetFramestack" => {
-                out.on_tooltip_set_framestack = self.on_tooltip_set_framestack.clone()
-            }
-            "OnTooltipSetItem" => out.on_tooltip_set_item = self.on_tooltip_set_item.clone(),
-            "OnTooltipSetQuest" => out.on_tooltip_set_quest = self.on_tooltip_set_quest.clone(),
-            "OnTooltipSetSpell" => out.on_tooltip_set_spell = self.on_tooltip_set_spell.clone(),
-            "OnTooltipSetUnit" => out.on_tooltip_set_unit = self.on_tooltip_set_unit.clone(),
-            "OnUiMapChanged" => out.on_ui_map_changed = self.on_ui_map_changed.clone(),
-            "OnUpdate" => out.on_update = self.on_update.clone(),
-            "OnValueChanged" => out.on_value_changed = self.on_value_changed.clone(),
-            "OnVerticalScroll" => out.on_vertical_scroll = self.on_vertical_scroll.clone(),
-            "PostClick" => out.post_click = self.post_click.clone(),
-            "PreClick" => out.pre_click = self.pre_click.clone(),
-            _ => {}
         }
-        out
-    }
+    };
 }
+
+script_handler_fields! {
+    ("OnLoad", on_load),
+    ("OnEvent", on_event),
+    ("OnUpdate", on_update),
+    ("OnMovieFinished", on_movie_finished),
+    ("OnClick", on_click),
+    ("OnDoubleClick", on_double_click),
+    ("OnShow", on_show),
+    ("OnHide", on_hide),
+    ("OnEnter", on_enter),
+    ("OnLeave", on_leave),
+    ("OnMouseDown", on_mouse_down),
+    ("OnMouseUp", on_mouse_up),
+    ("OnMouseWheel", on_mouse_wheel),
+    ("OnUiMapChanged", on_ui_map_changed),
+    ("OnDragStart", on_drag_start),
+    ("OnDragStop", on_drag_stop),
+    ("OnReceiveDrag", on_receive_drag),
+    ("OnEnterPressed", on_enter_pressed),
+    ("OnEscapePressed", on_escape_pressed),
+    ("OnTabPressed", on_tab_pressed),
+    ("OnSpacePressed", on_space_pressed),
+    ("OnArrowPressed", on_arrow_pressed),
+    ("OnCursorChanged", on_cursor_changed),
+    ("OnTextChanged", on_text_changed),
+    ("OnTextSet", on_text_set),
+    ("OnChar", on_char),
+    ("OnEditFocusGained", on_edit_focus_gained),
+    ("OnEditFocusLost", on_edit_focus_lost),
+    ("OnInputLanguageChanged", on_input_language_changed),
+    ("OnKeyDown", on_key_down),
+    ("OnKeyUp", on_key_up),
+    ("OnGamePadStick", on_game_pad_stick),
+    ("OnValueChanged", on_value_changed),
+    ("OnHorizontalScroll", on_horizontal_scroll),
+    ("OnVerticalScroll", on_vertical_scroll),
+    ("OnScrollRangeChanged", on_scroll_range_changed),
+    ("OnEnable", on_enable),
+    ("OnDisable", on_disable),
+    ("OnSizeChanged", on_size_changed),
+    ("OnAttributeChanged", on_attribute_changed),
+    ("OnHyperlinkClick", on_hyperlink_click),
+    ("OnHyperlinkEnter", on_hyperlink_enter),
+    ("OnHyperlinkLeave", on_hyperlink_leave),
+    ("OnPlay", on_play),
+    ("OnFinished", on_finished),
+    ("OnStop", on_stop),
+    ("OnLoop", on_loop),
+    ("OnPause", on_pause),
+    ("OnTooltipCleared", on_tooltip_cleared),
+    ("OnTooltipAddMoney", on_tooltip_add_money),
+    ("OnTooltipSetDefaultAnchor", on_tooltip_set_default_anchor),
+    ("OnTooltipSetFramestack", on_tooltip_set_framestack),
+    ("OnTooltipSetQuest", on_tooltip_set_quest),
+    ("OnTooltipSetSpell", on_tooltip_set_spell),
+    ("OnTooltipSetItem", on_tooltip_set_item),
+    ("OnTooltipSetUnit", on_tooltip_set_unit),
+    ("PreClick", pre_click),
+    ("PostClick", post_click),
+    ("OnAnimFinished", on_anim_finished),
+    ("OnAnimStarted", on_anim_started),
+    ("OnButtonUpdate", on_button_update),
+    ("OnCharComposition", on_char_composition),
+    ("OnColorSelect", on_color_select),
+    ("OnCooldownDone", on_cooldown_done),
+    ("OnDressModel", on_dress_model),
+    ("OnError", on_error),
+    ("OnExternalLink", on_external_link),
+    ("OnGamePadButtonDown", on_game_pad_button_down),
+    ("OnGamePadButtonUp", on_game_pad_button_up),
+    ("OnMinMaxChanged", on_min_max_changed),
+    ("OnModelCleared", on_model_cleared),
+    ("OnModelLoaded", on_model_loaded),
+    ("OnModelLoading", on_model_loading),
+    ("OnPanFinished", on_pan_finished),
+    ("OnRequestNewSize", on_request_new_size),
+    ("OnSignal", on_signal),
+    ("OnTooltipSetAchievement", on_tooltip_set_achievement),
+    ("OnTooltipSetEquipmentSet", on_tooltip_set_equipment_set),
+}
+
 #[derive(Debug, Deserialize, Clone, Default)]
 pub struct ScriptBodyXml {
     #[serde(rename = "@wowline", default)]
     pub source_line: Option<usize>,
+    #[serde(rename = "@wowdecl", default)]
+    pub declaration_id: Option<u64>,
     #[serde(rename = "$text")]
     pub body: Option<String>,
     #[serde(rename = "@function")]

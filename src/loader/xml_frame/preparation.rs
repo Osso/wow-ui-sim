@@ -116,7 +116,7 @@ pub(super) fn register_virtual_or_intrinsic(
     }
 }
 
-fn current_loading_template_taint(env: &LoaderEnv<'_>) -> Option<String> {
+pub(crate) fn current_loading_template_taint(env: &LoaderEnv<'_>) -> Option<String> {
     let state = env.state().borrow();
     let addon = state
         .loading_addon_index

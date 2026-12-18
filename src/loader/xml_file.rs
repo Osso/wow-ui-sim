@@ -5,8 +5,8 @@ use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_tab
 use crate::lua_api::methods::{create_string, table_get_static, table_set_static};
 use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::xml::{
-    FrameXml, XmlElement, dynamic_intrinsics_by_top_level, parse_xml_file_with_source,
-    top_level_element_tags, validate_xml_warnings,
+    FrameXml, XmlDiagnosticContext, XmlElement, dynamic_intrinsics_by_top_level,
+    parse_xml_file_with_source, top_level_element_tags, validate_xml_warnings,
 };
 use rilua::{Function, LuaApiMut, Val};
 use std::path::Path;
@@ -48,9 +48,16 @@ pub fn load_xml_file(
         LoadError::Xml(error)
     })?;
     timing.xml_parse_time += xml_start.elapsed();
+    let xml_dir = path.parent().unwrap_or(Path::new("."));
+    let xml_name = addon_virtual_path(path, ctx)
+        .unwrap_or_else(|| path.display().to_string().replace('\\', "/"));
     let (xml_messages, dynamic_lists) = {
         let mut sim = env.state().borrow_mut();
-        let messages = validate_xml_warnings(&xml_source, &mut sim.xml_intrinsics);
+        let context = XmlDiagnosticContext {
+            file_name: Some(&xml_name),
+            source_location: sim.cvars.get_bool("enableSourceLocationLookup"),
+        };
+        let messages = validate_xml_warnings(&xml_source, &mut sim.xml_intrinsics, context);
         let dynamic = dynamic_intrinsics_by_top_level(&xml_source, &sim.xml_intrinsics);
         (messages, dynamic)
     };
@@ -64,10 +71,7 @@ pub fn load_xml_file(
         }
     }
 
-    let xml_dir = path.parent().unwrap_or(Path::new("."));
     let raw_tags = top_level_element_tags(&xml_source);
-    let xml_name = addon_virtual_path(path, ctx)
-        .unwrap_or_else(|| path.display().to_string().replace('\\', "/"));
     load_xml_elements(
         env,
         &ui.elements,
@@ -229,7 +233,10 @@ fn process_element(
             if actor.is_virtual == Some(true)
                 && let Some(name) = actor.name.as_deref()
             {
-                crate::xml::register_actor_template(name, actor.clone());
+                let mut registered = actor.clone();
+                registered.declaration_taint =
+                    super::xml_frame::current_loading_template_taint(env);
+                crate::xml::register_actor_template(name, registered);
             }
             Ok(0)
         }

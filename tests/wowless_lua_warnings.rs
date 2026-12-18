@@ -1,5 +1,9 @@
 //! Behavioral regressions for the LUA_WARNING compatibility model.
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-ptr"
+))]
 
 use std::path::PathBuf;
 use tempfile::TempDir;
@@ -37,6 +41,7 @@ fn load_fixture(env: &WowLuaEnv, fixture: &Fixture) -> LoadResult {
 fn install_collector(env: &WowLuaEnv) {
     env.exec(
         r#"
+        C_CVar.SetCVar("enableSourceLocationLookup", "0")
         CapturedWarnings = {}
         local collector = CreateFrame("Frame")
         collector:RegisterEvent("LUA_WARNING")
@@ -132,7 +137,7 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
 }
 
 #[test]
-fn actor_template_warns_unknown_script_elements_and_runs_valid_on_load() {
+fn actor_template_warns_unknown_script_elements_by_name_in_xml_order() {
     let env = WowLuaEnv::new().expect("Lua environment");
     install_collector(&env);
     let fixture = write_fixture(
@@ -143,8 +148,9 @@ fn actor_template_warns_unknown_script_elements_and_runs_valid_on_load() {
             r#"<Ui>
   <Actor name="ActorProbeTemplate" virtual="true">
     <Scripts>
-      <OnLoad>end,(function() ActorProbeLoaded = true end)()--</OnLoad>
-      <OnEvent>end,(function() ActorProbeEventRan = true end)()--</OnEvent>
+      <OnEvent>ActorProbeEventRan = true</OnEvent>
+      <OnLoad>ActorProbeLoaded = true</OnLoad>
+      <OnClick>ActorProbeClickRan = true</OnClick>
     </Scripts>
   </Actor>
 </Ui>"#,
@@ -156,17 +162,20 @@ fn actor_template_warns_unknown_script_elements_and_runs_valid_on_load() {
             r#"
             local scene = CreateFrame("ModelScene")
             scene:CreateActor(nil, "ActorProbeTemplate")
-            return ActorProbeLoaded == true and ActorProbeEventRan ~= true
+            return ActorProbeLoaded == true and ActorProbeEventRan ~= true and ActorProbeClickRan ~= true
             "#,
         )
         .expect("create actor");
     assert!(
         loaded,
-        "valid actor OnLoad must run and OnEvent must not bind"
+        "valid actor OnLoad must run and invalid scripts must not bind"
     );
     assert_eq!(
         drain_and_capture(&env),
-        vec!["ModelSceneActor: Unknown script element %s"]
+        vec![
+            "ModelSceneActor: Unknown script element OnEvent",
+            "ModelSceneActor: Unknown script element OnClick",
+        ]
     );
 }
 
@@ -207,7 +216,11 @@ fn anchors_warn_for_self_and_missing_targets_but_not_valid_targets() {
     );
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-ptr"
+))]
 #[test]
 fn duplicate_toc_file_load_is_reported_with_first_line() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -316,13 +329,26 @@ const UNKNOWN_ACTOR_SCRIPTS: [&str; 64] = [
     "PreClick",
 ];
 
+fn expected_actor_warning_prefix() -> Vec<String> {
+    let mut expected = Vec::new();
+    while expected.len() < 100 {
+        for name in UNKNOWN_ACTOR_SCRIPTS {
+            if expected.len() == 100 {
+                break;
+            }
+            expected.push(format!("ModelSceneActor: Unknown script element {name}"));
+        }
+    }
+    expected
+}
+
 #[test]
 fn warning_drain_caps_at_one_hundred_and_discards_the_excess() {
     let env = WowLuaEnv::new().expect("Lua environment");
     install_collector(&env);
     let mut scripts = String::new();
     for name in UNKNOWN_ACTOR_SCRIPTS {
-        scripts.push_str(&format!("<{name}>end,(function() end)()--</{name}>"));
+        scripts.push_str(&format!("<{name}>local x = 1</{name}>"));
     }
     let xml = format!(
         "<Ui><Actor name=\"CapTemplate\" virtual=\"true\"><Scripts>{scripts}</Scripts></Actor></Ui>"
@@ -342,12 +368,7 @@ fn warning_drain_caps_at_one_hundred_and_discards_the_excess() {
     )
     .expect("create actors for warning cap");
     let first = drain_and_capture(&env);
-    assert_eq!(first.len(), 100);
-    assert!(
-        first
-            .iter()
-            .all(|message| message == "ModelSceneActor: Unknown script element %s")
-    );
+    assert_eq!(first, expected_actor_warning_prefix());
     let second = drain_and_capture(&env);
     assert_eq!(
         second, first,
@@ -390,6 +411,7 @@ fn xml_frame_creation_keeps_outer_operation_warnings_until_load_finishes() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn inline_xml_script_compile_warning_strips_leading_whitespace_and_lua_error_prefix() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -464,5 +486,403 @@ TaintProbeOk = true
     assert_eq!(
         drain_and_capture(&env),
         vec!["Unknown frame type: FontString"]
+    );
+}
+
+fn install_error_recorder(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        RecordedHandlerErrors = {}
+        seterrorhandler(function(message)
+            RecordedHandlerErrors[#RecordedHandlerErrors + 1] = tostring(message)
+        end)
+        "#,
+    )
+    .expect("install error recorder");
+}
+
+fn recorded_error_count(env: &WowLuaEnv) -> i32 {
+    env.eval("return #RecordedHandlerErrors")
+        .expect("recorded error count")
+}
+
+#[test]
+fn actor_template_binds_all_six_valid_scripts() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "ActorSixProbe",
+        "## Title: ActorSixProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+  <Actor name="ActorSix" virtual="true">
+    <Scripts>
+      <OnUpdate>ActorSixBound.OnUpdate = true</OnUpdate>
+      <OnLoad>ActorSixBound.OnLoad = true</OnLoad>
+      <OnModelLoading>ActorSixBound.OnModelLoading = true</OnModelLoading>
+      <OnModelLoaded>ActorSixBound.OnModelLoaded = true</OnModelLoaded>
+      <OnModelCleared>ActorSixBound.OnModelCleared = true</OnModelCleared>
+      <OnAnimFinished>ActorSixBound.OnAnimFinished = true</OnAnimFinished>
+    </Scripts>
+  </Actor>
+</Ui>"#,
+        )],
+    );
+    load_fixture(&env, &fixture);
+    let (on_load, missing): (bool, String) = env.eval(r#"
+        ActorSixBound = {}
+        local actor = CreateFrame("ModelScene"):CreateActor(nil, "ActorSix")
+        local missing = {}
+        for _, name in ipairs({"OnUpdate", "OnLoad", "OnModelLoading", "OnModelLoaded", "OnModelCleared", "OnAnimFinished"}) do
+            if not actor:GetScript(name) then table.insert(missing, name) end
+        end
+        return ActorSixBound.OnLoad == true, table.concat(missing, ",")
+    "#).expect("actor six scripts");
+    assert!(on_load, "actor OnLoad body must run");
+    assert_eq!(missing, "", "all six actor handlers must bind");
+    assert_eq!(drain_and_capture(&env), Vec::<String>::new());
+}
+
+#[test]
+fn actor_template_preserves_declaration_taint_across_addons() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let owner = write_fixture(
+        "ActorOwner",
+        "## Title: ActorOwner\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+  <Actor name="TaintActorTemplate" virtual="true">
+    <Scripts>
+      <OnLoad>ActorTemplateTaint = debug.getstacktaint()</OnLoad>
+    </Scripts>
+  </Actor>
+</Ui>"#,
+        )],
+    );
+    let user = write_fixture(
+        "ActorUser",
+        "## Title: ActorUser\nrun.lua\n",
+        &[(
+            "run.lua",
+            "CreateFrame('ModelScene'):CreateActor(nil, 'TaintActorTemplate')\n",
+        )],
+    );
+    load_fixture(&env, &owner);
+    load_fixture(&env, &user);
+    let taint: String = env
+        .eval("return tostring(ActorTemplateTaint)")
+        .expect("actor taint");
+    assert_eq!(taint, "ActorOwner");
+}
+
+#[test]
+fn xml_script_cdata_preserves_lua_string_content() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "CDataProbe",
+        "## Title: CDataProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+  <Frame name="CDataProbeFrame">
+    <Scripts>
+      <OnLoad><![CDATA[if 2 > 1 then CDataSeen = '<mark>' end]]></OnLoad>
+    </Scripts>
+  </Frame>
+</Ui>"#,
+        )],
+    );
+    let _ = load_fixture(&env, &fixture);
+    let seen: String = env.eval("return CDataSeen").expect("CDataSeen value");
+    assert_eq!(seen, "<mark>");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn inline_xml_script_chunk_line_counts_original_multiline_comments() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "CommentLineProbe",
+        "## Title: CommentLineProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+<!--
+ignored comment
+-->
+  <Frame name="CommentLineFrame">
+    <Scripts>
+      <OnLoad>
+        local value = 1
+        return 'syntax' +
+      </OnLoad>
+    </Scripts>
+  </Frame>
+</Ui>"#,
+        )],
+    );
+    let _ = load_fixture(&env, &fixture);
+    assert_eq!(
+        drain_and_capture(&env),
+        vec!["[string \"*UnknownFile:7_OnLoad\"]:3: unexpected symbol near 'end'"]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn xml_script_compile_failures_are_reported_per_declaration() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    install_error_recorder(&env);
+    let xml = |frame: &str| {
+        format!(
+            r#"<Ui>
+  <Frame name="{frame}">
+    <Scripts>
+      <OnEvent>local x = = 1</OnEvent>
+    </Scripts>
+  </Frame>
+</Ui>"#
+        )
+    };
+    let fixture = write_fixture(
+        "DeclarationProbe",
+        "## Title: DeclarationProbe\nA.xml\nB.xml\n",
+        &[
+            ("A.xml", &xml("BrokenFirst")),
+            ("B.xml", &xml("BrokenSecond")),
+        ],
+    );
+    let _ = load_fixture(&env, &fixture);
+    assert_eq!(recorded_error_count(&env), 2);
+    let warnings = drain_and_capture(&env);
+    assert_eq!(warnings.len(), 2);
+    assert!(
+        warnings
+            .iter()
+            .all(|w| w.contains("*UnknownFile:4_OnEvent"))
+    );
+    assert!(!warnings.iter().any(|w| w.contains("Attempt to reuse")));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn xml_script_runtime_errors_are_not_cached_as_compile_failures() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    install_error_recorder(&env);
+    let fixture = write_fixture(
+        "RuntimeErrorProbe",
+        "## Title: RuntimeErrorProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+  <Frame name="RuntimeErrorTemplate" virtual="true">
+    <Scripts>
+      <OnLoad>end,(function() error('wrapper execution failed', 0) end)()--</OnLoad>
+    </Scripts>
+  </Frame>
+</Ui>"#,
+        )],
+    );
+    let _ = load_fixture(&env, &fixture);
+    env.exec(
+        r#"
+        CreateFrame('Frame', 'RuntimeErrorOne', UIParent, 'RuntimeErrorTemplate')
+        CreateFrame('Frame', 'RuntimeErrorTwo', UIParent, 'RuntimeErrorTemplate')
+    "#,
+    )
+    .expect("create runtime error frames");
+    assert_eq!(recorded_error_count(&env), 2);
+    let warnings = drain_and_capture(&env);
+    assert!(
+        warnings
+            .iter()
+            .all(|w| w.contains("wrapper execution failed"))
+    );
+    assert!(!warnings.iter().any(|w| w.contains("Attempt to reuse")));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn xml_script_broken_template_warns_when_reused() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    install_error_recorder(&env);
+    let fixture = write_fixture(
+        "ReuseProbe",
+        "## Title: ReuseProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+  <Frame name="ReuseBrokenTemplate" virtual="true">
+    <Scripts>
+      <OnLoad>
+        local x = = 1
+      </OnLoad>
+    </Scripts>
+  </Frame>
+</Ui>"#,
+        )],
+    );
+    let _ = load_fixture(&env, &fixture);
+    env.exec(
+        r#"
+        CreateFrame('Frame', 'ReuseBrokenOne', UIParent, 'ReuseBrokenTemplate')
+        CreateFrame('Frame', 'ReuseBrokenTwo', UIParent, 'ReuseBrokenTemplate')
+    "#,
+    )
+    .expect("create reuse frames");
+    assert_eq!(recorded_error_count(&env), 1);
+    let warnings = drain_and_capture(&env);
+    assert_eq!(warnings.len(), 2);
+    assert!(warnings[0].contains("*UnknownFile:4_OnLoad"));
+    assert_eq!(
+        warnings[1],
+        "Frame ReuseBrokenTwo: Attempt to reuse function 0 with different environment"
+    );
+}
+
+#[test]
+fn inherited_child_callback_create_frame_applies_its_template_anchor() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "AnchorDeferProbe",
+        "## Title: AnchorDeferProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui>
+  <Frame name="AnchorT" virtual="true"><Anchors><Anchor point="CENTER" relativeTo="UIParent"/></Anchors></Frame>
+  <Frame name="MissingAnchorT" virtual="true"><Anchors><Anchor point="CENTER" relativeTo="MissingAnchorTarget"/></Anchors></Frame>
+  <Frame name="OuterTemplate" virtual="true">
+    <Frames><Frame name="OuterChild"><Scripts><OnLoad>
+      CreateFrame('Frame', 'AnchorSpawn', UIParent, 'AnchorT')
+      CreateFrame('Frame', 'MissingSpawn', UIParent, 'MissingAnchorT')
+    </OnLoad></Scripts></Frame></Frames>
+  </Frame>
+  <Frame name="OuterInstance" parent="UIParent" inherits="OuterTemplate" />
+</Ui>"#,
+        )],
+    );
+    let _ = load_fixture(&env, &fixture);
+    let ok: (bool, bool, i32, i32) = env
+        .eval(
+            r#"
+        local point, relativeTo = AnchorSpawn:GetPoint()
+        return point == 'CENTER', relativeTo == UIParent,
+            AnchorSpawn:GetNumPoints(), MissingSpawn:GetNumPoints()
+    "#,
+        )
+        .expect("anchor spawn state");
+    assert_eq!(ok, (true, true, 1, 0));
+    assert_eq!(
+        drain_and_capture(&env),
+        vec!["MissingSpawn: Couldn't find relative frame: MissingAnchorTarget"]
+    );
+}
+
+#[test]
+fn reload_keeps_duplicate_tracking_per_load_and_retires_xml_state() {
+    let mut env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = write_fixture(
+        "ReloadProbe",
+        "## Title: ReloadProbe\nA.lua\nprobe.xml\n",
+        &[
+            ("A.lua", "ReloadRuns = (ReloadRuns or 0) + 1\n"),
+            (
+                "probe.xml",
+                r#"<Ui>
+  <Frame name="ReloadDecl" intrinsic="true" />
+  <OldUnknown />
+</Ui>"#,
+            ),
+        ],
+    );
+    let toc = fixture.toc.clone();
+    env.set_reload_loader(move |env, _| {
+        load_addon(&env.loader_env(), &toc)
+            .map(|_| ())
+            .map_err(|e| wow_ui_sim::Error::Other(e.to_string()))
+    });
+    install_collector(&env);
+    let _ = load_fixture(&env, &fixture);
+    let xml_path = fixture.toc.parent().unwrap().join("probe.xml");
+    std::fs::write(
+        &xml_path,
+        r#"<Ui>
+  <ReloadDecl />
+</Ui>"#,
+    )
+    .expect("rewrite reload xml");
+    env.state().borrow_mut().ui_reload_requested = true;
+    assert!(env.service_reload(&mut None).expect("service reload"));
+    install_collector(&env);
+    assert_eq!(
+        drain_and_capture(&env),
+        vec!["Unrecognized XML: ReloadDecl"]
+    );
+}
+
+#[test]
+fn create_frame_line_rejected_and_valid_tainted_frame_allowed() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "TaintLineProbe",
+        "## Title: TaintLineProbe\nprobe.lua\n",
+        &[(
+            "probe.lua",
+            r#"local okLine, errLine = pcall(CreateFrame, "Line")
+assert(not okLine, "CreateFrame must reject a Line type")
+assert(errLine == "CreateFrame(): Unknown frame type 'Line'\nLua Taint: TaintLineProbe", tostring(errLine))
+local okFrame, frame = pcall(CreateFrame, "Frame", "ValidTaintedFrame")
+assert(okFrame and frame:GetObjectType() == "Frame", tostring(frame))
+TaintLineProbeOk = true
+"#,
+        )],
+    );
+    let _ = load_fixture(&env, &fixture);
+    let passed: bool = env
+        .eval("return TaintLineProbeOk == true")
+        .expect("line probe result");
+    assert!(
+        passed,
+        "Line must fail with tainted error while Frame succeeds"
+    );
+    assert_eq!(drain_and_capture(&env), vec!["Unknown frame type: Line"]);
+}
+
+#[test]
+fn xml_diagnostics_honor_source_location_lookup_cvar() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '1')")
+        .expect("enable source location lookup");
+    let located = write_fixture(
+        "LocationProbe",
+        "## Title: LocationProbe\nprobe.xml\n",
+        &[("probe.xml", "<Ui>\n  <LocationUnknown />\n</Ui>")],
+    );
+    load_fixture(&env, &located);
+    assert_eq!(
+        drain_and_capture(&env),
+        vec!["Interface/AddOns/LocationProbe/probe.xml:2 Unrecognized XML: LocationUnknown"]
+    );
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '0')")
+        .expect("disable source location lookup");
+    let bare = write_fixture(
+        "LocationOff",
+        "## Title: LocationOff\nprobe.xml\n",
+        &[("probe.xml", "<Ui>\n  <BareUnknown />\n</Ui>")],
+    );
+    load_fixture(&env, &bare);
+    assert_eq!(
+        drain_and_capture(&env),
+        vec!["Unrecognized XML: BareUnknown"]
     );
 }

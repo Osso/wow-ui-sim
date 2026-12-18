@@ -68,15 +68,6 @@ fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-const ACTOR_SCRIPT_TYPES: &[&str] = &[
-    "OnAnimFinished",
-    "OnLoad",
-    "OnModelCleared",
-    "OnModelLoaded",
-    "OnModelLoading",
-    "OnUpdate",
-];
-
 fn apply_actor_template(
     state: &mut LuaState,
     actor_id: u64,
@@ -85,28 +76,56 @@ fn apply_actor_template(
     let Some(scripts) = template.scripts.as_ref() else {
         return Ok(());
     };
-    for (handler, entries) in scripts.present_entries() {
-        if !crate::xml::has_script_type(handler) {
-            continue;
-        }
-        if !ACTOR_SCRIPT_TYPES.contains(&handler) {
-            let prefix = if crate::xml::runtime().bare_script_warning {
-                ""
-            } else {
-                "Frame "
-            };
-            for _ in entries {
-                crate::lua_api::warnings::queue_warning_state(
-                    state,
-                    format!("{prefix}ModelSceneActor: Unknown script element %s"),
-                );
-            }
-            continue;
-        }
-        let filtered = scripts.handler_scripts(handler);
-        crate::lua_api::globals::create_frame::apply_template_scripts(state, actor_id, &filtered)?;
-    }
+    let handlers = actor_handlers_in_order(scripts);
+    let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
+    crate::lua_api::taint::set_frame_taint(state, template.declaration_taint.as_deref());
+    let result = apply_actor_handlers(state, actor_id, scripts, &handlers);
+    crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
+    result?;
     crate::lua_api::globals::create_frame::fire_template_on_load(state, actor_id)
+}
+
+fn actor_handlers_in_order(scripts: &crate::xml::ScriptsXml) -> Vec<&'static str> {
+    let mut handlers = Vec::new();
+    for (handler, _) in scripts.ordered_entries() {
+        if !handlers.contains(&handler) {
+            handlers.push(handler);
+        }
+    }
+    handlers
+}
+
+fn apply_actor_handlers(
+    state: &mut LuaState,
+    actor_id: u64,
+    scripts: &crate::xml::ScriptsXml,
+    handlers: &[&'static str],
+) -> LuaResult<()> {
+    for handler in handlers {
+        if crate::lua_api::globals::create_frame::is_actor_script_handler(handler) {
+            let filtered = scripts.handler_scripts(handler);
+            crate::lua_api::globals::create_frame::apply_template_scripts(
+                state, actor_id, &filtered,
+            )?;
+        } else {
+            queue_unknown_actor_script(state, handler, scripts.handler_count(handler));
+        }
+    }
+    Ok(())
+}
+
+fn queue_unknown_actor_script(state: &mut LuaState, handler: &str, count: usize) {
+    let prefix = if crate::xml::runtime().bare_script_warning {
+        ""
+    } else {
+        "Frame "
+    };
+    for _ in 0..count {
+        crate::lua_api::warnings::queue_warning_state(
+            state,
+            format!("{prefix}ModelSceneActor: Unknown script element {handler}"),
+        );
+    }
 }
 
 /// Returns the actor whose script tag matches `tag`, mirroring

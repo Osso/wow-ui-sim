@@ -4,103 +4,92 @@ use super::types::UiXml;
 
 /// Parse a WoW UI XML file from a string.
 pub fn parse_xml(xml: &str) -> Result<UiXml, quick_xml::DeError> {
-    let fixed = preprocess_xml(xml)?;
-    let fixed = annotate_script_lines(&fixed);
+    let annotated = annotate_script_lines(xml)?;
+    let fixed = preprocess_xml(&annotated)?;
     quick_xml::de::from_str(&fixed)
 }
 
-/// Add a compiler-only `wowline` attribute to script handler elements so
-/// later compilation can use the client `*UnknownFile:<line>_<name>` chunk.
-fn annotate_script_lines(xml: &str) -> String {
-    let bytes = xml.as_bytes();
-    let mut out = String::with_capacity(xml.len() + 64);
-    let mut index = 0usize;
+static NEXT_SCRIPT_DECLARATION_ID: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(1);
+
+/// Add compiler-only line and declaration attributes to script handler tags.
+fn annotate_script_lines(xml: &str) -> Result<String, quick_xml::DeError> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let mut out = String::with_capacity(xml.len() + 128);
+    let mut offset = 0usize;
     let mut line = 1usize;
     let mut scripts_depth = 0usize;
-    while index < bytes.len() {
-        if bytes[index] != b'<' {
-            let ch = xml[index..].chars().next().unwrap();
-            out.push(ch);
-            index += ch.len_utf8();
-            if ch == '\n' {
-                line += 1;
-            }
-            continue;
-        }
-        let start = index;
-        index += 1;
-        if index >= bytes.len() {
-            out.push('<');
+    loop {
+        let event = reader
+            .read_event()
+            .map_err(quick_xml::DeError::InvalidXml)?;
+        let end = (reader.buffer_position() as usize).min(xml.len());
+        let event_line = line;
+        line += xml.as_bytes()[offset..end]
+            .iter()
+            .filter(|byte| **byte == b'\n')
+            .count();
+        let slice = &xml[offset..end];
+        offset = end;
+        if matches!(event, Event::Eof) {
             break;
         }
-        if matches!(bytes[index], b'!' | b'?') {
-            let end = xml[index..]
-                .find('>')
-                .map(|offset| index + offset + 1)
-                .unwrap_or(bytes.len());
-            let segment = &xml[start..end];
-            out.push_str(segment);
-            line += segment.bytes().filter(|byte| *byte == b'\n').count();
-            index = end;
-            continue;
-        }
-        let closing = bytes[index] == b'/';
-        if closing {
-            index += 1;
-        }
-        let name_start = index;
-        while index < bytes.len()
-            && !bytes[index].is_ascii_whitespace()
-            && !matches!(bytes[index], b'>' | b'/')
-        {
-            index += 1;
-        }
-        let name = &xml[name_start..index];
-        let mut end = index;
-        let mut quote = None;
-        while end < bytes.len() {
-            let byte = bytes[end];
-            if let Some(q) = quote {
-                if byte == q {
-                    quote = None;
-                }
-            } else if matches!(byte, b'"' | b'\'') {
-                quote = Some(byte);
-            } else if byte == b'>' {
-                break;
-            }
-            end += 1;
-        }
-        let tag_end = end.min(bytes.len());
-        let self_closing = tag_end > start && tag_end > 0 && bytes[tag_end - 1] == b'/';
-        let name_lower = name.to_ascii_lowercase();
-        if name_lower == "scripts" {
-            if closing {
-                scripts_depth = scripts_depth.saturating_sub(1);
-            } else if !self_closing {
-                scripts_depth += 1;
-            }
-        }
-        let segment = &xml[start..=tag_end.min(bytes.len().saturating_sub(1))];
-        if !closing && scripts_depth > 0 && name_lower != "scripts" {
-            if self_closing {
-                let insert_at = segment.rfind("/>").unwrap_or(segment.len());
-                out.push_str(&segment[..insert_at]);
-                out.push_str(&format!(" wowline=\"{line}\""));
-                out.push_str(&segment[insert_at..]);
-            } else {
-                let insert_at = segment.rfind('>').unwrap_or(segment.len());
-                out.push_str(&segment[..insert_at]);
-                out.push_str(&format!(" wowline=\"{line}\""));
-                out.push_str(&segment[insert_at..]);
-            }
-        } else {
-            out.push_str(segment);
-        }
-        line += segment.bytes().filter(|byte| *byte == b'\n').count();
-        index = (tag_end + 1).min(bytes.len());
+        annotate_script_event(&mut out, &event, slice, event_line, &mut scripts_depth);
     }
-    out
+    Ok(out)
+}
+
+fn annotate_script_event(
+    out: &mut String,
+    event: &quick_xml::events::Event<'_>,
+    slice: &str,
+    line: usize,
+    scripts_depth: &mut usize,
+) {
+    use quick_xml::events::Event;
+    match event {
+        Event::Start(element) if is_scripts_tag(element.name().as_ref()) => {
+            *scripts_depth += 1;
+            out.push_str(slice);
+        }
+        Event::Start(_) => append_script_tag(out, slice, line, *scripts_depth > 0),
+        Event::Empty(element) => {
+            let inside_script = *scripts_depth > 0 && !is_scripts_tag(element.name().as_ref());
+            append_script_tag(out, slice, line, inside_script);
+        }
+        Event::End(element) => {
+            if is_scripts_tag(element.name().as_ref()) {
+                *scripts_depth = scripts_depth.saturating_sub(1);
+            }
+            out.push_str(slice);
+        }
+        _ => out.push_str(slice),
+    }
+}
+
+fn is_scripts_tag(name: &[u8]) -> bool {
+    name.eq_ignore_ascii_case(b"Scripts")
+}
+
+fn append_script_tag(out: &mut String, slice: &str, line: usize, annotate: bool) {
+    let Some(close) = slice.rfind('>') else {
+        out.push_str(slice);
+        return;
+    };
+    if !annotate {
+        out.push_str(slice);
+        return;
+    }
+    let insert = if slice[..close].ends_with('/') {
+        close - 1
+    } else {
+        close
+    };
+    let declaration = NEXT_SCRIPT_DECLARATION_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    out.push_str(&slice[..insert]);
+    out.push_str(&format!(" wowline=\"{line}\" wowdecl=\"{declaration}\""));
+    out.push_str(&slice[insert..]);
 }
 
 /// Parse a WoW UI XML file from disk.

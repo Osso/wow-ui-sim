@@ -614,4 +614,6 @@ pub struct ActorXml {
     pub inherits: Option<String>,
     #[serde(rename = "Scripts", default)]
     pub scripts: Option<ScriptsXml>,
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
 }

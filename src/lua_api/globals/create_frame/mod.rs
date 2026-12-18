@@ -45,11 +45,39 @@ fn create_frame_from_args(state: &mut LuaState, args: CreateFrameArgs) -> LuaRes
     if !is_xml_creation {
         crate::lua_api::warnings::begin_warning_operation_state(state)?;
     }
+    let previous_defer = limit_deferral_to_xml_creation(state, is_xml_creation)?;
     let result = create_frame_from_args_inner(state, args);
-    if !is_xml_creation {
-        crate::lua_api::warnings::finish_warning_operation_state(state)?;
-    }
+    let finish_result = if !is_xml_creation {
+        crate::lua_api::warnings::finish_warning_operation_state(state)
+    } else {
+        Ok(())
+    };
+    let restore_result = restore_xml_creation_deferral(state, previous_defer);
+    finish_result?;
+    restore_result?;
     result
+}
+
+fn limit_deferral_to_xml_creation(
+    state: &mut LuaState,
+    is_xml_creation: bool,
+) -> LuaResult<Option<bool>> {
+    if is_xml_creation {
+        return Ok(None);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    Ok(Some(std::mem::replace(
+        &mut sim.defer_xml_frame_anchors,
+        false,
+    )))
+}
+
+fn restore_xml_creation_deferral(state: &mut LuaState, previous: Option<bool>) -> LuaResult<()> {
+    let Some(previous) = previous else {
+        return Ok(());
+    };
+    borrow_state_mut(state)?.defer_xml_frame_anchors = previous;
+    Ok(())
 }
 
 fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
@@ -107,7 +135,7 @@ pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) use template_chain::{
     apply_runtime_template_chain, apply_runtime_template_chain_with_frame_overrides,
     apply_template_scripts, fire_template_on_load, first_fast_install_miss,
-    replay_runtime_template_parent_links, scripts_support_fast_install,
+    is_actor_script_handler, replay_runtime_template_parent_links, scripts_support_fast_install,
 };
 struct CreateFrameArgs {
     frame_type: String,
@@ -332,7 +360,7 @@ fn resolve_runtime_widget_type(state: &LuaState, frame_type: &str) -> LuaResult<
 fn resolve_runtime_widget_type_for_name(frame_type: &str) -> LuaResult<WidgetType> {
     // 12.1.0: addons can no longer create WorldFrame instances; the XML tag
     // fallback to Frame must not leak into CreateFrame.
-    if frame_type.eq_ignore_ascii_case("WorldFrame") {
+    if is_non_createable_frame_type(frame_type) {
         return Err(rilua::runtime_error(format!(
             "unknown frame type '{frame_type}'"
         )));
@@ -347,6 +375,14 @@ fn resolve_runtime_widget_type_for_name(frame_type: &str) -> LuaResult<WidgetTyp
         ),
         Some(widget_type) => Ok(widget_type),
     }
+}
+
+fn is_non_createable_frame_type(frame_type: &str) -> bool {
+    frame_type.eq_ignore_ascii_case("WorldFrame")
+        || matches!(
+            frame_type.to_ascii_lowercase().as_str(),
+            "fontstring" | "texture" | "line"
+        )
 }
 
 fn resolve_frame_name(

@@ -301,7 +301,10 @@ fn test_player_model_appearance_and_state_methods_persist_and_clear_state() {
         let frame = state.widgets.get(model_id).unwrap();
         assert_eq!(frame.model_state().model_path, None);
         assert_eq!(frame.model_state().model_file_id, None);
-        assert_eq!(frame.model_state().model_appearance.display_info, Some(1234));
+        assert_eq!(
+            frame.model_state().model_appearance.display_info,
+            Some(1234)
+        );
         assert_eq!(frame.model_state().model_appearance.creature_id, None);
     }
 
@@ -343,7 +346,10 @@ fn test_player_model_appearance_and_state_methods_persist_and_clear_state() {
         let state = env.state().borrow();
         let frame = state.widgets.get(model_id).unwrap();
         assert_eq!(frame.model_state().model_appearance.sequence_id, Some(7));
-        assert_eq!(frame.model_state().model_appearance.sequence_time_ms, Some(250));
+        assert_eq!(
+            frame.model_state().model_appearance.sequence_time_ms,
+            Some(250)
+        );
     }
 
     env.exec("TestPlayerModelAppearanceState:ClearModel()")
@@ -470,12 +476,22 @@ fn test_player_model_specific_methods_persist_state() {
         let frame = state.widgets.get(model_id).unwrap();
         assert!(frame.model_state().player_model_state.do_blend);
         assert!(frame.model_state().player_model_state.keep_model_on_hide);
-        assert_eq!(frame.model_state().player_model_state.last_item.as_deref(), Some("19019"));
         assert_eq!(
-            frame.model_state().player_model_state.last_item_appearance.as_deref(),
+            frame.model_state().player_model_state.last_item.as_deref(),
+            Some("19019")
+        );
+        assert_eq!(
+            frame
+                .model_state()
+                .player_model_state
+                .last_item_appearance
+                .as_deref(),
             Some("4242")
         );
-        assert_eq!(frame.model_state().player_model_state.active_anim_kit, Some(777));
+        assert_eq!(
+            frame.model_state().player_model_state.active_anim_kit,
+            Some(777)
+        );
     }
 
     env.exec("TestPlayerModelSpecificState:StopAnimKit()")
@@ -604,9 +620,18 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
     assert!((frame.model_state().model_scene_state.camera.position.0 - 1.5).abs() < 0.001);
     assert!((frame.model_state().model_scene_state.camera.position.1 + 2.25).abs() < 0.001);
     assert!((frame.model_state().model_scene_state.camera.position.2 - 3.75).abs() < 0.001);
-    assert_eq!(frame.model_state().model_scene_state.camera.forward, (0.0, 0.0, 1.0));
-    assert_eq!(frame.model_state().model_scene_state.camera.right, (1.0, 0.0, 0.0));
-    assert_eq!(frame.model_state().model_scene_state.camera.up, (0.0, 1.0, 0.0));
+    assert_eq!(
+        frame.model_state().model_scene_state.camera.forward,
+        (0.0, 0.0, 1.0)
+    );
+    assert_eq!(
+        frame.model_state().model_scene_state.camera.right,
+        (1.0, 0.0, 0.0)
+    );
+    assert_eq!(
+        frame.model_state().model_scene_state.camera.up,
+        (0.0, 1.0, 0.0)
+    );
     assert!((frame.model_state().model_scene_state.camera.field_of_view - 1.125).abs() < 0.001);
     assert!((frame.model_state().model_scene_state.camera.near_clip - 0.25).abs() < 0.001);
     assert!((frame.model_state().model_scene_state.camera.far_clip - 250.0).abs() < 0.001);
@@ -661,7 +686,12 @@ fn test_model_scene_overlap_flag_persists_state() {
         .unwrap();
     let state = env.state().borrow();
     let frame = state.widgets.get(scene_id).unwrap();
-    assert!(frame.model_state().model_scene_state.allow_overlapped_models);
+    assert!(
+        frame
+            .model_state()
+            .model_scene_state
+            .allow_overlapped_models
+    );
 }
 
 #[test]
@@ -801,8 +831,8 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
     env.exec(
         r#"
         local scene = CreateFrame("ModelScene", "TestModelSceneActors", UIParent)
-        local actor1 = scene:CreateActor("FirstActor", "ModelSceneActorTemplate")
-        local actor2 = scene:CreateActor("SecondActor", "ModelSceneActorTemplate")
+        local actor1 = scene:CreateActor("FirstActor")
+        local actor2 = scene:CreateActor("SecondActor")
         local count_after_create = scene:GetNumActors()
         local actor1_is_index1 = scene:GetActorAtIndex(1) == actor1
         local actor2_is_index2 = scene:GetActorAtIndex(2) == actor2
@@ -875,7 +905,10 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
 
     let state = env.state().borrow();
     let scene = state.widgets.get(scene_id).unwrap();
-    assert_eq!(scene.model_state().model_scene_actor_ids, vec![first_actor_id]);
+    assert_eq!(
+        scene.model_state().model_scene_actor_ids,
+        vec![first_actor_id]
+    );
 
     let first_actor = state.widgets.get(first_actor_id).unwrap();
     assert_eq!(first_actor.parent_id, Some(scene_id));
@@ -899,7 +932,7 @@ fn test_model_scene_actor_accepts_model_loaded_script() {
     env.exec(
         r#"
         local scene = CreateFrame("ModelScene", "TestModelSceneActorScripts", UIParent)
-        local actor = scene:CreateActor("ScriptedActor", "ModelSceneActorTemplate")
+        local actor = scene:CreateActor("ScriptedActor")
         actor:SetScript("OnModelLoaded", function() end)
         _G.actor_model_loaded_script_registered = actor:HasScript("OnModelLoaded")
     "#,

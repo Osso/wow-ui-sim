@@ -667,9 +667,10 @@ fn build_inline_handler_expr(
         let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
         let source = inline_wrapper_source(handler_name, body);
         let line = script.source_line.unwrap_or(0);
+        let declaration = script.declaration_id.unwrap_or(0);
         let chunk = format!("*UnknownFile:{line}_{handler_name}");
         return Some(format!(
-            "{local}({target}, \"{}\", \"{}\")",
+            "{local}({target}, \"{}\", \"{}\", {declaration})",
             escape_lua_string(&source),
             escape_lua_string(&chunk)
         ));
