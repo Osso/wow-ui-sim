@@ -71,7 +71,7 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(_G.RegisterEventCallback, callback_event, nop)
         assert(ok and result == true, tostring(result))
         ok, result = pcall(_G.UnregisterEventCallback, callback_event, nop)
-        assert(ok and result == true, tostring(result))
+        assert(ok and result == {global_unregister_result}, tostring(result))
 
         local restricted_callback = "MINIMAP_PING"
         ok, result = pcall(frame.RegisterEventCallback, frame, restricted_callback, nop)
