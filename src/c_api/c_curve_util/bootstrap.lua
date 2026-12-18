@@ -17,11 +17,6 @@ local function stored_value(plain, secret)
     return plain
 end
 
-local function result_color(secret, r, g, b, a)
-    if secret then return internalColor(r, g, b, a) end
-    return CreateColor(r, g, b, a)
-end
-
 local function scalar_value(value, level)
     local plain, secret = readCurveInput(value)
     if type(plain) ~= 'number' then error('curve point requires numeric value', level + 1) end
@@ -54,14 +49,14 @@ local function stored_number(value)
     return readCurveNumber(value)
 end
 
-local function plain_color(value, secret)
-    return result_color(secret,
+local function plain_color(value)
+    return internalColor(
         stored_number(value.r), stored_number(value.g),
         stored_number(value.b), stored_number(value.a))
 end
 
-local function plain_point_value(point, isColor, secret)
-    if isColor then return plain_color(point.y, secret) end
+local function plain_point_value(point, isColor)
+    if isColor then return plain_color(point.y) end
     return stored_number(point.y)
 end
 
@@ -74,9 +69,9 @@ local function quantize_channels(color)
         quantize_channel(color.b), quantize_channel(color.a)
 end
 
-local function interpolate(left, right, fraction, isColor, secret)
+local function interpolate(left, right, fraction, isColor)
     if not isColor then return left + (right - left) * fraction end
-    return result_color(secret,
+    return internalColor(
         left.r + (right.r - left.r) * fraction,
         left.g + (right.g - left.g) * fraction,
         left.b + (right.b - left.b) * fraction,
@@ -98,37 +93,36 @@ local function evaluate_step(points, target, isColor)
     return stored_number(point.y)
 end
 
-local function evaluate_linear(points, target, isColor, secret)
+local function evaluate_linear(points, target, isColor)
     for index = 1, #points - 1 do
         local left, right = points[index], points[index + 1]
         local right_x, left_x = stored_number(right.x), stored_number(left.x)
         if target <= right_x then
-            if isColor and target <= left_x then return plain_point_value(left, true, secret) end
+            if isColor and target <= left_x then return plain_point_value(left, true) end
             local dx = right_x - left_x
-            if dx == 0 then return plain_point_value(right, isColor, secret) end
-            return interpolate(plain_point_value(left, isColor, secret),
-                plain_point_value(right, isColor, secret), (target - left_x) / dx,
-                isColor, secret)
+            if dx == 0 then return plain_point_value(right, isColor) end
+            return interpolate(plain_point_value(left, isColor),
+                plain_point_value(right, isColor), (target - left_x) / dx, isColor)
         end
     end
-    return plain_point_value(points[#points], isColor, secret)
+    return plain_point_value(points[#points], isColor)
 end
 
-local function evaluate_cosine(points, target, isColor, secret)
+local function evaluate_cosine(points, target, isColor)
     for index = 1, #points - 1 do
         local left, right = points[index], points[index + 1]
         local right_x, left_x = stored_number(right.x), stored_number(left.x)
         if target <= right_x then
-            if target <= left_x then return plain_point_value(left, isColor, secret) end
+            if target <= left_x then return plain_point_value(left, isColor) end
             local dx = right_x - left_x
-            if dx == 0 then return plain_point_value(right, isColor, secret) end
+            if dx == 0 then return plain_point_value(right, isColor) end
             local t = (target - left_x) / dx
-            return interpolate(plain_point_value(left, isColor, secret),
-                plain_point_value(right, isColor, secret),
-                (1 - math.cos(math.pi * t)) * 0.5, isColor, secret)
+            return interpolate(plain_point_value(left, isColor),
+                plain_point_value(right, isColor),
+                (1 - math.cos(math.pi * t)) * 0.5, isColor)
         end
     end
-    return plain_point_value(points[#points], isColor, secret)
+    return plain_point_value(points[#points], isColor)
 end
 
 local function catmull_channel(p0, p1, p2, p3, t)
@@ -138,36 +132,36 @@ local function catmull_channel(p0, p1, p2, p3, t)
         + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
 end
 
-local function catmull_color(a, b, c, d, t, secret)
-    return result_color(secret,
+local function catmull_color(a, b, c, d, t)
+    return internalColor(
         catmull_channel(a.r, b.r, c.r, d.r, t),
         catmull_channel(a.g, b.g, c.g, d.g, t),
         catmull_channel(a.b, b.b, c.b, d.b, t),
         catmull_channel(a.a, b.a, c.a, d.a, t))
 end
 
-local function evaluate_cubic(points, target, secret)
-    if #points < 4 then return evaluate_cosine(points, target, true, secret) end
+local function evaluate_cubic(points, target)
+    if #points < 4 then return evaluate_cosine(points, target, true) end
     local last = #points
     if target <= stored_number(points[2].x) then
-        return plain_point_value(points[2], true, secret)
+        return plain_point_value(points[2], true)
     end
     if target >= stored_number(points[last - 1].x) then
-        return plain_point_value(points[last - 1], true, secret)
+        return plain_point_value(points[last - 1], true)
     end
     for index = 2, last - 2 do
         local left, right = points[index], points[index + 1]
         local right_x, left_x = stored_number(right.x), stored_number(left.x)
         if target <= right_x then
             local dx = right_x - left_x
-            if dx == 0 then return plain_point_value(right, true, secret) end
+            if dx == 0 then return plain_point_value(right, true) end
             local t = (target - left_x) / dx
-            return catmull_color(plain_color(points[index - 1].y, secret),
-                plain_color(left.y, secret), plain_color(right.y, secret),
-                plain_color(points[index + 2].y, secret), t, secret)
+            return catmull_color(plain_color(points[index - 1].y),
+                plain_color(left.y), plain_color(right.y),
+                plain_color(points[index + 2].y), t)
         end
     end
-    return plain_point_value(points[last - 1], true, secret)
+    return plain_point_value(points[last - 1], true)
 end
 
 local function evaluate_scalar_curve(s, target)
@@ -178,15 +172,15 @@ local function evaluate_scalar_curve(s, target)
     return evaluate_linear(points, target, false)
 end
 
-local function evaluate_color_curve(s, target, secret)
+local function evaluate_color_curve(s, target)
     local points = s.points
-    if #points == 0 then return result_color(secret, 0, 0, 0, 0) end
-    if #points == 1 then return evaluate_step(points, target, true) end
+    if #points == 0 then return internalColor(0, 0, 0, 0), false end
+    if #points == 1 then return evaluate_step(points, target, true), true end
     local kind = s.curveType
-    if kind == 1 then return evaluate_step(points, target, true) end
-    if kind == 2 then return evaluate_cosine(points, target, true, secret) end
-    if kind == 3 then return evaluate_cubic(points, target, secret) end
-    if kind == 0 then return evaluate_linear(points, target, true, secret) end
+    if kind == 1 then return evaluate_step(points, target, true), true end
+    if kind == 2 then return evaluate_cosine(points, target, true), false end
+    if kind == 3 then return evaluate_cubic(points, target), false end
+    if kind == 0 then return evaluate_linear(points, target, true), false end
     error('Color curve interpolation type is not modeled', 2)
 end
 
@@ -373,7 +367,9 @@ local function evaluate_color_value(self, kind, x)
     local s = state(self, kind)
     local input, inputSecret = readCurveInput(x)
     local secret = inputSecret or s.secretMarker == 1
-    return evaluate_color_curve(s, input, secret), secret
+    local color, routed = evaluate_color_curve(s, input)
+    if routed or secret then return color, secret end
+    return CreateColor(color.r, color.g, color.b, color.a), secret
 end
 
 local function install_evaluate_unpacked(methods, kind)
