@@ -647,6 +647,11 @@ fn bulk_initial_layout_does_not_spuriously_requeue_pending_dependent_visual_dirt
     );
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn frame_valid(env: &crate::lua_api::WowLuaEnv, name: &str) -> bool {
     let state = env.state();
     let sim = state.borrow();
