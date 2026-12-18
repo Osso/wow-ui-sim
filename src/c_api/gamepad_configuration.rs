@@ -13,11 +13,11 @@ use rilua::{LuaResult, Val};
     Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
 #[serde(default, deny_unknown_fields)]
-pub(super) struct ConfigId {
+pub(crate) struct ConfigId {
     #[serde(rename = "vendorID")]
-    pub(super) vendor_id: Option<u32>,
+    pub(crate) vendor_id: Option<u32>,
     #[serde(rename = "productID")]
-    pub(super) product_id: Option<u32>,
+    pub(crate) product_id: Option<u32>,
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

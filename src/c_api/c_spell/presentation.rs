@@ -1,7 +1,13 @@
 //! INFERRED: supplied spell appearance records and Camelot toggle observations.
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
-use crate::lua_bridge::{FromStack, TableBuilder};
-use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, create_table};
+use crate::lua_bridge::FromStack;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_bridge::TableBuilder;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use rilua::runtime_error;
+use rilua::{LuaResult, Val, vm::state::LuaState};
 use std::collections::HashMap;
 
 #[derive(Debug, Default)]
@@ -11,6 +17,7 @@ pub(crate) struct SpellPresentation {
     toggles: std::collections::HashSet<(String, u32)>,
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetSpellModifiedAppearances", supply_appearances)?;
     #[cfg(feature = "client-wowforever")]
@@ -18,6 +25,7 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     Ok(builder)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_appearances(state: &mut LuaState) -> LuaResult<u32> {
     let spell = u32::from_stack(state, 1)?;
     let json = String::from_stack(state, 2)?;

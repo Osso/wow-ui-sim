@@ -297,7 +297,7 @@ pub struct SpellUiFlags {
     priority_aura: bool,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_ui_flags_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
