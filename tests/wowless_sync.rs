@@ -165,6 +165,78 @@ mod scripts {
         assert(not sawPrivate, 'public IsShown override must receive the public button')
     "#;
 
+    pub const AURA_PROVIDER_RESTORED_NATIVE_GET_PARENT_LUA: &str = r#"
+        local saved
+        local function initialize(button)
+            saved = button.GetParent
+            button.GetParent = function(self) return saved(self) end
+            button.GetParent = saved
+            assert(rawequal(rawget(button, 'GetParent'), saved))
+        end
+        local container = CreateFrame('AuraContainer', nil, UIParent, 'CustomAuraContainerTemplate')
+        local forbidden = (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(container)
+        local provider = __secureenv.AuraContainerUtil.CreateCustomFrameProvider(
+            forbidden, { batchSize = 1, initializeFrame = initialize })
+        local child = provider:AcquireFrame()
+        assert(not rawequal(container, forbidden))
+        assert(rawequal(saved(child), forbidden))
+        assert(rawequal(child:GetParent(), forbidden))
+    "#;
+
+    pub const FORBIDDEN_METHOD_DISPATCH_MATRIX_LUA: &str = r#"
+        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+        local parent = CreateFrame('Frame', nil, UIParent)
+        local public = CreateFrame('Frame', nil, parent)
+        local private = project(public)
+        local privateParent = project(parent)
+        assert(not rawequal(public, private) and not rawequal(parent, privateParent))
+        assert(rawequal(public:GetParent(), parent), 'native frame public receiver')
+        assert(rawequal(private:GetParent(), privateParent), 'native frame private receiver')
+        local savedGetParent = public.GetParent
+        public.GetParent = function(self) return self end
+        assert(rawequal(public:GetParent(), public), 'override frame public receiver')
+        assert(rawequal(private:GetParent(), public), 'override frame private lookup gets public object')
+        public.GetParent = savedGetParent
+        assert(rawequal(rawget(public, 'GetParent'), savedGetParent))
+        assert(rawequal(public:GetParent(), parent), 'restored native frame public receiver')
+        assert(rawequal(private:GetParent(), privateParent), 'restored native frame private receiver')
+        local publicNonFrame = CreateFrame('Frame')
+        local privateNonFrame = project(publicNonFrame)
+        local publicGroup = publicNonFrame:GetOrCreateGroup('matrix-public-native', 1)
+        local privateGroup = privateNonFrame:GetOrCreateGroup('matrix-private-native', 2)
+        local publicGroups = rawget(publicNonFrame, 'groups')
+        local privateGroups = rawget(privateNonFrame, 'groups')
+        assert(type(publicGroup) == 'table' and type(privateGroup) == 'table')
+        assert(type(publicGroups) == 'table' and type(privateGroups) == 'table')
+        assert(rawequal(publicGroups[1], publicGroup), 'native non-frame public receiver')
+        assert(rawequal(privateGroups[1], privateGroup), 'native non-frame private receiver')
+        assert(not rawequal(publicGroups[1], privateGroup))
+        assert(not rawequal(privateGroups[1], publicGroup))
+        local publicOverride = CreateFrame('Frame')
+        local privateOverride = project(publicOverride)
+        publicOverride.GetOrCreateGroup = function(self) return self end
+        assert(rawequal(publicOverride:GetOrCreateGroup('x', 1), publicOverride),
+            'override non-frame public receiver')
+        assert(rawequal(privateOverride:GetOrCreateGroup('x', 1), publicOverride),
+            'override non-frame private lookup gets public object')
+        local publicRestored = CreateFrame('Frame')
+        local privateRestored = project(publicRestored)
+        local savedGroup = publicRestored.GetOrCreateGroup
+        publicRestored.GetOrCreateGroup = function(self) return self end
+        publicRestored.GetOrCreateGroup = savedGroup
+        assert(rawequal(rawget(publicRestored, 'GetOrCreateGroup'), savedGroup))
+        local restoredPublicGroup = publicRestored:GetOrCreateGroup('matrix-public-restored', 3)
+        local restoredPrivateGroup = privateRestored:GetOrCreateGroup('matrix-private-restored', 4)
+        local restoredPublicGroups = rawget(publicRestored, 'groups')
+        local restoredPrivateGroups = rawget(privateRestored, 'groups')
+        assert(type(restoredPublicGroups) == 'table' and type(restoredPrivateGroups) == 'table')
+        assert(rawequal(restoredPublicGroups[1], restoredPublicGroup),
+            'restored native non-frame public receiver')
+        assert(restoredPublicGroups[2] == nil, 'private restored native write must not reach public')
+        assert(rawequal(restoredPrivateGroups[1], restoredPrivateGroup),
+            'restored native non-frame private receiver')
+    "#;
+
     pub const WORLD_FRAME_LUA: &str = r#"
         local function assert_world_scroll()
             assert(type(WorldFrame.GetVerticalScroll) == 'function')
@@ -494,6 +566,40 @@ fn forbidden_provider_public_is_shown_override_keeps_public_receiver() {
             },
         );
     });
+}
+
+#[cfg(all(
+    feature = "forbidden-aspects",
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )
+))]
+#[test]
+fn forbidden_provider_restored_native_get_parent_keeps_private_receiver() {
+    common::with_timeout(90, || {
+        common::blizzard_addon_harness::with_blizzard_addon_closure(
+            &["Blizzard_AuraContainer"],
+            &[],
+            |env, _| {
+                env.exec(scripts::AURA_PROVIDER_RESTORED_NATIVE_GET_PARENT_LUA)
+                    .expect("restored native GetParent must keep private receiver");
+            },
+        );
+    });
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_method_dispatch_matrix_follows_receiver_and_method_kind() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(scripts::FORBIDDEN_METHOD_DISPATCH_MATRIX_LUA)
+        .unwrap();
 }
 
 #[cfg(any(

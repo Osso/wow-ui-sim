@@ -142,23 +142,38 @@ local function __wow_public_set(object, key, value)
   object[key] = value
 end
 
-local function bindPublicObjectMethod(object, method, fixedReceiver)
-  return function(receiver, ...)
-    return method(fixedReceiver or receiver or object, ...)
+local __wow_debug_getinfo = debug and debug.getinfo
+
+local function __wow_is_native_method(method)
+  if __wow_debug_getinfo == nil then
+    return false
+  end
+  local info = __wow_debug_getinfo(method, "S")
+  return info ~= nil and info.what == "C"
+end
+
+local function bindForbiddenViewMethod(publicObject, method)
+  if __wow_is_native_method(method) then
+    return function(receiver, ...)
+      return method(receiver or publicObject, ...)
+    end
+  end
+  return function(_, ...)
+    return method(publicObject, ...)
   end
 end
 
 local function createForbiddenObjectTable(object)
   return setmetatable({ [0] = rawget(object, 0), __wowPublicObject = object }, {
-    __index = function(forbidden, key)
-      local publicValue = rawget(object, key)
-      local method = publicValue ~= nil and publicValue or object[key]
+    __index = function(_, key)
+      local method = rawget(object, key)
+      if method == nil then
+        method = object[key]
+      end
       if type(method) ~= "function" then
         return nil
       end
-      local receiver = key == "GetParent" and forbidden or object
-      local fixedReceiver = publicValue ~= nil and object or nil
-      return callPrivateProjectionFactory(bindPublicObjectMethod, receiver, method, fixedReceiver)
+      return callPrivateProjectionFactory(bindForbiddenViewMethod, object, method)
     end,
   })
 end
@@ -174,7 +189,6 @@ local function makeForbiddenFrameView(object)
     __metatable = "Forbidden",
     __index = function(_, key)
       local value = rawget(object, key)
-      local fixedReceiver = value ~= nil and type(value) == "function" and object or nil
       if value == nil and type(normal_index) == "table" then
         value = rawget(normal_index, key)
       end
@@ -183,7 +197,7 @@ local function makeForbiddenFrameView(object)
       end
       local wrapper = wrappers[key]
       if wrapper == nil then
-        wrapper = callPrivateProjectionFactory(bindPublicObjectMethod, object, value, fixedReceiver)
+        wrapper = callPrivateProjectionFactory(bindForbiddenViewMethod, object, value)
         wrappers[key] = wrapper
       end
       return wrapper
