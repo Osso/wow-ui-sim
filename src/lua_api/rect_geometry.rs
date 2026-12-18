@@ -211,7 +211,7 @@ pub(crate) fn refresh_cached_rect(
         return resolve_bounds_targets(state, id);
     }
     refresh_ptr_rect(state, id)?;
-    if !borrow_state(state)?.widgets.has_pending_layout_work() {
+    if !borrow_state(state)?.widgets.has_deferred_heartbeat_roots() {
         return Ok(None);
     }
     resolve_bounds_targets(state, id)

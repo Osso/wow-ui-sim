@@ -52,6 +52,10 @@ impl WidgetRegistry {
         visible
     }
 
+    pub(crate) fn has_deferred_heartbeat_roots(&self) -> bool {
+        !self.heartbeat_deferred_ids.is_empty()
+    }
+
     fn wake_deferred_heartbeat_roots(&mut self) {
         if self.heartbeat_consumer_epoch != self.heartbeat_deferred_epoch {
             let deferred = std::mem::take(&mut self.heartbeat_deferred_ids);
