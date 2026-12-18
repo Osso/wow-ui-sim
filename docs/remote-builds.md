@@ -56,9 +56,13 @@ the content still equals the owner. Use `--release --slot N --owner X` after
 direct test runs, or `--run --slot N --owner X -- <command...>` to claim, run, and
 release. `full-suite` passes `--retain-lease` because it keeps its claim until its
 tests finish. Existing JSON markers remain unchanged for running lanes. A newly
-claimed lease is released if admission, a pre-worker check, or launch before
-`--execute` fails; `--retain-lease` keeps it. If a unit is killed with `SIGKILL`,
-verify that the worker and Cargo have stopped before `--release`.
+claimed lease is released if admission or a pre-worker check fails, if spawning
+the supervisor fails, or if the supervisor records the child's exit before the
+`--execute` worker writes its start marker; `--retain-lease` keeps it. If the
+supervisor exits without a child exit record, the launcher reports the unit as
+lost and keeps the lease because the child may still run. Verify that the worker
+and Cargo have stopped before manually releasing with `--release --slot N
+--owner OWNER`.
 The launcher checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and
 refuses anything except a literal `ADD` verdict. It does not poll for admission.
 For the pre-claim check, use the same `CAPACITY_ID` and

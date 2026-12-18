@@ -5,6 +5,7 @@ import io
 import hashlib
 import json
 import os
+import signal
 import time
 from pathlib import Path
 import subprocess
@@ -523,6 +524,102 @@ class SlotBuildTests(unittest.TestCase):
                                   "--message-format=json"])
         self.assertEqual((target / ".owner").read_text(), "lane-owner")
         self.assertFalse((target / ".owner.released.lane-owner").exists())
+
+    def test_supervisor_loss_with_paused_child_keeps_lease(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        state_file = target / "receipts/supervisor-lost.unit.json"
+        marker = target / "receipts/supervisor-lost.started"
+        child_ready = self.slot / "child.ready"
+        child_go = self.slot / "child.go"
+        child_code = (
+            "import fcntl, os, sys, time\n"
+            "from pathlib import Path\n"
+            "slot = Path(sys.argv[1])\n"
+            "owner = sys.argv[2]\n"
+            "ready = Path(sys.argv[3])\n"
+            "go = Path(sys.argv[4])\n"
+            "marker = Path(sys.argv[5])\n"
+            "ready.write_text(str(os.getpid()))\n"
+            "while not go.exists():\n"
+            "    time.sleep(0.01)\n"
+            "marker.write_text('')\n"
+            "with open(slot / '.owner.lock', 'a+b') as stream:\n"
+            "    fcntl.flock(stream, fcntl.LOCK_EX)\n"
+            "    claim = slot / '.owner'\n"
+            "    if claim.read_text() == owner:\n"
+            "        claim.rename(slot / f'.owner.released.{owner}')\n"
+        )
+        child_argv = [sys.executable, "-c", child_code, str(target), "lane-owner",
+                      str(child_ready), str(child_go), str(marker)]
+        errors = []
+
+        def launch():
+            try:
+                with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                        patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                        patch.object(self.module, "check_host_memory"), \
+                        patch.object(self.module, "check_capacity"), \
+                        patch.object(self.module, "build_argv", return_value=child_argv):
+                    self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                      "--unit", "supervisor-lost", "--owner", "lane-owner",
+                                      "--capacity-id", "cap", "--",
+                                      "/usr/bin/cargo", "test", "--no-run",
+                                      "--message-format=json"])
+            except BaseException as error:
+                errors.append(error)
+
+        launcher = threading.Thread(target=launch)
+        child_pid = supervisor_pid = None
+        launcher.start()
+        try:
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if errors:
+                    self.fail(f"launcher failed before supervisor publication: {errors[0]}")
+                try:
+                    state = json.loads(state_file.read_text())
+                except (FileNotFoundError, json.JSONDecodeError):
+                    state = {}
+                if child_ready.exists() and "pid" in state:
+                    child_pid = int(child_ready.read_text())
+                    supervisor_pid = state["pid"]
+                    break
+                time.sleep(0.01)
+            else:
+                self.fail("supervisor or paused child did not start")
+            self.assertFalse(marker.exists())
+            os.kill(supervisor_pid, signal.SIGKILL)
+            launcher.join(10)
+            self.assertFalse(launcher.is_alive())
+            self.assertEqual(len(errors), 1)
+            self.assertIsInstance(errors[0], self.module.SupervisorLost)
+            self.assertRegex(str(errors[0]), r"lost")
+            self.assertEqual((target / ".owner").read_text(), "lane-owner")
+            self.assertFalse((target / ".owner.released.lane-owner").exists())
+            with self.assertRaisesRegex(ValueError, "owner mismatch"):
+                self.module.claim_slot(target, "lane-owner-b")
+            self.assertTrue(self.module.process_alive(child_pid))
+            self.assertFalse(marker.exists())
+            child_go.write_text("")
+            deadline = time.monotonic() + 10
+            while (target / ".owner").exists() and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertFalse((target / ".owner").exists())
+            self.assertEqual((target / ".owner.released.lane-owner").read_text(),
+                             "lane-owner")
+            self.assertTrue(marker.exists())
+            self.assertTrue(self.module.claim_slot(target, "lane-owner-b"))
+            self.assertEqual((target / ".owner").read_text(), "lane-owner-b")
+        finally:
+            child_go.write_text("")
+            launcher.join(5)
+            if child_pid is not None and self.module.process_alive(child_pid):
+                try:
+                    os.kill(child_pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
 
     def test_pre_execute_check_failure_releases_claim(self):
         worktree = self.slot / "worktree"

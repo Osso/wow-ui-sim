@@ -32,6 +32,10 @@ CARGO_STDOUT_SUFFIX = ".cargo.jsonl"
 CARGO_STDERR_SUFFIX = ".cargo.stderr"
 
 
+class SupervisorLost(ValueError):
+    """The supervisor exited without recording the child's exit or a start marker."""
+
+
 def check_owner(slot, owner):
     if (slot / ".owner").read_text() != owner:
         raise ValueError(f"slot owner mismatch: {slot / '.owner'}")
@@ -518,6 +522,13 @@ def started_path(target, unit):
     return target / "receipts" / f"{unit}.started"
 
 
+def read_unit_state(state):
+    try:
+        return json.loads(state.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
 def launch_unit(target, unit, argv, started=None):
     """Start argv detached from the caller; --supervise records it in the unit state file."""
     receipts = target / "receipts"
@@ -534,16 +545,20 @@ def launch_unit(target, unit, argv, started=None):
         return
     started = Path(started)
     while not started.exists():
-        try:
-            state_data = json.loads(state.read_text())
-        except (FileNotFoundError, json.JSONDecodeError):
-            state_data = {}
+        state_data = read_unit_state(state)
         if "end_ns" in state_data:
             raise ValueError(f"unit {unit} failed before worker entry: "
                              f"exit code {state_data.get('returncode')}")
         if supervisor.poll() is not None:
-            raise ValueError(f"unit {unit} failed before worker entry: "
-                             f"supervisor exit code {supervisor.returncode}")
+            state_data = read_unit_state(state)
+            if "end_ns" in state_data:
+                raise ValueError(f"unit {unit} failed before worker entry: "
+                                 f"exit code {state_data.get('returncode')}")
+            raise SupervisorLost(
+                f"unit {unit} lost: supervisor exit code {supervisor.returncode} "
+                "without a child exit record; lease kept. Verify the worker and "
+                "Cargo stopped, then run scripts/slot-build.py --release --slot N "
+                "--owner OWNER")
         time.sleep(0.05)
 
 
@@ -1768,6 +1783,8 @@ def main(argv=None):
                   "--prune-recent-hours", str(args.prune_recent_hours)]
         launch_unit(target, args.unit, build_argv(selected_slot, worktree, worker),
                     started=started_path(target, args.unit))
+    except SupervisorLost:
+        raise
     except BaseException:
         if claimed_here and not args.retain_lease:
             release_lease(target, args.owner)
