@@ -23,41 +23,41 @@ pub(crate) struct DurationObject;
 pub fn register_lua_duration_object(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     ensure_type(state)?;
+    let namespace = duration_namespace(state);
+    install_duration_factories(state, namespace);
+    install_legacy_current_time(state, namespace);
+    Ok(())
+}
 
+fn duration_namespace(state: &mut LuaState) -> Val {
     let global = Val::Table(state.global);
+    let existing = crate::lua_api::methods::table_get(state, global, "C_DurationUtil");
+    if let Val::Table(_) = existing {
+        return existing;
+    }
+    let namespace = create_table(state);
+    crate::lua_api::methods::table_set(state, global, "C_DurationUtil", namespace);
+    namespace
+}
 
-    // Reuse or create C_DurationUtil namespace.
-    let ns = {
-        let existing = crate::lua_api::methods::table_get(state, global, "C_DurationUtil");
-        if let Val::Table(_) = existing {
-            existing
-        } else {
-            let ns = create_table(state);
-            crate::lua_api::methods::table_set(state, global, "C_DurationUtil", ns);
-            ns
-        }
-    };
-
-    // Install CreateDuration.
+fn install_duration_factories(state: &mut LuaState, namespace: Val) {
     let create_fn = make_closure(state, "C_DurationUtil.CreateDuration", create_duration);
-    table_set_static(state, ns, "CreateDuration", create_fn);
-
+    table_set_static(state, namespace, "CreateDuration", create_fn);
     // The shared modeled provider also serves existing Classic/earlier callers.
     let create_clock_fn = make_closure(
         state,
         "C_DurationUtil.CreateManualClock",
         crate::c_api::duration_clock::create,
     );
-    table_set_static(state, ns, "CreateManualClock", create_clock_fn);
+    table_set_static(state, namespace, "CreateManualClock", create_clock_fn);
+}
 
-    // Install GetCurrentTime only if missing; Retail 12.0.7 removed it.
-    let existing = crate::lua_api::methods::table_get(state, ns, "GetCurrentTime");
+fn install_legacy_current_time(state: &mut LuaState, namespace: Val) {
+    let existing = crate::lua_api::methods::table_get(state, namespace, "GetCurrentTime");
     if existing == Val::Nil && !cfg!(feature = "retail-12-0-7") {
         let get_time_fn = make_closure(state, "C_DurationUtil.GetCurrentTime", get_current_time);
-        table_set_static(state, ns, "GetCurrentTime", get_time_fn);
+        table_set_static(state, namespace, "GetCurrentTime", get_time_fn);
     }
-
-    Ok(())
 }
 
 /// Create a new `LuaDurationObject` table value for callers that expose
@@ -204,6 +204,13 @@ fn ensure_type(state: &mut LuaState) -> LuaResult<()> {
     install_lifecycle_methods(state, methods);
     install_query_methods(state, methods);
     core::register(state, methods);
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     formatting::register(state, methods);
     registry_set(state, METHODS_KEY, methods);
     Ok(())

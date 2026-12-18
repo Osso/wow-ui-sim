@@ -147,3 +147,96 @@ fn scalar_point_collection_is_fresh_dense_sorted_and_bounded() {
         "scalar point access is fresh, dense, sorted, one-based, and rejects over 256 points",
     );
 }
+
+const SECRET_CURVE_COORDINATES: &str = r#"
+        local color = C_CurveUtil.CreateColorCurve()
+        color:SetPoints({{x=secretwrap(7), y=CreateColor(1, 0, 0, 1)}})
+        assert(color:HasSecretValues())
+        local color_point = color:GetPoint(1)
+        assert(issecretvalue(color_point.x) and secretunwrap(color_point.x) == 7,
+            'GetPoint lost secret x wrapper')
+        local color_points = color:GetPoints()
+        assert(issecretvalue(color_points[1].x) and secretunwrap(color_points[1].x) == 7,
+            'GetPoints lost secret x wrapper')
+        local color_copy = color:Copy():GetPoint(1)
+        assert(issecretvalue(color_copy.x) and secretunwrap(color_copy.x) == 7,
+            'Copy lost secret x wrapper')
+        local cr, cg, cb, ca = color:EvaluateUnpacked(7)
+        assert(issecretvalue(cr) and secretunwrap(cr) == 1)
+        assert(issecretvalue(cg) and secretunwrap(cg) == 0)
+        assert(issecretvalue(cb) and secretunwrap(cb) == 0)
+        assert(issecretvalue(ca) and secretunwrap(ca) == 1)
+
+        local channel_curve = C_CurveUtil.CreateColorCurve()
+        channel_curve:AddPoint(secretwrap(2), CreateColor(secretwrap(1), 0, 0, 1))
+        local channel_point = channel_curve:GetPoint(1)
+        assert(issecretvalue(channel_point.x) and secretunwrap(channel_point.x) == 2)
+        assert(issecretvalue(channel_point.y.r) and secretunwrap(channel_point.y.r) == 1)
+        local channel_copy = channel_curve:Copy():GetPoint(1)
+        assert(issecretvalue(channel_copy.y.r) and secretunwrap(channel_copy.y.r) == 1)
+
+        local added = C_CurveUtil.CreateCurve()
+        added:AddPoint(secretwrap(3), secretwrap(4))
+        assert(added:HasSecretValues())
+        local added_point = added:GetPoint(1)
+        assert(issecretvalue(added_point.x) and secretunwrap(added_point.x) == 3)
+        assert(issecretvalue(added_point.y) and secretunwrap(added_point.y) == 4)
+        local added_value = added:Evaluate(3)
+        assert(issecretvalue(added_value) and secretunwrap(added_value) == 4)
+
+        local scalar = C_CurveUtil.CreateCurve()
+        scalar:SetPoints({{x=0, y=secretwrap(7)}, {x=1, y=9}})
+        assert(scalar:HasSecretValues())
+        local point = scalar:GetPoint(1)
+        assert(issecretvalue(point.y) and secretunwrap(point.y) == 7)
+        local points = scalar:GetPoints()
+        assert(issecretvalue(points[1].y) and secretunwrap(points[1].y) == 7)
+        local copy_point = scalar:Copy():GetPoint(1)
+        assert(issecretvalue(copy_point.y) and secretunwrap(copy_point.y) == 7)
+        local evaluated = scalar:Evaluate(0)
+        assert(issecretvalue(evaluated) and secretunwrap(evaluated) == 7)
+        local query = scalar:Evaluate(secretwrap(0.5))
+        assert(issecretvalue(query) and secretunwrap(query) == 8)
+
+        local reads = 0
+        local dynamic = setmetatable({x=0}, {__index=function(_, key)
+            if key == 'y' then
+                reads = reads + 1
+                return reads == 1 and secretwrap(7) or 9
+            end
+            error('unexpected field ' .. tostring(key))
+        end})
+        local once = C_CurveUtil.CreateCurve()
+        once:SetPoints({dynamic})
+        assert(reads == 1, 'SetPoints read y ' .. reads .. ' times')
+        assert(once:HasSecretValues(), 'secret marker missed authenticated y read')
+        local once_value = once:Evaluate(0)
+        assert(issecretvalue(once_value) and secretunwrap(once_value) == 7)
+        local once_point = once:GetPoint(1)
+        assert(issecretvalue(once_point.y) and secretunwrap(once_point.y) == 7)
+
+        local function addon()
+            local secret_point = scalar:GetPoint(1)
+            assert(issecretvalue(secret_point.y))
+            assert(not pcall(secretunwrap, secret_point.y))
+            assert(not pcall(function() return secret_point.y + 1 end))
+            local secret_points = scalar:GetPoints()
+            assert(issecretvalue(secret_points[1].y))
+            assert(not pcall(secretunwrap, secret_points[1].y))
+            local secret_copy = scalar:Copy():GetPoint(1)
+            assert(issecretvalue(secret_copy.y))
+            assert(not pcall(secretunwrap, secret_copy.y))
+            local secret_result = scalar:Evaluate(1)
+            assert(issecretvalue(secret_result))
+            assert(not pcall(secretunwrap, secret_result))
+        end
+        debug.setobjecttaint(addon, 'CurveSecretProbe')
+        addon()
+"#;
+
+#[test]
+fn curve_secret_coordinates_stay_secret_through_getters_copy_and_evaluate() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(SECRET_CURVE_COORDINATES)
+        .expect("secret curve coordinates stay secret through getters, Copy, and Evaluate");
+}

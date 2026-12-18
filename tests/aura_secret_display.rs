@@ -108,11 +108,7 @@ fn aura_secret_duration_widget_handoffs_keep_readout_restricted() {
     "#).unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn forever_statusbar_timer_duration_rejects_wrapped_and_unrelated_userdata() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+const FOREVER_TIMER_DURATION_REJECTION_LUA: &str = r#"
         local plain = C_DurationUtil.CreateDuration()
         plain:SetTimeFromStart(0, 10)
         local bar = CreateFrame('StatusBar')
@@ -142,7 +138,13 @@ fn forever_statusbar_timer_duration_rejects_wrapped_and_unrelated_userdata() {
         debug.setobjecttaint(reject_on_secret, 'StatusBarDurationProbe')
         reject_on_secret()
         assert(bar:GetTimerDuration() == secret)
-    "#).unwrap();
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_statusbar_timer_duration_rejects_wrapped_and_unrelated_userdata() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(FOREVER_TIMER_DURATION_REJECTION_LUA).unwrap();
 }
 
 #[cfg(feature = "forbidden-aspects")]

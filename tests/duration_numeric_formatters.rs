@@ -32,10 +32,7 @@ fn execute(code: &str) {
     env.exec(code).expect("common duration formatter behavior");
 }
 
-#[test]
-fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
-    execute(
-        r#"
+const ALL_THREE_FORMATTERS_LUA: &str = r#"
         local real = {{'1.2k', '300', '934'}, {'1234 ticks', '300 ticks', '934 ticks'},
             {'20m 34s', '5m', '15m 34s'}}
         local base = {{'2.4k', '600', '1.8k'}, {'2468 ticks', '600 ticks', '1868 ticks'},
@@ -67,8 +64,11 @@ fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
         end)
         assert(not ok and tostring(err):find('Attempted to assign to read-only key FormatNumber', 1, true))
         assert(d:FormatTotalDuration(numeric) == '1234 ticks')
-    "#,
-    );
+"#;
+
+#[test]
+fn all_three_formatters_render_real_elapsed_remaining_and_base_modifiers() {
+    execute(ALL_THREE_FORMATTERS_LUA);
 }
 
 #[test]
@@ -146,10 +146,7 @@ fn opaque_duration_modifier_and_formatter_inputs_preserve_secrecy_and_caller_gua
     );
 }
 
-#[test]
-fn duration_getter_overrides_cannot_receive_decoded_secret_modifiers() {
-    execute(
-        r#"
+const GETTER_OVERRIDES_LUA: &str = r#"
         local modifier = secretwrap(1)
         local originalGet = d.GetTotalDuration
         assert(not pcall(rawset, d, 'GetTotalDuration', function(_, input)
@@ -175,8 +172,11 @@ fn duration_getter_overrides_cannot_receive_decoded_secret_modifiers() {
             assert(issecretvalue(result) and secretunwrap(result) == expected[index])
         end
         debug.setmetatable(0, previous)
-    "#,
-    );
+"#;
+
+#[test]
+fn duration_getter_overrides_cannot_receive_decoded_secret_modifiers() {
+    execute(GETTER_OVERRIDES_LUA);
 }
 
 #[cfg(feature = "native-duration-formatting")]

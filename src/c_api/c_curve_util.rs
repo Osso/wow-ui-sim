@@ -44,7 +44,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let arguments = [
         host_function(state, "CurveUtil.ReadInput", read_curve_input),
         host_function(state, "CurveUtil.WrapOutput", wrap_curve_output),
-        host_function(state, "CurveUtil.HasSecretValue", curve_has_secret_value),
+        host_function(state, "CurveUtil.ReadNumber", read_curve_number),
         rilua::Val::Bool(is_forever),
     ];
     lua.call_function(&install, &arguments)?;
@@ -84,34 +84,13 @@ fn wrap_curve_output(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult
     Ok(1)
 }
 
-fn value_has_secret(state: &rilua::vm::state::LuaState, value: rilua::Val, depth: u8) -> bool {
-    if rilua::table_security::is_secret_value(state, value) {
-        return true;
-    }
-    if depth >= 2 {
-        return false;
-    }
-    let rilua::Val::Table(reference) = value else {
-        return false;
+/// Read a stored coordinate for trusted evaluation, including a secret numeric payload.
+fn read_curve_number(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    let number = match crate::lua_bridge::stack_val(state, 1) {
+        rilua::Val::Num(number) => number,
+        value => rilua::table_security::inspect_host_secret_number(state, value, Ok)?,
     };
-    let Some(table) = state.gc.tables.get(reference) else {
-        return false;
-    };
-    let mut key = rilua::Val::Nil;
-    while let Ok(Some((next_key, next_value))) = table.next(key, &state.gc.string_arena) {
-        if value_has_secret(state, next_key, depth + 1)
-            || value_has_secret(state, next_value, depth + 1)
-        {
-            return true;
-        }
-        key = next_key;
-    }
-    false
-}
-
-fn curve_has_secret_value(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
-    let secret = value_has_secret(state, crate::lua_bridge::stack_val(state, 1), 0);
-    state.push(rilua::Val::Bool(secret));
+    state.push(rilua::Val::Num(number));
     Ok(1)
 }
 

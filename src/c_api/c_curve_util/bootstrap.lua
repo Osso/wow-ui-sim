@@ -1,4 +1,4 @@
-local readCurveInput, wrapCurveOutput, hasSecretValue, isForever = ...
+local readCurveInput, wrapCurveOutput, readCurveNumber, isForever = ...
 local luaobject = debug.getregistry().__wow_luaobject
 local objects = setmetatable({}, {__mode='k'})
 debug.getregistry().__wow_curve_objects = objects
@@ -11,23 +11,52 @@ local function state(object, expected)
     return value
 end
 
-local function numeric_value(value, level)
-    local plain = readCurveInput(value)
-    if type(plain) ~= 'number' then error('curve point requires numeric value', level + 1) end
+local function stored_value(plain, secret)
+    if secret then return wrapCurveOutput(plain) end
     return plain
 end
 
+local function scalar_value(value, level)
+    local plain, secret = readCurveInput(value)
+    if type(plain) ~= 'number' then error('curve point requires numeric value', level + 1) end
+    return stored_value(plain, secret), secret
+end
+
+local function color_channel(value, wholeSecret, level)
+    local plain, secret = readCurveInput(value)
+    if type(plain) ~= 'number' then error('color curve point requires color value', level + 1) end
+    local hidden = wholeSecret or secret
+    return stored_value(plain, hidden), hidden
+end
+
 local function color_value(value, level)
-    local plain = readCurveInput(value)
+    local plain, wholeSecret = readCurveInput(value)
     if type(plain) ~= 'table' then error('color curve point requires color value', level + 1) end
-    return CreateColor(
-        numeric_value(plain.r, level), numeric_value(plain.g, level),
-        numeric_value(plain.b, level), numeric_value(plain.a, level))
+    local r, sr = color_channel(plain.r, wholeSecret, level)
+    local g, sg = color_channel(plain.g, wholeSecret, level)
+    local b, sb = color_channel(plain.b, wholeSecret, level)
+    local a, sa = color_channel(plain.a, wholeSecret, level)
+    return CreateColor(r, g, b, a), wholeSecret or sr or sg or sb or sa
 end
 
 local function copy_value(value, isColor)
     if not isColor then return value end
     return CreateColor(value.r, value.g, value.b, value.a)
+end
+
+local function stored_number(value)
+    return readCurveNumber(value)
+end
+
+local function plain_color(value)
+    return CreateColor(
+        stored_number(value.r), stored_number(value.g),
+        stored_number(value.b), stored_number(value.a))
+end
+
+local function plain_point_value(point, isColor)
+    if isColor then return plain_color(point.y) end
+    return stored_number(point.y)
 end
 
 local function quantize_channel(value)
@@ -50,10 +79,10 @@ local function interpolate(left, right, fraction, isColor)
 end
 
 local function evaluate_step(points, target, isColor)
-    local value = points[1].y
+    local value = plain_point_value(points[1], isColor)
     for index = 2, #points do
-        if target < points[index].x then break end
-        value = points[index].y
+        if target < stored_number(points[index].x) then break end
+        value = plain_point_value(points[index], isColor)
     end
     return copy_value(value, isColor)
 end
@@ -61,28 +90,32 @@ end
 local function evaluate_linear(points, target, isColor)
     for index = 1, #points - 1 do
         local left, right = points[index], points[index + 1]
-        if target <= right.x then
-            if isColor and target <= left.x then return copy_value(left.y, true) end
-            local dx = right.x - left.x
-            if dx == 0 then return copy_value(right.y, isColor) end
-            return interpolate(left.y, right.y, (target - left.x) / dx, isColor)
+        local right_x, left_x = stored_number(right.x), stored_number(left.x)
+        if target <= right_x then
+            if isColor and target <= left_x then return plain_point_value(left, true) end
+            local dx = right_x - left_x
+            if dx == 0 then return plain_point_value(right, isColor) end
+            return interpolate(plain_point_value(left, isColor),
+                plain_point_value(right, isColor), (target - left_x) / dx, isColor)
         end
     end
-    return copy_value(points[#points].y, isColor)
+    return plain_point_value(points[#points], isColor)
 end
 
 local function evaluate_cosine(points, target, isColor)
     for index = 1, #points - 1 do
         local left, right = points[index], points[index + 1]
-        if target <= right.x then
-            if target <= left.x then return copy_value(left.y, isColor) end
-            local dx = right.x - left.x
-            if dx == 0 then return copy_value(right.y, isColor) end
-            local t = (target - left.x) / dx
-            return interpolate(left.y, right.y, (1 - math.cos(math.pi * t)) * 0.5, isColor)
+        local right_x, left_x = stored_number(right.x), stored_number(left.x)
+        if target <= right_x then
+            if target <= left_x then return plain_point_value(left, isColor) end
+            local dx = right_x - left_x
+            if dx == 0 then return plain_point_value(right, isColor) end
+            local t = (target - left_x) / dx
+            return interpolate(plain_point_value(left, isColor),
+                plain_point_value(right, isColor), (1 - math.cos(math.pi * t)) * 0.5, isColor)
         end
     end
-    return copy_value(points[#points].y, isColor)
+    return plain_point_value(points[#points], isColor)
 end
 
 local function catmull_channel(p0, p1, p2, p3, t)
@@ -103,24 +136,29 @@ end
 local function evaluate_cubic(points, target)
     if #points < 4 then return evaluate_cosine(points, target, true) end
     local last = #points
-    if target <= points[2].x then return copy_value(points[2].y, true) end
-    if target >= points[last - 1].x then return copy_value(points[last - 1].y, true) end
+    if target <= stored_number(points[2].x) then return plain_point_value(points[2], true) end
+    if target >= stored_number(points[last - 1].x) then
+        return plain_point_value(points[last - 1], true)
+    end
     for index = 2, last - 2 do
         local left, right = points[index], points[index + 1]
-        if target <= right.x then
-            local dx = right.x - left.x
-            if dx == 0 then return copy_value(right.y, true) end
-            local t = (target - left.x) / dx
-            return catmull_color(points[index - 1].y, left.y, right.y, points[index + 2].y, t)
+        local right_x, left_x = stored_number(right.x), stored_number(left.x)
+        if target <= right_x then
+            local dx = right_x - left_x
+            if dx == 0 then return plain_point_value(right, true) end
+            local t = (target - left_x) / dx
+            return catmull_color(plain_color(points[index - 1].y),
+                plain_color(left.y), plain_color(right.y),
+                plain_color(points[index + 2].y), t)
         end
     end
-    return copy_value(points[last - 1].y, true)
+    return plain_point_value(points[last - 1], true)
 end
 
 local function evaluate_scalar_curve(s, target)
     local points = s.points
     if #points == 0 then return 0 end
-    if #points == 1 then return points[1].y end
+    if #points == 1 then return stored_number(points[1].y) end
     if s.curveType == 1 then return evaluate_step(points, target, false) end
     return evaluate_linear(points, target, false)
 end
@@ -139,29 +177,19 @@ local function evaluate_color_curve(s, target)
     return value
 end
 
-local function point_has_secret(point)
-    return hasSecretValue(point.x) or hasSecretValue(point.y)
-end
-
 local function accept_secret_input(s, secret, level)
     if not secret then return end
     if isForever and s.secretMarker == 2 then error('secret input rejected', level + 1) end
     s.secretMarker = 1
 end
 
-local function points_have_secret(points)
-    for _, point in ipairs(points) do
-        if point_has_secret(point) then return true end
-    end
-    return false
-end
-
 local function insert_numeric_point(points, x, y)
-    local point = {x=x or 0, y=y or 0}
+    local point = {x=x, y=y}
+    local value = stored_number(x)
     local low, high = 1, #points + 1
     while low < high do
         local middle = math.floor((low + high) / 2)
-        if points[middle].x <= point.x then low = middle + 1 else high = middle end
+        if stored_number(points[middle].x) <= value then low = middle + 1 else high = middle end
     end
     table.insert(points, low, point)
 end
@@ -219,15 +247,17 @@ end
 local function install_add_point(methods, curve, isColor)
     function methods:AddPoint(x, y)
         local s = curve(self)
-        local px = numeric_value(x or 0, 2)
-        local secret = hasSecretValue(x) or hasSecretValue(y)
+        local px, sx = scalar_value(x or 0, 2)
+        local value, sy
         if isColor then
-            local value = color_value(y or CreateColor(0, 0, 0, 0), 2)
-            accept_secret_input(s, secret, 2)
+            value, sy = color_value(y or CreateColor(0, 0, 0, 0), 2)
+        else
+            value, sy = scalar_value(y or 0, 2)
+        end
+        accept_secret_input(s, sx or sy, 2)
+        if isColor then
             s.points[#s.points + 1] = {x=px, y=value}
         else
-            local value = numeric_value(y or 0, 2)
-            accept_secret_input(s, secret, 2)
             insert_numeric_point(s.points, px, value)
         end
     end
@@ -238,22 +268,29 @@ local function build_replacement(points, isColor)
     for _ in ipairs(points) do count = count + 1 end
     if count > 256 then error('curve point count exceeds 256', 3) end
     local replacement = {}
+    local secret = false
     for index = 1, count do
         local point = points[index]
         if type(point) ~= 'table' then error('curve point table expected', 3) end
-        local x = numeric_value(point.x, 3)
-        local y = isColor and color_value(point.y, 3) or numeric_value(point.y, 3)
+        local x, sx = scalar_value(point.x, 3)
+        local y, sy
+        if isColor then y, sy = color_value(point.y, 3) else y, sy = scalar_value(point.y, 3) end
+        secret = secret or sx or sy
         replacement[index] = {x=x, y=y}
     end
-    if not isColor then table.sort(replacement, function(left, right) return left.x < right.x end) end
-    return replacement
+    if not isColor then
+        table.sort(replacement, function(left, right)
+            return stored_number(left.x) < stored_number(right.x)
+        end)
+    end
+    return replacement, secret
 end
 
 local function install_set_points(methods, curve, isColor)
     function methods:SetPoints(points)
-        local replacement = build_replacement(points, isColor)
+        local replacement, secret = build_replacement(points, isColor)
         local s = curve(self)
-        accept_secret_input(s, points_have_secret(points), 2)
+        accept_secret_input(s, secret, 2)
         s.points = replacement
     end
 end

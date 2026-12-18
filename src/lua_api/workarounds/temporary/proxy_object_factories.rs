@@ -321,13 +321,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[test]
-    fn installs_proxy_factories() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-
-        let result: String = env
-            .eval(
-                r#"
+    const PROXY_FACTORIES_PROBE_LUA: &str = r#"
                 if type(C_CurveUtil.CreateCurve) ~= "function" then return "curve" end
                 if type(C_CurveUtil.CreateColorCurve) ~= "function" then return "color_curve" end
                 if type(C_FunctionContainers.CreateCallback) ~= "function" then return "callback" end
@@ -374,10 +368,14 @@ mod tests {
                 prediction:SetDamageAbsorbClampMode(2)
                 if prediction:GetDamageAbsorbClampMode() ~= 2 then return "prediction" end
                 return "ok"
-                "#,
-            )
-            .expect("proxy factory probe should run");
+"#;
 
+    #[test]
+    fn installs_proxy_factories() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let result: String = env
+            .eval(PROXY_FACTORIES_PROBE_LUA)
+            .expect("proxy factory probe should run");
         assert_eq!(result, "ok");
     }
 }

@@ -116,11 +116,7 @@ fn p1207_binding_formats_live_host_clock_rate_zero_and_expiration() {
     .unwrap();
 }
 
-#[test]
-fn p1207_binding_ignores_replaced_duration_methods() {
-    let env = binding_environment();
-    env.exec(
-        r#"
+const REPLACED_DURATION_METHODS_LUA: &str = r#"
         Binding:SetExpiredText('done'); Binding:SetZeroDurationText('zero')
         local replacements = {
             GetRemainingDuration = function() return 999 end,
@@ -152,9 +148,12 @@ fn p1207_binding_ignores_replaced_duration_methods() {
         else
             assert(not Binding:CanFormatText())
         end
-    "#,
-    )
-    .unwrap();
+"#;
+
+#[test]
+fn p1207_binding_ignores_replaced_duration_methods() {
+    let env = binding_environment();
+    env.exec(REPLACED_DURATION_METHODS_LUA).unwrap();
 }
 
 #[test]

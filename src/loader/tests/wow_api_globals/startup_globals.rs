@@ -41,13 +41,7 @@ const UTILITY_GLOBALS: &str = r#"
     assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function' and Kiosk.IsEnabled() == false)
 "#;
 
-#[cfg(feature = "retail-12-0-7")]
-#[test]
-fn test_patch_12_0_7_duration_objects_and_text_binding() {
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
+const DURATION_OBJECTS_AND_BINDING_LUA: &str = r#"
             local clock = C_DurationUtil.CreateManualClock(5)
             if clock:GetTime() ~= 5 then return "DurationClock.GetTime" end
             clock:SetTime(11)
@@ -135,10 +129,13 @@ fn test_patch_12_0_7_duration_objects_and_text_binding() {
                 return "DurationTextBinding.SetToDefaults text"
             end
             return "ok"
-            "#,
-        )
-        .unwrap();
+"#;
 
+#[cfg(feature = "retail-12-0-7")]
+#[test]
+fn test_patch_12_0_7_duration_objects_and_text_binding() {
+    let env = WowLuaEnv::new().unwrap();
+    let result: String = env.eval(DURATION_OBJECTS_AND_BINDING_LUA).unwrap();
     assert_eq!(result, "ok");
 }
 

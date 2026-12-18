@@ -27,26 +27,7 @@ fn fixture_aura(id: i32, helpful: bool, expiration_time: f64) -> AuraInfo {
     }
 }
 
-fn fixture_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("create aura duration environment");
-    // A bare environment has no active group; activate the first seeded member.
-    env.exec("A_Admin.SetPartySize(1)")
-        .expect("activate seeded party1");
-    {
-        let mut state = env.state().borrow_mut();
-        state.player.buffs = vec![
-            fixture_aura(301, true, 45.0),
-            fixture_aura(302, true, 0.0),
-            fixture_aura(303, false, 60.0),
-        ];
-        let party = state
-            .party_members
-            .first_mut()
-            .expect("existing seeded roster");
-        party.debuffs = vec![fixture_aura(402, false, 75.0)];
-    }
-    env.exec(
-        r#"
+const FIXTURE_ASSERTIONS: &str = r#"
         function AssertAuraDuration(unit, id, startTime, total)
             local function check(...)
                 assert(select('#', ...) == 1, 'exactly one result')
@@ -67,9 +48,28 @@ fn fixture_env() -> WowLuaEnv {
             local ok, err = pcall(C_UnitAuras.GetAuraDuration, ...)
             assert(not ok and type(err) == 'string' and #err > 0)
         end
-        "#,
-    )
-    .expect("install assertions without replacing the query");
+"#;
+
+fn fixture_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("create aura duration environment");
+    // A bare environment has no active group; activate the first seeded member.
+    env.exec("A_Admin.SetPartySize(1)")
+        .expect("activate seeded party1");
+    {
+        let mut state = env.state().borrow_mut();
+        state.player.buffs = vec![
+            fixture_aura(301, true, 45.0),
+            fixture_aura(302, true, 0.0),
+            fixture_aura(303, false, 60.0),
+        ];
+        let party = state
+            .party_members
+            .first_mut()
+            .expect("existing seeded roster");
+        party.debuffs = vec![fixture_aura(402, false, 75.0)];
+    }
+    env.exec(FIXTURE_ASSERTIONS)
+        .expect("install assertions without replacing the query");
     env
 }
 

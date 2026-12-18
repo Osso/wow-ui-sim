@@ -254,11 +254,7 @@ fn binding_environment() -> WowLuaEnv {
     env
 }
 
-#[test]
-fn duration_binding_userdata_copy_retains_resources_through_collection() {
-    let env = binding_environment();
-    env.exec(
-        r#"
+const BINDING_COPY_RETENTION_LUA: &str = r#"
         local source = C_DurationUtil.CreateDurationTextBinding()
         assert(type(source) == 'userdata')
         assert(not pcall(rawget, source, 'duration'))
@@ -294,16 +290,16 @@ fn duration_binding_userdata_copy_retains_resources_through_collection() {
         resources[4]:SetBreakpoints({{threshold=0, format='shared:%.0f'}})
         retained:UpdateFontString()
         assert(resources[3]:GetText() == 'shared:17')
-        "#,
-    )
-    .expect("userdata binding retains identity and copied resource handles through collection");
-}
+"#;
 
 #[test]
-fn duration_binding_assign_preserves_receiver_and_configuration_handles() {
+fn duration_binding_userdata_copy_retains_resources_through_collection() {
     let env = binding_environment();
-    env.exec(
-        r#"
+    env.exec(BINDING_COPY_RETENTION_LUA)
+        .expect("userdata binding retains identity and copied resource handles through collection");
+}
+
+const BINDING_ASSIGN_HANDLES_LUA: &str = r#"
         local source = C_DurationUtil.CreateDurationTextBinding()
         local target = C_DurationUtil.CreateDurationTextBinding()
         local retainedTarget = target
@@ -342,9 +338,13 @@ fn duration_binding_assign_preserves_receiver_and_configuration_handles() {
         formatter:SetBreakpoints({{threshold=0, format='%.1f'}})
         assert(target:GetFormattedText() == '8.2', 'formatter handle remains shared')
         assert(source:GetDuration() == duration, 'receiver reconfiguration must not alter source')
-        "#,
-    )
-    .expect("Assign copies configuration without replacing the receiver or cloning handles");
+"#;
+
+#[test]
+fn duration_binding_assign_preserves_receiver_and_configuration_handles() {
+    let env = binding_environment();
+    env.exec(BINDING_ASSIGN_HANDLES_LUA)
+        .expect("Assign copies configuration without replacing the receiver or cloning handles");
 }
 
 #[test]
