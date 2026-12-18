@@ -36,7 +36,7 @@ local function visit(prefix, tbl)
 end
 
 visit(nil, _G)
-for _, name in ipairs(namespaces) do
+for _, name in ipairs(namespaces()) do
   local tbl = rawget(_G, name)
   if type(tbl) == 'table' then
     visit(name, tbl)
