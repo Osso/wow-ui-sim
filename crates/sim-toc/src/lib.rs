@@ -466,36 +466,50 @@ impl ParsedFileEntries {
         locale: &TocLocale,
         line_number: usize,
     ) {
-        if !is_allowed_game_type::<P>(line) && !P::is_mists_game_menu_shared_file(addon_dir, line) {
-            return;
-        }
-        let line = if P::expands_regional_text_locale() {
-            line.replace("[RegionalTextLocale]", locale.regional_text_locale())
-        } else {
-            line.to_owned()
-        };
-        let line = line.replace("[TextLocale]", &locale.text_locale);
-        let line = line.replace("[Family]", P::family_subdir());
-        let line = line.replace("[Game]", P::game_subdir());
-        let Some(file_path) = locale.selected_file_path(&line) else {
+        let Some(line) = normalize_file_entry_line::<P>(addon_dir, line, locale) else {
             return;
         };
-        let file_path = file_path.replace('\\', "/");
-        if file_path.is_empty() {
+        let Some(file_path) = resolve_selected_file_path(&line, locale) else {
             return;
-        }
+        };
+        self.record_file_entry(&line, file_path, line_number);
+    }
 
-        self.file_is_bootstrap.push(has_bootstrap_annotation(&line));
+    fn record_file_entry(&mut self, line: &str, file_path: String, line_number: usize) {
+        self.file_is_bootstrap.push(has_bootstrap_annotation(line));
         self.file_lines.push(line_number);
         self.files.push(PathBuf::from(file_path));
         self.file_env_overrides
-            .push(parse_load_into_environment(&line));
+            .push(parse_load_into_environment(line));
         self.file_env_allows
-            .push(parse_allow_load_environment(&line));
+            .push(parse_allow_load_environment(line));
         let lower = line.to_ascii_lowercase();
         self.file_screen_allows
             .push(annotation_value(&lower, "[allowload ").map(|value| value.trim().to_owned()));
     }
+}
+
+fn normalize_file_entry_line<P: Selection>(
+    addon_dir: &Path,
+    line: &str,
+    locale: &TocLocale,
+) -> Option<String> {
+    if !is_allowed_game_type::<P>(line) && !P::is_mists_game_menu_shared_file(addon_dir, line) {
+        return None;
+    }
+    let line = if P::expands_regional_text_locale() {
+        line.replace("[RegionalTextLocale]", locale.regional_text_locale())
+    } else {
+        line.to_owned()
+    };
+    let line = line.replace("[TextLocale]", &locale.text_locale);
+    let line = line.replace("[Family]", P::family_subdir());
+    Some(line.replace("[Game]", P::game_subdir()))
+}
+
+fn resolve_selected_file_path(line: &str, locale: &TocLocale) -> Option<String> {
+    let file_path = locale.selected_file_path(line)?.replace('\\', "/");
+    (!file_path.is_empty()).then_some(file_path)
 }
 
 impl<P: Selection> TocFile<P> {
