@@ -306,6 +306,7 @@ const COLOR_STEP_FACTORY_SECRECY: &str = r#"
         end
 "#;
 
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn color_step_factory_only_receives_wrapped_selected_point_channels() {
     let env = WowLuaEnv::new().unwrap();
