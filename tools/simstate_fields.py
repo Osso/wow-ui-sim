@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 
 DEF_RE = re.compile(
-    r"^\s*(?:pub(?:\s*\([^)]*\))?\s+)?(struct|enum|union|type|trait)\s+([A-Za-z_][A-Za-z0-9_]*)",
+    r"^\s*(?:pub(?:\s*\([^)]*\))?\s+)?(struct|enum|union|type|trait|const|static)\s+([A-Za-z_][A-Za-z0-9_]*)",
     re.M,
 )
 PRIMITIVES = {
@@ -285,12 +285,26 @@ def collect_imports(root, defs):
         text = strip_comments(open(path, encoding="utf-8", errors="ignore").read())
         for stmt in re.findall(r"(?:pub\s+)?use\s+[^;]+;", text, re.S):
             parse_use_statement(stmt, module_path(rel), ctx)
+    for base in ("src/c_api", "src/lua_api/globals/real", "src/lua_api/state_types"):
+        for dirpath, _, filenames in os.walk(os.path.join(root, base)):
+            for filename in filenames:
+                if filename.endswith(".rs"):
+                    collect_reexport_file(root, os.path.join(dirpath, filename), ctx)
     expand_globs(defs, ctx)
+    expand_reexport_globs(defs, ctx)
     return ctx
 
 
+def collect_reexport_file(root, filepath, ctx):
+    rel = os.path.relpath(filepath, root)
+    text = strip_comments(open(filepath, encoding="utf-8", errors="ignore").read())
+    pattern = r"pub(?:\s*\([^)]*\))?\s+use\s+[^;]+;"
+    for stmt in re.findall(pattern, text, re.S):
+        parse_use_statement(stmt, module_path(rel), ctx)
+
+
 def parse_use_statement(stmt, current_mod, ctx):
-    body = normalize(re.sub(r"^(?:pub\s+)?use\s+", "", stmt.strip(), flags=re.S).rstrip(";"))
+    body = normalize(re.sub(r"^(?:pub(?:\s*\([^)]*\))?\s+)?use\s+", "", stmt.strip(), flags=re.S).rstrip(";"))
     if "{" in body:
         head, tail = body.split("{", 1)
         base = resolve_use_path(head.strip().rstrip(":").strip(), current_mod)
@@ -324,7 +338,7 @@ def register_use_item(item, base, current_mod, ctx):
     if not item or item == "*" or item.endswith("::*"):
         path = base if base is not None else resolve_use_path(item[:-1].rstrip(":"), current_mod)
         if path:
-            ctx["globs"].append(path)
+            ctx["globs"].append((current_mod, path))
         return
     target_text = item if base is None else base + "::" + item
     parts = target_text.split(" as ")
@@ -351,12 +365,38 @@ def resolve_use_path(path, current_mod):
 
 
 def expand_globs(defs, ctx):
-    for base in ctx["globs"]:
+    for _, base in ctx["globs"]:
         for name, candidates in defs.items():
             for item in candidates:
                 if module_path(item["rel"]) == base:
                     ctx["imports"].setdefault(name, base + "::" + name)
                     break
+
+
+def expand_reexport_globs(defs, ctx):
+    changed = True
+    while changed:
+        changed = False
+        for src_mod, dst_mod in ctx["globs"]:
+            changed = add_glob_aliases(defs, ctx, src_mod, dst_mod) or changed
+
+
+def add_glob_aliases(defs, ctx, src_mod, dst_mod):
+    changed = False
+    for key, value in list(ctx["aliases"].items()):
+        if key.rsplit("::", 1)[0] != dst_mod:
+            continue
+        alias = src_mod + "::" + key.rsplit("::", 1)[1]
+        if alias not in ctx["aliases"]:
+            ctx["aliases"][alias] = value
+            changed = True
+    for name, candidates in defs.items():
+        if any(module_path(item["rel"]) == dst_mod for item in candidates):
+            alias = src_mod + "::" + name
+            if alias not in ctx["aliases"]:
+                ctx["aliases"][alias] = dst_mod + "::" + name
+                changed = True
+    return changed
 
 
 def resolve_super_path(path, current_mod):
