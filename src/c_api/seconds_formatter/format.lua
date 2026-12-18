@@ -55,8 +55,9 @@ local function __wow_install_seconds_formatter_format(methods, render_duration_u
     local count, secret_count = read_number(methods.EvaluateDesiredUnitCount(object, seconds))
     if minimum > maximum then error("SecondsFormatter minimum exceeds maximum", 3) end
     local width = enum_option(abbreviation, nil, 2, "abbreviation")
-    if width == nil then width = enum_option(object.defaultAbbreviation, 0, 2, "abbreviation") end
-    local rounding = enum_option(object.rounding, 1, 1, "rounding")
+    if width == nil then width = enum_option(methods.GetDefaultAbbreviation(object), 0, 2, "abbreviation") end
+    local rounding_value = methods.GetRounding and methods.GetRounding(object) or object.rounding
+    local rounding = enum_option(rounding_value, 1, 1, "rounding")
     local can_round_up = object.canRoundUpLastUnit
     if can_round_up == nil then can_round_up = true end
     if type(can_round_up) ~= "boolean" then error("SecondsFormatter round-up flag must be boolean", 3) end

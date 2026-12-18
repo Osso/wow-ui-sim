@@ -148,11 +148,6 @@ fn clock_index(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(1);
         }
     }
-    if string_key(state, key).as_deref() == Some("time") {
-        let time = read_clock(state, receiver)?.time;
-        state.push(Val::Num(time));
-        return Ok(1);
-    }
     let value = crate::c_api::luaobject::object_env(state, receiver)
         .map(|env| raw_get(state, env, key))
         .unwrap_or(Val::Nil);
@@ -177,10 +172,7 @@ fn clock_newindex(state: &mut LuaState) -> LuaResult<u32> {
         Val::Table(methods_ref) => raw_get(state, methods_ref, key) != Val::Nil,
         _ => false,
     };
-    if is_method
-        || key_name.as_deref() == Some("time")
-        || key_name.as_deref().is_some_and(is_metamethod)
-    {
+    if is_method || key_name.as_deref().is_some_and(is_metamethod) {
         let rendered = key_name.unwrap_or_else(|| key.type_name().to_owned());
         return Err(runtime_error(format!(
             "Attempted to assign to read-only key {rendered}"

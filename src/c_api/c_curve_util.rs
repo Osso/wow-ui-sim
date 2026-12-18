@@ -40,10 +40,12 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     use rilua::LuaApiMut;
     let install = lua.load_bytes(CURVES_LUA.as_bytes(), "@curve-util-bootstrap")?;
     let state = lua.state_mut();
+    let is_forever = cfg!(feature = "client-wowforever");
     let arguments = [
         host_function(state, "CurveUtil.ReadInput", read_curve_input),
         host_function(state, "CurveUtil.WrapOutput", wrap_curve_output),
         host_function(state, "CurveUtil.HasSecretValue", curve_has_secret_value),
+        rilua::Val::Bool(is_forever),
     ];
     lua.call_function(&install, &arguments)?;
     #[cfg(feature = "boolean-color-selection")]

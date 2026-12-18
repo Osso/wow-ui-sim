@@ -169,6 +169,7 @@ local formatter_type = luaobject.make_type(
   methods,
   { FormatNumber = luaobject.shared_format_number() },
   { lookup = function(object, key)
+      if key == "defaultAbbreviation" or key == "rounding" then return nil end
       local values = configurations[object]
       if values ~= nil then return values[key] end
       return nil

@@ -350,7 +350,10 @@ mod tests {
                 formatter:SetMinInterval(Enum.SecondsFormatterInterval.Seconds)
                 formatter:SetMaxIntervalCurve(curve)
                 formatter:SetDesiredUnitCount(1)
-                if formatter.defaultAbbreviation ~= Enum.SecondsFormatterAbbreviation.OneLetter then return "seconds_formatter_abbrev" end
+                if formatter.defaultAbbreviation ~= nil then return "seconds_formatter_property" end
+                formatter.defaultAbbreviation = 0
+                if formatter:GetDefaultAbbreviation() ~= Enum.SecondsFormatterAbbreviation.OneLetter then return "seconds_formatter_abbrev" end
+                if formatter.defaultAbbreviation ~= 0 then return "seconds_formatter_field" end
                 local invoked = nil
                 local callback = C_FunctionContainers.CreateCallback(function(value) invoked = value end)
                 if type(callback) ~= "userdata" then return "callback_type" end

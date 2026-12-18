@@ -7,9 +7,11 @@
 - `Copy()` creates a distinct handle with independent points and the same interpolation configuration. Per-instance addon fields remain writable; methods remain read-only.
 - Aura option processors accept registered curve handles of the required kind, not tables impersonating curves with `Evaluate` and `Copy` fields.
 - Numeric interpolation selects adjacent points by ascending x, independent of `AddPoint` insertion order. The cached EncounterTimeline alpha curve adds descending track keys; Short must evaluate to its configured1.0, not insertion-order extrapolation1.4. Copy retains ordered evaluation and independent later point insertion. This is a simulator requirement grounded in that real consumer, not complete native curve-ordering/extrapolation parity.
-- Color linear interpolation operates on RGBA channels, returning a ColorMixin value. Color Step interpolation holds the preceding point and switches at the next point, covering BetterBlizzFrames' duration-color initialization. Existing color insertion-order snapshot policy is unchanged.
+- Color evaluation supports Linear, Step, Cosine, and Cubic modes. Linear blends adjacent RGBA channels and clamps outside the endpoints; Step holds the last point at or below the query and clamps outside; Cosine uses half-cosine easing and clamps outside. Cubic equals Cosine for two or three points and uses uniform Catmull-Rom for four or more, clamped to the second and penultimate point colors outside the inner interval. Channels are independent with no gamma or premultiply. `EvaluateUnpacked` returns byte-normalized channels without saturation, keeping the low byte so overshoot can wrap; rounding ties, nonfinite positions, and duplicate positions remain UNKNOWN from the clean-room answer (2026-12-17). Existing color insertion-order storage remains unchanged.
 
 - `GetType()` returns the stored interpolation mode as one number for scalar and color curves: default Linear (`0`), changes to Step (`1`) and back, and independently copied mode state. This is a best-effort simulator storage contract, not proof of native defaults or non-linear evaluation.
+
+- Clean-room verified scalar curve semantics (2026-12-17): `HasSecretValues()` reads a separate object marker (true only for marker state `1`, not stored values); accepted secret `AddPoint`/`SetPoints` input sets it; point replacement and `ClearPoints` keep it; evaluation never writes it; Forever marker state `2` rejects secret input. `SetToDefaults()` empties points, resets type to Linear (`0`), clears marker state `1`, and preserves marker state `2`. Scalar point indices are one-based, converted by subtracting one with truncation: `0` returns nil from `GetPoint` and errors in `RemovePoint`; negative and over-range numeric conversions error; an accepted in-range numeric index beyond the list returns nil from `GetPoint`; `RemovePoint` compacts remaining points. `GetPoint` returns fresh `Vector2DMixin` `{x,y}` tables and `GetPoints` a fresh dense list. `SetPoints` replaces, sorts by increasing x, and rejects more than 256 points without replacing. Sparse lists and equal-x ordering remain UNKNOWN.
 
 - Color curves expose `GetPoint(index)` as one point record `{x, y}` or one nil. The simulator uses one-based stored order, returns nil for an unconfigured ordinary integer index, and copies the record and RGBA color so returned-data mutation cannot alter curve state. These indexing and copy rules are best-effort policies; the pinned 12.0.0 contract establishes a numeric index and nilable `LuaColorCurvePoint`, not their complete native semantics.
 
@@ -19,7 +21,7 @@
 
 - Color `SetPoints(points)` replaces stored points from an array of `{x, y}` records with zero return values; empty input clears points. Stored order and copied input records/RGBA colors are simulator policies. Input mutation and replacement on one copied curve must not change the other curve's points or evaluation. Native validation, identity and failure semantics remain unverified.
 
-- Color `EvaluateUnpacked(x)` returns exactly four numeric RGBA channels from existing curve evaluation. Empty, single-point, Linear interior and Step interior values follow existing simulator policies; this does not establish native interpolation, extrapolation, coercion/error or security semantics.
+- Color `EvaluateUnpacked(x)` returns exactly four numeric RGBA channels from curve evaluation. Empty curves return transparent black, single points return the constant color, and the verified interpolation modes above apply. Output channels are converted back to bytes without saturation. Coercion/error and secrecy details for color evaluation remain bounded by the clean-room answer (2026-12-17).
 
 ## Current numeric ordering regression — 2026-10-14
 
@@ -45,7 +47,7 @@ Color `EvaluateUnpacked`: tests `c8c6afbc5` reproduce its absence (RED 0/4); `ba
 
 ## Remaining limits
 
-This slice does not claim complete native curve semantics. Numeric non-linear modes retain their previous behavior. Color Cosine/Cubic interpolation and evaluation below the first configured point explicitly report unsupported behavior. Existing segment ordering and upper endpoint selection remain; native extrapolation modes, duplicate-point ordering, secrecy, and unimplemented curve methods are not established here.
+This slice does not claim complete native curve semantics. Numeric non-linear modes retain their previous behavior. The clean-room answer (2026-12-17) verifies the scalar point/index rules, secret-marker lifecycle, and color interpolation/byte-output rules above; rounding ties, sparse and duplicate point positions, and scalar non-linear interpolation remain UNKNOWN or best-effort.
 
 ## Implementation
 

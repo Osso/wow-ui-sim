@@ -365,7 +365,11 @@ fn seconds_formatter_configuration_survives_gc_and_preserves_existing_methods() 
         formatter:SetMaxInterval(4)
         formatter:SetMaxIntervalCurve(curve)
         formatter:SetDesiredUnitCount(2)
-        assert(formatter.defaultAbbreviation == 2 and formatter.rounding == 1)
+        assert(formatter.defaultAbbreviation == nil and formatter.rounding == nil)
+        formatter.defaultAbbreviation = 0
+        formatter.rounding = 0
+        assert(formatter:GetDefaultAbbreviation() == 2 and formatter:GetRounding() == 1)
+        assert(formatter.defaultAbbreviation == 0 and formatter.rounding == 0)
         assert(formatter.canRoundUpLastUnit == true)
         assert(formatter.minInterval == 3 and formatter.maxInterval == 4)
         assert(formatter.maxIntervalCurve == curve and formatter.desiredUnitCount == 2)
@@ -378,4 +382,27 @@ fn seconds_formatter_configuration_survives_gc_and_preserves_existing_methods() 
         } else { "assert(formatter:Format(2.5) == '2.5')" }),
     )
     .unwrap();
+}
+
+#[test]
+fn lowercase_abbreviation_and_rounding_fields_stay_per_instance_only() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local formatter = C_StringUtil.CreateSecondsFormatter()
+        assert(formatter.defaultAbbreviation == nil and formatter.rounding == nil)
+        formatter:SetDefaultAbbreviation(2)
+        formatter:SetRounding(1)
+        assert(formatter:GetDefaultAbbreviation() == 2 and formatter:GetRounding() == 1)
+        formatter.defaultAbbreviation = 0
+        formatter.rounding = 0
+        assert(formatter.defaultAbbreviation == 0 and formatter.rounding == 0)
+        assert(formatter:GetDefaultAbbreviation() == 2 and formatter:GetRounding() == 1)
+        local other = C_StringUtil.CreateSecondsFormatter()
+        assert(other.defaultAbbreviation == nil and other.rounding == nil)
+        other.defaultAbbreviation = 7
+        assert(other.defaultAbbreviation == 7 and formatter.defaultAbbreviation == 0)
+    "#,
+    )
+    .expect("lowercase abbreviation and rounding fields are ordinary independent fields");
 }

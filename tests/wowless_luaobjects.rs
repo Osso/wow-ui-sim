@@ -160,24 +160,53 @@ local secret_value = secret_curve:Evaluate(2)
 assert(issecretvalue(secret_value) and secretunwrap(secret_value) == 9,
   "secret configured curve produced a public result")
 secret_curve:SetPoints({ { x = 0, y = 7 }, { x = 1, y = 9 } })
-assert(secret_curve:HasSecretValues() == false)
-local public_value = secret_curve:Evaluate(2)
+assert(secret_curve:HasSecretValues() == true, "replacement cleared secret marker")
+local replaced_value = secret_curve:Evaluate(2)
+assert(issecretvalue(replaced_value) and secretunwrap(replaced_value) == 9,
+  "secret marker did not keep replaced curve result secret")
+secret_curve:ClearPoints()
+assert(secret_curve:HasSecretValues() == true, "ClearPoints cleared secret marker")
+secret_curve:SetToDefaults()
+assert(secret_curve:HasSecretValues() == false, "SetToDefaults kept marker state 1")
+local plain_curve = C_CurveUtil.CreateCurve()
+plain_curve:SetPoints({ { x = 0, y = 7 }, { x = 1, y = 9 } })
+local query_secret = plain_curve:Evaluate(secretwrap(0.5))
+assert(issecretvalue(query_secret) and secretunwrap(query_secret) == 8,
+  "secret query did not yield a secret result")
+assert(plain_curve:HasSecretValues() == false, "evaluation wrote the secret marker")
+local public_value = plain_curve:Evaluate(2)
 assert(not issecretvalue(public_value) and public_value == 9, "plain curve remained secret")
+local secret_color = C_CurveUtil.CreateColorCurve()
+secret_color:SetPoints({ {x=0, y=secretwrap(CreateColor(0, 1, 0, 1))} })
+assert(secret_color:HasSecretValues() == true)
+secret_color:SetPoints({ {x=0, y=CreateColor(0, 1, 0, 1)} })
+assert(secret_color:HasSecretValues() == true, "color replacement cleared marker")
+secret_color:ClearPoints()
+assert(secret_color:HasSecretValues() == true, "color ClearPoints cleared marker")
+local sr = secret_color:EvaluateUnpacked(0)
+assert(issecretvalue(sr) and secretunwrap(sr) == 0, "color marker did not protect empty result")
+secret_color:SetToDefaults()
+assert(secret_color:HasSecretValues() == false)
 
 local color_curve = C_CurveUtil.CreateColorCurve()
 color_curve:AddPoint(0, CreateColor(1, 0, 0, 1))
-color_curve:AddPoint(1, CreateColor(0, 1, 0, 1))
-local r, g, b, a = color_curve:EvaluateUnpacked(0.5)
-assert(math.abs(r - 0.5) < 1e-9 and math.abs(g - 0.5) < 1e-9 and b == 0 and a == 1)
+color_curve:AddPoint(3, CreateColor(0, 1, 0, 1))
+local r, g, b, a = color_curve:EvaluateUnpacked(1)
+assert(math.abs(r - 170 / 255) < 1e-12 and math.abs(g - 85 / 255) < 1e-12
+  and b == 0 and a == 1, "linear color channels were not byte-normalized")
 
--- Manual clock state is live and host-owned.
+-- Manual clock exposes methods only; lowercase time is plain per-instance storage.
 local clock = C_DurationUtil.CreateManualClock(2)
-assert(clock.time == 2)
+assert(clock.time == nil)
 clock:AdvanceTime(3)
-assert(clock:SetTime(7) == nil and clock:GetTime() == 7 and clock.time == 7)
+assert(clock:SetTime(7) == nil and clock:GetTime() == 7 and clock.time == nil)
+clock.time = 99
+assert(clock.time == 99 and clock:GetTime() == 7)
+clock.time = nil
+assert(clock.time == nil)
 clock:RewindTime(2)
 assert(clock:GetTime() == 5)
-assert(not pcall(function() clock.time = 1 end))
+assert(not pcall(function() clock.GetTime = function() return 999 end end))
 clock:ResetTime()
 assert(clock:GetTime() == 0)
 
@@ -221,4 +250,36 @@ fn luaobjects_userdata_protocol_and_dispatch() {
     let env = WowLuaEnv::new().expect("lua env");
     let result: String = env.eval(LUAOBJECT_PROTOCOL).expect("luaobjects protocol");
     assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_curve_marker_state_two_rejects_secret_input_and_survives_defaults() {
+    let env = WowLuaEnv::new().expect("lua env");
+    env.exec(
+        r#"
+        local function curve_state(object)
+            local registry = debug.getregistry().__wow_curve_objects
+            for key, value in pairs(registry) do
+                if key == object then return value end
+            end
+            error('curve state missing')
+        end
+        local curve = C_CurveUtil.CreateCurve()
+        local state = curve_state(curve)
+        state.secretMarker = 2
+        assert(not pcall(curve.AddPoint, curve, 0, secretwrap(1)))
+        assert(curve:GetPointCount() == 0 and state.secretMarker == 2)
+        curve:SetToDefaults()
+        assert(state.secretMarker == 2 and curve:HasSecretValues() == false)
+        local color = C_CurveUtil.CreateColorCurve()
+        state = curve_state(color)
+        state.secretMarker = 2
+        assert(not pcall(color.SetPoints, color, {
+            {x=0, y=secretwrap(CreateColor(1, 0, 0, 1))},
+        }))
+        assert(color:GetPointCount() == 0 and state.secretMarker == 2)
+    "#,
+    )
+    .expect("Forever marker state 2 rejects secret curve inputs and survives SetToDefaults");
 }

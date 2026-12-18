@@ -934,11 +934,11 @@ fn duration_curve_missing_and_wrong_curves_are_rejected_without_mutation() {
 fn duration_curve_unsupported_color_interpolation_propagates_evaluator_error() {
     duration_curve_env().exec(r#"
         local curve = NewDurationColorCurve(10)
-        curve:SetType(Enum.LuaCurveType.Cubic)
+        curve:SetType(99)
         local expected = 'Color curve interpolation type is not modeled'
         local ok, directError = pcall(curve.Evaluate, curve, 5)
         assert(not ok and tostring(directError):find(expected, 1, true),
-            'fixture must exercise the existing unsupported Cubic color evaluator')
+            'fixture must exercise an unsupported color curve mode')
         for _, entry in ipairs(methods) do
             local succeeded, message = pcall(duration[entry[1]], duration, curve)
             assert(not succeeded, entry[1] .. ' must propagate the curve error')

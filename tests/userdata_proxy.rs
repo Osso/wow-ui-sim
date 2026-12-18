@@ -1609,7 +1609,8 @@ fn color_curve_evaluate_unpacked_single_point() {
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
         assert(type(b) == 'number' and type(a) == 'number')
-        assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.875)
+        assert(math.abs(r - 32 / 255) < 1e-9 and math.abs(g - 64 / 255) < 1e-9)
+        assert(math.abs(b - 128 / 255) < 1e-9 and math.abs(a - 223 / 255) < 1e-9)
         "#,
     )
     .expect("single color point returns exactly four numeric RGBA channels");
@@ -1628,7 +1629,8 @@ fn color_curve_evaluate_unpacked_linear_interior() {
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
         assert(type(b) == 'number' and type(a) == 'number')
-        assert(r == 0.25 and g == 0.375 and b == 0.4375 and a == 0.78125)
+        assert(math.abs(r - 64 / 255) < 1e-9 and math.abs(g - 96 / 255) < 1e-9)
+        assert(math.abs(b - 112 / 255) < 1e-9 and math.abs(a - 199 / 255) < 1e-9)
         "#,
     )
     .expect("linear interior returns exactly four interpolated numeric RGBA channels");
@@ -1647,7 +1649,8 @@ fn color_curve_evaluate_unpacked_step_interior() {
         local r, g, b, a = curve:EvaluateUnpacked(0.375)
         assert(type(r) == 'number' and type(g) == 'number')
         assert(type(b) == 'number' and type(a) == 'number')
-        assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.875)
+        assert(math.abs(r - 32 / 255) < 1e-9 and math.abs(g - 64 / 255) < 1e-9)
+        assert(math.abs(b - 128 / 255) < 1e-9 and math.abs(a - 223 / 255) < 1e-9)
         "#,
     )
     .expect("Step interior returns exactly four numeric left-point RGBA channels");
