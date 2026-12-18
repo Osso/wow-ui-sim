@@ -1,18 +1,12 @@
 //! Supplied current-area identity and AreaTable flags.
 
-use std::collections::HashMap;
-
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 const PVP_POI_FLAG: u32 = 32768;
 
-#[derive(Debug, Clone, Default)]
-pub struct AreaPvpInputs {
-    pub current_area_id: Option<u32>,
-    pub area_flags: HashMap<u32, u32>,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::AreaPvpInputs;
 
 pub(crate) fn is_subzone_pvp_poi(state: &mut LuaState) -> LuaResult<u32> {
     let flagged = {

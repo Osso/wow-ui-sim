@@ -1,17 +1,3 @@
-//! Passive supplied inputs and observable requests; not native use effects.
-use std::collections::HashSet;
+//! Re-exports the data-only state types from state_types.
 
-#[derive(Debug, Default)]
-pub struct ContainerActions {
-    /// Simulator-authored eligibility, independent of the native item catalog.
-    pub usable_items: HashSet<u32>,
-    /// Accepted dispatches only; no consumption, casting, or cooldown implied.
-    pub use_requests: Vec<ContainerUseRequest>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ContainerUseRequest {
-    pub bag: i32,
-    pub slot: i32,
-    pub item_id: u32,
-}
+pub use crate::lua_api::state_types::data::container_actions::*;

@@ -1,7 +1,3 @@
-//! Explicit host snapshot only; no pricing or transaction lifecycle.
+//! Re-exports the data-only state types from state_types.
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PendingTransmogCost {
-    pub cost: u64,
-    pub modifier_flags: u32,
-}
+pub use crate::lua_api::state_types::data::transmog_outfit_pending_cost::*;
