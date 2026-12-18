@@ -3,6 +3,7 @@
 //! Standalone functions extracted from `env.rs` that are called during
 //! `WowLuaEnv::new()` and from event/script dispatch paths.
 
+mod api_surface_wrapper;
 mod bootstrap;
 mod enums;
 mod frames;
@@ -76,9 +77,11 @@ pub(super) fn init_lua_state(
     register_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
+    api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
     copy_legacy_unit_globals_to_secureenv(lua)?;
     let screen_kind = state.borrow().screen_kind;
     install_secure_runtime_surface(lua, screen_kind)?;
+    api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
     finalize_lua_bootstrap(lua, &state)?;
     Ok(())
 }

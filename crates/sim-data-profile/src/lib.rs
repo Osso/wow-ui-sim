@@ -61,6 +61,14 @@ pub mod cvar_info;
     path = "../data/cvar_profile_wowforever.rs"
 )]
 pub mod cvar_profile;
+
+#[cfg_attr(feature = "profile-retail", path = "../data/api_profile_retail.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/api_profile_ptr.rs")]
+#[cfg_attr(
+    feature = "client-wowforever",
+    path = "../data/api_profile_wowforever.rs"
+)]
+pub mod api_profile;
 #[rustfmt::skip]
 #[cfg_attr(feature = "profile-retail", path = "../data/item_effects_retail.rs")]
 #[cfg_attr(feature = "client-ptr", path = "../data/item_effects_ptr.rs")]
