@@ -378,21 +378,31 @@ fn diagonal_taxi_route_pixels_follow_two_destination_slopes() {
 
 #[cfg(feature = "client-wowforever")]
 fn assert_route_pixels(shown: &RgbaImage, hidden: &RgbaImage, from: ScreenRect, to: ScreenRect) {
-    let center = |(x,y,w,h): ScreenRect| (x+w/2.0, HEIGHT as f32-y-h/2.0);
-    let (x1,y1)=center(from);
-    let (x2,y2)=center(to);
-    let slope=(y2-y1)/(x2-x1);
-    let mut near=0;
-    let mut far=0;
-    for x in (x1+20.0) as u32..(x2-20.0) as u32 {
-        for y in (y1.min(y2)-20.0) as u32..(y1.max(y2)+20.0) as u32 {
-            if shown.get_pixel(x,y)!=hidden.get_pixel(x,y) {
-                if (y as f32-y1-(x as f32-x1)*slope).abs()<20.0 { near+=1; } else { far+=1; }
+    let center = |(x, y, w, h): ScreenRect| (x + w / 2.0, HEIGHT as f32 - y - h / 2.0);
+    let (x1, y1) = center(from);
+    let (x2, y2) = center(to);
+    let slope = (y2 - y1) / (x2 - x1);
+    let mut near = 0;
+    let mut far = 0;
+    for x in (x1 + 20.0) as u32..(x2 - 20.0) as u32 {
+        for y in (y1.min(y2) - 20.0) as u32..(y1.max(y2) + 20.0) as u32 {
+            if shown.get_pixel(x, y) != hidden.get_pixel(x, y) {
+                if (y as f32 - y1 - (x as f32 - x1) * slope).abs() < 20.0 {
+                    near += 1;
+                } else {
+                    far += 1;
+                }
             }
         }
     }
-    assert!(near>100, "route pixels must connect the nodes: near={near}, far={far}");
-    assert!(far<near/5, "route must not repeat stripes: near={near}, far={far}");
+    assert!(
+        near > 100,
+        "route pixels must connect the nodes: near={near}, far={far}"
+    );
+    assert!(
+        far < near / 5,
+        "route must not repeat stripes: near={near}, far={far}"
+    );
 }
 
 #[cfg(feature = "client-wowforever")]

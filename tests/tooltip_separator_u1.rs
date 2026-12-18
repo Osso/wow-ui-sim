@@ -113,7 +113,10 @@ fn retail_u1_original_separator_spans_its_blank_row() {
 
     env.exec("U1Tooltip:ClearLines(); U1Tooltip:AddLine('Replacement'); U1Tooltip:Show()")
         .unwrap();
-    assert!(emitted_dividers(&env).is_empty(), "cleared attachment is not drawn");
+    assert!(
+        emitted_dividers(&env).is_empty(),
+        "cleared attachment is not drawn"
+    );
 }
 
 #[test]

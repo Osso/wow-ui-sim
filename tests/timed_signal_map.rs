@@ -57,8 +57,8 @@ fn timed_signal_map_replaces_cancels_and_dispatches_due_key() {
 
 #[test]
 fn timed_signal_map_accepts_secure_secret_deadline_before_enforcing_map_access() {
-    use rilua::table_security::wrap_host_secret_number;
     use rilua::LuaApiMut;
+    use rilua::table_security::wrap_host_secret_number;
 
     let env = WowLuaEnv::new().unwrap();
     let addons = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();

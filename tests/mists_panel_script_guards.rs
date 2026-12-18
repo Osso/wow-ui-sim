@@ -37,7 +37,8 @@ fn write_executable(path: &std::path::Path, contents: &str) {
 #[cfg(unix)]
 fn path_with_prepend(directory: &std::path::Path) -> std::ffi::OsString {
     let current_path = std::env::var_os("PATH").expect("PATH should be set");
-    let paths = std::iter::once(directory.to_path_buf()).chain(std::env::split_paths(&current_path));
+    let paths =
+        std::iter::once(directory.to_path_buf()).chain(std::env::split_paths(&current_path));
 
     std::env::join_paths(paths).expect("failed to prepend fake executable directory to PATH")
 }

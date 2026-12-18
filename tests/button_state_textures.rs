@@ -5,8 +5,8 @@
 //! HighlightTexture, DisabledTexture) that should only render when the
 //! button is in the corresponding state.
 
-use wow_ui_sim::lua_api::WowLuaEnv;
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Helper: build a quad batch for a named subtree with given button state.
 fn build_batch_for_button(

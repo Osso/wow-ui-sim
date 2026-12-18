@@ -34,7 +34,8 @@ fn builtin_earn_random_achievement_earns_and_notifies_toast_listener() {
     } else {
         (8, "Level 30")
     };
-    env.exec(&format!("EXPECTED_ACHIEVEMENT_ID = {expected_id}")).unwrap();
+    env.exec(&format!("EXPECTED_ACHIEVEMENT_ID = {expected_id}"))
+        .unwrap();
     let result: String = env
         .eval(
             r#"
@@ -78,7 +79,8 @@ fn builtin_earn_random_achievement_earns_and_notifies_toast_listener() {
         .unwrap();
 
     assert_eq!(
-        result, format!("true|ACHIEVEMENT_EARNED|{expected_id}|{expected_name}|{expected_name}"),
+        result,
+        format!("true|ACHIEVEMENT_EARNED|{expected_id}|{expected_name}|{expected_name}"),
         "random achievement command should earn a seeded achievement and notify the toast event listener"
     );
 }

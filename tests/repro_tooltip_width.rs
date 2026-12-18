@@ -28,7 +28,10 @@ fn test_tooltip_width_with_colors() {
     .unwrap();
     let width_without_markup = measure_tooltip_width(&env, &mut font_system);
 
-    assert!(width_without_markup > 30.0, "visible text must contribute width");
+    assert!(
+        width_without_markup > 30.0,
+        "visible text must contribute width"
+    );
     assert!(
         (width_with_markup - width_without_markup).abs() < 1.0,
         "nested color markup must not change tooltip width: {width_with_markup} vs {width_without_markup}"

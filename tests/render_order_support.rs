@@ -13,11 +13,11 @@ mod event_helpers;
 mod panel_fixtures;
 
 use image::RgbaImage;
-use std::path::{Path, PathBuf};
-use std::{cell::RefCell, rc::Rc};
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+use std::path::{Path, PathBuf};
+use std::{cell::RefCell, rc::Rc};
 use wow_ui_sim::loader::discover_blizzard_addon_closure_for_screen as load_blizzard_addon_closure_for_screen;
 use wow_ui_sim::lua_api::{SimState, WowLuaEnv};
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, QuadVertex, TextureRequest, WowFontSystem};
@@ -239,7 +239,9 @@ fn frame_request_path(state: &SimState, id: u64) -> Option<String> {
 }
 
 pub(crate) fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT")))
+    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
+    )))
 }
 
 pub(crate) const ISOLATED_WORLD_MAP_ROOT_ADDONS: &[&str] = &[
@@ -326,7 +328,6 @@ mod tests {
     use super::*;
     use wow_ui_sim::widget::{Frame, WidgetType};
 
-
     fn pin_circle() -> Frame {
         let mut frame = Frame {
             id: 30,
@@ -382,7 +383,10 @@ mod tests {
         let (circle_id, icon_id, circle_rect, circle_request, icon_request) = &pairs[0];
         assert_eq!((*circle_id, *icon_id), (30, 40));
         assert_eq!((circle_rect.width, circle_rect.height), (32.0, 32.0));
-        assert_eq!(circle_request, "Interface/Circle@crop:0.100000,0.900000,0.200000,0.800000");
+        assert_eq!(
+            circle_request,
+            "Interface/Circle@crop:0.100000,0.900000,0.200000,0.800000"
+        );
         assert_eq!(icon_request, "Interface/Icon");
     }
 }

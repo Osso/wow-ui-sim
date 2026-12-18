@@ -29,7 +29,10 @@ fn original_equipment_tooltip_records_hovered_item_location() {
             .unwrap();
         let sim = env.state().borrow();
         let location = sim.cursor_storage.hovered_item.as_ref();
-        assert_eq!(location.and_then(|item| item.equipment_slot_index), Some(slot));
+        assert_eq!(
+            location.and_then(|item| item.equipment_slot_index),
+            Some(slot)
+        );
         assert!(sim.cursor_item.is_none(), "hover must not pick up the item");
     }
 }
@@ -46,8 +49,10 @@ fn original_equipment_tooltip_leave_clears_hovered_location() {
         });
         env.exec(&format!("PaperDollItemSlotButton_OnLeave({button})"))
             .unwrap();
-        assert!(env.state().borrow().cursor_storage.hovered_item.is_none(),
-            "leaving {button} must clear its reported location");
+        assert!(
+            env.state().borrow().cursor_storage.hovered_item.is_none(),
+            "leaving {button} must clear its reported location"
+        );
     }
 }
 
@@ -64,8 +69,11 @@ fn original_trade_tooltip_toggles_trade_item_hover() {
         env.state().borrow_mut().cursor_storage.hovering_trade_item = !expected;
         env.exec(&format!("{button}:GetScript('{script}')({button})"))
             .unwrap();
-        assert_eq!(env.state().borrow().cursor_storage.hovering_trade_item, expected,
-            "original recipient {script} must update the hovered trade state");
+        assert_eq!(
+            env.state().borrow().cursor_storage.hovering_trade_item,
+            expected,
+            "original recipient {script} must update the hovered trade state"
+        );
     }
 }
 
@@ -300,33 +308,33 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
     let second_height = fonts.measure_text_height("Anchor", None, second_size, None, 0.0, false);
     let mut expected = QuadBatch::new();
     emit_text_quads(
-&mut expected,
-&mut fonts,
-&mut glyphs,
-wow_ui_sim::render::glyph::StyledTextRequest {
-shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-text: "Anchor",
-bounds: Rectangle::new(Point::new(117.0, 221.0), Size::new(200.0, first_height)),
-font_path: None,
-font_size: first_size,
-word_wrap: false,
-max_lines: 0,
-spacing: 0.0,
-smooth_scaling: false,
-},
-style: wow_ui_sim::render::glyph::TextStyle {
-color: [1.0; 4],
-justify_h: TextJustify::Left,
-justify_v: TextJustify::Center,
-shadow: None,
-shadow_offset: (0.0, 0.0),
-outline: TextOutline::None,
-alpha_gradient: None,
-},
-pre_stripped: None,
-},
-wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
-);
+        &mut expected,
+        &mut fonts,
+        &mut glyphs,
+        wow_ui_sim::render::glyph::StyledTextRequest {
+            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+                text: "Anchor",
+                bounds: Rectangle::new(Point::new(117.0, 221.0), Size::new(200.0, first_height)),
+                font_path: None,
+                font_size: first_size,
+                word_wrap: false,
+                max_lines: 0,
+                spacing: 0.0,
+                smooth_scaling: false,
+            },
+            style: wow_ui_sim::render::glyph::TextStyle {
+                color: [1.0; 4],
+                justify_h: TextJustify::Left,
+                justify_v: TextJustify::Center,
+                shadow: None,
+                shadow_offset: (0.0, 0.0),
+                outline: TextOutline::None,
+                alpha_gradient: None,
+            },
+            pre_stripped: None,
+        },
+        wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
+    );
     assert!(!actual.vertices.is_empty() && !expected.vertices.is_empty());
     let actual_first = actual
         .vertices
@@ -344,36 +352,36 @@ wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
         .position;
     let mut expected_second = QuadBatch::new();
     emit_text_quads(
-&mut expected_second,
-&mut fonts,
-&mut glyphs,
-wow_ui_sim::render::glyph::StyledTextRequest {
-shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-text: "Anchor",
-bounds: Rectangle::new(
-            Point::new(117.0, 221.0 + first_height + 2.0),
-            Size::new(200.0, second_height),
-        ),
-font_path: None,
-font_size: second_size,
-word_wrap: false,
-max_lines: 0,
-spacing: 0.0,
-smooth_scaling: false,
-},
-style: wow_ui_sim::render::glyph::TextStyle {
-color: [1.0; 4],
-justify_h: TextJustify::Left,
-justify_v: TextJustify::Center,
-shadow: None,
-shadow_offset: (0.0, 0.0),
-outline: TextOutline::None,
-alpha_gradient: None,
-},
-pre_stripped: None,
-},
-wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
-);
+        &mut expected_second,
+        &mut fonts,
+        &mut glyphs,
+        wow_ui_sim::render::glyph::StyledTextRequest {
+            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+                text: "Anchor",
+                bounds: Rectangle::new(
+                    Point::new(117.0, 221.0 + first_height + 2.0),
+                    Size::new(200.0, second_height),
+                ),
+                font_path: None,
+                font_size: second_size,
+                word_wrap: false,
+                max_lines: 0,
+                spacing: 0.0,
+                smooth_scaling: false,
+            },
+            style: wow_ui_sim::render::glyph::TextStyle {
+                color: [1.0; 4],
+                justify_h: TextJustify::Left,
+                justify_v: TextJustify::Center,
+                shadow: None,
+                shadow_offset: (0.0, 0.0),
+                outline: TextOutline::None,
+                alpha_gradient: None,
+            },
+            pre_stripped: None,
+        },
+        wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
+    );
     let expected_second = expected_second.vertices[0].position;
     assert!(
         (actual_second[0] - expected_second[0]).abs() < 0.01
@@ -800,36 +808,36 @@ fn blizzard_double_line_reserves_native_column_gap() {
     let mut reference = QuadBatch::new();
     let right_edge = 110.0 + width - 20.48;
     emit_text_quads(
-&mut reference,
-&mut font,
-&mut glyphs,
-wow_ui_sim::render::glyph::StyledTextRequest {
-shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-text: "Value",
-bounds: Rectangle::new(
-            Point::new(right_edge - 200.0, 210.0),
-            Size::new(200.0, 17.0),
-        ),
-font_path: None,
-font_size: 14.0,
-word_wrap: false,
-max_lines: 0,
-spacing: 0.0,
-smooth_scaling: false,
-},
-style: wow_ui_sim::render::glyph::TextStyle {
-color: [1.0; 4],
-justify_h: TextJustify::Right,
-justify_v: TextJustify::Center,
-shadow: None,
-shadow_offset: (0.0, 0.0),
-outline: TextOutline::None,
-alpha_gradient: None,
-},
-pre_stripped: None,
-},
-wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
-);
+        &mut reference,
+        &mut font,
+        &mut glyphs,
+        wow_ui_sim::render::glyph::StyledTextRequest {
+            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+                text: "Value",
+                bounds: Rectangle::new(
+                    Point::new(right_edge - 200.0, 210.0),
+                    Size::new(200.0, 17.0),
+                ),
+                font_path: None,
+                font_size: 14.0,
+                word_wrap: false,
+                max_lines: 0,
+                spacing: 0.0,
+                smooth_scaling: false,
+            },
+            style: wow_ui_sim::render::glyph::TextStyle {
+                color: [1.0; 4],
+                justify_h: TextJustify::Right,
+                justify_v: TextJustify::Center,
+                shadow: None,
+                shadow_offset: (0.0, 0.0),
+                outline: TextOutline::None,
+                alpha_gradient: None,
+            },
+            pre_stripped: None,
+        },
+        wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX,
+    );
     let expected_right = reference.vertices[0].position;
     assert!(
         (actual_right[0] - expected_right[0]).abs() < 0.01
@@ -1714,7 +1722,9 @@ fn equipment_tooltip_game() -> WowLuaEnv {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_inspect_empty_equipment_does_not_show_local_items() {
-    equipment_tooltip_game().exec(INSPECT_EMPTY_TOOLTIP).unwrap();
+    equipment_tooltip_game()
+        .exec(INSPECT_EMPTY_TOOLTIP)
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1752,7 +1762,9 @@ const INSPECT_EMPTY_TOOLTIP: &str = r#"
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_backpack_hover_shows_selected_equipped_comparison() {
-    equipment_tooltip_game().exec(BACKPACK_COMPARISON_TOOLTIP).unwrap();
+    equipment_tooltip_game()
+        .exec(BACKPACK_COMPARISON_TOOLTIP)
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

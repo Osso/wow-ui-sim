@@ -48,13 +48,13 @@ mod native_layout;
 pub(crate) mod scrollbar;
 
 #[cfg(feature = "gui")]
-use std::cell::RefCell;
-#[cfg(feature = "gui")]
-use std::rc::Rc;
-#[cfg(feature = "gui")]
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+#[cfg(feature = "gui")]
+use std::cell::RefCell;
+#[cfg(feature = "gui")]
+use std::rc::Rc;
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "gui")]
@@ -762,7 +762,14 @@ fn test_chat_window_admin_inputs_render_as_docked_tabs() {
         .expect("chat window tab state");
     assert_eq!(
         tabs,
-        ("General Probe".into(), "Combat Probe".into(), true, true, true, true)
+        (
+            "General Probe".into(),
+            "Combat Probe".into(),
+            true,
+            true,
+            true,
+            true
+        )
     );
 }
 
