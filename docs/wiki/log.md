@@ -1,6 +1,6 @@
 ## [2026-12-17] implementation | Heartbeat layout visibility
 
-Recorded [visible-frame heartbeat dirty drain](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) and its inferred scope.
+Recorded [visible-frame heartbeat dirty drain](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17), including the shared GUI/headless tick entry, live highlight slot mapping, memoized ancestor visibility, and residual gaps.
 
 ## [2026-12-15] implementation | XML and callback boundaries
 
