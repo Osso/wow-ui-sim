@@ -32,7 +32,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 serde_json = "1.0"
 libc = "0.2"
 image = "0.25"
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "2b0ce0f098e2230ff7334262b77504e3283e4b38" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "2fc5a775df2fd5997e2b6f16cd38d99adefb3b80" }
 rustc-hash = "2.1.2"
 tokio = { version = "1", features = ["sync", "rt", "time"] }
 iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
