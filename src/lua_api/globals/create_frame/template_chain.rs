@@ -104,7 +104,7 @@ fn apply_runtime_template_chain_impl(
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
-    apply_chain_entries(state, frame_id, &chain)?;
+    apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     create_runtime_template_child_frames(state, &state_rc, frame_id, &frame_name, &chain)?;
@@ -230,6 +230,7 @@ fn apply_template_parent_links(
 
 fn apply_chain_entries(
     state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
@@ -252,13 +253,13 @@ fn apply_chain_entries(
     }
     for entry in chain {
         crate::lua_api::globals::template::direct::apply_xml_frame_level(
-            state,
+            state_rc,
             frame_id,
             &entry.frame,
             "",
         );
         crate::lua_api::globals::template::direct::apply_xml_frame_strata(
-            state,
+            state_rc,
             frame_id,
             &entry.frame,
             "",
