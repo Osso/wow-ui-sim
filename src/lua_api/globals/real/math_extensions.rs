@@ -3,7 +3,7 @@
 //! `Blizzard_SharedXMLBase/MathUtil.lua` aliases these functions directly, so
 //! they must be registered before Blizzard source loads.
 
-use crate::lua_api::methods::{table_get, table_set};
+use crate::lua_api::methods::table_get;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
