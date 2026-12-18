@@ -203,7 +203,13 @@ local function make_vector(x, y)
 end
 
 local function copy_point(point, isColor)
-    return make_vector(point.x, copy_value(point.y, isColor))
+    if isColor then return {x=point.x, y=copy_value(point.y, true)} end
+    return make_vector(point.x, point.y)
+end
+
+local function truncate_index(value)
+    if value >= 0 then return math.floor(value) end
+    return math.ceil(value)
 end
 
 local function convert_index(index, level)
@@ -211,7 +217,7 @@ local function convert_index(index, level)
         error('point index must be numeric', level + 1)
     end
     if index < 0 or index > 2147483647 then error('point index out of range', level + 1) end
-    return math.floor(index)
+    return truncate_index(index - 1) + 1
 end
 
 local baseImpl = {}
@@ -266,7 +272,7 @@ end
 local function build_replacement(points, isColor)
     local count = 0
     for _ in ipairs(points) do count = count + 1 end
-    if count > 256 then error('curve point count exceeds 256', 3) end
+    if not isColor and count > 256 then error('curve point count exceeds 256', 3) end
     local replacement = {}
     local secret = false
     for index = 1, count do

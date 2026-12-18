@@ -102,3 +102,60 @@ fn color_curve_catmull_rom_clamps_inner_interval_and_wraps_byte_overflow() {
     )
     .unwrap();
 }
+
+const COLOR_COSINE_ASYMMETRIC: &str = r#"
+        local function near(actual, expected)
+            return math.abs(actual - expected) < 1e-9
+        end
+        local cosine = C_CurveUtil.CreateColorCurve()
+        cosine:SetType(Enum.LuaCurveType.Cosine)
+        cosine:AddPoint(0, CreateColor(0.1, 0.2, 0.3, 0.4))
+        cosine:AddPoint(2, CreateColor(0.9, 0.6, 0.7, 0.8))
+        local start = cosine:Evaluate(0)
+        assert(near(start.r, 0.1) and near(start.g, 0.2) and near(start.b, 0.3)
+            and near(start.a, 0.4))
+        local finish = cosine:Evaluate(2)
+        assert(near(finish.r, 0.9) and near(finish.g, 0.6) and near(finish.b, 0.7)
+            and near(finish.a, 0.8))
+        local weight = (1 - math.cos(math.pi * 0.25)) * 0.5
+        local middle = cosine:Evaluate(0.5)
+        assert(near(middle.r, 0.1 + 0.8 * weight))
+        assert(near(middle.g, 0.2 + 0.4 * weight))
+        assert(near(middle.b, 0.3 + 0.4 * weight))
+        assert(near(middle.a, 0.4 + 0.4 * weight))
+        "#;
+
+#[test]
+fn color_curve_cosine_has_independent_asymmetric_endpoints_and_interior() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(COLOR_COSINE_ASYMMETRIC).unwrap();
+}
+
+const COLOR_POINT_RECORDS: &str = r#"
+        local curve = C_CurveUtil.CreateColorCurve()
+        curve:SetPoints({
+            {x=0.25, y=CreateColor(1, 0, 0, 1)},
+            {x=0.75, y=CreateColor(0, 1, 0, 1)},
+        })
+        local point = curve:GetPoint(1)
+        assert(point.x == 0.25 and point.y.r == 1 and point.y.g == 0)
+        assert(point.GetXY == nil and point.SetXY == nil)
+        local points = curve:GetPoints()
+        assert(#points == 2 and points[2].x == 0.75 and points[2].y.g == 1)
+        assert(points[1].GetXY == nil)
+        local copy = curve:Copy()
+        assert(copy:GetPoint(2).GetXY == nil)
+        local many = {}
+        for index = 1, 257 do
+            many[index] = {x=index, y=CreateColor(index / 257, 0, 0, 1)}
+        end
+        curve:SetPoints(many)
+        assert(curve:GetPointCount() == 257)
+        assert(curve:GetPoint(1).x == 1 and curve:GetPoint(257).x == 257)
+        "#;
+
+#[test]
+fn color_point_records_stay_plain_and_ignore_scalar_point_limit() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(COLOR_POINT_RECORDS).unwrap();
+}
