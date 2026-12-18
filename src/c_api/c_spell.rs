@@ -198,7 +198,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
     #[cfg(feature = "base-spell-relationships")]
     ("GetBaseSpell", super::spell_base::get_base_spell),
     ("GetSpellDescription", get_spell_description),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "GetItemModifiedAppearancesApplied",
         presentation::get_modified_appearances,
@@ -297,7 +297,7 @@ pub struct SpellUiFlags {
     priority_aura: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_ui_flags_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {

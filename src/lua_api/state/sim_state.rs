@@ -13,8 +13,12 @@ pub struct SimState {
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,
     pub click_binding_profile: Vec<ClickBindingInfo>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) gamepad_configuration_ids: Vec<crate::c_api::gamepad_configuration::ConfigId>,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    pub(crate) gamepad_runtime: crate::c_api::gamepad_runtime::GamepadRuntime,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) unit_observations:
         crate::lua_api::globals::real::unit_observations::UnitObservations,

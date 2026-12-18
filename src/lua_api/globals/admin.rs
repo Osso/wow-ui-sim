@@ -207,8 +207,6 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_housing::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let builder = crate::c_api::event_toasts::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -242,6 +240,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::console_presentation::register_admin(builder)?;
+    let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = super::real::performance_metrics::register_admin(builder)?;
     let builder = super::real::performance_observations::register_admin(builder)?;
     #[cfg(any(
@@ -365,7 +364,7 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_spell_book::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::spell_flyout_legacy::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell::register_ui_flags_admin(builder)?;
     Ok(builder)
 }

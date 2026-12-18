@@ -278,8 +278,12 @@ macro_rules! build_empty_sim_state {
             toc_cache: Default::default(),
             addon_saved_enable_state: None,
             addon_saved_version_check_enabled: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             scenario_observations: Default::default(),
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            gamepad_configuration_ids: Vec::new(),
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            gamepad_runtime: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_observations: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

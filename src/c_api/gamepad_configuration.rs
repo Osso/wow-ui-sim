@@ -1,8 +1,9 @@
 // C_GamePad.GetAllConfigIDs: GamePadDocumentation.lua:117.
-use super::{
-    borrow_state, borrow_state_mut, create_table, read_input, register_methods, set_table_array,
+use super::gamepad_runtime::{read_input, register_methods};
+use crate::c_api::helpers::set_table_array;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_table, create_table_with_fields,
 };
-use crate::lua_api::methods::create_table_with_fields;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -19,9 +20,7 @@ pub(super) struct ConfigId {
 
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let records = read_input(state)?;
-    borrow_state_mut(state)?
-        .scenario_observations
-        .gamepad_configuration_ids = records;
+    borrow_state_mut(state)?.gamepad_configuration_ids = records;
     Ok(0)
 }
 
@@ -36,10 +35,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn configuration_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let ids = borrow_state(state)?
-        .scenario_observations
-        .gamepad_configuration_ids
-        .clone();
+    let ids = borrow_state(state)?.gamepad_configuration_ids.clone();
     let result = create_table(state);
     for (index, id) in ids.iter().enumerate() {
         let row = create_table_with_fields(

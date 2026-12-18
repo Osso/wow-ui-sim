@@ -52,7 +52,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "SetAllowHoverEventsWithFreeLook",
         set_allow_hover_events_with_free_look,
-    )
+    )?;
+    super::gamepad_configuration::register(state)
 }
 
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
@@ -115,9 +116,7 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
     let mapped = encode_mapped_sticks(state, &snapshot);
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if let Some((name, label)) = identity {
-        super::scenario_observations::gamepad_runtime::encode_identity(
-            state, mapped, &name, &label,
-        );
+        super::gamepad_runtime::encode_identity(state, mapped, &name, &label);
     }
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let _ = mapped;
@@ -128,7 +127,7 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
 fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, String)>, ()>> {
     let requested = stack_val(state, 1);
     let sim = borrow_state(state)?;
-    let gamepad = &sim.scenario_observations.gamepad_runtime;
+    let gamepad = &sim.gamepad_runtime;
     if !gamepad.request_matches(requested) {
         return Ok(Err(()));
     }

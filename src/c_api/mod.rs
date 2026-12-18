@@ -59,7 +59,7 @@ pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
 pub(crate) mod color_conversions;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
 pub(crate) mod guild_charter;
@@ -70,7 +70,7 @@ pub(crate) mod kiosk;
     feature = "client-wowforever"
 ))]
 pub mod performance_bar;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod scenario_observations;
 pub(crate) mod tooltip_azerite_catalog_data;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -796,6 +796,10 @@ pub(crate) mod forever_finite_constants;
 pub(crate) mod forever_tutorial_and_names;
 #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
 mod gamepad_action_bar_constants;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) mod gamepad_configuration;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) mod gamepad_runtime;
 mod voice_provider_enum;
 
 pub(crate) mod c_tts_settings;

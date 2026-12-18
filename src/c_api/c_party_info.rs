@@ -190,6 +190,8 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
         super::challenge_run::is_active,
     )?;
     register_group_membership_probes(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    raid_list::register(state, table_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_modern_party_commands(state, table_ref)?;
     register_min_level_query(state, table_ref)?;
@@ -232,8 +234,6 @@ fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>)
     )?;
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    raid_list::register(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", convert_to_raid)?;
     register_conversion_confirmations(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "InviteUnit", invite_unit)

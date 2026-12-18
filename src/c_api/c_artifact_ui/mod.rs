@@ -26,7 +26,7 @@
 mod action_bar;
 mod helpers;
 mod panel;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod supplement;
 
 use crate::c_api::helpers::ensure_namespace;
@@ -165,7 +165,7 @@ pub(crate) fn register_c_artifact_ui_surface(state: &mut LuaState) -> LuaResult<
     )) {
         table_set_rust_fn_static(state, ns, "IsArtifactItem", is_artifact_item)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     supplement::register(state)?;
     Ok(())
 }
