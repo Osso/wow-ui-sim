@@ -4747,3 +4747,7 @@ Recorded [generic next/string cache measurements](investigations/rilua-globals-e
 ## [2026-12-17] implementation | Rilua leaf-path coherence rework
 
 Updated [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) with the four coherence fixes, differential proptests, and 10-run globals timing medians.
+
+## [2026-12-18] implementation | Rilua taint-path globals completion
+
+Updated [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) with the generic VM changes and intact-suite result: the tainted globals builder now returns a table in 175.40 ms with zero watchdog lines.
