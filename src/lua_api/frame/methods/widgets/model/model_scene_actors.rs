@@ -25,7 +25,8 @@ fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
     let actor_id = create_actor_frame(state, scene_id, name)?;
     apply_actor_template_choice(state, actor_id, template_name.as_deref(), actor_template)?;
     register_actor_in_scene(state, scene_id, actor_id, tag)?;
-    state.push(frame_ref(state, actor_id)?);
+    let actor = frame_ref(state, actor_id)?;
+    state.push(actor);
     Ok(1)
 }
 
