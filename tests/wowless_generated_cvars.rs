@@ -23,8 +23,9 @@ fn wowless_cvar_profile_metadata_and_listing() {
         end
 
         local function listed(name)
+            local target = name:lower()
             for _, record in ipairs(C_Console.GetAllCommands()) do
-                if record.command:lower() == name and record.commandType == 0 then
+                if record.command:lower() == target and record.commandType == 0 then
                     return true
                 end
             end

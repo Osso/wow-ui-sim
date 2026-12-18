@@ -53,7 +53,7 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(frame.UnregisterEvent, frame, synthetic_unknown)
         assert(ok and result == false, tostring(result))
 
-        local callback_event = "COMBAT_LOG_APPLY_FILTER_SETTINGS"
+        local callback_event = "ENCOUNTER_STATE_CHANGED"
         ok, result = pcall(frame.RegisterEventCallback, frame, callback_event, nop)
         assert(ok and result == true, tostring(result))
         ok, result = pcall(frame.UnregisterEvent, frame, callback_event)
