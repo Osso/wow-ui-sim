@@ -205,8 +205,15 @@ fn sync_target_frame_visibility(state: &mut LuaState) -> LuaResult<()> {
     let Some(target_frame_id) = sim.widgets.get_id_by_name("TargetFrame") else {
         return Ok(());
     };
-    if let Some(frame) = sim.widgets.get_mut_visual(target_frame_id) {
+    let mut changed = false;
+    if let Some(frame) = sim.widgets.get_mut_visual(target_frame_id)
+        && frame.visible != show_target_frame
+    {
         frame.visible = show_target_frame;
+        changed = true;
+    }
+    if changed && show_target_frame {
+        sim.widgets.wake_deferred_roots_in_subtree(target_frame_id);
     }
     Ok(())
 }

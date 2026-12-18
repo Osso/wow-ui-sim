@@ -271,8 +271,12 @@ impl App {
             if let Ok(l) = self.inspector_state.frame_level.parse::<i32>() {
                 frame.frame_level = l;
             }
+            let visibility_changed = frame.visible != self.inspector_state.visible;
             frame.visible = self.inspector_state.visible;
             frame.set_mouse_enabled(self.inspector_state.mouse_enabled);
+            if visibility_changed && self.inspector_state.visible {
+                state.widgets.wake_deferred_roots_in_subtree(frame_id);
+            }
         }
     }
 }

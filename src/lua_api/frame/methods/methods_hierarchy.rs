@@ -41,6 +41,7 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
 
     if !same_parent {
         attach_to_new_parent(widgets, child_id, new_parent_id);
+        widgets.wake_deferred_roots_in_subtree(child_id);
     }
 }
 

@@ -62,27 +62,56 @@ fn parse_line_anchor_args(
 
 fn set_line_endpoint(state: &mut LuaState, is_start: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (point, target_id, x_offset, y_offset) = parse_line_anchor_args(state, id)?;
-
+    let args = parse_line_anchor_args(state, id)?;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id)
-        && frame.widget_type == crate::widget::WidgetType::Line
-    {
-        let anchor = crate::widget::LineAnchor {
-            point,
-            target_id,
-            x_offset,
-            y_offset,
-        };
-        if is_start {
-            frame.line_start = Some(anchor);
-        } else {
-            frame.line_end = Some(anchor);
-        }
+    let old_targets = line_endpoint_targets(&sim.widgets, id);
+    if update_line_endpoint(&mut sim.widgets, id, is_start, args) {
+        let new_targets = line_endpoint_targets(&sim.widgets, id);
+        sim.widgets
+            .update_line_endpoint_dependents(id, old_targets, new_targets);
         sim.widgets.mark_rect_dirty(id);
     }
-
     Ok(0)
+}
+
+fn update_line_endpoint(
+    widgets: &mut crate::widget::WidgetRegistry,
+    id: u64,
+    is_start: bool,
+    args: (crate::widget::AnchorPoint, Option<u64>, f32, f32),
+) -> bool {
+    let Some(frame) = widgets.get_mut_visual(id) else {
+        return false;
+    };
+    if frame.widget_type != crate::widget::WidgetType::Line {
+        return false;
+    }
+    let (point, target_id, x_offset, y_offset) = args;
+    let anchor = crate::widget::LineAnchor {
+        point,
+        target_id,
+        x_offset,
+        y_offset,
+    };
+    if is_start {
+        frame.line_start = Some(anchor);
+    } else {
+        frame.line_end = Some(anchor);
+    }
+    true
+}
+
+fn line_endpoint_targets(widgets: &crate::widget::WidgetRegistry, id: u64) -> [Option<u64>; 2] {
+    let Some(frame) = widgets.get(id) else {
+        return [None, None];
+    };
+    [
+        frame
+            .line_start
+            .as_ref()
+            .and_then(|anchor| anchor.target_id),
+        frame.line_end.as_ref().and_then(|anchor| anchor.target_id),
+    ]
 }
 
 fn get_line_endpoint(state: &mut LuaState, is_start: bool) -> LuaResult<u32> {

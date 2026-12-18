@@ -177,7 +177,7 @@ fn flush_updates(
 
 fn editbox_ids(sim: &Rc<RefCell<SimState>>) -> Vec<u64> {
     let mut sim = sim.borrow_mut();
-    sim.ensure_layout_rects();
+    sim.ensure_heartbeat_layout_rects();
     let mut ids = sim.widgets.iter_editbox_ids().collect::<Vec<_>>();
     ids.sort_unstable();
     ids

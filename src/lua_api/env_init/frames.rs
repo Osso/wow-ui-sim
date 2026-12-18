@@ -160,13 +160,19 @@ fn sync_child_key(
     key: String,
 ) -> rilua::LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
+    let parent_changed = sim
+        .widgets
+        .get(parent_id)
+        .is_some_and(|parent| parent.children_keys.get(&key).copied() != Some(child_id));
     if let Some(parent) = sim.widgets.get_mut(parent_id) {
         parent.children_keys.insert(key.clone(), child_id);
     }
     if let Some(child) = sim.widgets.get_mut(child_id) {
-        child.parent_key.get_or_insert(key);
+        child.parent_key.get_or_insert(key.clone());
     }
-
+    if parent_changed && key == "HighlightTexture" {
+        sim.widgets.wake_highlight_slot(parent_id, &key, child_id);
+    }
     Ok(())
 }
 

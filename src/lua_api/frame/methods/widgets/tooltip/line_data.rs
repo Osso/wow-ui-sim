@@ -173,8 +173,14 @@ fn show_reused_tooltip_line(
         && let Some(line_id) = line
     {
         let mut sim = borrow_state_mut(state)?;
+        let mut changed = false;
         if let Some(frame) = sim.widgets.get_mut_visual(line_id) {
-            frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
+            let visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
+            changed = frame.visible != visible;
+            frame.visible = visible;
+        }
+        if changed && sim.widgets.get(line_id).is_some_and(|frame| frame.visible) {
+            sim.widgets.wake_deferred_roots_in_subtree(line_id);
         }
         sim.widgets.mark_rect_dirty(line_id);
     }

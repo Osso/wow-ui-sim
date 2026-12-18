@@ -133,36 +133,62 @@ fn apply_texture_userdata(
     tex_id: u64,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let current_parent = sim.widgets.get(tex_id).and_then(|f| f.parent_id);
-    let needs_default_anchors = sim
+    let slot_changed = sim
+        .widgets
+        .get(button_id)
+        .and_then(|button| button.children_keys.get(parent_key).copied())
+        != Some(tex_id);
+    let parent_key_changed = sim
         .widgets
         .get(tex_id)
-        .map(|t| t.anchors.is_empty())
-        .unwrap_or(false);
-    if current_parent != Some(button_id) {
-        super::super::methods_hierarchy::reparent_widget(&mut sim.widgets, tex_id, Some(button_id));
-    }
-    if let Some(tex) = sim.widgets.get_mut_visual(tex_id) {
-        if needs_default_anchors {
-            super::super::methods_helpers::set_all_points_anchors_pub(tex, button_id);
-        }
-        tex.parent_key = Some(parent_key.to_string());
-    }
-    if let Some(btn) = sim.widgets.get_mut_visual(button_id) {
-        btn.children_keys.insert(parent_key.to_string(), tex_id);
-    }
-    if parent_key == "HighlightTexture" {
-        if let Some(tex) = sim.widgets.get_mut_visual(tex_id) {
-            tex.draw_layer = crate::widget::DrawLayer::Highlight;
-            tex.alpha_mode = Some("ADD".to_string());
-            tex.blend_mode = crate::render::BlendMode::Additive;
-        }
+        .and_then(|tex| tex.parent_key.as_deref())
+        != Some(parent_key);
+    attach_button_texture_widget(&mut sim.widgets, button_id, parent_key, tex_id);
+    if slot_changed || parent_key_changed {
+        sim.widgets
+            .wake_highlight_slot(button_id, parent_key, tex_id);
     }
     let should_show = button_texture_should_show(&sim, button_id, parent_key);
     sim.widgets.set_visible(tex_id, should_show);
     drop(sim);
     let _ = sync_child_to_rilua(state, button_id, parent_key, tex_id);
     Ok(())
+}
+
+fn attach_button_texture_widget(
+    widgets: &mut crate::widget::WidgetRegistry,
+    button_id: u64,
+    parent_key: &str,
+    tex_id: u64,
+) {
+    let current_parent = widgets.get(tex_id).and_then(|frame| frame.parent_id);
+    let needs_default_anchors = widgets
+        .get(tex_id)
+        .is_some_and(|texture| texture.anchors.is_empty());
+    if current_parent != Some(button_id) {
+        super::super::methods_hierarchy::reparent_widget(widgets, tex_id, Some(button_id));
+    }
+    if let Some(tex) = widgets.get_mut_visual(tex_id) {
+        if needs_default_anchors {
+            super::super::methods_helpers::set_all_points_anchors_pub(tex, button_id);
+        }
+        tex.parent_key = Some(parent_key.to_string());
+    }
+    if let Some(btn) = widgets.get_mut_visual(button_id) {
+        btn.children_keys.insert(parent_key.to_string(), tex_id);
+    }
+    if parent_key == "HighlightTexture" {
+        apply_highlight_texture_defaults(widgets, tex_id);
+    }
+}
+
+fn apply_highlight_texture_defaults(widgets: &mut crate::widget::WidgetRegistry, tex_id: u64) {
+    let Some(tex) = widgets.get_mut_visual(tex_id) else {
+        return;
+    };
+    tex.draw_layer = crate::widget::DrawLayer::Highlight;
+    tex.alpha_mode = Some("ADD".to_string());
+    tex.blend_mode = crate::render::BlendMode::Additive;
 }
 
 fn resolve_atlas_path(path: &str) -> (Option<String>, Option<(f32, f32, f32, f32)>) {

@@ -191,7 +191,7 @@ fn dispatch_tick_handlers(
 fn fire_layout_size_changes(state: &mut LuaState) -> crate::Result<()> {
     let changes = {
         let mut sim = borrow_state_mut(state)?;
-        sim.ensure_layout_rects();
+        sim.ensure_heartbeat_layout_rects();
         sim.widgets.drain_size_changes()
     };
     for (id, (width, height)) in changes {

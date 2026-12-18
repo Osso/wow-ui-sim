@@ -1,3 +1,7 @@
+## [2026-12-18] implementation | Heartbeat layout visibility
+
+Recorded [visible-frame heartbeat dirty drain](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17), including deferred roots kept master-shaped in `rect_dirty_ids`, mutation-point wakeups, live highlight slot mapping, memoized ancestor visibility, and master synchronous paths.
+
 ## [2026-12-15] implementation | XML and callback boundaries
 
 Recorded [XML identity, macro setter lifetime, and event eligibility](systems/addon-loading.md#xml-identity-and-startup-callbacks).
