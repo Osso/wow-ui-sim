@@ -1,8 +1,44 @@
 //! Profile/epoch selection stays above the feature-neutral event crate.
+use crate::client_profile::{ACTIVE, ClientProfile, is_retail_profile};
+use sim_event::product_events::{self, EventProduct};
 use sim_event::valid_events::ValidationPolicy;
-pub use sim_event::valid_events::{
-    callback_events, is_callback_event, is_restricted_event, restricted_events,
-};
+
+fn active_product() -> Option<EventProduct> {
+    match ACTIVE {
+        ClientProfile::Ptr => Some(EventProduct::Ptr),
+        ClientProfile::WowForever => Some(EventProduct::Forever),
+        ClientProfile::Retail if is_retail_profile() => Some(EventProduct::Retail),
+        _ => None,
+    }
+}
+
+pub fn is_callback_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return product_events::is_callback(product, name);
+    }
+    sim_event::is_callback_event(name)
+}
+
+pub fn is_restricted_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return product_events::is_restricted(product, name);
+    }
+    sim_event::is_restricted_event(name)
+}
+
+pub fn callback_events() -> &'static [&'static str] {
+    if let Some(product) = active_product() {
+        return product_events::callback_events(product);
+    }
+    sim_event::callback_events()
+}
+
+pub fn restricted_events() -> &'static [&'static str] {
+    if let Some(product) = active_product() {
+        return product_events::restricted_events(product);
+    }
+    sim_event::restricted_events()
+}
 
 /// W26: both the frame and global callback APIs use the same uppercase hash gates.
 pub(crate) const STRICT_CALLBACKS: bool = matches!(
@@ -102,16 +138,36 @@ fn is_world_loot_equipment_event(name: &str) -> bool {
 }
 
 pub fn is_registerable_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return is_world_loot_equipment_event(name)
+            || is_ptr_event(name)
+            || crate::c_api::forever_startup::accepts_event(name)
+            || product_events::is_registerable(product, name);
+    }
     is_world_loot_equipment_event(name)
         || is_ptr_event(name)
         || crate::c_api::forever_startup::accepts_event(name)
         || sim_event::is_registerable_event(name, POLICY)
 }
 pub fn is_valid_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return is_world_loot_equipment_event(name)
+            || is_ptr_event(name)
+            || crate::c_api::forever_startup::accepts_event(name)
+            || product_events::is_valid(product, name);
+    }
     is_world_loot_equipment_event(name)
         || is_ptr_event(name)
         || crate::c_api::forever_startup::accepts_event(name)
         || sim_event::is_valid_event(name, POLICY)
+}
+pub(crate) fn unregister_unknown_event_error(name: &str) -> bool {
+    let Some(product) = active_product() else {
+        return false;
+    };
+    product_events::is_known_event(name)
+        && !product_events::is_registerable(product, name)
+        && !product_events::is_callback(product, name)
 }
 
 #[cfg(all(test, feature = "profile-retail"))]

@@ -75,11 +75,24 @@ pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let event = canonical_frame_event(event);
+    if crate::event::valid_events::unregister_unknown_event_error(&event) {
+        let sim = borrow_state(state)?;
+        let frame_name = sim
+            .widgets
+            .get(id)
+            .and_then(|frame| frame.name.clone())
+            .unwrap_or_else(|| "Frame".to_string());
+        return Err(runtime_error(format!(
+            "{}:UnregisterEvent(): {}:UnregisterEvent(): Attempt to unregister unknown event \"{}\"",
+            frame_name, frame_name, event
+        )));
+    }
     let was_registered = remove_registered_event(state, id, &event)?;
     if was_registered {
         rilua_hlist_unregister_individual(state, id, &event)?;
     }
-    state.push(Val::Bool(was_registered));
+    let restricted = crate::event::is_restricted_event(&event);
+    state.push(Val::Bool(was_registered && !restricted));
     Ok(1)
 }
 fn canonical_frame_event(event: String) -> String {
@@ -218,7 +231,7 @@ fn callback_returns_true(event: &str) -> bool {
     if !crate::event::is_restricted_event(event) {
         return true;
     }
-    STRICT_CALLBACKS && crate::event::valid_events::callback_event_gated(event)
+    !STRICT_CALLBACKS
 }
 
 pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
