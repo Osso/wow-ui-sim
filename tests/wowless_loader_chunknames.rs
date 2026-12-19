@@ -67,10 +67,11 @@ fn wowless_loader_chunknames_follow_vfs_paths() {
   <Script>
     _G.WowlessChunkNames = _G.WowlessChunkNames or {}
     _G.WowlessChunkNames['xml_inline'] = debugstack(1, 1, 0)
-    _G.WowlessChunkNames['xml_inline_fn'] = (function()
+    local __inline = function()
       local s = debugstack(1, 1, 0)
       return s
-    end)()
+    end
+    _G.WowlessChunkNames['xml_inline_fn'] = __inline()
   </Script>
   <Script>
     _G.WowlessChunkNames['xml_inline2'] = debugstack(1, 1, 0)
@@ -143,7 +144,7 @@ fn wowless_loader_chunknames_follow_vfs_paths() {
         ),
         (
             "xml_inline_fn",
-            "[Interface/AddOns/WowlessChunkNames/Xml.xml:<Scripts>]:4: in function <[string \"Interface/AddOns/WowlessChunkNames/Xml.xml:...\"]:3>\n[Interface/AddOns/WowlessChunkNames/Xml.xml:<Scripts>]:6: in main chunk\n".to_string(),
+            "[Interface/AddOns/WowlessChunkNames/Xml.xml:<Scripts>]:4: in function <[string \"Interface/AddOns/WowlessChunkNames/Xml.xml:...\"]:3>\n[Interface/AddOns/WowlessChunkNames/Xml.xml:<Scripts>]:7: in main chunk\n".to_string(),
         ),
         (
             "xml_sub_inline",
