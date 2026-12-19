@@ -36,6 +36,12 @@ pub(super) fn build_frame_lua_code(
         append_key_values_code(&mut lua_code, frame, inherits);
     }
     append_xml_attributes_code(&mut lua_code, frame, "SetAttributeNoHandler");
+    append_id_and_strata_code(&mut lua_code, frame);
+    append_scripts_code(&mut lua_code, frame);
+    lua_code
+}
+
+fn append_id_and_strata_code(lua_code: &mut String, frame: &crate::xml::FrameXml) {
     // SetID must be in the Lua chunk (not deferred to Rust direct-set) because
     // template child OnLoad handlers may call GetParent():GetID() during
     // fire_deferred_child_onloads, which runs before apply_xml_properties_direct.
@@ -51,8 +57,6 @@ pub(super) fn build_frame_lua_code(
             escape_lua_string(strata)
         ));
     }
-    append_scripts_code(&mut lua_code, frame);
-    lua_code
 }
 
 /// Build the initial `CreateFrame(...)` Lua code.

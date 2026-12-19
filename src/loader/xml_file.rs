@@ -52,7 +52,31 @@ pub(crate) fn load_xml_file_declared(
 ) -> Result<usize, LoadError> {
     let _xml_load_addon_guard = super::enter_xml_load_addon_context(env);
     let xml_start = Instant::now();
-    let (xml_source, ui) = parse_xml_file_with_source(path).map_err(|error| {
+    let (xml_source, mut ui) = parse_xml_with_diagnostics(env, path, ctx, warnings)?;
+    timing.xml_parse_time += xml_start.elapsed();
+    let xml_dir = path.parent().unwrap_or(Path::new("."));
+    let xml_name = addon_virtual_path(path, ctx)
+        .unwrap_or_else(|| path.display().to_string().replace('\\', "/"));
+    let raw_tags = annotate_xml_diagnostics(env, &xml_source, &xml_name, &mut ui.elements);
+    load_xml_elements(
+        env,
+        &ui.elements,
+        &raw_tags,
+        xml_dir,
+        declared_rel,
+        ctx,
+        timing,
+        warnings,
+    )
+}
+
+fn parse_xml_with_diagnostics(
+    env: &LoaderEnv<'_>,
+    path: &Path,
+    ctx: &AddonContext<'_>,
+    warnings: &mut Vec<String>,
+) -> Result<(String, crate::xml::UiXml), LoadError> {
+    parse_xml_file_with_source(path).map_err(|error| {
         if uses_wrath_file_diagnostics() {
             let message = match &error {
                 crate::xml::XmlLoadError::Parse(_) => "Couldn't parse XML in",
@@ -65,23 +89,7 @@ pub(crate) fn load_xml_file_declared(
             report_xml_error(env, &error.to_string());
         }
         LoadError::Xml(error)
-    })?;
-    timing.xml_parse_time += xml_start.elapsed();
-    let xml_dir = path.parent().unwrap_or(Path::new("."));
-    let xml_name = addon_virtual_path(path, ctx)
-        .unwrap_or_else(|| path.display().to_string().replace('\\', "/"));
-    let mut ui = ui;
-    let raw_tags = annotate_xml_diagnostics(env, &xml_source, &xml_name, &mut ui.elements);
-    load_xml_elements(
-        env,
-        &ui.elements,
-        &raw_tags,
-        xml_dir,
-        declared_rel,
-        ctx,
-        timing,
-        warnings,
-    )
+    })
 }
 
 fn annotate_xml_diagnostics(
@@ -124,36 +132,34 @@ fn load_xml_elements(
         if process_dynamic_intrinsic_element(env, element, raw_tags.get(index)) {
             continue;
         }
-        match process_element_with_exclusive_timing(
-            env,
-            element,
-            xml_dir,
-            declared_rel,
-            ctx,
-            timing,
-            warnings,
-        ) {
-            Ok(count) => lua_count += count,
-            Err(error)
-                if uses_wrath_file_diagnostics()
-                    && matches!(
-                        element,
-                        XmlElement::Include(_) | XmlElement::IncludeLower(_)
-                    ) =>
-            {
-                // The child already reported its failure. Finish Wrath's parent
-                // siblings without turning that failure into a successful load.
-                first_include_error.get_or_insert(error);
-            }
-            Err(error) => {
-                if !matches!(error, LoadError::Lua(_)) && !is_recorded_xml_failure(&error) {
-                    report_xml_error(env, &error.to_string());
-                }
-                return Err(error);
-            }
-        }
+        let outcome =
+            load_timed_element(env, element, xml_dir, declared_rel, ctx, timing, warnings);
+        lua_count += settle_xml_element(env, element, outcome, &mut first_include_error)?;
     }
     first_include_error.map_or(Ok(lua_count), Err)
+}
+
+fn settle_xml_element(
+    env: &LoaderEnv<'_>,
+    element: &XmlElement,
+    outcome: Result<usize, LoadError>,
+    first_include_error: &mut Option<LoadError>,
+) -> Result<usize, LoadError> {
+    let Err(error) = outcome else { return outcome };
+    if uses_wrath_file_diagnostics()
+        && matches!(
+            element,
+            XmlElement::Include(_) | XmlElement::IncludeLower(_)
+        )
+    {
+        // Finish the siblings, then return the already-reported child failure.
+        first_include_error.get_or_insert(error);
+        return Ok(0);
+    }
+    if !matches!(error, LoadError::Lua(_)) && !is_recorded_xml_failure(&error) {
+        report_xml_error(env, &error.to_string());
+    }
+    Err(error)
 }
 
 fn process_dynamic_intrinsic_element(
@@ -182,7 +188,7 @@ fn process_dynamic_intrinsic_element(
 
 /// Attribute only time not already counted in another timing bucket (Lua
 /// compile/exec, I/O, nested XML) to `xml_process_time`.
-fn process_element_with_exclusive_timing(
+fn load_timed_element(
     env: &LoaderEnv<'_>,
     element: &XmlElement,
     xml_dir: &Path,
@@ -244,10 +250,6 @@ fn process_element(
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
-    if let Some(animation) = top_level_animation(element) {
-        register_virtual_animation(animation);
-        return Ok(0);
-    }
     match element {
         XmlElement::Script(s) | XmlElement::ScriptLower(s) => {
             process_script(env, s, xml_dir, declared_rel, ctx, timing, warnings)
@@ -255,68 +257,81 @@ fn process_element(
         XmlElement::Include(i) | XmlElement::IncludeLower(i) => {
             process_include(env, i, xml_dir, declared_rel, ctx, timing, warnings)
         }
-        XmlElement::Font(font) => {
-            create_font_object(env, font)?;
-            Ok(0)
-        }
-        XmlElement::FontFamily(font_family) => {
-            create_font_family_object(env, font_family)?;
-            Ok(0)
-        }
         XmlElement::ScopedModifier(scoped) => {
             process_scoped_modifier(env, scoped, xml_dir, declared_rel, ctx, timing, warnings)
         }
-        XmlElement::Actor(actor) => {
-            register_virtual_actor(env, actor);
-            Ok(0)
+        _ => apply_xml_declaration(env, element, ctx, timing).map(|()| 0),
+    }
+}
+
+fn apply_xml_declaration(
+    env: &LoaderEnv<'_>,
+    element: &XmlElement,
+    ctx: &AddonContext<'_>,
+    timing: &mut LoadTiming,
+) -> Result<(), LoadError> {
+    if let Some(animation) = top_level_animation(element) {
+        register_virtual_animation(animation);
+        return Ok(());
+    }
+    match element {
+        XmlElement::Font(font) => {
+            create_font_object(env, font)?;
         }
-        XmlElement::Texture(tex) => {
-            register_virtual_texture(tex);
-            Ok(0)
+        XmlElement::FontFamily(family) => {
+            create_font_family_object(env, family)?;
         }
-        XmlElement::FontString(fs) => {
-            register_virtual_font_string(fs);
-            Ok(0)
+        XmlElement::Actor(actor) => register_virtual_actor(env, actor),
+        XmlElement::Texture(texture) => register_virtual_texture(texture),
+        XmlElement::FontString(text) => register_virtual_font_string(text),
+        XmlElement::AnimationGroup(group) => register_virtual_anim_group(group),
+        XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx)?,
+        XmlElement::ModifiedClick(_) => (),
+        _ => {
+            process_timed_frame(env, element, ctx, timing)?;
         }
-        XmlElement::AnimationGroup(ag) => {
-            register_virtual_anim_group(ag);
-            Ok(0)
+    }
+    Ok(())
+}
+
+fn apply_xml_binding(
+    env: &LoaderEnv<'_>,
+    binding: &crate::xml::BindingXml,
+    ctx: &AddonContext<'_>,
+) -> Result<(), LoadError> {
+    let Some(name) = &binding.name else {
+        return Ok(());
+    };
+    if let (Some(body), Some(path)) = (&binding.body, &binding.source_path) {
+        let body = body.trim_start();
+        if !body.is_empty() {
+            let source = format!(
+                "{}{body}",
+                "\n".repeat(binding.source_line.saturating_sub(1))
+            );
+            let chunk_name = format!("@{}", path.display());
+            let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
+            env.state().borrow_mut().keybindings.bodies.insert(
+                name.clone(),
+                crate::lua_api::sim_substates::BindingBody {
+                    function,
+                    run_on_up: binding.run_on_up,
+                },
+            );
         }
-        XmlElement::Binding(binding) => {
-            if let (Some(name), Some(body), Some(path)) =
-                (&binding.name, &binding.body, &binding.source_path)
-            {
-                let body = body.trim_start();
-                if !body.is_empty() {
-                    let source = format!(
-                        "{}{body}",
-                        "\n".repeat(binding.source_line.saturating_sub(1))
-                    );
-                    let chunk_name = format!("@{}", path.display());
-                    let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
-                    env.state().borrow_mut().keybindings.bodies.insert(
-                        name.clone(),
-                        crate::lua_api::sim_substates::BindingBody {
-                            function,
-                            run_on_up: binding.run_on_up,
-                        },
-                    );
-                }
-            }
-            if binding.name.is_some()
-                && let Some(addon) = env
-                    .state()
-                    .borrow_mut()
-                    .addons
-                    .iter_mut()
-                    .find(|addon| addon.folder_name == ctx.name)
-            {
-                addon.contains_bindings = true;
-            }
-            Ok(0)
-        }
-        XmlElement::ModifiedClick(_) => Ok(0),
-        _ => process_timed_frame(env, element, ctx, timing).map(|_| 0),
+    }
+    mark_addon_has_bindings(env, ctx.name);
+    Ok(())
+}
+
+fn mark_addon_has_bindings(env: &LoaderEnv<'_>, name: &str) {
+    let mut state = env.state().borrow_mut();
+    if let Some(addon) = state
+        .addons
+        .iter_mut()
+        .find(|addon| addon.folder_name == name)
+    {
+        addon.contains_bindings = true;
     }
 }
 
@@ -404,6 +419,15 @@ fn process_scoped_modifier(
         warnings,
         &mut count,
     );
+    let restore_result = finish_scoped_modifier(env, saved_scope, fallback_guard);
+    result.and(restore_result).map(|()| count)
+}
+
+fn finish_scoped_modifier(
+    env: &LoaderEnv<'_>,
+    saved_scope: SavedScopedModifier,
+    fallback_guard: Option<ScopedScriptEnvFallbackGuard>,
+) -> Result<(), LoadError> {
     let restore_forbidden_object_table = saved_scope.use_forbidden_object_table;
     restore_scoped_modifier(env, saved_scope);
     let restore_result =
@@ -411,7 +435,7 @@ fn process_scoped_modifier(
     if let Some(guard) = fallback_guard {
         restore_scoped_script_env_fallback(env, guard);
     }
-    result.and(restore_result).map(|()| count)
+    restore_result
 }
 
 fn scoped_modifier_children(
@@ -696,20 +720,7 @@ fn process_script(
         let Some(file) = env.toc_cache().locale.selected_file_path(file) else {
             return Ok(0);
         };
-        let script_path = resolve_path_with_fallback(xml_dir, ctx.addon_root, file);
-        let declared_child = resolve_declared_child(ctx, declared_rel, file);
-        let chunk_name = addon_chunk_name(ctx, &declared_child);
-        let result =
-            load_xml_lua_file(env, &script_path, &chunk_name, ctx, timing, warnings).map(|_| 1);
-        if uses_wrath_file_diagnostics() {
-            continue_wrath_parent_after_child(file, result)?
-        } else {
-            match result {
-                Ok(count) => count,
-                Err(LoadError::Lua(_)) => 1,
-                Err(error) => return Err(error),
-            }
-        }
+        load_xml_script_reference(env, file, xml_dir, declared_rel, ctx, timing, warnings)?
     } else {
         0
     };
@@ -719,6 +730,29 @@ fn process_script(
     let chunk_name = format!("{}:<Scripts>", xml_file_chunk_name(ctx, declared_rel));
     run_inline_script(env, ctx, inline, &chunk_name, timing)?;
     Ok(file_count + 1)
+}
+
+fn load_xml_script_reference(
+    env: &LoaderEnv<'_>,
+    file: &str,
+    xml_dir: &Path,
+    declared_rel: &str,
+    ctx: &AddonContext<'_>,
+    timing: &mut LoadTiming,
+    warnings: &mut Vec<String>,
+) -> Result<usize, LoadError> {
+    let script_path = resolve_path_with_fallback(xml_dir, ctx.addon_root, file);
+    let declared_child = resolve_declared_child(ctx, declared_rel, file);
+    let chunk_name = addon_chunk_name(ctx, &declared_child);
+    let result =
+        load_xml_lua_file(env, &script_path, &chunk_name, ctx, timing, warnings).map(|_| 1);
+    if uses_wrath_file_diagnostics() {
+        return continue_wrath_parent_after_child(file, result);
+    }
+    match result {
+        Err(LoadError::Lua(_)) => Ok(1),
+        result => result,
+    }
 }
 
 fn run_inline_script(
@@ -800,15 +834,17 @@ fn compile_inline_script(
     timing.lua_compile_time += compile_elapsed;
     timing.lua_exec_time += compile_elapsed;
 
-    func_result.map_err(|e| {
-        let message = crate::lua_errors::format_lua_error(e);
-        let _ = env.with_state(|state| {
-            call_error_handler_raw_state(state, &message);
-            crate::lua_api::warnings::queue_operation_warning_state(state, message.clone());
-            Ok::<(), crate::Error>(())
-        });
-        LoadError::Lua(message)
-    })
+    func_result.map_err(|error| report_inline_compile_error(env, error))
+}
+
+fn report_inline_compile_error(env: &LoaderEnv<'_>, error: rilua::LuaError) -> LoadError {
+    let message = crate::lua_errors::format_lua_error(error);
+    let _ = env.with_state(|state| {
+        call_error_handler_raw_state(state, &message);
+        crate::lua_api::warnings::queue_operation_warning_state(state, message.clone());
+        Ok::<(), crate::Error>(())
+    });
+    LoadError::Lua(message)
 }
 
 fn mark_inline_script_secure(

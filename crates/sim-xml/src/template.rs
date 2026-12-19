@@ -287,6 +287,14 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
         return cached;
     }
 
+    let chain = Arc::new(collect_comma_separated_chain(&key));
+    with_template_registry_mut(|registry| {
+        registry.chain_cache.insert(key, Arc::clone(&chain));
+    });
+    chain
+}
+
+fn collect_comma_separated_chain(key: &str) -> Vec<Arc<TemplateEntry>> {
     let mut chain: Vec<Arc<TemplateEntry>> = Vec::new();
     let mut visited: HashSet<String> = HashSet::new();
 
@@ -306,11 +314,7 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
         collect_template_chain(name, &mut chain, &mut visited);
     }
 
-    let arc_chain = Arc::new(chain);
-    with_template_registry_mut(|registry| {
-        registry.chain_cache.insert(key, Arc::clone(&arc_chain));
-    });
-    arc_chain
+    chain
 }
 
 /// Get cached lifecycle flags (OnLoad, OnShow) for a template inheritance chain.

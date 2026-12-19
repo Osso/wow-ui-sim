@@ -947,26 +947,26 @@ fn load_addon_files(
         }
         let file_ctx = addon_file_context(toc, ctx, index, pass);
         if pass == EnvironmentPass::Normal && crate::xml::runtime().duplicate_file_load {
-            let normalized = normalize_toc_relative_path(file_rel);
-            let key = format!("{folder_name}/{normalized}");
-            let first_line = env.state().borrow().toc_file_locations.get(&key).copied();
-            match first_line {
-                Some(line) => env.state().borrow_mut().queue_operation_warning(format!(
-                    "Duplicate File Load Detected. [Interface/AddOns/{key}] first loaded at [UnknownFile:{line}]"
-                )),
-                None => {
-                    let line = toc.file_lines.get(index).copied().unwrap_or(1);
-                    env.state()
-                        .borrow_mut()
-                        .toc_file_locations
-                        .insert(key, line);
-                }
-            }
+            let line = toc.file_lines.get(index).copied().unwrap_or(1);
+            record_toc_file_load(env, folder_name, file_rel, line);
         }
         if std::env::var("WOW_SIM_VERBOSE").is_ok() {
             println!("  loading file {}", file_rel.display());
         }
         load_addon_file(env, &file_ctx, result, &file, file_rel, pass);
+    }
+}
+
+fn record_toc_file_load(env: &LoaderEnv<'_>, folder_name: &str, file_rel: &Path, line: usize) {
+    let normalized = normalize_toc_relative_path(file_rel);
+    let key = format!("{folder_name}/{normalized}");
+    let mut sim = env.state().borrow_mut();
+    if let Some(first) = sim.toc_file_locations.get(&key).copied() {
+        sim.queue_operation_warning(format!(
+            "Duplicate File Load Detected. [Interface/AddOns/{key}] first loaded at [UnknownFile:{first}]"
+        ));
+    } else {
+        sim.toc_file_locations.insert(key, line);
     }
 }
 
@@ -1387,14 +1387,7 @@ fn load_addon_file(
     let _loading_environment_guard = enter_loading_environment(env, ctx.use_secure_env);
     let _nil_symbol_environment_guard = enter_nil_symbol_environment(env, ctx.use_secure_env);
     if !file.is_file() {
-        if uses_wrath_file_diagnostics() && file.extension().is_some_and(|ext| ext == "xml") {
-            record_file_diagnostic(&mut result.warnings, ctx, file, "Couldn't open");
-        } else {
-            result.warnings.push(format!(
-                "{}: IO error: No such file or directory (os error 2)",
-                file.display()
-            ));
-        }
+        warn_missing_addon_file(&mut result.warnings, ctx, file);
         return;
     }
 
@@ -1408,6 +1401,17 @@ fn load_addon_file(
     }
 }
 
+fn warn_missing_addon_file(warnings: &mut Vec<String>, ctx: &AddonContext<'_>, file: &Path) {
+    if uses_wrath_file_diagnostics() && file.extension().is_some_and(|ext| ext == "xml") {
+        record_file_diagnostic(warnings, ctx, file, "Couldn't open");
+    } else {
+        warnings.push(format!(
+            "{}: IO error: No such file or directory (os error 2)",
+            file.display()
+        ));
+    }
+}
+
 fn load_addon_lua_file(
     env: &LoaderEnv<'_>,
     ctx: &AddonContext<'_>,
@@ -1417,17 +1421,12 @@ fn load_addon_lua_file(
     pass: EnvironmentPass,
 ) {
     let chunk_name = super::lua_file::addon_chunk_name(ctx, &declared_rel.to_string_lossy());
-    let load_result = if pass == EnvironmentPass::SecureReplay {
-        super::lua_file::load_secure_replay_lua_file_named(
-            env,
-            file,
-            &chunk_name,
-            ctx,
-            &mut result.timing,
-        )
+    let load = if pass == EnvironmentPass::SecureReplay {
+        super::lua_file::load_secure_replay_lua_file_named
     } else {
-        super::lua_file::load_lua_file_named(env, file, &chunk_name, ctx, &mut result.timing)
+        super::lua_file::load_lua_file_named
     };
+    let load_result = load(env, file, &chunk_name, ctx, &mut result.timing);
     match load_result {
         Ok(()) => {
             result.lua_files += 1;
