@@ -1,11 +1,7 @@
 use crate::common::wowless_loader_fixture::write_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 #[test]
 fn wowless_loader_import_errors_and_optional_init_modules() {
     let root = tempfile::tempdir().unwrap();
