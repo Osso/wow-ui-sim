@@ -287,22 +287,34 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
         return cached;
     }
 
-    let mut chain = Vec::new();
-    let mut visited = HashSet::new();
+    let chain = Arc::new(collect_comma_separated_chain(&key));
+    with_template_registry_mut(|registry| {
+        registry.chain_cache.insert(key, Arc::clone(&chain));
+    });
+    chain
+}
 
-    // Process comma-separated template names
+fn collect_comma_separated_chain(key: &str) -> Vec<Arc<TemplateEntry>> {
+    let mut chain: Vec<Arc<TemplateEntry>> = Vec::new();
+    let mut visited: HashSet<String> = HashSet::new();
+
+    // Process comma-separated template names. A repeated name applies at its
+    // last position, so remove its earlier entry before collecting it again.
     for name in key.split(',').map(|s| s.trim()) {
-        if name.is_empty() || visited.contains(name) {
+        if name.is_empty() {
             continue;
         }
+        if let Some(position) = chain
+            .iter()
+            .position(|entry| entry.name.eq_ignore_ascii_case(name))
+        {
+            chain.remove(position);
+        }
+        visited.retain(|visited_name| !visited_name.eq_ignore_ascii_case(name));
         collect_template_chain(name, &mut chain, &mut visited);
     }
 
-    let arc_chain = Arc::new(chain);
-    with_template_registry_mut(|registry| {
-        registry.chain_cache.insert(key, Arc::clone(&arc_chain));
-    });
-    arc_chain
+    chain
 }
 
 /// Get cached lifecycle flags (OnLoad, OnShow) for a template inheritance chain.

@@ -8,7 +8,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, event_matches_unit_filter, get_event_listeners, get_script,
-    get_scripts_for_dispatch,
+    get_scripts_for_dispatch, report_failed_handler_if_marked,
 };
 use rilua::{LuaApi, LuaApiMut, Val};
 use std::cell::RefCell;
@@ -557,18 +557,9 @@ impl WowLuaEnv {
     }
 
     fn dispatch_event_to_frame(&self, widget_id: u64, event: &str, args: &[Val]) -> Result<()> {
-        {
-            let state = self.state.borrow();
-            if should_skip_startup_actionbar_dispatch(&state, widget_id, event)
-                || should_skip_mists_raid_frame_group_roster(&state, widget_id, event)
-            {
-                return Ok(());
-            }
-        }
-        let addon_idx = self.handler_owner_addon(widget_id);
-        if should_skip_mists_addon_player_login(&self.state.borrow(), addon_idx, event) {
+        let Some(addon_idx) = self.admit_frame_event(widget_id, event) else {
             return Ok(());
-        }
+        };
         let trace_label = self.event_trace_label(widget_id, event);
         let mut lua = self.lua.borrow_mut();
         if !event_matches_unit_filter(lua.state(), widget_id, event, args)? {
@@ -577,6 +568,7 @@ impl WowLuaEnv {
         // Intrinsic precall/postcall bindings receive events alongside the normal script.
         let handlers = get_scripts_for_dispatch(lua.state_mut(), widget_id, "OnEvent");
         if handlers.is_empty() {
+            report_failed_handler_if_marked(lua.state_mut(), widget_id, "OnEvent");
             return Ok(());
         }
         self.log_event_dispatch(&trace_label, event, "begin");
@@ -588,6 +580,17 @@ impl WowLuaEnv {
         }
         self.log_event_dispatch(&trace_label, event, "end");
         Ok(())
+    }
+
+    fn admit_frame_event(&self, widget_id: u64, event: &str) -> Option<Option<u16>> {
+        let state = self.state.borrow();
+        if should_skip_startup_actionbar_dispatch(&state, widget_id, event)
+            || should_skip_mists_raid_frame_group_roster(&state, widget_id, event)
+        {
+            return None;
+        }
+        let addon_idx = self.handler_owner_addon(widget_id);
+        (!should_skip_mists_addon_player_login(&state, addon_idx, event)).then_some(addon_idx)
     }
 
     /// Fire a script handler for a specific widget with per-addon taint restoration.

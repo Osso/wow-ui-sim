@@ -62,6 +62,8 @@ fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStr
 fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
     if let Some(size) = fs.size.last() {
         let (x, y) = get_size_values(size);
+        let x = x.filter(|value| *value > 0.0);
+        let y = y.filter(|value| *value > 0.0);
         match (x, y) {
             (Some(x), Some(y)) => {
                 code.push_str(&format!("\n        fs:SetSize({}, {})\n        ", x, y))

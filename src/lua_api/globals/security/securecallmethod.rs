@@ -5,8 +5,7 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-use crate::lua_api::hot_literals::{hot_metatable_key, metatable_idx};
-use crate::lua_api::script_helpers::{call_error_handler_state, protected_lua_pcall_state};
+use crate::lua_api::script_helpers::{call_error_handler_raw_state, protected_call_state};
 
 pub(super) fn securecallmethod(state: &mut LuaState) -> LuaResult<u32> {
     let Some((obj, obj_ref, method_name, nargs)) = parse_securecallmethod_args(state)? else {
@@ -14,10 +13,6 @@ pub(super) fn securecallmethod(state: &mut LuaState) -> LuaResult<u32> {
     };
 
     let method = lookup_method_on_table(state, obj_ref, method_name);
-    if method == Val::Nil {
-        return Ok(0);
-    }
-
     let self_and_extra = gather_self_and_extra_args(state, obj, nargs);
     dispatch_securecall(state, method, &self_and_extra)
 }
@@ -55,37 +50,18 @@ fn parse_securecallmethod_args(
     Ok(Some((obj, obj_ref, method_name, nargs)))
 }
 
-/// Look up `method_name` on the table referenced by `obj_ref`.
+/// Look up `method_name` on the table referenced by `obj_ref` without
+/// consulting its metatable.
 fn lookup_method_on_table(
     state: &mut LuaState,
     obj_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
     method_name: rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
 ) -> Val {
-    let direct = state
+    state
         .gc
         .tables
         .get(obj_ref)
         .map(|t| t.get_str(method_name, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    if direct != Val::Nil {
-        return direct;
-    }
-
-    let index_key = hot_metatable_key(state, metatable_idx::INDEX);
-    let index_table = state
-        .gc
-        .tables
-        .get(obj_ref)
-        .and_then(|table| table.metatable())
-        .and_then(|mt_ref| state.gc.tables.get(mt_ref))
-        .map(|mt| mt.get_str(index_key, &state.gc.string_arena))
-        .and_then(|value| match value {
-            Val::Table(table_ref) => Some(table_ref),
-            _ => None,
-        });
-    index_table
-        .and_then(|table_ref| state.gc.tables.get(table_ref))
-        .map(|table| table.get_str(method_name, &state.gc.string_arena))
         .unwrap_or(Val::Nil)
 }
 
@@ -99,17 +75,14 @@ fn gather_self_and_extra_args(state: &LuaState, obj: Val, nargs: usize) -> Vec<V
         .collect()
 }
 
-/// Invoke the method either through the global `securecall` wrapper or
-/// directly if `securecall` was stripped from the environment.
+/// Invoke the method and report failures through the error handler.
 fn dispatch_securecall(state: &mut LuaState, method: Val, args: &[Val]) -> LuaResult<u32> {
-    let Val::Function(_) = method else {
-        return Ok(0);
-    };
-    match protected_lua_pcall_state(state, method, args) {
-        Ok(results) if results.is_empty() => {
-            state.push(Val::Nil);
-            Ok(1)
-        }
+    if method == Val::Nil {
+        call_error_handler_raw_state(state, "attempt to call a nil value");
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    match protected_call_state(state, method, args) {
         Ok(results) => {
             let count = results.len() as u32;
             for value in results {
@@ -118,7 +91,14 @@ fn dispatch_securecall(state: &mut LuaState, method: Val, args: &[Val]) -> LuaRe
             Ok(count)
         }
         Err(error) => {
-            call_error_handler_state(state, &error);
+            let message = match error {
+                Val::Str(_) | Val::Num(_) | Val::Bool(_) => {
+                    crate::lua_api::methods::val_to_string(state, error)
+                        .unwrap_or_else(|| "UNKNOWN ERROR".to_string())
+                }
+                _ => "UNKNOWN ERROR".to_string(),
+            };
+            call_error_handler_raw_state(state, &message);
             state.push(Val::Nil);
             Ok(1)
         }

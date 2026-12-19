@@ -115,7 +115,6 @@ impl SimState {
     fn discard_ui_xml_state(&mut self) {
         self.pending_warnings.clear();
         self.warning_operations.clear();
-        self.broken_scripts.clear();
         self.xml_intrinsics.clear();
         self.toc_file_locations.clear();
         self.defer_xml_frame_anchors = false;

@@ -359,25 +359,13 @@ impl SecureCopy {
         depth: f64,
     ) -> LuaResult<Val> {
         if native_frame_id_from_val(state, value).is_some() {
-            if self.permit_script_objects {
-                return Ok(value);
-            }
-            return Err(securecopy_error(
-                state,
-                "securecopy(): cannot securely copy a script object table (operation not permitted by this call)",
-            ));
+            return self.copy_script_object(state, value);
         }
         if let Some(copy) = self.copies.get(&source) {
             return Ok(Val::Table(*copy));
         }
         if depth > self.max_depth {
-            return Err(securecopy_error(
-                state,
-                &format!(
-                    "securecopy(): attempted to deep copy a table exceeding the maximum traversal depth of {}",
-                    self.max_depth
-                ),
-            ));
+            return Err(self.traversal_depth_error(state));
         }
         let copy = state.gc.alloc_table(Table::new());
         self.anchor(state, Val::Table(copy))?;
@@ -388,6 +376,26 @@ impl SecureCopy {
             self.store(state, copy, key, entry)?;
         }
         Ok(Val::Table(copy))
+    }
+
+    fn traversal_depth_error(&self, state: &LuaState) -> rilua::LuaError {
+        securecopy_error(
+            state,
+            &format!(
+                "securecopy(): attempted to deep copy a table exceeding the maximum traversal depth of {}",
+                self.max_depth
+            ),
+        )
+    }
+
+    fn copy_script_object(&self, state: &LuaState, value: Val) -> LuaResult<Val> {
+        if self.permit_script_objects {
+            return Ok(value);
+        }
+        Err(securecopy_error(
+            state,
+            "securecopy(): cannot securely copy a script object table (operation not permitted by this call)",
+        ))
     }
 
     fn store(

@@ -985,7 +985,6 @@ macro_rules! build_empty_sim_state {
             warning_operations: Vec::new(),
             xml_intrinsics: HashMap::new(),
             toc_file_locations: HashMap::new(),
-            broken_scripts: HashSet::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
             global_show_hide_depth: 0,
             anim_sync_times: $collections.anim_sync_times,

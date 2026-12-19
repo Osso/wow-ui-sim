@@ -22,12 +22,9 @@ pub(super) fn resolve_region_frame_template(
     Err(runtime_error(format!("unknown region template: {name}")))
 }
 
-/// Extract an optional f32 number from the stack (accepts Num).
+/// Extract an optional number from the stack, including numeric strings.
 pub(super) fn opt_f32(state: &LuaState, index: i32) -> Option<f32> {
-    match stack_val(state, index) {
-        Val::Num(n) => Some(n as f32),
-        _ => None,
-    }
+    crate::lua_api::frame::methods::methods_helpers::numeric_f32(state, stack_val(state, index))
 }
 
 /// Extract an optional String from the stack, returns None for non-string.

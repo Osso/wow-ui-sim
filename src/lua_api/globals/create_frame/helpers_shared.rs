@@ -207,6 +207,10 @@ fn should_preserve_object_type_name(widget_type: WidgetType, frame_type: &str) -
     if widget_type.as_str().eq_ignore_ascii_case(frame_type) {
         return false;
     }
+    if crate::xml::get_template(frame_type).is_some_and(|entry| entry.frame.intrinsic == Some(true))
+    {
+        return false;
+    }
 
     !matches!(
         frame_type.to_ascii_lowercase().as_str(),

@@ -227,21 +227,9 @@ fn invoke_secure_primitive(
     arguments: &[Val],
 ) -> LuaResult<u32> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    use crate::lua_api::script_helpers::{call_error_handler_state, protected_call_state};
     let start = state.top;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        match protected_call_state(state, original, arguments) {
-            Ok(values) => {
-                for value in values {
-                    state.push(value);
-                }
-            }
-            Err(error) => {
-                let message = crate::lua_api::methods::val_to_string(state, error)
-                    .unwrap_or_else(|| error.type_name().to_owned());
-                call_error_handler_state(state, &message);
-            }
-        }
+        invoke_secure_primitive_reporting_errors(state, original, arguments);
     } else {
         state.push(original);
         for &argument in arguments {
@@ -250,6 +238,28 @@ fn invoke_secure_primitive(
         state.call_function(start, rilua::vm::callinfo::LUA_MULTRET)?;
     }
     Ok((state.top - start) as u32)
+}
+
+fn invoke_secure_primitive_reporting_errors(
+    state: &mut LuaState,
+    original: Val,
+    arguments: &[Val],
+) {
+    use crate::lua_api::globals::utility_system_spell::securecall_error_message;
+    use crate::lua_api::script_helpers::{call_error_handler_raw_state, protected_call_state};
+    match protected_call_state(state, original, arguments) {
+        Ok(values) => {
+            for value in values {
+                state.push(value);
+            }
+        }
+        Err(error) => {
+            let frame = arguments.get(1).copied();
+            let message = securecall_error_message(state, frame, error);
+            call_error_handler_raw_state(state, &message);
+            state.push(Val::Nil);
+        }
+    }
 }
 
 /// Replaces `securecall`/`securecallfunction` with Rust wrappers around the

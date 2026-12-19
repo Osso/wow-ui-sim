@@ -271,53 +271,20 @@ fn test_player_model_transform_and_camera_methods_persist_state() {
     assert!((frame.model_state().model_transform.camera.roll - 0.375).abs() < 0.001);
 }
 
-#[test]
-fn test_player_model_appearance_and_state_methods_persist_and_clear_state() {
-    let env = WowLuaEnv::new().unwrap();
+fn named_widget_id(env: &WowLuaEnv, name: &str) -> u64 {
+    env.state().borrow().widgets.get_id_by_name(name).unwrap()
+}
 
-    env.exec(
-        r#"
-        local pm = CreateFrame("PlayerModel", "TestPlayerModelAppearanceState", UIParent)
-        pm:SetModel("Creature/Dragon/Dragon.m2")
-        pm:SetDisplayInfo(1234)
-    "#,
-    )
-    .unwrap();
-
-    let display_info: i64 = env
-        .eval("return TestPlayerModelAppearanceState:GetDisplayInfo()")
-        .unwrap();
-    assert_eq!(display_info, 1234);
-
-    let model_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("TestPlayerModelAppearanceState")
-        .unwrap();
-
-    {
-        let state = env.state().borrow();
-        let frame = state.widgets.get(model_id).unwrap();
-        assert_eq!(frame.model_state().model_path, None);
-        assert_eq!(frame.model_state().model_file_id, None);
-        assert_eq!(
-            frame.model_state().model_appearance.display_info,
-            Some(1234)
-        );
-        assert_eq!(frame.model_state().model_appearance.creature_id, None);
-    }
-
-    env.exec(
-        r#"
+const ENTER_MODEL_ANIMATION: &str = r#"
         TestPlayerModelAppearanceState:SetCreature(5678)
         TestPlayerModelAppearanceState:SetAnimation(42)
         TestPlayerModelAppearanceState:SetSequence(7)
         TestPlayerModelAppearanceState:RefreshUnit()
         TestPlayerModelAppearanceState:RefreshCamera()
-    "#,
-    )
-    .unwrap();
+    "#;
+
+fn advance_model_animation(env: &WowLuaEnv, model_id: u64) {
+    env.exec(ENTER_MODEL_ANIMATION).unwrap();
 
     let has_animation: bool = env
         .eval("return TestPlayerModelAppearanceState:HasAnimation()")
@@ -338,7 +305,9 @@ fn test_player_model_appearance_and_state_methods_persist_and_clear_state() {
         assert_eq!(frame.model_state().model_appearance.refresh_unit_count, 1);
         assert_eq!(frame.model_state().model_appearance.refresh_camera_count, 1);
     }
+}
 
+fn assert_model_sequence_time(env: &WowLuaEnv, model_id: u64) {
     env.exec("TestPlayerModelAppearanceState:SetSequenceTime(7, 250)")
         .unwrap();
 
@@ -351,7 +320,9 @@ fn test_player_model_appearance_and_state_methods_persist_and_clear_state() {
             Some(250)
         );
     }
+}
 
+fn clear_and_check_model_lua(env: &WowLuaEnv) {
     env.exec("TestPlayerModelAppearanceState:ClearModel()")
         .unwrap();
 
@@ -370,20 +341,55 @@ fn test_player_model_appearance_and_state_methods_persist_and_clear_state() {
         !cleared.2,
         "ClearModel should clear the active animation state"
     );
+}
 
-    {
-        let state = env.state().borrow();
-        let frame = state.widgets.get(model_id).unwrap();
-        assert_eq!(frame.model_state().model_path, None);
-        assert_eq!(frame.model_state().model_file_id, None);
-        assert_eq!(frame.model_state().model_appearance.display_info, None);
-        assert_eq!(frame.model_state().model_appearance.creature_id, None);
-        assert_eq!(frame.model_state().model_appearance.animation_id, None);
-        assert_eq!(frame.model_state().model_appearance.sequence_id, None);
-        assert_eq!(frame.model_state().model_appearance.sequence_time_ms, None);
-        assert_eq!(frame.model_state().model_appearance.refresh_unit_count, 1);
-        assert_eq!(frame.model_state().model_appearance.refresh_camera_count, 1);
-    }
+fn assert_model_cleared(env: &WowLuaEnv, model_id: u64) {
+    let state = env.state().borrow();
+    let frame = state.widgets.get(model_id).unwrap();
+    assert_eq!(frame.model_state().model_path, None);
+    assert_eq!(frame.model_state().model_file_id, None);
+    assert_eq!(frame.model_state().model_appearance.display_info, None);
+    assert_eq!(frame.model_state().model_appearance.creature_id, None);
+    assert_eq!(frame.model_state().model_appearance.animation_id, None);
+    assert_eq!(frame.model_state().model_appearance.sequence_id, None);
+    assert_eq!(frame.model_state().model_appearance.sequence_time_ms, None);
+    assert_eq!(frame.model_state().model_appearance.refresh_unit_count, 1);
+    assert_eq!(frame.model_state().model_appearance.refresh_camera_count, 1);
+}
+
+fn create_player_model_with_display_info(env: &WowLuaEnv) -> u64 {
+    env.exec(
+        r#"
+        local pm = CreateFrame("PlayerModel", "TestPlayerModelAppearanceState", UIParent)
+        pm:SetModel("Creature/Dragon/Dragon.m2")
+        pm:SetDisplayInfo(1234)
+    "#,
+    )
+    .unwrap();
+
+    let display_info: i64 = env
+        .eval("return TestPlayerModelAppearanceState:GetDisplayInfo()")
+        .unwrap();
+    assert_eq!(display_info, 1234);
+
+    let model_id = named_widget_id(env, "TestPlayerModelAppearanceState");
+    let state = env.state().borrow();
+    let model = state.widgets.get(model_id).unwrap().model_state();
+    assert_eq!(model.model_path, None);
+    assert_eq!(model.model_file_id, None);
+    assert_eq!(model.model_appearance.display_info, Some(1234));
+    assert_eq!(model.model_appearance.creature_id, None);
+    model_id
+}
+
+#[test]
+fn test_player_model_appearance_and_state_methods_persist_and_clear_state() {
+    let env = WowLuaEnv::new().unwrap();
+    let model_id = create_player_model_with_display_info(&env);
+    advance_model_animation(&env, model_id);
+    assert_model_sequence_time(&env, model_id);
+    clear_and_check_model_lua(&env);
+    assert_model_cleared(&env, model_id);
 }
 
 #[test]
@@ -426,22 +432,16 @@ fn test_player_model_rendering_flag_methods_persist_state() {
     assert!(frame.model_state().model_rendering.use_gbuffer);
 }
 
-#[test]
-fn test_player_model_specific_methods_persist_state() {
-    let env = WowLuaEnv::new().unwrap();
-
-    env.exec(
-        r#"
+const CONFIGURE_SPECIFIC_PLAYER_MODEL: &str = r#"
         local pm = CreateFrame("PlayerModel", "TestPlayerModelSpecificState", UIParent)
         pm:SetDoBlend(true)
         pm:SetKeepModelOnHide(true)
         pm:SetItem(19019)
         pm:SetItemAppearance(4242)
         pm:PlayAnimKit(777)
-    "#,
-    )
-    .unwrap();
+    "#;
 
+fn assert_specific_player_model_lua(env: &WowLuaEnv) {
     let lua_state: (bool, bool, bool) = env
         .eval(
             r#"
@@ -463,37 +463,39 @@ fn test_player_model_specific_methods_persist_state() {
         lua_state.2,
         "SetKeepModelOnHide should round-trip through GetKeepModelOnHide"
     );
+}
 
-    let model_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("TestPlayerModelSpecificState")
-        .unwrap();
+fn assert_specific_player_model_state(env: &WowLuaEnv, model_id: u64) {
+    let state = env.state().borrow();
+    let frame = state.widgets.get(model_id).unwrap();
+    assert!(frame.model_state().player_model_state.do_blend);
+    assert!(frame.model_state().player_model_state.keep_model_on_hide);
+    assert_eq!(
+        frame.model_state().player_model_state.last_item.as_deref(),
+        Some("19019")
+    );
+    assert_eq!(
+        frame
+            .model_state()
+            .player_model_state
+            .last_item_appearance
+            .as_deref(),
+        Some("4242")
+    );
+    assert_eq!(
+        frame.model_state().player_model_state.active_anim_kit,
+        Some(777)
+    );
+}
 
-    {
-        let state = env.state().borrow();
-        let frame = state.widgets.get(model_id).unwrap();
-        assert!(frame.model_state().player_model_state.do_blend);
-        assert!(frame.model_state().player_model_state.keep_model_on_hide);
-        assert_eq!(
-            frame.model_state().player_model_state.last_item.as_deref(),
-            Some("19019")
-        );
-        assert_eq!(
-            frame
-                .model_state()
-                .player_model_state
-                .last_item_appearance
-                .as_deref(),
-            Some("4242")
-        );
-        assert_eq!(
-            frame.model_state().player_model_state.active_anim_kit,
-            Some(777)
-        );
-    }
+#[test]
+fn test_player_model_specific_methods_persist_state() {
+    let env = WowLuaEnv::new().unwrap();
 
+    env.exec(CONFIGURE_SPECIFIC_PLAYER_MODEL).unwrap();
+    assert_specific_player_model_lua(&env);
+    let model_id = named_widget_id(&env, "TestPlayerModelSpecificState");
+    assert_specific_player_model_state(&env, model_id);
     env.exec("TestPlayerModelSpecificState:StopAnimKit()")
         .unwrap();
 
@@ -502,12 +504,7 @@ fn test_player_model_specific_methods_persist_state() {
     assert_eq!(frame.model_state().player_model_state.active_anim_kit, None);
 }
 
-#[test]
-fn test_model_scene_camera_light_and_fog_methods_persist_state() {
-    let env = WowLuaEnv::new().unwrap();
-
-    env.exec(
-        r#"
+const CONFIGURE_MODEL_SCENE: &str = r#"
         local scene = CreateFrame("ModelScene", "TestModelSceneState", UIParent)
         scene:SetCameraPosition(1.5, -2.25, 3.75)
         scene:SetCameraOrientationByAxisVectors(0, 0, 1, 1, 0, 0, 0, 1, 0)
@@ -525,10 +522,9 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
         scene:SetFogColor(0.7, 0.8, 0.9)
         scene:SetPaused(true, false)
         scene:SetViewInsets(10, 20, 30, 40)
-    "#,
-    )
-    .unwrap();
+    "#;
 
+fn assert_scene_camera_orientation_lua(env: &WowLuaEnv) {
     let camera_position: (f64, f64, f64) = env
         .eval("return TestModelSceneState:GetCameraPosition()")
         .unwrap();
@@ -541,6 +537,15 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
     let camera_up: (f64, f64, f64) = env
         .eval("return TestModelSceneState:GetCameraUp()")
         .unwrap();
+    assert!((camera_position.0 - 1.5).abs() < 0.001);
+    assert!((camera_position.1 + 2.25).abs() < 0.001);
+    assert!((camera_position.2 - 3.75).abs() < 0.001);
+    assert_eq!(camera_forward, (0.0, 0.0, 1.0));
+    assert_eq!(camera_right, (1.0, 0.0, 0.0));
+    assert_eq!(camera_up, (0.0, 1.0, 0.0));
+}
+
+fn assert_scene_camera_clip_lua(env: &WowLuaEnv) {
     let field_of_view: f64 = env
         .eval("return TestModelSceneState:GetCameraFieldOfView()")
         .unwrap();
@@ -550,6 +555,12 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
     let far_clip: f64 = env
         .eval("return TestModelSceneState:GetCameraFarClip()")
         .unwrap();
+    assert!((field_of_view - 1.125).abs() < 0.001);
+    assert!((near_clip - 0.25).abs() < 0.001);
+    assert!((far_clip - 250.0).abs() < 0.001);
+}
+
+fn assert_scene_light_direction_lua(env: &WowLuaEnv) {
     let light_type: i64 = env
         .eval("return TestModelSceneState:GetLightType()")
         .unwrap();
@@ -559,6 +570,16 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
     let light_direction: (f64, f64, f64) = env
         .eval("return TestModelSceneState:GetLightDirection()")
         .unwrap();
+    assert_eq!(light_type, 2);
+    assert!((light_position.0 - 4.5).abs() < 0.001);
+    assert!((light_position.1 - 5.5).abs() < 0.001);
+    assert!((light_position.2 + 6.5).abs() < 0.001);
+    assert!((light_direction.0 - 0.1).abs() < 0.001);
+    assert!((light_direction.1 + 0.2).abs() < 0.001);
+    assert!((light_direction.2 - 0.3).abs() < 0.001);
+}
+
+fn assert_scene_light_color_lua(env: &WowLuaEnv) {
     let ambient_color: (f64, f64, f64) = env
         .eval("return TestModelSceneState:GetLightAmbientColor()")
         .unwrap();
@@ -568,6 +589,16 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
     let light_visible: bool = env
         .eval("return TestModelSceneState:IsLightVisible()")
         .unwrap();
+    assert!((ambient_color.0 - 0.11).abs() < 0.001);
+    assert!((ambient_color.1 - 0.22).abs() < 0.001);
+    assert!((ambient_color.2 - 0.33).abs() < 0.001);
+    assert!((diffuse_color.0 - 0.44).abs() < 0.001);
+    assert!((diffuse_color.1 - 0.55).abs() < 0.001);
+    assert!((diffuse_color.2 - 0.66).abs() < 0.001);
+    assert!(!light_visible);
+}
+
+fn assert_scene_fog_and_view_lua(env: &WowLuaEnv) {
     let fog_near: f64 = env.eval("return TestModelSceneState:GetFogNear()").unwrap();
     let fog_far: f64 = env.eval("return TestModelSceneState:GetFogFar()").unwrap();
     let fog_color: (f64, f64, f64) = env
@@ -577,30 +608,6 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
     let view_insets: (f64, f64, f64, f64) = env
         .eval("return TestModelSceneState:GetViewInsets()")
         .unwrap();
-
-    assert!((camera_position.0 - 1.5).abs() < 0.001);
-    assert!((camera_position.1 + 2.25).abs() < 0.001);
-    assert!((camera_position.2 - 3.75).abs() < 0.001);
-    assert_eq!(camera_forward, (0.0, 0.0, 1.0));
-    assert_eq!(camera_right, (1.0, 0.0, 0.0));
-    assert_eq!(camera_up, (0.0, 1.0, 0.0));
-    assert!((field_of_view - 1.125).abs() < 0.001);
-    assert!((near_clip - 0.25).abs() < 0.001);
-    assert!((far_clip - 250.0).abs() < 0.001);
-    assert_eq!(light_type, 2);
-    assert!((light_position.0 - 4.5).abs() < 0.001);
-    assert!((light_position.1 - 5.5).abs() < 0.001);
-    assert!((light_position.2 + 6.5).abs() < 0.001);
-    assert!((light_direction.0 - 0.1).abs() < 0.001);
-    assert!((light_direction.1 + 0.2).abs() < 0.001);
-    assert!((light_direction.2 - 0.3).abs() < 0.001);
-    assert!((ambient_color.0 - 0.11).abs() < 0.001);
-    assert!((ambient_color.1 - 0.22).abs() < 0.001);
-    assert!((ambient_color.2 - 0.33).abs() < 0.001);
-    assert!((diffuse_color.0 - 0.44).abs() < 0.001);
-    assert!((diffuse_color.1 - 0.55).abs() < 0.001);
-    assert!((diffuse_color.2 - 0.66).abs() < 0.001);
-    assert!(!light_visible);
     assert!((fog_near - 7.5).abs() < 0.001);
     assert!((fog_far - 8.5).abs() < 0.001);
     assert!((fog_color.0 - 0.7).abs() < 0.001);
@@ -608,47 +615,40 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
     assert!((fog_color.2 - 0.9).abs() < 0.001);
     assert!(paused);
     assert_eq!(view_insets, (10.0, 20.0, 30.0, 40.0));
+}
 
-    let scene_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("TestModelSceneState")
-        .unwrap();
-    let state = env.state().borrow();
-    let frame = state.widgets.get(scene_id).unwrap();
-    assert!((frame.model_state().model_scene_state.camera.position.0 - 1.5).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.camera.position.1 + 2.25).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.camera.position.2 - 3.75).abs() < 0.001);
-    assert_eq!(
-        frame.model_state().model_scene_state.camera.forward,
-        (0.0, 0.0, 1.0)
-    );
-    assert_eq!(
-        frame.model_state().model_scene_state.camera.right,
-        (1.0, 0.0, 0.0)
-    );
-    assert_eq!(
-        frame.model_state().model_scene_state.camera.up,
-        (0.0, 1.0, 0.0)
-    );
-    assert!((frame.model_state().model_scene_state.camera.field_of_view - 1.125).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.camera.near_clip - 0.25).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.camera.far_clip - 250.0).abs() < 0.001);
-    assert_eq!(frame.model_state().model_scene_state.light.light_type, 2);
-    assert!((frame.model_state().model_scene_state.light.position.0 - 4.5).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.position.1 - 5.5).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.position.2 + 6.5).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.direction.0 - 0.1).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.direction.1 + 0.2).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.direction.2 - 0.3).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.ambient_color.r - 0.11).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.ambient_color.g - 0.22).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.ambient_color.b - 0.33).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.diffuse_color.r - 0.44).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.diffuse_color.g - 0.55).abs() < 0.001);
-    assert!((frame.model_state().model_scene_state.light.diffuse_color.b - 0.66).abs() < 0.001);
-    assert!(!frame.model_state().model_scene_state.light.visible);
+fn assert_scene_camera_state(frame: &wow_ui_sim::widget::Frame) {
+    let camera = &frame.model_state().model_scene_state.camera;
+    assert!((camera.position.0 - 1.5).abs() < 0.001);
+    assert!((camera.position.1 + 2.25).abs() < 0.001);
+    assert!((camera.position.2 - 3.75).abs() < 0.001);
+    assert_eq!(camera.forward, (0.0, 0.0, 1.0));
+    assert_eq!(camera.right, (1.0, 0.0, 0.0));
+    assert_eq!(camera.up, (0.0, 1.0, 0.0));
+    assert!((camera.field_of_view - 1.125).abs() < 0.001);
+    assert!((camera.near_clip - 0.25).abs() < 0.001);
+    assert!((camera.far_clip - 250.0).abs() < 0.001);
+}
+
+fn assert_scene_light_state(frame: &wow_ui_sim::widget::Frame) {
+    let light = &frame.model_state().model_scene_state.light;
+    assert_eq!(light.light_type, 2);
+    assert!((light.position.0 - 4.5).abs() < 0.001);
+    assert!((light.position.1 - 5.5).abs() < 0.001);
+    assert!((light.position.2 + 6.5).abs() < 0.001);
+    assert!((light.direction.0 - 0.1).abs() < 0.001);
+    assert!((light.direction.1 + 0.2).abs() < 0.001);
+    assert!((light.direction.2 - 0.3).abs() < 0.001);
+    assert!((light.ambient_color.r - 0.11).abs() < 0.001);
+    assert!((light.ambient_color.g - 0.22).abs() < 0.001);
+    assert!((light.ambient_color.b - 0.33).abs() < 0.001);
+    assert!((light.diffuse_color.r - 0.44).abs() < 0.001);
+    assert!((light.diffuse_color.g - 0.55).abs() < 0.001);
+    assert!((light.diffuse_color.b - 0.66).abs() < 0.001);
+    assert!(!light.visible);
+}
+
+fn assert_scene_fog_and_view_state(frame: &wow_ui_sim::widget::Frame) {
     assert!((frame.model_state().model_scene_state.fog.near - 7.5).abs() < 0.001);
     assert!((frame.model_state().model_scene_state.fog.far - 8.5).abs() < 0.001);
     assert!((frame.model_state().model_scene_state.fog.color.r - 0.7).abs() < 0.001);
@@ -659,6 +659,24 @@ fn test_model_scene_camera_light_and_fog_methods_persist_state() {
         frame.model_state().model_scene_state.view_insets,
         (10.0, 20.0, 30.0, 40.0)
     );
+}
+
+#[test]
+fn test_model_scene_camera_light_and_fog_methods_persist_state() {
+    let env = WowLuaEnv::new().unwrap();
+
+    env.exec(CONFIGURE_MODEL_SCENE).unwrap();
+    assert_scene_camera_orientation_lua(&env);
+    assert_scene_camera_clip_lua(&env);
+    assert_scene_light_direction_lua(&env);
+    assert_scene_light_color_lua(&env);
+    assert_scene_fog_and_view_lua(&env);
+    let scene_id = named_widget_id(&env, "TestModelSceneState");
+    let state = env.state().borrow();
+    let frame = state.widgets.get(scene_id).unwrap();
+    assert_scene_camera_state(frame);
+    assert_scene_light_state(frame);
+    assert_scene_fog_and_view_state(frame);
 }
 
 #[test]
@@ -678,12 +696,7 @@ fn test_model_scene_overlap_flag_persists_state() {
         .unwrap();
     assert!(allow);
 
-    let scene_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("TestModelSceneOverlap")
-        .unwrap();
+    let scene_id = named_widget_id(&env, "TestModelSceneOverlap");
     let state = env.state().borrow();
     let frame = state.widgets.get(scene_id).unwrap();
     assert!(
@@ -824,12 +837,7 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
     assert!(actor_state.7);
 }
 
-#[test]
-fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
-    let env = WowLuaEnv::new().unwrap();
-
-    env.exec(
-        r#"
+const RUN_SCENE_ACTOR_OPERATIONS: &str = r#"
         local scene = CreateFrame("ModelScene", "TestModelSceneActors", UIParent)
         local actor1 = scene:CreateActor("FirstActor")
         local actor2 = scene:CreateActor("SecondActor")
@@ -851,13 +859,9 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
             actor1_still_index1 = scene:GetActorAtIndex(1) == actor1,
             actor2_removed = scene:GetActorAtIndex(2) == nil,
         }
-    "#,
-    )
-    .unwrap();
+    "#;
 
-    let actor_state: (bool, bool, i64, bool, bool, bool, bool, i64, bool, bool) = env
-        .eval(
-            r#"
+const READ_SCENE_ACTOR_OPERATIONS: &str = r#"
             local s = _G.actor_scene_state
             return s.actor1_ok,
                    s.actor2_ok,
@@ -869,9 +873,11 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
                    s.count_after_take,
                    s.actor1_still_index1,
                    s.actor2_removed
-        "#,
-        )
-        .unwrap();
+        "#;
+
+fn assert_scene_actor_operations_lua(env: &WowLuaEnv) {
+    let actor_state: (bool, bool, i64, bool, bool, bool, bool, i64, bool, bool) =
+        env.eval(READ_SCENE_ACTOR_OPERATIONS).unwrap();
 
     assert!(actor_state.0);
     assert!(actor_state.1);
@@ -883,26 +889,12 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
     assert_eq!(actor_state.7, 1);
     assert!(actor_state.8);
     assert!(actor_state.9);
+}
 
-    let scene_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("TestModelSceneActors")
-        .unwrap();
-    let first_actor_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("FirstActor")
-        .unwrap();
-    let second_actor_id = env
-        .state()
-        .borrow()
-        .widgets
-        .get_id_by_name("SecondActor")
-        .unwrap();
-
+fn assert_scene_actor_registry(env: &WowLuaEnv) {
+    let scene_id = named_widget_id(env, "TestModelSceneActors");
+    let first_actor_id = named_widget_id(env, "FirstActor");
+    let second_actor_id = named_widget_id(env, "SecondActor");
     let state = env.state().borrow();
     let scene = state.widgets.get(scene_id).unwrap();
     assert_eq!(
@@ -923,6 +915,15 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
         second_actor.object_type_name.as_deref(),
         Some("ModelSceneActor")
     );
+}
+
+#[test]
+fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
+    let env = WowLuaEnv::new().unwrap();
+
+    env.exec(RUN_SCENE_ACTOR_OPERATIONS).unwrap();
+    assert_scene_actor_operations_lua(&env);
+    assert_scene_actor_registry(&env);
 }
 
 #[test]

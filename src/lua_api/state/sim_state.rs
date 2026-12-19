@@ -1214,7 +1214,6 @@ pub struct SimState {
     pub(crate) warning_operations: Vec<Vec<String>>,
     pub(crate) xml_intrinsics: HashMap<String, crate::xml::XmlIntrinsic>,
     pub(crate) toc_file_locations: HashMap<String, usize>,
-    pub(crate) broken_scripts: HashSet<String>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
     pub global_show_hide_depth: u32,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
