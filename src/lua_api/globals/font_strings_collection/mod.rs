@@ -8,9 +8,7 @@
 //! - `LuaApiMut::register_function` for top-level globals.
 //!
 //! # TODOs
-//! - `CreateFont`: return cached object on repeat calls (registry lookup).
 //! - `CopyFontObject`: cycle-safe property copy.
-//! - `SetFontObject`: cycle detection.
 //! - `GetFontInfo`: resolve font object from name or table arg.
 //! - `CreateFontFamily`: extract first member's file/height/flags.
 //! - Keybinding functions: wire up to `keybindings` module on SimState.

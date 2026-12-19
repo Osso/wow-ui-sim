@@ -1,3 +1,7 @@
+## [2026-12-19] implementation | XML script groups and Font objects
+
+[Fast XML script groups](systems/addon-loading.md#fast-xml-script-groups) separate shared handlers from actor-only handlers. The [Lua API system](systems/lua-api.md) records Font identity and script-object state.
+
 ## [2026-12-17] implementation | Heartbeat layout visibility
 
 [Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records the verified getter/setter scope boundaries, UNKNOWN native heartbeat membership, and the INFERRED visible-frame drain used by the simulator.

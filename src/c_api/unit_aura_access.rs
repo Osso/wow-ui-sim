@@ -53,9 +53,21 @@ pub(crate) const DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET: u32 = 1;
 
 /// Whether `frame`'s aura access restriction is in force right now.
 pub(crate) fn aura_access_restriction_active(sim: &SimState, frame: &Frame) -> bool {
-    cfg!(feature = "retail-12-1-0")
-        && aura_secrecy_policy_active(sim)
-        && frame.access_restrictions & DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET != 0
+    aura_access_mask_active(sim, frame.access_restrictions)
+}
+
+pub(crate) fn aura_access_mask_active(sim: &SimState, mask: u32) -> bool {
+    mask & DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET != 0 && auras_secret_for_objects(sim)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn auras_secret_for_objects(sim: &SimState) -> bool {
+    sim.auras_secret_in_context
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn auras_secret_for_objects(sim: &SimState) -> bool {
+    cfg!(feature = "retail-12-1-0") && aura_secrecy_policy_active(sim)
 }
 
 /// Native script-object resolution: tainted code cannot reach an object whose
