@@ -288,11 +288,19 @@ pub struct FontStringXml {
     pub max_lines: Option<u32>,
     #[serde(rename = "@smoothScaling")]
     pub smooth_scaling: Option<bool>,
+    #[serde(rename = "@scaleAnimationMode", alias = "@scaleanimationmode")]
+    pub scale_animation_mode: Option<String>,
     #[serde(rename = "FontHeight")]
     pub font_height: Option<FontHeightXml>,
 }
 
 impl FontStringXml {
+    pub fn xml_scale_animation_mode(&self) -> Option<u8> {
+        let mode = self.scale_animation_mode.as_deref()?;
+        // FontSize = 0 (also the default); Vertex = 1.
+        Some(u8::from(mode.eq_ignore_ascii_case("Vertex")))
+    }
+
     pub fn xml_justify_h(&self) -> Option<&'static str> {
         Some(
             match self.justify_h.as_deref()?.to_ascii_uppercase().as_str() {

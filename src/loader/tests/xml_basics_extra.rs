@@ -582,6 +582,34 @@ fn xml_frame_keeps_animation_groups_from_every_section() {
         .unwrap();
 }
 
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[test]
+fn xml_fontstring_scale_mode_applies_to_template_and_instance() {
+    let t = load_test_xml(
+        "fontstring-scale-mode",
+        r#"
+        <Ui>
+            <FontString name="VertexFontStringTemplate" virtual="true" scaleAnimationMode="Vertex"/>
+            <Frame name="ScaleModeFrame"><Layers><Layer>
+                <FontString parentKey="Vertex" inherits="VertexFontStringTemplate"/>
+                <FontString parentKey="FontSize" inherits="VertexFontStringTemplate" scaleanimationmode="FontSize"/>
+                <FontString parentKey="Invalid" inherits="VertexFontStringTemplate" scaleanimationmode="invalid"/>
+            </Layer></Layers></Frame>
+        </Ui>
+    "#,
+    );
+    t.env
+        .exec(
+            r#"
+        local f = assert(ScaleModeFrame)
+        assert(f.Vertex:GetScaleAnimationMode() == 1)
+        assert(f.FontSize:GetScaleAnimationMode() == 0)
+        assert(f.Invalid:GetScaleAnimationMode() == 0)
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn slider_orientation_attribute_applies() {
     let t = load_test_xml(

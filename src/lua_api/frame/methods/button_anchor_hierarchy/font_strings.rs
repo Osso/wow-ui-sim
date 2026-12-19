@@ -376,6 +376,10 @@ fn apply_font_string_template_fields(
     if let Some(enabled) = template.smooth_scaling {
         fontstring.font_string_smooth_scaling = enabled;
     }
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    if let Some(mode) = template.xml_scale_animation_mode() {
+        fontstring.font_string_scale_animation_mode = mode;
+    }
     if let Some(justify_h) = template.xml_justify_h() {
         fontstring.justify_h = crate::widget::TextJustify::from_wow_str(justify_h);
     }

@@ -79,6 +79,12 @@ fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
 }
 
 fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    if let Some(mode) = fs.xml_scale_animation_mode() {
+        code.push_str(&format!(
+            "\n        fs:SetScaleAnimationMode({mode})\n        "
+        ));
+    }
     #[cfg(feature = "retail-12-0-5")]
     if let Some(enabled) = fs.smooth_scaling {
         code.push_str(&format!(
