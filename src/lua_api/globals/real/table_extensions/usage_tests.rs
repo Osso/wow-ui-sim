@@ -5,7 +5,7 @@ fn assert_lua(code: &str) {
 }
 
 #[test]
-fn table_extensions_validate_table_arguments() {
+fn table_extensions_validate_search_and_collection_arguments() {
     assert_lua(
         r#"
         local cases = {
@@ -18,20 +18,6 @@ fn table_extensions_validate_table_arguments() {
                 local t = {7, 2, 7}
                 assert(f(t, 7) == 2 and #t == 1 and t[1] == 2)
             end },
-            { table.freeze, "frozen = table.freeze", function(f)
-                local t = {7}
-                assert(rawequal(t, f(t)) and table.isfrozen(t) and t[1] == 7)
-            end },
-            { table.isfrozen, "frozen = table.isfrozen", function(f)
-                local t = {7}
-                assert(not f(t))
-                table.freeze(t)
-                assert(f(t))
-            end },
-            { table.getcountinfo, "maxPositiveIntegerKey = table.getcountinfo", function(f)
-                local total, integer, maximum = f({ [19] = true, [3] = true, k = true })
-                assert(total == 3 and integer == 2 and maximum == 19)
-            end },
         }
         for _, case in ipairs(cases) do
             local f, usage, check = unpack(case)
@@ -42,6 +28,33 @@ fn table_extensions_validate_table_arguments() {
             ok, err = pcall(f)
             assert(not ok and err:find(usage, 1, true), tostring(err))
         end
+    "#,
+    );
+}
+
+#[test]
+fn table_extensions_validate_freeze_arguments_and_preserve_identity() {
+    assert_lua(
+        r#"
+        local t = {7}
+        assert(not table.isfrozen(t))
+        assert(rawequal(t, table.freeze(t)) and table.isfrozen(t) and t[1] == 7)
+        for _, name in ipairs({'freeze', 'isfrozen'}) do
+            local ok, err = pcall(table[name], 42)
+            assert(not ok and err:find('Usage: local frozen = table.' .. name, 1, true), tostring(err))
+        end
+    "#,
+    );
+}
+
+#[test]
+fn table_extensions_validate_countinfo_arguments_and_return_three_counts() {
+    assert_lua(
+        r#"
+        local counts = { table.getcountinfo({ [19] = true, [3] = true, k = true }) }
+        assert(#counts == 3 and counts[1] == 3 and counts[2] == 2 and counts[3] == 19)
+        local ok, err = pcall(table.getcountinfo)
+        assert(not ok and err:find('maxPositiveIntegerKey = table.getcountinfo', 1, true), tostring(err))
     "#,
     );
 }
