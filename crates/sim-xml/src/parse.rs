@@ -28,44 +28,58 @@ fn annotate_script_handler_lines(xml: &str) -> Result<String, quick_xml::DeError
         let event = reader.read_event()?;
         let end = reader.buffer_position() as usize;
         out.push_str(&xml[previous..start]);
-        match &event {
-            Event::Start(element) => {
-                let name = element.name();
-                if local_tag_name(name.as_ref()) == b"Scripts" {
-                    scripts_depth += 1;
-                    out.push_str(&xml[start..end]);
-                } else if scripts_depth > 0 && is_script_handler_tag(local_tag_name(name.as_ref()))
-                {
-                    let line = newlines.partition_point(|offset| *offset < start) + 1;
-                    out.push_str(&insert_line_attribute(&xml[start..end], line));
-                } else {
-                    out.push_str(&xml[start..end]);
-                }
-            }
-            Event::Empty(element) => {
-                let name = element.name();
-                if scripts_depth > 0 && is_script_handler_tag(local_tag_name(name.as_ref())) {
-                    let line = newlines.partition_point(|offset| *offset < start) + 1;
-                    out.push_str(&insert_line_attribute(&xml[start..end], line));
-                } else {
-                    out.push_str(&xml[start..end]);
-                }
-            }
-            Event::End(element) => {
-                if local_tag_name(element.name().as_ref()) == b"Scripts" {
-                    scripts_depth = scripts_depth.saturating_sub(1);
-                }
-                out.push_str(&xml[start..end]);
-            }
-            Event::Eof => {
-                out.push_str(&xml[end..]);
-                break;
-            }
-            _ => out.push_str(&xml[start..end]),
+        if matches!(event, Event::Eof) {
+            out.push_str(&xml[end..]);
+            break;
         }
+        let line = newlines.partition_point(|offset| *offset < start) + 1;
+        out.push_str(&annotated_script_event(
+            &event,
+            &xml[start..end],
+            line,
+            &mut scripts_depth,
+        ));
         previous = end;
     }
     Ok(out)
+}
+
+fn annotated_script_event(
+    event: &quick_xml::events::Event<'_>,
+    tag: &str,
+    line: usize,
+    scripts_depth: &mut usize,
+) -> String {
+    use quick_xml::events::Event;
+
+    match event {
+        Event::Start(element) => {
+            let name = local_tag_name(element.name().as_ref());
+            if name == b"Scripts" {
+                *scripts_depth += 1;
+                tag.to_string()
+            } else if *scripts_depth > 0 && is_script_handler_tag(name) {
+                insert_line_attribute(tag, line)
+            } else {
+                tag.to_string()
+            }
+        }
+        Event::Empty(element) if *scripts_depth > 0 => {
+            let name = local_tag_name(element.name().as_ref());
+            if is_script_handler_tag(name) {
+                insert_line_attribute(tag, line)
+            } else {
+                tag.to_string()
+            }
+        }
+        Event::End(element) => {
+            if local_tag_name(element.name().as_ref()) == b"Scripts" {
+                *scripts_depth = scripts_depth.saturating_sub(1);
+            }
+            tag.to_string()
+        }
+        _ => tag.to_string(),
+    }
 }
 
 fn local_tag_name(name: &[u8]) -> &[u8] {
@@ -175,7 +189,7 @@ fn record_binding_event(
 }
 
 fn preprocess_xml(xml: &str) -> Result<String, quick_xml::DeError> {
-    // Annotation happens after preprocessing so byte offsets match parsed text.
+    // Annotation happens before preprocessing while byte offsets match the raw file.
     let contents = strip_packager_xml_comments(xml);
     let contents = strip_regular_xml_comments(&contents);
     let fixed = strip_duplicate_self_closing(&contents, "Size")?;

@@ -187,364 +187,101 @@ pub struct OffsetXml {
 }
 
 /// Scripts container.
-#[derive(Debug, Deserialize, Clone, Default)]
-pub struct ScriptsXml {
-    #[serde(rename = "OnLoad", default)]
-    pub on_load: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEvent", default)]
-    pub on_event: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnUpdate", default)]
-    pub on_update: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMovieFinished", default)]
-    pub on_movie_finished: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnClick", default)]
-    pub on_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDoubleClick", default)]
-    pub on_double_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnShow", default)]
-    pub on_show: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHide", default)]
-    pub on_hide: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEnter", default)]
-    pub on_enter: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnLeave", default)]
-    pub on_leave: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMouseDown", default)]
-    pub on_mouse_down: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMouseUp", default)]
-    pub on_mouse_up: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMouseWheel", default)]
-    pub on_mouse_wheel: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnUiMapChanged", default)]
-    pub on_ui_map_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDragStart", default)]
-    pub on_drag_start: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDragStop", default)]
-    pub on_drag_stop: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnReceiveDrag", default)]
-    pub on_receive_drag: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEnterPressed", default)]
-    pub on_enter_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEscapePressed", default)]
-    pub on_escape_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTabPressed", default)]
-    pub on_tab_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnSpacePressed", default)]
-    pub on_space_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnArrowPressed", default)]
-    pub on_arrow_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnCursorChanged", default)]
-    pub on_cursor_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTextChanged", default)]
-    pub on_text_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTextSet", default)]
-    pub on_text_set: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnChar", default)]
-    pub on_char: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEditFocusGained", default)]
-    pub on_edit_focus_gained: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEditFocusLost", default)]
-    pub on_edit_focus_lost: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnInputLanguageChanged", default)]
-    pub on_input_language_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnKeyDown", default)]
-    pub on_key_down: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnKeyUp", default)]
-    pub on_key_up: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnGamePadStick", default)]
-    pub on_game_pad_stick: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnValueChanged", default)]
-    pub on_value_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHorizontalScroll", default)]
-    pub on_horizontal_scroll: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnVerticalScroll", default)]
-    pub on_vertical_scroll: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnScrollRangeChanged", default)]
-    pub on_scroll_range_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEnable", default)]
-    pub on_enable: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDisable", default)]
-    pub on_disable: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnSizeChanged", default)]
-    pub on_size_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnAttributeChanged", default)]
-    pub on_attribute_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHyperlinkClick", default)]
-    pub on_hyperlink_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHyperlinkEnter", default)]
-    pub on_hyperlink_enter: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHyperlinkLeave", default)]
-    pub on_hyperlink_leave: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnPlay", default)]
-    pub on_play: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnFinished", default)]
-    pub on_finished: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnStop", default)]
-    pub on_stop: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnLoop", default)]
-    pub on_loop: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnPause", default)]
-    pub on_pause: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipCleared", default)]
-    pub on_tooltip_cleared: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipAddMoney", default)]
-    pub on_tooltip_add_money: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetDefaultAnchor", default)]
-    pub on_tooltip_set_default_anchor: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetFramestack", default)]
-    pub on_tooltip_set_framestack: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetQuest", default)]
-    pub on_tooltip_set_quest: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetSpell", default)]
-    pub on_tooltip_set_spell: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetItem", default)]
-    pub on_tooltip_set_item: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetUnit", default)]
-    pub on_tooltip_set_unit: Vec<ScriptBodyXml>,
-    #[serde(rename = "PreClick", default)]
-    pub pre_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "PostClick", default)]
-    pub post_click: Vec<ScriptBodyXml>,
-    /// Earlier duplicate handlers from merged Scripts blocks (compiled, then overwritten).
-    #[serde(skip)]
-    pub precompile: Vec<(String, ScriptBodyXml)>,
-    #[serde(rename = "OnAnimFinished", default)]
-    pub on_anim_finished: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnModelCleared", default)]
-    pub on_model_cleared: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnModelLoaded", default)]
-    pub on_model_loaded: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnModelLoading", default)]
-    pub on_model_loading: Vec<ScriptBodyXml>,
+macro_rules! scripts_xml_handlers {
+    ($(($field:ident, $xml:literal)),* $(,)?) => {
+        #[derive(Debug, Deserialize, Clone, Default)]
+        pub struct ScriptsXml {
+            $(
+                #[serde(rename = $xml, default)]
+                pub $field: Vec<ScriptBodyXml>,
+            )*
+            /// Earlier duplicate handlers from merged Scripts blocks (compiled, then overwritten).
+            #[serde(skip)]
+            pub precompile: Vec<(String, ScriptBodyXml)>,
+        }
+
+        impl ScriptsXml {
+            /// Merge another Scripts block into this one, preserving source order.
+            pub fn merge_from(&mut self, other: &ScriptsXml) {
+                let mut precompile = std::mem::take(&mut self.precompile);
+                $(
+                    if !self.$field.is_empty() && !other.$field.is_empty() {
+                        for previous in &self.$field {
+                            precompile.push(($xml.to_string(), previous.clone()));
+                        }
+                        self.$field.clear();
+                    }
+                    self.$field.extend_from_slice(&other.$field);
+                )*
+                self.precompile = precompile;
+            }
+        }
+    };
 }
 
-impl ScriptsXml {
-    /// Merge another Scripts block into this one, preserving source order.
-    pub fn merge_from(&mut self, other: &ScriptsXml) {
-        let mut precompile = std::mem::take(&mut self.precompile);
-        let groups: [(&str, &mut Vec<ScriptBodyXml>, &Vec<ScriptBodyXml>); 62] = [
-            (
-                "OnAnimFinished",
-                &mut self.on_anim_finished,
-                &other.on_anim_finished,
-            ),
-            ("OnLoad", &mut self.on_load, &other.on_load),
-            (
-                "OnModelCleared",
-                &mut self.on_model_cleared,
-                &other.on_model_cleared,
-            ),
-            (
-                "OnModelLoaded",
-                &mut self.on_model_loaded,
-                &other.on_model_loaded,
-            ),
-            (
-                "OnModelLoading",
-                &mut self.on_model_loading,
-                &other.on_model_loading,
-            ),
-            ("OnEvent", &mut self.on_event, &other.on_event),
-            ("OnUpdate", &mut self.on_update, &other.on_update),
-            (
-                "OnMovieFinished",
-                &mut self.on_movie_finished,
-                &other.on_movie_finished,
-            ),
-            ("OnClick", &mut self.on_click, &other.on_click),
-            (
-                "OnDoubleClick",
-                &mut self.on_double_click,
-                &other.on_double_click,
-            ),
-            ("OnShow", &mut self.on_show, &other.on_show),
-            ("OnHide", &mut self.on_hide, &other.on_hide),
-            ("OnEnter", &mut self.on_enter, &other.on_enter),
-            ("OnLeave", &mut self.on_leave, &other.on_leave),
-            ("OnMouseDown", &mut self.on_mouse_down, &other.on_mouse_down),
-            ("OnMouseUp", &mut self.on_mouse_up, &other.on_mouse_up),
-            (
-                "OnMouseWheel",
-                &mut self.on_mouse_wheel,
-                &other.on_mouse_wheel,
-            ),
-            (
-                "OnUiMapChanged",
-                &mut self.on_ui_map_changed,
-                &other.on_ui_map_changed,
-            ),
-            ("OnDragStart", &mut self.on_drag_start, &other.on_drag_start),
-            ("OnDragStop", &mut self.on_drag_stop, &other.on_drag_stop),
-            (
-                "OnReceiveDrag",
-                &mut self.on_receive_drag,
-                &other.on_receive_drag,
-            ),
-            (
-                "OnEnterPressed",
-                &mut self.on_enter_pressed,
-                &other.on_enter_pressed,
-            ),
-            (
-                "OnEscapePressed",
-                &mut self.on_escape_pressed,
-                &other.on_escape_pressed,
-            ),
-            (
-                "OnTabPressed",
-                &mut self.on_tab_pressed,
-                &other.on_tab_pressed,
-            ),
-            (
-                "OnSpacePressed",
-                &mut self.on_space_pressed,
-                &other.on_space_pressed,
-            ),
-            (
-                "OnArrowPressed",
-                &mut self.on_arrow_pressed,
-                &other.on_arrow_pressed,
-            ),
-            (
-                "OnCursorChanged",
-                &mut self.on_cursor_changed,
-                &other.on_cursor_changed,
-            ),
-            (
-                "OnTextChanged",
-                &mut self.on_text_changed,
-                &other.on_text_changed,
-            ),
-            ("OnTextSet", &mut self.on_text_set, &other.on_text_set),
-            ("OnChar", &mut self.on_char, &other.on_char),
-            (
-                "OnEditFocusGained",
-                &mut self.on_edit_focus_gained,
-                &other.on_edit_focus_gained,
-            ),
-            (
-                "OnEditFocusLost",
-                &mut self.on_edit_focus_lost,
-                &other.on_edit_focus_lost,
-            ),
-            (
-                "OnInputLanguageChanged",
-                &mut self.on_input_language_changed,
-                &other.on_input_language_changed,
-            ),
-            ("OnKeyDown", &mut self.on_key_down, &other.on_key_down),
-            ("OnKeyUp", &mut self.on_key_up, &other.on_key_up),
-            (
-                "OnGamePadStick",
-                &mut self.on_game_pad_stick,
-                &other.on_game_pad_stick,
-            ),
-            (
-                "OnValueChanged",
-                &mut self.on_value_changed,
-                &other.on_value_changed,
-            ),
-            (
-                "OnHorizontalScroll",
-                &mut self.on_horizontal_scroll,
-                &other.on_horizontal_scroll,
-            ),
-            (
-                "OnVerticalScroll",
-                &mut self.on_vertical_scroll,
-                &other.on_vertical_scroll,
-            ),
-            (
-                "OnScrollRangeChanged",
-                &mut self.on_scroll_range_changed,
-                &other.on_scroll_range_changed,
-            ),
-            ("OnEnable", &mut self.on_enable, &other.on_enable),
-            ("OnDisable", &mut self.on_disable, &other.on_disable),
-            (
-                "OnSizeChanged",
-                &mut self.on_size_changed,
-                &other.on_size_changed,
-            ),
-            (
-                "OnAttributeChanged",
-                &mut self.on_attribute_changed,
-                &other.on_attribute_changed,
-            ),
-            (
-                "OnHyperlinkClick",
-                &mut self.on_hyperlink_click,
-                &other.on_hyperlink_click,
-            ),
-            (
-                "OnHyperlinkEnter",
-                &mut self.on_hyperlink_enter,
-                &other.on_hyperlink_enter,
-            ),
-            (
-                "OnHyperlinkLeave",
-                &mut self.on_hyperlink_leave,
-                &other.on_hyperlink_leave,
-            ),
-            ("OnPlay", &mut self.on_play, &other.on_play),
-            ("OnFinished", &mut self.on_finished, &other.on_finished),
-            ("OnStop", &mut self.on_stop, &other.on_stop),
-            ("OnLoop", &mut self.on_loop, &other.on_loop),
-            ("OnPause", &mut self.on_pause, &other.on_pause),
-            (
-                "OnTooltipCleared",
-                &mut self.on_tooltip_cleared,
-                &other.on_tooltip_cleared,
-            ),
-            (
-                "OnTooltipAddMoney",
-                &mut self.on_tooltip_add_money,
-                &other.on_tooltip_add_money,
-            ),
-            (
-                "OnTooltipSetDefaultAnchor",
-                &mut self.on_tooltip_set_default_anchor,
-                &other.on_tooltip_set_default_anchor,
-            ),
-            (
-                "OnTooltipSetFramestack",
-                &mut self.on_tooltip_set_framestack,
-                &other.on_tooltip_set_framestack,
-            ),
-            (
-                "OnTooltipSetQuest",
-                &mut self.on_tooltip_set_quest,
-                &other.on_tooltip_set_quest,
-            ),
-            (
-                "OnTooltipSetSpell",
-                &mut self.on_tooltip_set_spell,
-                &other.on_tooltip_set_spell,
-            ),
-            (
-                "OnTooltipSetItem",
-                &mut self.on_tooltip_set_item,
-                &other.on_tooltip_set_item,
-            ),
-            (
-                "OnTooltipSetUnit",
-                &mut self.on_tooltip_set_unit,
-                &other.on_tooltip_set_unit,
-            ),
-            ("PreClick", &mut self.pre_click, &other.pre_click),
-            ("PostClick", &mut self.post_click, &other.post_click),
-        ];
-        for (handler_name, mine, theirs) in groups {
-            if !mine.is_empty() && !theirs.is_empty() {
-                for previous in mine.iter() {
-                    precompile.push((handler_name.to_string(), previous.clone()));
-                }
-                mine.clear();
-            }
-            mine.extend_from_slice(theirs);
-        }
-        self.precompile = precompile;
-    }
+scripts_xml_handlers! {
+    (on_load, "OnLoad"),
+    (on_event, "OnEvent"),
+    (on_update, "OnUpdate"),
+    (on_movie_finished, "OnMovieFinished"),
+    (on_click, "OnClick"),
+    (on_double_click, "OnDoubleClick"),
+    (on_show, "OnShow"),
+    (on_hide, "OnHide"),
+    (on_enter, "OnEnter"),
+    (on_leave, "OnLeave"),
+    (on_mouse_down, "OnMouseDown"),
+    (on_mouse_up, "OnMouseUp"),
+    (on_mouse_wheel, "OnMouseWheel"),
+    (on_ui_map_changed, "OnUiMapChanged"),
+    (on_drag_start, "OnDragStart"),
+    (on_drag_stop, "OnDragStop"),
+    (on_receive_drag, "OnReceiveDrag"),
+    (on_enter_pressed, "OnEnterPressed"),
+    (on_escape_pressed, "OnEscapePressed"),
+    (on_tab_pressed, "OnTabPressed"),
+    (on_space_pressed, "OnSpacePressed"),
+    (on_arrow_pressed, "OnArrowPressed"),
+    (on_cursor_changed, "OnCursorChanged"),
+    (on_text_changed, "OnTextChanged"),
+    (on_text_set, "OnTextSet"),
+    (on_char, "OnChar"),
+    (on_edit_focus_gained, "OnEditFocusGained"),
+    (on_edit_focus_lost, "OnEditFocusLost"),
+    (on_input_language_changed, "OnInputLanguageChanged"),
+    (on_key_down, "OnKeyDown"),
+    (on_key_up, "OnKeyUp"),
+    (on_game_pad_stick, "OnGamePadStick"),
+    (on_value_changed, "OnValueChanged"),
+    (on_horizontal_scroll, "OnHorizontalScroll"),
+    (on_vertical_scroll, "OnVerticalScroll"),
+    (on_scroll_range_changed, "OnScrollRangeChanged"),
+    (on_enable, "OnEnable"),
+    (on_disable, "OnDisable"),
+    (on_size_changed, "OnSizeChanged"),
+    (on_attribute_changed, "OnAttributeChanged"),
+    (on_hyperlink_click, "OnHyperlinkClick"),
+    (on_hyperlink_enter, "OnHyperlinkEnter"),
+    (on_hyperlink_leave, "OnHyperlinkLeave"),
+    (on_play, "OnPlay"),
+    (on_finished, "OnFinished"),
+    (on_stop, "OnStop"),
+    (on_loop, "OnLoop"),
+    (on_pause, "OnPause"),
+    (on_tooltip_cleared, "OnTooltipCleared"),
+    (on_tooltip_add_money, "OnTooltipAddMoney"),
+    (on_tooltip_set_default_anchor, "OnTooltipSetDefaultAnchor"),
+    (on_tooltip_set_framestack, "OnTooltipSetFramestack"),
+    (on_tooltip_set_quest, "OnTooltipSetQuest"),
+    (on_tooltip_set_spell, "OnTooltipSetSpell"),
+    (on_tooltip_set_item, "OnTooltipSetItem"),
+    (on_tooltip_set_unit, "OnTooltipSetUnit"),
+    (pre_click, "PreClick"),
+    (post_click, "PostClick"),
+    (on_anim_finished, "OnAnimFinished"),
+    (on_model_cleared, "OnModelCleared"),
+    (on_model_loaded, "OnModelLoaded"),
+    (on_model_loading, "OnModelLoading"),
 }
 
 #[derive(Debug, Deserialize, Clone, Default)]
