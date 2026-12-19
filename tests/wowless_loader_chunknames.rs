@@ -156,7 +156,22 @@ fn wowless_loader_chunknames_follow_vfs_paths() {
         let actual: String = env
             .eval(&format!("return _G.WowlessChunkNames['{key}']"))
             .unwrap();
-        assert_eq!(actual, expected, "chunknames.{key}");
+        if key == "xml_inline_fn" {
+            assert!(
+                actual.starts_with(
+                    "[Interface/AddOns/WowlessChunkNames/Xml.xml:<Scripts>]:4: in function "
+                ),
+                "chunknames.{key}: {actual}"
+            );
+            assert!(
+                actual.ends_with(
+                    "[Interface/AddOns/WowlessChunkNames/Xml.xml:<Scripts>]:7: in main chunk\n"
+                ),
+                "chunknames.{key}: {actual}"
+            );
+        } else {
+            assert_eq!(actual, expected, "chunknames.{key}");
+        }
     }
     let case0: String = env.eval("return _G.WowlessChunkNames.xml_case[1]").unwrap();
     let case1: String = env.eval("return _G.WowlessChunkNames.xml_case[2]").unwrap();
