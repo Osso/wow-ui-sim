@@ -5,6 +5,7 @@ account_store_ui_fixture! {
 }
 mod button_text;
 mod button_textures;
+mod lua_file;
 mod lua_loading;
 mod reload_factory_xml;
 mod reload_xml_cost;
@@ -18,12 +19,12 @@ mod xml_basics;
 mod xml_template_onload_order;
 
 use super::addon::AddonContext;
-use super::lua_file::load_lua_file;
 use super::xml_file::load_xml_file;
 use super::*;
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{call_function as call_rilua_function, val_to_string};
 use crate::saved_variables::SavedVariablesManager;
+use lua_file::load_lua_file;
 use rilua::{LuaApi, LuaApiMut, Val};
 
 /// Test context holding environment and temp directory for cleanup.

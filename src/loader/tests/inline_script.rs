@@ -1,7 +1,7 @@
 use super::super::LoadTiming;
 use super::super::addon::AddonContext;
-use super::super::lua_file::load_lua_file;
 use super::super::xml_file::load_xml_file;
+use super::lua_file::load_lua_file;
 use crate::loader::load_addon;
 use crate::lua_api::WowLuaEnv;
 use crate::xml::parse_xml_file;
