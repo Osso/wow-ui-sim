@@ -6,7 +6,7 @@
 ))]
 
 #[cfg(feature = "gui")]
-use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "gui")]
 use wow_ui_sim::render::texture::UI_SCALE;
@@ -104,6 +104,7 @@ const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
     button:SetPoint('CENTER')
     button:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square')
     ReplaceProbeOld = button:GetHighlightTexture()
+    ReplaceProbeOld:Hide()
     local second = CreateFrame('Texture', 'ReplaceProbeHighlightB', button)
     second:SetTexture('Interface\\Buttons\\ButtonHilight-Square')
     second:ClearAllPoints()
@@ -114,6 +115,7 @@ const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
 
 const REPLACE_HIGHLIGHT_TRIGGER: &str = r#"
     ReplaceProbeButton:SetHighlightTexture(ReplaceProbeHighlightB)
+    ReplaceProbeHighlightB:Hide()
     ReplaceProbeOld:SetWidth(120)
 "#;
 
