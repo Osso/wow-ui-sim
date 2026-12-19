@@ -109,7 +109,8 @@ fn import_is_only_available_on_module_profiles_in_both_environments() {
     let (g, secure) = probe(&env, "import");
     let expected = if matches!(
         wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Ptr
+        wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
             | wow_ui_sim::client_profile::ClientProfile::WowForever
     ) {
         "function"
