@@ -284,6 +284,7 @@ pub(crate) mod spell_confirmation_prompts;
 pub mod spell_flyout_legacy;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
+pub(super) mod stdlib_arguments;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

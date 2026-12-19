@@ -892,7 +892,6 @@ fn template_key_value(
             let local_key = if value.is_empty() { key } else { value };
             resolve_local_template_path(state, local_key)
         }
-        (None, _) => create_string(state, value),
         _ => create_string(state, value),
     }
 }

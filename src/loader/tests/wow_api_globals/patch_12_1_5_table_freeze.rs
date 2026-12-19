@@ -104,10 +104,12 @@ fn table_freeze_rejects_non_table_arguments() {
         r#"
         assert(type(rawget(table, "freeze")) == "function")
         assert(type(rawget(table, "isfrozen")) == "function")
-        for _, call in ipairs({table.freeze, table.isfrozen}) do
+        for _, name in ipairs({"freeze", "isfrozen"}) do
+            local call = table[name]
+            local usage = "Usage: local frozen = table." .. name .. "(table)"
             for _, value in ipairs({false, 1, "text", function() end, newproxy(true)}) do
                 local ok, err = pcall(call, value)
-                assert(not ok and tostring(err):find("table expected"), tostring(err))
+                assert(not ok and tostring(err):find(usage, 1, true), tostring(err))
             end
             assert(not pcall(call))
             assert(not pcall(call, nil))

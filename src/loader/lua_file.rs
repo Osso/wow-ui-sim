@@ -16,18 +16,6 @@ use super::bytecode_cache::PutResult;
 use super::error::LoadError;
 use super::{LoadTiming, LuaFileTiming};
 
-/// Load a Lua file into the environment with addon varargs.
-#[cfg(test)]
-pub fn load_lua_file(
-    env: &LoaderEnv<'_>,
-    path: &Path,
-    ctx: &AddonContext,
-    timing: &mut LoadTiming,
-) -> Result<(), LoadError> {
-    let chunk_name = wow_chunk_name_for_addon(path, ctx);
-    load_lua_file_named(env, path, &chunk_name, ctx, timing)
-}
-
 pub(crate) fn load_lua_file_named(
     env: &LoaderEnv<'_>,
     path: &Path,
@@ -250,7 +238,7 @@ fn execute_compiled_lua_file_with_environment(
             exec_addon_func(state, func, ctx)
         })
     };
-    let result = result.map_err(|error| contextual_lua_load_error(state, error, chunk_name));
+    let result = result.map_err(|error| report_lua_execution_error(state, error));
     crate::lua_api::editbox_update::flush_state_at_host_boundary(state)
         .map_err(|error| LoadError::Lua(error.to_string()))?;
     result
@@ -333,11 +321,7 @@ fn log_file_watchdog_result(
     eprintln!("{line}");
 }
 
-fn contextual_lua_load_error(
-    state: &mut LuaState,
-    error: LoadError,
-    _chunk_name: &str,
-) -> LoadError {
+fn report_lua_execution_error(state: &mut LuaState, error: LoadError) -> LoadError {
     let LoadError::Lua(msg) = error else {
         return error;
     };
@@ -365,14 +349,6 @@ pub(crate) fn xml_file_chunk_name(ctx: &AddonContext, relative: &str) -> String 
     )
 }
 
-#[cfg(test)]
-fn wow_chunk_name_for_addon(path: &Path, ctx: &AddonContext) -> String {
-    let Ok(relative) = path.strip_prefix(ctx.addon_root) else {
-        return wow_chunk_name(path);
-    };
-    addon_chunk_name(ctx, &relative.to_string_lossy())
-}
-
 /// Canonical WoW virtual path for a file inside a real AddOns tree.
 pub(crate) fn addon_virtual_path(path: &Path, ctx: &AddonContext) -> Option<String> {
     let root = ctx.addon_root.to_string_lossy().replace('\\', "/");
@@ -385,17 +361,6 @@ pub(crate) fn addon_virtual_path(path: &Path, ctx: &AddonContext) -> Option<Stri
     let relative = path.strip_prefix(ctx.addon_root).ok()?;
     let relative = relative.to_string_lossy().replace('\\', "/");
     Some(format!("Interface/AddOns/{}/{}", ctx.name, relative))
-}
-
-/// Transform path to WoW-style chunk name for debugstack.
-#[cfg(test)]
-fn wow_chunk_name(path: &Path) -> String {
-    let path_str = path.display().to_string().replace('\\', "/");
-    if let Some(pos) = path_str.find("AddOns/") {
-        format!("@Interface/{}", &path_str[pos..])
-    } else {
-        format!("@{}", path_str)
-    }
 }
 
 fn exec_addon_func(
@@ -416,7 +381,7 @@ fn exec_addon_func(
 ///
 /// NOTE on secureenv: this function returns a fresh `rilua::Function` handle
 /// whether the compiled body came from the cache or from source. The caller
-/// (`load_lua_file`) applies `mark_secure_state` to that handle *after* this
+/// (`load_lua_file_named`) applies `mark_secure_state` to that handle *after* this
 /// function returns, so cache-replayed chunks and fresh compilations are
 /// indistinguishable from secureenv's point of view — both get their fenv
 /// swapped before the chunk ever runs. That ordering must be preserved if
@@ -541,24 +506,6 @@ mod tests {
             execute_compiled_lua_file(state, function, &ctx, chunk).unwrap(),
             rilua::Val::Num(42.0)
         );
-    }
-
-    #[test]
-    fn wow_chunk_name_normalizes_windows_addon_paths() {
-        let path = Path::new(
-            r"C:\repo\vendor\wow-ui-source\Interface\AddOns\Blizzard_UIParent\Mainline\UIParent.lua",
-        );
-        assert_eq!(
-            wow_chunk_name(path),
-            "@Interface/AddOns/Blizzard_UIParent/Mainline/UIParent.lua"
-        );
-    }
-
-    #[test]
-    fn wow_chunk_name_normalizes_windows_blizzard_ui_paths_for_patches() {
-        let path =
-            Path::new(r"C:\repo\Interface\BlizzardUI\Blizzard_UIParent\Mainline\UIParent.lua");
-        assert!(wow_chunk_name(path).ends_with("/UIParent.lua"));
     }
 
     #[test]

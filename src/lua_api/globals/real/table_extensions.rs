@@ -3,6 +3,8 @@
 //! `Blizzard_SharedXMLBase/TableUtil.lua` aliases this startup-critical subset
 //! before other Blizzard modules can use it.
 
+use super::stdlib_arguments::{optional_int32, table_argument};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::create_table_with_capacity;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static, table_set_rust_fn_unpaired};
 use rilua::vm::gc::arena::GcRef;
@@ -57,6 +59,15 @@ pub(super) fn argument_table(state: &LuaState, index: i32) -> LuaResult<GcRef<Ta
     Ok(table)
 }
 
+// Wowless wowf/apis.yaml has no usage rule for contains, removevalue, or keys.
+fn table_argument_with_profile_usage(state: &LuaState, usage: &str) -> LuaResult<GcRef<Table>> {
+    if ACTIVE == ClientProfile::WowForever {
+        argument_table(state, 1)
+    } else {
+        table_argument(state, usage)
+    }
+}
+
 fn table_len(state: &LuaState, table: GcRef<Table>) -> LuaResult<usize> {
     state
         .gc
@@ -90,22 +101,9 @@ fn set_table_value(
     Ok(())
 }
 
-fn optional_index(state: &LuaState, default: usize) -> LuaResult<usize> {
-    match stack_val(state, 2) {
-        Val::Nil => Ok(default),
-        Val::Num(index) if index.is_finite() && index.fract() == 0.0 && index >= 1.0 => {
-            Ok(index as usize)
-        }
-        Val::Num(_) => Ok(0),
-        value => Err(runtime_error(format!(
-            "bad argument #2 (number expected, got {})",
-            value.type_name()
-        ))),
-    }
-}
-
 fn index_of(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
+    const USAGE: &str = "Usage: local index = table.indexof(table [, value])";
+    let table = table_argument(state, USAGE)?;
     let target = stack_val(state, 2);
     for index in 1.. {
         let value = table_value(state, table, index)?;
@@ -122,7 +120,8 @@ fn index_of(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn contains(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
+    const USAGE: &str = "Usage: local containsValue = table.contains(table [, value])";
+    let table = table_argument_with_profile_usage(state, USAGE)?;
     let target = stack_val(state, 2);
     let mut key = Val::Nil;
     loop {
@@ -163,13 +162,13 @@ fn count_entries(state: &LuaState, table: GcRef<Table>) -> LuaResult<usize> {
 }
 
 fn count(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
+    let table = table_argument(state, "Usage: local count = table.count(table)")?;
     state.push(Val::Num(count_entries(state, table)? as f64));
     Ok(1)
 }
 
 fn is_empty(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
+    let table = table_argument(state, "Usage: local empty = table.isempty(table)")?;
     let empty = state
         .gc
         .tables
@@ -182,10 +181,11 @@ fn is_empty(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn remove_unordered(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
-    super::table_freeze::ensure_mutable(state, table)?;
+    const USAGE: &str = "Usage: local value = table.removeunordered(table [, index])";
+    let table = table_argument(state, USAGE)?;
     let length = table_len(state, table)?;
-    let index = optional_index(state, length)?;
+    let index = optional_int32(state, 2, length as f64, USAGE)? as usize;
+    super::table_freeze::ensure_mutable(state, table)?;
     if index == 0 || index > length {
         state.push(Val::Nil);
         return Ok(1);
@@ -201,7 +201,8 @@ fn remove_unordered(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn remove_value(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
+    const USAGE: &str = "Usage: local removedCount = table.removevalue(table [, value])";
+    let table = table_argument_with_profile_usage(state, USAGE)?;
     super::table_freeze::ensure_mutable(state, table)?;
     let target = stack_val(state, 2);
     let length = table_len(state, table)?;
@@ -222,8 +223,7 @@ fn remove_value(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn keys_or_values(state: &mut LuaState, use_keys: bool) -> LuaResult<u32> {
-    let source = argument_table(state, 1)?;
+fn keys_or_values(state: &mut LuaState, source: GcRef<Table>, use_keys: bool) -> LuaResult<u32> {
     let destination = match create_table_with_capacity(state, count_entries(state, source)?) {
         Val::Table(table) => table,
         _ => unreachable!("table factory returns a table"),
@@ -254,12 +254,17 @@ fn keys_or_values(state: &mut LuaState, use_keys: bool) -> LuaResult<u32> {
 }
 
 fn keys(state: &mut LuaState) -> LuaResult<u32> {
-    keys_or_values(state, true)
+    let source = table_argument_with_profile_usage(state, "Usage: local keys = table.keys(table)")?;
+    keys_or_values(state, source, true)
 }
 
 fn values(state: &mut LuaState) -> LuaResult<u32> {
-    keys_or_values(state, false)
+    let source = table_argument(state, "Usage: local values = table.values(table)")?;
+    keys_or_values(state, source, false)
 }
+
+#[cfg(all(test, modern_retail_api))]
+mod usage_tests;
 
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
 #[cfg(test)]

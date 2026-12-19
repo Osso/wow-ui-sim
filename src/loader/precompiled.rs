@@ -10,10 +10,6 @@ use crate::lua_api::script_helpers::{
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub fn init(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    Ok(())
-}
-
 pub fn fire_onload(state: &mut LuaState, frame: Val) -> LuaResult<()> {
     let frame_id = extract_frame_id(state, frame);
     let old_self = set_global_self(state, frame);

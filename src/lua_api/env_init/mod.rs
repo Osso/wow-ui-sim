@@ -272,7 +272,6 @@ fn install_secure_runtime_surface(
     #[cfg(feature = "forbidden-aspects")]
     super::script_object_transfer::install(lua)?;
     enable_taint_and_wrap_loadstring(lua)?;
-    crate::loader::precompiled::init(lua)?;
     // temporary: lt-635e. Keep the full snapshot private to secure-mode and replay chunks.
     super::globals::security::create_secure_replay_environment(lua)?;
     remove_sandbox_globals(lua)?;
