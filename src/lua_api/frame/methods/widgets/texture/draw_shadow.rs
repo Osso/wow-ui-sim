@@ -25,28 +25,22 @@ pub(super) fn set_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     let Some(draw_layer) = crate::widget::DrawLayer::from_str(&layer_name) else {
         return Ok(0);
     };
-    let sub_level = match stack_val(state, 3) {
-        Val::Num(value) => Some(value as i32),
-        _ => None,
-    };
+    let sub_level_arg = stack_val(state, 3);
     let mut sim = borrow_state_mut(state)?;
-    let mut changed = false;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        let layer_changed = frame.draw_layer != draw_layer;
-        let sub_level_changed = sub_level.is_some_and(|value| frame.draw_sub_layer != value);
-        if layer_changed {
-            frame.draw_layer = draw_layer;
-        }
-        if let Some(sub_level) = sub_level
-            && sub_level_changed
-        {
-            frame.draw_sub_layer = sub_level;
-        }
-        changed = layer_changed || sub_level_changed;
+    let Some(frame) = sim.widgets.get_mut_visual(id) else {
+        return Ok(0);
+    };
+    let sub_level = match sub_level_arg {
+        Val::Num(value) => value as i32,
+        Val::Nil => 0,
+        _ => frame.draw_sub_layer,
+    };
+    if frame.draw_layer == draw_layer && frame.draw_sub_layer == sub_level {
+        return Ok(0);
     }
-    if changed {
-        sim.invalidate_strata_buckets();
-    }
+    frame.draw_layer = draw_layer;
+    frame.draw_sub_layer = sub_level;
+    sim.invalidate_strata_buckets();
     Ok(0)
 }
 
