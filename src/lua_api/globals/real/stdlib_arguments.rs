@@ -1,8 +1,17 @@
 //! Argument conversions for the client extensions to the Lua standard libraries.
 
 use crate::lua_bridge::stack_val;
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table;
 use rilua::{LuaError, LuaResult, Val};
+
+pub(crate) fn table_argument(state: &LuaState, usage: &str) -> LuaResult<GcRef<Table>> {
+    match stack_val(state, 1) {
+        Val::Table(table) => Ok(table),
+        _ => Err(usage_error(state, 1, usage)),
+    }
+}
 
 pub(crate) fn usage_error(state: &LuaState, index: i32, usage: &str) -> LuaError {
     rilua::stdlib::arg_error(state, index as usize, usage)

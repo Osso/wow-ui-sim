@@ -4,6 +4,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
+use super::stdlib_arguments::table_argument;
 use super::table_extensions::{argument_table, table_library};
 use crate::lua_bridge::table_set_rust_fn_static;
 
@@ -19,7 +20,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn freeze(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
+    let table = table_argument(state, "Usage: local frozen = table.freeze(table)")?;
     state
         .gc
         .tables
@@ -38,7 +39,7 @@ fn freeze(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_frozen(state: &mut LuaState) -> LuaResult<u32> {
-    let table = argument_table(state, 1)?;
+    let table = table_argument(state, "Usage: local frozen = table.isfrozen(table)")?;
     state.push(Val::Bool(is_table_frozen(state, table)));
     Ok(1)
 }
