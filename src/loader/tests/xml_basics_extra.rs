@@ -520,11 +520,7 @@ fn test_empty_runtime_template_script_clears_intrinsic_handler() {
     );
 }
 
-#[test]
-fn xml_region_enum_attributes_use_native_spelling_and_defaults() {
-    let t = load_test_xml(
-        "region-enum-attributes",
-        r#"
+const REGION_ENUM_ATTRIBUTES_XML: &str = r#"
         <Ui>
             <Slider name="EnumInvalidSlider" orientation="invalid"/>
             <Slider name="EnumHorizontalSlider" orientation="horizontal"/>
@@ -537,8 +533,11 @@ fn xml_region_enum_attributes_use_native_spelling_and_defaults() {
                 <Texture parentKey="Default" alphamode="invalid"/>
             </Layer></Layers></Frame>
         </Ui>
-    "#,
-    );
+    "#;
+
+#[test]
+fn xml_region_enum_attributes_use_native_spelling_and_defaults() {
+    let t = load_test_xml("region-enum-attributes", REGION_ENUM_ATTRIBUTES_XML);
     t.env
         .exec(
             r#"

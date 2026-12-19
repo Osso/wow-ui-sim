@@ -18,13 +18,7 @@ fn load_fixture(env: &WowLuaEnv, xml: &str) -> tempfile::TempDir {
     addon
 }
 
-#[test]
-fn animation_templates_inherit_properties_scripts_and_instance_identity() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec("FactoryMarker = { value = 19 }").unwrap();
-    let _addon = load_fixture(
-        &env,
-        r#"<Ui>
+const ANIMATION_IDENTITY_XML: &str = r#"<Ui>
       <Animation name="FactoryBase" virtual="true" duration="0.5" order="3" startDelay="0.125">
         <KeyValues><KeyValue key="marker" value="base" type="string"/></KeyValues>
         <Scripts><OnLoad>self.loaded = (self.loaded or 0) + 1</OnLoad></Scripts>
@@ -51,8 +45,13 @@ fn animation_templates_inherit_properties_scripts_and_instance_identity() {
       <Frame name="FactoryTargetOwner" parent="UIParent">
         <Layers><Layer><Texture parentKey="Target"/></Layer></Layers>
       </Frame>
-    </Ui>"#,
-    );
+    </Ui>"#;
+
+#[test]
+fn animation_templates_inherit_properties_scripts_and_instance_identity() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("FactoryMarker = { value = 19 }").unwrap();
+    let _addon = load_fixture(&env, ANIMATION_IDENTITY_XML);
     env.exec(
         r#"
       local owner = FactoryTargetOwner
@@ -81,12 +80,7 @@ fn animation_templates_inherit_properties_scripts_and_instance_identity() {
     env.exec("assert(a.finished == 1)").unwrap();
 }
 
-#[test]
-fn animation_templates_keep_inline_overrides_and_group_inheritance() {
-    let env = WowLuaEnv::new().unwrap();
-    let _addon = load_fixture(
-        &env,
-        r#"<Ui>
+const GROUP_INHERITANCE_XML: &str = r#"<Ui>
       <Animation name="InlineTiming" virtual="true" duration="4" order="2">
         <KeyValues><KeyValue key="value" value="7" type="number"/></KeyValues>
         <Scripts><OnLoad>self.templateLoads = (self.templateLoads or 0) + 1</OnLoad></Scripts>
@@ -110,8 +104,12 @@ fn animation_templates_keep_inline_overrides_and_group_inheritance() {
           </OnLoad></Scripts>
         </AnimationGroup></Animations>
       </Frame>
-    </Ui>"#,
-    );
+    </Ui>"#;
+
+#[test]
+fn animation_templates_keep_inline_overrides_and_group_inheritance() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(&env, GROUP_INHERITANCE_XML);
     env.exec(
         r#"
       local g = InlineFactoryOwner.Group
