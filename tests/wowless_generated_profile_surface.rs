@@ -89,8 +89,12 @@ fn declared_modern_surface_returns_state_backed_values() {
     } else {
         "false"
     };
-    env.exec(&script.replace("{forever}", forever).replace("{retail}", retail))
-        .expect("declared modern namespace surface");
+    env.exec(
+        &script
+            .replace("{forever}", forever)
+            .replace("{retail}", retail),
+    )
+    .expect("declared modern namespace surface");
 }
 
 #[cfg(feature = "client-wowforever")]
