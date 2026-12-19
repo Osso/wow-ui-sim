@@ -204,6 +204,31 @@ fn xml_inline_syntax_error_reports_raw_and_processing_continues() {
     .unwrap();
 }
 
+#[test]
+fn error_handler_inline_xml_stack_starts_at_first_lua_token() {
+    let env = WowLuaEnv::new().unwrap();
+    load_test_xml(
+        &env,
+        "InlineLinesProbe",
+        r#"<Ui>
+        <Script>
+            InlineStackFirstGlobal = true
+            InlineStackSecondGlobal = true
+            InlineStack = (function()
+                local stack = debugstack(1, 1, 0)
+                return stack
+            end)()
+        </Script>
+        </Ui>"#,
+    );
+    let stack: String = env.eval("return InlineStack").unwrap();
+    let lines: Vec<_> = stack.lines().collect();
+    assert_eq!(lines.len(), 2, "{stack}");
+    assert!(lines[0].contains(":4: in function <"), "{stack}");
+    assert!(lines[0].ends_with(":3>"), "{stack}");
+    assert!(lines[1].ends_with(":6: in main chunk"), "{stack}");
+}
+
 fn write_test_addon(root: &std::path::Path, name: &str, xml: &str) -> std::path::PathBuf {
     let addon = root.join(name);
     std::fs::create_dir_all(&addon).unwrap();
@@ -496,7 +521,7 @@ fn xml_forward_named_anchor_resolves() {
 }
 
 #[test]
-fn anonymous_top_level_xml_frame_is_instantiated() {
+fn anonymous_top_level_xml_frame_uses_profile_lifecycle() {
     let env = WowLuaEnv::new().unwrap();
     load_test_xml(
         &env,
@@ -507,7 +532,9 @@ fn anonymous_top_level_xml_frame_is_instantiated() {
           </Frame>
         </Ui>"#,
     );
-    env.exec("assert(AnonymousTopLevelLoaded == true)").unwrap();
+    let loaded: bool = env.eval("return AnonymousTopLevelLoaded == true").unwrap();
+    let instantiates = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    assert_eq!(loaded, instantiates);
 }
 
 #[test]

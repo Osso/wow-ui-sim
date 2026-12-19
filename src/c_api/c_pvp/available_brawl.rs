@@ -1,12 +1,3 @@
-//! Supplied regular-brawl cache; the native refresh response is unknown.
+//! Re-exports the data-only available brawl cache from state_types.
 
-use std::time::Duration;
-
-use super::PvpBrawlInfo;
-
-#[derive(Debug, Clone)]
-pub struct AvailableBrawlCache {
-    pub record: PvpBrawlInfo,
-    pub received_at: Duration,
-    pub duration: Option<Duration>,
-}
+pub use crate::lua_api::state_types::data::pvp_brawl::AvailableBrawlCache;

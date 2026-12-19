@@ -2,7 +2,6 @@
 
 mod model;
 
-pub use self::model::LootHistoryState;
 use self::model::{DropObservation, Encounter, Reply};
 use crate::c_api::{ensure_namespace, helpers::set_table_array};
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -10,6 +9,7 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
 };
+pub use crate::lua_api::state_types::data::loot_history_model::LootHistoryState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};

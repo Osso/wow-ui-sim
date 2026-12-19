@@ -84,36 +84,30 @@ pub struct InsetsXml {
     pub bottom: Option<f32>,
     #[serde(rename = "AbsInset")]
     pub abs_inset: Option<AbsInsetXml>,
-    #[serde(rename = "RelInset")]
-    pub rel_inset: Option<AbsInsetXml>,
 }
 
 impl InsetsXml {
     pub fn left(&self) -> f32 {
         self.left
             .or_else(|| self.abs_inset.as_ref()?.left)
-            .or_else(|| self.rel_inset.as_ref()?.left)
             .unwrap_or(0.0)
     }
 
     pub fn right(&self) -> f32 {
         self.right
             .or_else(|| self.abs_inset.as_ref()?.right)
-            .or_else(|| self.rel_inset.as_ref()?.right)
             .unwrap_or(0.0)
     }
 
     pub fn top(&self) -> f32 {
         self.top
             .or_else(|| self.abs_inset.as_ref()?.top)
-            .or_else(|| self.rel_inset.as_ref()?.top)
             .unwrap_or(0.0)
     }
 
     pub fn bottom(&self) -> f32 {
         self.bottom
             .or_else(|| self.abs_inset.as_ref()?.bottom)
-            .or_else(|| self.rel_inset.as_ref()?.bottom)
             .unwrap_or(0.0)
     }
 }
@@ -187,14 +181,14 @@ pub struct OffsetXml {
 }
 
 /// Scripts container.
-macro_rules! scripts_xml_handlers {
-    ($(($field:ident, $xml:literal)),* $(,)?) => {
+macro_rules! script_handler_fields {
+    ($(($name:literal, $field:ident)),+ $(,)?) => {
         #[derive(Debug, Deserialize, Clone, Default)]
         pub struct ScriptsXml {
             $(
-                #[serde(rename = $xml, default)]
+                #[serde(rename = $name, default)]
                 pub $field: Vec<ScriptBodyXml>,
-            )*
+            )+
             /// Earlier duplicate handlers from merged Scripts blocks (compiled, then overwritten).
             #[serde(skip)]
             pub precompile: Vec<(String, ScriptBodyXml)>,
@@ -207,85 +201,137 @@ macro_rules! scripts_xml_handlers {
                 $(
                     if !self.$field.is_empty() && !other.$field.is_empty() {
                         for previous in &self.$field {
-                            precompile.push(($xml.to_string(), previous.clone()));
+                            precompile.push(($name.to_string(), previous.clone()));
                         }
                         self.$field.clear();
                     }
                     self.$field.extend_from_slice(&other.$field);
-                )*
+                )+
                 self.precompile = precompile;
+            }
+
+            pub fn ordered_entries(&self) -> Vec<(&'static str, &ScriptBodyXml)> {
+                let mut entries = Vec::new();
+                $(
+                    for body in &self.$field {
+                        entries.push(($name, body, body.declaration_id.unwrap_or(0)));
+                    }
+                )+
+                entries.sort_by_key(|(_, body, declaration)| {
+                    (*declaration, body.source_line.unwrap_or(0))
+                });
+                entries
+                    .into_iter()
+                    .map(|(name, body, _)| (name, body))
+                    .collect()
+            }
+
+            pub fn handler_scripts(&self, handler: &str) -> ScriptsXml {
+                let mut out = ScriptsXml::default();
+                match handler {
+                    $( $name => out.$field = self.$field.clone(), )+
+                    _ => {}
+                }
+                out
+            }
+
+            pub fn handler_count(&self, handler: &str) -> usize {
+                match handler {
+                    $( $name => self.$field.len(), )+
+                    _ => 0,
+                }
             }
         }
     };
 }
 
-scripts_xml_handlers! {
-    (on_load, "OnLoad"),
-    (on_event, "OnEvent"),
-    (on_update, "OnUpdate"),
-    (on_movie_finished, "OnMovieFinished"),
-    (on_click, "OnClick"),
-    (on_double_click, "OnDoubleClick"),
-    (on_show, "OnShow"),
-    (on_hide, "OnHide"),
-    (on_enter, "OnEnter"),
-    (on_leave, "OnLeave"),
-    (on_mouse_down, "OnMouseDown"),
-    (on_mouse_up, "OnMouseUp"),
-    (on_mouse_wheel, "OnMouseWheel"),
-    (on_ui_map_changed, "OnUiMapChanged"),
-    (on_drag_start, "OnDragStart"),
-    (on_drag_stop, "OnDragStop"),
-    (on_receive_drag, "OnReceiveDrag"),
-    (on_enter_pressed, "OnEnterPressed"),
-    (on_escape_pressed, "OnEscapePressed"),
-    (on_tab_pressed, "OnTabPressed"),
-    (on_space_pressed, "OnSpacePressed"),
-    (on_arrow_pressed, "OnArrowPressed"),
-    (on_cursor_changed, "OnCursorChanged"),
-    (on_text_changed, "OnTextChanged"),
-    (on_text_set, "OnTextSet"),
-    (on_char, "OnChar"),
-    (on_edit_focus_gained, "OnEditFocusGained"),
-    (on_edit_focus_lost, "OnEditFocusLost"),
-    (on_input_language_changed, "OnInputLanguageChanged"),
-    (on_key_down, "OnKeyDown"),
-    (on_key_up, "OnKeyUp"),
-    (on_game_pad_stick, "OnGamePadStick"),
-    (on_value_changed, "OnValueChanged"),
-    (on_horizontal_scroll, "OnHorizontalScroll"),
-    (on_vertical_scroll, "OnVerticalScroll"),
-    (on_scroll_range_changed, "OnScrollRangeChanged"),
-    (on_enable, "OnEnable"),
-    (on_disable, "OnDisable"),
-    (on_size_changed, "OnSizeChanged"),
-    (on_attribute_changed, "OnAttributeChanged"),
-    (on_hyperlink_click, "OnHyperlinkClick"),
-    (on_hyperlink_enter, "OnHyperlinkEnter"),
-    (on_hyperlink_leave, "OnHyperlinkLeave"),
-    (on_play, "OnPlay"),
-    (on_finished, "OnFinished"),
-    (on_stop, "OnStop"),
-    (on_loop, "OnLoop"),
-    (on_pause, "OnPause"),
-    (on_tooltip_cleared, "OnTooltipCleared"),
-    (on_tooltip_add_money, "OnTooltipAddMoney"),
-    (on_tooltip_set_default_anchor, "OnTooltipSetDefaultAnchor"),
-    (on_tooltip_set_framestack, "OnTooltipSetFramestack"),
-    (on_tooltip_set_quest, "OnTooltipSetQuest"),
-    (on_tooltip_set_spell, "OnTooltipSetSpell"),
-    (on_tooltip_set_item, "OnTooltipSetItem"),
-    (on_tooltip_set_unit, "OnTooltipSetUnit"),
-    (pre_click, "PreClick"),
-    (post_click, "PostClick"),
-    (on_anim_finished, "OnAnimFinished"),
-    (on_model_cleared, "OnModelCleared"),
-    (on_model_loaded, "OnModelLoaded"),
-    (on_model_loading, "OnModelLoading"),
+script_handler_fields! {
+    ("OnLoad", on_load),
+    ("OnEvent", on_event),
+    ("OnUpdate", on_update),
+    ("OnMovieFinished", on_movie_finished),
+    ("OnClick", on_click),
+    ("OnDoubleClick", on_double_click),
+    ("OnShow", on_show),
+    ("OnHide", on_hide),
+    ("OnEnter", on_enter),
+    ("OnLeave", on_leave),
+    ("OnMouseDown", on_mouse_down),
+    ("OnMouseUp", on_mouse_up),
+    ("OnMouseWheel", on_mouse_wheel),
+    ("OnUiMapChanged", on_ui_map_changed),
+    ("OnDragStart", on_drag_start),
+    ("OnDragStop", on_drag_stop),
+    ("OnReceiveDrag", on_receive_drag),
+    ("OnEnterPressed", on_enter_pressed),
+    ("OnEscapePressed", on_escape_pressed),
+    ("OnTabPressed", on_tab_pressed),
+    ("OnSpacePressed", on_space_pressed),
+    ("OnArrowPressed", on_arrow_pressed),
+    ("OnCursorChanged", on_cursor_changed),
+    ("OnTextChanged", on_text_changed),
+    ("OnTextSet", on_text_set),
+    ("OnChar", on_char),
+    ("OnEditFocusGained", on_edit_focus_gained),
+    ("OnEditFocusLost", on_edit_focus_lost),
+    ("OnInputLanguageChanged", on_input_language_changed),
+    ("OnKeyDown", on_key_down),
+    ("OnKeyUp", on_key_up),
+    ("OnGamePadStick", on_game_pad_stick),
+    ("OnValueChanged", on_value_changed),
+    ("OnHorizontalScroll", on_horizontal_scroll),
+    ("OnVerticalScroll", on_vertical_scroll),
+    ("OnScrollRangeChanged", on_scroll_range_changed),
+    ("OnEnable", on_enable),
+    ("OnDisable", on_disable),
+    ("OnSizeChanged", on_size_changed),
+    ("OnAttributeChanged", on_attribute_changed),
+    ("OnHyperlinkClick", on_hyperlink_click),
+    ("OnHyperlinkEnter", on_hyperlink_enter),
+    ("OnHyperlinkLeave", on_hyperlink_leave),
+    ("OnPlay", on_play),
+    ("OnFinished", on_finished),
+    ("OnStop", on_stop),
+    ("OnLoop", on_loop),
+    ("OnPause", on_pause),
+    ("OnTooltipCleared", on_tooltip_cleared),
+    ("OnTooltipAddMoney", on_tooltip_add_money),
+    ("OnTooltipSetDefaultAnchor", on_tooltip_set_default_anchor),
+    ("OnTooltipSetFramestack", on_tooltip_set_framestack),
+    ("OnTooltipSetQuest", on_tooltip_set_quest),
+    ("OnTooltipSetSpell", on_tooltip_set_spell),
+    ("OnTooltipSetItem", on_tooltip_set_item),
+    ("OnTooltipSetUnit", on_tooltip_set_unit),
+    ("PreClick", pre_click),
+    ("PostClick", post_click),
+    ("OnAnimFinished", on_anim_finished),
+    ("OnAnimStarted", on_anim_started),
+    ("OnButtonUpdate", on_button_update),
+    ("OnCharComposition", on_char_composition),
+    ("OnColorSelect", on_color_select),
+    ("OnCooldownDone", on_cooldown_done),
+    ("OnDressModel", on_dress_model),
+    ("OnError", on_error),
+    ("OnExternalLink", on_external_link),
+    ("OnGamePadButtonDown", on_game_pad_button_down),
+    ("OnGamePadButtonUp", on_game_pad_button_up),
+    ("OnMinMaxChanged", on_min_max_changed),
+    ("OnModelCleared", on_model_cleared),
+    ("OnModelLoaded", on_model_loaded),
+    ("OnModelLoading", on_model_loading),
+    ("OnPanFinished", on_pan_finished),
+    ("OnRequestNewSize", on_request_new_size),
+    ("OnSignal", on_signal),
+    ("OnTooltipSetAchievement", on_tooltip_set_achievement),
+    ("OnTooltipSetEquipmentSet", on_tooltip_set_equipment_set),
 }
 
 #[derive(Debug, Deserialize, Clone, Default)]
 pub struct ScriptBodyXml {
+    #[serde(rename = "@wowline", default)]
+    pub source_line: Option<usize>,
+    #[serde(rename = "@wowdecl", default)]
+    pub declaration_id: Option<u64>,
     #[serde(rename = "$text")]
     pub body: Option<String>,
     #[serde(rename = "@function")]
@@ -298,8 +344,6 @@ pub struct ScriptBodyXml {
     pub intrinsic_order: Option<String>,
     #[serde(rename = "@autoEnableInput")]
     pub auto_enable_input: Option<bool>,
-    #[serde(rename = "@__wow_line", default)]
-    pub source_line: usize,
 }
 
 /// Attributes container for frame attributes set via XML.

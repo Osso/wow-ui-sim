@@ -610,6 +610,10 @@ pub struct ActorXml {
     pub mixin: Option<String>,
     #[serde(rename = "@virtual")]
     pub is_virtual: Option<bool>,
-    #[serde(rename = "Scripts")]
+    #[serde(rename = "@inherits")]
+    pub inherits: Option<String>,
+    #[serde(rename = "Scripts", default)]
     pub scripts: Option<ScriptsXml>,
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
 }

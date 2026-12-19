@@ -23,7 +23,7 @@ pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> 
 fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFrameArgs> {
     let frame_type = read_string(state, options, "frameType")?
         .ok_or_else(|| invalid_field("frameType", "required string"))?;
-    let widget_type = resolve_runtime_widget_type(&frame_type)?;
+    let widget_type = resolve_runtime_widget_type(state, &frame_type)?;
     let name = read_string(state, options, "name")?;
     let parent_val = table_get_str(state, options, "parent");
     let inherits = read_inherits(state, options)?;

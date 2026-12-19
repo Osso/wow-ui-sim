@@ -571,7 +571,8 @@ pub(super) fn apply_runtime_template_direct_properties(
     frame_name: &str,
 ) {
     let frame = crate::xml::FrameXml::default();
-    apply_runtime_xml_properties(state, frame_id, &frame, inherits, frame_name);
+    let apply_anchors = !state.borrow().defer_xml_frame_anchors;
+    apply_runtime_xml_properties(state, frame_id, &frame, inherits, frame_name, apply_anchors);
 }
 
 fn apply_runtime_child_direct_properties(
@@ -581,7 +582,7 @@ fn apply_runtime_child_direct_properties(
     frame_name: &str,
 ) {
     let inherits = frame.inherits.as_deref().unwrap_or("");
-    apply_runtime_xml_properties(state, frame_id, frame, inherits, frame_name);
+    apply_runtime_xml_properties(state, frame_id, frame, inherits, frame_name, true);
 }
 
 fn apply_runtime_xml_properties(
@@ -590,9 +591,15 @@ fn apply_runtime_xml_properties(
     frame: &crate::xml::FrameXml,
     inherits: &str,
     frame_name: &str,
+    apply_anchors: bool,
 ) {
     apply_runtime_child_direct_properties_with_inherits(
-        state, frame_id, frame, inherits, frame_name,
+        state,
+        frame_id,
+        frame,
+        inherits,
+        frame_name,
+        apply_anchors,
     );
     crate::lua_api::globals::template::direct::apply_xml_enable_mouse_motion(
         state, frame_id, frame, inherits,
@@ -605,14 +612,17 @@ fn apply_runtime_child_direct_properties_with_inherits(
     frame: &crate::xml::FrameXml,
     inherits: &str,
     frame_name: &str,
+    apply_anchors: bool,
 ) {
     crate::lua_api::globals::template::direct::apply_xml_size(state, frame_id, frame, inherits);
     crate::lua_api::globals::template::direct::apply_xml_set_all_points(
         state, frame_id, frame, inherits,
     );
-    crate::lua_api::globals::template::direct::apply_xml_anchors(
-        state, frame_id, frame, inherits, frame_name,
-    );
+    if apply_anchors {
+        crate::lua_api::globals::template::direct::apply_xml_anchors(
+            state, frame_id, frame, inherits, frame_name,
+        );
+    }
     crate::lua_api::globals::template::direct::apply_xml_hidden(state, frame_id, frame, inherits);
     crate::lua_api::globals::template::direct::apply_xml_alpha(state, frame_id, frame, inherits);
     crate::lua_api::globals::template::direct::apply_xml_scale(state, frame_id, frame, inherits);

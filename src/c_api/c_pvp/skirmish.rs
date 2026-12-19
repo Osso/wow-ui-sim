@@ -4,16 +4,7 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-#[derive(Debug, Clone)]
-pub struct SkirmishInfo {
-    pub name: String,
-    pub matchmaking_type: u32,
-    pub min_players: u32,
-    pub max_players: u32,
-    pub icon: u32,
-    pub long_description: String,
-    pub short_description: String,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::SkirmishInfo;
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetSkirmishInfo", get_info)

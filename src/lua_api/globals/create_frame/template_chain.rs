@@ -60,6 +60,10 @@ pub(crate) fn replay_runtime_template_parent_links(
     apply_template_parent_links(state, frame_id, &chain)
 }
 
+pub(crate) fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    runtime::fire_frame_on_load_reporting_errors(state, frame_id)
+}
+
 pub(crate) use runtime_synthetic_children::ensure_runtime_slider_children;
 
 pub(crate) fn apply_runtime_template_chain_with_frame_overrides(
@@ -265,6 +269,12 @@ fn apply_chain_entries(
             "",
         );
         let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
+        for warning in &entry.frame.dynamic_intrinsic_warnings {
+            crate::lua_api::warnings::queue_operation_warning_state(
+                state,
+                format!("Unknown frame type: {warning}"),
+            );
+        }
         if let Some(scripts) = entry.frame.scripts_merged() {
             apply_scripts_with_declaration_taint(
                 state,
@@ -527,6 +537,7 @@ pub(crate) fn first_fast_install_miss(scripts: &crate::xml::ScriptsXml) -> Optio
         .or_else(|| first_fast_handler_miss_in_group(pointer_method_only_handlers(scripts)))
         .or_else(|| first_fast_handler_miss_in_group(text_method_only_handlers(scripts)))
         .or_else(|| first_fast_handler_miss_in_group(state_method_only_handlers(scripts)))
+        .or_else(|| first_fast_handler_miss_in_group(actor_method_only_handlers(scripts)))
         .or_else(|| first_fast_handler_miss_in_group(tooltip_method_only_handlers(scripts)))
 }
 
@@ -550,6 +561,15 @@ fn apply_fast_scripts(
     Ok(true)
 }
 
+macro_rules! collect_script_groups {
+    ($handlers:expr, $scripts:expr, $intrinsic:expr;
+     $($group:ident),+ $(,)?) => {
+        $(
+            collect_fast_handler_group($handlers, $group($scripts), $intrinsic)?;
+        )+
+    };
+}
+
 fn collect_fast_handlers(
     scripts: &crate::xml::ScriptsXml,
     intrinsic_default_scripts: bool,
@@ -558,31 +578,17 @@ fn collect_fast_handlers(
         return None;
     }
     let mut handlers = Vec::new();
-    collect_fast_handler_group(
+    collect_script_groups!(
         &mut handlers,
-        base_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        pointer_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        text_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        state_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        tooltip_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
+        scripts,
+        intrinsic_default_scripts;
+        base_method_only_handlers,
+        pointer_method_only_handlers,
+        text_method_only_handlers,
+        state_method_only_handlers,
+        actor_method_only_handlers,
+        tooltip_method_only_handlers,
+    );
     Some(handlers)
 }
 
@@ -698,6 +704,30 @@ fn describe_fast_script_miss(handler_name: &str, script: &crate::xml::ScriptBody
     } else {
         format!("{handler_name}|{body}")
     }
+}
+
+macro_rules! actor_script_fields {
+    ($count:expr; $(($name:literal, $field:ident)),+ $(,)?) => {
+        pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
+            matches!(handler, $($name)|+)
+        }
+
+        fn actor_method_only_handlers(
+            scripts: &crate::xml::ScriptsXml,
+        ) -> [MethodOnlyScript<'_>; $count] {
+            [$(($name, scripts.$field.last()),)+]
+        }
+    };
+}
+
+actor_script_fields! {
+    6;
+    ("OnAnimFinished", on_anim_finished),
+    ("OnLoad", on_load),
+    ("OnModelCleared", on_model_cleared),
+    ("OnModelLoaded", on_model_loaded),
+    ("OnModelLoading", on_model_loading),
+    ("OnUpdate", on_update),
 }
 
 fn base_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 10] {

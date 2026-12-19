@@ -615,6 +615,19 @@ fn load_startup_addons(
     saved_vars: &mut Option<SavedVariablesManager>,
     edit_mode_cache_vars: Option<&SavedVariablesManager>,
 ) -> wow_ui_sim::Result<()> {
+    env.state().borrow_mut().begin_warning_operation();
+    let result = load_startup_addons_inner(args, screen, env, saved_vars, edit_mode_cache_vars);
+    env.state().borrow_mut().finish_warning_operation();
+    result
+}
+
+fn load_startup_addons_inner(
+    args: &Args,
+    screen: ScreenKind,
+    env: &WowLuaEnv,
+    saved_vars: &mut Option<SavedVariablesManager>,
+    edit_mode_cache_vars: Option<&SavedVariablesManager>,
+) -> wow_ui_sim::Result<()> {
     saved_var_config::configure_character_identity(
         env,
         saved_vars.as_ref().or(edit_mode_cache_vars),

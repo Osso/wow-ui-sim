@@ -5,21 +5,7 @@ use crate::lua_api::methods::{borrow_state, create_string, create_table, table_s
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::gc::arena::GcRef, vm::state::LuaState, vm::table::Table};
 
-/// Fields declared by Mists PvpInfoDocumentation's BattlefieldVehicleInfo.
-#[derive(Debug, Clone)]
-pub struct BattlefieldVehicle {
-    pub x: f64,
-    pub y: f64,
-    pub name: String,
-    pub is_occupied: bool,
-    pub atlas: String,
-    pub texture_width: f64,
-    pub texture_height: f64,
-    pub facing: f64,
-    pub is_player: bool,
-    pub is_alive: bool,
-    pub should_draw_below_player_blips: bool,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::BattlefieldVehicle;
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetBattlefieldVehicles", query_vehicles)?;

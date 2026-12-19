@@ -9,7 +9,6 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
-use serde::Deserialize;
 
 // TransmogSharedDocumentation.lua:113. R88h138 distinguishes this key from type 1.
 const APPEARANCE: i32 = 0;
@@ -17,12 +16,7 @@ const APPEARANCE: i32 = 0;
 const CATEGORIES: std::ops::RangeInclusive<i32> = 0..=3;
 const CATEGORY_ERROR: &str = "expected a valid TransmogOutfitSlotOptionSheatheCategory";
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct SheatheChoice {
-    sheathe_category: i32,
-    category_name: String,
-}
+pub(crate) use crate::lua_api::state_types::data::transmog_outfit_model::SheatheChoice;
 
 // Retail/PTR/Forever TransmogOutfitInfoDocumentation.lua:141–154,744–753.
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
