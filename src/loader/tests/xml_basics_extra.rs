@@ -12,6 +12,7 @@ fn xml_file_locale_annotations_load_only_selected_scripts_and_includes() {
             <Script file="enUS.lua [AllowLoadTextLocale enUS]"/>
             <Script file="deDE.lua [AllowLoadTextLocale deDE]"/>
             <Include file="enUS.xml [AllowLoadTextLocale enUS]"/>
+            <Include file="extra.lua [AllowLoadTextLocale enUS]"/>
             <Include file="deDE.xml [AllowLoadTextLocale deDE]"/>
         </Ui>"#,
     )
@@ -33,11 +34,16 @@ fn xml_file_locale_annotations_load_only_selected_scripts_and_includes() {
     )
     .unwrap();
 
+    std::fs::write(
+        root.join("extra.lua"),
+        "_G.XML_LOCALE_ORDER = _G.XML_LOCALE_ORDER .. ',lua include'\n",
+    )
+    .unwrap();
     let result = load_addon(&env.loader_env(), &root.join("LocaleProbe.toc")).unwrap();
     assert!(result.warnings.is_empty(), "{:?}", result.warnings);
     assert_eq!(
         env.eval::<String>("return XML_LOCALE_ORDER").unwrap(),
-        "script,include"
+        "script,include,lua include"
     );
 }
 

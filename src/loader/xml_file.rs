@@ -212,10 +212,6 @@ fn process_element(
     warnings: &mut Vec<String>,
     virtual_file: XmlVirtualPath<'_>,
 ) -> Result<usize, LoadError> {
-    if let Some(animation) = top_level_animation(element) {
-        register_virtual_animation(animation);
-        return Ok(0);
-    }
     match element {
         XmlElement::Script(s) | XmlElement::ScriptLower(s) => {
             process_script(env, s, xml_dir, ctx, timing, warnings, virtual_file)
@@ -223,65 +219,84 @@ fn process_element(
         XmlElement::Include(i) | XmlElement::IncludeLower(i) => {
             process_include(env, i, xml_dir, ctx, timing, warnings, virtual_file.dir)
         }
-        XmlElement::Font(font) => {
-            create_font_object(env, font)?;
-            Ok(0)
-        }
-        XmlElement::FontFamily(font_family) => {
-            create_font_family_object(env, font_family)?;
-            Ok(0)
-        }
         XmlElement::ScopedModifier(scoped) => {
             process_scoped_modifier(env, scoped, xml_dir, ctx, timing, warnings, virtual_file)
         }
-        XmlElement::Texture(tex) => {
-            register_virtual_texture(tex);
-            Ok(0)
-        }
-        XmlElement::FontString(fs) => {
-            register_virtual_font_string(fs);
-            Ok(0)
-        }
-        XmlElement::AnimationGroup(ag) => {
-            register_virtual_anim_group(ag);
-            Ok(0)
-        }
-        XmlElement::Binding(binding) => {
-            if let (Some(name), Some(body), Some(path)) =
-                (&binding.name, &binding.body, &binding.source_path)
-            {
-                let body = body.trim_start();
-                if !body.is_empty() {
-                    let source = format!(
-                        "{}{body}",
-                        "\n".repeat(binding.source_line.saturating_sub(1))
-                    );
-                    let chunk_name = format!("@{}", path.display());
-                    let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
-                    env.state().borrow_mut().keybindings.bodies.insert(
-                        name.clone(),
-                        crate::lua_api::sim_substates::BindingBody {
-                            function,
-                            run_on_up: binding.run_on_up,
-                        },
-                    );
-                }
-            }
-            if binding.name.is_some()
-                && let Some(addon) = env
-                    .state()
-                    .borrow_mut()
-                    .addons
-                    .iter_mut()
-                    .find(|addon| addon.folder_name == ctx.name)
-            {
-                addon.contains_bindings = true;
-            }
-            Ok(0)
-        }
-        XmlElement::ModifiedClick(_) => Ok(0),
-        _ => process_timed_frame(env, element, ctx, timing).map(|_| 0),
+        _ => load_xml_object(env, element, ctx, timing).map(|()| 0),
     }
+}
+
+fn load_xml_object(
+    env: &LoaderEnv<'_>,
+    element: &XmlElement,
+    ctx: &AddonContext,
+    timing: &mut LoadTiming,
+) -> Result<(), LoadError> {
+    if let Some(animation) = top_level_animation(element) {
+        register_virtual_animation(animation);
+        return Ok(());
+    }
+    match element {
+        XmlElement::Font(font) => create_font_object(env, font),
+        XmlElement::FontFamily(font_family) => create_font_family_object(env, font_family),
+        XmlElement::Texture(tex) => Ok(register_virtual_texture(tex)),
+        XmlElement::FontString(fs) => Ok(register_virtual_font_string(fs)),
+        XmlElement::AnimationGroup(ag) => Ok(register_virtual_anim_group(ag)),
+        XmlElement::Binding(binding) => register_binding(env, binding, ctx),
+        XmlElement::ModifiedClick(_) => Ok(()),
+        _ => process_timed_frame(env, element, ctx, timing).map(|_| ()),
+    }
+}
+
+fn register_binding(
+    env: &LoaderEnv<'_>,
+    binding: &crate::xml::BindingXml,
+    ctx: &AddonContext,
+) -> Result<(), LoadError> {
+    let Some(name) = &binding.name else {
+        return Ok(());
+    };
+    register_binding_body(env, binding, name, ctx)?;
+    let mut state = env.state().borrow_mut();
+    if let Some(addon) = state
+        .addons
+        .iter_mut()
+        .find(|addon| addon.folder_name == ctx.name)
+    {
+        addon.contains_bindings = true;
+    }
+    Ok(())
+}
+
+fn register_binding_body(
+    env: &LoaderEnv<'_>,
+    binding: &crate::xml::BindingXml,
+    name: &str,
+    ctx: &AddonContext,
+) -> Result<(), LoadError> {
+    let (Some(body), Some(path)) = (&binding.body, &binding.source_path) else {
+        return Ok(());
+    };
+    let body = body.trim_start();
+    if body.is_empty() {
+        return Ok(());
+    }
+    let source = format!(
+        "{}{body}",
+        "\n".repeat(binding.source_line.saturating_sub(1))
+    );
+    let chunk_name = format!("@{}", path.display());
+    let function = compile_binding_body(env, &source, &chunk_name, ctx)?;
+    let body = crate::lua_api::sim_substates::BindingBody {
+        function,
+        run_on_up: binding.run_on_up,
+    };
+    env.state()
+        .borrow_mut()
+        .keybindings
+        .bodies
+        .insert(name.to_owned(), body);
+    Ok(())
 }
 
 fn compile_binding_body(
@@ -656,9 +671,18 @@ fn process_script(
     warnings: &mut Vec<String>,
     virtual_file: XmlVirtualPath<'_>,
 ) -> Result<usize, LoadError> {
-    let file_count = match &s.file {
-        Some(file) => process_script_file(env, file, xml_dir, ctx, timing, warnings, virtual_file)?,
-        None => 0,
+    let file_count = if let Some(file) = &s.file {
+        let Some(file) = env.toc_cache().locale.selected_file_path(file) else {
+            return Ok(0);
+        };
+        let count =
+            process_script_file(env, file, xml_dir, ctx, timing, warnings, virtual_file.dir)?;
+        if !uses_wrath_file_diagnostics() {
+            return Ok(count);
+        }
+        count
+    } else {
+        0
     };
     let Some(inline) = &s.inline else {
         return Ok(file_count);
@@ -675,27 +699,14 @@ fn process_script_file(
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
-    virtual_file: XmlVirtualPath<'_>,
+    virtual_dir: &str,
 ) -> Result<usize, LoadError> {
-    let Some(file) = env.toc_cache().locale.selected_file_path(file) else {
-        return Ok(0);
-    };
     let addon_virtual = format!("Interface/AddOns/{}", ctx.name);
-    let (script_path, script_virtual) = resolve_xml_path_with_virtual(
-        xml_dir,
-        ctx.addon_root,
-        virtual_file.dir,
-        &addon_virtual,
-        file,
-    );
+    let (script_path, script_virtual) =
+        resolve_xml_path_with_virtual(xml_dir, ctx.addon_root, virtual_dir, &addon_virtual, file);
     let result =
         load_xml_lua_file(env, &script_path, ctx, timing, warnings, &script_virtual).map(|_| 1);
-    let count = continue_wrath_parent_after_child(file, result)?;
-    if uses_wrath_file_diagnostics() {
-        Ok(count)
-    } else {
-        Ok(1)
-    }
+    continue_wrath_parent_after_child(file, result)
 }
 
 fn run_inline_script(
@@ -853,7 +864,7 @@ fn process_include(
     );
     load_included_file(
         env,
-        i,
+        (file, &i.file),
         &include_path,
         &include_virtual,
         ctx,
@@ -864,18 +875,18 @@ fn process_include(
 
 fn load_included_file(
     env: &LoaderEnv<'_>,
-    include: &crate::xml::IncludeXml,
+    (selected_file, declared_file): (&str, &str),
     path: &Path,
     virtual_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
-    if include.file.ends_with(".lua") {
+    if selected_file.ends_with(".lua") {
         // In WoW, Lua errors in <Script file="..."> includes are caught and don't
         // abort XML file processing — same as inline <Script> elements.
         if let Err(e) = load_xml_lua_file(env, path, ctx, timing, warnings, virtual_path) {
-            tracing::warn!("Script file include error ({}): {}", include.file, e);
+            tracing::warn!("Script file include error ({declared_file}): {e}");
         }
         return Ok(1);
     }
