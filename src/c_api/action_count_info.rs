@@ -1,7 +1,3 @@
-//! Explicit slot-keyed use-count snapshots; no acquisition or consumption.
+//! Re-exports the data-only state types from state_types.
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ActionUseCountInfo {
-    pub spell_id: u32,
-    pub count: u32,
-}
+pub use crate::lua_api::state_types::data::action_count_info::*;

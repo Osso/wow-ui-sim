@@ -95,36 +95,65 @@ fn refresh_button_texture_child(
     key: &str,
     tex_id: u64,
 ) -> u64 {
-    let needs_children_key = state
+    let (children_changed, needs_anchors, parent_changed) =
+        button_texture_child_refresh_needs(state, button_id, key, tex_id);
+    if children_changed || needs_anchors || parent_changed {
+        apply_button_texture_child_refresh(
+            state,
+            button_id,
+            key,
+            tex_id,
+            children_changed,
+            needs_anchors,
+            parent_changed,
+        );
+    }
+    tex_id
+}
+
+fn button_texture_child_refresh_needs(
+    state: &crate::lua_api::SimState,
+    button_id: u64,
+    key: &str,
+    tex_id: u64,
+) -> (bool, bool, bool) {
+    let children_changed = state
         .widgets
         .get(button_id)
-        .map(|button| button.children_keys.get(key).copied() != Some(tex_id))
-        .unwrap_or(false);
+        .is_some_and(|button| button.children_keys.get(key).copied() != Some(tex_id));
     let needs_anchors = state
         .widgets
         .get(tex_id)
-        .map(|texture| texture.anchors.is_empty())
-        .unwrap_or(false);
-    let needs_parent_key = state
+        .is_some_and(|texture| texture.anchors.is_empty());
+    let parent_changed = state
         .widgets
         .get(tex_id)
-        .map(|texture| texture.parent_key.as_deref() != Some(key))
-        .unwrap_or(false);
-    if needs_children_key || needs_anchors || needs_parent_key {
-        if needs_children_key {
-            if let Some(button) = state.widgets.get_mut_visual(button_id) {
-                button.children_keys.insert(key.to_string(), tex_id);
-            }
-        }
-        if let Some(texture) = state.widgets.get_mut_visual(tex_id) {
-            if needs_anchors {
-                set_all_points_anchors_pub(texture, button_id);
-            }
-            texture.parent_key = Some(key.to_string());
-        }
-        state.widgets.mark_rect_dirty(button_id);
+        .is_some_and(|texture| texture.parent_key.as_deref() != Some(key));
+    (children_changed, needs_anchors, parent_changed)
+}
+
+fn apply_button_texture_child_refresh(
+    state: &mut crate::lua_api::SimState,
+    button_id: u64,
+    key: &str,
+    tex_id: u64,
+    children_changed: bool,
+    needs_anchors: bool,
+    parent_changed: bool,
+) {
+    if children_changed && let Some(button) = state.widgets.get_mut_visual(button_id) {
+        button.children_keys.insert(key.to_string(), tex_id);
     }
-    tex_id
+    if let Some(texture) = state.widgets.get_mut_visual(tex_id) {
+        if needs_anchors {
+            set_all_points_anchors_pub(texture, button_id);
+        }
+        texture.parent_key = Some(key.to_string());
+    }
+    state.widgets.mark_rect_dirty(button_id);
+    if (children_changed || parent_changed) && key == "HighlightTexture" {
+        state.widgets.wake_highlight_slot(button_id, key, tex_id);
+    }
 }
 
 fn create_button_texture_child(
@@ -141,6 +170,11 @@ fn create_button_texture_child(
         frame.children_keys.insert(key.to_string(), texture_id);
     }
     state.widgets.mark_rect_dirty(button_id);
+    if key == "HighlightTexture" {
+        state
+            .widgets
+            .wake_highlight_slot(button_id, key, texture_id);
+    }
     texture_id
 }
 

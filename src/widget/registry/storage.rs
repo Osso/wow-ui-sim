@@ -18,6 +18,8 @@ pub(super) fn registry_storage_estimate_bytes(registry: &WidgetRegistry) -> usiz
             .sum::<usize>()
         + hash_map_u64_hash_set_u64_bytes(&registry.frame_anchor_targets)
         + hash_set_u64_bytes(&registry.rect_dirty_ids)
+        + hash_set_u64_bytes(&registry.heartbeat_deferred_ids)
+        + hash_map_u64_hash_set_u64_bytes(&registry.line_endpoint_dependents)
         + hash_set_u64_bytes(&registry.hit_grid_dirty_ids)
         + hash_set_u64_bytes(&registry.pending_layout_ids)
         + hash_set_u64_bytes(&registry.editbox_ids)

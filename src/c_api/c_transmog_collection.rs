@@ -56,12 +56,7 @@ struct CustomSet {
     items: Vec<ItemTransmogInfo>,
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct ItemTransmogInfo {
-    pub appearance_id: i32,
-    pub secondary_appearance_id: i32,
-    pub illusion_id: i32,
-}
+pub(crate) use crate::lua_api::state_types::data::transmog_collection_types::ItemTransmogInfo;
 
 pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     #[cfg(feature = "retail-12-0-5")]

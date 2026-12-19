@@ -1,5 +1,4 @@
 //! Supplied world-state values for outdoor PvP timers.
-use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::lua_api::methods::borrow_state;
@@ -7,10 +6,7 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
-#[derive(Debug, Default)]
-pub struct OutdoorPvpWorldState {
-    pub values: HashMap<i32, i64>,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::OutdoorPvpWorldState;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetOutdoorPvPWaitTime", query)

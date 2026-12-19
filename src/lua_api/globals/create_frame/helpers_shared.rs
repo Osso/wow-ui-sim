@@ -355,19 +355,35 @@ fn retire_replaced_named_frame(sim: &mut SimState, old_frame_id: u64, new_frame_
         .widgets
         .get(old_frame_id)
         .and_then(|frame| frame.parent_id);
-    let (old_children, old_children_keys) = match sim.widgets.get_mut_visual(old_frame_id) {
-        Some(old_frame) => {
-            old_frame.visible = false;
-            old_frame.effective_alpha = 0.0;
-            old_frame.parent_id = None;
-            (
-                std::mem::take(&mut old_frame.children),
-                std::mem::take(&mut old_frame.children_keys),
-            )
-        }
-        None => return,
+    let Some((old_children, old_children_keys)) = detach_retired_frame(sim, old_frame_id) else {
+        return;
     };
+    detach_retired_frame_from_parent(sim, old_parent_id, old_frame_id);
+    migrate_retired_children(sim, new_frame_id, old_children, old_children_keys);
+    sim.visible_on_update_cache = None;
+    sim.invalidate_strata_buckets();
+    sim.widgets.wake_deferred_roots_in_subtree(new_frame_id);
+}
 
+fn detach_retired_frame(
+    sim: &mut SimState,
+    old_frame_id: u64,
+) -> Option<(Vec<u64>, std::collections::HashMap<String, u64>)> {
+    let old_frame = sim.widgets.get_mut_visual(old_frame_id)?;
+    old_frame.visible = false;
+    old_frame.effective_alpha = 0.0;
+    old_frame.parent_id = None;
+    Some((
+        std::mem::take(&mut old_frame.children),
+        std::mem::take(&mut old_frame.children_keys),
+    ))
+}
+
+fn detach_retired_frame_from_parent(
+    sim: &mut SimState,
+    old_parent_id: Option<u64>,
+    old_frame_id: u64,
+) {
     if let Some(old_parent_id) = old_parent_id
         && let Some(old_parent) = sim.widgets.get_mut(old_parent_id)
     {
@@ -378,18 +394,22 @@ fn retire_replaced_named_frame(sim: &mut SimState, old_frame_id: u64, new_frame_
             .children_keys
             .retain(|_, child_id| *child_id != old_frame_id);
     }
+}
 
+fn migrate_retired_children(
+    sim: &mut SimState,
+    new_frame_id: u64,
+    old_children: Vec<u64>,
+    old_children_keys: std::collections::HashMap<String, u64>,
+) {
     for child_id in old_children {
         sim.widgets.add_child(new_frame_id, child_id);
     }
-
     if let Some(new_frame) = sim.widgets.get_mut(new_frame_id) {
         for (key, child_id) in old_children_keys {
             new_frame.children_keys.entry(key).or_insert(child_id);
         }
     }
-    sim.visible_on_update_cache = None;
-    sim.invalidate_strata_buckets();
 }
 
 /// Secure-mode named objects use this policy; explicit addToSecureEnv remains separate.

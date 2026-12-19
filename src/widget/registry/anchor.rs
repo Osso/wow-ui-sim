@@ -256,12 +256,49 @@ impl WidgetRegistry {
             .entry(frame_id)
             .or_default()
             .insert(target_id);
+        if inserted {
+            self.wake_deferred_roots_reaching(std::iter::once(frame_id));
+        }
         if uses_retail_clamp_producers() && inserted {
             self.ordered_anchor_dependents
                 .entry(target_id)
                 .or_default()
                 .push(frame_id);
             self.inherit_anchor_propagation(target_id, frame_id);
+        }
+    }
+
+    /// Replace a line's tracked endpoint targets and mark the reverse index.
+    pub(crate) fn update_line_endpoint_dependents(
+        &mut self,
+        line_id: u64,
+        old_targets: [Option<u64>; 2],
+        new_targets: [Option<u64>; 2],
+    ) {
+        let old_set: FxHashSet<u64> = old_targets.into_iter().flatten().collect();
+        let new_set: FxHashSet<u64> = new_targets.into_iter().flatten().collect();
+        if old_set == new_set {
+            return;
+        }
+        for target in old_set.difference(&new_set) {
+            self.remove_line_endpoint_dependent(*target, line_id);
+        }
+        for target in new_set.difference(&old_set) {
+            self.line_endpoint_dependents
+                .entry(*target)
+                .or_default()
+                .insert(line_id);
+        }
+        self.wake_deferred_roots_reaching(std::iter::once(line_id));
+    }
+
+    fn remove_line_endpoint_dependent(&mut self, target: u64, line_id: u64) {
+        let Some(lines) = self.line_endpoint_dependents.get_mut(&target) else {
+            return;
+        };
+        lines.remove(&line_id);
+        if lines.is_empty() {
+            self.line_endpoint_dependents.remove(&target);
         }
     }
 
@@ -399,6 +436,9 @@ impl WidgetRegistry {
             if !visited.insert(current) {
                 continue;
             }
+            #[cfg(test)]
+            self.geometry_pending_chain_nodes
+                .set(self.geometry_pending_chain_nodes.get() + 1);
             if self.frame_needs_geometry(current) {
                 return true;
             }

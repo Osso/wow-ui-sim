@@ -562,7 +562,7 @@ fn settle_extra_ticks(env: &WowLuaEnv) {
     let _ = crate::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
     std::thread::sleep(std::time::Duration::from_secs(2));
     for _ in 0..3 {
-        env.state().borrow_mut().ensure_layout_rects();
+        env.state().borrow_mut().ensure_heartbeat_layout_rects();
         fire_one_on_update_tick(env);
         process_pending_timers(env);
     }

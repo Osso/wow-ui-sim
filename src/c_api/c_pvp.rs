@@ -18,29 +18,11 @@ pub(crate) mod skirmish;
 pub mod war_mode;
 pub use outdoor_wait_state::OutdoorPvpWorldState;
 
-/// Simulator-observable transport submissions, not server acceptance.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PvpRequest {
-    Set(bool),
-    Toggle,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::PvpRequest;
 
-#[derive(Debug, Default)]
-pub struct PvpRequestTransport {
-    pub state: Option<i32>,
-    pub submitted: Vec<PvpRequest>,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::PvpRequestTransport;
 
-/// Supplied inputs for the battleground enlistment query.
-#[derive(Debug, Default)]
-pub struct BattlegroundEnlistmentInputs {
-    pub player_level: Option<u32>,
-    pub prerequisites_present: bool,
-    pub flags_allow: bool,
-    pub configuration_key: Option<u8>,
-    pub cache_enabled: bool,
-    pub cached_values: std::collections::HashMap<i32, i64>,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::BattlegroundEnlistmentInputs;
 
 #[cfg(any(
     all(
@@ -64,12 +46,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
-/// Catalog classification, independent of queue membership or active match state.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrainingGroundKind {
-    Arena,
-    Battleground,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::TrainingGroundKind;
 
 pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PvP")?;

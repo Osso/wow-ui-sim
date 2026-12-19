@@ -49,6 +49,7 @@ impl WidgetRegistry {
         if let Some(frame) = self.widgets.get_mut(&id) {
             frame.anchor_invalidated = true;
             self.rect_dirty_ids.insert(id);
+            self.heartbeat_deferred_ids.remove(&id);
             self.hit_grid_dirty_ids.insert(id);
         }
     }
