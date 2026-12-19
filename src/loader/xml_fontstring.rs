@@ -63,11 +63,17 @@ fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
     if let Some(size) = fs.size.last() {
         let (x, y) = get_size_values(size);
         match (x, y) {
-            (Some(x), Some(y)) => {
-                code.push_str(&format!("\n        fs:SetSize({}, {})\n        ", x, y))
+            (Some(x), Some(y)) => code.push_str(&format!(
+                "\n        fs:SetSize({}, {})\n        ",
+                x.max(1.0),
+                y.max(1.0)
+            )),
+            (Some(x), None) => {
+                code.push_str(&format!("\n        fs:SetWidth({})\n        ", x.max(1.0)))
             }
-            (Some(x), None) => code.push_str(&format!("\n        fs:SetWidth({})\n        ", x)),
-            (None, Some(y)) => code.push_str(&format!("\n        fs:SetHeight({})\n        ", y)),
+            (None, Some(y)) => {
+                code.push_str(&format!("\n        fs:SetHeight({})\n        ", y.max(1.0)))
+            }
             _ => {}
         }
     }
@@ -204,6 +210,9 @@ fn build_fontstring_extra_code(
     append_fontstring_font_code(&mut code, fontstring);
     append_fontstring_text_code(&mut code, resolved_text);
     code.push_str(&generate_fontstring_visual_code(fontstring));
+    if resolved_text.is_none() && fontstring.size.is_empty() {
+        code.push_str("\n        fs:SetSize(1, 1)\n        ");
+    }
     code.push_str(&generate_fontstring_parent_code(fontstring));
     append_fontstring_anchor_code(&mut code, fontstring, parent_name, args);
     append_fontstring_key_values_code(&mut code, fontstring);

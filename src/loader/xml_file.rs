@@ -252,6 +252,12 @@ fn process_element(
             Ok(0)
         }
         XmlElement::ModifiedClick(_) => Ok(0),
+        XmlElement::Actor(actor) => {
+            if let Some(name) = actor.name.as_deref() {
+                crate::xml::register_actor_template(name, actor.clone());
+            }
+            Ok(0)
+        }
         _ => process_timed_frame(env, element, ctx, timing).map(|_| 0),
     }
 }
@@ -1073,7 +1079,7 @@ fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) -> String {
 fn text_color_override_lines(name: &str, color: &crate::xml::ColorXml) -> String {
     if let Some(named) = &color.color {
         format!(
-            "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetTextColor(c:GetRGBA()) end end\n"
+            "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetTextColor(c:GetRGBA()) elseif type(c) == 'table' then {name}:SetTextColor(c.r or 0, c.g or 0, c.b or 0, c.a or 1) end end\n{name}.__wow_named_color = \"{named}\"\n"
         )
     } else {
         format!(

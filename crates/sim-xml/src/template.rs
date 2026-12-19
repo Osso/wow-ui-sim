@@ -36,6 +36,7 @@ thread_local! {
     static TEXTURE_TEMPLATE_REGISTRY: RefCell<HashMap<String, TextureXml>> = RefCell::new(HashMap::new());
     static ANIM_GROUP_TEMPLATE_REGISTRY: RefCell<HashMap<String, AnimationGroupXml>> = RefCell::new(HashMap::new());
     static FONT_STRING_TEMPLATE_REGISTRY: RefCell<HashMap<String, FontStringXml>> = RefCell::new(HashMap::new());
+    static ACTOR_TEMPLATE_REGISTRY: RefCell<HashMap<String, ActorXml>> = RefCell::new(HashMap::new());
 }
 
 fn with_template_registry<R>(f: impl FnOnce(&TemplateRegistry) -> R) -> R {
@@ -466,6 +467,7 @@ pub fn clear_templates() {
     with_anim_group_template_registry_mut(|registry| registry.clear());
     super::animation_templates::clear_animation_templates();
     with_font_string_template_registry_mut(|registry| registry.clear());
+    ACTOR_TEMPLATE_REGISTRY.with(|registry| registry.borrow_mut().clear());
 }
 
 // ---------------------------------------------------------------------------
@@ -473,7 +475,17 @@ pub fn clear_templates() {
 // ---------------------------------------------------------------------------
 
 use super::types_animation::AnimationGroupXml;
-use super::types_elements::{FontStringXml, TextureXml};
+use super::types_elements::{ActorXml, FontStringXml, TextureXml};
+
+pub fn register_actor_template(name: &str, actor: ActorXml) {
+    ACTOR_TEMPLATE_REGISTRY.with(|registry| {
+        registry.borrow_mut().insert(name.to_string(), actor);
+    });
+}
+
+pub fn get_actor_template(name: &str) -> Option<ActorXml> {
+    ACTOR_TEMPLATE_REGISTRY.with(|registry| registry.borrow().get(name).cloned())
+}
 
 fn with_font_string_template_registry<R>(
     f: impl FnOnce(&HashMap<String, FontStringXml>) -> R,

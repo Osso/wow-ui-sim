@@ -12,6 +12,7 @@ use rilua::{LuaResult, Val};
 pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
     let scene_id = frame_id_from_stack(state, 1)?;
     let name = opt_string(state, 2);
+    let template_name = opt_string(state, 3);
     let tag = name.clone();
     let actor_id = create_frame_instance(
         state,
@@ -34,9 +35,55 @@ pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     drop(sim);
+    apply_actor_template_scripts(state, template_name.as_deref())?;
     let actor = frame_ref(state, actor_id)?;
     state.push(actor);
     Ok(1)
+}
+
+fn apply_actor_template_scripts(
+    state: &mut LuaState,
+    template_name: Option<&str>,
+) -> LuaResult<()> {
+    let Some(template) = template_name.and_then(crate::xml::get_actor_template) else {
+        return Ok(());
+    };
+    let Some(scripts) = template.scripts.as_ref() else {
+        return Ok(());
+    };
+    let evaluate =
+        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
+    if !matches!(evaluate, Val::Function(_)) {
+        return Ok(());
+    }
+    let entries = [
+        ("OnAnimFinished", scripts.on_anim_finished.last()),
+        ("OnLoad", scripts.on_load.last()),
+        ("OnModelCleared", scripts.on_model_cleared.last()),
+        ("OnModelLoaded", scripts.on_model_loaded.last()),
+        ("OnModelLoading", scripts.on_model_loading.last()),
+        ("OnUpdate", scripts.on_update.last()),
+    ];
+    for (handler, script) in entries {
+        let Some(script) = script else {
+            continue;
+        };
+        let Some(body) = script.body.as_deref() else {
+            continue;
+        };
+        let source = crate::loader::helpers::inline_wrapper_source(handler, body);
+        let chunk = if script.source_line > 0 {
+            format!("*UnknownFile:{}_{}", script.source_line, handler)
+        } else {
+            "=(string)".to_string()
+        };
+        let args = [
+            crate::lua_api::methods::create_string(state, &source),
+            crate::lua_api::methods::create_string(state, &chunk),
+        ];
+        crate::lua_api::methods::call_function_state(state, evaluate, &args)?;
+    }
+    Ok(())
 }
 
 /// Returns the actor whose script tag matches `tag`, mirroring

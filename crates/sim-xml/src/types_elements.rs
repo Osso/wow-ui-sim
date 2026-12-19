@@ -610,4 +610,6 @@ pub struct ActorXml {
     pub mixin: Option<String>,
     #[serde(rename = "@virtual")]
     pub is_virtual: Option<bool>,
+    #[serde(rename = "Scripts")]
+    pub scripts: Option<ScriptsXml>,
 }

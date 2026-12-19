@@ -308,14 +308,42 @@ pub struct ScriptsXml {
     /// Earlier duplicate handlers from merged Scripts blocks (compiled, then overwritten).
     #[serde(skip)]
     pub precompile: Vec<(String, ScriptBodyXml)>,
+    #[serde(rename = "OnAnimFinished", default)]
+    pub on_anim_finished: Vec<ScriptBodyXml>,
+    #[serde(rename = "OnModelCleared", default)]
+    pub on_model_cleared: Vec<ScriptBodyXml>,
+    #[serde(rename = "OnModelLoaded", default)]
+    pub on_model_loaded: Vec<ScriptBodyXml>,
+    #[serde(rename = "OnModelLoading", default)]
+    pub on_model_loading: Vec<ScriptBodyXml>,
 }
 
 impl ScriptsXml {
     /// Merge another Scripts block into this one, preserving source order.
     pub fn merge_from(&mut self, other: &ScriptsXml) {
         let mut precompile = std::mem::take(&mut self.precompile);
-        let groups: [(&str, &mut Vec<ScriptBodyXml>, &Vec<ScriptBodyXml>); 58] = [
+        let groups: [(&str, &mut Vec<ScriptBodyXml>, &Vec<ScriptBodyXml>); 62] = [
+            (
+                "OnAnimFinished",
+                &mut self.on_anim_finished,
+                &other.on_anim_finished,
+            ),
             ("OnLoad", &mut self.on_load, &other.on_load),
+            (
+                "OnModelCleared",
+                &mut self.on_model_cleared,
+                &other.on_model_cleared,
+            ),
+            (
+                "OnModelLoaded",
+                &mut self.on_model_loaded,
+                &other.on_model_loaded,
+            ),
+            (
+                "OnModelLoading",
+                &mut self.on_model_loading,
+                &other.on_model_loading,
+            ),
             ("OnEvent", &mut self.on_event, &other.on_event),
             ("OnUpdate", &mut self.on_update, &other.on_update),
             (
