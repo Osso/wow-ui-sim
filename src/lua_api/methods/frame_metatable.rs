@@ -194,6 +194,9 @@ fn hidden_method_for_widget(widget_type: WidgetType, name: &str) -> bool {
     if matches!(name, "GetFileWidth" | "GetFileHeight") {
         return widget_type != WidgetType::Texture;
     }
+    if matches!(name, "GetScaleAnimationMode" | "SetScaleAnimationMode") {
+        return widget_type != WidgetType::FontString;
+    }
     match widget_type {
         WidgetType::WorldFrame => false,
         WidgetType::MessageFrame => hidden_scroll_frame_method(name),

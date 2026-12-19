@@ -416,14 +416,7 @@ fn apply_font_string_template_fields(
     fontstring: &mut crate::widget::Frame,
     template: &crate::xml::FontStringXml,
 ) {
-    #[cfg(feature = "retail-12-0-5")]
-    if let Some(enabled) = template.smooth_scaling {
-        fontstring.font_string_smooth_scaling = enabled;
-    }
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    if let Some(mode) = template.xml_scale_animation_mode() {
-        fontstring.font_string_scale_animation_mode = mode;
-    }
+    apply_font_string_template_scaling(fontstring, template);
     if let Some(justify_h) = template.xml_justify_h() {
         fontstring.justify_h = crate::widget::TextJustify::from_wow_str(justify_h);
     }
@@ -439,6 +432,21 @@ fn apply_font_string_template_fields(
     }
     if let Some(color) = template_color(state, template.color.as_ref()) {
         fontstring.text_color = color;
+    }
+}
+
+fn apply_font_string_template_scaling(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
+    #[cfg(feature = "retail-12-0-5")]
+    if let Some(enabled) = template.smooth_scaling {
+        fontstring.font_string_smooth_scaling = enabled;
+    }
+    if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
+        && let Some(mode) = template.xml_scale_animation_mode()
+    {
+        fontstring.font_string_scale_animation_mode = mode;
     }
 }
 

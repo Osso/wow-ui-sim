@@ -604,6 +604,7 @@ fn xml_fontstring_scale_mode_applies_to_template_and_instance() {
         assert(f.Vertex:GetScaleAnimationMode() == 1)
         assert(f.FontSize:GetScaleAnimationMode() == 0)
         assert(f.Invalid:GetScaleAnimationMode() == 0)
+        assert(f.GetScaleAnimationMode == nil and f.SetScaleAnimationMode == nil)
     "#,
         )
         .unwrap();
