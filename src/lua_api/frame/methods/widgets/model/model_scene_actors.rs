@@ -2,7 +2,7 @@ use super::super::shared::{opt_bool, opt_string, val_to_f64};
 use crate::lua_api::frame::methods::methods_hierarchy::reparent_widget;
 use crate::lua_api::globals::create_frame::helpers_shared::create_frame_instance;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
-use crate::lua_bridge::{IntoStack, stack_val};
+use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use crate::widget::WidgetType;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -12,6 +12,10 @@ use rilua::{LuaResult, Val};
 pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
     let scene_id = frame_id_from_stack(state, 1)?;
     let name = opt_string(state, 2);
+    let template = Option::<String>::from_stack(state, 3)?;
+    if let Some(template) = template.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::validate_child_template(state, template)?;
+    }
     let tag = name.clone();
     let actor_id = create_frame_instance(
         state,
@@ -34,6 +38,11 @@ pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     drop(sim);
+    if let Some(template) = template.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::apply_child_object_template(
+            state, actor_id, template,
+        )?;
+    }
     let actor = frame_ref(state, actor_id)?;
     state.push(actor);
     Ok(1)

@@ -300,6 +300,13 @@ impl FrameXml {
         })
     }
 
+    pub fn scripts_mut(&mut self) -> Option<&mut ScriptsXml> {
+        self.children.iter_mut().find_map(|c| match c {
+            FrameChildElement::Scripts(s) => Some(s),
+            _ => None,
+        })
+    }
+
     pub fn forbidden_aspects(&self) -> Option<&ForbiddenAspectsXml> {
         self.children.iter().find_map(|c| match c {
             FrameChildElement::ForbiddenAspects(aspects) => Some(aspects),
@@ -370,6 +377,13 @@ impl FrameXml {
     /// Get the Animations element if present.
     pub fn animations(&self) -> Option<&AnimationsXml> {
         self.children.iter().find_map(|c| match c {
+            FrameChildElement::Animations(a) => Some(a),
+            _ => None,
+        })
+    }
+
+    pub fn animation_sections(&self) -> impl Iterator<Item = &AnimationsXml> {
+        self.children.iter().filter_map(|c| match c {
             FrameChildElement::Animations(a) => Some(a),
             _ => None,
         })

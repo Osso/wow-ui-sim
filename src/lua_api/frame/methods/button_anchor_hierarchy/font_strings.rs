@@ -207,6 +207,10 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
             "Attempt to access forbidden object from code tainted by an AddOn",
         ));
     }
+    let inherits = opt_string(state, 4);
+    if let Some(inherits) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::validate_child_template(state, inherits)?;
+    }
     create_font_string_for_parent(state, parent_id)
 }
 
@@ -248,6 +252,11 @@ fn create_font_string_for_parent(state: &mut LuaState, parent_id: u64) -> LuaRes
         store_font_object_for_frame(state, child_id, font_object);
     }
     apply_font_string_template_mixins(state, child_id, inherits.as_deref())?;
+    if let Some(inherits) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::apply_child_object_template(
+            state, child_id, inherits,
+        )?;
+    }
     let val = frame_ref(state, child_id)?;
     state.push(val);
     Ok(1)

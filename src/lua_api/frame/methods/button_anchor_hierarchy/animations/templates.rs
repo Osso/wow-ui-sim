@@ -7,6 +7,9 @@ pub(super) fn prepare_template(
     name: Option<&str>,
 ) -> LuaResult<Option<Function>> {
     let Some(name) = name else { return Ok(None) };
+    if crate::xml::find_animation_template(name).is_none() {
+        return Err(runtime_error(format!("unknown template {name}")));
+    }
     let code = crate::loader::helpers_anim::generate_animation_template_code(name)
         .map_err(runtime_error)?;
     let saved_slots = state.global_slots.take();

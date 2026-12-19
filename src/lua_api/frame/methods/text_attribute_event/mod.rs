@@ -289,7 +289,7 @@ fn register_text_wrapping(state: &mut LuaState, table: GcRef<Table>) -> LuaResul
 }
 
 fn register_text_scaling(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(
             state,

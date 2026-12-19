@@ -498,6 +498,15 @@ pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
     with_font_string_template_registry(|registry| registry.get(name).cloned())
 }
 
+pub fn find_font_string_template(name: &str) -> Option<FontStringXml> {
+    with_font_string_template_registry(|registry| {
+        registry
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone())
+    })
+}
+
 /// Collect all mixins for a FontString by resolving its `inherits` chain.
 pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
     with_font_string_template_registry(|registry| {
@@ -538,6 +547,15 @@ fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
 }
 
 /// Get size from a texture template by name. Returns (width, height) if found.
+pub fn find_texture_template(name: &str) -> Option<TextureXml> {
+    with_texture_template_registry(|registry| {
+        registry
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone())
+    })
+}
+
 pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
     with_texture_template_registry(|registry| {
         let tex = registry.get(name)?;
@@ -724,6 +742,15 @@ pub fn register_anim_group_template(name: &str, anim_group: AnimationGroupXml) {
 
 pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
     with_anim_group_template_registry(|registry| registry.get(name).cloned())
+}
+
+pub fn find_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
+    with_anim_group_template_registry(|registry| {
+        registry
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone())
+    })
 }
 
 /// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.

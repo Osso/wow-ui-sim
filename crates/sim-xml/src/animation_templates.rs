@@ -18,6 +18,16 @@ pub(super) fn clear_animation_templates() {
     ANIMATION_TEMPLATES.with(|templates| templates.borrow_mut().clear());
 }
 
+pub fn find_animation_template(name: &str) -> Option<AnimationXml> {
+    ANIMATION_TEMPLATES.with(|templates| {
+        templates
+            .borrow()
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone())
+    })
+}
+
 /// Resolve parents before children, retaining explicit left-to-right inheritance order.
 /// Unknown names and recursion are rejected before the factory allocates an instance.
 pub fn resolve_animation_templates(inherits: &str) -> Result<Vec<AnimationXml>, String> {

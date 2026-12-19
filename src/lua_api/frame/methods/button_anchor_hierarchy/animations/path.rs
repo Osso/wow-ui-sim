@@ -79,10 +79,14 @@ fn mutate_path(
     update(&mut group.animations[index])
 }
 
-/// CreateControlPoint([name [, templateName [, order]]]). Templates are out of scope.
+/// CreateControlPoint([name [, templateName [, order]]]).
 fn create_control_point(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw = Option::<String>::from_stack(state, 2)?;
+    let template = Option::<String>::from_stack(state, 3)?;
+    if let Some(template) = template.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::validate_child_template(state, template)?;
+    }
     let order = Option::<u32>::from_stack(state, 4)?.unwrap_or(1);
     let name = super::super::font_strings::resolve_child_name(state, name_raw, parent_id);
     let mut child = Frame::new(WidgetType::Frame, name.clone(), Some(parent_id));
@@ -102,6 +106,11 @@ fn create_control_point(state: &mut LuaState) -> LuaResult<u32> {
     }
     let frame = frame_ref(state, child_id)?;
     attach_control_point_methods(state, frame)?;
+    if let Some(template) = template.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::apply_child_object_template(
+            state, child_id, template,
+        )?;
+    }
     state.push(frame);
     Ok(1)
 }

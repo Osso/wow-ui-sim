@@ -25,6 +25,7 @@ fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
     generate_fontstring_justify_color(&mut code, fs);
     generate_fontstring_size(&mut code, fs);
     generate_fontstring_flags(&mut code, fs);
+    generate_fontstring_scale_animation_mode(&mut code, fs);
     code
 }
 
@@ -57,6 +58,22 @@ fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStr
             ));
         }
     }
+}
+
+fn generate_fontstring_scale_animation_mode(code: &mut String, fs: &crate::xml::FontStringXml) {
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    if let Some(mode) = fs.scale_animation_mode.as_deref() {
+        let value = if mode.eq_ignore_ascii_case("Vertex") {
+            1
+        } else {
+            0
+        };
+        code.push_str(&format!(
+            "\n        fs:SetScaleAnimationMode({value})\n        "
+        ));
+    }
+    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+    let _ = (code, fs);
 }
 
 fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
@@ -250,8 +267,8 @@ fn append_fontstring_anchor_code(
 
 fn default_fontstring_anchor_point(fontstring: &crate::xml::FontStringXml) -> &str {
     match fontstring.justify_h.as_deref() {
-        Some("LEFT") => "LEFT",
-        Some("RIGHT") => "RIGHT",
+        Some(value) if value.eq_ignore_ascii_case("LEFT") => "LEFT",
+        Some(value) if value.eq_ignore_ascii_case("RIGHT") => "RIGHT",
         _ => "CENTER",
     }
 }

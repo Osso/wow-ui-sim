@@ -524,6 +524,13 @@ fn create_texture_like(
     object_type_name: Option<&'static str>,
 ) -> LuaResult<u32> {
     let options = read_texture_creation_options(state, object_type_name)?;
+    if let Some(name) = options
+        .inherits
+        .as_deref()
+        .filter(|name| !name.trim().is_empty())
+    {
+        crate::lua_api::globals::create_frame::validate_child_template(state, name)?;
+    }
     let texture = build_texture_frame(&options);
     register_texture_child(state, &options, texture)
 }
@@ -594,6 +601,13 @@ fn register_texture_child(
     }
     let texture_ref = frame_ref(state, child_id)?;
     apply_texture_template_effects(state, texture_ref, options.inherits.as_deref())?;
+    if let Some(name) = options
+        .inherits
+        .as_deref()
+        .filter(|name| !name.trim().is_empty())
+    {
+        crate::lua_api::globals::create_frame::apply_child_object_template(state, child_id, name)?;
+    }
     state.push(texture_ref);
     Ok(1)
 }
@@ -615,6 +629,10 @@ pub(super) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     use crate::widget::{Frame, WidgetType};
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
+    let inherits = opt_string(state, 4);
+    if let Some(inherits) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::validate_child_template(state, inherits)?;
+    }
     let name = resolve_child_name(state, name_raw, parent_id);
     let mut texture = Frame::new(WidgetType::Texture, name.clone(), Some(parent_id));
     texture.is_mask = true;
@@ -625,6 +643,12 @@ pub(super) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
         bind_named_child_global(state, n, child_id)?;
     }
     let val = frame_ref(state, child_id)?;
+    apply_texture_template_effects(state, val, inherits.as_deref())?;
+    if let Some(inherits) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::apply_child_object_template(
+            state, child_id, inherits,
+        )?;
+    }
     state.push(val);
     Ok(1)
 }
@@ -709,6 +733,9 @@ pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
     let layer = opt_string(state, 3);
     let inherits = opt_string(state, 4);
+    if let Some(inherits) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::validate_child_template(state, inherits)?;
+    }
     let name = resolve_child_name(state, name_raw, parent_id);
     let mut line = Frame::new(WidgetType::Line, name.clone(), Some(parent_id));
     apply_draw_layer(&mut line, layer);

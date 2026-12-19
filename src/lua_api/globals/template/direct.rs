@@ -976,7 +976,11 @@ pub fn apply_xml_slider_orientation(
     if let Some(value) = orientation
         && let Some(f) = sim.widgets.get_mut_visual(frame_id)
     {
-        f.slider_orientation = value.to_uppercase();
+        f.slider_orientation = if value.eq_ignore_ascii_case("HORIZONTAL") {
+            "HORIZONTAL".to_string()
+        } else {
+            "VERTICAL".to_string()
+        };
     }
 }
 

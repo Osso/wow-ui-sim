@@ -325,18 +325,38 @@ fn set_justify_value(
     } else {
         justification
     };
+    let parsed = if wrath {
+        Some(crate::widget::TextJustify::from_wow_str(justification))
+    } else {
+        parse_justify_token(justification)
+    };
+    let Some(justify) = parsed else {
+        return Ok(0);
+    };
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         if wrath {
             update_justify_unknown_marker(frame, axis, justification == "UNKNOWN");
         }
-        let justify = crate::widget::TextJustify::from_wow_str(justification);
         match axis {
             JustifyAxis::Horizontal => frame.justify_h = justify,
             JustifyAxis::Vertical => frame.justify_v = justify,
         }
     }
     Ok(0)
+}
+
+fn parse_justify_token(value: &str) -> Option<crate::widget::TextJustify> {
+    use crate::widget::TextJustify;
+    if value.eq_ignore_ascii_case("LEFT") || value.eq_ignore_ascii_case("TOP") {
+        Some(TextJustify::Left)
+    } else if value.eq_ignore_ascii_case("CENTER") || value.eq_ignore_ascii_case("MIDDLE") {
+        Some(TextJustify::Center)
+    } else if value.eq_ignore_ascii_case("RIGHT") || value.eq_ignore_ascii_case("BOTTOM") {
+        Some(TextJustify::Right)
+    } else {
+        None
+    }
 }
 
 fn update_justify_unknown_marker(
@@ -461,7 +481,7 @@ pub(crate) fn can_non_space_wrap(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) fn set_scale_animation_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     // Simulator validation policy; native coercion is unverified.
@@ -482,7 +502,7 @@ pub(crate) fn set_scale_animation_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) fn get_scale_animation_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mode = {

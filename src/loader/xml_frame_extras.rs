@@ -16,12 +16,12 @@ pub(crate) fn apply_animation_groups(
     frame_id: u64,
     inherits: &str,
 ) -> Result<(), LoadError> {
-    if let Some(anims) = frame.animations() {
+    for anims in frame.animation_sections() {
         exec_animation_groups(env, anims, frame_id);
     }
     if !inherits.is_empty() {
         for template_entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(anims) = template_entry.frame.animations() {
+            for anims in template_entry.frame.animation_sections() {
                 exec_animation_groups(env, anims, frame_id);
             }
         }

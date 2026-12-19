@@ -95,9 +95,9 @@ pub struct TextureXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@scale")]
     pub scale: Option<f32>,
-    #[serde(rename = "@alphaMode")]
+    #[serde(rename = "@alphaMode", alias = "@alphamode")]
     pub alpha_mode: Option<String>,
-    #[serde(rename = "@blendMode")]
+    #[serde(rename = "@blendMode", alias = "@blendmode")]
     pub blend_mode: Option<String>,
     #[serde(rename = "@setAllPoints")]
     pub set_all_points: Option<bool>,
@@ -255,10 +255,12 @@ pub struct FontStringXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@text")]
     pub text: Option<String>,
-    #[serde(rename = "@justifyH")]
+    #[serde(rename = "@justifyh", alias = "@justifyH")]
     pub justify_h: Option<String>,
-    #[serde(rename = "@justifyV")]
+    #[serde(rename = "@justifyv", alias = "@justifyV")]
     pub justify_v: Option<String>,
+    #[serde(rename = "@scaleanimationmode", alias = "@scaleAnimationMode")]
+    pub scale_animation_mode: Option<String>,
     #[serde(rename = "Size", default)]
     pub size: Vec<SizeXml>,
     #[serde(rename = "Anchors")]

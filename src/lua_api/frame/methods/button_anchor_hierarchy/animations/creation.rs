@@ -33,7 +33,10 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     use crate::widget::{Frame, WidgetType};
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
-    let _inherits: Option<String> = Option::<String>::from_stack(state, 3)?;
+    let inherits: Option<String> = Option::<String>::from_stack(state, 3)?;
+    if let Some(inherits) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
+        crate::lua_api::globals::create_frame::validate_child_template(state, inherits)?;
+    }
     let name = resolve_child_name(state, name_raw, parent_id);
     let mut child = Frame::new(WidgetType::Frame, name.clone(), Some(parent_id));
     child.object_type_name = Some("AnimationGroup".to_string());
@@ -54,9 +57,53 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     if let Some(ref n) = name {
         bind_named_child_global(state, n, child_id)?;
     }
+    if let Some(inherits) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
+        let mut visited = std::collections::HashSet::new();
+        apply_animation_group_template(state, child_id, inherits, &mut visited)?;
+        crate::lua_api::globals::create_frame::apply_child_object_template(
+            state, child_id, inherits,
+        )?;
+    }
     let val = frame_ref(state, child_id)?;
     state.push(val);
     Ok(1)
+}
+
+fn apply_animation_group_template(
+    state: &mut LuaState,
+    child_id: u64,
+    name: &str,
+    visited: &mut std::collections::HashSet<String>,
+) -> LuaResult<()> {
+    use crate::lua_api::animation::LoopType;
+    let Some(template) = crate::xml::find_anim_group_template(name) else {
+        return Ok(());
+    };
+    if !visited.insert(name.to_ascii_lowercase()) {
+        return Ok(());
+    }
+    if let Some(inherits) = template.inherits.as_deref() {
+        for parent in inherits.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+            apply_animation_group_template(state, child_id, parent, visited)?;
+        }
+    }
+    let mixins = crate::xml::collect_anim_group_mixins(&template);
+    if !mixins.is_empty() {
+        crate::lua_api::globals::create_frame::apply_frame_mixins(
+            state,
+            child_id,
+            Some(&mixins.join(",")),
+        )?;
+    }
+    if let Some(looping) = template.looping.as_deref() {
+        let mut sim = borrow_state_mut(state)?;
+        if let Some(group_id) = sim.anim_frame_to_group.get(&child_id).copied()
+            && let Some(group) = sim.animation_groups.get_mut(&group_id)
+        {
+            group.looping = LoopType::from_str(looping);
+        }
+    }
+    Ok(())
 }
 
 /// CreateAnimation([type [, name [, templateName]]]) -> animation
