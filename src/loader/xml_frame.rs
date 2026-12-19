@@ -9,6 +9,8 @@ use finalize::finalize_frame;
 use preparation::{PreparedFrameCreation, prepare_frame_creation, register_virtual_or_intrinsic};
 use setup::{SetupFrame, setup_frame};
 
+pub(crate) use preparation::current_loading_template_taint;
+
 #[cfg(test)]
 pub(crate) use finalize::frame_element_to_type;
 

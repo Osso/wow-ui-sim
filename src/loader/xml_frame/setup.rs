@@ -171,11 +171,13 @@ fn exec_create_frame(
         let previous = (
             state.create_frame_initial_hidden,
             state.suppress_runtime_on_load_depth,
+            state.defer_xml_frame_anchors,
         );
         state.create_frame_initial_hidden = Some(setup.initial_hidden);
         // Direct construction already passes fire_on_load=false explicitly.
         // Generated Lua consumes this marker when registering its root frame.
         state.suppress_runtime_on_load_depth = u32::from(slow_source.is_some());
+        state.defer_xml_frame_anchors = true;
         previous
     };
     let exec_result = match slow_source.as_deref() {
@@ -186,6 +188,7 @@ fn exec_create_frame(
         let mut state = env.state().borrow_mut();
         state.create_frame_initial_hidden = previous.0;
         state.suppress_runtime_on_load_depth = previous.1;
+        state.defer_xml_frame_anchors = previous.2;
     }
     exec_result
 }
@@ -404,6 +407,11 @@ fn apply_xml_properties_direct(
     direct::apply_xml_size(state, frame_id, frame, inherits);
     direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
     direct::apply_xml_anchors(state, frame_id, frame, inherits, parent);
+    for warning in &frame.dynamic_intrinsic_warnings {
+        state
+            .borrow_mut()
+            .queue_operation_warning(format!("Unknown frame type: {warning}"));
+    }
     direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
     direct::apply_xml_frame_level(state, frame_id, frame, inherits);
     direct::apply_xml_hidden(state, frame_id, frame, inherits);

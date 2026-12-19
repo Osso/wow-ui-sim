@@ -403,6 +403,8 @@ pub enum FrameElement {
     MapScene(FrameXml),
     ScopedModifier(super::types::ScopedModifierXml),
     Line(FrameXml),
+    #[serde(other)]
+    Unknown,
 }
 
 fn preserved_frame_alias_type(tag: &str) -> Option<&'static str> {
@@ -608,4 +610,10 @@ pub struct ActorXml {
     pub mixin: Option<String>,
     #[serde(rename = "@virtual")]
     pub is_virtual: Option<bool>,
+    #[serde(rename = "@inherits")]
+    pub inherits: Option<String>,
+    #[serde(rename = "Scripts", default)]
+    pub scripts: Option<ScriptsXml>,
+    #[serde(skip)]
+    pub declaration_taint: Option<String>,
 }

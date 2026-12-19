@@ -14,6 +14,7 @@ impl SimState {
         self.discard_ui_registries();
         self.discard_ui_callbacks();
         self.discard_addon_runtime();
+        self.discard_ui_xml_state();
         self.discard_ui_input();
         self.crafting.recipe_favorites = Default::default();
         self.quest_log_selected_map_id = None;
@@ -109,6 +110,15 @@ impl SimState {
         self.secure_global_publications.clear();
         self.pending_nested_addon_diagnostics.clear();
         self.console_output.clear();
+    }
+
+    fn discard_ui_xml_state(&mut self) {
+        self.pending_warnings.clear();
+        self.warning_operations.clear();
+        self.broken_scripts.clear();
+        self.xml_intrinsics.clear();
+        self.toc_file_locations.clear();
+        self.defer_xml_frame_anchors = false;
     }
 
     fn discard_ui_input(&mut self) {

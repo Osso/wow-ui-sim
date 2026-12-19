@@ -651,10 +651,11 @@ fn build_handler_expr(
     if let Some(func) = &script.function {
         return (!func.trim().is_empty()).then(|| func.clone());
     }
-    build_inline_handler_expr(handler_name, script)
+    build_inline_handler_expr(target, handler_name, script)
 }
 
 fn build_inline_handler_expr(
+    target: &str,
     handler_name: &str,
     script: &crate::xml::ScriptBodyXml,
 ) -> Option<String> {
@@ -665,7 +666,14 @@ fn build_inline_handler_expr(
     if uses_native_xml_wrapper_text() {
         let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
         let source = inline_wrapper_source(handler_name, body);
-        return Some(format!("{local}(\"{}\")", escape_lua_string(&source)));
+        let line = script.source_line.unwrap_or(0);
+        let declaration = script.declaration_id.unwrap_or(0);
+        let chunk = format!("*UnknownFile:{line}_{handler_name}");
+        return Some(format!(
+            "{local}({target}, \"{}\", \"{}\", {declaration})",
+            escape_lua_string(&source),
+            escape_lua_string(&chunk)
+        ));
     }
     let body = body.trim();
     let params = handler_params(handler_name);
@@ -679,6 +687,7 @@ pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);
     if uses_native_xml_wrapper_text() {
+        let body = body.trim_start();
         format!("return function({params}) {locals}{body} end")
     } else {
         format!("return function({params}) {locals}\n{body}\nend")
@@ -770,6 +779,10 @@ fn build_base_lifecycle_handlers(
             ("OnLoad", scripts.on_load.last()),
             ("OnEvent", scripts.on_event.last()),
             ("OnUpdate", scripts.on_update.last()),
+            ("OnAnimFinished", scripts.on_anim_finished.last()),
+            ("OnModelCleared", scripts.on_model_cleared.last()),
+            ("OnModelLoaded", scripts.on_model_loaded.last()),
+            ("OnModelLoading", scripts.on_model_loading.last()),
             (
                 "OnMovieFinished",
                 if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {

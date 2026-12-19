@@ -32,7 +32,19 @@ pub(super) fn set_single_anchor(
     };
 
     let (offset_x, offset_y) = anchor_offset(anchor);
-    let (relative_to_id, unresolved_relative) = anchor_binding(state, frame_id, anchor, frame_name);
+    let binding = match anchor_binding(state, frame_id, anchor, frame_name) {
+        Ok(binding) => binding,
+        Err(reason) => {
+            let name = state
+                .widgets
+                .get(frame_id)
+                .and_then(|frame| frame.name.as_deref())
+                .unwrap_or("Unknown");
+            state.queue_operation_warning(format!("{name}: {reason}"));
+            return;
+        }
+    };
+    let (relative_to_id, unresolved_relative) = binding;
 
     if anchor_would_create_cycle(state, frame_id, relative_to_id) {
         return;
@@ -56,34 +68,74 @@ fn anchor_binding(
     frame_id: u64,
     anchor: &AnchorXml,
     frame_name: &str,
-) -> (Option<u64>, Option<String>) {
-    // Resolve the prefix once so forward references use the same name as eager lookups.
-    if crate::loader::helpers::private_xml_children()
-        && let Some(expr) = anchor.relative_to.as_deref()
-        && expr.len() > 7
-        && (expr.starts_with("$parent") || expr.starts_with("$Parent"))
-        && let Some(parent) = state.widgets.get(frame_id).and_then(|f| f.parent_id)
-        && state.widgets.get(parent).is_some_and(|f| f.name.is_none())
-    {
-        let name =
-            crate::lua_api::globals::create_frame::apply_parent_sub(expr, Some(parent), state);
-        let id = state.widgets.get_id_by_name(&name);
-        return (id, id.is_none().then_some(name));
+) -> Result<(Option<u64>, Option<String>), String> {
+    if let Some(relative_to) = anchor.relative_to.as_deref() {
+        if crate::loader::helpers::private_xml_children()
+            && relative_to.len() > 7
+            && starts_with_parent_key(relative_to)
+            && let Some(parent) = state.widgets.get(frame_id).and_then(|f| f.parent_id)
+            && state.widgets.get(parent).is_some_and(|f| f.name.is_none())
+        {
+            let name = crate::lua_api::globals::create_frame::apply_parent_sub(
+                relative_to,
+                Some(parent),
+                state,
+            );
+            let id = state.widgets.get_id_by_name(&name);
+            return Ok((id, id.is_none().then_some(name)));
+        }
+        let id = resolve_relative_to(state, frame_id, Some(relative_to), frame_name);
+        return match id {
+            Some(id) if id == frame_id => Err(format!("anchored to itself: {relative_to}")),
+            Some(id) => Ok((Some(id), None)),
+            None => Err(format!("Couldn't find relative frame: {relative_to}")),
+        };
     }
-    let id = resolve_anchor_target(state, frame_id, anchor, frame_name);
-    (id, unresolved_anchor_relative(anchor, id))
+    if let Some(key) = anchor.relative_key.as_deref() {
+        if !starts_with_parent_key(key) {
+            return Err(format!("anchored to itself: {key}"));
+        }
+        let parent_id = state
+            .widgets
+            .get(frame_id)
+            .and_then(|frame| frame.parent_id);
+        let target = navigate_relative_key(state, frame_id, key)
+            .filter(|id| *id != frame_id)
+            .or(parent_id);
+        return Ok((target, None));
+    }
+    let parent_id = state
+        .widgets
+        .get(frame_id)
+        .and_then(|frame| frame.parent_id);
+    Ok((parent_id, None))
 }
 
-fn unresolved_anchor_relative(anchor: &AnchorXml, relative_to_id: Option<u64>) -> Option<String> {
-    if relative_to_id.is_some() {
-        return None;
-    }
+fn starts_with_parent_key(key: &str) -> bool {
+    let bytes = key.as_bytes();
+    bytes.len() >= 7
+        && bytes[0] == b'$'
+        && bytes[1].eq_ignore_ascii_case(&b'p')
+        && bytes[2].eq_ignore_ascii_case(&b'a')
+        && bytes[3].eq_ignore_ascii_case(&b'r')
+        && bytes[4].eq_ignore_ascii_case(&b'e')
+        && bytes[5].eq_ignore_ascii_case(&b'n')
+        && bytes[6].eq_ignore_ascii_case(&b't')
+}
 
-    anchor
-        .relative_key
-        .as_ref()
-        .cloned()
-        .or_else(|| anchor.relative_to.as_ref().cloned())
+fn navigate_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
+    let mut current = frame_id;
+    for segment in key.split('.').filter(|segment| !segment.is_empty()) {
+        if starts_with_parent_key(segment) {
+            current = state.widgets.get(current)?.parent_id?;
+        } else {
+            current = *state.widgets.get(current)?.children_keys.get(segment)?;
+        }
+        if current == frame_id {
+            return None;
+        }
+    }
+    Some(current)
 }
 
 fn anchor_would_create_cycle(state: &SimState, frame_id: u64, relative_to_id: Option<u64>) -> bool {
@@ -131,24 +183,6 @@ fn anchor_points(anchor: &AnchorXml) -> Option<(AnchorPoint, AnchorPoint)> {
     let point = AnchorPoint::from_str(point_str)?;
     let relative_point = AnchorPoint::from_str(relative_point_str)?;
     Some((point, relative_point))
-}
-
-/// Resolve the relative_to target ID for an anchor element.
-fn resolve_anchor_target(
-    state: &SimState,
-    frame_id: u64,
-    anchor: &AnchorXml,
-    frame_name: &str,
-) -> Option<u64> {
-    if anchor.relative_to.is_none() {
-        if let Some(key) = anchor.relative_key.as_deref() {
-            resolve_relative_key(state, frame_id, key)
-        } else {
-            resolve_relative_to(state, frame_id, None, frame_name)
-        }
-    } else {
-        resolve_relative_to(state, frame_id, anchor.relative_to.as_deref(), frame_name)
-    }
 }
 
 /// Remove old and add new anchor dependents for a point.
@@ -200,29 +234,6 @@ fn resolve_relative_to(
         Some(rel) => state.widgets.get_id_by_name(rel),
         None => state.widgets.get(frame_id).and_then(|f| f.parent_id),
     }
-}
-
-/// Resolve a `relativeKey` expression like `$parent.HeroSpecButton` to a frame ID.
-///
-/// Supported patterns:
-/// - `$parent` → parent frame
-/// - `$parent.ChildKey` → child of parent with matching parentKey
-/// - `$parent.ChildKey.GrandchildKey` → nested child lookup
-fn resolve_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
-    let parts: Vec<&str> = key.split('.').collect();
-    if parts.is_empty() || parts[0] != "$parent" {
-        return None;
-    }
-    let mut current_id = state.widgets.get(frame_id)?.parent_id?;
-    for &segment in &parts[1..] {
-        if segment == "$parent" || segment == "$Parent" || segment == "$parentKey" {
-            current_id = state.widgets.get(current_id)?.parent_id?;
-        } else {
-            let frame = state.widgets.get(current_id)?;
-            current_id = *frame.children_keys.get(segment)?;
-        }
-    }
-    Some(current_id)
 }
 
 /// Inner: clear all points and fill parent with TOPLEFT+BOTTOMRIGHT anchors.

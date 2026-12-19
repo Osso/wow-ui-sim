@@ -606,12 +606,16 @@ pub fn call_error_handler_state(state: &mut LuaState, error_msg: &str) {
         return;
     };
     let msg_ref = state.gc.intern_string(collected_error.as_bytes());
-    let _ = protected_call_state_with_policy(
+    if let Err(error_val) = protected_call_state_with_policy(
         state,
         handler,
         &[Val::Str(msg_ref)],
         LuaErrorEmitPolicy::FirstOccurrenceOnly,
-    );
+    ) && !crate::xml::runtime().script_error
+        && let Some(message) = val_to_string(state, error_val)
+    {
+        crate::lua_api::warnings::queue_warning_state(state, message);
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

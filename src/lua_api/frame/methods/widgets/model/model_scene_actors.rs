@@ -10,10 +10,41 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
+    crate::lua_api::warnings::begin_warning_operation_state(state)?;
+    let result = scene_create_actor_inner(state);
+    crate::lua_api::warnings::finish_warning_operation_state(state)?;
+    result
+}
+
+fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
     let scene_id = frame_id_from_stack(state, 1)?;
     let name = opt_string(state, 2);
+    let template_name = opt_string(state, 3);
+    let actor_template = resolve_actor_template(template_name.as_deref())?;
     let tag = name.clone();
-    let actor_id = create_frame_instance(
+    let actor_id = create_actor_frame(state, scene_id, name)?;
+    apply_actor_template_choice(state, actor_id, template_name.as_deref(), actor_template)?;
+    register_actor_in_scene(state, scene_id, actor_id, tag)?;
+    let actor = frame_ref(state, actor_id)?;
+    state.push(actor);
+    Ok(1)
+}
+
+fn resolve_actor_template(template_name: Option<&str>) -> LuaResult<Option<crate::xml::ActorXml>> {
+    let actor_template = template_name.and_then(crate::xml::get_actor_template);
+    if let Some(template_name) = template_name
+        && actor_template.is_none()
+        && crate::xml::get_template(template_name).is_none()
+    {
+        return Err(rilua::runtime_error(format!(
+            "Unknown template: {template_name}"
+        )));
+    }
+    Ok(actor_template)
+}
+
+fn create_actor_frame(state: &mut LuaState, scene_id: u64, name: Option<String>) -> LuaResult<u64> {
+    create_frame_instance(
         state,
         WidgetType::Frame,
         "ModelSceneActor",
@@ -21,22 +52,107 @@ pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
         Some(scene_id),
         true,
         None,
-    )?;
+    )
+}
+
+fn apply_actor_template_choice(
+    state: &mut LuaState,
+    actor_id: u64,
+    template_name: Option<&str>,
+    actor_template: Option<crate::xml::ActorXml>,
+) -> LuaResult<()> {
+    if let Some(template) = actor_template {
+        return apply_actor_template(state, actor_id, &template);
+    }
+    if let Some(template_name) = template_name {
+        crate::lua_api::globals::create_frame::apply_runtime_template_chain(
+            state,
+            actor_id,
+            Some(template_name),
+            true,
+        )?;
+    }
+    Ok(())
+}
+
+fn register_actor_in_scene(
+    state: &mut LuaState,
+    scene_id: u64,
+    actor_id: u64,
+    tag: Option<String>,
+) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(scene) = sim.widgets.get_mut_visual(scene_id) {
         let model = scene.model_state_mut();
         model.model_scene_actor_ids.push(actor_id);
-        if let Some(tag) = tag.filter(|t| !t.is_empty()) {
+        if let Some(tag) = tag.filter(|tag| !tag.is_empty()) {
             model
                 .model_scene_actor_tags
                 .retain(|(existing, _)| existing != &tag);
             model.model_scene_actor_tags.push((tag, actor_id));
         }
     }
-    drop(sim);
-    let actor = frame_ref(state, actor_id)?;
-    state.push(actor);
-    Ok(1)
+    Ok(())
+}
+
+fn apply_actor_template(
+    state: &mut LuaState,
+    actor_id: u64,
+    template: &crate::xml::ActorXml,
+) -> LuaResult<()> {
+    let Some(scripts) = template.scripts.as_ref() else {
+        return Ok(());
+    };
+    let handlers = actor_handlers_in_order(scripts);
+    let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
+    crate::lua_api::taint::set_frame_taint(state, template.declaration_taint.as_deref());
+    let result = apply_actor_handlers(state, actor_id, scripts, &handlers);
+    crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
+    result?;
+    crate::lua_api::globals::create_frame::fire_template_on_load(state, actor_id)
+}
+
+fn actor_handlers_in_order(scripts: &crate::xml::ScriptsXml) -> Vec<&'static str> {
+    let mut handlers = Vec::new();
+    for (handler, _) in scripts.ordered_entries() {
+        if !handlers.contains(&handler) {
+            handlers.push(handler);
+        }
+    }
+    handlers
+}
+
+fn apply_actor_handlers(
+    state: &mut LuaState,
+    actor_id: u64,
+    scripts: &crate::xml::ScriptsXml,
+    handlers: &[&'static str],
+) -> LuaResult<()> {
+    for handler in handlers {
+        if crate::lua_api::globals::create_frame::is_actor_script_handler(handler) {
+            let filtered = scripts.handler_scripts(handler);
+            crate::lua_api::globals::create_frame::apply_template_scripts(
+                state, actor_id, &filtered,
+            )?;
+        } else if crate::xml::has_script_type(handler) {
+            queue_unknown_actor_script(state, handler, scripts.handler_count(handler));
+        }
+    }
+    Ok(())
+}
+
+fn queue_unknown_actor_script(state: &mut LuaState, handler: &str, count: usize) {
+    let prefix = if crate::xml::runtime().bare_script_warning {
+        ""
+    } else {
+        "Frame "
+    };
+    for _ in 0..count {
+        crate::lua_api::warnings::queue_warning_state(
+            state,
+            format!("{prefix}ModelSceneActor: Unknown script element {handler}"),
+        );
+    }
 }
 
 /// Returns the actor whose script tag matches `tag`, mirroring

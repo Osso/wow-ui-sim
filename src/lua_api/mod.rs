@@ -73,6 +73,7 @@ pub(crate) mod timer_layout;
 mod timer_processing;
 pub mod tooltip;
 pub(crate) mod tracked_recipes;
+pub(crate) mod warnings;
 pub mod workarounds;
 pub(crate) mod workarounds_editmode;
 pub(crate) mod wrath_arguments;

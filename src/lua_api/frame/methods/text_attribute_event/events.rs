@@ -435,6 +435,11 @@ fn script_supported_for_widget(
     // the frame-style common handlers (OnEvent, OnShow, OnEnter, ...). Real
     // client (12.0.5) rejects those on animations and animation groups.
     if let Some(name) = object_type_name {
+        if name == "ModelSceneActor"
+            && crate::lua_api::globals::create_frame::is_actor_script_handler(handler_name)
+        {
+            return true;
+        }
         if is_animation_group_object_type(name) {
             return is_animation_group_script_handler(handler_name);
         }

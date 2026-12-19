@@ -10,6 +10,15 @@ macro_rules! frame_variant_data {
     };
 }
 
+macro_rules! frame_variant_data_mut {
+    ($self:expr, $($variant:ident),+ $(,)?) => {
+        match $self {
+            $(Self::$variant(f) => Some((f, stringify!($variant))),)+
+            _ => None,
+        }
+    };
+}
+
 macro_rules! impl_frame_data_for {
     ($type:ty, $non_frame_note:literal) => {
         impl $type {
@@ -18,6 +27,16 @@ macro_rules! impl_frame_data_for {
             pub fn as_frame_data(&self) -> Option<(&FrameXml, &'static str)> {
                 self.as_primary_frame_data()
                     .or_else(|| self.as_secondary_frame_data())
+            }
+
+            /// Extract the inner mutable `FrameXml` and variant tag name for frame-like elements.
+            #[doc = $non_frame_note]
+            pub fn as_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+                if self.as_primary_frame_data_mut().is_some() {
+                    self.as_primary_frame_data_mut()
+                } else {
+                    self.as_secondary_frame_data_mut()
+                }
             }
 
             fn as_primary_frame_data(&self) -> Option<(&FrameXml, &'static str)> {
@@ -72,6 +91,83 @@ macro_rules! impl_frame_data_for {
                     OffScreenFrame,
                     Checkout,
                     FogOfWarFrame,
+                    QuestPOIFrame,
+                    ArchaeologyDigSiteFrame,
+                    ScenarioPOIFrame,
+                    UIThemeContainerFrame,
+                    EventScrollFrame,
+                    ContainedAlertFrame,
+                    MapScene,
+                    Line
+                )
+            }
+
+            fn as_primary_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+                #[cfg(feature = "aura-xml-widgets")]
+                if self.as_aura_frame_data_mut().is_some() {
+                    return self.as_aura_frame_data_mut();
+                }
+
+                frame_variant_data_mut!(
+                    self,
+                    Frame,
+                    Button,
+                    ItemButton,
+                    CheckButton,
+                    EditBox,
+                    ScrollFrame,
+                    Slider,
+                    StatusBar,
+                    GameTooltip,
+                    ColorSelect,
+                    Model,
+                    ModelScene,
+                    EventFrame,
+                    CinematicModel,
+                    PlayerModel,
+                    DressUpModel
+                )
+            }
+
+            #[cfg(feature = "aura-xml-widgets")]
+            fn as_aura_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+                frame_variant_data_mut!(self, AuraContainer, ManagedAuraContainer, AuraButton,)
+            }
+
+            fn as_secondary_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+                if self.as_secondary_tail_frame_data_mut().is_some() {
+                    return self.as_secondary_tail_frame_data_mut();
+                }
+                frame_variant_data_mut!(
+                    self,
+                    Browser,
+                    Minimap,
+                    MessageFrame,
+                    MovieFrame,
+                    ScrollingMessageFrame,
+                    SimpleHTML,
+                    WorldFrame,
+                    DropDownToggleButton,
+                    DropdownButton,
+                    EventButton,
+                    EventEditBox,
+                    Cooldown,
+                    TaxiRouteFrame,
+                    ModelFFX,
+                    TabardModel,
+                    UiCamera,
+                    UnitPositionFrame,
+                    OffScreenFrame,
+                    Checkout,
+                    FogOfWarFrame
+                )
+            }
+
+            fn as_secondary_tail_frame_data_mut(
+                &mut self,
+            ) -> Option<(&mut FrameXml, &'static str)> {
+                frame_variant_data_mut!(
+                    self,
                     QuestPOIFrame,
                     ArchaeologyDigSiteFrame,
                     ScenarioPOIFrame,

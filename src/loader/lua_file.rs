@@ -47,7 +47,7 @@ fn load_lua_file_with_environment(
     let bytes = std::fs::read(path).map_err(|e| LoadError::io_with_path(path, e))?;
     timing.io_time += io_start.elapsed();
 
-    let chunk_name = wow_chunk_name(path);
+    let chunk_name = addon_file_chunk_name(path, ctx);
     let patched_source = crate::lua_api::workarounds::patch_lua_source(&bytes, &chunk_name);
 
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);
@@ -332,6 +332,27 @@ fn contextual_lua_load_error(
     LoadError::Lua(contextual)
 }
 
+/// Canonical WoW virtual path for a file inside a real AddOns tree.
+pub(crate) fn addon_virtual_path(path: &Path, ctx: &AddonContext) -> Option<String> {
+    let root = ctx.addon_root.to_string_lossy().replace('\\', "/");
+    if !root
+        .split('/')
+        .any(|segment| segment.eq_ignore_ascii_case("AddOns"))
+    {
+        return None;
+    }
+    let relative = path.strip_prefix(ctx.addon_root).ok()?;
+    let relative = relative.to_string_lossy().replace('\\', "/");
+    Some(format!("Interface/AddOns/{}/{}", ctx.name, relative))
+}
+
+fn addon_file_chunk_name(path: &Path, ctx: &AddonContext) -> String {
+    match addon_virtual_path(path, ctx) {
+        Some(virtual_path) => format!("@{virtual_path}"),
+        None => wow_chunk_name(path),
+    }
+}
+
 /// Transform path to WoW-style chunk name for debugstack.
 fn wow_chunk_name(path: &Path) -> String {
     let path_str = path.display().to_string().replace('\\', "/");
@@ -417,7 +438,17 @@ fn compile_from_source(
     bytes: &[u8],
     chunk_name: &str,
 ) -> Result<rilua::Function, LoadError> {
-    compile_with_rilua(lua, bytes, chunk_name).map_err(|e| report_lua_load_error(lua, e))
+    compile_with_rilua(lua, bytes, chunk_name).map_err(|e| {
+        let message = match e {
+            LoadError::Lua(message) => message,
+            other => other.to_string(),
+        };
+        let error = report_lua_load_error(lua, &message);
+        if let LoadError::Lua(message) = &error {
+            crate::lua_api::warnings::queue_operation_warning_state(lua, message.clone());
+        }
+        error
+    })
 }
 
 /// Compile Lua source code using rilua's compiler (pure Rust).

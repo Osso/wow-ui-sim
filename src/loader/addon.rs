@@ -947,11 +947,43 @@ fn load_addon_files(
             continue;
         }
         let file_ctx = addon_file_context(toc, ctx, index, pass);
+        if pass == EnvironmentPass::Normal && crate::xml::runtime().duplicate_file_load {
+            let normalized = normalize_toc_relative_path(file_rel);
+            let key = format!("{folder_name}/{normalized}");
+            let first_line = env.state().borrow().toc_file_locations.get(&key).copied();
+            match first_line {
+                Some(line) => env.state().borrow_mut().queue_operation_warning(format!(
+                    "Duplicate File Load Detected. [Interface/AddOns/{key}] first loaded at [UnknownFile:{line}]"
+                )),
+                None => {
+                    let line = toc.file_lines.get(index).copied().unwrap_or(1);
+                    env.state()
+                        .borrow_mut()
+                        .toc_file_locations
+                        .insert(key, line);
+                }
+            }
+        }
         if std::env::var("WOW_SIM_VERBOSE").is_ok() {
             println!("  loading file {}", file_rel.display());
         }
         load_addon_file(env, &file_ctx, result, &file, pass);
     }
+}
+
+fn normalize_toc_relative_path(path: &Path) -> String {
+    let raw = path.to_string_lossy().replace('\\', "/");
+    let mut segments: Vec<&str> = Vec::new();
+    for segment in raw.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => {
+                segments.pop();
+            }
+            other => segments.push(other),
+        }
+    }
+    segments.join("/")
 }
 
 fn should_load_addon_file(

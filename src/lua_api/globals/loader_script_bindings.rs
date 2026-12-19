@@ -54,12 +54,29 @@ fn register_evaluate_xml_wrapper(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
-    let source = val_to_string(state, stack_val(state, 1))
+    let target = stack_val(state, 1);
+    let source = val_to_string(state, stack_val(state, 2))
         .ok_or_else(|| runtime_error("XML script source expected"))?;
-    let handler = match evaluate_wrapper(state, &source) {
-        Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
-        Err(error) => {
-            crate::lua_api::script_helpers::call_error_handler_state(state, &error);
+    let chunk_name = val_to_string(state, stack_val(state, 3))
+        .unwrap_or_else(|| "*UnknownFile:0_Xml".to_string());
+    let declaration = numeric_stack_u64(state, 4);
+    let env_key = current_function_env_info(state)
+        .map(|env| env.identity)
+        .unwrap_or(0);
+    let key = format!("{env_key}\0{declaration}\0{chunk_name}\0{source}");
+    if crate::lua_api::methods::borrow_state(state)?
+        .broken_scripts
+        .contains(&key)
+    {
+        queue_reuse_warning(state, target);
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    let handler = match compile_xml_wrapper(state, &source, &chunk_name) {
+        Ok(loader) => execute_xml_wrapper(state, loader),
+        Err(message) => {
+            remember_broken_script(state, &key);
+            report_xml_wrapper_error(state, &message);
             Val::Nil
         }
     };
@@ -67,20 +84,96 @@ fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Protected compile+call. `protected_call_state` closes upvalues left
-/// open by the failed call before the error handler runs, so a handler
-/// reading a captured local (e.g. via `debug.traceback`) sees its value.
-fn evaluate_wrapper(state: &mut LuaState, source: &str) -> Result<Vec<Val>, String> {
-    let loader = compile_wrapper(state, source).map_err(|error| error.to_string())?;
-    crate::lua_api::script_helpers::protected_call_state(state, Val::Function(loader.gc_ref()), &[])
-        .map_err(|error| {
-            val_to_string(state, error).unwrap_or_else(|| "XML wrapper failed".to_string())
-        })
+fn numeric_stack_u64(state: &mut LuaState, index: i32) -> u64 {
+    match stack_val(state, index) {
+        Val::Num(value) if value.is_finite() && value >= 0.0 => value as u64,
+        _ => 0,
+    }
+}
+
+fn queue_reuse_warning(state: &mut LuaState, target: Val) {
+    let (object_type, debug_name) = script_object_label(state, target);
+    crate::lua_api::warnings::queue_operation_warning_state(
+        state,
+        format!(
+            "{object_type} {debug_name}: Attempt to reuse function 0 with different environment"
+        ),
+    );
+}
+
+fn remember_broken_script(state: &mut LuaState, key: &str) {
+    if let Ok(mut sim) = crate::lua_api::methods::borrow_state_mut(state) {
+        sim.broken_scripts.insert(key.to_string());
+    }
+}
+
+fn report_xml_wrapper_error(state: &mut LuaState, message: &str) {
+    crate::lua_api::script_helpers::call_error_handler_state(state, message);
+    crate::lua_api::warnings::queue_operation_warning_state(state, message.to_string());
+}
+
+fn script_object_label(state: &mut LuaState, target: Val) -> (String, String) {
+    let frame_id = crate::lua_api::methods::extract_frame_id(state, target);
+    let Some(frame_id) = frame_id else {
+        return ("Frame".to_string(), "Unknown".to_string());
+    };
+    let sim = crate::lua_api::methods::borrow_state(state).expect("state is available");
+    let Some(frame) = sim.widgets.get(frame_id) else {
+        return ("Frame".to_string(), "Unknown".to_string());
+    };
+    let object_type = if frame.widget_type == crate::widget::WidgetType::WorldFrame {
+        "Frame".to_string()
+    } else {
+        frame
+            .object_type_name
+            .clone()
+            .unwrap_or_else(|| frame.widget_type.as_str().to_string())
+    };
+    let debug_name = frame
+        .name
+        .clone()
+        .unwrap_or_else(|| format!("{}:{frame_id}", frame.widget_type.as_str()));
+    (object_type, debug_name)
+}
+
+struct CallerEnv {
+    table: rilua::Table,
+    identity: u64,
+}
+
+/// Protected compile, then call. Compilation failures are cached by the caller.
+fn compile_xml_wrapper(
+    state: &mut LuaState,
+    source: &str,
+    chunk_name: &str,
+) -> Result<rilua::Function, String> {
+    let env = current_function_env_info(state)
+        .ok_or_else(|| "XML wrapper requires a loader environment".to_string())?;
+    let loader = LuaApiMut::load_bytes(state, source.as_bytes(), chunk_name)
+        .map_err(|error| error.to_string())?;
+    rilua::api::state_set_fenv(state, &loader, &env.table).map_err(|error| error.to_string())?;
+    Ok(loader)
+}
+
+fn execute_xml_wrapper(state: &mut LuaState, loader: rilua::Function) -> Val {
+    match crate::lua_api::script_helpers::protected_call_state(
+        state,
+        Val::Function(loader.gc_ref()),
+        &[],
+    ) {
+        Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
+        Err(error) => {
+            let message =
+                val_to_string(state, error).unwrap_or_else(|| "XML wrapper failed".to_string());
+            report_xml_wrapper_error(state, &message);
+            Val::Nil
+        }
+    }
 }
 
 /// Environment of the nearest Lua caller (the generated XML chunk), so
 /// the compiled wrapper sees the same globals as inline generated code.
-fn current_function_env(state: &mut LuaState) -> Option<rilua::Table> {
+fn current_function_env_info(state: &mut LuaState) -> Option<CallerEnv> {
     state.call_stack[..=state.ci]
         .iter()
         .rev()
@@ -90,19 +183,16 @@ fn current_function_env(state: &mut LuaState) -> Option<rilua::Table> {
             };
             match state.gc.closures.get(function) {
                 Some(rilua::vm::closure::Closure::Lua(closure)) => {
-                    Some(rilua::Table::from_gc_ref(closure.env))
+                    let identity =
+                        ((closure.env.generation() as u64) << 32) | closure.env.index() as u64;
+                    Some(CallerEnv {
+                        table: rilua::Table::from_gc_ref(closure.env),
+                        identity,
+                    })
                 }
                 _ => None,
             }
         })
-}
-
-fn compile_wrapper(state: &mut LuaState, source: &str) -> LuaResult<rilua::Function> {
-    let env = current_function_env(state)
-        .ok_or_else(|| runtime_error("XML wrapper requires a loader environment"))?;
-    let loader = state.load(source)?;
-    rilua::api::state_set_fenv(state, &loader, &env)?;
-    Ok(loader)
 }
 
 fn set_script_binding_global(state: &mut LuaState) -> LuaResult<u32> {

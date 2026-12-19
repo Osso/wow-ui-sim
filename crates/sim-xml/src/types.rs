@@ -251,6 +251,9 @@ pub struct FrameXml {
     pub use_forbidden_object_table: bool,
     #[serde(skip)]
     pub allow_untainted_creation: bool,
+    /// Nested dynamic intrinsic instantiations found in this frame's subtree.
+    #[serde(skip)]
+    pub dynamic_intrinsic_warnings: Vec<String>,
 
     // Child elements collected via $value to allow multiples
     #[serde(rename = "$value", default)]
