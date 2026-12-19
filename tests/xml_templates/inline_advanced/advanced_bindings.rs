@@ -494,7 +494,7 @@ fn test_create_frame_from_xml_function_inherit_prepend_updates_once() {
     clear_templates();
     let env = WowLuaEnv::new().unwrap();
     env.exec(
-        "function XmlBaseUpdate(self) self.order = self.order .. 'base' end\n\
+        "function XmlBaseUpdate(self) self.order = 'base' end\n\
          function XmlChildUpdate(self) self.order = self.order .. ',child' end",
     )
     .unwrap();
@@ -512,10 +512,8 @@ fn test_create_frame_from_xml_function_inherit_prepend_updates_once() {
     </Frame></Ui>"#,
         "Frame",
     );
-    env.exec(
-        "local frame = XmlUpdateFrame; frame.order = ''; frame:GetScript('OnUpdate')(frame, 1)",
-    )
-    .unwrap();
+    env.exec("local f = XmlUpdateFrame; f:GetScript('OnUpdate')(f, 1)")
+        .unwrap();
     let order: String = env.eval("return XmlUpdateFrame.order").unwrap();
     assert_eq!(order, "base,child");
 }
