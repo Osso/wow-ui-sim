@@ -364,12 +364,13 @@ fn non_ascii_chunk_name_error_reporting_does_not_panic() {
 #[test]
 fn xml_wrapper_cache_reuses_handler_for_the_same_declaration_and_environment() {
     let env = WowLuaEnv::new().unwrap();
+    // A literal field assignment takes a fast path that bypasses the XML wrapper.
     load_test_xml(
         &env,
         "SharedXmlWrapper",
         r#"<Ui>
           <Frame name="SharedXmlWrapperTemplate" virtual="true">
-            <Scripts><OnShow>self.wasShown = true</OnShow></Scripts>
+            <Scripts><OnShow>local receiver = self; return receiver</OnShow></Scripts>
           </Frame>
         </Ui>"#,
     );
@@ -379,7 +380,7 @@ fn xml_wrapper_cache_reuses_handler_for_the_same_declaration_and_environment() {
             local a = CreateFrame("Frame", nil, UIParent, "SharedXmlWrapperTemplate")
             local b = CreateFrame("Frame", nil, UIParent, "SharedXmlWrapperTemplate")
             local first, second = a:GetScript("OnShow"), b:GetScript("OnShow")
-            assert(type(first) == "function" and type(second) == "function")
+            assert(first(a) == a and second(b) == b)
             return rawequal(first, second)
             "#,
         )
