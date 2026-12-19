@@ -60,19 +60,33 @@ fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
     let source = val_to_string(state, stack_val(state, 1))
         .ok_or_else(|| runtime_error("XML script source expected"))?;
     let chunk_name = val_to_string(state, stack_val(state, 2));
-    let cache_key = format!("{}\u{1f}{source}", chunk_name.as_deref().unwrap_or(""));
+    let key = xml_wrapper_cache_key(state, chunk_name.as_deref(), &source);
     let cache = registry_table_or_create(state, "__wow_xml_wrapper_cache");
-    let cached = table_get(state, cache, &cache_key);
+    let cached = table_get(state, cache, &key);
     if !matches!(cached, Val::Nil) {
-        state.push(if matches!(cached, Val::Bool(_)) {
-            Val::Nil
-        } else {
-            cached
-        });
+        state.push(result_from_cached_xml_wrapper(cached));
         return Ok(1);
     }
-    let result = evaluate_wrapper(state, &source, chunk_name.as_deref());
-    let handler = match result {
+    let handler = compile_xml_wrapper_handler(state, &source, chunk_name.as_deref());
+    table_set(state, cache, &key, handler);
+    state.push(result_from_cached_xml_wrapper(handler));
+    Ok(1)
+}
+
+fn result_from_cached_xml_wrapper(handler: Val) -> Val {
+    if matches!(handler, Val::Bool(_)) {
+        Val::Nil
+    } else {
+        handler
+    }
+}
+
+fn compile_xml_wrapper_handler(
+    state: &mut LuaState,
+    source: &str,
+    chunk_name: Option<&str>,
+) -> Val {
+    match evaluate_wrapper(state, source, chunk_name) {
         Ok(results) => match results.into_iter().next().unwrap_or(Val::Nil) {
             handler @ Val::Function(_) => handler,
             _ => Val::Bool(false),
@@ -81,14 +95,40 @@ fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
             crate::lua_api::script_helpers::call_error_handler_raw_state(state, &error);
             Val::Bool(false)
         }
-    };
-    table_set(state, cache, &cache_key, handler);
-    state.push(if matches!(handler, Val::Bool(_)) {
-        Val::Nil
-    } else {
-        handler
-    });
-    Ok(1)
+    }
+}
+
+fn xml_wrapper_cache_key(state: &LuaState, chunk_name: Option<&str>, source: &str) -> String {
+    let (environment, declaration) = current_function_cache_identity(state).unwrap_or_default();
+    format!(
+        "{environment}\u{1f}{declaration}\u{1f}{}\u{1f}{source}",
+        chunk_name.unwrap_or("")
+    )
+}
+
+fn current_function_cache_identity(state: &LuaState) -> Option<(String, String)> {
+    state.call_stack[..=state.ci]
+        .iter()
+        .rev()
+        .find_map(|frame| {
+            let Val::Function(function) = state.stack_get(frame.func) else {
+                return None;
+            };
+            let rilua::vm::closure::Closure::Lua(closure) = state.gc.closures.get(function)? else {
+                return None;
+            };
+            let env = closure.env;
+            let environment = format!("{}:{}", env.index(), env.generation());
+            let proto = closure.proto.as_ref();
+            let file = proto.source.split('\0').next().unwrap_or_default();
+            let declaration = format!(
+                "{}:{}:{file}:{}",
+                function.index(),
+                function.generation(),
+                proto.line_defined
+            );
+            Some((environment, declaration))
+        })
 }
 
 /// Protected compile+call. `protected_call_state` closes upvalues left
