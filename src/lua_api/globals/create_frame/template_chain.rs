@@ -265,12 +265,12 @@ fn apply_chain_entries(
             "",
         );
         let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
-        if let Some(scripts) = entry.frame.scripts() {
+        if let Some(scripts) = entry.frame.scripts_merged() {
             apply_scripts_with_declaration_taint(
                 state,
                 entry,
                 frame_id,
-                scripts,
+                &scripts,
                 entry_is_intrinsic,
             )?;
         }
@@ -547,6 +547,9 @@ fn collect_fast_handlers(
     scripts: &crate::xml::ScriptsXml,
     intrinsic_default_scripts: bool,
 ) -> Option<Vec<(&'static str, FastScriptInstall<'_>)>> {
+    if !scripts.precompile.is_empty() {
+        return None;
+    }
     let mut handlers = Vec::new();
     collect_fast_handler_group(
         &mut handlers,
@@ -797,15 +800,17 @@ fn template_key_value(
     source: Option<&str>,
 ) -> Val {
     match (value_type, source) {
-        (Some("number"), _) => value.parse::<f64>().map(Val::Num).unwrap_or(Val::Nil),
-        (Some("boolean"), _) => Val::Bool(value.eq_ignore_ascii_case("true")),
+        (Some("number"), _) => Val::Num(value.parse::<f64>().unwrap_or(0.0)),
+        (Some("boolean"), _) => Val::Bool(
+            value.eq_ignore_ascii_case("true")
+                || value.parse::<f64>().is_ok_and(|number| number != 0.0),
+        ),
         (Some("global"), _) => resolve_global_path(state, value),
         (Some("local"), _) | (_, Some("local")) => {
             let local_key = if value.is_empty() { key } else { value };
             resolve_local_template_path(state, local_key)
         }
-        // Auto-detect numbers when type is not specified (WoW behavior)
-        (None, _) if value.parse::<f64>().is_ok() => Val::Num(value.parse().unwrap()),
+        (None, _) => create_string(state, value),
         _ => create_string(state, value),
     }
 }

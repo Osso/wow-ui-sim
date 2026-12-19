@@ -7,6 +7,70 @@ use std::collections::BTreeMap;
 
 const ERRORS_BY_ADDON_ENV: &str = "WOW_SIM_LUA_ERRORS_BY_ADDON";
 
+/// Format a source name using the client's chunkid buffer rules.
+pub(crate) fn wow_chunkid(source: &str, bufflen: usize) -> String {
+    if let Some(rest) = source.strip_prefix('=') {
+        return rest.chars().take(bufflen.saturating_sub(1)).collect();
+    }
+    if let Some(rest) = source.strip_prefix('@') {
+        let max = bufflen.saturating_sub(8);
+        if rest.len() > max {
+            return format!("...{}", &rest[rest.len() - max..]);
+        }
+        return rest.to_string();
+    }
+    let first = source.split(['\r', '\n']).next().unwrap_or(source);
+    let max = bufflen.saturating_sub(17);
+    if first.len() > max {
+        return format!("[string \"{}...\"]", &first[..max]);
+    }
+    format!("[string \"{first}\"]")
+}
+
+/// Format a compile error with the client's syntax buffer width.
+pub(crate) fn format_lua_error(error: rilua::LuaError) -> String {
+    match error {
+        rilua::LuaError::Syntax(syntax) if syntax.raw_message.is_none() => format!(
+            "{}:{}: {}",
+            wow_chunkid(&syntax.source, 80),
+            syntax.line,
+            syntax.message
+        ),
+        other => other.to_string(),
+    }
+}
+
+/// Correct rilua's long string-source truncation to the client's buffer size.
+pub(crate) fn normalize_short_chunk_ids(message: &str) -> String {
+    let marker = "[string \"";
+    let mut out = String::with_capacity(message.len());
+    let mut rest = message;
+    while let Some(start) = rest.find(marker) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + marker.len()..];
+        let Some(end) = after.find("\"]") else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        let content = &after[..end];
+        if let Some(prefix) = content.strip_suffix("...") {
+            if prefix.len() > 43 {
+                out.push_str(marker);
+                out.push_str(&prefix[..43]);
+                out.push_str("...\"]");
+                rest = &after[end + 2..];
+                continue;
+            }
+        }
+        out.push_str(marker);
+        out.push_str(content);
+        out.push_str("\"]");
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// A unique Lua error with its occurrence count.
 #[derive(serde::Serialize)]
 struct LuaError {

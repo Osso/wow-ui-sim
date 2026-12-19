@@ -359,8 +359,15 @@ fn format_key_value_lua(
     source: Option<&str>,
 ) -> String {
     match (value_type, source) {
-        (Some("number"), _) => value.to_string(),
-        (Some("boolean"), _) => value.to_lowercase(),
+        (Some("number"), _) => value
+            .parse::<f64>()
+            .map(|number| number.to_string())
+            .unwrap_or_else(|_| "0".to_string()),
+        (Some("boolean"), _) => {
+            let truthy = value.eq_ignore_ascii_case("true")
+                || value.parse::<f64>().is_ok_and(|number| number != 0.0);
+            truthy.to_string()
+        }
         (Some("global"), _) if !value.is_empty() => value.to_string(),
         (Some("global"), _) => "nil".to_string(),
         (Some("local"), _) | (_, Some("local")) => {
@@ -370,8 +377,6 @@ fn format_key_value_lua(
                 escape_lua_string(local_key)
             )
         }
-        // Auto-detect numbers when type is not specified (WoW behavior)
-        (None, _) if value.parse::<f64>().is_ok() => value.to_string(),
         _ => format!("\"{}\"", escape_lua_string(value)),
     }
 }
@@ -404,8 +409,8 @@ pub(crate) fn append_xml_attributes_code(
 
 /// Append script handler registrations from the frame's Scripts element.
 fn append_scripts_code(lua_code: &mut String, frame: &crate::xml::FrameXml) {
-    if let Some(scripts) = frame.scripts() {
-        lua_code.push_str(&generate_scripts_code(scripts));
+    if let Some(scripts) = frame.scripts_merged() {
+        lua_code.push_str(&generate_scripts_code(&scripts));
     }
 }
 

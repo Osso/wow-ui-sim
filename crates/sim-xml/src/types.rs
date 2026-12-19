@@ -151,7 +151,7 @@ pub struct FrameXml {
     pub inherits: Option<String>,
     #[serde(rename = "@mixin")]
     pub mixin: Option<String>,
-    #[serde(rename = "@secureMixin")]
+    #[serde(rename = "@secureMixin", alias = "@securemixin")]
     pub secure_mixin: Option<String>,
     #[serde(rename = "@hidden")]
     pub hidden: Option<bool>,
@@ -298,6 +298,19 @@ impl FrameXml {
             FrameChildElement::Scripts(s) => Some(s),
             _ => None,
         })
+    }
+
+    /// Merge all `<Scripts>` blocks in source order.
+    pub fn scripts_merged(&self) -> Option<ScriptsXml> {
+        let mut blocks = self.children.iter().filter_map(|c| match c {
+            FrameChildElement::Scripts(s) => Some(s),
+            _ => None,
+        });
+        let mut merged = blocks.next()?.clone();
+        for block in blocks {
+            merged.merge_from(block);
+        }
+        Some(merged)
     }
 
     pub fn forbidden_aspects(&self) -> Option<&ForbiddenAspectsXml> {

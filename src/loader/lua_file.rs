@@ -471,8 +471,10 @@ fn compile_from_source(
     chunk_name: &str,
 ) -> Result<rilua::Function, LoadError> {
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
-    lua.load_bytes(bytes, chunk_name)
-        .map_err(|error| report_lua_load_error(lua, error))
+    lua.load_bytes(bytes, chunk_name).map_err(|error| {
+        let message = crate::lua_errors::format_lua_error(error);
+        report_lua_load_error(lua, message)
+    })
 }
 
 /// Compile Lua source code using rilua's compiler (pure Rust).
@@ -490,7 +492,7 @@ pub fn compile_with_rilua<L: LuaApiMut>(
         bytes
     };
     lua.load_bytes(bytes, chunk_name)
-        .map_err(|e| LoadError::Lua(e.to_string()))
+        .map_err(|error| LoadError::Lua(crate::lua_errors::format_lua_error(error)))
 }
 
 #[cfg(test)]

@@ -602,23 +602,33 @@ pub fn call_error_handler_raw_state(state: &mut LuaState, error_msg: &str) {
     dispatch_error_handler(state, error_msg, false);
 }
 
+/// Report a script handler failure: keep the prefixed display form in the
+/// simulator error sink and deliver the raw Lua error to the error handler.
+pub fn report_handler_error(state: &mut LuaState, display: &str, raw: &str) {
+    let raw = crate::lua_errors::normalize_short_chunk_ids(raw);
+    let display = crate::lua_errors::normalize_short_chunk_ids(display);
+    let _ = sink_lua_error(state, &display, LuaErrorEmitPolicy::FirstOccurrenceOnly);
+    deliver_error_handler_message(state, &raw);
+}
+
 fn dispatch_error_handler(state: &mut LuaState, error_msg: &str, augment: bool) {
-    let collected_error = augment_error_with_traceback(state, error_msg);
+    let error_msg = crate::lua_errors::normalize_short_chunk_ids(error_msg);
+    let collected_error = augment_error_with_traceback(state, &error_msg);
     let _ = sink_lua_error(
         state,
         &collected_error,
         LuaErrorEmitPolicy::FirstOccurrenceOnly,
     );
+    let handler_msg = if augment { collected_error } else { error_msg };
+    deliver_error_handler_message(state, &handler_msg);
+}
+
+fn deliver_error_handler_message(state: &mut LuaState, handler_msg: &str) {
     let Ok(handler) = ensure_error_handler(state) else {
         return;
     };
     let Val::Function(_) = handler else {
         return;
-    };
-    let handler_msg = if augment {
-        collected_error
-    } else {
-        error_msg.to_string()
     };
     let msg_ref = state.gc.intern_string(handler_msg.as_bytes());
     let _ = protected_call_state_with_policy(

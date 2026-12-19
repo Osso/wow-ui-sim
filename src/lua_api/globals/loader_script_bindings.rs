@@ -76,7 +76,8 @@ fn evaluate_wrapper(
     source: &str,
     chunk_name: Option<&str>,
 ) -> Result<Vec<Val>, String> {
-    let loader = compile_wrapper(state, source, chunk_name).map_err(|error| error.to_string())?;
+    let loader =
+        compile_wrapper(state, source, chunk_name).map_err(crate::lua_errors::format_lua_error)?;
     crate::lua_api::script_helpers::protected_call_state(state, Val::Function(loader.gc_ref()), &[])
         .map_err(|error| {
             val_to_string(state, error).unwrap_or_else(|| "XML wrapper failed".to_string())

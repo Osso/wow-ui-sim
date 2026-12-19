@@ -191,7 +191,8 @@ fn exec_create_frame(
 }
 
 fn can_fast_create_frame(setup: &SetupFrame<'_>) -> bool {
-    let scripts_need_slow_path = setup.frame.scripts().is_some_and(|scripts| {
+    let scripts = setup.frame.scripts_merged();
+    let scripts_need_slow_path = scripts.as_ref().is_some_and(|scripts| {
         !crate::lua_api::globals::create_frame::scripts_support_fast_install(scripts)
     });
     let miss_reasons = fast_create_miss_reasons(setup, scripts_need_slow_path);
@@ -254,10 +255,9 @@ fn fast_create_script_miss_body(
     if !scripts_need_slow_path {
         return None;
     }
-    setup
-        .frame
-        .scripts()
-        .and_then(crate::lua_api::globals::create_frame::first_fast_install_miss)
+    setup.frame.scripts_merged().and_then(|scripts| {
+        crate::lua_api::globals::create_frame::first_fast_install_miss(&scripts)
+    })
 }
 
 fn execute_frame_creation_lua(
@@ -383,8 +383,8 @@ fn apply_fast_frame_mixins_and_scripts(
         }
     }
 
-    if let Some(scripts) = setup.frame.scripts() {
-        crate::lua_api::globals::create_frame::apply_template_scripts(state, frame_id, scripts)
+    if let Some(scripts) = setup.frame.scripts_merged() {
+        crate::lua_api::globals::create_frame::apply_template_scripts(state, frame_id, &scripts)
             .map_err(|error| crate::Error::Other(error.to_string()))?;
     }
 
@@ -412,8 +412,8 @@ fn apply_xml_properties_direct(
     direct::apply_xml_alpha(state, frame_id, frame, inherits);
     direct::apply_xml_scale(state, frame_id, frame, inherits);
     direct::apply_xml_enable_mouse(state, frame_id, frame, inherits);
-    if let Some(scripts) = frame.scripts() {
-        direct::apply_xml_mouse_wheel_script(state, frame_id, scripts);
+    if let Some(scripts) = frame.scripts_merged() {
+        direct::apply_xml_mouse_wheel_script(state, frame_id, &scripts);
     }
     direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
     direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);

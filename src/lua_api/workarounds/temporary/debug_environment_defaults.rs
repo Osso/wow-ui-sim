@@ -58,7 +58,30 @@ if debugstack == nil then
     if source:sub(1, 1) == "@" then
       return source:sub(2)
     end
-    return info and info.short_src or "?"
+    if source:sub(1, 1) == "=" then
+      local rest = source:sub(2)
+      if #rest >= 60 then rest = rest:sub(1, 59) end
+      return rest
+    end
+    local first = source:match("^[^\r\n]*") or source
+    if #first > 43 then
+      return '[string "' .. first:sub(1, 43) .. '..."]'
+    end
+    return '[string "' .. first .. '"]'
+  end
+
+  local function debugstack_valid_info(info)
+    if type(info) ~= "table" or type(info.what) ~= "string" or info.what == "" then
+      return nil
+    end
+    if info.what == "C" then
+      return info
+    end
+    local source = info.source
+    if type(source) ~= "string" or source == "" then
+      return nil
+    end
+    return info
   end
 
   local function debugstack_line(info)
@@ -93,25 +116,21 @@ if debugstack == nil then
     local firstpart = true
     local parts = {}
     while true do
-      local info = debug.getinfo(current + 1, "Sln")
+      local info = debugstack_valid_info(debug.getinfo(current + 1, "Sln"))
       if not info then break end
       current = current + 1
       if (ntop + startlevel) < current and firstpart then
-        if not debug.getinfo(current + nbase + 1, "Sln") then
+        if not debugstack_valid_info(debug.getinfo(current + nbase + 1, "Sln")) then
           current = current - 1
         else
           parts[#parts + 1] = "..."
-          while debug.getinfo(current + nbase + 1, "Sln") do
+          while debugstack_valid_info(debug.getinfo(current + nbase + 1, "Sln")) do
             current = current + 1
           end
         end
         firstpart = false
       else
-        local source = info.source
-        local valid = info.what == "C" or (type(source) == "string" and source ~= "")
-        if valid then
-          parts[#parts + 1] = debugstack_line(info) .. "\n"
-        end
+        parts[#parts + 1] = debugstack_line(info) .. "\n"
       end
     end
     return table.concat(parts)

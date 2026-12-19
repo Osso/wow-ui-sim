@@ -735,7 +735,17 @@ fn generate_scripts_code_for_target_with_options(
     scripts: &crate::xml::ScriptsXml,
     default_binding: Option<u8>,
 ) -> String {
-    let mut code = lifecycle_handlers_with_options(target, scripts, default_binding);
+    let mut code = String::new();
+    for (handler_name, script) in &scripts.precompile {
+        if let Some(expr) = build_handler_expr(target, handler_name, script) {
+            code.push_str(&format!("\n        do local _ = {expr} end\n        "));
+        }
+    }
+    code.push_str(&lifecycle_handlers_with_options(
+        target,
+        scripts,
+        default_binding,
+    ));
     code.push_str(&input_handlers_with_options(
         target,
         scripts,

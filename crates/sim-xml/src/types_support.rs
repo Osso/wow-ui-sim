@@ -299,6 +299,218 @@ pub struct ScriptsXml {
     pub pre_click: Vec<ScriptBodyXml>,
     #[serde(rename = "PostClick", default)]
     pub post_click: Vec<ScriptBodyXml>,
+    /// Earlier duplicate handlers from merged Scripts blocks (compiled, then overwritten).
+    #[serde(skip)]
+    pub precompile: Vec<(String, ScriptBodyXml)>,
+}
+
+impl ScriptsXml {
+    /// Merge another Scripts block into this one, preserving source order.
+    pub fn merge_from(&mut self, other: &ScriptsXml) {
+        let mut precompile = std::mem::take(&mut self.precompile);
+        let groups: [(&str, &mut Vec<ScriptBodyXml>, &Vec<ScriptBodyXml>); 58] = [
+            ("OnLoad", &mut self.on_load, &other.on_load),
+            ("OnEvent", &mut self.on_event, &other.on_event),
+            ("OnUpdate", &mut self.on_update, &other.on_update),
+            (
+                "OnMovieFinished",
+                &mut self.on_movie_finished,
+                &other.on_movie_finished,
+            ),
+            ("OnClick", &mut self.on_click, &other.on_click),
+            (
+                "OnDoubleClick",
+                &mut self.on_double_click,
+                &other.on_double_click,
+            ),
+            ("OnShow", &mut self.on_show, &other.on_show),
+            ("OnHide", &mut self.on_hide, &other.on_hide),
+            ("OnEnter", &mut self.on_enter, &other.on_enter),
+            ("OnLeave", &mut self.on_leave, &other.on_leave),
+            ("OnMouseDown", &mut self.on_mouse_down, &other.on_mouse_down),
+            ("OnMouseUp", &mut self.on_mouse_up, &other.on_mouse_up),
+            (
+                "OnMouseWheel",
+                &mut self.on_mouse_wheel,
+                &other.on_mouse_wheel,
+            ),
+            (
+                "OnUiMapChanged",
+                &mut self.on_ui_map_changed,
+                &other.on_ui_map_changed,
+            ),
+            ("OnDragStart", &mut self.on_drag_start, &other.on_drag_start),
+            ("OnDragStop", &mut self.on_drag_stop, &other.on_drag_stop),
+            (
+                "OnReceiveDrag",
+                &mut self.on_receive_drag,
+                &other.on_receive_drag,
+            ),
+            (
+                "OnEnterPressed",
+                &mut self.on_enter_pressed,
+                &other.on_enter_pressed,
+            ),
+            (
+                "OnEscapePressed",
+                &mut self.on_escape_pressed,
+                &other.on_escape_pressed,
+            ),
+            (
+                "OnTabPressed",
+                &mut self.on_tab_pressed,
+                &other.on_tab_pressed,
+            ),
+            (
+                "OnSpacePressed",
+                &mut self.on_space_pressed,
+                &other.on_space_pressed,
+            ),
+            (
+                "OnArrowPressed",
+                &mut self.on_arrow_pressed,
+                &other.on_arrow_pressed,
+            ),
+            (
+                "OnCursorChanged",
+                &mut self.on_cursor_changed,
+                &other.on_cursor_changed,
+            ),
+            (
+                "OnTextChanged",
+                &mut self.on_text_changed,
+                &other.on_text_changed,
+            ),
+            ("OnTextSet", &mut self.on_text_set, &other.on_text_set),
+            ("OnChar", &mut self.on_char, &other.on_char),
+            (
+                "OnEditFocusGained",
+                &mut self.on_edit_focus_gained,
+                &other.on_edit_focus_gained,
+            ),
+            (
+                "OnEditFocusLost",
+                &mut self.on_edit_focus_lost,
+                &other.on_edit_focus_lost,
+            ),
+            (
+                "OnInputLanguageChanged",
+                &mut self.on_input_language_changed,
+                &other.on_input_language_changed,
+            ),
+            ("OnKeyDown", &mut self.on_key_down, &other.on_key_down),
+            ("OnKeyUp", &mut self.on_key_up, &other.on_key_up),
+            (
+                "OnGamePadStick",
+                &mut self.on_game_pad_stick,
+                &other.on_game_pad_stick,
+            ),
+            (
+                "OnValueChanged",
+                &mut self.on_value_changed,
+                &other.on_value_changed,
+            ),
+            (
+                "OnHorizontalScroll",
+                &mut self.on_horizontal_scroll,
+                &other.on_horizontal_scroll,
+            ),
+            (
+                "OnVerticalScroll",
+                &mut self.on_vertical_scroll,
+                &other.on_vertical_scroll,
+            ),
+            (
+                "OnScrollRangeChanged",
+                &mut self.on_scroll_range_changed,
+                &other.on_scroll_range_changed,
+            ),
+            ("OnEnable", &mut self.on_enable, &other.on_enable),
+            ("OnDisable", &mut self.on_disable, &other.on_disable),
+            (
+                "OnSizeChanged",
+                &mut self.on_size_changed,
+                &other.on_size_changed,
+            ),
+            (
+                "OnAttributeChanged",
+                &mut self.on_attribute_changed,
+                &other.on_attribute_changed,
+            ),
+            (
+                "OnHyperlinkClick",
+                &mut self.on_hyperlink_click,
+                &other.on_hyperlink_click,
+            ),
+            (
+                "OnHyperlinkEnter",
+                &mut self.on_hyperlink_enter,
+                &other.on_hyperlink_enter,
+            ),
+            (
+                "OnHyperlinkLeave",
+                &mut self.on_hyperlink_leave,
+                &other.on_hyperlink_leave,
+            ),
+            ("OnPlay", &mut self.on_play, &other.on_play),
+            ("OnFinished", &mut self.on_finished, &other.on_finished),
+            ("OnStop", &mut self.on_stop, &other.on_stop),
+            ("OnLoop", &mut self.on_loop, &other.on_loop),
+            ("OnPause", &mut self.on_pause, &other.on_pause),
+            (
+                "OnTooltipCleared",
+                &mut self.on_tooltip_cleared,
+                &other.on_tooltip_cleared,
+            ),
+            (
+                "OnTooltipAddMoney",
+                &mut self.on_tooltip_add_money,
+                &other.on_tooltip_add_money,
+            ),
+            (
+                "OnTooltipSetDefaultAnchor",
+                &mut self.on_tooltip_set_default_anchor,
+                &other.on_tooltip_set_default_anchor,
+            ),
+            (
+                "OnTooltipSetFramestack",
+                &mut self.on_tooltip_set_framestack,
+                &other.on_tooltip_set_framestack,
+            ),
+            (
+                "OnTooltipSetQuest",
+                &mut self.on_tooltip_set_quest,
+                &other.on_tooltip_set_quest,
+            ),
+            (
+                "OnTooltipSetSpell",
+                &mut self.on_tooltip_set_spell,
+                &other.on_tooltip_set_spell,
+            ),
+            (
+                "OnTooltipSetItem",
+                &mut self.on_tooltip_set_item,
+                &other.on_tooltip_set_item,
+            ),
+            (
+                "OnTooltipSetUnit",
+                &mut self.on_tooltip_set_unit,
+                &other.on_tooltip_set_unit,
+            ),
+            ("PreClick", &mut self.pre_click, &other.pre_click),
+            ("PostClick", &mut self.post_click, &other.post_click),
+        ];
+        for (handler_name, mine, theirs) in groups {
+            if !mine.is_empty() && !theirs.is_empty() {
+                for previous in mine.iter() {
+                    precompile.push((handler_name.to_string(), previous.clone()));
+                }
+                mine.clear();
+            }
+            mine.extend_from_slice(theirs);
+        }
+        self.precompile = precompile;
+    }
 }
 
 #[derive(Debug, Deserialize, Clone, Default)]
