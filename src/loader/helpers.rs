@@ -699,7 +699,7 @@ pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);
     if uses_native_xml_wrapper_text() {
-        format!("return function({params}) {locals}{body}\n end")
+        format!("return function({params}) {locals}{body} end")
     } else {
         format!("return function({params}) {locals}\n{body}\nend")
     }
