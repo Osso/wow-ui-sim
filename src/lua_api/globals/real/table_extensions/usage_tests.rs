@@ -9,14 +9,14 @@ fn table_extensions_validate_search_and_collection_arguments() {
     assert_lua(
         r#"
         local cases = {
-            { table.count, "count = table.count", function(f) assert(f({2, 7, k = 8}) == 3) end },
-            { table.indexof, "index = table.indexof", function(f) assert(f({2, 7}, 7) == 2) end },
+            { table.count, "count = table.count", function(f) assert(f({2, 7, k = 8}) == 3 and f({}) == 0) end },
+            { table.indexof, "index = table.indexof", function(f) assert(f({2, 7}, 7) == 2 and f({2, 7}, 2) == 1) end },
             { table.contains, "containsValue = table.contains", function(f) assert(f({k = 7}, 7) and not f({}, 7)) end },
             { table.isempty, "empty = table.isempty", function(f) assert(f({}) and not f({k = 7})) end },
-            { table.values, "values = table.values", function(f) assert(f({k = 7})[1] == 7) end },
+            { table.values, "values = table.values", function(f) assert(f({k = 7})[1] == 7 and f({k = 2})[1] == 2) end },
             { table.removevalue, "removedCount = table.removevalue", function(f)
                 local t = {7, 2, 7}
-                assert(f(t, 7) == 2 and #t == 1 and t[1] == 2)
+                assert(f(t, 7) == 2 and #t == 1 and t[1] == 2 and f(t, 7) == 0)
             end },
         }
         for _, case in ipairs(cases) do
@@ -39,6 +39,8 @@ fn table_extensions_validate_freeze_arguments_and_preserve_identity() {
         local t = {7}
         assert(not table.isfrozen(t))
         assert(rawequal(t, table.freeze(t)) and table.isfrozen(t) and t[1] == 7)
+        local other = {2}
+        assert(rawequal(other, table.freeze(other)) and table.isfrozen(other) and other[1] == 2)
         for _, name in ipairs({'freeze', 'isfrozen'}) do
             local ok, err = pcall(table[name], 42)
             assert(not ok and err:find('Usage: local frozen = table.' .. name, 1, true), tostring(err))
@@ -53,6 +55,8 @@ fn table_extensions_validate_countinfo_arguments_and_return_three_counts() {
         r#"
         local counts = { table.getcountinfo({ [19] = true, [3] = true, k = true }) }
         assert(#counts == 3 and counts[1] == 3 and counts[2] == 2 and counts[3] == 19)
+        local empty = { table.getcountinfo({}) }
+        assert(#empty == 3 and empty[1] == 0 and empty[2] == 0 and empty[3] == 0)
         local ok, err = pcall(table.getcountinfo)
         assert(not ok and err:find('maxPositiveIntegerKey = table.getcountinfo', 1, true), tostring(err))
     "#,
