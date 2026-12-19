@@ -385,7 +385,11 @@ impl FrameXml {
 
     /// Get the Animations element if present.
     pub fn animations(&self) -> Option<&AnimationsXml> {
-        self.children.iter().find_map(|c| match c {
+        self.animation_sections().next()
+    }
+
+    pub fn animation_sections(&self) -> impl Iterator<Item = &AnimationsXml> {
+        self.children.iter().filter_map(|c| match c {
             FrameChildElement::Animations(a) => Some(a),
             _ => None,
         })
