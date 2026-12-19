@@ -54,9 +54,8 @@ impl CVarStorage {
     }
 
     fn with_path(path: PathBuf) -> Self {
-        let (mut defaults, mut original_names) = parse_default_cvars();
+        let (mut defaults, mut original_names, no_default) = parse_default_cvars();
         insert_social_ui_cvar(&mut defaults, &mut original_names);
-        let no_default = profile_no_default_keys();
         let overrides = load_overrides(&path);
         Self {
             defaults,
@@ -395,8 +394,13 @@ fn insert_social_ui_cvar(
     }
 }
 
-fn parse_default_cvars() -> (HashMap<String, String>, HashMap<String, String>) {
+fn parse_default_cvars() -> (
+    HashMap<String, String>,
+    HashMap<String, String>,
+    HashSet<String>,
+) {
     let (mut defaults, mut original_names) = parse_cvar_yaml(include_str!("cvars.yaml"));
+    let no_default = profile_no_default_keys(&defaults);
     // Wowless product defaults fill the profile registry first; later
     // profile-specific blocks carry stronger native evidence and win.
     apply_profile_cvars(&mut defaults, &mut original_names);
@@ -407,7 +411,7 @@ fn parse_default_cvars() -> (HashMap<String, String>, HashMap<String, String>) {
     insert_profile_cvars(&mut defaults, &mut original_names);
     insert_script_bucket_cvars(&mut defaults, &mut original_names);
     remove_profile_cvars(&mut defaults, &mut original_names);
-    (defaults, original_names)
+    (defaults, original_names, no_default)
 }
 
 fn apply_profile_cvars(
@@ -426,10 +430,12 @@ fn apply_profile_cvars(
     }
 }
 
-fn profile_no_default_keys() -> HashSet<String> {
+fn profile_no_default_keys(curated: &HashMap<String, String>) -> HashSet<String> {
     sim_data_profile::cvar_profile::CVARS
         .entries()
-        .filter(|(_, metadata)| metadata.default.is_none())
+        .filter(|(name, metadata)| {
+            metadata.default.is_none() && !curated.contains_key(&name.to_lowercase())
+        })
         .map(|(&name, _)| name.to_lowercase())
         .collect()
 }

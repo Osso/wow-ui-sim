@@ -69,9 +69,19 @@ fn wowless_cvar_profile_metadata_and_listing() {
         forever_extra = if cfg!(feature = "client-wowforever") {
             r#"
             local timeline = info("encounterTimelineEnabled")
-            assert(timeline[2] == nil, "Forever timeline CVar has no default")
-            assert(C_CVar.GetCVarDefault("encounterTimelineEnabled") == nil)
+            assert(timeline[2] == "1", "Forever timeline curated default")
+            assert(C_CVar.GetCVarDefault("encounterTimelineEnabled") == "1")
             assert(listed("encountertimelineenabled"), "Forever timeline CVar must be listed")
+            for name, expected in pairs({
+                encounterTimelineHideForOtherRoles = "0",
+                encounterTimelineHideLongCountdowns = "0",
+                encounterTimelineHideQueuedCountdowns = "0",
+                encounterTimelineHighlightDuration = "5000",
+                encounterTimelineIconographyEnabled = "1",
+                encounterTimelineIconographyHiddenMask = string.char(1),
+            }) do
+                assert(C_CVar.GetCVarDefault(name) == expected, name)
+            end
             "#
         } else {
             r#"
