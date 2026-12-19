@@ -56,3 +56,25 @@ fn parent_key_follows_live_lua_aliases() {
         "#,
     );
 }
+
+#[test]
+fn draw_layer_without_sublevel_resets_previous_sublevel() {
+    assert_lua_contract(
+        r#"
+        local texture = CreateFrame('Frame'):CreateTexture()
+        local function expect(layer, sublevel)
+            local actualLayer, actualSublevel = texture:GetDrawLayer()
+            assert(actualLayer == layer and actualSublevel == sublevel,
+                ('expected %s,%d got %s,%d'):format(layer, sublevel, actualLayer, actualSublevel))
+        end
+        texture:SetDrawLayer('ARTWORK', 5)
+        expect('ARTWORK', 5)
+        texture:SetDrawLayer('ARTWORK')
+        expect('ARTWORK', 0)
+        texture:SetDrawLayer('BACKGROUND', -3)
+        expect('BACKGROUND', -3)
+        texture:SetDrawLayer('OVERLAY')
+        expect('OVERLAY', 0)
+        "#,
+    );
+}
