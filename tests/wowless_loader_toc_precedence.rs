@@ -18,8 +18,6 @@ fn wowless_loader_toc_precedence() {
         &["-Wrath", "_Wrath", "-Classic", "_Classic", ""]
     } else if cfg!(feature = "client-mists") {
         &["-Mists", "_Mists", "-Classic", "_Classic", ""]
-    } else if cfg!(feature = "client-anniversary") {
-        &["-TBC", "_TBC", "-bcc", "_bcc", "-Classic", "_Classic", ""]
     } else {
         &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
     };

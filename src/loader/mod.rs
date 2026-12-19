@@ -223,11 +223,9 @@ fn active_profile_toc_suffixes() -> &'static [&'static str] {
         crate::client_profile::ClientProfile::Mists => {
             &["-Mists", "_Mists", "-Classic", "_Classic", ""]
         }
-        crate::client_profile::ClientProfile::Era => {
+        crate::client_profile::ClientProfile::Era
+        | crate::client_profile::ClientProfile::Anniversary => {
             &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
-        }
-        crate::client_profile::ClientProfile::Anniversary => {
-            &["-TBC", "_TBC", "-bcc", "_bcc", "-Classic", "_Classic", ""]
         }
         crate::client_profile::ClientProfile::WowForever => &[
             "-Camelot",
@@ -292,10 +290,11 @@ fn profile_specific_toc_filenames(addon_name: &str, suffix: &str) -> Vec<String>
 
 /// Find the TOC file for an addon directory.
 ///
-/// Uses ordered supported profile variants, with `_` then `-` spellings before
-/// moving to the next tier (including generic). Names are matched case-insensitively,
-/// preferring exact case within each spelling. Foreign and unknown flavors are not
-/// guessed from directory entries; renaming an addon folder still disables its TOC.
+/// Uses ordered supported profile variants, with `-` then `_` spellings before
+/// moving to the next tier (including generic); Mists named overrides keep `_`
+/// before `-`. Names are matched case-insensitively, preferring exact case within
+/// each spelling. Foreign and unknown flavors are not guessed from directory
+/// entries; renaming an addon folder still disables its TOC.
 pub fn find_toc_file(addon_dir: &Path) -> Option<PathBuf> {
     let addon_name = addon_dir.file_name()?.to_str()?;
     let candidates = read_toc_candidates(addon_dir)?;
