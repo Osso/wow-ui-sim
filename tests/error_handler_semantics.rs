@@ -362,6 +362,38 @@ fn non_ascii_chunk_name_error_reporting_does_not_panic() {
 }
 
 #[test]
+fn xml_wrapper_cache_reuses_handler_for_the_same_declaration_and_environment() {
+    let env = WowLuaEnv::new().unwrap();
+    // A literal field assignment takes a fast path that bypasses the XML wrapper.
+    load_test_xml(
+        &env,
+        "SharedXmlWrapper",
+        r#"<Ui>
+          <Frame name="SharedXmlWrapperTemplate" virtual="true">
+            <Scripts><OnShow>local receiver = self; return receiver</OnShow></Scripts>
+          </Frame>
+        </Ui>"#,
+    );
+    let shared: bool = env
+        .eval(
+            r#"
+            local a = CreateFrame("Frame", nil, UIParent, "SharedXmlWrapperTemplate")
+            local b = CreateFrame("Frame", nil, UIParent, "SharedXmlWrapperTemplate")
+            local first, second = a:GetScript("OnShow"), b:GetScript("OnShow")
+            assert(first(a) == a and second(b) == b)
+            return rawequal(first, second)
+            "#,
+        )
+        .unwrap();
+    // PTR and Classic use the legacy wrapper, which creates a closure per frame.
+    let uses_wrapper_cache = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    assert_eq!(shared, uses_wrapper_cache, "inline XML handler identity");
+}
+
+#[test]
 fn xml_wrapper_cache_does_not_share_identical_handlers_across_addons() {
     let env = WowLuaEnv::new().unwrap();
     let root = tempfile::tempdir().unwrap();
@@ -589,17 +621,21 @@ fn anonymous_top_level_xml_frame_uses_profile_lifecycle() {
 #[test]
 fn debugstack_default_count_uses_native_twelve_frame_top() {
     let env = WowLuaEnv::new().unwrap();
-    let has_elision: bool = env
+    let stack: String = env
         .eval(
             r#"
-            function DebugStackDepthProbe(n)
-                if n == 0 then return debugstack() end
-                return DebugStackDepthProbe(n - 1)
+            local function recurse(depth)
+                if depth == 0 then return debugstack() end
+                local stack = recurse(depth - 1)
+                return stack
             end
-            local text = DebugStackDepthProbe(40)
-            return text:find("\n...", 1, true) ~= nil
+            return recurse(40)
             "#,
         )
         .unwrap();
-    assert!(has_elision, "debugstack() should elide after 12 top frames");
+    let (top, bottom) = stack
+        .split_once("\n...")
+        .unwrap_or_else(|| panic!("expected elision in debugstack():\n{stack}"));
+    assert_eq!(top.lines().count(), 12, "top frames:\n{top}");
+    assert_eq!(bottom.lines().count(), 10, "bottom frames:\n{bottom}");
 }
