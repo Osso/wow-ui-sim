@@ -11,11 +11,7 @@ pub fn generate_animation_group_code(
 
     emit_anim_group_header(&mut code, anim_group, frame_ref);
     emit_anim_group_references(&mut code, anim_group, frame_ref);
-    emit_anim_group_props(&mut code, anim_group);
-    emit_anim_group_mixin(&mut code, anim_group);
-    emit_inherited_anim_group_children(&mut code, anim_group, frame_ref);
-    emit_anim_group_children(&mut code, anim_group, frame_ref);
-    emit_anim_group_on_load(&mut code);
+    emit_anim_group_body(&mut code, anim_group);
     code.push_str("\n        end\n        ");
 
     code
@@ -27,10 +23,25 @@ fn emit_anim_group_header(
     frame_ref: &str,
 ) {
     code.push_str(&format!(
-        "\n        do\n        local __ag = {frame_ref}:CreateAnimationGroup({}, {})\n        ",
+        "\n        do\n        local __ag = {frame_ref}:CreateAnimationGroup({})\n        ",
         lua_opt_str(anim_group.name.as_deref()),
-        lua_opt_str(anim_group.inherits.as_deref()),
     ));
+}
+
+pub(crate) fn generate_animation_group_template_code(name: &str) -> Result<String, String> {
+    let template = crate::xml::get_anim_group_template(name)
+        .ok_or_else(|| format!("unknown animation group template: {name}"))?;
+    let mut code = String::from("local __ag, __wow_evaluate_xml_wrapper = ...\n");
+    emit_anim_group_body(&mut code, &template);
+    Ok(code)
+}
+
+fn emit_anim_group_body(code: &mut String, group: &crate::xml::AnimationGroupXml) {
+    emit_anim_group_props(code, group);
+    emit_anim_group_mixin(code, group);
+    emit_inherited_anim_group_children(code, group);
+    emit_anim_group_children(code, group);
+    emit_anim_group_on_load(code);
 }
 
 fn emit_anim_group_references(
@@ -80,7 +91,6 @@ fn emit_anim_group_on_load(code: &mut String) {
 fn emit_inherited_anim_group_children(
     code: &mut String,
     anim_group: &crate::xml::AnimationGroupXml,
-    frame_ref: &str,
 ) {
     let Some(ref inherits) = anim_group.inherits else {
         return;
@@ -91,17 +101,13 @@ fn emit_inherited_anim_group_children(
             if anim_group.looping.is_none() {
                 emit_str_call(code, "__ag", "SetLooping", parent.looping.as_deref());
             }
-            emit_anim_group_children(code, &parent, frame_ref);
+            emit_anim_group_children(code, &parent);
         }
     }
 }
 
 /// Emit child elements (scripts, keyvalues, animations) for an animation group.
-fn emit_anim_group_children(
-    code: &mut String,
-    anim_group: &crate::xml::AnimationGroupXml,
-    frame_ref: &str,
-) {
+fn emit_anim_group_children(code: &mut String, anim_group: &crate::xml::AnimationGroupXml) {
     for element in &anim_group.elements {
         match element {
             crate::xml::AnimationElement::Scripts(scripts) => {
@@ -113,7 +119,7 @@ fn emit_anim_group_children(
             crate::xml::AnimationElement::Unknown => {}
             _ => {
                 if let Some((type_str, xml)) = resolve_animation_element(element) {
-                    code.push_str(&generate_animation_code(xml, type_str, frame_ref));
+                    code.push_str(&generate_animation_code(xml, type_str));
                 }
             }
         }
@@ -211,11 +217,7 @@ fn emit_pair_call(
 }
 
 /// Generate Lua code for a single animation element within a group.
-fn generate_animation_code(
-    anim: &crate::xml::AnimationXml,
-    anim_type: &str,
-    _frame_ref: &str,
-) -> String {
+fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> String {
     let templates = match animation_template_layers(anim.inherits.as_deref()) {
         Ok(templates) => templates,
         Err(error) => return format!("error(\"{}\")\n", escape_lua_string(&error)),
@@ -233,8 +235,8 @@ fn generate_animation_code(
 
 /// Shared template application for the Lua factory and inline XML animations.
 /// Template names and parent keys are declarations, never instance identity.
-pub(crate) fn generate_animation_template_code(inherits: &str) -> Result<String, String> {
-    let templates = crate::xml::resolve_animation_templates(inherits)?;
+pub(crate) fn generate_animation_template_code(name: &str) -> Result<String, String> {
+    let templates = crate::xml::resolve_animation_template(name)?;
     let mut code = String::from("local __anim, __wow_evaluate_xml_wrapper = ...\n");
     for template in &templates {
         emit_animation_properties(&mut code, template);

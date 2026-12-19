@@ -6,9 +6,31 @@ pub(super) fn prepare_template(
     state: &mut LuaState,
     name: Option<&str>,
 ) -> LuaResult<Option<Function>> {
+    compile_template(
+        state,
+        name,
+        crate::loader::helpers_anim::generate_animation_template_code,
+    )
+}
+
+pub(super) fn prepare_group_template(
+    state: &mut LuaState,
+    name: Option<&str>,
+) -> LuaResult<Option<Function>> {
+    compile_template(
+        state,
+        name,
+        crate::loader::helpers_anim::generate_animation_group_template_code,
+    )
+}
+
+fn compile_template(
+    state: &mut LuaState,
+    name: Option<&str>,
+    generate_code: fn(&str) -> Result<String, String>,
+) -> LuaResult<Option<Function>> {
     let Some(name) = name else { return Ok(None) };
-    let code = crate::loader::helpers_anim::generate_animation_template_code(name)
-        .map_err(runtime_error)?;
+    let code = generate_code(name).map_err(runtime_error)?;
     let saved_slots = state.global_slots.take();
     let function = crate::loader::chunk_cache::load_chunk(state, &code, "animation-template")
         .map_err(|error| runtime_error(error.to_string()));

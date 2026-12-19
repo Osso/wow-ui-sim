@@ -611,6 +611,35 @@ fn xml_fontstring_scale_mode_applies_to_template_and_instance() {
 }
 
 #[test]
+fn lua_animation_factories_apply_one_literal_template_name() {
+    let t = load_test_xml(
+        "literal-animation-template",
+        r#"
+        <Ui>
+            <Animation name="FactoryEaseIn" virtual="true" smoothing="IN"/>
+            <Animation name="FactoryEaseOut" virtual="true" smoothing="OUT"/>
+            <AnimationGroup name="FactoryRepeat" virtual="true" looping="REPEAT">
+                <Animation parentKey="FromTemplate" inherits="FactoryEaseIn"/>
+            </AnimationGroup>
+            <AnimationGroup name="FactoryBounce" virtual="true" looping="BOUNCE"/>
+        </Ui>
+    "#,
+    );
+    t.env.exec(r#"
+        local frame = CreateFrame('Frame')
+        local repeatGroup = frame:CreateAnimationGroup(nil, 'FactoryRepeat')
+        local bounceGroup = frame:CreateAnimationGroup(nil, 'FactoryBounce')
+        assert(repeatGroup:GetLooping() == 'REPEAT' and bounceGroup:GetLooping() == 'BOUNCE')
+        assert(repeatGroup.FromTemplate:GetSmoothing() == 'IN')
+        assert(repeatGroup:CreateAnimation(nil, nil, 'FactoryEaseOut'):GetSmoothing() == 'OUT')
+        assert(not pcall(frame.CreateAnimationGroup, frame, nil, 'FactoryRepeat,FactoryBounce'))
+        assert(not pcall(repeatGroup.CreateAnimation, repeatGroup, nil, nil, 'FactoryEaseIn,FactoryEaseOut'))
+        assert(select('#', frame:GetAnimationGroups()) == 2)
+        assert(select('#', repeatGroup:GetAnimations()) == 2)
+    "#).unwrap();
+}
+
+#[test]
 fn slider_orientation_attribute_applies() {
     let t = load_test_xml(
         "slider-orientation-attribute",
