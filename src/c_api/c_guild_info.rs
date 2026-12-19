@@ -88,21 +88,27 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetGuildRankOrder", get_guild_rank_order)?;
     #[cfg(modern_retail_api)]
-    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
-        preferred_play::register(state, namespace)?;
-        let account = ensure_namespace(state, "C_AccountServices")?;
-        table_set_rust_fn_static(
-            state,
-            account,
-            "GetPreferredPlaySettingsFeatures",
-            get_preferred_play_settings_features,
-        )?;
-    }
+    register_preferred_play_methods(state, namespace)?;
     let retail_1215 = ACTIVE == ClientProfile::Retail && cfg!(feature = "retail-12-1-5");
     if retail_1215 || ACTIVE == ClientProfile::WowForever {
         register_retail_1215_methods(state, namespace)?;
     }
     Ok(())
+}
+
+#[cfg(modern_retail_api)]
+fn register_preferred_play_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    preferred_play::register(state, namespace)?;
+    let account = ensure_namespace(state, "C_AccountServices")?;
+    table_set_rust_fn_static(
+        state,
+        account,
+        "GetPreferredPlaySettingsFeatures",
+        get_preferred_play_settings_features,
+    )
 }
 
 fn register_retail_forever_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {

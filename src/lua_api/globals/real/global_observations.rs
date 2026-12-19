@@ -272,11 +272,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     #[cfg(modern_retail_api)]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         for &(name, handler) in MODERN_SOCIAL_QUERIES {
             LuaApiMut::register_function(lua, name, handler)?;
         }

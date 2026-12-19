@@ -38,7 +38,7 @@ fn register_ptr_game_rules(
     namespace: GcRef<Table>,
     enums: Val,
 ) -> LuaResult<()> {
-    #[cfg(modern_retail_api)]
+    #[cfg(feature = "client-ptr")]
     super::ptr_store_override::register(state)?;
     let store = super::helpers::ensure_namespace(state, "C_StorePublic")?;
     table_set_rust_fn(

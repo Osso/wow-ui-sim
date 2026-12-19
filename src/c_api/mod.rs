@@ -117,7 +117,7 @@ pub mod mount_filters;
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
-#[cfg(modern_retail_api)]
+#[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
 pub(crate) mod quest_difficulty;
 pub mod quest_objectives;

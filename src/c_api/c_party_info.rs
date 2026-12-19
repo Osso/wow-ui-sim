@@ -191,6 +191,20 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     )?;
     register_group_membership_probes(state, table_ref)?;
     #[cfg(modern_retail_api)]
+    register_party_raid_list(state, table_ref)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    register_modern_party_commands(state, table_ref)?;
+    register_min_level_query(state, table_ref)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, table_ref, "GetMinItemLevel", party_min_item_level)?;
+    register_loot_method_probes(state, table_ref)?;
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    register_party_timeline(state, table_ref)?;
+    Ok(())
+}
+
+#[cfg(modern_retail_api)]
+fn register_party_raid_list(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -198,18 +212,14 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     ) {
         raid_list::register(state, table_ref)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    register_modern_party_commands(state, table_ref)?;
-    register_min_level_query(state, table_ref)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, table_ref, "GetMinItemLevel", party_min_item_level)?;
-    register_loot_method_probes(state, table_ref)?;
+    Ok(())
+}
+
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn register_party_timeline(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     // Forever PartyInfoDocumentation.lua:156,579. INFERRED shared countdown and ping state.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    {
-        ping_restrictions::register(state, table_ref)?;
-        countdown::register(state, table_ref)?;
-    }
+    ping_restrictions::register(state, table_ref)?;
+    countdown::register(state, table_ref)?;
     Ok(())
 }
 
