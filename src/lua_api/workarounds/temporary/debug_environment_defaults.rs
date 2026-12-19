@@ -4,6 +4,8 @@
 //! client debug environment and widget metatable helpers to exist. They are not
 //! modeled simulator state, so keep them out of the central runtime bootstrap.
 
+use rilua::LuaApiMut;
+
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const WIDGET_METATABLE_DEFAULTS: &str = r#"
 if GetEditBoxMetatable == nil then
