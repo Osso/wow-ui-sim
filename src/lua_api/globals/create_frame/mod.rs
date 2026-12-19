@@ -275,7 +275,6 @@ fn dispatch_runtime_initial_show(
 
 fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     let frame_type: String = FromStack::from_stack(state, 1)?;
-    let arg_count = state.top.saturating_sub(state.base);
     let raw_name = stack_val(state, 2);
     let name = match raw_name {
         Val::Str(_) => Option::<String>::from_stack(state, 2)?,
@@ -283,12 +282,10 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
         _ => None,
     };
     let has_name_slot = matches!(raw_name, Val::Str(_) | Val::Num(_) | Val::Nil);
-    let parent_val = if has_name_slot {
-        stack_val(state, 3)
-    } else {
-        Val::Nil
-    };
-    let default_parent_allowed = arg_count == 2 && has_name_slot;
+    let parent_val = has_name_slot
+        .then_some(stack_val(state, 3))
+        .unwrap_or(Val::Nil);
+    let default_parent_allowed = has_name_slot && state.top.saturating_sub(state.base) == 2;
     let inherits = val_to_string(state, stack_val(state, 4));
     let id = parse_frame_id(stack_val(state, 5));
     let template_initializer = parse_template_initializer(state, stack_val(state, 6))?;
