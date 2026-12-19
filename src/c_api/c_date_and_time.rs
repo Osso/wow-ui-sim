@@ -62,8 +62,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             crate::c_api::c_calendar::civil::current_calendar_time,
         )?;
     }
-    #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(state, namespace, "IsDayTime", is_day_time)?;
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, namespace, "IsDayTime", is_day_time)?;
+    }
     table_set_rust_fn_static(
         state,
         namespace,
@@ -107,7 +113,7 @@ fn register_modern_clock(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRe
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     let builder = builder.set_function("SetDayTime", set_day_time)?;
     if uses_modern_clock() {
         let builder = builder.set_function("SetWeeklyResetSchedule", set_weekly_reset_schedule)?;
@@ -118,14 +124,14 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 // Forever DateAndTimeDocumentation.lua:135–155: query and synchronous transition.
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn is_day_time(state: &mut LuaState) -> LuaResult<u32> {
     let day = borrow_state(state)?.is_day_time;
     state.push(Val::Bool(day));
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn set_day_time(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(day) = stack_val(state, 1) else {
         return Err(runtime_error("A_Admin.SetDayTime: expected boolean"));

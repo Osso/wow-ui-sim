@@ -285,10 +285,7 @@ pub fn register_table_util(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "retail-12-1-5")]
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
-        use crate::lua_api::methods::table_set_static;
-        let removed = Val::Table(state.gc.alloc_table(Table::new()));
-        table_set_static(state, removed, "FindIndexedMismatch", Val::Bool(true));
-        table_set_static(state, Val::Table(table_ref), "__wow_removed_keys", removed);
+        crate::c_api::mark_namespace_keys_removed(state, table_ref, &["FindIndexedMismatch"]);
     }
     let key_ref = state.gc.intern_string(b"C_TableUtil");
     let global_ref = state.global;

@@ -540,14 +540,14 @@ mod tests {
                 local secureString = rawget(secure, "string")
                 local secureMath = rawget(secure, "math")
                 return type(string.concat) == "function"
-                        and rawequal(string.concat, strconcat)
+                        and not rawequal(string.concat, strconcat)
                         and rawequal(secureString.concat, string.concat),
                     type(string.split) == "function"
-                        and rawequal(string.split, strsplit),
+                        and not rawequal(string.split, strsplit),
                     type(secureString.split) == "function"
-                        and rawequal(secureString.split, strsplit),
+                        and rawequal(secureString.split, string.split),
                     type(string.join) == "function"
-                        and rawequal(string.join, strjoin)
+                        and not rawequal(string.join, strjoin)
                         and rawequal(secureString.join, string.join),
                     secureString ~= string,
                     secureMath ~= math and rawequal(secureMath.random, math.random),
@@ -556,7 +556,7 @@ mod tests {
                     type(string.contains) == "function"
                         and type(secureString.contains) == "function",
                     type(fastrandom) == "function"
-                        and rawequal(fastrandom, math.random)
+                        and not rawequal(fastrandom, math.random)
                         and rawget(secure, "fastrandom") == nil
                 "#;
     #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]

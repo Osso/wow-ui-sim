@@ -156,6 +156,7 @@ fn unit_health_max(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn unit_health_missing(state: &mut LuaState) -> LuaResult<u32> {
     let unit = val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
     let vitals = lookup_unit_vitals(state, &unit);
@@ -195,6 +196,7 @@ fn unit_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn unit_has_power_type(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Str(_)) {
         return Err(rilua::runtime_error(
@@ -220,6 +222,7 @@ fn unit_has_power_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn read_power_capability_type(state: &LuaState) -> LuaResult<i32> {
     match stack_val(state, 2) {
         Val::Num(number)
@@ -280,6 +283,7 @@ fn guid_unit_token(state: &LuaState, guid: &str) -> Option<String> {
     })
 }
 
+#[cfg(modern_retail_api)]
 fn unit_power_missing(state: &mut LuaState) -> LuaResult<u32> {
     let unit = val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
     let vitals = lookup_unit_vitals(state, &unit);
@@ -643,6 +647,7 @@ fn push_channel_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 
 // ── Registration ─────────────────────────────────────────────────────────────
 
 /// Forever UnitDocumentation.lua declares the Retail blocks byte-identically.
+#[cfg(modern_retail_api)]
 fn register_unit_capacity_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "UnitHealthMissing", unit_health_missing)?;
     LuaApiMut::register_function(lua, "UnitHasPowerType", unit_has_power_type)?;
@@ -650,6 +655,7 @@ fn register_unit_capacity_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(super) fn register_spell_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_unit_capacity_globals(lua)?;
     }

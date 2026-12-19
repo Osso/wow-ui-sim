@@ -106,13 +106,13 @@ fn is_rewards_shop_enabled_rules(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_hardcore_active(state: &mut LuaState) -> LuaResult<u32> {
-    let active = borrow_state(state)?.game_rules.hardcore_active;
+    let active = super::c_game_rules::read_numeric_rule_active(state, 10)?;
     state.push(Val::Bool(active));
     Ok(1)
 }
 
 fn is_self_found_allowed(state: &mut LuaState) -> LuaResult<u32> {
-    let allowed = borrow_state(state)?.game_rules.self_found_allowed;
+    let allowed = super::c_game_rules::read_numeric_rule_active(state, 22)?;
     state.push(Val::Bool(allowed));
     Ok(1)
 }

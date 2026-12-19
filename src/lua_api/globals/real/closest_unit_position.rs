@@ -9,7 +9,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "ClosestUnitPosition", closest_position)
 }
 
-#[cfg(feature = "client-wowforever")]
 pub(crate) fn register_game_object(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -19,7 +18,6 @@ pub(crate) fn register_game_object(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(feature = "client-wowforever")]
 fn closest_game_object_position(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_position_id(state, "ClosestGameObjectPosition", "game object ID")?;
     let found = crate::c_api::scenario_observations::group_activity::closest_game_object_position(

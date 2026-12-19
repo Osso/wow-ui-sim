@@ -231,15 +231,15 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
         )?;
     }
     super::real::utf8_case::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     super::real::math_extensions::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     super::real::table_extensions::register_all(lua)?;
     // Forever 70707 publishes the Retail table/string extensions and
     // BreakUpLargeNumbers with the same signatures (see the api-gaps-1 report).
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::real::table_freeze::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     super::real::string_extensions::register_all(lua)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::real::break_up_large_numbers::register_all(lua)?;
@@ -303,6 +303,7 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_unit_details(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::unit_power_display_mod::register_all(lua)?;
+    #[cfg(modern_retail_api)]
     super::real::preferred_interact::register_all(lua)?;
     super::unit_misc::register_all(lua)?;
     #[cfg(feature = "aura-containers")]
@@ -516,7 +517,7 @@ fn register_actor_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::combat_stats::register_all(lua)?;
     super::real::wrath_inventory_candidates::register_all(lua)?;
     super::real::wrath_relic_slot::register_all(lua)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     super::real::forever_stat_contributions::register_all(lua)?;
     super::real::pet_stats::register_all(lua)?;
     super::cooldown_probes::register_all(lua)?;

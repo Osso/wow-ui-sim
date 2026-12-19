@@ -7,13 +7,13 @@
 /// Applies the C_Intl publication gate to each item.
 macro_rules! intl_published {
     ($($item:item)*) => {
-        $(#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))] $item)*
+        $(#[cfg(modern_retail_api)] $item)*
     };
 }
 /// Applies the inverse C_Intl publication gate to each item.
 macro_rules! intl_absent {
     ($($item:item)*) => {
-        $(#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))] $item)*
+        $(#[cfg(not(modern_retail_api))] $item)*
     };
 }
 

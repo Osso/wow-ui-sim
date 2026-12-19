@@ -14,7 +14,7 @@ const CONSOLE_COMMAND_TYPE_COMMAND: f64 = 1.0;
 pub(crate) fn get_all_commands(state: &mut LuaState) -> LuaResult<u32> {
     let mut records: Vec<_> = borrow_state(state)?
         .cvars
-        .all_keys()
+        .console_keys()
         .into_iter()
         .map(|name| (name, CONSOLE_COMMAND_TYPE_CVAR))
         .collect();

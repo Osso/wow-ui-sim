@@ -326,19 +326,32 @@ pub struct ParagonState {
     pub qualified: HashSet<i64>,
 }
 
+fn legacy_query_id(state: &mut LuaState) -> Option<i64> {
+    match stack_val(state, 1) {
+        Val::Num(id) => Some(i64::from(id as i32)),
+        _ => None,
+    }
+}
+
+#[cfg(modern_retail_api)]
 fn query_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<i64>> {
     if ACTIVE.shares_retail_12_api() {
         let id = super::reputation_model::required_id(state, usage)?;
         return Ok((id != 0).then_some(i64::from(id)));
     }
-    Ok(match stack_val(state, 1) {
-        Val::Num(id) => Some(i64::from(id as i32)),
-        _ => None,
-    })
+    Ok(legacy_query_id(state))
+}
+
+#[cfg(not(modern_retail_api))]
+fn query_id(state: &mut LuaState) -> LuaResult<Option<i64>> {
+    Ok(legacy_query_id(state))
 }
 
 pub(crate) fn is_faction_paragon(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     let id = query_id(state, "Usage: C_Reputation.IsFactionParagon(factionID)")?;
+    #[cfg(not(modern_retail_api))]
+    let id = query_id(state)?;
     let found = {
         let sim = borrow_state(state)?;
         id.is_some_and(|id| {
@@ -351,10 +364,13 @@ pub(crate) fn is_faction_paragon(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn is_faction_paragon_for_current_player(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     let id = query_id(
         state,
         "Usage: C_Reputation.IsFactionParagonForCurrentPlayer(factionID)",
     )?;
+    #[cfg(not(modern_retail_api))]
+    let id = query_id(state)?;
     let qualified = {
         let sim = borrow_state(state)?;
         if ACTIVE.shares_retail_12_api() {
@@ -369,7 +385,10 @@ pub(crate) fn is_faction_paragon_for_current_player(state: &mut LuaState) -> Lua
 }
 
 pub(crate) fn is_major_faction(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     let id = query_id(state, "Usage: C_Reputation.IsMajorFaction(factionID)")?;
+    #[cfg(not(modern_retail_api))]
+    let id = query_id(state)?;
     let major = {
         let sim = borrow_state(state)?;
         id.is_some_and(|id| sim.major_factions.contains_key(&id))
@@ -379,11 +398,14 @@ pub(crate) fn is_major_faction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn get_faction_paragon_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = query_id(
+    #[cfg(modern_retail_api)]
+    let id = query_id(
         state,
         "Usage: C_Reputation.GetFactionParagonInfo(factionID)",
-    )?
-    else {
+    )?;
+    #[cfg(not(modern_retail_api))]
+    let id = query_id(state)?;
+    let Some(id) = id else {
         return Ok(0);
     };
     let Some(info) = borrow_state(state)?.faction_paragon.get(&id).cloned() else {

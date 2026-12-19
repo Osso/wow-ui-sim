@@ -2,8 +2,6 @@
 //! Copies recognized fields and applies only the documented defaults.
 
 use crate::c_api::{ensure_namespace, global_val};
-#[cfg(not(feature = "retail-12-1-5"))]
-use crate::lua_api::methods::table_set_static;
 use crate::lua_api::methods::{
     call_function_state, create_string, create_table, table_get, table_set, table_set_num,
 };
@@ -225,9 +223,11 @@ macro_rules! processors {
             #[cfg(not(feature = "retail-12-1-5"))]
             {
                 // Prevent the namespace fallback from fabricating this PTR-only method.
-                let removed = create_table(state);
-                table_set_static(state, removed, "ProcessCustomAuraButtonCasterNameOptions", Val::Bool(true));
-                table_set_static(state, Val::Table(namespace), "__wow_removed_keys", removed);
+                crate::c_api::mark_namespace_keys_removed(
+                    state,
+                    namespace,
+                    &["ProcessCustomAuraButtonCasterNameOptions"],
+                );
             }
             $($(#[$attr])* table_set_rust_fn_static(state, namespace, $name, $function)?;)+
             Ok(())

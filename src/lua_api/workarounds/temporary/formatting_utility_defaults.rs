@@ -30,18 +30,23 @@ CLASS_SORT_ORDER = CLASS_SORT_ORDER or { "WARRIOR", "PALADIN", "HUNTER", "ROGUE"
 MAX_CLASSES = MAX_CLASSES or #CLASS_SORT_ORDER
 
 if mapvalues == nil then
-  function mapvalues(fn, ...)
+  function mapvalues(...)
     local count = select("#", ...)
-    if count == 0 then
+    local fn = ...
+    if type(fn) ~= "function" then
+      local got = count == 0 and "no value" or type(fn)
+      error("bad argument #1 to '?' (function expected, got " .. got .. ")", 0)
+    end
+    if count <= 1 then
       return
     end
 
     local values = {}
-    for index = 1, count do
-      values[index] = fn(select(index, ...))
+    for index = 2, count do
+      values[index - 1] = fn((select(index, ...)))
     end
 
-    return unpack(values, 1, count)
+    return unpack(values, 1, count - 1)
   end
 end
 
@@ -217,7 +222,7 @@ mod tests {
                 if #input ~= 4 or input[1] ~= 1 or input[4] ~= 4 then return "tfilter_input" end
                 local firstMapped, secondMapped = mapvalues(function(value) return value * 2 end, 2, 3)
                 if firstMapped ~= 4 or secondMapped ~= 6 then return "mapvalues" end
-                if not rawequal(string.split, strsplit) then
+                if not __RETAIL_SPLIT_ALIAS__ then
                     local first, second = ("a,b,c"):split(",")
                     if first ~= "a" or second ~= "b" then return "split_method" end
                 end
@@ -243,8 +248,13 @@ mod tests {
         }
         #[cfg(not(feature = "client-wrath"))]
         load_cached_table_util(&env);
+        let retail_split_alias = crate::client_profile::is_active_retail_12_1_5();
+        let probe = FORMATTING_DEFAULTS_PROBE.replace(
+            "__RETAIL_SPLIT_ALIAS__",
+            if retail_split_alias { "true" } else { "false" },
+        );
         let result: String = env
-            .eval(FORMATTING_DEFAULTS_PROBE)
+            .eval(&probe)
             .expect("formatting utility defaults probe should run");
         assert_eq!(result, "ok");
         if crate::client_profile::is_active_retail_12_1_5() {
@@ -263,13 +273,15 @@ mod tests {
     }
 
     fn assert_retail_split_aliases(env: &WowLuaEnv) {
-        let split_aliases: (bool, bool) = env
+        let split_aliases: (bool, bool, bool) = env
             .eval(
-                "return rawequal(rawget(string, 'split'), strsplit), \
-             rawequal(rawget(rawget(__secureenv, 'string'), 'split'), strsplit)",
+                "local split = rawget(string, 'split'); \
+                 return type(split) == 'function', \
+                    rawequal(split, strsplit), \
+                    rawequal(split, rawget(rawget(__secureenv, 'string'), 'split'))",
             )
             .expect("Retail string.split alias should survive defaults");
-        assert_eq!(split_aliases, (true, true));
+        assert_eq!(split_aliases, (true, false, true));
     }
 
     fn assert_active_profile_formatter(env: &WowLuaEnv) {

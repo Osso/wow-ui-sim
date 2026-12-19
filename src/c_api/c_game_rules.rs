@@ -143,11 +143,14 @@ pub(crate) fn is_rule_value_active(value: &GameRuleValue) -> bool {
         .unwrap_or(value.as_float != 0.0 && !value.as_float.is_nan())
 }
 
-fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> LuaResult<bool> {
+pub(crate) fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> LuaResult<bool> {
+    let Some(key) = key_from_id(state, i64::from(rule_id)) else {
+        return Ok(false);
+    };
     let active = borrow_state(state)?
         .game_rules
         .rules
-        .get(&GameRuleKey::Id(rule_id))
+        .get(&key)
         .is_some_and(is_rule_value_active);
     Ok(active)
 }

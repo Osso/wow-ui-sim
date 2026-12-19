@@ -28,11 +28,8 @@ mod console_catalog;
 mod content_availability;
 mod covenant_renown;
 mod gamepad_bindings;
-mod gamepad_configuration;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_raw;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) mod gamepad_runtime;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_targeting;
 pub(crate) mod group_activity;
@@ -112,9 +109,6 @@ pub(crate) struct Observations {
     collection_observation: collection_observation::CollectionObservation,
     gamepad_bindings: gamepad_bindings::GamepadBindings,
     pet_displays: pet_displays::PetDisplays,
-    gamepad_configuration_ids: Vec<gamepad_configuration::ConfigId>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    pub(crate) gamepad_runtime: gamepad_runtime::GamepadRuntime,
     #[cfg(feature = "client-wowforever")]
     gamepad_raw_devices: Vec<gamepad_raw::RawDevice>,
     #[cfg(feature = "client-wowforever")]
@@ -148,7 +142,6 @@ fn register_second_observations(state: &mut LuaState) -> LuaResult<()> {
     modeled_reads::register(state)?;
     gamepad_bindings::register(state)?;
     pet_displays::register(state)?;
-    gamepad_configuration::register(state)?;
     activity_catalog::register(state)?;
     layout_catalog::register(state)?;
     client_catalog::register(state)?;
@@ -241,8 +234,8 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         "ObserveGamepadTargetSelection",
         gamepad_targeting::observe_selection,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let builder = gamepad_runtime::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = crate::c_api::gamepad_runtime::register_admin(builder)?;
     let builder = builder.set_function(
         "SetCharacterlessLoginActive",
         super::game_mode_display::set_characterless_login,
@@ -261,7 +254,10 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetCollectionObservation", collection_observation::supply)?
         .set_function("SetGamePadBindings", gamepad_bindings::supply)?
         .set_function("SetPetDisplayCatalog", pet_displays::supply)?
-        .set_function("SetGamePadConfigurationIDs", gamepad_configuration::supply)
+        .set_function(
+            "SetGamePadConfigurationIDs",
+            crate::c_api::gamepad_configuration::supply,
+        )
 }
 
 #[cfg(feature = "client-wowforever")]

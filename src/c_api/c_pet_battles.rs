@@ -30,7 +30,7 @@ fn register_pet_catalog(
         table_set_rust_fn_static(state, namespace, "GetIcon", get_icon)?;
         table_set_rust_fn_static(state, namespace, "GetName", get_name)?;
     }
-    if ACTIVE == ClientProfile::Mists {
+    if HAS_PET_BATTLES {
         table_set_rust_fn_static(state, namespace, "GetDisplayID", get_display_id)?;
     }
     Ok(())

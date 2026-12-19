@@ -1,30 +1,15 @@
 //! Real secure/global environment helpers exposed by the WoW client.
 
-use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
-
-const ENVIRONMENT_HELPERS_LUA: &str = r#"
-if GetGlobalEnvironment == nil then
-  function GetGlobalEnvironment()
-    return _G
-  end
-end
-
-if GetCurrentEnvironment == nil then
-  function GetCurrentEnvironment()
-    return getfenv(2)
-  end
-end
-
-if SwapToGlobalEnvironment == nil then
-  function SwapToGlobalEnvironment()
-    setfenv(2, _G)
-  end
-end
-"#;
+use rilua::{
+    LuaApiMut, LuaError, LuaResult, RuntimeError, Val, vm::closure::Closure, vm::state::LuaState,
+};
 
 pub(crate) fn register_environment_helpers(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "IsInGlobalEnvironment", is_in_global_environment)?;
-    lua.exec(ENVIRONMENT_HELPERS_LUA)
+    LuaApiMut::register_function(lua, "GetGlobalEnvironment", get_global_environment)?;
+    LuaApiMut::register_function(lua, "GetCurrentEnvironment", get_current_environment)?;
+    LuaApiMut::register_function(lua, "SwapToGlobalEnvironment", swap_to_global_environment)?;
+    Ok(())
 }
 
 fn is_in_global_environment(state: &mut LuaState) -> LuaResult<u32> {
@@ -37,12 +22,69 @@ fn is_in_global_environment(state: &mut LuaState) -> LuaResult<u32> {
                 return None;
             };
             match state.gc.closures.get(function) {
-                Some(rilua::vm::closure::Closure::Lua(closure)) => Some(closure.env),
+                Some(Closure::Lua(closure)) => Some(closure.env),
                 _ => None,
             }
         });
     state.push(Val::Bool(caller_environment == Some(state.global)));
     Ok(1)
+}
+
+fn get_global_environment(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Table(state.global));
+    Ok(1)
+}
+
+fn caller_function(state: &LuaState) -> Option<Val> {
+    state.call_stack[..state.ci].iter().rev().find_map(|frame| {
+        let value = state.stack_get(frame.func);
+        matches!(value, Val::Function(_)).then_some(value)
+    })
+}
+
+fn caller_environment(state: &LuaState) -> rilua::vm::gc::arena::GcRef<rilua::vm::table::Table> {
+    caller_function(state)
+        .and_then(|value| match value {
+            Val::Function(function) => {
+                state
+                    .gc
+                    .closures
+                    .get(function)
+                    .map(|closure| match closure {
+                        Closure::Lua(closure) => closure.env,
+                        Closure::Rust(_) => state.global,
+                    })
+            }
+            _ => None,
+        })
+        .unwrap_or(state.global)
+}
+
+fn get_current_environment(state: &mut LuaState) -> LuaResult<u32> {
+    let environment = caller_environment(state);
+    state.push(Val::Table(environment));
+    Ok(1)
+}
+
+fn swap_to_global_environment(state: &mut LuaState) -> LuaResult<u32> {
+    let global = state.global;
+    let Some(Val::Function(function)) = caller_function(state) else {
+        return Err(environment_change_error());
+    };
+    let Some(closure) = state.gc.closures.get_mut(function) else {
+        return Err(environment_change_error());
+    };
+    let Closure::Lua(closure) = closure else {
+        return Err(environment_change_error());
+    };
+    closure.env = global;
+    Ok(0)
+}
+
+fn environment_change_error() -> LuaError {
+    LuaError::Runtime(RuntimeError::new(
+        "'setfenv' cannot change environment of given object".to_string(),
+    ))
 }
 
 #[cfg(test)]

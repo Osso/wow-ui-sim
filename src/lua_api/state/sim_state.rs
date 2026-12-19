@@ -15,6 +15,10 @@ pub struct SimState {
     pub click_binding_profile: Vec<ClickBindingInfo>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
+    #[cfg(modern_retail_api)]
+    pub(crate) gamepad_configuration_ids: Vec<crate::c_api::gamepad_configuration::ConfigId>,
+    #[cfg(modern_retail_api)]
+    pub(crate) gamepad_runtime: crate::c_api::gamepad_runtime::GamepadRuntime,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) unit_observations:
         crate::lua_api::globals::real::unit_observations::UnitObservations,
@@ -64,7 +68,7 @@ pub struct SimState {
     /// INFERRED (R88fd; native evidence pending): host-supplied kiosk session.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
     /// Explicit empty-default R88q host inputs; no automatic server records.
@@ -132,10 +136,10 @@ pub struct SimState {
     pub performance_bar_protocol_types:
         Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
     /// Explicit mapped-stick input; None means no configured snapshot, not device absence.
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+    #[cfg(ptr_forever_api)]
     pub gamepad_mapped_sticks: Option<crate::c_api::c_game_pad::MappedStickSnapshot>,
     /// Independent free-look-hover policy; false default is a simulator guess.
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+    #[cfg(ptr_forever_api)]
     pub(crate) gamepad_allow_hover_events_with_free_look: bool,
     /// Explicit Wrath RAF link snapshot, keyed by represented unit GUID.
     #[cfg(feature = "client-wrath")]
@@ -317,7 +321,7 @@ pub struct SimState {
     pub guild_can_change_locale: bool,
     /// INFERRED R88fq (native evidence pending): supplied guild datacenter-change capability.
     pub guild_can_change_datacenter_locality: bool,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub(crate) guild_preferred_play: crate::c_api::c_guild_info::preferred_play::PreferredPlay,
     pub guild_request_inputs: crate::c_api::c_guild_info::GuildRequestInputs,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -778,11 +782,11 @@ pub struct SimState {
     pub spell_trade_skill_links: HashMap<u32, String>,
     pub spell_id_aliases: HashMap<String, u32>,
     /// UNKNOWN (R88i.14): host-supplied passive masks; empty by default.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_override_observations: HashMap<crate::c_api::c_spell::SpellOverrideRequest, u32>,
@@ -813,7 +817,7 @@ pub struct SimState {
     pub spell_cooldown_categories: HashMap<u32, i32>,
     /// Supplied autocast flags, keyed by spellbook slot and bank.
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub pending_spell_intros: HashSet<u32>,
     /// Supplied low-rank spell IDs for the current scenario.
     pub spellbook_low_rank: HashSet<u32>,
@@ -927,7 +931,7 @@ pub struct SimState {
     pub party_group_active: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) party_policy_flags: crate::c_api::c_party_info::PartyPolicyFlags,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub(crate) raid_list_status: crate::c_api::c_party_info::raid_list::RaidListStatus,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) instance_abandon_vote: crate::c_api::c_party_info::InstanceAbandonVoteState,
@@ -986,7 +990,7 @@ pub struct SimState {
     pub preferred_gamepad_interact_guid: Option<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_interacted_guid: Option<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     #[cfg(feature = "client-retail")]
@@ -1138,7 +1142,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub spell_reagent_pairs: HashMap<u32, Vec<(i32, i32)>>,
     /// Empty-default reagent metadata and nested-container input relationships.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub spell_reagent_inventory: crate::c_api::spell_reagent_inventory::SpellReagentInventory,
     /// Host-supplied visibility rows; a missing row publishes three false values on success.
     pub spell_visibility_results: Option<HashMap<(u32, u8), (bool, bool, bool)>>,
@@ -1476,7 +1480,7 @@ pub struct SimState {
         Option<Vec<crate::c_api::c_stable_info::pet_spec_infos::PetSpecInfo>>,
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub allow_recent_allies_see_location: bool,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub stable_reads: crate::c_api::c_stable_info::forever::StableReadState,
     /// Server dialogs opened by host inputs (item text, petitions, instance locks).
     #[cfg(feature = "interaction-dialogs")]
@@ -1584,7 +1588,7 @@ pub struct SimState {
     pub(crate) weekly_reset_schedule: crate::c_api::c_date_and_time::WeeklyResetSchedule,
     pub(crate) date_and_time_observation: crate::c_api::c_date_and_time::DateAndTimeObservation,
     /// Supplied game-world daylight observation, independent of civil time.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub(crate) is_day_time: bool,
     pub calendar_displayed_month: crate::c_api::c_calendar::DisplayedMonth,
     pub calendar_next_club_id: Option<u64>,
@@ -1624,7 +1628,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub bnet_selected_friend_index: Option<i32>,
     /// INFERRED local identity supplied to legacy `BNGetInfo` consumers.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub player_bnet_info: crate::lua_api::state_types::PlayerBattleNetInfo,
     /// Whether a local Battle.net account record was supplied for legacy getters.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1653,7 +1657,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
     /// Selected ignore identity; None means no supplied selection.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1662,7 +1666,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub selected_social_friend: Option<String>,
     /// Selected Battle.net block identity; None means no supplied selection.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     pub selected_bnet_block: Option<i32>,
     pub social_restrictions: SocialRestrictionsState,
     pub restricted_actions: [u8; 6],

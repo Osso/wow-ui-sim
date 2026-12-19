@@ -8,16 +8,17 @@ use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     LuaApiMut::register_function(state, "UnitIsGameObject", is_game_object)?;
-    if cfg!(feature = "client-wowforever") {
-        LuaApiMut::register_function(state, "UnitHasLootInteraction", has_loot)?;
-        LuaApiMut::register_function(state, "UnitIsInInteractRange", in_range)?;
-    }
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )) {
+    #[cfg(modern_retail_api)]
+    {
+        if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            LuaApiMut::register_function(state, "UnitHasLootInteraction", has_loot)?;
+            LuaApiMut::register_function(state, "UnitIsInInteractRange", in_range)?;
+        }
         LuaApiMut::register_function(state, "UnitIsInteractable", interactable)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         LuaApiMut::register_function(state, "SetUnitCursorTexture", set_unit_cursor_texture)?;
     }
     Ok(())
@@ -34,19 +35,22 @@ fn query(state: &mut LuaState, predicate: fn(UnitInteraction) -> bool) -> LuaRes
 fn is_game_object(state: &mut LuaState) -> LuaResult<u32> {
     query(state, |value| value.is_game_object)
 }
+#[cfg(modern_retail_api)]
 fn has_loot(state: &mut LuaState) -> LuaResult<u32> {
     query(state, |value| value.has_loot)
 }
+#[cfg(modern_retail_api)]
 fn in_range(state: &mut LuaState) -> LuaResult<u32> {
     query(state, |value| value.in_range)
 }
+#[cfg(modern_retail_api)]
 fn interactable(state: &mut LuaState) -> LuaResult<u32> {
     query(state, |value| value.interactable)
 }
 
 // Retail UnitDocumentation.lua:586; Forever :595.
 // INFERRED: the default selection uses supplied art for the resolved unit (R88h232).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn set_unit_cursor_texture(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{call_function_state, create_string, frame_id_from_stack};
     use crate::lua_bridge::stack_val;

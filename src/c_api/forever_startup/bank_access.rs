@@ -1,12 +1,24 @@
 //! INFERRED bank session, balance and tab operations shared by the two modern profiles.
 use super::{BankTabData, PurchasableBankTab, StartupInputs, read_bank_type};
+#[cfg(modern_retail_api)]
 use crate::c_api::{helpers::set_table_array, item_location::read_numeric_item_slot};
+#[cfg(modern_retail_api)]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
+#[cfg(modern_retail_api)]
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::borrow_state_mut;
+#[cfg(modern_retail_api)]
+use crate::lua_api::methods::create_table;
+#[cfg(modern_retail_api)]
 use crate::lua_api::state::SimState;
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+#[cfg(modern_retail_api)]
+use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
+use rilua::LuaResult;
+#[cfg(modern_retail_api)]
+use rilua::Val;
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -36,13 +48,19 @@ struct BankScenario {
     max_tabs: bool,
 }
 
+#[cfg(modern_retail_api)]
 pub(super) fn register(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     item_moves::register(state, ns)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         register_forever_tab_queries(state, ns)?;
     }
     for (name, method) in [
@@ -64,6 +82,7 @@ pub(super) fn register(
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_forever_tab_queries(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -77,6 +96,7 @@ fn register_forever_tab_queries(
     )
 }
 
+#[cfg(modern_retail_api)]
 fn bank_bag_inventory_slot(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::bag_info::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
     // VERIFIED (R88h168, 70707): the API publishes the native offsets. The UI adds one.
@@ -143,6 +163,7 @@ fn sync_bank_access(model: &mut StartupInputs, bank: i32, scenario: BankScenario
 // Forever 70707 BankDocumentation.lua:196–209. INFERRED (R88h90): the
 // default character/account capacity follows the published 9-tab BagIndex
 // ranges (forever_finite_constants.rs). A scenario may supply another limit.
+#[cfg(modern_retail_api)]
 fn fetch_max_tabs(state: &mut LuaState) -> LuaResult<u32> {
     let bank = read_bank_type(stack_val(state, 1))?;
     let host = borrow_state(state)?;
@@ -163,11 +184,13 @@ fn fetch_max_tabs(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn usable(model: &StartupInputs, bank: i32) -> bool {
     model.viewable_bank_types.contains(&bank)
         && model.bank_locked_reasons.get(&bank).copied().unwrap_or(0) == 0
 }
 
+#[cfg(modern_retail_api)]
 fn project_bool(
     state: &mut LuaState,
     project: impl FnOnce(&SimState, i32) -> bool,
@@ -178,9 +201,11 @@ fn project_bool(
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn can_use(state: &mut LuaState) -> LuaResult<u32> {
     project_bool(state, |host, bank| usable(&host.forever_startup, bank))
 }
+#[cfg(modern_retail_api)]
 fn supports_auto_deposit(state: &mut LuaState) -> LuaResult<u32> {
     project_bool(state, |host, bank| {
         host.forever_startup
@@ -189,6 +214,7 @@ fn supports_auto_deposit(state: &mut LuaState) -> LuaResult<u32> {
             .is_some_and(|access| access.auto_deposit)
     })
 }
+#[cfg(modern_retail_api)]
 fn supports_money_transfer(state: &mut LuaState) -> LuaResult<u32> {
     project_bool(state, |host, bank| {
         host.forever_startup
@@ -197,17 +223,20 @@ fn supports_money_transfer(state: &mut LuaState) -> LuaResult<u32> {
             .is_some_and(|access| access.money_transfer)
     })
 }
+#[cfg(modern_retail_api)]
 fn can_deposit(state: &mut LuaState) -> LuaResult<u32> {
     project_bool(state, |host, bank| {
         transfer_access(host, bank).is_some() && host.player.money > 0
     })
 }
+#[cfg(modern_retail_api)]
 fn can_withdraw(state: &mut LuaState) -> LuaResult<u32> {
     project_bool(state, |host, bank| {
         transfer_access(host, bank).is_some_and(|access| access.money > 0)
     })
 }
 
+#[cfg(modern_retail_api)]
 fn transfer_access(host: &SimState, bank: i32) -> Option<&BankAccess> {
     if !usable(&host.forever_startup, bank) {
         return None;
@@ -218,13 +247,16 @@ fn transfer_access(host: &SimState, bank: i32) -> Option<&BankAccess> {
         .filter(|access| access.money_transfer)
 }
 
+#[cfg(modern_retail_api)]
 fn deposit(state: &mut LuaState) -> LuaResult<u32> {
     transfer(state, true)
 }
+#[cfg(modern_retail_api)]
 fn withdraw(state: &mut LuaState) -> LuaResult<u32> {
     transfer(state, false)
 }
 
+#[cfg(modern_retail_api)]
 fn transfer(state: &mut LuaState, depositing: bool) -> LuaResult<u32> {
     let bank = read_bank_type(stack_val(state, 1))?;
     let amount = i64::from_stack(state, 2)?;
@@ -239,6 +271,7 @@ fn transfer(state: &mut LuaState, depositing: bool) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn update_balances(host: &mut SimState, bank: i32, amount: i64, depositing: bool) -> bool {
     let Some(access) = transfer_access(host, bank) else {
         return false;
@@ -266,6 +299,7 @@ fn update_balances(host: &mut SimState, bank: i32, amount: i64, depositing: bool
     true
 }
 
+#[cfg(modern_retail_api)]
 fn store_balance(model: &mut StartupInputs, bank: i32, stored: i64) {
     model
         .bank_access
@@ -274,6 +308,7 @@ fn store_balance(model: &mut StartupInputs, bank: i32, stored: i64) {
         .money = stored;
 }
 
+#[cfg(modern_retail_api)]
 fn purchased_ids(state: &mut LuaState) -> LuaResult<u32> {
     let bank = read_bank_type(stack_val(state, 1))?;
     let ids: Vec<u32> = borrow_state(state)?
@@ -292,6 +327,7 @@ fn purchased_ids(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn close(state: &mut LuaState) -> LuaResult<u32> {
     let was_open = {
         let mut host = borrow_state_mut(state)?;
@@ -305,6 +341,7 @@ fn close(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn purchase(state: &mut LuaState) -> LuaResult<u32> {
     let bank = read_bank_type(stack_val(state, 1))?;
     if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
@@ -318,6 +355,7 @@ fn purchase(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn purchase_tab(host: &mut SimState, bank: i32) -> bool {
     let model = &mut host.forever_startup;
     if !usable(model, bank) || !model.purchasable_bank_types.contains(&bank) {
@@ -348,6 +386,7 @@ fn purchase_tab(host: &mut SimState, bank: i32) -> bool {
     true
 }
 
+#[cfg(modern_retail_api)]
 fn update_tab(state: &mut LuaState) -> LuaResult<u32> {
     let bank = read_bank_type(stack_val(state, 1))?;
     let id = u32::from_stack(state, 2)?;
@@ -377,6 +416,7 @@ fn update_tab(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn read_icon(state: &mut LuaState) -> LuaResult<u32> {
     if matches!(stack_val(state, 4), Val::Num(_)) {
         return u32::from_stack(state, 4);
@@ -386,6 +426,7 @@ fn read_icon(state: &mut LuaState) -> LuaResult<u32> {
         .map_err(|_| runtime_error("bank tab icon must be a file ID"))
 }
 
+#[cfg(modern_retail_api)]
 fn change_tab(
     model: &mut StartupInputs,
     bank: i32,
@@ -410,6 +451,7 @@ fn change_tab(
     true
 }
 
+#[cfg(modern_retail_api)]
 fn item_allowed(state: &mut LuaState) -> LuaResult<u32> {
     let bank = read_bank_type(stack_val(state, 1))?;
     let location = stack_val(state, 2);
@@ -423,6 +465,7 @@ fn item_allowed(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn item_allowed_in_bank(host: &SimState, bank: i32, id: u32) -> bool {
     host.forever_startup
         .bank_access

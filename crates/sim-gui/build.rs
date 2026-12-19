@@ -2,9 +2,13 @@ use std::path::{Path, PathBuf};
 
 #[path = "../../build/locked_rilua.rs"]
 mod locked_rilua;
+#[path = "../../build/modern_retail_api.rs"]
+mod modern_retail_api;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=../../build/modern_retail_api.rs");
+    modern_retail_api::emit();
     publish_rilua_compiler_revision();
     embed_windows_icon();
 }

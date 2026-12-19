@@ -1,8 +1,11 @@
 //! Weapon enchant snapshots shared by C_Item and the legacy temporary-enchant query.
 
+use crate::lua_api::methods::borrow_state;
+#[cfg(modern_retail_api)]
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
+    borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
+#[cfg(modern_retail_api)]
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
 use rilua::vm::state::LuaState;
@@ -23,6 +26,7 @@ pub struct WeaponEnchant {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     LuaApiMut::register_function(state, "GetWeaponEnchantInfo", legacy_info)?;
+    #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -36,6 +40,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn cancel_enchant(state: &mut LuaState) -> LuaResult<u32> {
     let slot = validate_weapon_slot(stack_val(state, 1))?;
     let enchant_type = u32::from_stack(state, 2)?;
@@ -52,6 +57,7 @@ fn cancel_enchant(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn weapon_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = validate_weapon_slot(stack_val(state, 1))?;
     let enchants = borrow_state(state)?.weapon_enchants[slot].clone();
@@ -67,6 +73,7 @@ fn weapon_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn validate_weapon_slot(value: Val) -> LuaResult<usize> {
     match value {
         Val::Num(0.0) => Ok(0),
@@ -78,6 +85,7 @@ fn validate_weapon_slot(value: Val) -> LuaResult<usize> {
     }
 }
 
+#[cfg(modern_retail_api)]
 fn serialize_enchant(state: &mut LuaState, enchant: &WeaponEnchant) -> Val {
     let entry = create_table(state);
     table_set(state, entry, "hasEnchant", Val::Bool(true));

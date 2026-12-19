@@ -71,9 +71,7 @@ pub(crate) struct GlobalObservations {
     /// INFERRED R88h114: item IDs with supplied profession-bag classification.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     profession_bag_item_ids: BTreeSet<u32>,
-    #[cfg(feature = "client-wowforever")]
     platform_handheld: bool,
-    #[cfg(feature = "client-wowforever")]
     display_raid_roles_in_social_frame: bool,
     /// INFERRED session-local preference (LocalizationDocumentation.lua:140,164).
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -247,25 +245,22 @@ const QUERIES: &[(&str, RustFn)] = &[
         "IsInventoryItemProfessionBag",
         is_inventory_item_profession_bag,
     ),
-    // Forever ClientDocumentation.lua:62.
-    #[cfg(feature = "client-wowforever")]
+];
+
+#[cfg(modern_retail_api)]
+const MODERN_SOCIAL_QUERIES: &[(&str, RustFn)] = &[
     ("PlatformIsHandheld", platform_is_handheld),
-    // Forever PlayerScriptDocumentation.lua:1729.
-    #[cfg(feature = "client-wowforever")]
     ("ShouldDisplayRaidRolesInSocialFrame", display_raid_roles),
-    #[cfg(feature = "client-wowforever")]
     (
         "ShouldDisplayStoryModeTooltipInSocialFrame",
         show_story_raid_tooltip,
     ),
-    #[cfg(feature = "client-wowforever")]
     ("GetGlancingBlowChance", super::glancing::chance),
-    #[cfg(feature = "client-wowforever")]
     ("GetGlancingBlowPenalty", super::glancing::penalty),
 ];
 
 // Forever PlayerScriptDocumentation.lua:1738. The consumer also checks difficulty.
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn show_story_raid_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.world.story_raid_social_tooltip;
     state.push(Val::Bool(enabled));
@@ -275,6 +270,12 @@ fn show_story_raid_tooltip(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
+    }
+    #[cfg(modern_retail_api)]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        for &(name, handler) in MODERN_SOCIAL_QUERIES {
+            LuaApiMut::register_function(lua, name, handler)?;
+        }
     }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "LoadURLIndex", load_url_index)?;
@@ -368,14 +369,14 @@ fn player_difficulty_change(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn platform_is_handheld(state: &mut LuaState) -> LuaResult<u32> {
     let handheld = borrow_state(state)?.global_observations.platform_handheld;
     state.push(Val::Bool(handheld));
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn display_raid_roles(state: &mut LuaState) -> LuaResult<u32> {
     let display = borrow_state(state)?
         .global_observations

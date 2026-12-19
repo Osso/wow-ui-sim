@@ -12,7 +12,7 @@ pub(super) struct GroupActivity {
     delve_in_progress: bool,
     abandon_vote_cooldown: Option<VoteCooldown>,
     nearby_creatures: BTreeMap<u32, Vec<CreaturePosition>>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     nearby_game_objects: BTreeMap<u32, Vec<CreaturePosition>>,
 }
 
@@ -64,7 +64,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ],
         )?;
         crate::lua_api::globals::real::closest_unit_position::register(state)?;
-        #[cfg(feature = "client-wowforever")]
         crate::lua_api::globals::real::closest_unit_position::register_game_object(state)?;
     }
     Ok(())
@@ -110,7 +109,7 @@ pub(crate) fn closest_creature_position(state: &LuaState, id: u32) -> LuaResult<
     Ok(closest)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub(crate) fn closest_game_object_position(
     state: &LuaState,
     id: u32,

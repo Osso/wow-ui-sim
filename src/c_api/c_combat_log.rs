@@ -3,8 +3,6 @@
 //! Current-event data belongs to Internal/Secure, not public C_CombatLog. Mark
 //! the public member absent before generic namespace lookup can synthesize it.
 
-#[cfg(feature = "client-wowforever")]
-use crate::lua_api::methods::create_table;
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -39,9 +37,7 @@ pub(crate) fn register_restriction(state: &mut LuaState) -> LuaResult<()> {
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn register_publication(state: &mut LuaState) -> LuaResult<()> {
     let public = super::ensure_namespace(state, "C_CombatLog")?;
-    let removed = create_table(state);
-    table_set(state, removed, "GetCurrentEventInfo", Val::Bool(true));
-    table_set(state, Val::Table(public), "__wow_removed_keys", removed);
+    super::mark_namespace_keys_removed(state, public, &["GetCurrentEventInfo"]);
     Ok(())
 }
 

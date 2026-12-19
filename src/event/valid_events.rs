@@ -1,8 +1,74 @@
 //! Profile/epoch selection stays above the feature-neutral event crate.
+use crate::client_profile::{ACTIVE, ClientProfile, is_retail_profile};
+use sim_event::product_events::{self, EventProduct};
 use sim_event::valid_events::ValidationPolicy;
-pub use sim_event::valid_events::{
-    callback_events, is_callback_event, is_restricted_event, restricted_events,
-};
+
+fn active_product() -> Option<EventProduct> {
+    match ACTIVE {
+        ClientProfile::Ptr => Some(EventProduct::Ptr),
+        ClientProfile::WowForever => Some(EventProduct::Forever),
+        ClientProfile::Retail if is_retail_profile() => Some(EventProduct::Retail),
+        _ => None,
+    }
+}
+
+fn product_knows_event(product: EventProduct, name: &str) -> bool {
+    product_events::is_registerable(product, name)
+        || product_events::is_callback(product, name)
+        || product_events::is_restricted(product, name)
+        || product_events::is_valid(product, name)
+}
+
+fn product_or_base<T>(
+    product: EventProduct,
+    name: &str,
+    product_query: fn(EventProduct, &str) -> T,
+    base_query: fn(&str) -> T,
+) -> T {
+    if product_knows_event(product, name) {
+        product_query(product, name)
+    } else {
+        base_query(name)
+    }
+}
+
+pub fn is_callback_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return product_or_base(
+            product,
+            name,
+            product_events::is_callback,
+            sim_event::is_callback_event,
+        );
+    }
+    sim_event::is_callback_event(name)
+}
+
+pub fn is_restricted_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return product_or_base(
+            product,
+            name,
+            product_events::is_restricted,
+            sim_event::is_restricted_event,
+        );
+    }
+    sim_event::is_restricted_event(name)
+}
+
+pub fn callback_events() -> &'static [&'static str] {
+    if let Some(product) = active_product() {
+        return product_events::callback_events(product);
+    }
+    sim_event::callback_events()
+}
+
+pub fn restricted_events() -> &'static [&'static str] {
+    if let Some(product) = active_product() {
+        return product_events::restricted_events(product);
+    }
+    sim_event::restricted_events()
+}
 
 /// W26: both the frame and global callback APIs use the same uppercase hash gates.
 pub(crate) const STRICT_CALLBACKS: bool = matches!(
@@ -102,12 +168,28 @@ fn is_world_loot_equipment_event(name: &str) -> bool {
 }
 
 pub fn is_registerable_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return is_world_loot_equipment_event(name)
+            || is_ptr_event(name)
+            || crate::c_api::forever_startup::accepts_event(name)
+            || product_or_base(product, name, product_events::is_registerable, |event| {
+                sim_event::is_registerable_event(event, POLICY)
+            });
+    }
     is_world_loot_equipment_event(name)
         || is_ptr_event(name)
         || crate::c_api::forever_startup::accepts_event(name)
         || sim_event::is_registerable_event(name, POLICY)
 }
 pub fn is_valid_event(name: &str) -> bool {
+    if let Some(product) = active_product() {
+        return is_world_loot_equipment_event(name)
+            || is_ptr_event(name)
+            || crate::c_api::forever_startup::accepts_event(name)
+            || product_or_base(product, name, product_events::is_valid, |event| {
+                sim_event::is_valid_event(event, POLICY)
+            });
+    }
     is_world_loot_equipment_event(name)
         || is_ptr_event(name)
         || crate::c_api::forever_startup::accepts_event(name)
@@ -149,6 +231,9 @@ mod patch_12_1_tests {
             "BATTLE_NET_FRIEND_TAG_ENABLED_STATUS_UPDATED"
         ));
         assert!(is_registerable_event("EXTERNAL_EVENT_LAUNCH_URL_FAILED"));
+        assert!(is_registerable_event(
+            "SECURE_TRANSFER_CONFIRM_HOUSING_PURCHASE"
+        ));
         assert!(is_registerable_event("GROUP_BUFF_VISUAL_ALERTS_CHANGED"));
         assert!(is_registerable_event("HOUSING_BLUEPRINT_IMPORT_STARTED"));
         assert!(is_registerable_event("UNIT_PING_PIN_ADDED"));
