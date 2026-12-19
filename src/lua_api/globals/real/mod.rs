@@ -63,13 +63,13 @@ pub mod event_callbacks;
 pub(crate) mod fast_string_sub;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_difficulty_info;
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod game_message_info;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod glancing;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod global_observations;
@@ -284,7 +284,7 @@ pub(crate) mod spell_confirmation_prompts;
 pub mod spell_flyout_legacy;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub mod string_extensions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod system_events;

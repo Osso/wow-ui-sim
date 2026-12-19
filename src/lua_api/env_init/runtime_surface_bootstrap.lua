@@ -93,7 +93,10 @@ local __wow_namespace_mt = {
     if rawget(t, "__wow_strict_namespace") then
       return nil
     end
-    local removed = rawget(t, "__wow_ptr_removed_keys") or rawget(t, "__wow_removed_keys")
+    local removedMap = rawget(_G, "__wow_namespace_removed_keys")
+    local removed = rawget(t, "__wow_ptr_removed_keys")
+      or (type(removedMap) == "table" and removedMap[t])
+      or rawget(t, "__wow_removed_keys")
     if type(removed) == "table" and removed[key] then
       return nil
     end

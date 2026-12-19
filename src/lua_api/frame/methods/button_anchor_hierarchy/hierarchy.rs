@@ -311,27 +311,38 @@ pub(super) fn get_additional_regions(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_parent_key(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let key = {
+    let key = find_live_parent_key(state, id)?;
+    key.into_stack(state)
+}
+
+fn find_live_parent_key(state: &mut LuaState, child_id: u64) -> LuaResult<Option<String>> {
+    let (parent_id, preferred) = {
         let sim = borrow_state(state)?;
-        sim.widgets.get(id).and_then(|child| {
-            child.parent_key.clone().or_else(|| {
-                child
-                    .parent_id
-                    .and_then(|parent_id| find_parent_key_for_child(&sim.widgets, parent_id, id))
-            })
-        })
+        let Some(child) = sim.widgets.get(child_id) else {
+            return Ok(None);
+        };
+        let Some(parent_id) = child.parent_id else {
+            return Ok(None);
+        };
+        (parent_id, child.parent_key.clone())
     };
-    match key {
-        Some(k) => {
-            let val = create_string(state, &k);
-            state.push(val);
-            Ok(1)
-        }
-        None => {
-            state.push(Val::Nil);
-            Ok(1)
-        }
+    let parent = frame_ref(state, parent_id)?;
+    // Reassigning an existing Lua key bypasses __newindex and its Rust mirror.
+    if preferred
+        .as_deref()
+        .is_some_and(|key| parent_key_points_to(state, parent, key, child_id))
+    {
+        return Ok(preferred);
     }
+    let aliases = parent_keys_for_child(&borrow_state(state)?.widgets, parent_id, child_id);
+    Ok(aliases
+        .into_iter()
+        .find(|key| parent_key_points_to(state, parent, key, child_id)))
+}
+
+fn parent_key_points_to(state: &mut LuaState, parent: Val, key: &str, child_id: u64) -> bool {
+    let value = table_get(state, parent, key);
+    extract_frame_id(state, value) == Some(child_id)
 }
 
 pub(super) fn set_parent_key(state: &mut LuaState) -> LuaResult<u32> {
@@ -387,54 +398,27 @@ fn update_parent_key_state(
     key: &str,
     clear_existing: bool,
 ) -> LuaResult<Vec<String>> {
+    let existing_key = if clear_existing {
+        None
+    } else {
+        find_live_parent_key(state, child_id)?
+    };
     let mut sim = borrow_state_mut(state)?;
-    let existing_key = existing_parent_key_for_child(&sim.widgets, parent_id, child_id);
     let aliases_to_clear = if clear_existing {
         parent_keys_for_child(&sim.widgets, parent_id, child_id)
     } else {
         Vec::new()
     };
-
     if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
-        if clear_existing {
-            parent
-                .children_keys
-                .retain(|_, mapped_id| *mapped_id != child_id);
+        for alias in &aliases_to_clear {
+            parent.children_keys.remove(alias);
         }
         parent.children_keys.insert(key.to_string(), child_id);
     }
     if let Some(child) = sim.widgets.get_mut(child_id) {
-        child.parent_key = if clear_existing {
-            Some(key.to_string())
-        } else {
-            existing_key.or_else(|| Some(key.to_string()))
-        };
+        child.parent_key = Some(existing_key.unwrap_or_else(|| key.to_string()));
     }
     Ok(aliases_to_clear)
-}
-
-fn existing_parent_key_for_child(
-    widgets: &WidgetRegistry,
-    parent_id: u64,
-    child_id: u64,
-) -> Option<String> {
-    widgets
-        .get(child_id)
-        .and_then(|child| child.parent_key.clone())
-        .or_else(|| find_parent_key_for_child(widgets, parent_id, child_id))
-}
-
-fn find_parent_key_for_child(
-    widgets: &WidgetRegistry,
-    parent_id: u64,
-    child_id: u64,
-) -> Option<String> {
-    widgets.get(parent_id).and_then(|parent| {
-        parent
-            .children_keys
-            .iter()
-            .find_map(|(key, mapped_id)| (*mapped_id == child_id).then(|| key.clone()))
-    })
 }
 
 fn parent_keys_for_child(widgets: &WidgetRegistry, parent_id: u64, child_id: u64) -> Vec<String> {

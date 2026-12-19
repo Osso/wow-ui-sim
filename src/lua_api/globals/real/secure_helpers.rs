@@ -19,6 +19,13 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::collections::HashMap;
 
+fn securecopy_error(state: &LuaState, message: &str) -> rilua::LuaError {
+    let taint = rilua::api::stack_taint_origin(state)
+        .map(|origin| format!("Lua Taint: {origin}"))
+        .unwrap_or_else(|| "No Lua Taint".to_owned());
+    runtime_error(format!("{message}\n{taint}"))
+}
+
 const DEFAULT_MAX_TRAVERSAL_DEPTH: f64 = 100.0;
 
 /// Maintain the current secure allowlist on profiles whose generated docs declare these names.
@@ -352,18 +359,13 @@ impl SecureCopy {
         depth: f64,
     ) -> LuaResult<Val> {
         if native_frame_id_from_val(state, value).is_some() {
-            if self.permit_script_objects {
-                return Ok(value);
-            }
-            return Err(runtime_error("securecopy: cannot copy a script object"));
+            return self.copy_script_object(state, value);
         }
         if let Some(copy) = self.copies.get(&source) {
             return Ok(Val::Table(*copy));
         }
         if depth > self.max_depth {
-            return Err(runtime_error(
-                "securecopy: maximum traversal depth exceeded",
-            ));
+            return Err(self.traversal_depth_error(state));
         }
         let copy = state.gc.alloc_table(Table::new());
         self.anchor(state, Val::Table(copy))?;
@@ -374,6 +376,26 @@ impl SecureCopy {
             self.store(state, copy, key, entry)?;
         }
         Ok(Val::Table(copy))
+    }
+
+    fn traversal_depth_error(&self, state: &LuaState) -> rilua::LuaError {
+        securecopy_error(
+            state,
+            &format!(
+                "securecopy(): attempted to deep copy a table exceeding the maximum traversal depth of {}",
+                self.max_depth
+            ),
+        )
+    }
+
+    fn copy_script_object(&self, state: &LuaState, value: Val) -> LuaResult<Val> {
+        if self.permit_script_objects {
+            return Ok(value);
+        }
+        Err(securecopy_error(
+            state,
+            "securecopy(): cannot securely copy a script object table (operation not permitted by this call)",
+        ))
     }
 
     fn store(

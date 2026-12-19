@@ -99,6 +99,10 @@ pub(crate) fn replay_runtime_template_parent_links(
     apply_template_parent_links(state, frame_id, &chain)
 }
 
+pub(crate) fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    runtime::fire_frame_on_load_reporting_errors(state, frame_id)
+}
+
 pub(crate) use runtime_synthetic_children::ensure_runtime_slider_children;
 
 pub(crate) fn apply_runtime_template_chain_with_frame_overrides(
@@ -143,7 +147,7 @@ fn apply_runtime_template_chain_impl(
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
     apply_template_parent_links(state, frame_id, &chain)?;
-    apply_chain_entries(state, frame_id, &chain)?;
+    apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
     create_runtime_template_child_frames(state, &state_rc, frame_id, &frame_name, &chain)?;
@@ -208,6 +212,7 @@ fn create_runtime_template_child_frames(
 fn fire_deferred_child_on_loads(state: &mut LuaState, child_ids: &[u64]) -> LuaResult<()> {
     for child_id in child_ids {
         runtime::fire_frame_on_load(state, *child_id)?;
+        runtime::fire_frame_on_show(state, *child_id)?;
         resolve_runtime_template_named_anchors(state, *child_id)?;
     }
     Ok(())
@@ -268,6 +273,7 @@ fn apply_template_parent_links(
 
 fn apply_chain_entries(
     state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
@@ -279,24 +285,48 @@ fn apply_chain_entries(
         )?;
     }
     for entry in chain {
-        runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)?;
-        apply_template_partition_marker(state, frame_id, &entry.frame);
-        apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
-        let previous_local_source = install_template_local_source(state, entry.local_source);
-        apply_block_mixins(state, frame_id, entry.frame.mixins())?;
-        apply_template_key_values(state, frame_id, entry.frame.all_key_values());
-        attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
-        restore_template_local_source(state, previous_local_source);
-        let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
-        if let Some(scripts) = entry.frame.scripts() {
-            apply_scripts_with_declaration_taint(
-                state,
-                entry,
-                frame_id,
-                scripts,
-                entry_is_intrinsic,
-            )?;
-        }
+        apply_template_entry_data(state, frame_id, entry)?;
+    }
+    for entry in chain {
+        apply_template_entry_scripts(state, state_rc, frame_id, entry)?;
+    }
+    Ok(())
+}
+
+fn apply_template_entry_data(
+    state: &mut LuaState,
+    frame_id: u64,
+    entry: &crate::xml::TemplateEntry,
+) -> LuaResult<()> {
+    runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)?;
+    apply_template_partition_marker(state, frame_id, &entry.frame);
+    apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
+    let previous_local_source = install_template_local_source(state, entry.local_source);
+    apply_block_mixins(state, frame_id, entry.frame.mixins())?;
+    apply_template_key_values(state, frame_id, entry.frame.all_key_values());
+    attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
+    restore_template_local_source(state, previous_local_source);
+    Ok(())
+}
+
+fn apply_template_entry_scripts(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    entry: &crate::xml::TemplateEntry,
+) -> LuaResult<()> {
+    use crate::lua_api::globals::template::direct;
+    direct::apply_xml_frame_level(state_rc, frame_id, &entry.frame, "");
+    direct::apply_xml_frame_strata(state_rc, frame_id, &entry.frame, "");
+    let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
+    for warning in &entry.frame.dynamic_intrinsic_warnings {
+        crate::lua_api::warnings::queue_operation_warning_state(
+            state,
+            format!("Unknown frame type: {warning}"),
+        );
+    }
+    if let Some(scripts) = entry.frame.scripts_merged() {
+        apply_scripts_with_declaration_taint(state, entry, frame_id, &scripts, entry_is_intrinsic)?;
     }
     Ok(())
 }
@@ -314,14 +344,13 @@ fn finalize_template_frame(
     if let RuntimeTemplateOverrides::Options(flags) = overrides {
         flags.apply(state, frame_id)?;
     }
-    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
-    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
-        state, frame_id,
-    )?;
-    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)?;
+    repair_template_frame_aliases(state, frame_id)?;
     resolve_runtime_template_named_anchors(state, frame_id)?;
     if fire_on_load {
         runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
+        if !dispatches_initial_show_separately(overrides) {
+            runtime::fire_frame_on_show(state, frame_id)?;
+        }
     }
 
     // `OnLoad` handlers can re-anchor using named keys (for example after
@@ -329,6 +358,19 @@ fn finalize_template_frame(
     // named-key anchors are still fixed against freshly created sibling layers.
     resolve_runtime_template_named_anchors(state, frame_id)?;
     Ok(())
+}
+
+fn repair_template_frame_aliases(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
+    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
+        state, frame_id,
+    )?;
+    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)
+}
+
+fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -> bool {
+    matches!(overrides, RuntimeTemplateOverrides::Options(_))
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 
 /// Re-resolve `$parent.X` style anchors for a runtime template frame subtree
@@ -542,6 +584,7 @@ pub(crate) fn first_fast_install_miss(scripts: &crate::xml::ScriptsXml) -> Optio
         .or_else(|| first_fast_handler_miss_in_group(pointer_method_only_handlers(scripts)))
         .or_else(|| first_fast_handler_miss_in_group(text_method_only_handlers(scripts)))
         .or_else(|| first_fast_handler_miss_in_group(state_method_only_handlers(scripts)))
+        .or_else(|| first_fast_handler_miss_in_group(actor_method_only_handlers(scripts)))
         .or_else(|| first_fast_handler_miss_in_group(tooltip_method_only_handlers(scripts)))
 }
 
@@ -565,36 +608,34 @@ fn apply_fast_scripts(
     Ok(true)
 }
 
+macro_rules! collect_script_groups {
+    ($handlers:expr, $scripts:expr, $intrinsic:expr;
+     $($group:ident),+ $(,)?) => {
+        $(
+            collect_fast_handler_group($handlers, $group($scripts), $intrinsic)?;
+        )+
+    };
+}
+
 fn collect_fast_handlers(
     scripts: &crate::xml::ScriptsXml,
     intrinsic_default_scripts: bool,
 ) -> Option<Vec<(&'static str, FastScriptInstall<'_>)>> {
+    if !scripts.precompile.is_empty() {
+        return None;
+    }
     let mut handlers = Vec::new();
-    collect_fast_handler_group(
+    collect_script_groups!(
         &mut handlers,
-        base_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        pointer_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        text_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        state_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
-    collect_fast_handler_group(
-        &mut handlers,
-        tooltip_method_only_handlers(scripts),
-        intrinsic_default_scripts,
-    )?;
+        scripts,
+        intrinsic_default_scripts;
+        base_method_only_handlers,
+        pointer_method_only_handlers,
+        text_method_only_handlers,
+        state_method_only_handlers,
+        actor_method_only_handlers,
+        tooltip_method_only_handlers,
+    );
     Some(handlers)
 }
 
@@ -712,6 +753,28 @@ fn describe_fast_script_miss(handler_name: &str, script: &crate::xml::ScriptBody
     }
 }
 
+macro_rules! actor_script_fields {
+    ($count:expr; $(($name:literal, $field:ident)),+ $(,)?) => {
+        pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
+            matches!(handler, "OnLoad" | "OnUpdate" | $($name)|+)
+        }
+
+        fn actor_method_only_handlers(
+            scripts: &crate::xml::ScriptsXml,
+        ) -> [MethodOnlyScript<'_>; $count] {
+            [$(($name, scripts.$field.last()),)+]
+        }
+    };
+}
+
+actor_script_fields! {
+    4;
+    ("OnAnimFinished", on_anim_finished),
+    ("OnModelCleared", on_model_cleared),
+    ("OnModelLoaded", on_model_loaded),
+    ("OnModelLoading", on_model_loading),
+}
+
 fn base_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 10] {
     [
         ("OnLoad", scripts.on_load.last()),
@@ -819,15 +882,17 @@ fn template_key_value(
     source: Option<&str>,
 ) -> Val {
     match (value_type, source) {
-        (Some("number"), _) => value.parse::<f64>().map(Val::Num).unwrap_or(Val::Nil),
-        (Some("boolean"), _) => Val::Bool(value.eq_ignore_ascii_case("true")),
+        (Some("number"), _) => Val::Num(value.parse::<f64>().unwrap_or(0.0)),
+        (Some("boolean"), _) => Val::Bool(
+            value.eq_ignore_ascii_case("true")
+                || value.parse::<f64>().is_ok_and(|number| number != 0.0),
+        ),
         (Some("global"), _) => resolve_global_path(state, value),
         (Some("local"), _) | (_, Some("local")) => {
             let local_key = if value.is_empty() { key } else { value };
             resolve_local_template_path(state, local_key)
         }
-        // Auto-detect numbers when type is not specified (WoW behavior)
-        (None, _) if value.parse::<f64>().is_ok() => Val::Num(value.parse().unwrap()),
+        (None, _) => create_string(state, value),
         _ => create_string(state, value),
     }
 }

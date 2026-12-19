@@ -2,8 +2,8 @@
 
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 pub(super) fn frame_id(state: &LuaState, index: i32) -> LuaResult<u64> {
     crate::lua_api::methods::frame_id_from_stack(state, index)
@@ -15,10 +15,8 @@ pub(super) fn arg_bool(state: &LuaState, index: i32) -> bool {
 }
 
 pub(super) fn opt_f32(state: &LuaState, index: i32) -> f32 {
-    match stack_val(state, index) {
-        Val::Num(n) => n as f32,
-        _ => 0.0,
-    }
+    crate::lua_api::frame::methods::methods_helpers::numeric_f32(state, stack_val(state, index))
+        .unwrap_or(0.0)
 }
 
 fn raw_frame_size(state: &crate::lua_api::state::SimState, id: u64) -> (f32, f32) {

@@ -98,7 +98,8 @@ fn c_auction_house_get_cancel_cost(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
         return Ok(1);
     }
-    let buyout = sim.auction_owned
+    let buyout = sim
+        .auction_owned
         .iter()
         .find(|row| row.auction_id == auction_id)
         .map(|row| row.buyout_amount)
@@ -250,7 +251,7 @@ const ITEM_SEARCH_RESULTS_UPDATED: &str = "ITEM_SEARCH_RESULTS_UPDATED";
 
 // Forever 70707 AuctionHouseDocumentation.lua:358–370. INFERRED sample
 // selection: first listing for the complete key, with player enchants/gems cleared.
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
     let link = with_item_search_buckets(state, arg, |buckets| {
@@ -265,7 +266,7 @@ fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn clean_sample_link(link: &str) -> Option<String> {
     let (_, payload) = link.split_once("item:")?;
     let payload = payload.split('|').next()?;
@@ -277,7 +278,10 @@ fn clean_sample_link(link: &str) -> Option<String> {
         *field = "";
     }
     let payload = parts.join(":");
-    Some(format!("|cnIQ{}:|Hitem:{payload}|h[{}]|h|r", item.quality, item.name))
+    Some(format!(
+        "|cnIQ{}:|Hitem:{payload}|h[{}]|h|r",
+        item.quality, item.name
+    ))
 }
 
 fn c_auction_house_get_num_item_search_results(state: &mut LuaState) -> LuaResult<u32> {
@@ -339,12 +343,13 @@ fn is_personal_item_listing(
     key: ItemSearchKey,
     entry: &ItemSearchResultInfo,
 ) -> bool {
-    entry.owners.len() == 1 && sim.auction_owned.iter().any(|owned| {
-        i64::from(owned.auction_id) == entry.auction_id
-            && owned.item_id == key.0
-            && owned.item_level == key.1
-            && owned.status == AUCTION_STATUS_ACTIVE
-    })
+    entry.owners.len() == 1
+        && sim.auction_owned.iter().any(|owned| {
+            i64::from(owned.auction_id) == entry.auction_id
+                && owned.item_id == key.0
+                && owned.item_level == key.1
+                && owned.status == AUCTION_STATUS_ACTIVE
+        })
 }
 
 fn c_auction_house_get_item_search_results_quantity(state: &mut LuaState) -> LuaResult<u32> {

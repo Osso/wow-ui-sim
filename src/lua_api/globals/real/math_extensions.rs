@@ -3,12 +3,12 @@
 //! `Blizzard_SharedXMLBase/MathUtil.lua` aliases these functions directly, so
 //! they must be registered before Blizzard source loads.
 
-use crate::lua_api::methods::{table_get, table_set};
+use crate::lua_api::methods::table_get;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-// R88y.y2 verifies the ordinary alias to base math.random; its later replacement stays unknown. Evidence: pr46-49-decomp-answers.md, sections R88y.y2.
+// R88y.y2 verifies the ordinary alias to the base math.random handler; its later replacement stays unknown. Evidence: pr46-49-decomp-answers.md, sections R88y.y2.
 pub(crate) fn register_retail_fast_random_alias(lua: &mut rilua::Lua) -> LuaResult<()> {
     if !crate::client_profile::is_active_retail_12_1_5() {
         return Ok(());
@@ -20,8 +20,12 @@ pub(crate) fn register_retail_fast_random_alias(lua: &mut rilua::Lua) -> LuaResu
     if !matches!(random, Val::Function(_)) {
         return Err(runtime_error("base math.random handler is unavailable"));
     }
-    let global = state.global;
-    table_set(state, Val::Table(global), "fastrandom", random);
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "fastrandom",
+        rilua::stdlib::math::math_random,
+    )?;
     Ok(())
 }
 

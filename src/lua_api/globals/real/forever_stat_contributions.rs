@@ -104,6 +104,13 @@ const GLOBALS: &[(&str, RustFn)] = &[
 ];
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        return Ok(());
+    }
     for &(name, function) in GLOBALS {
         LuaApiMut::register_function(lua, name, function)?;
     }

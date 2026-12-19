@@ -765,7 +765,17 @@ impl Frame {
         if widget_type == WidgetType::EditBox {
             frame.initialize_editbox();
         }
+        if widget_type == WidgetType::FontString {
+            frame.initialize_font_string();
+        }
         frame
+    }
+
+    fn initialize_font_string(&mut self) {
+        self.width = 1.0;
+        self.height = 1.0;
+        self.width_is_text_auto = true;
+        self.height_is_text_auto = true;
     }
 
     fn initialize_editbox(&mut self) {

@@ -390,7 +390,7 @@ pub struct PetState {
     /// Independent summoned-pet spell bonus damage; None means no stat input.
     pub spell_bonus_damage: Option<f64>,
     /// Host-supplied summoned-pet percentages; zero is the scenario default.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub combat_stats: super::globals::real::pet_stats::PetCombatStats,
     /// Current summoned pet portrait texture. Drives `GetPetIcon`; `None`
     /// represents no summoned pet.
@@ -422,7 +422,7 @@ pub struct PetState {
     /// `"Loyal"`). Drives `GetPetLoyalty`. Empty when no pet.
     pub loyalty_label: String,
     /// Supplied Forever summoned-pet diet, training and presentation inputs.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub forever: crate::c_api::c_pet_forever::PetPresentation,
     /// Seconds the pet has been in combat. Drives `GetPetTimeInCombat`.
     pub time_in_combat: i32,

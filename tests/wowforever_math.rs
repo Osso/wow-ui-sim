@@ -35,7 +35,7 @@ fn wowforever_math_util_uses_native_extensions() {
 }
 
 #[test]
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn wowforever_math_does_not_leak_into_earlier_profiles() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(

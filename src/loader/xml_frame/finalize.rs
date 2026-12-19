@@ -147,7 +147,7 @@ fn lifecycle_scripts(frame: &crate::xml::FrameXml, inherits: &str) -> LifecycleS
 }
 
 fn lifecycle_scripts_for_frame(frame: &crate::xml::FrameXml) -> LifecycleScripts {
-    let Some(scripts) = frame.scripts() else {
+    let Some(scripts) = frame.scripts_merged() else {
         return LifecycleScripts::default();
     };
     LifecycleScripts {

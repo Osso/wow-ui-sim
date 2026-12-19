@@ -79,6 +79,8 @@ fn generate_fontstring_scale_animation_mode(code: &mut String, fs: &crate::xml::
 fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
     if let Some(size) = fs.size.last() {
         let (x, y) = get_size_values(size);
+        let x = x.filter(|value| *value > 0.0);
+        let y = y.filter(|value| *value > 0.0);
         match (x, y) {
             (Some(x), Some(y)) => {
                 code.push_str(&format!("\n        fs:SetSize({}, {})\n        ", x, y))
@@ -266,10 +268,13 @@ fn append_fontstring_anchor_code(
 }
 
 fn default_fontstring_anchor_point(fontstring: &crate::xml::FontStringXml) -> &str {
-    match fontstring.justify_h.as_deref() {
-        Some(value) if value.eq_ignore_ascii_case("LEFT") => "LEFT",
-        Some(value) if value.eq_ignore_ascii_case("RIGHT") => "RIGHT",
-        _ => "CENTER",
+    let justify = fontstring.justify_h.as_deref();
+    if justify.is_some_and(|value| value.eq_ignore_ascii_case("LEFT")) {
+        "LEFT"
+    } else if justify.is_some_and(|value| value.eq_ignore_ascii_case("RIGHT")) {
+        "RIGHT"
+    } else {
+        "CENTER"
     }
 }
 

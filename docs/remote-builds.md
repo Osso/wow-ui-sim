@@ -38,7 +38,9 @@ inside the managed project sandbox, paired with target `~/.cache/wow-ui-sim-targ
 compile for disk reasons, so the cache cost about 4 GiB per active slot with no
 reuse. Dependencies are never built incrementally, so this affects only
 workspace crates. Keep the fixed bind source path per slot; Cargo
-fingerprints still depend on it.
+fingerprints still depend on it. The host directory is only a bind destination.
+After admission and lease validation, the launcher removes dangling top-level
+links from the selected slot's destination before binding the current worktree.
 
 The launcher owns the slot lease. `--slot auto`, or omitting `--slot`, picks the
 first free slot in `SLOTS` by exclusive `O_EXCL` creation of `slot-N/.owner`
@@ -283,9 +285,10 @@ integration` does not judge `debug/wow-sim`.
 
 The worker snapshots Cargo `.d` dep-info before the child starts and reads it
 again after the child exits.
-It uses each record's `filenames` and `executable` paths to find rustc's
-`deps/<name>-<metadata-hash>.d`, including hard-linked hashed executables when Cargo
-reports only the uplifted binary. Each snapshot retains its own hard-link mapping;
+It uses each record's `filenames` and `executable` paths to find rustc's dep-info
+under `deps/` or Cargo's `build/<package>/<hash>/out/`. If Cargo reports only the
+uplifted binary, the worker uses its backing executable's dep-info when the
+snapshot shows a hard link. Each snapshot retains its own hard-link mapping;
 other metadata hashes are not guessed by name. The uplifted binary's adjacent `.d`
 is used only when no matching rustc dep-info exists. If the post-build existence
 check finds a repository or generated compiler input absent, the rejection and receipt name the missing path and the selected `.d`
@@ -296,9 +299,11 @@ checks each library's own compiler inputs for the stale-mtime hazard. Inputs inc
 `include_str!`/`include_bytes!` files, not only Rust sources. Each record's
 package adds its `build.rs`, `Cargo.toml`, and `Cargo.lock`, plus the workspace
 `Cargo.lock`. Receipts retain these inputs as
-repo-relative paths. The worker strips the slot's fixed source mount, its
-`ct-bins-slot-N` utility mount (both under the launcher's `SOURCE_ROOT`), or the
-original worktree root after parsing Make escaping and line continuations.
+repo-relative paths. After parsing Make escaping and line continuations, the
+worker translates the slot's fixed bind prefix to the worktree recorded in the
+request before resolving the filesystem path. Source input checks do not depend
+on host-side links in the bind destination. The `ct-bins-slot-N` utility mount
+also maps to repo-relative keys.
 Inputs outside these roots are ignored. Missing or unreadable dep-info for a
 repo-owned record fails closed, even with no content diff. Missing previous
 dep-info is allowed when Cargo reports `fresh=false` and valid current dep-info
@@ -358,6 +363,9 @@ For lock-closure rejections and uncertified fresh artifacts, the worker evicts t
 rejected record's outputs and matching fingerprint entries and records them in
 `evicted_artifacts` in the receipt. For an uplifted executable, the worker
 identifies its matching hashed `deps` artifact and evicts it with its fingerprint.
+For a `build/<package>/<hash>/out/` executable, eviction requires a unique hard
+link to the promoted executable and a matching `bin-<target>` marker. This lets
+an old certificate that used the aggregate `.d` be replaced by a rebuilt one.
 For a rejected `dylib` or `cdylib` promoted as `<profile>/lib<target>.so`, the
 worker evicts the backing output and its fingerprint only when exactly one
 candidate is a hard link to the promoted file and that candidate's fingerprint
@@ -387,10 +395,10 @@ source dep-info inputs and package manifests before launching the child. Parent
 snapshots cover directory inputs first named by newly generated dep-info. Shared
 subtrees and files are hashed once per snapshot. It hashes each record's source inputs
 again afterward and rejects changed or previously unsnapshotted source inputs.
-Dep-info input spellings retain `..` components and are resolved with
-`os.path.realpath(strict=False)` before classification. Source and current-slot
-inputs must also exist at their original, unnormalized spelling, so a removed
-ancestor cannot be hidden by resolution.
+Dep-info inputs retain `..` components through bind-prefix translation and are
+resolved with `os.path.realpath(strict=False)` before classification. Source and
+current-slot inputs must also exist at their unnormalized spelling after that
+translation, so a removed ancestor cannot be hidden by resolution.
 Inputs inside the resolved source mounts keep repo-relative certificate keys.
 All other inputs anywhere inside the current slot's resolved target directory
 are required to exist and are content-hashed, using resolved absolute paths as

@@ -33,7 +33,7 @@
 //!   `state.spell_loss_of_control`, or nil.
 
 mod autocast;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod presentation;
 
 use super::helpers::ensure_namespace;
@@ -60,18 +60,18 @@ const SPELL_INFO_HASH_FIELDS: usize = 7;
 const SPELL_COOLDOWN_HASH_FIELDS: usize = 5;
 #[cfg(feature = "retail-12-1-5")]
 const RANGED_AUTO_ATTACK_ATTRIBUTE_MASK: u32 = 16_777_216;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const SPELL_PASSIVE_ATTRIBUTE_MASK: u32 = 64;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const SPELL_PASSIVE_API: &str = "C_Spell.IsSpellPassive";
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const SPELL_PASSIVE_USAGE: &str =
     "Usage: local isPassive = C_Spell.IsSpellPassive(spellIdentifier)";
 const VISIBILITY_API: &str = "C_Spell.GetVisibilityInfo";
 const VISIBILITY_USAGE: &str = "Usage: local hasCustom, alwaysShowMine, showForMySpec = C_Spell.GetVisibilityInfo(spellID, visibilityType)";
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const RANGED_AUTO_ATTACK_API: &str = "C_Spell.IsRangedAutoAttackSpell";
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 const RANGED_AUTO_ATTACK_USAGE: &str =
     "Usage: local isRangedAutoAttack = C_Spell.IsRangedAutoAttackSpell(spellIdentifier)";
 const MAX_VISIBILITY_TYPE: u8 = 2;
@@ -96,7 +96,7 @@ fn item_cooldown_api_enabled() -> bool {
     )
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub(crate) mod auto_repeat;
 
 pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -155,7 +155,7 @@ fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>)
 }
 
 fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -199,7 +199,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
     #[cfg(feature = "base-spell-relationships")]
     ("GetBaseSpell", super::spell_base::get_base_spell),
     ("GetSpellDescription", get_spell_description),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     (
         "GetItemModifiedAppearancesApplied",
         presentation::get_modified_appearances,
@@ -263,18 +263,18 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
 ];
 
 const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     ("IsAutoRepeatSpell", auto_repeat::is_auto_repeat_spell),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     (
         "CancelAutoRepeatSpell",
         auto_repeat::cancel_auto_repeat_spell,
     ),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     ("IsActiveSpell", presentation::is_active_spell),
     ("DoesSpellExist", does_spell_exist),
     ("IsSpellDataCached", is_spell_data_cached),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
     ("IsSpellPassive", is_spell_passive),
     ("IsSelfBuff", is_self_buff),
     ("IsAutoAttackSpell", is_auto_attack_spell),
@@ -1231,7 +1231,7 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED (Forever SpellDocumentation.lua:965–977): accepts a SpellIdentifier and returns bool.
 /// INFERRED (Forever): reuse Retail's host mask model; R88i.14 tests mask 64 on existing records.
 /// UNKNOWN (R88i.14): native table and field identity; the host mask map is empty by default.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_retail_spell_identifier(
         state,
@@ -1250,7 +1250,7 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn spell_record_exists(spell_id: u32) -> bool {
     // Forever's selected records come from the profile-aware runtime catalog.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
@@ -1260,7 +1260,7 @@ fn spell_record_exists(spell_id: u32) -> bool {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn is_ranged_auto_attack_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_retail_spell_identifier(
         state,
@@ -1276,7 +1276,7 @@ fn is_ranged_auto_attack_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) fn read_retail_spell_identifier(
     state: &LuaState,
     value: Val,
@@ -1305,7 +1305,7 @@ pub(crate) fn read_retail_spell_identifier(
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn parse_retail_spell_number(number: f64, api: &str, usage: &str) -> LuaResult<Option<u32>> {
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
         return Err(super::helpers::bad_argument(1, api, usage));

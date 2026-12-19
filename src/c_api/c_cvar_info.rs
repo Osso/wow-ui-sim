@@ -6,7 +6,7 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::table_security::is_secret_value;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use sim_data_profile::cvar_info::CVAR_FLAGS;
+use sim_data_profile::cvar_profile::CVARS;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !matches!(
@@ -29,8 +29,8 @@ fn get_cvar_info(state: &mut LuaState) -> LuaResult<u32> {
         let Some(value) = sim.cvars.get(&name) else {
             return Ok(0);
         };
-        let flags = if let Some(flags) = CVAR_FLAGS.get(name.to_lowercase().as_str()) {
-            *flags
+        let flags = if let Some(metadata) = CVARS.get(name.to_lowercase().as_str()) {
+            metadata.flags
         } else if sim.cvars.is_runtime_registered(&name) {
             // RegisterCVar creates a local variable with no native server scope.
             0

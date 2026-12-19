@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::security::{mark_secure_replay_state, mark_secure_state};
 use crate::lua_api::methods::create_string;
-use crate::lua_api::script_helpers::call_error_handler_state;
+use crate::lua_api::script_helpers::call_error_handler_raw_state;
 use crate::lua_api::taint::stamp_addon_taint_state;
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
@@ -24,60 +24,58 @@ pub fn load_lua_file(
     ctx: &AddonContext,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, ctx, timing, false, None)
+    let chunk_name = wow_chunk_name_for_addon(path, ctx);
+    load_lua_file_named(env, path, &chunk_name, ctx, timing)
 }
 
-pub(crate) fn load_lua_file_with_virtual_path(
+pub(crate) fn load_lua_file_named(
     env: &LoaderEnv<'_>,
     path: &Path,
+    chunk_name: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
-    virtual_path: &str,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, ctx, timing, false, Some(virtual_path))
+    load_lua_file_with_environment(env, path, chunk_name, ctx, timing, false)
 }
 
 // temporary: lt-635e proxy on Retail 12.1.5; other profiles replay in secureenv.
-pub(crate) fn load_secure_replay_lua_file(
+pub(crate) fn load_secure_replay_lua_file_named(
     env: &LoaderEnv<'_>,
     path: &Path,
+    chunk_name: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
-    virtual_path: Option<&str>,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, ctx, timing, true, virtual_path)
+    load_lua_file_with_environment(env, path, chunk_name, ctx, timing, true)
 }
 
 fn load_lua_file_with_environment(
     env: &LoaderEnv<'_>,
     path: &Path,
+    chunk_name: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     use_replay_environment: bool,
-    virtual_path: Option<&str>,
 ) -> Result<(), LoadError> {
     let io_start = Instant::now();
     let bytes = std::fs::read(path).map_err(|e| LoadError::io_with_path(path, e))?;
     timing.io_time += io_start.elapsed();
 
-    let chunk_name = virtual_path
-        .map(|value| format!("@{value}"))
-        .unwrap_or_else(|| wow_chunk_name(path));
-    let patched_source = crate::lua_api::workarounds::patch_lua_source(&bytes, &chunk_name);
+    let patched_source = crate::lua_api::workarounds::patch_lua_source(&bytes, chunk_name);
 
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);
-    let func = compile_lua_file(env, &patched_source, &chunk_name, timing)?;
+    let func = compile_lua_file(env, &patched_source, chunk_name, timing)?;
     let module = if super::addon_modules::enabled() {
         Some(begin_addon_module(env, &func, path, ctx)?)
     } else {
         None
     };
-    let execution = execute_lua_file(env, func, ctx, &chunk_name, timing, use_replay_environment);
+    let execution = execute_lua_file(env, func, ctx, chunk_name, timing, use_replay_environment);
     if let Some(module) = module {
         complete_addon_module(env, module, &execution)?;
     }
     execution?;
-    super::record_lua_file_timing(timing_before.diff(&chunk_name, timing));
+    super::record_lua_file_timing(timing_before.diff(chunk_name, timing));
 
     Ok(())
 }
@@ -302,8 +300,10 @@ fn execute_watchdog_addon_file(
         timeout,
         ctx.taint,
         |state| {
-            exec_addon_func(state, func, ctx)
-                .map_err(|error| rilua::runtime_error(error.to_string()))
+            exec_addon_func(state, func, ctx).map_err(|error| match error {
+                LoadError::Lua(message) => rilua::runtime_error(message),
+                other => rilua::runtime_error(other.to_string()),
+            })
         },
     );
     log_file_watchdog_result(ctx.name, chunk_name, timeout, started, result.is_ok());
@@ -336,19 +336,60 @@ fn log_file_watchdog_result(
 fn contextual_lua_load_error(
     state: &mut LuaState,
     error: LoadError,
-    chunk_name: &str,
+    _chunk_name: &str,
 ) -> LoadError {
     let LoadError::Lua(msg) = error else {
         return error;
     };
+    call_error_handler_raw_state(state, &msg);
+    LoadError::Lua(msg)
+}
 
-    let contextual = format!("{chunk_name}: {msg}");
-    call_error_handler_state(state, &contextual);
-    LoadError::Lua(contextual)
+pub(crate) fn normalize_addon_relative(relative: &str) -> String {
+    super::helpers::normalize_virtual_path("", relative)
+}
+
+pub(crate) fn addon_chunk_name(ctx: &AddonContext, relative: &str) -> String {
+    format!(
+        "@Interface/AddOns/{}/{}",
+        ctx.name,
+        normalize_addon_relative(relative)
+    )
+}
+
+pub(crate) fn xml_file_chunk_name(ctx: &AddonContext, relative: &str) -> String {
+    format!(
+        "Interface/AddOns/{}/{}",
+        ctx.name,
+        normalize_addon_relative(relative)
+    )
+}
+
+#[cfg(test)]
+fn wow_chunk_name_for_addon(path: &Path, ctx: &AddonContext) -> String {
+    let Ok(relative) = path.strip_prefix(ctx.addon_root) else {
+        return wow_chunk_name(path);
+    };
+    addon_chunk_name(ctx, &relative.to_string_lossy())
+}
+
+/// Canonical WoW virtual path for a file inside a real AddOns tree.
+pub(crate) fn addon_virtual_path(path: &Path, ctx: &AddonContext) -> Option<String> {
+    let root = ctx.addon_root.to_string_lossy().replace('\\', "/");
+    if !root
+        .split('/')
+        .any(|segment| segment.eq_ignore_ascii_case("AddOns"))
+    {
+        return None;
+    }
+    let relative = path.strip_prefix(ctx.addon_root).ok()?;
+    let relative = relative.to_string_lossy().replace('\\', "/");
+    Some(format!("Interface/AddOns/{}/{}", ctx.name, relative))
 }
 
 /// Transform path to WoW-style chunk name for debugstack.
-pub(crate) fn wow_chunk_name(path: &Path) -> String {
+#[cfg(test)]
+fn wow_chunk_name(path: &Path) -> String {
     let path_str = path.display().to_string().replace('\\', "/");
     if let Some(pos) = path_str.find("AddOns/") {
         format!("@Interface/{}", &path_str[pos..])
@@ -422,7 +463,7 @@ fn load_cached_or_compile(
 
 fn report_lua_load_error(state: &mut LuaState, err: impl ToString) -> LoadError {
     let msg = err.to_string();
-    call_error_handler_state(state, &msg);
+    call_error_handler_raw_state(state, &msg);
     LoadError::Lua(msg)
 }
 
@@ -432,7 +473,17 @@ fn compile_from_source(
     bytes: &[u8],
     chunk_name: &str,
 ) -> Result<rilua::Function, LoadError> {
-    compile_with_rilua(lua, bytes, chunk_name).map_err(|e| report_lua_load_error(lua, e))
+    compile_with_rilua(lua, bytes, chunk_name).map_err(|e| {
+        let message = match e {
+            LoadError::Lua(message) => message,
+            other => other.to_string(),
+        };
+        let error = report_lua_load_error(lua, &message);
+        if let LoadError::Lua(message) = &error {
+            crate::lua_api::warnings::queue_operation_warning_state(lua, message.clone());
+        }
+        error
+    })
 }
 
 /// Compile Lua source code using rilua's compiler (pure Rust).
@@ -450,7 +501,7 @@ pub fn compile_with_rilua<L: LuaApiMut>(
         bytes
     };
     lua.load_bytes(bytes, chunk_name)
-        .map_err(|e| LoadError::Lua(e.to_string()))
+        .map_err(|error| LoadError::Lua(crate::lua_errors::format_lua_error(error)))
 }
 
 #[cfg(test)]

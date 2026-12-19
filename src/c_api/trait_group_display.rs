@@ -29,7 +29,7 @@ pub struct GroupDisplayState {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
     // Forever SharedTraitsDocumentation.lua:297-310,1080-1092.

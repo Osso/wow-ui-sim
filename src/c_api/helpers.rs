@@ -663,15 +663,44 @@ mod tests {
     }
 }
 
+fn hidden_removed_map(state: &mut LuaState) -> Val {
+    use crate::lua_api::methods::{create_table, table_get_static, table_set_static};
+    let global = Val::Table(state.global);
+    let existing = table_get_static(state, global, "__wow_namespace_removed_keys");
+    if matches!(existing, Val::Table(_)) {
+        return existing;
+    }
+    let map = create_table(state);
+    table_set_static(state, global, "__wow_namespace_removed_keys", map);
+    map
+}
+
+fn table_key_get(state: &LuaState, table_ref: GcRef<Table>, key: GcRef<Table>) -> Val {
+    state
+        .gc
+        .tables
+        .get(table_ref)
+        .map(|table| table.get(Val::Table(key), &state.gc.string_arena))
+        .unwrap_or(Val::Nil)
+}
+
+fn table_key_set(state: &mut LuaState, table_ref: GcRef<Table>, key: GcRef<Table>, value: Val) {
+    if let Some(table) = state.gc.tables.get_mut(table_ref) {
+        let _ = table.raw_set(Val::Table(key), value, &state.gc.string_arena);
+    }
+    state.gc.barrier_back(table_ref);
+}
+
 /// Keep ordinary namespace lookup from fabricating retired members.
 pub(crate) fn mark_namespace_keys_removed(
     state: &mut LuaState,
     namespace: GcRef<Table>,
     names: &[&str],
 ) {
-    use crate::lua_api::methods::{create_table, table_get, table_set};
-    let table = Val::Table(namespace);
-    let existing = table_get(state, table, "__wow_removed_keys");
+    use crate::lua_api::methods::{create_table, table_set};
+    let map = hidden_removed_map(state);
+    let Val::Table(map_ref) = map else { return };
+    let existing = table_key_get(state, map_ref, namespace);
     let removed = if matches!(existing, Val::Table(_)) {
         existing
     } else {
@@ -680,7 +709,7 @@ pub(crate) fn mark_namespace_keys_removed(
     for name in names {
         table_set(state, removed, name, Val::Bool(true));
     }
-    table_set(state, table, "__wow_removed_keys", removed);
+    table_key_set(state, map_ref, namespace, removed);
 }
 
 pub(crate) fn set_table_array(state: &mut LuaState, table: Val, index: i64, value: Val) {

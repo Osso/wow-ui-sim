@@ -151,7 +151,7 @@ pub struct FrameXml {
     pub inherits: Option<String>,
     #[serde(rename = "@mixin")]
     pub mixin: Option<String>,
-    #[serde(rename = "@secureMixin")]
+    #[serde(rename = "@secureMixin", alias = "@securemixin")]
     pub secure_mixin: Option<String>,
     #[serde(rename = "@hidden")]
     pub hidden: Option<bool>,
@@ -251,6 +251,9 @@ pub struct FrameXml {
     pub use_forbidden_object_table: bool,
     #[serde(skip)]
     pub allow_untainted_creation: bool,
+    /// Nested dynamic intrinsic instantiations found in this frame's subtree.
+    #[serde(skip)]
+    pub dynamic_intrinsic_warnings: Vec<String>,
 
     // Child elements collected via $value to allow multiples
     #[serde(rename = "$value", default)]
@@ -300,11 +303,17 @@ impl FrameXml {
         })
     }
 
-    pub fn scripts_mut(&mut self) -> Option<&mut ScriptsXml> {
-        self.children.iter_mut().find_map(|c| match c {
+    /// Merge all `<Scripts>` blocks in source order.
+    pub fn scripts_merged(&self) -> Option<ScriptsXml> {
+        let mut blocks = self.children.iter().filter_map(|c| match c {
             FrameChildElement::Scripts(s) => Some(s),
             _ => None,
-        })
+        });
+        let mut merged = blocks.next()?.clone();
+        for block in blocks {
+            merged.merge_from(block);
+        }
+        Some(merged)
     }
 
     pub fn forbidden_aspects(&self) -> Option<&ForbiddenAspectsXml> {
@@ -377,13 +386,6 @@ impl FrameXml {
     /// Get the Animations element if present.
     pub fn animations(&self) -> Option<&AnimationsXml> {
         self.children.iter().find_map(|c| match c {
-            FrameChildElement::Animations(a) => Some(a),
-            _ => None,
-        })
-    }
-
-    pub fn animation_sections(&self) -> impl Iterator<Item = &AnimationsXml> {
-        self.children.iter().filter_map(|c| match c {
             FrameChildElement::Animations(a) => Some(a),
             _ => None,
         })

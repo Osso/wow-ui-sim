@@ -36,6 +36,7 @@ thread_local! {
     static TEXTURE_TEMPLATE_REGISTRY: RefCell<HashMap<String, TextureXml>> = RefCell::new(HashMap::new());
     static ANIM_GROUP_TEMPLATE_REGISTRY: RefCell<HashMap<String, AnimationGroupXml>> = RefCell::new(HashMap::new());
     static FONT_STRING_TEMPLATE_REGISTRY: RefCell<HashMap<String, FontStringXml>> = RefCell::new(HashMap::new());
+    static ACTOR_TEMPLATE_REGISTRY: RefCell<HashMap<String, super::types_elements::ActorXml>> = RefCell::new(HashMap::new());
 }
 
 fn with_template_registry<R>(f: impl FnOnce(&TemplateRegistry) -> R) -> R {
@@ -123,6 +124,29 @@ fn retain_wrath_declaration(
         return false;
     };
     existing.declaration_taint.is_none() || incoming_taint.is_some()
+}
+
+pub fn register_actor_template(name: &str, actor: super::types_elements::ActorXml) {
+    with_actor_template_registry_mut(|registry| {
+        registry.insert(name.to_ascii_lowercase(), actor);
+    });
+}
+
+pub fn get_actor_template(name: &str) -> Option<super::types_elements::ActorXml> {
+    let lower = name.to_ascii_lowercase();
+    with_actor_template_registry(|registry| registry.get(&lower).cloned())
+}
+
+fn with_actor_template_registry<R>(
+    f: impl FnOnce(&HashMap<String, super::types_elements::ActorXml>) -> R,
+) -> R {
+    ACTOR_TEMPLATE_REGISTRY.with(|registry| f(&registry.borrow()))
+}
+
+fn with_actor_template_registry_mut<R>(
+    f: impl FnOnce(&mut HashMap<String, super::types_elements::ActorXml>) -> R,
+) -> R {
+    ACTOR_TEMPLATE_REGISTRY.with(|registry| f(&mut registry.borrow_mut()))
 }
 
 /// Get a template by name from the registry (case-insensitive).
@@ -263,22 +287,34 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
         return cached;
     }
 
-    let mut chain = Vec::new();
-    let mut visited = HashSet::new();
+    let chain = Arc::new(collect_comma_separated_chain(&key));
+    with_template_registry_mut(|registry| {
+        registry.chain_cache.insert(key, Arc::clone(&chain));
+    });
+    chain
+}
 
-    // Process comma-separated template names
+fn collect_comma_separated_chain(key: &str) -> Vec<Arc<TemplateEntry>> {
+    let mut chain: Vec<Arc<TemplateEntry>> = Vec::new();
+    let mut visited: HashSet<String> = HashSet::new();
+
+    // Process comma-separated template names. A repeated name applies at its
+    // last position, so remove its earlier entry before collecting it again.
     for name in key.split(',').map(|s| s.trim()) {
-        if name.is_empty() || visited.contains(name) {
+        if name.is_empty() {
             continue;
         }
+        if let Some(position) = chain
+            .iter()
+            .position(|entry| entry.name.eq_ignore_ascii_case(name))
+        {
+            chain.remove(position);
+        }
+        visited.retain(|visited_name| !visited_name.eq_ignore_ascii_case(name));
         collect_template_chain(name, &mut chain, &mut visited);
     }
 
-    let arc_chain = Arc::new(chain);
-    with_template_registry_mut(|registry| {
-        registry.chain_cache.insert(key, Arc::clone(&arc_chain));
-    });
-    arc_chain
+    chain
 }
 
 /// Get cached lifecycle flags (OnLoad, OnShow) for a template inheritance chain.
@@ -458,6 +494,7 @@ pub fn clear_templates() {
     with_anim_group_template_registry_mut(|registry| registry.clear());
     super::animation_templates::clear_animation_templates();
     with_font_string_template_registry_mut(|registry| registry.clear());
+    with_actor_template_registry_mut(|registry| registry.clear());
 }
 
 // ---------------------------------------------------------------------------

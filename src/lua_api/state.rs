@@ -126,7 +126,7 @@ macro_rules! build_empty_sim_state {
             kiosk_session: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             scripted_animation_effects: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
             store_glue: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -191,9 +191,9 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             performance_bar_protocol_types: None,
-            #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+            #[cfg(ptr_forever_api)]
             gamepad_mapped_sticks: None,
-            #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+            #[cfg(ptr_forever_api)]
             gamepad_allow_hover_events_with_free_look: false,
             #[cfg(feature = "weather-state")]
             weather: crate::c_api::c_weather::WeatherState::default(),
@@ -223,7 +223,7 @@ macro_rules! build_empty_sim_state {
             guild_reputation_enabled: false,
             guild_can_change_locale: false,
             guild_can_change_datacenter_locality: false,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             guild_preferred_play: Default::default(),
             guild_request_inputs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -280,6 +280,10 @@ macro_rules! build_empty_sim_state {
             addon_saved_version_check_enabled: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             scenario_observations: Default::default(),
+            #[cfg(modern_retail_api)]
+            gamepad_configuration_ids: Vec::new(),
+            #[cfg(modern_retail_api)]
+            gamepad_runtime: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_observations: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -667,11 +671,11 @@ macro_rules! build_empty_sim_state {
             is_active_battlefield: false,
             spell_trade_skill_links: HashMap::new(),
             spell_id_aliases: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_ui_flags: HashMap::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             spell_presentation: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_override_observations: HashMap::new(),
@@ -693,7 +697,7 @@ macro_rules! build_empty_sim_state {
             club_finder: crate::c_api::c_club_finder::ClubFinderState::default(),
             spell_cooldown_categories: HashMap::new(),
             spellbook_auto_cast: HashMap::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             pending_spell_intros: Default::default(),
             spellbook_low_rank: HashSet::new(),
             spellbook_class_talents: HashSet::new(),
@@ -749,6 +753,7 @@ macro_rules! build_empty_sim_state {
             texture_manager: Default::default(),
             create_frame_initial_hidden: $runtime.create_frame_initial_hidden,
             suppress_runtime_on_load_depth: $runtime.suppress_runtime_on_load_depth,
+            defer_xml_frame_anchors: $runtime.defer_xml_frame_anchors,
             mouse_position: $runtime.mouse_position,
             mouse_delta: (0.0, 0.0),
             mouse_disabled: None,
@@ -769,7 +774,7 @@ macro_rules! build_empty_sim_state {
             party_group_active: $runtime.party_group_active,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             party_policy_flags: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             raid_list_status: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             instance_abandon_vote: Default::default(),
@@ -814,7 +819,7 @@ macro_rules! build_empty_sim_state {
             preferred_gamepad_interact_guid: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             last_interacted_guid: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
             #[cfg(feature = "client-retail")]
@@ -923,7 +928,7 @@ macro_rules! build_empty_sim_state {
             spell_cast_counts: ::std::collections::HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             spell_reagent_pairs: ::std::collections::HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             spell_reagent_inventory: Default::default(),
             spell_visibility_results: None,
             cooldowns_restricted: false,
@@ -976,6 +981,10 @@ macro_rules! build_empty_sim_state {
             global_publications: HashSet::new(),
             secure_global_publications: HashSet::new(),
             pending_nested_addon_diagnostics: HashMap::new(),
+            pending_warnings: Vec::new(),
+            warning_operations: Vec::new(),
+            xml_intrinsics: HashMap::new(),
+            toc_file_locations: HashMap::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
             global_show_hide_depth: 0,
             anim_sync_times: $collections.anim_sync_times,
@@ -1191,7 +1200,7 @@ macro_rules! build_empty_sim_state {
             stable_pet_spec_infos: None,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             allow_recent_allies_see_location: true,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             stable_reads: crate::c_api::c_stable_info::forever::StableReadState::default(),
             #[cfg(feature = "interaction-dialogs")]
             interaction_dialogs: Default::default(),
@@ -1285,7 +1294,7 @@ macro_rules! build_empty_sim_state {
             calendar_now: Default::default(),
             weekly_reset_schedule: Default::default(),
             date_and_time_observation: Default::default(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             is_day_time: false,
             calendar_displayed_month: Default::default(),
             calendar_next_club_id: None,
@@ -1313,7 +1322,7 @@ macro_rules! build_empty_sim_state {
             bnet_friends: default_bnet_friends(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_selected_friend_index: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             player_bnet_info: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             player_bnet_account_present: false,
@@ -1334,13 +1343,13 @@ macro_rules! build_empty_sim_state {
             social_ignores: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignored_guids: HashSet::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             bnet_blocked_entries: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             selected_social_ignore: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             selected_social_friend: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(modern_retail_api)]
             selected_bnet_block: None,
             social_restrictions: SocialRestrictionsState::default(),
             #[cfg(feature = "cinematic-summary")]
@@ -1806,6 +1815,7 @@ struct EmptyRuntimeState {
     strata_buckets: Option<Vec<Vec<u64>>>,
     create_frame_initial_hidden: Option<bool>,
     suppress_runtime_on_load_depth: u32,
+    defer_xml_frame_anchors: bool,
     mouse_position: Option<(f32, f32)>,
     hovered_frame: Option<u64>,
     active_drag_frame: Option<u64>,
@@ -1874,6 +1884,7 @@ macro_rules! build_empty_runtime_state {
             strata_buckets: None,
             create_frame_initial_hidden: None,
             suppress_runtime_on_load_depth: 0,
+            defer_xml_frame_anchors: false,
             mouse_position: None,
             hovered_frame: None,
             active_drag_frame: None,

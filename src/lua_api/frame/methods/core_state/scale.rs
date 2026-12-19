@@ -35,9 +35,10 @@ pub fn get_effective_scale(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn set_scale(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    let scale = match stack_val(state, 2) {
-        Val::Num(n) => n as f32,
-        _ => return Ok(0),
+    let Some(scale) =
+        crate::lua_api::frame::methods::methods_helpers::numeric_f32(state, stack_val(state, 2))
+    else {
+        return Ok(0);
     };
     if scale <= 0.0 {
         return handle_non_positive_scale(state, id);

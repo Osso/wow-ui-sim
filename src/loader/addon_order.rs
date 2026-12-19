@@ -275,10 +275,14 @@ fn addon_priority_cmp(a: &str, b: &str, load_first: &HashSet<&str>) -> Ordering 
     match (load_first.contains(a), load_first.contains(b)) {
         (true, false) => Ordering::Greater,
         (false, true) => Ordering::Less,
-        _ => b
-            .to_ascii_lowercase()
-            .cmp(&a.to_ascii_lowercase())
-            .then_with(|| b.cmp(a)),
+        _ => {
+            let case_insensitive = b.to_ascii_lowercase().cmp(&a.to_ascii_lowercase());
+            if case_insensitive == Ordering::Equal {
+                b.cmp(a)
+            } else {
+                case_insensitive
+            }
+        }
     }
 }
 

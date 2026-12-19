@@ -25,7 +25,11 @@ pub(super) fn parse_inline_fast_handler<'a>(
 ) -> Option<FastHandlerRef<'a>> {
     let trimmed = strip_leading_comment_lines(body.trim());
     if trimmed.is_empty() {
-        return Some(FastHandlerRef::NoOp);
+        return if body.trim().is_empty() {
+            Some(FastHandlerRef::NoOp)
+        } else {
+            None
+        };
     }
     let stmt = trimmed.strip_suffix(';').unwrap_or(trimmed).trim();
     if stmt.is_empty() {

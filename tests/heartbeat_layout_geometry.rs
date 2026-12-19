@@ -98,6 +98,8 @@ const RESIZE_BOUNDS_TRIGGER: &str = r#"
     ResizeBoundsBox:Show()
 "#;
 
+// Roleset filtering hides the new slot without changing its shown flag, so the
+// mapping swap must wake it through wake_highlight_slot, not a visibility change.
 const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
     local button = CreateFrame('Button', 'ReplaceProbeButton', UIParent)
     button:SetSize(100, 40)
@@ -105,17 +107,17 @@ const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
     button:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square')
     ReplaceProbeOld = button:GetHighlightTexture()
     ReplaceProbeOld:Hide()
-    local second = CreateFrame('Texture', 'ReplaceProbeHighlightB', button)
+    local second = button:CreateTexture('ReplaceProbeHighlightB')
     second:SetTexture('Interface\\Buttons\\ButtonHilight-Square')
     second:ClearAllPoints()
     second:SetPoint('CENTER')
     second:SetSize(40, 20)
-    second:Hide()
+    second:SetRolesets('replaceProbeHidden')
+    C_Roleset.ApplyRolesetFilters({ 'replaceProbeHidden' }, {})
 "#;
 
 const REPLACE_HIGHLIGHT_TRIGGER: &str = r#"
     ReplaceProbeButton:SetHighlightTexture(ReplaceProbeHighlightB)
-    ReplaceProbeHighlightB:Hide()
     ReplaceProbeOld:SetWidth(120)
 "#;
 

@@ -80,23 +80,62 @@ fn optional_enum(state: &LuaState, index: i32, maximum: u8) -> LuaResult<u8> {
     }
 }
 
+fn base64_source(state: &LuaState, usage: &str) -> LuaResult<Vec<u8>> {
+    let value = unwrap_secret(state, stack_val(state, 1))?;
+    match value {
+        Val::Num(_) => Ok(value.to_string().into_bytes()),
+        Val::Str(reference) => state
+            .gc
+            .string_arena
+            .get(reference)
+            .map(|value| value.data().to_vec())
+            .ok_or_else(|| runtime_error("C_EncodingUtil source string is unavailable")),
+        _ => Err(super::helpers::bad_argument(1, "?", usage)),
+    }
+}
+
+fn base64_variant(state: &LuaState, usage: &str) -> LuaResult<u8> {
+    let parsed = match unwrap_secret(state, stack_val(state, 2))? {
+        Val::Nil => return Ok(0),
+        Val::Num(value) => Some(value),
+        Val::Str(reference) => state
+            .gc
+            .string_arena
+            .get(reference)
+            .and_then(|value| super::helpers::parse_numeric_string(value.data())),
+        _ => None,
+    };
+    match parsed {
+        Some(value)
+            if value.is_finite() && value.fract() == 0.0 && value >= 0.0 && value <= 1.0 =>
+        {
+            Ok(value as u8)
+        }
+        _ => Err(super::helpers::bad_argument(2, "?", usage)),
+    }
+}
+
 fn base64_engine(variant: u8) -> GeneralPurpose {
     let alphabet = if variant == 0 {
         &alphabet::STANDARD
     } else {
         &alphabet::URL_SAFE
     };
-    // The documentation allows potential padding; accept padded or unpadded
-    // encodings, while rejecting invalid alphabet bytes and nonzero pad bits.
+    let padding = if variant == 0 {
+        DecodePaddingMode::Indifferent
+    } else {
+        DecodePaddingMode::RequireCanonical
+    };
     GeneralPurpose::new(
         alphabet,
-        GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
+        GeneralPurposeConfig::new().with_decode_padding_mode(padding),
     )
 }
 
 fn encode_base64(state: &mut LuaState) -> LuaResult<u32> {
-    let source = source_bytes(state)?;
-    let variant = optional_enum(state, 2, 1)?;
+    const USAGE: &str = "Usage: local output = C_EncodingUtil.EncodeBase64(source [, variant])";
+    let source = base64_source(state, USAGE)?;
+    let variant = base64_variant(state, USAGE)?;
     let output = base64_engine(variant).encode(source);
     let value = create_string_bytes(state, output.as_bytes());
     state.push(value);
@@ -104,14 +143,10 @@ fn encode_base64(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn decode_base64(state: &mut LuaState) -> LuaResult<u32> {
-    let source = decoder_source(
-        state,
-        Some("Usage: local output = C_EncodingUtil.DecodeBase64(source [, variant])"),
-    )?;
-    let variant = optional_enum(state, 2, 1)?;
-    let output = base64_engine(variant)
-        .decode(source)
-        .map_err(|error| runtime_error(format!("C_EncodingUtil.DecodeBase64: {error}")))?;
+    const USAGE: &str = "Usage: local output = C_EncodingUtil.DecodeBase64(source [, variant])";
+    let source = base64_source(state, USAGE)?;
+    let variant = base64_variant(state, USAGE)?;
+    let output = base64_engine(variant).decode(source).unwrap_or_default();
     let value = create_string_bytes(state, &output);
     state.push(value);
     Ok(1)

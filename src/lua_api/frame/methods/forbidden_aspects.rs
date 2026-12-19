@@ -32,6 +32,14 @@ pub(crate) fn ensure_forbidden_aspect_absent(
         .widgets
         .get(frame_id)
         .map_or(0, |frame| frame.forbidden_aspects);
+    ensure_mask_allows_aspect(state, mask, aspect_name)
+}
+
+pub(crate) fn ensure_mask_allows_aspect(
+    state: &mut LuaState,
+    mask: u64,
+    aspect_name: &str,
+) -> LuaResult<()> {
     if mask == 0 || rilua::api::state_is_secure(state) {
         return Ok(());
     }
@@ -194,7 +202,7 @@ fn native_intrinsic_aspects(intrinsic: Option<&str>) -> &'static [&'static str] 
     }
 }
 
-fn resolve_aspect(state: &mut LuaState, name: &str) -> LuaResult<u64> {
+pub(crate) fn resolve_aspect(state: &mut LuaState, name: &str) -> LuaResult<u64> {
     let enums = table_get(state, Val::Table(state.global), "Enum");
     let aspects = table_get(state, enums, "ForbiddenAspect");
     match table_get(state, aspects, name) {

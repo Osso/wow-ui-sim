@@ -26,6 +26,26 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "client-wowforever"
     ))]
     lua.exec(include_str!("texture_metatable.lua"))?;
+    register_distinct_gfind(lua)
+}
+
+fn register_distinct_gfind(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::lua_bridge::table_set_rust_fn_static;
+    let table = {
+        let state = lua.state_mut();
+        match crate::c_api::global_val(state, "string") {
+            rilua::Val::Table(table) => Some(table),
+            _ => None,
+        }
+    };
+    if let Some(table) = table {
+        table_set_rust_fn_static(
+            lua.state_mut(),
+            table,
+            "gfind",
+            rilua::stdlib::string::str_gmatch,
+        )?;
+    }
     Ok(())
 }
 

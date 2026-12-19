@@ -166,32 +166,42 @@ fn exec_create_frame(
     timing: &mut LoadTiming,
 ) -> Result<u64, LoadError> {
     let slow_source = build_slow_creation_chunk(setup, timing);
-    let previous = {
-        let mut state = env.state().borrow_mut();
-        let previous = (
-            state.create_frame_initial_hidden,
-            state.suppress_runtime_on_load_depth,
-        );
-        state.create_frame_initial_hidden = Some(setup.initial_hidden);
-        // Direct construction already passes fire_on_load=false explicitly.
-        // Generated Lua consumes this marker when registering its root frame.
-        state.suppress_runtime_on_load_depth = u32::from(slow_source.is_some());
-        previous
-    };
+    let previous = install_xml_creation_flags(env, setup.initial_hidden, slow_source.is_some());
     let exec_result = match slow_source.as_deref() {
         Some(source) => execute_frame_creation_lua(env, setup.name, source),
         None => fast_create_frame(env, setup),
     };
-    {
-        let mut state = env.state().borrow_mut();
-        state.create_frame_initial_hidden = previous.0;
-        state.suppress_runtime_on_load_depth = previous.1;
-    }
+    let mut state = env.state().borrow_mut();
+    (
+        state.create_frame_initial_hidden,
+        state.suppress_runtime_on_load_depth,
+        state.defer_xml_frame_anchors,
+    ) = previous;
     exec_result
 }
 
+fn install_xml_creation_flags(
+    env: &LoaderEnv<'_>,
+    initial_hidden: bool,
+    uses_lua: bool,
+) -> (Option<bool>, u32, bool) {
+    let mut state = env.state().borrow_mut();
+    let previous = (
+        state.create_frame_initial_hidden,
+        state.suppress_runtime_on_load_depth,
+        state.defer_xml_frame_anchors,
+    );
+    state.create_frame_initial_hidden = Some(initial_hidden);
+    // Direct construction already passes fire_on_load=false explicitly.
+    // Generated Lua consumes this marker when registering its root frame.
+    state.suppress_runtime_on_load_depth = u32::from(uses_lua);
+    state.defer_xml_frame_anchors = true;
+    previous
+}
+
 fn can_fast_create_frame(setup: &SetupFrame<'_>) -> bool {
-    let scripts_need_slow_path = setup.frame.scripts().is_some_and(|scripts| {
+    let scripts = setup.frame.scripts_merged();
+    let scripts_need_slow_path = scripts.as_ref().is_some_and(|scripts| {
         !crate::lua_api::globals::create_frame::scripts_support_fast_install(scripts)
     });
     let miss_reasons = fast_create_miss_reasons(setup, scripts_need_slow_path);
@@ -254,10 +264,9 @@ fn fast_create_script_miss_body(
     if !scripts_need_slow_path {
         return None;
     }
-    setup
-        .frame
-        .scripts()
-        .and_then(crate::lua_api::globals::create_frame::first_fast_install_miss)
+    setup.frame.scripts_merged().and_then(|scripts| {
+        crate::lua_api::globals::create_frame::first_fast_install_miss(&scripts)
+    })
 }
 
 fn execute_frame_creation_lua(
@@ -383,8 +392,8 @@ fn apply_fast_frame_mixins_and_scripts(
         }
     }
 
-    if let Some(scripts) = setup.frame.scripts() {
-        crate::lua_api::globals::create_frame::apply_template_scripts(state, frame_id, scripts)
+    if let Some(scripts) = setup.frame.scripts_merged() {
+        crate::lua_api::globals::create_frame::apply_template_scripts(state, frame_id, &scripts)
             .map_err(|error| crate::Error::Other(error.to_string()))?;
     }
 
@@ -401,25 +410,8 @@ fn apply_xml_properties_direct(
 ) -> Result<(), LoadError> {
     use crate::lua_api::globals::template::direct;
     let state = env.state();
-    direct::apply_xml_size(state, frame_id, frame, inherits);
-    direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
-    direct::apply_xml_anchors(state, frame_id, frame, inherits, parent);
-    direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
-    direct::apply_xml_frame_level(state, frame_id, frame, inherits);
-    direct::apply_xml_hidden(state, frame_id, frame, inherits);
-    direct::apply_xml_toplevel(state, frame_id, frame, inherits);
-    direct::apply_xml_roleset(state, frame_id, frame, inherits);
-    direct::apply_xml_alpha(state, frame_id, frame, inherits);
-    direct::apply_xml_scale(state, frame_id, frame, inherits);
-    direct::apply_xml_enable_mouse(state, frame_id, frame, inherits);
-    if let Some(scripts) = frame.scripts() {
-        direct::apply_xml_mouse_wheel_script(state, frame_id, scripts);
-    }
-    direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
-    direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);
-    direct::apply_xml_enable_keyboard(state, frame_id, frame, inherits);
-    direct::apply_xml_propagate_mouse_input(state, frame_id, frame, inherits);
-    direct::apply_xml_propagation_flags(state, frame_id, frame, inherits);
+    apply_xml_geometry_and_visibility(env, frame_id, frame, inherits, parent);
+    apply_xml_input_properties(env, frame_id, frame, inherits);
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
     direct::apply_xml_hit_rect_insets(state, frame_id, frame);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
@@ -433,6 +425,51 @@ fn apply_xml_properties_direct(
     direct::apply_xml_statusbar_rotation(state, frame_id, frame, inherits);
     apply_xml_on_update_mode(env, frame_id, frame)?;
     apply_xml_forbidden_aspects(env, frame_id, frame)
+}
+
+fn apply_xml_geometry_and_visibility(
+    env: &LoaderEnv<'_>,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    parent: &str,
+) {
+    use crate::lua_api::globals::template::direct;
+    let state = env.state();
+    direct::apply_xml_size(state, frame_id, frame, inherits);
+    direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
+    direct::apply_xml_anchors(state, frame_id, frame, inherits, parent);
+    for warning in &frame.dynamic_intrinsic_warnings {
+        state
+            .borrow_mut()
+            .queue_operation_warning(format!("Unknown frame type: {warning}"));
+    }
+    direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
+    direct::apply_xml_frame_level(state, frame_id, frame, inherits);
+    direct::apply_xml_hidden(state, frame_id, frame, inherits);
+    direct::apply_xml_toplevel(state, frame_id, frame, inherits);
+    direct::apply_xml_roleset(state, frame_id, frame, inherits);
+    direct::apply_xml_alpha(state, frame_id, frame, inherits);
+    direct::apply_xml_scale(state, frame_id, frame, inherits);
+}
+
+fn apply_xml_input_properties(
+    env: &LoaderEnv<'_>,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+) {
+    use crate::lua_api::globals::template::direct;
+    let state = env.state();
+    direct::apply_xml_enable_mouse(state, frame_id, frame, inherits);
+    if let Some(scripts) = frame.scripts_merged() {
+        direct::apply_xml_mouse_wheel_script(state, frame_id, &scripts);
+    }
+    direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
+    direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);
+    direct::apply_xml_enable_keyboard(state, frame_id, frame, inherits);
+    direct::apply_xml_propagate_mouse_input(state, frame_id, frame, inherits);
+    direct::apply_xml_propagation_flags(state, frame_id, frame, inherits);
 }
 
 fn apply_xml_on_update_mode(

@@ -15,7 +15,8 @@ mod table_util;
 
 use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, protected_call_state, registry_value, set_registry_value,
+    call_error_handler_raw_state, call_error_handler_state, protected_call_state, registry_value,
+    set_registry_value,
 };
 use crate::lua_bridge::stack_val;
 use rilua::LuaApiMut;
@@ -539,21 +540,24 @@ fn install_xpcall(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 /// securecall(name_or_func, ...) — call a function by name in a secure context.
 pub fn securecall(state: &mut LuaState) -> LuaResult<u32> {
+    let target = stack_val(state, 1);
     let func = resolve_securecall_function(state);
 
     if !matches!(func, Val::Function(_)) {
-        if matches!(stack_val(state, 1), Val::Str(_) | Val::Num(_)) {
-            // INFERRED — R88g9 (native evidence pending): a missing or non-function
-            // named target reports the securecall function-type error.
-            call_error_handler_state(state, "securecall: function expected");
-        }
+        let message = if matches!(target, Val::Str(_) | Val::Num(_)) {
+            // Named targets report the securecall function-type error.
+            "securecall: function expected"
+        } else {
+            "attempt to call a nil value"
+        };
+        call_error_handler_raw_state(state, message);
         state.push(Val::Nil);
         return Ok(1);
     }
 
     let args = collect_securecall_args(state);
     let results = call_function_with_secure_taint(state, func, &args);
-    push_securecall_results(state, results)
+    push_securecall_results(state, &args, results)
 }
 
 fn resolve_securecall_function(state: &mut LuaState) -> Val {
@@ -581,16 +585,17 @@ fn call_function_with_secure_taint(
     state: &mut LuaState,
     func: Val,
     args: &[Val],
-) -> Result<Vec<Val>, rilua::LuaError> {
+) -> Result<Vec<Val>, Val> {
     let saved_taints = clear_securecall_taint(state);
-    let results = call_function_state_multi(state, func, args);
+    let results = protected_call_state(state, func, args);
     restore_securecall_taint(state, saved_taints);
     results
 }
 
 fn push_securecall_results(
     state: &mut LuaState,
-    results: Result<Vec<Val>, rilua::LuaError>,
+    args: &[Val],
+    results: Result<Vec<Val>, Val>,
 ) -> LuaResult<u32> {
     match results {
         Ok(results) if results.is_empty() => {
@@ -605,11 +610,51 @@ fn push_securecall_results(
             Ok(count)
         }
         Err(error) => {
-            call_error_handler_state(state, &error.to_string());
+            let message = securecall_error_message(state, args.first().copied(), error);
+            call_error_handler_raw_state(state, &message);
             state.push(Val::Nil);
             Ok(1)
         }
     }
+}
+
+pub(crate) fn securecall_error_message(state: &LuaState, frame: Option<Val>, error: Val) -> String {
+    let mut message = match error {
+        Val::Str(_) | Val::Num(_) | Val::Bool(_) => {
+            crate::lua_api::methods::val_to_string(state, error)
+                .unwrap_or_else(|| "UNKNOWN ERROR".to_string())
+        }
+        _ => "UNKNOWN ERROR".to_string(),
+    };
+    if let Some(label) = frame.and_then(|value| securecall_frame_label(state, value)) {
+        message = substitute_star_source(&message, &label);
+    }
+    message
+}
+
+fn securecall_frame_label(state: &LuaState, value: Val) -> Option<String> {
+    let id = crate::lua_api::methods::extract_frame_id(state, value)?;
+    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
+    let frame = sim.widgets.get(id)?;
+    if let Some(name) = frame.name.as_deref().filter(|name| !name.is_empty()) {
+        return Some(name.to_string());
+    }
+    if matches!(frame.widget_type, crate::widget::WidgetType::WorldFrame) {
+        return Some("Frame".to_string());
+    }
+    Some(
+        frame
+            .object_type_name
+            .clone()
+            .unwrap_or_else(|| frame.widget_type.as_str().to_string()),
+    )
+}
+
+fn substitute_star_source(message: &str, label: &str) -> String {
+    let Some(index) = message.find("*:") else {
+        return message.to_string();
+    };
+    format!("{}{}:{}", &message[..index], label, &message[index + 2..])
 }
 
 fn clear_securecall_taint(state: &mut LuaState) -> Vec<Option<String>> {
@@ -686,12 +731,10 @@ fn val_to_string_or_default(state: &LuaState, val: Val) -> String {
 pub fn seterrorhandler(state: &mut LuaState) -> LuaResult<u32> {
     let handler = stack_val(state, 1);
     if !matches!(handler, Val::Function(_)) {
-        return Err(runtime_error("seterrorhandler: expected function"));
+        return Err(runtime_error("Usage: seterrorhandler(errfunc)"));
     }
-    let previous = registry_value(state, ERROR_HANDLER_KEY);
     set_registry_value(state, ERROR_HANDLER_KEY, handler);
-    state.push(previous);
-    Ok(1)
+    Ok(0)
 }
 
 pub fn geterrorhandler(state: &mut LuaState) -> LuaResult<u32> {

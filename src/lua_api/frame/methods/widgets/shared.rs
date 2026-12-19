@@ -28,10 +28,7 @@ pub(super) fn opt_bool(state: &LuaState, index: i32) -> Option<bool> {
 }
 
 pub(super) fn opt_f32(state: &LuaState, index: i32) -> Option<f32> {
-    match stack_val(state, index) {
-        Val::Num(value) => Some(value as f32),
-        _ => None,
-    }
+    crate::lua_api::frame::methods::methods_helpers::numeric_f32(state, stack_val(state, index))
 }
 
 pub(super) fn rgba_from_stack(state: &mut LuaState, start: i32) -> Option<crate::widget::Color> {

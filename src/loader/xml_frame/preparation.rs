@@ -116,7 +116,7 @@ pub(super) fn register_virtual_or_intrinsic(
     }
 }
 
-fn current_loading_template_taint(env: &LoaderEnv<'_>) -> Option<String> {
+pub(crate) fn current_loading_template_taint(env: &LoaderEnv<'_>) -> Option<String> {
     let state = env.state().borrow();
     let addon = state
         .loading_addon_index
@@ -175,13 +175,10 @@ fn resolve_frame_name(
                 Some(n.clone())
             }
         }
-        None => {
-            if parent_for_name.is_some() {
-                Some(format!("__{}_{}", creator.unwrap_or("anon"), rand_id()))
-            } else {
-                None // Anonymous top-level frames are templates
-            }
+        None if parent_for_name.is_some() || crate::loader::helpers::private_xml_children() => {
+            Some(format!("__{}_{}", creator.unwrap_or("anon"), rand_id()))
         }
+        None => None,
     }
 }
 

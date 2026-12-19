@@ -52,7 +52,7 @@ struct GroupSnapshot {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
     // Forever 70707 SharedTraitsDocumentation.lua:281-295,972-980,1188-1200.

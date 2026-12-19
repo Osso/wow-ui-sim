@@ -9,8 +9,10 @@ use super::item_spec_derive::{ItemSpecInput, item_spec_input};
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::cursor_model::{MODE_ITEM, native_mode};
 use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
+use rilua::LuaResult;
+#[cfg(modern_retail_api)]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 use sim_data::profession_rows::PROFESSION_ROWS;
 
 /// Compatibility masks for InventoryType 0–30; bit N is native slot N (WM67).
@@ -47,6 +49,7 @@ const INVENTORY_TYPE_MASKS: [u64; 31] = [
     0xa48_0000,
     0x35b0_0000,
 ];
+#[cfg(modern_retail_api)]
 const MAX_SLOT_ARGUMENT: f64 = 4_294_967_295.0;
 /// Native slots from here on accept before inventory-type matching.
 const FIRST_UNMASKED_SLOT: u32 = 35;
@@ -67,6 +70,7 @@ const UNLISTED_PROFESSION_KEY: u32 = 15;
 const FIXED_KEY_25_26: u32 = 5;
 const FIXED_KEY_27_29: u32 = 10;
 
+#[cfg(modern_retail_api)]
 pub(crate) fn can_cursor_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
     let native_slot = read_native_slot(state)?;
     let primaries = primary_profession_skill_lines(state);
@@ -93,6 +97,7 @@ pub(crate) fn auto_equip_slot(state: &LuaState) -> LuaResult<Option<i32>> {
     Ok(empty.or(first))
 }
 
+#[cfg(modern_retail_api)]
 pub(crate) fn can_auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let can_equip = auto_equip_slot(state)?.is_some();
     state.push(Val::Bool(can_equip));
@@ -100,6 +105,7 @@ pub(crate) fn can_auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32>
 }
 
 /// Range-check, then decrement before truncation; public 0 wraps to all-ones.
+#[cfg(modern_retail_api)]
 fn read_native_slot(state: &mut LuaState) -> LuaResult<u32> {
     let value = crate::lua_bridge::stack_val(state, 1);
     match rilua::table_security::unwrap_secret(state, value)? {

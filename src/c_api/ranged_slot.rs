@@ -13,7 +13,7 @@ use rilua::{LuaResult, Val};
 pub struct RangedSlotState {
     /// INFERRED R88dv: Forever defaults to shown; Retail defaults to hidden.
     pub shown: bool,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub active_repeat_spell: Option<u32>,
 }
 
@@ -22,7 +22,7 @@ impl Default for RangedSlotState {
         Self {
             shown: crate::client_profile::ACTIVE
                 == crate::client_profile::ClientProfile::WowForever,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             active_repeat_spell: None,
         }
     }

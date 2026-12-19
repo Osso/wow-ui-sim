@@ -148,6 +148,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
     ) {
         charter::register(state)?;
     }
+    #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         current_house::register(state)?;
     }

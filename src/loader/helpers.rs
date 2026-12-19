@@ -491,11 +491,31 @@ fn append_script_handler_with_options(
         emit_clear_handler(code, target, handler_name, binding);
         return;
     };
+    if script.method.is_none()
+        && script.function.is_none()
+        && script.inherit.is_none()
+        && binding.is_none()
+    {
+        emit_handler_with_compile_marker(code, target, handler_name, &new_handler);
+        return;
+    }
     if let Some(binding) = binding {
         emit_set_script_binding(code, target, handler_name, binding, &new_handler);
     } else {
         emit_ordinary(handler_name, script, target, code, &new_handler);
     }
+}
+
+fn emit_handler_with_compile_marker(
+    code: &mut String,
+    target: &str,
+    handler_name: &str,
+    new_handler: &str,
+) {
+    let failed_key = format!("__wow_failed_{handler_name}");
+    code.push_str(&format!(
+        "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then rawset({target}, \"{failed_key}\", nil); {target}:SetScript(\"{handler_name}\", __wow_handler) else rawset({target}, \"{failed_key}\", true); {target}:SetScript(\"{handler_name}\", nil) end end\n        "
+    ));
 }
 
 fn emit_clear_handler(code: &mut String, target: &str, name: &str, binding: Option<u8>) {
@@ -693,10 +713,11 @@ fn build_handler_expr(
     if let Some(func) = &script.function {
         return (!func.trim().is_empty()).then(|| func.clone());
     }
-    build_inline_handler_expr(handler_name, script)
+    build_inline_handler_expr(target, handler_name, script)
 }
 
 fn build_inline_handler_expr(
+    target: &str,
     handler_name: &str,
     script: &crate::xml::ScriptBodyXml,
 ) -> Option<String> {
@@ -707,11 +728,13 @@ fn build_inline_handler_expr(
     if uses_native_xml_wrapper_text() {
         let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
         let source = inline_wrapper_source(handler_name, body);
-        let chunk_name = format!("*UnknownFile:{}_{}", script.source_line, handler_name);
+        let line = script.source_line.unwrap_or(0);
+        let declaration = script.declaration_id.unwrap_or(0);
+        let chunk = format!("*UnknownFile:{line}_{handler_name}");
         return Some(format!(
-            "{local}(\"{}\", \"{}\")",
+            "{local}({target}, \"{}\", \"{}\", {declaration})",
             escape_lua_string(&source),
-            escape_lua_string(&chunk_name)
+            escape_lua_string(&chunk)
         ));
     }
     let body = body.trim();
@@ -723,6 +746,7 @@ fn build_inline_handler_expr(
 }
 
 pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
+    let body = body.trim_start();
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);
     if uses_native_xml_wrapper_text() {
@@ -776,7 +800,17 @@ fn generate_scripts_code_for_target_with_options(
     scripts: &crate::xml::ScriptsXml,
     default_binding: Option<u8>,
 ) -> String {
-    let mut code = lifecycle_handlers_with_options(target, scripts, default_binding);
+    let mut code = String::new();
+    for (handler_name, script) in &scripts.precompile {
+        if let Some(expr) = build_handler_expr(target, handler_name, script) {
+            code.push_str(&format!("\n        do local _ = {expr} end\n        "));
+        }
+    }
+    code.push_str(&lifecycle_handlers_with_options(
+        target,
+        scripts,
+        default_binding,
+    ));
     code.push_str(&input_handlers_with_options(
         target,
         scripts,
@@ -814,20 +848,18 @@ fn build_base_lifecycle_handlers(
     scripts: &crate::xml::ScriptsXml,
     default_binding: Option<u8>,
 ) -> String {
+    let movie_finished = mists_movie_finished_script(scripts);
     apply_script_handlers_with_options(
         target,
         &[
             ("OnLoad", scripts.on_load.last()),
             ("OnEvent", scripts.on_event.last()),
             ("OnUpdate", scripts.on_update.last()),
-            (
-                "OnMovieFinished",
-                if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
-                    scripts.on_movie_finished.last()
-                } else {
-                    None
-                },
-            ),
+            ("OnAnimFinished", scripts.on_anim_finished.last()),
+            ("OnModelCleared", scripts.on_model_cleared.last()),
+            ("OnModelLoaded", scripts.on_model_loaded.last()),
+            ("OnModelLoading", scripts.on_model_loading.last()),
+            ("OnMovieFinished", movie_finished),
             ("OnClick", scripts.on_click.last()),
             ("OnDoubleClick", scripts.on_double_click.last()),
             ("PreClick", scripts.pre_click.last()),
@@ -837,6 +869,17 @@ fn build_base_lifecycle_handlers(
         ],
         default_binding,
     )
+}
+
+fn mists_movie_finished_script(
+    scripts: &crate::xml::ScriptsXml,
+) -> Option<&crate::xml::ScriptBodyXml> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::Mists {
+        scripts.on_movie_finished.last()
+    } else {
+        None
+    }
 }
 
 fn build_pointer_lifecycle_handlers(

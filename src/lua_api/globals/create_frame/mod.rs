@@ -40,7 +40,48 @@ pub fn create_frame(state: &mut LuaState) -> LuaResult<u32> {
     create_frame_from_args(state, args)
 }
 
-fn create_frame_from_args(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
+fn create_frame_from_args(state: &mut LuaState, args: CreateFrameArgs) -> LuaResult<u32> {
+    let is_xml_creation = borrow_state(state)?.suppress_runtime_on_load_depth > 0;
+    if !is_xml_creation {
+        crate::lua_api::warnings::begin_warning_operation_state(state)?;
+    }
+    let previous_defer = limit_deferral_to_xml_creation(state, is_xml_creation)?;
+    let result = create_frame_from_args_inner(state, args);
+    let finish_result = if !is_xml_creation {
+        crate::lua_api::warnings::finish_warning_operation_state(state)
+    } else {
+        Ok(())
+    };
+    let restore_result = restore_xml_creation_deferral(state, previous_defer);
+    finish_result?;
+    restore_result?;
+    result
+}
+
+fn limit_deferral_to_xml_creation(
+    state: &mut LuaState,
+    is_xml_creation: bool,
+) -> LuaResult<Option<bool>> {
+    if is_xml_creation {
+        return Ok(None);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    Ok(Some(std::mem::replace(
+        &mut sim.defer_xml_frame_anchors,
+        false,
+    )))
+}
+
+fn restore_xml_creation_deferral(state: &mut LuaState, previous: Option<bool>) -> LuaResult<()> {
+    let Some(previous) = previous else {
+        return Ok(());
+    };
+    let mut sim = borrow_state_mut(state)?;
+    sim.defer_xml_frame_anchors = previous;
+    Ok(())
+}
+
+fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
     ensure_untainted_creation_allowed(state, &args.frame_type)?;
     let (parent_id, parent_explicit) =
         resolve_parent_id(state, args.parent_val, args.default_parent_allowed)?;
@@ -95,8 +136,8 @@ pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) use template_chain::{
     apply_child_object_template, apply_runtime_template_chain,
     apply_runtime_template_chain_with_frame_overrides, apply_template_scripts,
-    first_fast_install_miss, replay_runtime_template_parent_links, scripts_support_fast_install,
-    validate_child_template,
+    fire_template_on_load, first_fast_install_miss, is_actor_script_handler,
+    replay_runtime_template_parent_links, scripts_support_fast_install, validate_child_template,
 };
 struct CreateFrameArgs {
     frame_type: String,
@@ -149,8 +190,11 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
     for handler in
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
     {
-        crate::lua_api::script_helpers::call_void_function_state(state, handler, &[frame])
-            .map_err(rilua::runtime_error)?;
+        if let Err(error) =
+            crate::lua_api::script_helpers::call_void_function_state(state, handler, &[frame])
+        {
+            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
+        }
     }
     Ok(())
 }
@@ -235,24 +279,22 @@ fn dispatch_runtime_initial_show(
 
 fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     let frame_type: String = FromStack::from_stack(state, 1)?;
-    let arg_count = state.top.saturating_sub(state.base);
-    let arg2 = stack_val(state, 2);
-    let arg3 = stack_val(state, 3);
-    let name = if matches!(arg2, Val::Str(_)) || matches!(arg2, Val::Nil) {
-        Option::<String>::from_stack(state, 2)?
-    } else {
-        None
+    let raw_name = stack_val(state, 2);
+    let name = match raw_name {
+        Val::Str(_) => Option::<String>::from_stack(state, 2)?,
+        Val::Num(_) => Some(raw_name.to_string()),
+        _ => None,
     };
-    let parent_val = if matches!(arg2, Val::Str(_) | Val::Nil) {
-        arg3
-    } else {
-        Val::Nil
-    };
-    let default_parent_allowed = arg_count == 2 && matches!(arg2, Val::Str(_) | Val::Nil);
+    let has_name_slot = matches!(raw_name, Val::Str(_) | Val::Num(_) | Val::Nil);
+    let parent_val = has_name_slot
+        .then_some(stack_val(state, 3))
+        .unwrap_or(Val::Nil);
+    let default_parent_allowed = has_name_slot && state.top.saturating_sub(state.base) == 2;
     let inherits = val_to_string(state, stack_val(state, 4));
     let id = parse_frame_id(stack_val(state, 5));
     let template_initializer = parse_template_initializer(state, stack_val(state, 6))?;
-    let widget_type = resolve_runtime_widget_type(&frame_type)?;
+    emit_unknown_frame_type_warning(state, &frame_type);
+    let widget_type = resolve_runtime_widget_type(state, &frame_type)?;
     Ok(CreateFrameArgs {
         frame_type,
         widget_type,
@@ -264,6 +306,24 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
         template_initializer,
         initial_flags: None,
     })
+}
+
+fn emit_unknown_frame_type_warning(state: &mut LuaState, frame_type: &str) {
+    let lower = frame_type.to_ascii_lowercase();
+    let nested = match borrow_state(state) {
+        Ok(sim) => sim
+            .xml_intrinsics
+            .get(&lower)
+            .is_some_and(|intrinsic| intrinsic.nested),
+        Err(_) => false,
+    };
+    let invalid = resolve_runtime_widget_type_for_name(frame_type).is_err();
+    if nested || (invalid && crate::xml::warns_unknown_type(&lower)) {
+        crate::lua_api::warnings::queue_warning_state(
+            state,
+            format!("Unknown frame type: {frame_type}"),
+        );
+    }
 }
 
 fn parse_frame_id(value: Val) -> Option<i32> {
@@ -283,20 +343,56 @@ fn parse_template_initializer(state: &LuaState, value: Val) -> LuaResult<Val> {
     Ok(initializer)
 }
 
-fn resolve_runtime_widget_type(frame_type: &str) -> LuaResult<WidgetType> {
+fn resolve_runtime_widget_type(state: &LuaState, frame_type: &str) -> LuaResult<WidgetType> {
+    resolve_runtime_widget_type_for_name(frame_type).map_err(|_| {
+        let runtime = crate::xml::runtime();
+        if runtime.create_frame_taint {
+            let taint = rilua::api::stack_taint_origin(state)
+                .map(|origin| format!("\nLua Taint: {origin}"))
+                .unwrap_or_default();
+            rilua::runtime_error(format!(
+                "CreateFrame(): Unknown frame type '{frame_type}'{taint}"
+            ))
+        } else {
+            rilua::runtime_error(format!("CreateFrame: Unknown frame type '{frame_type}'"))
+        }
+    })
+}
+
+fn resolve_runtime_widget_type_for_name(frame_type: &str) -> LuaResult<WidgetType> {
     // 12.1.0: addons can no longer create WorldFrame instances; the XML tag
     // fallback to Frame must not leak into CreateFrame.
-    if frame_type.eq_ignore_ascii_case("WorldFrame") {
+    if is_non_createable_frame_type(frame_type) {
         return Err(rilua::runtime_error(format!(
             "unknown frame type '{frame_type}'"
         )));
     }
     let mapped_frame_type =
         crate::xml::widget_type_for_tag(frame_type).map(|(widget_type, _)| widget_type);
-    let widget_type_name = mapped_frame_type.unwrap_or(frame_type);
+    let intrinsic_template =
+        crate::xml::get_template(frame_type).filter(|entry| entry.frame.intrinsic == Some(true));
+    let widget_type_name = mapped_frame_type
+        .or_else(|| {
+            intrinsic_template
+                .as_ref()
+                .map(|entry| entry.widget_type.as_str())
+        })
+        .unwrap_or(frame_type);
 
-    WidgetType::from_str(widget_type_name)
-        .ok_or_else(|| rilua::runtime_error(format!("unknown frame type '{frame_type}'")))
+    match WidgetType::from_str(widget_type_name) {
+        Some(WidgetType::FontString | WidgetType::Texture | WidgetType::Line) | None => Err(
+            rilua::runtime_error(format!("unknown frame type '{frame_type}'")),
+        ),
+        Some(widget_type) => Ok(widget_type),
+    }
+}
+
+fn is_non_createable_frame_type(frame_type: &str) -> bool {
+    frame_type.eq_ignore_ascii_case("WorldFrame")
+        || matches!(
+            frame_type.to_ascii_lowercase().as_str(),
+            "fontstring" | "texture" | "line"
+        )
 }
 
 fn resolve_frame_name(
@@ -357,9 +453,14 @@ fn ensure_untainted_creation_allowed(state: &LuaState, frame_type: &str) -> LuaR
 }
 
 fn build_runtime_inherits(frame_type: &str, explicit_inherits: Option<&str>) -> Option<String> {
-    let intrinsic =
-        crate::xml::widget_type_for_tag(frame_type).and_then(|(_, intrinsic)| intrinsic);
-    template_chain::build_child_inherits(intrinsic, explicit_inherits)
+    let registered_intrinsic = crate::xml::widget_type_for_tag(frame_type)
+        .and_then(|(_, intrinsic)| intrinsic)
+        .or_else(|| {
+            crate::xml::get_template(frame_type)
+                .filter(|entry| entry.frame.intrinsic == Some(true))
+                .map(|_| frame_type)
+        });
+    template_chain::build_child_inherits(registered_intrinsic, explicit_inherits)
 }
 
 // ---------------------------------------------------------------------------

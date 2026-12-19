@@ -55,6 +55,7 @@ pub(crate) fn fire_state(
     state: &mut LuaState,
     elapsed: f64,
 ) -> crate::Result<OnUpdateStageTimings> {
+    crate::lua_api::warnings::drain_pending_warnings_state(state)?;
     #[cfg(feature = "retail-12-0-7")]
     crate::c_api::c_party_info::solo_1207::tick(state)?;
     publish_host_deadlines(state)?;

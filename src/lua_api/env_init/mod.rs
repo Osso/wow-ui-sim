@@ -3,6 +3,7 @@
 //! Standalone functions extracted from `env.rs` that are called during
 //! `WowLuaEnv::new()` and from event/script dispatch paths.
 
+mod api_surface_wrapper;
 mod bootstrap;
 mod enums;
 mod frames;
@@ -33,6 +34,8 @@ const DISABLE_GLOBAL_SLOTS_ENV: &str = "WOW_SIM_DISABLE_GLOBAL_SLOTS";
 // Re-export public-within-crate symbols that env.rs and globals/ import.
 pub(crate) use frames::init_builtin_frames;
 pub(crate) use runtime::{record_addon_span, record_addon_time, update_threshold_counters};
+
+pub(crate) use api_surface_wrapper::wraps_declared_lua;
 
 // Re-export the three functions reused by the EnvironmentCleanup restore workaround.
 pub(crate) use bootstrap::init_runtime_surface_bootstrap;
@@ -76,9 +79,11 @@ pub(super) fn init_lua_state(
     register_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
+    api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
     copy_legacy_unit_globals_to_secureenv(lua)?;
     let screen_kind = state.borrow().screen_kind;
     install_secure_runtime_surface(lua, screen_kind)?;
+    api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
     finalize_lua_bootstrap(lua, &state)?;
     Ok(())
 }
@@ -102,7 +107,7 @@ fn initialize_bootstrap_registry_and_secure_base(
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
         super::globals::real::math_extensions::register_retail_fast_random_alias(lua)?;
-        crate::c_api::prepare_verified_string_library_copy(lua.state_mut());
+        crate::c_api::prepare_verified_string_library_copy(lua.state_mut())?;
     }
     Ok(())
 }
@@ -127,7 +132,6 @@ fn register_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()>
     #[cfg(feature = "client-retail")]
     super::globals::real::profession_spell_selection::register(lua)?;
     trace_debug_getter_values(lua, "after_runtime_bootstrap");
-    #[cfg(feature = "retail-12-1-0")]
     super::globals::security::register_retail_secret_values(lua)?;
     Ok(())
 }

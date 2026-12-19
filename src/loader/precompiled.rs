@@ -1,94 +1,115 @@
 //! Precompiled rilua loader helpers.
 
-use crate::lua_api::methods::{call_function_state, registry_get, registry_set};
+use crate::lua_api::methods::{
+    create_string, extract_frame_id, table_get_static, table_set_static, val_to_string,
+};
+use crate::lua_api::script_helpers::{
+    ScriptBinding, get_script_binding, protected_call_state, report_failed_handler_if_marked,
+    report_handler_error,
+};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
-const FIRE_ONLOAD_KEY: &str = "__precompiled_fire_onload";
-const FIRE_ONSHOW_KEY: &str = "__precompiled_fire_onshow";
-const REPORT_SCRIPT_ERROR_KEY: &str = "__report_script_error";
-
-const FIRE_ONLOAD_SOURCE: &str = r#"
-    local __report, frame = ...
-    if not frame then return end
-    local oldSelf = rawget(_G, "self")
-    rawset(_G, "self", frame)
-    local intrinsic = __wow_bind_xml_method(frame, "OnLoad_Intrinsic")
-    if type(intrinsic) == "function" then
-        local ok, err = pcall(intrinsic, frame)
-        if not ok then
-            __report("[OnLoad_Intrinsic] " .. tostring(err))
-        end
-    end
-    for _, bindingType in ipairs({0, 1, 2}) do
-        local handler = frame:GetScript("OnLoad", bindingType)
-        if handler then
-            local ok, err = pcall(handler, frame)
-            if not ok then
-                local name = frame.GetName and frame:GetName() or "?"
-                local stack = debugstack and debugstack() or ""
-                __report("[OnLoad] " .. name .. ": " .. tostring(err) .. (stack ~= "" and ("\n" .. stack) or ""))
-            end
-        end
-    end
-    rawset(_G, "self", oldSelf)
-"#;
-
-const FIRE_ONSHOW_SOURCE: &str = r#"
-    local __report, frame = ...
-    if not frame or not frame:IsVisible() then return end
-    local oldSelf = rawget(_G, "self")
-    rawset(_G, "self", frame)
-    for _, bindingType in ipairs({0, 1, 2}) do
-        local handler = frame:GetScript("OnShow", bindingType)
-        if handler then
-            local ok, err = pcall(handler, frame)
-            if not ok then
-                local name = frame.GetName and frame:GetName() or "?"
-                __report("[OnShow] " .. name .. ": " .. tostring(err))
-            end
-        end
-    end
-    if type(frame.OnShow_Intrinsic) == "function" then
-        local ok, err = pcall(frame.OnShow_Intrinsic, frame)
-        if not ok then
-            __report("[OnShow_Intrinsic] " .. tostring(err))
-        end
-    end
-    rawset(_G, "self", oldSelf)
-"#;
-
-pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let state = lua.state_mut();
-    store_precompiled(state, FIRE_ONLOAD_KEY, FIRE_ONLOAD_SOURCE)?;
-    store_precompiled(state, FIRE_ONSHOW_KEY, FIRE_ONSHOW_SOURCE)?;
+pub fn init(_lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
 pub fn fire_onload(state: &mut LuaState, frame: Val) -> LuaResult<()> {
-    call_precompiled(state, FIRE_ONLOAD_KEY, frame)
-}
-
-pub fn fire_onshow(state: &mut LuaState, frame: Val) -> LuaResult<()> {
-    call_precompiled(state, FIRE_ONSHOW_KEY, frame)
-}
-
-fn store_precompiled(state: &mut LuaState, key: &'static str, source: &str) -> LuaResult<()> {
-    let func = LuaApiMut::load_bytes(state, source.as_bytes(), "@__wow_internal_script_callback")?;
-    registry_set(state, key, Val::Function(func.gc_ref()));
+    let frame_id = extract_frame_id(state, frame);
+    let old_self = set_global_self(state, frame);
+    if let Some(frame_id) = frame_id {
+        call_intrinsic(state, frame, "OnLoad_Intrinsic", "[OnLoad_Intrinsic] ");
+        call_handlers(state, frame_id, frame, "OnLoad", "[OnLoad] ");
+        report_failed_handler_if_marked(state, frame_id, "OnLoad");
+    }
+    restore_global_self(state, old_self);
     Ok(())
 }
 
-fn call_precompiled(state: &mut LuaState, key: &'static str, frame: Val) -> LuaResult<()> {
-    let func = registry_get(state, key);
-    if !matches!(func, Val::Function(_)) {
-        return Err(runtime_error(format!("missing precompiled helper {key}")));
+pub fn fire_onshow(state: &mut LuaState, frame: Val) -> LuaResult<()> {
+    let frame_id = extract_frame_id(state, frame);
+    if let Some(frame_id) = frame_id {
+        if !is_ancestor_visible(state, frame_id) {
+            return Ok(());
+        }
+        let old_self = set_global_self(state, frame);
+        call_handlers(state, frame_id, frame, "OnShow", "[OnShow] ");
+        call_intrinsic(state, frame, "OnShow_Intrinsic", "[OnShow_Intrinsic] ");
+        report_failed_handler_if_marked(state, frame_id, "OnShow");
+        restore_global_self(state, old_self);
     }
-    let reporter = registry_get(state, REPORT_SCRIPT_ERROR_KEY);
-    if !matches!(reporter, Val::Function(_)) {
-        return Err(runtime_error(format!(
-            "missing precompiled helper reporter {REPORT_SCRIPT_ERROR_KEY}"
-        )));
+    Ok(())
+}
+
+fn call_intrinsic(state: &mut LuaState, frame: Val, method: &str, label: &str) {
+    let binder = table_get_static(state, Val::Table(state.global), "__wow_bind_xml_method");
+    if !matches!(binder, Val::Function(_)) {
+        return;
     }
-    call_function_state(state, func, &[reporter, frame]).map(|_| ())
+    let method_name = create_string(state, method);
+    let intrinsic = match call_protected(state, binder, &[frame, method_name]) {
+        Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
+        Err(raw) => {
+            report_handler_error(state, &format!("{label}{raw}"), &raw);
+            return;
+        }
+    };
+    if !matches!(intrinsic, Val::Function(_)) {
+        return;
+    }
+    if let Err(raw) = call_protected(state, intrinsic, &[frame]) {
+        report_handler_error(state, &format!("{label}{raw}"), &raw);
+    }
+}
+
+fn call_handlers(state: &mut LuaState, frame_id: u64, frame: Val, event: &str, label: &str) {
+    for index in 0..=2 {
+        let Some(binding) = ScriptBinding::from_index(index) else {
+            continue;
+        };
+        let Some(handler) = get_script_binding(state, frame_id, event, binding) else {
+            continue;
+        };
+        if let Err(raw) = call_protected(state, handler, &[frame]) {
+            let display = format!("{label}{}: {raw}", frame_name(state, frame_id));
+            report_handler_error(state, &display, &raw);
+        }
+    }
+}
+
+fn call_protected(state: &mut LuaState, func: Val, args: &[Val]) -> Result<Vec<Val>, String> {
+    protected_call_state(state, func, args).map_err(|error| {
+        val_to_string(state, error)
+            .unwrap_or_else(|| format!("script error ({})", error.type_name()))
+    })
+}
+
+fn set_global_self(state: &mut LuaState, frame: Val) -> Val {
+    let globals = Val::Table(state.global);
+    let old_self = table_get_static(state, globals, "self");
+    table_set_static(state, globals, "self", frame);
+    old_self
+}
+
+fn restore_global_self(state: &mut LuaState, old_self: Val) {
+    table_set_static(state, Val::Table(state.global), "self", old_self);
+}
+
+fn frame_name(state: &LuaState, frame_id: u64) -> String {
+    state
+        .app_data::<crate::lua_api::WowLuaAppData>()
+        .and_then(|app| app.sim_state.try_borrow().ok())
+        .and_then(|sim| {
+            sim.widgets
+                .get(frame_id)
+                .and_then(|frame| frame.name.clone())
+        })
+        .unwrap_or_else(|| "?".to_string())
+}
+
+fn is_ancestor_visible(state: &LuaState, frame_id: u64) -> bool {
+    state
+        .app_data::<crate::lua_api::WowLuaAppData>()
+        .and_then(|app| app.sim_state.try_borrow().ok())
+        .is_some_and(|sim| sim.widgets.is_ancestor_visible(frame_id))
 }
