@@ -6,6 +6,7 @@ use std::path::{Component, Path};
 use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
 use crate::lua_bridge::stack_val;
+use rilua::vm::closure::Closure;
 use rilua::vm::proto::Proto;
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut, LuaResult, Val, runtime_error};
@@ -194,7 +195,7 @@ fn module_key(identity: &ModuleIdentity) -> String {
     let mut key = identity.addon.to_ascii_lowercase();
     for component in &identity.path {
         key.push('\0');
-        key.push_str(component);
+        key.push_str(&component.to_ascii_lowercase());
     }
     key
 }
@@ -210,19 +211,60 @@ fn register_prototypes(
     }
 }
 
+fn immediate_caller_frame(state: &LuaState) -> Option<&rilua::vm::callinfo::CallInfo> {
+    let top = state.call_stack.get(state.ci)?;
+    if top.is_lua {
+        return Some(top);
+    }
+    let below_index = state.ci.checked_sub(1)?;
+    state
+        .call_stack
+        .get(below_index)
+        .filter(|frame| frame.is_lua)
+}
+
 fn caller_origin(state: &LuaState, registry: &ModuleRegistry) -> Option<FileOrigin> {
-    // Stop at the nearest Lua frame: an unregistered dynamic chunk must not
-    // inherit an older file caller's restrictions or relative directory.
-    let frame = state.call_stack[..state.ci]
-        .iter()
-        .rev()
-        .find(|frame| frame.is_lua)?;
+    // Match the client: only a direct Lua caller names a module file. A C
+    // caller (for example pcall(import, name)) has no module origin, and an
+    // unregistered dynamic chunk must not inherit an older file's identity.
+    let frame = immediate_caller_frame(state)?;
     let Val::Function(function) = state.stack_get(frame.func) else {
         return None;
     };
     let closure = state.gc.closures.get(function)?.as_lua()?;
     let identity = closure.proto.as_ref() as *const Proto as usize;
     registry.origins.get(&identity).cloned()
+}
+
+fn immediate_caller_location(state: &LuaState) -> String {
+    let Some(frame) = immediate_caller_frame(state) else {
+        return String::new();
+    };
+    let Val::Function(function) = state.stack_get(frame.func) else {
+        return String::new();
+    };
+    let Some(Closure::Lua(closure)) = state.gc.closures.get(function) else {
+        return String::new();
+    };
+    let proto = &closure.proto;
+    let source = proto.source.strip_prefix('@').unwrap_or(&proto.source);
+    let pc = frame.saved_pc;
+    let Some(line) = proto
+        .line_info
+        .get(pc.saturating_sub(1))
+        .or_else(|| proto.line_info.first())
+    else {
+        return String::new();
+    };
+    format!("{source}:{line}: ")
+}
+
+fn import_error(state: &LuaState, error: impl ToString) -> rilua::LuaError {
+    runtime_error(format!(
+        "{}{}",
+        immediate_caller_location(state),
+        error.to_string()
+    ))
 }
 
 fn no_module() -> rilua::LuaError {
@@ -247,10 +289,10 @@ fn require_module(state: &mut LuaState) -> LuaResult<u32> {
         .as_ref()
         .map_or(&[][..], |origin| origin.direct_deps.as_slice());
     let identity = resolve_import(&request, caller, dependencies)
-        .map_err(|error| runtime_error(error.to_string()))?;
+        .map_err(|error| import_error(state, error))?;
     let key = module_key(&identity);
     if !registry.completed.contains(&key) {
-        return Err(no_module());
+        return Err(import_error(state, ImportError::NoModule));
     }
     let values = registry_get(state, VALUES);
     let value = table_get(state, values, &key);
