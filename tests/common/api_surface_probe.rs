@@ -12,7 +12,17 @@ const TEMPORARY_WORKAROUNDS: &str = "src/lua_api/workarounds/temporary";
 /// Simulator-embedded Lua closures are reported as `lua <name>`.
 const RUNTIME_PROBE: &str = r#"
 local report = {}
-local wrapped_originals = debug.getregistry().__wow_declared_lua_wrappers
+local originals = debug.getregistry().__wow_declared_lua_originals
+
+local function original_source(value)
+    local info = debug.getinfo(value, "Sn")
+    local key = info.what == "C" and info.name and info.name:match("^declared_lua_api:(%d+)$")
+    if key then
+        return debug.getinfo(rawget(originals, key), "S").source
+    end
+    return info.source
+end
+
 for _, name in ipairs(__api_surface_names) do
     local namespace, member = name:match("^([^.]+)%.(.+)$")
     local root = __api_surface_secure_names[name] and __secureenv or _G
@@ -23,14 +33,9 @@ for _, name in ipairs(__api_surface_names) do
     else
         value = rawget(root, name)
     end
-    while type(value) == "function" and wrapped_originals ~= nil do
-        local original = wrapped_originals[value]
-        if original == nil then break end
-        value = original
-    end
     if type(value) ~= "function" then
         table.insert(report, "missing " .. name)
-    elseif debug.getinfo(value, "S").source == "=(string)" then
+    elseif original_source(value) == "=(string)" then
         table.insert(report, "lua " .. name)
     end
 end
