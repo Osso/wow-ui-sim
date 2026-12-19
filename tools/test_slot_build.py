@@ -349,6 +349,25 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(output.splitlines(), ["slot=4", "omit-unit"])
         self.assertEqual(launch.call_args.args[0], self.slot / "slot-4")
 
+    def test_auto_launch_removes_dangling_links_only_from_leased_source_mount(self):
+        mounts = self.slot / "mounts"
+        selected = mounts / "slot-1"
+        occupied = mounts / "slot-0"
+        for mount in (selected, occupied):
+            mount.mkdir(parents=True)
+            (mount / "src").symlink_to(self.slot / "removed/src")
+        (selected / "live").symlink_to(self.slot)
+        target = self.slot / "slot-0"
+        target.mkdir()
+        (target / ".owner").write_text("foreign")
+
+        output, _ = self.launch_auto("auto", "probe", "mount-cleanup")
+
+        self.assertEqual(output.splitlines(), ["slot=1", "mount-cleanup"])
+        self.assertFalse((selected / "src").is_symlink())
+        self.assertTrue((selected / "live").is_symlink())
+        self.assertTrue((occupied / "src").is_symlink())
+
     def test_explicit_free_slot_is_claimed_and_foreign_owner_is_rejected(self):
         output, launch = self.launch_auto("3", "lane-claim", "claim-unit")
         self.assertEqual((self.slot / "slot-3/.owner").read_text(), "lane-claim")
@@ -920,6 +939,40 @@ class MountedDepInfoTests(unittest.TestCase):
         self.assertEqual(self.module.find_stale_artifacts(self.current, {}, {}),
                          ["debug/escaped"])
 
+    def test_mounted_inputs_use_recorded_worktree_and_require_original_ancestors(self):
+        (self.tree / "crates/probe").mkdir(parents=True)
+        (self.tree / "src").mkdir()
+        source = self.tree / "src/lib.rs"
+        source.write_text("current input")
+        (self.tree / "Cargo.lock").write_text(
+            'version = 3\n[[package]]\nname = "probe"\nversion = "0.1.0"\n')
+        self.mount.mkdir(parents=True)
+        for name in ("crates", "src"):
+            (self.mount / name).symlink_to(self.slot / "removed" / name)
+        mounted_input = self.mount / "crates/probe/../../src/lib.rs"
+        binary = self.target / "debug/probe"
+        self.add_dep_info("debug/probe", f"{binary}: {mounted_input}\n")
+        self.current["reported_artifacts"][0].update(
+            fresh=False, package_id=f"path+file://{self.mount}#probe@0.1.0")
+        artifacts = {"debug/probe": hashlib.sha256(binary.read_bytes()).hexdigest()}
+        snapshot = self.module.read_dep_info_snapshot(self.target, self.tree)
+        before = self.module.read_input_hashes(
+            self.tree, ["src/lib.rs", "build.rs", "Cargo.toml", "Cargo.lock"])
+
+        certificates, errors = self.module.certify_artifacts(
+            self.current, None, before, artifacts, snapshot)
+
+        self.assertEqual(errors, [])
+        self.assertEqual(certificates["debug/probe"]["inputs"]["src/lib.rs"],
+                         hashlib.sha256(source.read_bytes()).hexdigest())
+
+        (self.tree / "crates/probe").rmdir()
+        certificates, errors = self.module.certify_artifacts(
+            self.current, None, before, artifacts, snapshot)
+        self.assertEqual(certificates, {})
+        self.assertEqual(errors, [f"missing compiler input content for {binary}: "
+                                  f"{mounted_input} (dep-info: {binary.with_suffix('.d')})"])
+
     def test_real_utility_dep_info_maps_ct_bins_slot_mount(self):
         fixture = Path(__file__).parent / "fixtures/slot-build-dep-info/ct-bins-utility.d"
         content = fixture.read_text().replace(
@@ -970,6 +1023,28 @@ class MountedDepInfoTests(unittest.TestCase):
             Path(record["executable"]).with_suffix(".d").write_text("invalid uplift")
         _, errors = self.read_inputs(["src/bin/bench_spellbook.rs"])
         self.assertEqual(errors, [])
+
+    def test_cargo_unit_dep_info_takes_precedence_over_uplifted_dep_info(self):
+        binary = self.target / "debug/probe"
+        self.add_dep_info("debug/probe", f"{binary}: {self.mount}/src/removed.rs\n")
+        unit = binary.parent / "build/probe/0123456789abcdef/out/probe"
+        unit.parent.mkdir(parents=True)
+        unit.hardlink_to(binary)
+        unit.with_suffix(".d").write_text(f"{unit}: {self.mount}/src/current.rs\n")
+        other = unit.with_name("probe-other")
+        other.write_bytes(binary.read_bytes())
+        other.chmod(0o755)
+        other.with_suffix(".d").write_text(f"{other}: {self.mount}/src/unrelated.rs\n")
+
+        inputs, errors = self.read_inputs([])
+        self.assertEqual(errors, [])
+        self.assertEqual(set(inputs[str(binary)]), {
+            "src/current.rs", "build.rs", "Cargo.toml", "Cargo.lock",
+        })
+
+        unit.with_suffix(".d").write_text("unreadable as dep-info")
+        _, errors = self.read_inputs([])
+        self.assertIn(f"unreadable dep-info {unit.with_suffix('.d')}", errors[0])
 
     def test_reported_hashed_filename_selects_dep_info_without_hardlink(self):
         self.load_slot1_integration_bins()
@@ -3214,6 +3289,43 @@ version = "1.0.0"
         self.assertTrue(other.exists())
         self.assertTrue(self.output.exists())
         self.assertTrue(self.fingerprint.exists())
+
+    def test_rejected_uplifted_executable_evicts_only_linked_cargo_unit(self):
+        current = self.setup_transition()
+        uplift = self.slot / "debug/probe-tool"
+        uplift.write_bytes(b"binary")
+        outputs = []
+        for digest in ("a7ab53a6e466f08d", "62709a8dd6055676"):
+            unit = uplift.parent / "build/probe" / digest
+            output = unit / "out/probe_tool"
+            output.parent.mkdir(parents=True)
+            marker = unit / "fingerprint/bin-probe-tool"
+            marker.parent.mkdir()
+            marker.write_text("fingerprint")
+            outputs.append((output, marker))
+        (backing, marker), (sibling, sibling_marker) = outputs
+        backing.hardlink_to(uplift)
+        sibling.write_bytes(uplift.read_bytes())
+        current["reported_artifacts"] = [{"package_id": self.package_id,
+            "target": {"name": "probe-tool", "kind": ["bin"]},
+            "executable": str(uplift), "filenames": [str(uplift)]}]
+        current["rejected_artifacts"] = [str(uplift)]
+        current["dep_info_errors"] = ["uncertified fresh artifact; rebuild required"]
+
+        receipt_path = self.slot / "receipt.json"
+        with self.assertRaisesRegex(ValueError, "stale artifacts"):
+            self.module.finish_build(self.slot, receipt_path, current, None, {}, 0)
+
+        receipt = json.loads(receipt_path.read_text())
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        self.assertCountEqual(receipt["evicted_artifacts"],
+                              [str(path.relative_to(self.slot))
+                               for path in (uplift, backing, marker.parent)])
+        self.assertFalse(uplift.exists())
+        self.assertFalse(backing.exists())
+        self.assertFalse(marker.exists())
+        self.assertTrue(sibling.exists())
+        self.assertTrue(sibling_marker.exists())
 
     def test_unrelated_lock_change_accepts_certificate_and_stale_check(self):
         self.setup_transition()

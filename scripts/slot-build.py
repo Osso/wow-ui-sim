@@ -505,11 +505,24 @@ def check_capacity(capacity_id):
         raise ValueError(f"capacity refused: {result.stdout.strip()}")
 
 
+def source_mount(target):
+    return SOURCE_ROOT / Path(target).name
+
+
+def prepare_source_mount(mount):
+    if mount.is_symlink():
+        raise ValueError(f"source mount must be a directory, not a symlink: {mount}")
+    mount.mkdir(parents=True, exist_ok=True)
+    # Old host-side links are not part of the private bind mount.
+    for child in mount.iterdir():
+        if child.is_symlink() and not child.exists():
+            child.unlink()
+
+
 def build_argv(slot, worktree, cargo):
     target = TARGET_ROOT / f"slot-{slot}"
-    # Incremental reuse requires this fixed source path per target slot: a private
-    # mount namespace binds the worktree there. Memory is bounded by the project slice.
-    mount = SOURCE_ROOT / f"slot-{slot}"
+    # Keep a fixed path for Cargo fingerprints. The private namespace binds the worktree there.
+    mount = source_mount(target)
     return [
         "/usr/bin/bwrap", "--dev-bind", "/", "/", "--bind", str(worktree), str(mount),
         "--chdir", str(mount),
@@ -885,18 +898,24 @@ def read_dep_info_snapshot(slot, worktree):
     return {"files": files, "executables": executables, "aliases": aliases}
 
 
+def is_compiler_dep_info(path):
+    directory = Path(path).parent
+    return directory.name == "deps" or (
+        directory.name == "out" and cargo_v2_build_unit(directory.parent) is not None)
+
+
 def matching_dep_files(record, snapshot):
     artifacts = {os.path.realpath(path, strict=False) for path in
                  [record.get("executable"), *record.get("filenames", [])] if path}
-    # Cargo may report only the uplifted bin, while rustc writes deps/<name>-<hash>.d.
-    # Snapshot hard-link identities bind that bin to the correct metadata hash.
+    # Cargo may report only the uplifted bin. Match the backing compiler output
+    # by hard-link identity in this snapshot, never by guessing a metadata hash.
     aliases = snapshot.get("aliases", {})
     artifacts.update(alias for path in list(artifacts) for alias in aliases.get(path, []))
     candidates = {str(Path(path).with_suffix(".d")) for path in artifacts}
     matches = {name: info for name, info in snapshot["files"].items()
                if name in candidates or artifacts.intersection(info.get("outputs", []))}
     rustc_matches = {name: info for name, info in matches.items()
-                     if Path(name).parent.name == "deps"}
+                     if is_compiler_dep_info(name)}
     return rustc_matches or matches
 
 
@@ -925,15 +944,24 @@ def package_build_inputs(current, record):
     return inputs
 
 
+def build_input_path(current, name):
+    worktree = Path(current["worktree"])
+    mount = source_mount(current["slot"])
+    path = worktree / name
+    # Translate the bind path before realpath so host placeholder entries do not
+    # affect the result. Keep `..` for filesystem traversal in the worktree.
+    return worktree / path.relative_to(mount) if path.is_relative_to(mount) else path
+
+
 def repo_relative_inputs(current, inputs):
     worktree = Path(current["worktree"])
-    mount = SOURCE_ROOT / Path(current["slot"]).name
-    utility_mount = SOURCE_ROOT / f"ct-bins-{Path(current['slot']).name}"
-    roots = [Path(os.path.realpath(root, strict=False))
-             for root in (mount, utility_mount, worktree)]
+    mount = source_mount(current["slot"])
+    utility_mount = SOURCE_ROOT / f"ct-bins-{mount.name}"
+    roots = [mount, *(Path(os.path.realpath(root, strict=False))
+                      for root in (utility_mount, worktree))]
     relative = set()
     for name in inputs:
-        path = Path(os.path.realpath(worktree / name, strict=False))
+        path = Path(os.path.realpath(build_input_path(current, name), strict=False))
         for root in roots:
             if path.is_relative_to(root):
                 relative.add(str(path.relative_to(root)))
@@ -945,7 +973,7 @@ def generated_input_paths(current, inputs):
     slot = Path(os.path.realpath(current["slot"], strict=False))
     generated = set()
     for name in inputs:
-        path = Path(os.path.realpath(Path(current["worktree"]) / name, strict=False))
+        path = Path(os.path.realpath(build_input_path(current, name), strict=False))
         if path.is_relative_to(slot) and not repo_relative_inputs(current, [str(path)]):
             generated.add(str(path))
     return generated
@@ -1106,7 +1134,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
         if not (repo_relative_inputs(current, [name])
                 or generated_input_paths(current, [name])):
             continue
-        if not os.path.exists(Path(current["worktree"]) / name):
+        if not build_input_path(current, name).exists():
             sources = [dep for dep, info in matching_dep_files(record, snapshot).items()
                        if name in info["inputs"]]
             raise ValueError(f"missing compiler input content for {path}: {name} "
@@ -1304,12 +1332,15 @@ def artifact_package(record):
             else Path(source.removeprefix("path+file://")).name)
 
 
-def dylib_units(profile, package, target):
-    name = f"lib{target}.so"
+def cargo_v2_outputs(profile, package, name):
     for output in (profile / "build" / package).glob(f"*/out/{name}"):
         unit = output.parents[1]
         if cargo_v2_build_unit(unit):
             yield output, unit / "fingerprint"
+
+
+def dylib_units(profile, package, target):
+    yield from cargo_v2_outputs(profile, package, f"lib{target}.so")
     for output in (profile / "deps").glob(f"lib{target}-*.so"):
         digest = output.stem.rsplit("-", 1)[1]
         if re.fullmatch(r"[0-9a-f]{16}", digest) and output.name == f"lib{target}-{digest}.so":
@@ -1327,13 +1358,31 @@ def promoted_dylib_unit(slot, record):
     if (profile.parent != slot or uplift.name != f"lib{name}.so"
             or not uplift.is_file() or uplift.resolve() != uplift):
         return None
+    return hardlinked_compiler_unit(uplift, dylib_units(profile, package, name), f"lib-{name}")
+
+
+def promoted_v2_executable_unit(slot, record):
+    executable = record.get("executable")
+    name = record.get("target", {}).get("name")
+    package = artifact_package(record)
+    if not (executable and name and package):
+        return None
+    uplift = Path(executable)
+    profile = uplift.parent
+    if profile.parent != slot or not uplift.is_file() or uplift.resolve() != uplift:
+        return None
+    units = cargo_v2_outputs(profile, package, name.replace("-", "_") + uplift.suffix)
+    return hardlinked_compiler_unit(uplift, units, f"bin-{name}")
+
+
+def hardlinked_compiler_unit(uplift, units, marker_name):
     # Cargo promotes a hard link. Equal bytes in another feature unit are not ownership.
-    matches = [(output, fingerprint) for output, fingerprint in dylib_units(profile, package, name)
+    matches = [(output, fingerprint) for output, fingerprint in units
                if output.is_file() and output.resolve() == output and output.samefile(uplift)]
     if len(matches) != 1:
         return None
     output, fingerprint = matches[0]
-    marker = fingerprint / f"lib-{name}"
+    marker = fingerprint / marker_name
     if marker.is_file() and marker.resolve() == marker:
         return output, fingerprint
     return None
@@ -1364,7 +1413,12 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
         outputs = {Path(p) for p in [record.get("executable"), *record.get("filenames", [])] if p}
         fingerprints = set()
         executable = record.get("executable")
-        if executable:
+        v2_executable = promoted_v2_executable_unit(slot, record)
+        if v2_executable:
+            output, fingerprint = v2_executable
+            outputs.add(output)
+            fingerprints.add(fingerprint)
+        elif executable:
             uplift = Path(executable)
             if uplift in outputs and uplift.parent.name not in {"deps", "build"} and uplift.is_file():
                 name = record.get("target", {}).get("name", "").replace("-", "_")
@@ -1770,7 +1824,7 @@ def main(argv=None):
         check_host_memory()
         check_capacity(args.capacity_id)
         check_owner(target, args.owner)
-        (SOURCE_ROOT / f"slot-{selected_slot}").mkdir(parents=True, exist_ok=True)
+        prepare_source_mount(source_mount(target))
         if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
             parser.error("--unit must be a unit name, not a path")
         request = target / "receipts" / f"{args.unit}.request.json"
