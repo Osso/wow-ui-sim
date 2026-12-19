@@ -68,10 +68,11 @@ fn apply_actor_template_choice(
         return apply_actor_template(state, actor_id, &template);
     }
     if let Some(template_name) = template_name {
-        crate::lua_api::globals::create_frame::apply_child_object_template(
+        crate::lua_api::globals::create_frame::apply_runtime_template_chain(
             state,
             actor_id,
-            template_name,
+            Some(template_name),
+            true,
         )?;
     }
     Ok(())
