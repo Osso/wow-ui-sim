@@ -54,7 +54,8 @@ fn annotated_script_event(
 
     match event {
         Event::Start(element) => {
-            let name = local_tag_name(element.name().as_ref());
+            let raw_name = element.name();
+            let name = local_tag_name(raw_name.as_ref());
             if name == b"Scripts" {
                 *scripts_depth += 1;
                 tag.to_string()
@@ -65,7 +66,8 @@ fn annotated_script_event(
             }
         }
         Event::Empty(element) if *scripts_depth > 0 => {
-            let name = local_tag_name(element.name().as_ref());
+            let raw_name = element.name();
+            let name = local_tag_name(raw_name.as_ref());
             if is_script_handler_tag(name) {
                 insert_line_attribute(tag, line)
             } else {
