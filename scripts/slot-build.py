@@ -1332,12 +1332,15 @@ def artifact_package(record):
             else Path(source.removeprefix("path+file://")).name)
 
 
-def dylib_units(profile, package, target):
-    name = f"lib{target}.so"
+def cargo_v2_outputs(profile, package, name):
     for output in (profile / "build" / package).glob(f"*/out/{name}"):
         unit = output.parents[1]
         if cargo_v2_build_unit(unit):
             yield output, unit / "fingerprint"
+
+
+def dylib_units(profile, package, target):
+    yield from cargo_v2_outputs(profile, package, f"lib{target}.so")
     for output in (profile / "deps").glob(f"lib{target}-*.so"):
         digest = output.stem.rsplit("-", 1)[1]
         if re.fullmatch(r"[0-9a-f]{16}", digest) and output.name == f"lib{target}-{digest}.so":
@@ -1355,13 +1358,31 @@ def promoted_dylib_unit(slot, record):
     if (profile.parent != slot or uplift.name != f"lib{name}.so"
             or not uplift.is_file() or uplift.resolve() != uplift):
         return None
+    return hardlinked_compiler_unit(uplift, dylib_units(profile, package, name), f"lib-{name}")
+
+
+def promoted_v2_executable_unit(slot, record):
+    executable = record.get("executable")
+    name = record.get("target", {}).get("name")
+    package = artifact_package(record)
+    if not (executable and name and package):
+        return None
+    uplift = Path(executable)
+    profile = uplift.parent
+    if profile.parent != slot or not uplift.is_file() or uplift.resolve() != uplift:
+        return None
+    units = cargo_v2_outputs(profile, package, name.replace("-", "_") + uplift.suffix)
+    return hardlinked_compiler_unit(uplift, units, f"bin-{name}")
+
+
+def hardlinked_compiler_unit(uplift, units, marker_name):
     # Cargo promotes a hard link. Equal bytes in another feature unit are not ownership.
-    matches = [(output, fingerprint) for output, fingerprint in dylib_units(profile, package, name)
+    matches = [(output, fingerprint) for output, fingerprint in units
                if output.is_file() and output.resolve() == output and output.samefile(uplift)]
     if len(matches) != 1:
         return None
     output, fingerprint = matches[0]
-    marker = fingerprint / f"lib-{name}"
+    marker = fingerprint / marker_name
     if marker.is_file() and marker.resolve() == marker:
         return output, fingerprint
     return None
@@ -1392,7 +1413,12 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
         outputs = {Path(p) for p in [record.get("executable"), *record.get("filenames", [])] if p}
         fingerprints = set()
         executable = record.get("executable")
-        if executable:
+        v2_executable = promoted_v2_executable_unit(slot, record)
+        if v2_executable:
+            output, fingerprint = v2_executable
+            outputs.add(output)
+            fingerprints.add(fingerprint)
+        elif executable:
             uplift = Path(executable)
             if uplift in outputs and uplift.parent.name not in {"deps", "build"} and uplift.is_file():
                 name = record.get("target", {}).get("name", "").replace("-", "_")

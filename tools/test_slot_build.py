@@ -3290,6 +3290,43 @@ version = "1.0.0"
         self.assertTrue(self.output.exists())
         self.assertTrue(self.fingerprint.exists())
 
+    def test_rejected_uplifted_executable_evicts_only_linked_cargo_unit(self):
+        current = self.setup_transition()
+        uplift = self.slot / "debug/probe-tool"
+        uplift.write_bytes(b"binary")
+        outputs = []
+        for digest in ("a7ab53a6e466f08d", "62709a8dd6055676"):
+            unit = uplift.parent / "build/probe" / digest
+            output = unit / "out/probe_tool"
+            output.parent.mkdir(parents=True)
+            marker = unit / "fingerprint/bin-probe-tool"
+            marker.parent.mkdir()
+            marker.write_text("fingerprint")
+            outputs.append((output, marker))
+        (backing, marker), (sibling, sibling_marker) = outputs
+        backing.hardlink_to(uplift)
+        sibling.write_bytes(uplift.read_bytes())
+        current["reported_artifacts"] = [{"package_id": self.package_id,
+            "target": {"name": "probe-tool", "kind": ["bin"]},
+            "executable": str(uplift), "filenames": [str(uplift)]}]
+        current["rejected_artifacts"] = [str(uplift)]
+        current["dep_info_errors"] = ["uncertified fresh artifact; rebuild required"]
+
+        receipt_path = self.slot / "receipt.json"
+        with self.assertRaisesRegex(ValueError, "stale artifacts"):
+            self.module.finish_build(self.slot, receipt_path, current, None, {}, 0)
+
+        receipt = json.loads(receipt_path.read_text())
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        self.assertCountEqual(receipt["evicted_artifacts"],
+                              [str(path.relative_to(self.slot))
+                               for path in (uplift, backing, marker.parent)])
+        self.assertFalse(uplift.exists())
+        self.assertFalse(backing.exists())
+        self.assertFalse(marker.exists())
+        self.assertTrue(sibling.exists())
+        self.assertTrue(sibling_marker.exists())
+
     def test_unrelated_lock_change_accepts_certificate_and_stale_check(self):
         self.setup_transition()
         self.change_lock()

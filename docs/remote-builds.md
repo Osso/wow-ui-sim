@@ -363,6 +363,9 @@ For lock-closure rejections and uncertified fresh artifacts, the worker evicts t
 rejected record's outputs and matching fingerprint entries and records them in
 `evicted_artifacts` in the receipt. For an uplifted executable, the worker
 identifies its matching hashed `deps` artifact and evicts it with its fingerprint.
+For a `build/<package>/<hash>/out/` executable, eviction requires a unique hard
+link to the promoted executable and a matching `bin-<target>` marker. This lets
+an old certificate that used the aggregate `.d` be replaced by a rebuilt one.
 For a rejected `dylib` or `cdylib` promoted as `<profile>/lib<target>.so`, the
 worker evicts the backing output and its fingerprint only when exactly one
 candidate is a hard link to the promoted file and that candidate's fingerprint
