@@ -14,11 +14,6 @@ rustflags = ["-C", "link-arg=-Wl,--stack,33554432"]
 [build]
 jobs = 4
 
-# Keep file:line in dependency frames (rilua, iced patches, cascette) for backtraces;
-# overrides the global `[profile.dev.package."*"] debug = false` in ~/.cargo/config.toml.
-[profile.dev.package."*"]
-debug = "line-tables-only"
-
 [env]
 WOW_UI_SIM_TEST_SOURCE_ROOT = { value = "", relative = true, force = true }
 
