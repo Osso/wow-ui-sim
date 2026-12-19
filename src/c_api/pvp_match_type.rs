@@ -23,12 +23,7 @@ pub(crate) use scoreboard::Scoreboard;
 #[cfg(not(feature = "client-mists"))]
 pub(crate) use scoreboard::{Scoreboard, active_match_state};
 
-#[derive(Debug, Default, Clone, Copy)]
-pub struct PvpMatchFlags {
-    pub brawl: bool,
-    pub solo_shuffle: bool,
-    pub factional: bool,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::PvpMatchFlags;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_PvP")?;

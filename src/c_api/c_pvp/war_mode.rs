@@ -3,13 +3,7 @@
 use crate::{lua_api::methods::borrow_state, lua_bridge::table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::gc::arena::GcRef, vm::state::LuaState, vm::table::Table};
 
-#[derive(Debug, Clone)]
-pub struct WarModeState {
-    pub desired: bool,
-    pub reward_bonus: f64,
-    pub active: bool,
-    pub toggle_area: bool,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::WarModeState;
 
 pub(crate) const TALENT_UNLOCK_LEVEL: i32 = 20;
 

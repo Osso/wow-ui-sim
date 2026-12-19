@@ -4,44 +4,16 @@ use crate::lua_api::methods::{borrow_state, create_string, create_table, table_s
 use crate::lua_api::sim_substates::BattlefieldStatus;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::gc::arena::GcRef, vm::state::LuaState, vm::table::Table};
-use std::collections::HashMap;
 
-#[derive(Debug, Default)]
-pub struct MatchObservations {
-    pub currencies: Vec<PostMatchCurrency>,
-    pub items: Vec<PostMatchItem>,
-    pub flags: Vec<BattlefieldFlag>,
-    pub deserter_penalty: Option<RatedMatchDeserterPenalty>,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::MatchObservations;
 
-#[derive(Debug, Clone)]
-pub struct PostMatchCurrency {
-    pub currency_type: i32,
-    pub quantity_changed: i64,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::PostMatchCurrency;
 
-#[derive(Debug, Clone)]
-pub struct PostMatchItem {
-    pub kind: String,
-    pub link: String,
-    pub quantity: i64,
-    pub spec_id: i32,
-    pub sex: i32,
-    pub is_upgraded: bool,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::PostMatchItem;
 
-#[derive(Debug, Clone)]
-pub struct BattlefieldFlag {
-    pub texture: i64,
-    pub positions: HashMap<i32, (f64, f64)>,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::BattlefieldFlag;
 
-#[derive(Debug, Clone, Copy)]
-pub struct RatedMatchDeserterPenalty {
-    pub personal_rating_change: i32,
-    pub queue_penalty_spell_id: i32,
-    pub queue_penalty_duration: i32,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::RatedMatchDeserterPenalty;
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, func) in [

@@ -8,18 +8,9 @@ use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[derive(Debug, Clone, Copy)]
-pub struct CrowdControlWindow {
-    pub start_time: f64,
-    pub duration: f64,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::CrowdControlWindow;
 
-#[derive(Debug, Clone)]
-pub struct ArenaOpponent {
-    pub guid: String,
-    pub class_index: i32,
-    pub spec_id: u32,
-}
+pub use crate::lua_api::state_types::data::pvp_fields::ArenaOpponent;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_PvP")?;
