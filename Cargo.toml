@@ -42,7 +42,7 @@ unicode-blocks = "=0.1.10"
 fixed_decimal = { version = "=0.7.0", features = ["ryu"] }
 icu_segmenter = { version = "=2.1.1", default-features = false, features = ["compiled_data", "auto"] }
 # mlua removed — rilua is the sole Lua VM
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "2fc5a775df2fd5997e2b6f16cd38d99adefb3b80" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "fa791b7e6ded3795b64956669c98f7c062f9cb3d" }
 quick-xml = { version = "0.41", features = ["serialize"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
