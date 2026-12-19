@@ -614,71 +614,48 @@ fn apply_runtime_child_direct_properties_with_inherits(
     frame_name: &str,
     apply_anchors: bool,
 ) {
-    crate::lua_api::globals::template::direct::apply_xml_size(state, frame_id, frame, inherits);
-    crate::lua_api::globals::template::direct::apply_xml_set_all_points(
-        state, frame_id, frame, inherits,
-    );
+    use crate::lua_api::globals::template::direct;
+    direct::apply_xml_size(state, frame_id, frame, inherits);
+    direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
     if apply_anchors {
-        crate::lua_api::globals::template::direct::apply_xml_anchors(
-            state, frame_id, frame, inherits, frame_name,
-        );
+        direct::apply_xml_anchors(state, frame_id, frame, inherits, frame_name);
     }
-    crate::lua_api::globals::template::direct::apply_xml_hidden(state, frame_id, frame, inherits);
-    crate::lua_api::globals::template::direct::apply_xml_alpha(state, frame_id, frame, inherits);
-    crate::lua_api::globals::template::direct::apply_xml_scale(state, frame_id, frame, inherits);
-    crate::lua_api::globals::template::direct::apply_xml_editbox_attributes(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_text_insets(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_message_frame_attributes(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_slider_orientation(
-        state, frame_id, frame, inherits,
-    );
+    direct::apply_xml_hidden(state, frame_id, frame, inherits);
+    direct::apply_xml_alpha(state, frame_id, frame, inherits);
+    direct::apply_xml_scale(state, frame_id, frame, inherits);
+    direct::apply_xml_editbox_attributes(state, frame_id, frame, inherits);
+    direct::apply_xml_text_insets(state, frame_id, frame, inherits);
+    direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
+    direct::apply_xml_slider_orientation(state, frame_id, frame, inherits);
+    apply_runtime_child_input_and_layers(state, frame_id, frame, inherits);
+}
+
+fn apply_runtime_child_input_and_layers(
+    state: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+) {
+    use crate::lua_api::globals::template::direct;
     let is_slider = state
         .borrow()
         .widgets
         .get(frame_id)
         .is_some_and(|widget| widget.widget_type == crate::widget::WidgetType::Slider);
     if is_slider {
-        crate::lua_api::globals::template::direct::apply_xml_enable_mouse(
-            state, frame_id, frame, inherits,
-        );
+        direct::apply_xml_enable_mouse(state, frame_id, frame, inherits);
     }
-    crate::lua_api::globals::template::direct::apply_xml_widget_values(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_statusbar_rotation(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_propagate_mouse_input(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_propagation_flags(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_motion_scripts_while_disabled(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_register_for_clicks(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_clips_children(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_frame_level(
-        state, frame_id, frame, inherits,
-    );
-    crate::lua_api::globals::template::direct::apply_xml_frame_strata(
-        state, frame_id, frame, inherits,
-    );
+    direct::apply_xml_widget_values(state, frame_id, frame, inherits);
+    direct::apply_xml_statusbar_rotation(state, frame_id, frame, inherits);
+    direct::apply_xml_propagate_mouse_input(state, frame_id, frame, inherits);
+    direct::apply_xml_propagation_flags(state, frame_id, frame, inherits);
+    direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
+    direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);
+    direct::apply_xml_clips_children(state, frame_id, frame, inherits);
+    direct::apply_xml_frame_level(state, frame_id, frame, inherits);
+    direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
     normalize_edit_mode_selection_layers(state, frame_id, inherits);
-    crate::lua_api::globals::template::direct::apply_xml_protected(
-        state, frame_id, frame, inherits,
-    );
+    direct::apply_xml_protected(state, frame_id, frame, inherits);
 }
 
 fn normalize_edit_mode_selection_layers(

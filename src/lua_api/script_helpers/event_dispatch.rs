@@ -1,6 +1,6 @@
 use super::{
-    ScriptBinding, ScriptHandlerLookup, call_error_handler_state, get_scripts_for_dispatch,
-    registry_table, table_get_str,
+    ScriptBinding, ScriptDispatchHandler, ScriptHandlerLookup, call_error_handler_state,
+    get_scripts_for_dispatch, registry_table, table_get_str,
 };
 use crate::c_api::on_update_modes::OnUpdateMode;
 use crate::lua_api::handler_timing;
@@ -97,11 +97,7 @@ pub(crate) fn dispatch_named_event_handlers(
     let Ok(frame) = frame_ref(state, widget_id) else {
         return Ok(());
     };
-    let event_name_val = create_string(state, event_name);
-    let mut call_args = Vec::with_capacity(args.len() + 2);
-    call_args.push(frame);
-    call_args.push(event_name_val);
-    call_args.extend_from_slice(args);
+    let call_args = build_event_arguments(state, frame, event_name, args);
     for handler in handlers {
         if !matches!(handler, Val::Function(_)) {
             continue;
@@ -113,6 +109,14 @@ pub(crate) fn dispatch_named_event_handlers(
         }
     }
     Ok(())
+}
+
+fn build_event_arguments(state: &mut LuaState, frame: Val, event: &str, args: &[Val]) -> Vec<Val> {
+    let mut call_args = Vec::with_capacity(args.len() + 2);
+    call_args.push(frame);
+    call_args.push(create_string(state, event));
+    call_args.extend_from_slice(args);
+    call_args
 }
 
 fn collect_individual_listeners(
@@ -247,11 +251,8 @@ pub fn dispatch_on_update(
     elapsed: f64,
 ) -> rilua::LuaResult<()> {
     let elapsed_val = Val::Num(elapsed);
-    let (mut lookup, mode_key) = {
-        let state = &mut *lua;
-        let mode_key = state.gc.intern_string_static(ON_UPDATE_MODE_KEY.as_bytes());
-        (ScriptHandlerLookup::new(state, "OnUpdate"), mode_key)
-    };
+    let mode_key = lua.gc.intern_string_static(ON_UPDATE_MODE_KEY.as_bytes());
+    let mut lookup = ScriptHandlerLookup::new(lua, "OnUpdate");
     for &frame_id in frame_ids {
         let state = &mut *lua;
         let frame_val = frame_ref(state, frame_id)?;
@@ -267,21 +268,23 @@ pub fn dispatch_on_update(
         if mode.is_one_shot() {
             disable_on_update_mode(&mut *lua, frame_id)?;
         }
-        for handler in handlers {
-            let Val::Function(func_ref) = handler.handler else {
-                continue;
-            };
-            dispatch_on_update_handler(
-                lua,
-                frame_id,
-                frame_val,
-                elapsed_val,
-                func_ref,
-                handler.binding,
-            );
-        }
+        call_update_bindings(lua, frame_id, frame_val, elapsed_val, handlers);
     }
     Ok(())
+}
+
+fn call_update_bindings(
+    lua: &mut LuaState,
+    frame_id: u64,
+    frame: Val,
+    elapsed: Val,
+    handlers: Vec<ScriptDispatchHandler>,
+) {
+    for handler in handlers {
+        if let Val::Function(func_ref) = handler.handler {
+            dispatch_on_update_handler(lua, frame_id, frame, elapsed, func_ref, handler.binding);
+        }
+    }
 }
 
 fn should_dispatch_on_update(state: &mut LuaState, frame_id: u64, mode: OnUpdateMode) -> bool {

@@ -30,37 +30,34 @@ pub(super) fn set_single_anchor(
     let Some((point, relative_point)) = anchor_points(anchor) else {
         return;
     };
-
-    let (offset_x, offset_y) = anchor_offset(anchor);
-    let binding = match anchor_binding(state, frame_id, anchor, frame_name) {
-        Ok(binding) => binding,
-        Err(reason) => {
-            let name = state
-                .widgets
-                .get(frame_id)
-                .and_then(|frame| frame.name.as_deref())
-                .unwrap_or("Unknown");
-            state.queue_operation_warning(format!("{name}: {reason}"));
-            return;
-        }
-    };
-    let (relative_to_id, unresolved_relative) = binding;
-
+    let (relative_to_id, unresolved_relative) =
+        match anchor_binding(state, frame_id, anchor, frame_name) {
+            Ok(binding) => binding,
+            Err(reason) => {
+                warn_anchor_binding_failure(state, frame_id, &reason);
+                return;
+            }
+        };
     if anchor_would_create_cycle(state, frame_id, relative_to_id) {
         return;
     }
 
-    update_anchor_dependents(state, frame_id, point, relative_to_id);
     set_frame_anchor(
         state,
         frame_id,
-        point,
-        relative_point,
-        relative_to_id,
-        unresolved_relative,
-        (offset_x, offset_y),
+        (point, relative_point),
+        (relative_to_id, unresolved_relative),
+        anchor_offset(anchor),
     );
-    state.widgets.mark_rect_dirty(frame_id);
+}
+
+fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str) {
+    let name = state
+        .widgets
+        .get(frame_id)
+        .and_then(|frame| frame.name.as_deref())
+        .unwrap_or("Unknown");
+    state.queue_operation_warning(format!("{name}: {reason}"));
 }
 
 fn anchor_binding(
@@ -124,14 +121,12 @@ fn anchor_would_create_cycle(state: &SimState, frame_id: u64, relative_to_id: Op
 fn set_frame_anchor(
     state: &mut SimState,
     frame_id: u64,
-    point: AnchorPoint,
-    relative_point: AnchorPoint,
-    relative_to_id: Option<u64>,
-    unresolved_relative: Option<String>,
-    offset: (f32, f32),
+    (point, relative_point): (AnchorPoint, AnchorPoint),
+    (relative_to_id, unresolved_relative): (Option<u64>, Option<String>),
+    (offset_x, offset_y): (f32, f32),
 ) {
+    update_anchor_dependents(state, frame_id, point, relative_to_id);
     if let Some(frame) = state.widgets.get_mut_visual(frame_id) {
-        let (offset_x, offset_y) = offset;
         if let Some(relative_expr) = unresolved_relative {
             frame.set_point_with_name(
                 point,
@@ -150,6 +145,7 @@ fn set_frame_anchor(
             );
         }
     }
+    state.widgets.mark_rect_dirty(frame_id);
 }
 
 fn anchor_points(anchor: &AnchorXml) -> Option<(AnchorPoint, AnchorPoint)> {
@@ -214,21 +210,29 @@ fn resolve_named_relative(
     if !starts_with_parent_key(relative) {
         return (state.widgets.get_id_by_name(relative), None);
     }
-    let parent = parent_id.and_then(|id| state.widgets.get(id));
     if private {
-        let name =
-            crate::lua_api::globals::create_frame::apply_parent_sub(relative, parent_id, state);
-        let target = state.widgets.get_id_by_name(&name);
-        return (
-            target,
-            (target.is_none() && parent.is_some_and(|f| f.name.is_none())).then_some(name),
-        );
+        return resolve_private_named_relative(state, parent_id, relative);
     }
+    let parent = parent_id.and_then(|id| state.widgets.get(id));
     let parent_name = parent.and_then(|f| f.name.as_deref()).unwrap_or(frame_name);
     let target = state
         .widgets
         .get_id_by_name(&format!("{parent_name}{}", &relative[7..]));
     (target, None)
+}
+
+fn resolve_private_named_relative(
+    state: &SimState,
+    parent_id: Option<u64>,
+    relative: &str,
+) -> (Option<u64>, Option<String>) {
+    let name = crate::lua_api::globals::create_frame::apply_parent_sub(relative, parent_id, state);
+    let target = state.widgets.get_id_by_name(&name);
+    let parent = parent_id.and_then(|id| state.widgets.get(id));
+    (
+        target,
+        (target.is_none() && parent.is_some_and(|frame| frame.name.is_none())).then_some(name),
+    )
 }
 
 fn find_named_parent(state: &SimState, mut parent_id: Option<u64>) -> Option<u64> {

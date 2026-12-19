@@ -246,44 +246,48 @@ fn apply_chain_entries(
         )?;
     }
     for entry in chain {
-        runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)?;
-        apply_template_partition_marker(state, frame_id, &entry.frame);
-        apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
-        let previous_local_source = install_template_local_source(state, entry.local_source);
-        apply_block_mixins(state, frame_id, entry.frame.mixins())?;
-        apply_template_key_values(state, frame_id, entry.frame.all_key_values());
-        attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
-        restore_template_local_source(state, previous_local_source);
+        apply_template_entry_data(state, frame_id, entry)?;
     }
     for entry in chain {
-        crate::lua_api::globals::template::direct::apply_xml_frame_level(
-            state_rc,
-            frame_id,
-            &entry.frame,
-            "",
+        apply_template_entry_scripts(state, state_rc, frame_id, entry)?;
+    }
+    Ok(())
+}
+
+fn apply_template_entry_data(
+    state: &mut LuaState,
+    frame_id: u64,
+    entry: &crate::xml::TemplateEntry,
+) -> LuaResult<()> {
+    runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame)?;
+    apply_template_partition_marker(state, frame_id, &entry.frame);
+    apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
+    let previous_local_source = install_template_local_source(state, entry.local_source);
+    apply_block_mixins(state, frame_id, entry.frame.mixins())?;
+    apply_template_key_values(state, frame_id, entry.frame.all_key_values());
+    attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
+    restore_template_local_source(state, previous_local_source);
+    Ok(())
+}
+
+fn apply_template_entry_scripts(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    entry: &crate::xml::TemplateEntry,
+) -> LuaResult<()> {
+    use crate::lua_api::globals::template::direct;
+    direct::apply_xml_frame_level(state_rc, frame_id, &entry.frame, "");
+    direct::apply_xml_frame_strata(state_rc, frame_id, &entry.frame, "");
+    let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
+    for warning in &entry.frame.dynamic_intrinsic_warnings {
+        crate::lua_api::warnings::queue_operation_warning_state(
+            state,
+            format!("Unknown frame type: {warning}"),
         );
-        crate::lua_api::globals::template::direct::apply_xml_frame_strata(
-            state_rc,
-            frame_id,
-            &entry.frame,
-            "",
-        );
-        let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
-        for warning in &entry.frame.dynamic_intrinsic_warnings {
-            crate::lua_api::warnings::queue_operation_warning_state(
-                state,
-                format!("Unknown frame type: {warning}"),
-            );
-        }
-        if let Some(scripts) = entry.frame.scripts_merged() {
-            apply_scripts_with_declaration_taint(
-                state,
-                entry,
-                frame_id,
-                &scripts,
-                entry_is_intrinsic,
-            )?;
-        }
+    }
+    if let Some(scripts) = entry.frame.scripts_merged() {
+        apply_scripts_with_declaration_taint(state, entry, frame_id, &scripts, entry_is_intrinsic)?;
     }
     Ok(())
 }
@@ -301,11 +305,7 @@ fn finalize_template_frame(
     if let RuntimeTemplateOverrides::Options(flags) = overrides {
         flags.apply(state, frame_id)?;
     }
-    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
-    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
-        state, frame_id,
-    )?;
-    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)?;
+    repair_template_frame_aliases(state, frame_id)?;
     resolve_runtime_template_named_anchors(state, frame_id)?;
     if fire_on_load {
         runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
@@ -319,6 +319,14 @@ fn finalize_template_frame(
     // named-key anchors are still fixed against freshly created sibling layers.
     resolve_runtime_template_named_anchors(state, frame_id)?;
     Ok(())
+}
+
+fn repair_template_frame_aliases(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
+    crate::lua_api::globals::template::repair_transparent_descendant_parent_key_aliases(
+        state, frame_id,
+    )?;
+    crate::lua_api::globals::template::repair_descendant_name_aliases(state, frame_id)
 }
 
 fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -> bool {
