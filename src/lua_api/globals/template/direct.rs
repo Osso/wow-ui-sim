@@ -959,8 +959,8 @@ pub fn apply_xml_statusbar_rotation(
     }
 }
 
-/// Resolve and apply Slider `orientation` from template chain + instance XML.
-pub fn apply_xml_slider_orientation(
+/// Resolve and apply `orientation` from template chain + instance XML.
+pub fn apply_xml_orientation(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
@@ -974,15 +974,16 @@ pub fn apply_xml_slider_orientation(
             .find_map(|entry| entry.frame.orientation.as_deref())
     });
     let mut sim = state.borrow_mut();
-    let Some(slider) = sim.widgets.get_mut_visual(frame_id) else {
+    let Some(widget) = sim.widgets.get_mut_visual(frame_id) else {
         return;
     };
-    if slider.widget_type == crate::widget::WidgetType::Slider {
-        // Unrecognized XML tokens use SliderType's vertical default.
-        let horizontal = orientation.is_some_and(|value| value.eq_ignore_ascii_case("HORIZONTAL"));
-        let token = if horizontal { "HORIZONTAL" } else { "VERTICAL" };
-        slider.slider_orientation = token.to_string();
-    }
+    let token = match orientation {
+        Some(value) if value.eq_ignore_ascii_case("HORIZONTAL") => "HORIZONTAL",
+        Some(value) if value.eq_ignore_ascii_case("VERTICAL") => "VERTICAL",
+        _ if widget.widget_type == crate::widget::WidgetType::Slider => "VERTICAL",
+        _ => return,
+    };
+    widget.slider_orientation = token.to_string();
 }
 
 /// Merge size values from a SizeXml into accumulators.

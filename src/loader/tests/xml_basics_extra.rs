@@ -524,6 +524,9 @@ const REGION_ENUM_ATTRIBUTES_XML: &str = r#"
         <Ui>
             <Slider name="EnumInvalidSlider" orientation="invalid"/>
             <Slider name="EnumHorizontalSlider" orientation="horizontal"/>
+            <StatusBar name="EnumVerticalStatusBar" orientation="vertical"/>
+            <StatusBar name="EnumHorizontalStatusBar" orientation="HORIZONTAL"/>
+            <StatusBar name="EnumDefaultStatusBar"/>
             <Frame name="RegionEnumFrame"><Layers><Layer>
                 <FontString parentKey="First" justifyh="left" justifyv="BOTTOM"/>
                 <FontString parentKey="Second" justifyH="RIGHT" justifyV="top"/>
@@ -549,6 +552,10 @@ fn xml_region_enum_attributes_use_native_spelling_and_defaults() {
         assert(f.Default:GetBlendMode() == 'BLEND')
         assert(EnumInvalidSlider:GetOrientation() == 'VERTICAL')
         assert(EnumHorizontalSlider:GetOrientation() == 'HORIZONTAL')
+        local statusBarOrientation = EnumVerticalStatusBar:GetOrientation()
+        assert(statusBarOrientation == 'VERTICAL', 'Expected VERTICAL StatusBar, got ' .. statusBarOrientation)
+        assert(EnumHorizontalStatusBar:GetOrientation() == 'HORIZONTAL')
+        assert(EnumDefaultStatusBar:GetOrientation() == 'HORIZONTAL')
     "#,
         )
         .unwrap();
