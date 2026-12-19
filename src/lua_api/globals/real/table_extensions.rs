@@ -59,6 +59,15 @@ pub(super) fn argument_table(state: &LuaState, index: i32) -> LuaResult<GcRef<Ta
     Ok(table)
 }
 
+// Wowless wowf/apis.yaml has no usage rule for contains, removevalue, or keys.
+fn table_argument_with_profile_usage(state: &LuaState, usage: &str) -> LuaResult<GcRef<Table>> {
+    if ACTIVE == ClientProfile::WowForever {
+        argument_table(state, 1)
+    } else {
+        table_argument(state, usage)
+    }
+}
+
 fn table_len(state: &LuaState, table: GcRef<Table>) -> LuaResult<usize> {
     state
         .gc
@@ -112,7 +121,7 @@ fn index_of(state: &mut LuaState) -> LuaResult<u32> {
 
 fn contains(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local containsValue = table.contains(table [, value])";
-    let table = table_argument(state, USAGE)?;
+    let table = table_argument_with_profile_usage(state, USAGE)?;
     let target = stack_val(state, 2);
     let mut key = Val::Nil;
     loop {
@@ -193,7 +202,7 @@ fn remove_unordered(state: &mut LuaState) -> LuaResult<u32> {
 
 fn remove_value(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local removedCount = table.removevalue(table [, value])";
-    let table = table_argument(state, USAGE)?;
+    let table = table_argument_with_profile_usage(state, USAGE)?;
     super::table_freeze::ensure_mutable(state, table)?;
     let target = stack_val(state, 2);
     let length = table_len(state, table)?;
@@ -245,11 +254,7 @@ fn keys_or_values(state: &mut LuaState, source: GcRef<Table>, use_keys: bool) ->
 }
 
 fn keys(state: &mut LuaState) -> LuaResult<u32> {
-    let source = if ACTIVE == ClientProfile::WowForever {
-        argument_table(state, 1)?
-    } else {
-        table_argument(state, "Usage: local keys = table.keys(table)")?
-    };
+    let source = table_argument_with_profile_usage(state, "Usage: local keys = table.keys(table)")?;
     keys_or_values(state, source, true)
 }
 

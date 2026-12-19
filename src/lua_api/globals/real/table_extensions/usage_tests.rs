@@ -4,9 +4,14 @@ fn assert_lua(code: &str) {
     WowLuaEnv::new().unwrap().exec(code).unwrap();
 }
 
+fn assert_lua_with_profile(code: &str) {
+    let forever = cfg!(feature = "client-wowforever");
+    assert_lua(&format!("local forever = {forever}\n{code}"));
+}
+
 #[test]
 fn table_extensions_validate_search_and_collection_arguments() {
-    assert_lua(
+    assert_lua_with_profile(
         r#"
         local cases = {
             { table.count, "count = table.count", function(f) assert(f({2, 7, k = 8}) == 3 and f({}) == 0) end },
@@ -22,11 +27,15 @@ fn table_extensions_validate_search_and_collection_arguments() {
         for _, case in ipairs(cases) do
             local f, usage, check = unpack(case)
             check(f)
+            local expected = "Usage: local " .. usage
+            if forever and (f == table.contains or f == table.removevalue) then
+                expected = "table expected"
+            end
             local ok, err = pcall(f, 42)
             assert(not ok and err:find("bad argument #1", 1, true), tostring(err))
-            assert(err:find(usage, 1, true), err)
+            assert(err:find(expected, 1, true), err)
             ok, err = pcall(f)
-            assert(not ok and err:find(usage, 1, true), tostring(err))
+            assert(not ok and err:find(expected, 1, true), tostring(err))
         end
     "#,
     );
@@ -84,13 +93,13 @@ fn table_extensions_validate_unordered_removal_before_mutation() {
     );
 }
 
-#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn table_extensions_validate_table_keys_input() {
-    assert_lua(
+    assert_lua_with_profile(
         r#"
+        local expected = forever and "table expected" or "Usage: local keys = table.keys(table)"
         local ok, err = pcall(table.keys, 42)
-        assert(not ok and err:find("Usage: local keys = table.keys(table)", 1, true), tostring(err))
+        assert(not ok and err:find(expected, 1, true), tostring(err))
         assert(table.keys({ alpha = 1 })[1] == 'alpha')
         assert(table.keys({ beta = 2 })[1] == 'beta')
     "#,
