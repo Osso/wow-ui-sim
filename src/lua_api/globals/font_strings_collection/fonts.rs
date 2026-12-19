@@ -3,7 +3,8 @@
 
 use crate::lua_api::methods::{
     create_string, create_string_static, create_table, create_table_with_capacity, registry_get,
-    registry_set, table_get, table_get_static, table_set, table_set_static, val_to_string,
+    registry_set, registry_table_or_create, table_get, table_get_static, table_set,
+    table_set_static, val_to_string,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
@@ -15,12 +16,15 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use super::set_global_val;
 use super::standard_fonts::STANDARD_FONTS;
 
+use std::collections::HashSet;
+
 type FontTableRef = GcRef<RiluaTable>;
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
 const DEFAULT_FONT_PATH: &str = "Fonts\\FRIZQT__.TTF";
 const FONT_METATABLE_REGISTRY_KEY: &str = "__wow_font_object_metatable";
+const NAMED_FONTS_REGISTRY_KEY: &str = "__wow_named_font_objects";
 const FONT_OBJECT_HASH_FIELDS: usize = 42;
 
 // ── Low-level field helpers ───────────────────────────────────────────────────
@@ -360,28 +364,37 @@ fn font_is_object_type(state: &mut LuaState) -> LuaResult<u32> {
 
 fn font_get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
-    let existing = table_get_static(state, font, "__fontObject");
-    if !matches!(existing, Val::Nil) {
-        return existing.into_stack(state);
-    }
-    let auto_font = create_font_object(state, None);
-    table_set_static(state, font, "__fontObject", auto_font);
-    auto_font.into_stack(state)
+    table_get_static(state, font, "__fontObject").into_stack(state)
 }
 
-// TODO: cycle detection (mlua: detect_font_object_cycle)
 fn font_set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
     let target = stack_val(state, 2);
     let resolved = match target {
         Val::Table(_) => Some(target),
         Val::Str(_) => resolve_font_object(state, target),
-        Val::Nil => None,
         _ => None,
     }
     .ok_or_else(|| runtime_error("SetFontObject requires a font object"))?;
+    if font_source_contains_cycle(state, font, resolved) {
+        let name = font_str_static(state, font, "__name");
+        return Err(runtime_error(format!(
+            "{name}:SetFontObject(): Can't create a font object loop"
+        )));
+    }
     table_set_static(state, font, "__fontObject", resolved);
     Ok(0)
+}
+
+fn font_source_contains_cycle(state: &mut LuaState, font: Val, mut source: Val) -> bool {
+    let mut visited = HashSet::new();
+    while let Val::Table(source_ref) = source {
+        if source == font || !visited.insert(source_ref) {
+            return true;
+        }
+        source = table_get_static(state, source, "__fontObject");
+    }
+    false
 }
 
 fn add_font_meta_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaResult<()> {
@@ -418,9 +431,18 @@ pub(crate) fn create_font_object(state: &mut LuaState, name: Option<&str>) -> Va
     let font = create_table_with_capacity(state, FONT_OBJECT_HASH_FIELDS);
     font_set_defaults(state, font, name);
     attach_font_methods_metatable(state, font);
-    if let Some(name) = name {
-        set_global_val(state, name, font);
+    font
+}
+
+fn find_or_create_named_font(state: &mut LuaState, name: &str) -> Val {
+    let registry = registry_table_or_create(state, NAMED_FONTS_REGISTRY_KEY);
+    let existing = table_get(state, registry, name);
+    if matches!(existing, Val::Table(_)) {
+        return existing;
     }
+    let font = create_font_object(state, Some(name));
+    table_set(state, registry, name, font);
+    set_global_val(state, name, font);
     font
 }
 
@@ -465,8 +487,7 @@ pub fn create_font(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(n) => (n as i64).to_string(),
         _ => return Err(runtime_error("Usage: CreateFont(\"name\")")),
     };
-    // TODO: check __font_registry for existing object
-    let font = create_font_object(state, Some(&name));
+    let font = find_or_create_named_font(state, &name);
     font.into_stack(state)
 }
 
@@ -669,7 +690,7 @@ pub fn create_font_family(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let members = stack_val(state, 2);
     let (path, height, flags) = first_family_member_snapshot(state, members);
-    let font = create_font_object(state, Some(&name));
+    let font = find_or_create_named_font(state, &name);
     if let Some(path) = path {
         let path_val = create_string(state, &path);
         table_set_static(state, font, "__fontPath", path_val);
@@ -703,7 +724,7 @@ fn apply_standard_font_colors(
 pub fn register_standard_font_objects(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, height, flags, r, g, b) in STANDARD_FONTS {
         let state = lua.state_mut();
-        let font = create_font_object(state, Some(name));
+        let font = find_or_create_named_font(state, name);
         apply_standard_font_colors(state, font, height, flags, r, g, b);
     }
     Ok(())

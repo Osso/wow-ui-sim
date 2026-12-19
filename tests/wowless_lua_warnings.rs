@@ -492,6 +492,30 @@ TaintProbeOk = true
     );
 }
 
+#[test]
+fn font_inheritance_keeps_identity_and_rejects_cycles() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local base = CreateFont('WarningLaneBaseFont')
+        local child = CreateFont(173204)
+        assert(base:GetFontObject() == nil)
+        base:SetFontHeight(17)
+        WarningLaneBaseFont = nil
+        assert(CreateFont('WarningLaneBaseFont') == base and base:GetFontHeight() == 17)
+        assert(CreateFont('173204') == child)
+        child:SetFontObject(base)
+        local ok, err = pcall(base.SetFontObject, base, child)
+        assert(not ok and err == "WarningLaneBaseFont:SetFontObject(): Can't create a font object loop")
+        assert(base:GetFontObject() == nil and child:GetFontObject() == base)
+        ok, err = pcall(child.SetFontObject, child, child)
+        assert(not ok and err == "173204:SetFontObject(): Can't create a font object loop")
+        assert(child:GetFontObject() == base)
+        "#,
+    )
+    .unwrap();
+}
+
 fn install_error_recorder(env: &WowLuaEnv) {
     env.exec(
         r#"
