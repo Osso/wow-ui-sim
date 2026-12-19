@@ -573,7 +573,7 @@ fn inline_xml_compile_failure_reaches_handler_without_warning() {
         "## Title: InlineCompile\nx.xml\n",
         &[
             ("x.xml", INLINE_COMPILE_XML),
-            ("bad.lua", "local = broken\n"),
+            ("bad.lua", "local x = = 'bad'\n"),
         ],
     );
     load_fixture(&env, &fixture);
