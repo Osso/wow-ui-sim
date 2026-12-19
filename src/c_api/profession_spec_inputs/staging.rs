@@ -10,9 +10,11 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 #[cfg(modern_retail_api)]
 use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(modern_retail_api)]
 use rilua::LuaResult;
 #[cfg(modern_retail_api)]
 use rilua::Val;
+#[cfg(modern_retail_api)]
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use std::collections::HashMap;
 

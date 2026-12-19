@@ -56,9 +56,12 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(feature = "bnet-chat")]
     super::addon_messages::register_bnet_chat(state, table_ref)?;
     register_friend_query_methods(state, table_ref)?;
-    register_profile_battle_net_methods(state, table_ref)
+    #[cfg(modern_retail_api)]
+    register_profile_battle_net_methods(state, table_ref)?;
+    Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_profile_battle_net_methods(
     state: &mut LuaState,
     table_ref: BattleNetTable,

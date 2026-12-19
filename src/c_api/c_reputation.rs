@@ -385,7 +385,10 @@ pub(crate) fn is_faction_paragon_for_current_player(state: &mut LuaState) -> Lua
 }
 
 pub(crate) fn is_major_faction(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     let id = query_id(state, "Usage: C_Reputation.IsMajorFaction(factionID)")?;
+    #[cfg(not(modern_retail_api))]
+    let id = query_id(state)?;
     let major = {
         let sim = borrow_state(state)?;
         id.is_some_and(|id| sim.major_factions.contains_key(&id))
@@ -395,11 +398,14 @@ pub(crate) fn is_major_faction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn get_faction_paragon_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = query_id(
+    #[cfg(modern_retail_api)]
+    let id = query_id(
         state,
         "Usage: C_Reputation.GetFactionParagonInfo(factionID)",
-    )?
-    else {
+    )?;
+    #[cfg(not(modern_retail_api))]
+    let id = query_id(state)?;
+    let Some(id) = id else {
         return Ok(0);
     };
     let Some(info) = borrow_state(state)?.faction_paragon.get(&id).cloned() else {

@@ -5,9 +5,11 @@ use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::client_profile::ACTIVE;
 #[cfg(modern_retail_api)]
 use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(modern_retail_api)]
 use rilua::LuaResult;
 #[cfg(modern_retail_api)]
 use rilua::Val;
+#[cfg(modern_retail_api)]
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;

@@ -76,12 +76,6 @@ pub(crate) const STRICT_CALLBACKS: bool = matches!(
     crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::WowForever
 );
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "retail-12-0-0"
-))]
 pub(crate) fn callback_event_gated(event: &str) -> bool {
     matches!(event, "MINIMAP_PING" | "COMBAT_LOG_EVENT_UNFILTERED")
 }
