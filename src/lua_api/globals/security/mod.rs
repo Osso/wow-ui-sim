@@ -48,7 +48,6 @@ pub use secure_env::{
     create_secure_environment, create_secure_replay_environment, mark_secure, mark_secure_state,
 };
 
-#[cfg(feature = "retail-12-1-0")]
 pub(crate) use secret_values::register_retail_secret_values;
 
 /// Register the secure-environment base helpers before the shared secure table is built.
