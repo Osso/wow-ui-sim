@@ -521,6 +521,41 @@ fn xml_forward_named_anchor_resolves() {
 }
 
 #[test]
+fn xml_relative_parent_anchor_skips_private_unnamed_parent() {
+    let env = WowLuaEnv::new().unwrap();
+    load_test_xml(&env, "NamedAncestorProbe", r#"<Ui>
+      <Frame name="NamedAncestorProbeRoot">
+        <Frames><Frame><Frames>
+          <Frame name="NamedAncestorProbeLeaf">
+            <Anchors><Anchor point="TOPLEFT" relativeTo="$parent"/></Anchors>
+          </Frame>
+        </Frames></Frame></Frames>
+      </Frame>
+    </Ui>"#);
+    let skips: bool = env.eval(r#"
+        local leaf = NamedAncestorProbeLeaf
+        local _, relative = leaf:GetPoint(1)
+        assert(relative, 'anchor was not bound')
+        return relative == NamedAncestorProbeRoot
+    "#).unwrap();
+    assert_eq!(skips, cfg!(any(feature = "client-retail", feature = "client-wowforever")));
+}
+
+#[test]
+fn xml_relative_hit_rect_insets_preserve_nonzero_ratios() {
+    let env = WowLuaEnv::new().unwrap();
+    load_test_xml(&env, "RelativeInsetsProbe", r#"<Ui>
+      <Frame name="RelativeInsetsProbeFrame">
+        <HitRectInsets><RelInset left="1" right="2" top="3" bottom="4"/></HitRectInsets>
+      </Frame>
+    </Ui>"#);
+    env.exec(r#"
+        local l, r, t, b = RelativeInsetsProbeFrame:GetHitRectInsets()
+        assert(l > 0 and r/l == 2 and t/l == 3 and b/l == 4, tostring(l))
+    "#).unwrap();
+}
+
+#[test]
 fn anonymous_top_level_xml_frame_uses_profile_lifecycle() {
     let env = WowLuaEnv::new().unwrap();
     load_test_xml(

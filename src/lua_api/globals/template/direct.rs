@@ -69,41 +69,21 @@ fn anchor_binding(
     anchor: &AnchorXml,
     frame_name: &str,
 ) -> Result<(Option<u64>, Option<String>), String> {
-    if let Some(relative_to) = anchor.relative_to.as_deref() {
-        if crate::loader::helpers::private_xml_children()
-            && relative_to.len() > 7
-            && starts_with_parent_key(relative_to)
-            && let Some(parent) = state.widgets.get(frame_id).and_then(|f| f.parent_id)
-            && state.widgets.get(parent).is_some_and(|f| f.name.is_none())
-        {
-            let name = crate::lua_api::globals::create_frame::apply_parent_sub(
-                relative_to,
-                Some(parent),
-                state,
-            );
-            let id = state.widgets.get_id_by_name(&name);
-            return Ok((id, id.is_none().then_some(name)));
-        }
-        return bind_named_relative(state, frame_id, relative_to, frame_name);
-    }
-    if let Some(key) = anchor.relative_key.as_deref() {
-        if !starts_with_parent_key(key) {
-            return Err(format!("anchored to itself: {key}"));
-        }
-        let parent_id = state
-            .widgets
-            .get(frame_id)
-            .and_then(|frame| frame.parent_id);
-        let target = navigate_relative_key(state, frame_id, key)
-            .filter(|id| *id != frame_id)
-            .or(parent_id);
-        return Ok((target, None));
-    }
     let parent_id = state
         .widgets
         .get(frame_id)
         .and_then(|frame| frame.parent_id);
-    Ok((parent_id, None))
+    if let Some(relative) = anchor.relative_to.as_deref() {
+        return bind_named_relative(state, frame_id, parent_id, relative, frame_name);
+    }
+    let Some(key) = anchor.relative_key.as_deref() else {
+        return Ok((parent_id, None));
+    };
+    if !starts_with_parent_key(key) {
+        return Err(format!("anchored to itself: {key}"));
+    }
+    let target = navigate_relative_key(state, frame_id, key).or(parent_id);
+    Ok((target, None))
 }
 
 fn starts_with_parent_key(key: &str) -> bool {
@@ -203,35 +183,63 @@ fn update_anchor_dependents(
 fn bind_named_relative(
     state: &SimState,
     frame_id: u64,
+    parent_id: Option<u64>,
     relative: &str,
     frame_name: &str,
 ) -> Result<(Option<u64>, Option<String>), String> {
-    let parent_id = state
-        .widgets
-        .get(frame_id)
-        .and_then(|frame| frame.parent_id);
-    let target = if relative.eq_ignore_ascii_case("$parent") {
-        parent_id
-    } else if starts_with_parent_key(relative) && crate::loader::helpers::private_xml_children() {
-        let name =
-            crate::lua_api::globals::create_frame::apply_parent_sub(relative, parent_id, state);
-        state.widgets.get_id_by_name(&name)
-    } else if starts_with_parent_key(relative) {
-        let parent_name = parent_id
-            .and_then(|id| state.widgets.get(id))
-            .and_then(|frame| frame.name.as_deref())
-            .unwrap_or(frame_name);
-        state
-            .widgets
-            .get_id_by_name(&format!("{parent_name}{}", &relative[7..]))
-    } else {
-        state.widgets.get_id_by_name(relative)
-    };
+    let (target, deferred) = resolve_named_relative(state, parent_id, relative, frame_name);
     match target {
         Some(id) if id == frame_id => Err(format!("anchored to itself: {relative}")),
         Some(id) => Ok((Some(id), None)),
+        None if deferred.is_some() => Ok((None, deferred)),
         None => Err(format!("Couldn't find relative frame: {relative}")),
     }
+}
+
+fn resolve_named_relative(
+    state: &SimState,
+    parent_id: Option<u64>,
+    relative: &str,
+    frame_name: &str,
+) -> (Option<u64>, Option<String>) {
+    let private = crate::loader::helpers::private_xml_children();
+    if relative.eq_ignore_ascii_case("$parent") {
+        let target = if private {
+            find_named_parent(state, parent_id)
+        } else {
+            parent_id
+        };
+        return (target, None);
+    }
+    if !starts_with_parent_key(relative) {
+        return (state.widgets.get_id_by_name(relative), None);
+    }
+    let parent = parent_id.and_then(|id| state.widgets.get(id));
+    if private {
+        let name =
+            crate::lua_api::globals::create_frame::apply_parent_sub(relative, parent_id, state);
+        let target = state.widgets.get_id_by_name(&name);
+        return (
+            target,
+            (target.is_none() && parent.is_some_and(|f| f.name.is_none())).then_some(name),
+        );
+    }
+    let parent_name = parent.and_then(|f| f.name.as_deref()).unwrap_or(frame_name);
+    let target = state
+        .widgets
+        .get_id_by_name(&format!("{parent_name}{}", &relative[7..]));
+    (target, None)
+}
+
+fn find_named_parent(state: &SimState, mut parent_id: Option<u64>) -> Option<u64> {
+    while let Some(id) = parent_id {
+        let frame = state.widgets.get(id)?;
+        if frame.name.is_some() {
+            return Some(id);
+        }
+        parent_id = frame.parent_id;
+    }
+    state.widgets.get_id_by_name("Top")
 }
 
 /// Inner: clear all points and fill parent with TOPLEFT+BOTTOMRIGHT anchors.
