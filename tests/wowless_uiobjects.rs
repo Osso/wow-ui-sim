@@ -20,3 +20,20 @@ fn numeric_frame_names_publish_under_string_keys() {
         "#,
     );
 }
+
+#[test]
+fn attribute_lookup_distinguishes_an_explicit_nil_suffix_from_omission() {
+    assert_lua_contract(
+        r#"
+        local frame = CreateFrame('Frame')
+        frame:SetAttribute('plain', 'marker')
+        frame:SetAttribute('off', false)
+        frame:SetAttribute('*action*', 'wildcard')
+        assert(frame:GetAttribute('plain', nil) == 'marker', 'single name with trailing nil')
+        assert(frame:GetAttribute('off', nil, nil) == false, 'trailing nils must preserve false')
+        assert(frame:GetAttribute(nil, 'plain', nil) == 'marker', 'explicit empty prefix and suffix')
+        assert(frame:GetAttribute(nil, 'action', nil) == 'wildcard', 'empty edges must honor wildcards')
+        assert(not pcall(frame.GetAttribute, frame, nil, 'plain'), 'absent suffix is not a nil slot')
+        "#,
+    );
+}

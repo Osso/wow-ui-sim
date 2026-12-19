@@ -16,11 +16,7 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let arg_count = state.top.saturating_sub(state.base);
-    let first = val_to_string(state, stack_val(state, 2));
-    let second = val_to_string(state, stack_val(state, 3));
-    let third = val_to_string(state, stack_val(state, 4));
-    let keys = build_attribute_keys(arg_count, first, second, third)?;
+    let keys = build_attribute_keys(state)?;
     let attr = {
         let sim = borrow_state(state)?;
         sim.widgets.get(id).and_then(|frame| {
@@ -33,20 +29,29 @@ pub(super) fn get_attribute(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn build_attribute_keys(
-    arg_count: usize,
-    first: Option<String>,
-    second: Option<String>,
-    third: Option<String>,
-) -> LuaResult<Vec<String>> {
+fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
+    let raw_prefix = stack_val(state, 2);
+    let raw_name = stack_val(state, 3);
+    let raw_suffix = stack_val(state, 4);
+    let first = val_to_string(state, raw_prefix);
+    let second = val_to_string(state, raw_name);
+    let third = val_to_string(state, raw_suffix);
+    let has_suffix_slot = state.top.saturating_sub(state.base) >= 4;
     match (first, second, third) {
-        (Some(name), None, None) if arg_count == 2 => Ok(vec![name]),
+        (Some(name), None, None) if raw_name == Val::Nil && raw_suffix == Val::Nil => {
+            Ok(vec![name])
+        }
         (Some(prefix), Some(name), suffix) => Ok(attribute_lookup_keys(
             &prefix,
             &name,
             suffix.as_deref().unwrap_or_default(),
         )),
         (None, Some(name), Some(suffix)) => Ok(attribute_lookup_keys("", &name, &suffix)),
+        (None, Some(name), None)
+            if raw_prefix == Val::Nil && raw_suffix == Val::Nil && has_suffix_slot =>
+        {
+            Ok(attribute_lookup_keys("", &name, ""))
+        }
         _ => Err(runtime_error("Arguments: (\"name\")")),
     }
 }
