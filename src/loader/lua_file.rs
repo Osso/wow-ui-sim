@@ -23,7 +23,17 @@ pub fn load_lua_file(
     ctx: &AddonContext,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, ctx, timing, false)
+    load_lua_file_with_environment(env, path, ctx, timing, false, None)
+}
+
+pub(crate) fn load_lua_file_with_virtual_path(
+    env: &LoaderEnv<'_>,
+    path: &Path,
+    ctx: &AddonContext,
+    timing: &mut LoadTiming,
+    virtual_path: &str,
+) -> Result<(), LoadError> {
+    load_lua_file_with_environment(env, path, ctx, timing, false, Some(virtual_path))
 }
 
 // temporary: lt-635e proxy on Retail 12.1.5; other profiles replay in secureenv.
@@ -32,8 +42,9 @@ pub(crate) fn load_secure_replay_lua_file(
     path: &Path,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
+    virtual_path: Option<&str>,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, ctx, timing, true)
+    load_lua_file_with_environment(env, path, ctx, timing, true, virtual_path)
 }
 
 fn load_lua_file_with_environment(
@@ -42,12 +53,15 @@ fn load_lua_file_with_environment(
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     use_replay_environment: bool,
+    virtual_path: Option<&str>,
 ) -> Result<(), LoadError> {
     let io_start = Instant::now();
     let bytes = std::fs::read(path).map_err(|e| LoadError::io_with_path(path, e))?;
     timing.io_time += io_start.elapsed();
 
-    let chunk_name = wow_chunk_name(path);
+    let chunk_name = virtual_path
+        .map(|value| format!("@{value}"))
+        .unwrap_or_else(|| wow_chunk_name(path));
     let patched_source = crate::lua_api::workarounds::patch_lua_source(&bytes, &chunk_name);
 
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);

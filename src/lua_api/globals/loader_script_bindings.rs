@@ -56,7 +56,9 @@ fn register_evaluate_xml_wrapper(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
     let source = val_to_string(state, stack_val(state, 1))
         .ok_or_else(|| runtime_error("XML script source expected"))?;
-    let handler = match evaluate_wrapper(state, &source) {
+    let chunk_name =
+        val_to_string(state, stack_val(state, 2)).unwrap_or_else(|| "=(string)".to_string());
+    let handler = match evaluate_wrapper(state, &source, &chunk_name) {
         Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
         Err(error) => {
             crate::lua_api::script_helpers::call_error_handler_state(state, &error);
@@ -70,8 +72,12 @@ fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
 /// Protected compile+call. `protected_call_state` closes upvalues left
 /// open by the failed call before the error handler runs, so a handler
 /// reading a captured local (e.g. via `debug.traceback`) sees its value.
-fn evaluate_wrapper(state: &mut LuaState, source: &str) -> Result<Vec<Val>, String> {
-    let loader = compile_wrapper(state, source).map_err(|error| error.to_string())?;
+fn evaluate_wrapper(
+    state: &mut LuaState,
+    source: &str,
+    chunk_name: &str,
+) -> Result<Vec<Val>, String> {
+    let loader = compile_wrapper(state, source, chunk_name).map_err(|error| error.to_string())?;
     crate::lua_api::script_helpers::protected_call_state(state, Val::Function(loader.gc_ref()), &[])
         .map_err(|error| {
             val_to_string(state, error).unwrap_or_else(|| "XML wrapper failed".to_string())
@@ -97,10 +103,14 @@ fn current_function_env(state: &mut LuaState) -> Option<rilua::Table> {
         })
 }
 
-fn compile_wrapper(state: &mut LuaState, source: &str) -> LuaResult<rilua::Function> {
+fn compile_wrapper(
+    state: &mut LuaState,
+    source: &str,
+    chunk_name: &str,
+) -> LuaResult<rilua::Function> {
     let env = current_function_env(state)
         .ok_or_else(|| runtime_error("XML wrapper requires a loader environment"))?;
-    let loader = state.load(source)?;
+    let loader = state.load_bytes(source.as_bytes(), chunk_name)?;
     rilua::api::state_set_fenv(state, &loader, &env)?;
     Ok(loader)
 }

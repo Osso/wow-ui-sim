@@ -950,7 +950,10 @@ fn load_addon_files(
         if std::env::var("WOW_SIM_VERBOSE").is_ok() {
             println!("  loading file {}", file_rel.display());
         }
-        load_addon_file(env, &file_ctx, result, &file, pass);
+        let addon_virtual = format!("Interface/AddOns/{folder_name}");
+        let file_virtual =
+            super::helpers::normalize_virtual_path(&addon_virtual, &file_rel.to_string_lossy());
+        load_addon_file(env, &file_ctx, result, &file, pass, &file_virtual);
     }
 }
 
@@ -1351,6 +1354,7 @@ fn load_addon_file(
     result: &mut LoadResult,
     file: &std::path::Path,
     pass: EnvironmentPass,
+    virtual_path: &str,
 ) {
     let _loading_environment_guard = enter_loading_environment(env, ctx.use_secure_env);
     let _nil_symbol_environment_guard = enter_nil_symbol_environment(env, ctx.use_secure_env);
@@ -1367,8 +1371,8 @@ fn load_addon_file(
     }
 
     match file.extension().and_then(|ext| ext.to_str()).unwrap_or("") {
-        "lua" => load_addon_lua_file(env, ctx, result, file, pass),
-        "xml" if pass.loads_xml() => load_addon_xml_file(env, ctx, result, file),
+        "lua" => load_addon_lua_file(env, ctx, result, file, pass, virtual_path),
+        "xml" if pass.loads_xml() => load_addon_xml_file(env, ctx, result, file, virtual_path),
         "xml" => {}
         _ => result
             .warnings
@@ -1382,11 +1386,18 @@ fn load_addon_lua_file(
     result: &mut LoadResult,
     file: &std::path::Path,
     pass: EnvironmentPass,
+    virtual_path: &str,
 ) {
     let load_result = if pass == EnvironmentPass::SecureReplay {
-        load_secure_replay_lua_file(env, file, ctx, &mut result.timing)
+        load_secure_replay_lua_file(env, file, ctx, &mut result.timing, Some(virtual_path))
     } else {
-        load_lua_file(env, file, ctx, &mut result.timing)
+        super::lua_file::load_lua_file_with_virtual_path(
+            env,
+            file,
+            ctx,
+            &mut result.timing,
+            virtual_path,
+        )
     };
     match load_result {
         Ok(()) => {
@@ -1467,9 +1478,17 @@ fn load_addon_xml_file(
     ctx: &AddonContext<'_>,
     result: &mut LoadResult,
     file: &std::path::Path,
+    virtual_path: &str,
 ) {
     let restore_add_to_secure_env = enable_secure_xml_frame_exports(env, ctx);
-    let load_result = load_xml_file(env, file, ctx, &mut result.timing, &mut result.warnings);
+    let load_result = super::xml_file::load_xml_file_with_virtual_path(
+        env,
+        file,
+        ctx,
+        &mut result.timing,
+        &mut result.warnings,
+        virtual_path,
+    );
     restore_secure_xml_frame_exports(env, restore_add_to_secure_env);
 
     match load_result {

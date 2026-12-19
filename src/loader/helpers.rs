@@ -38,6 +38,74 @@ pub fn resolve_path_case_insensitive(base: &Path, path: &str) -> Option<PathBuf>
 /// Resolve a path relative to xml_dir, with fallback to addon_root.
 /// Some addons use paths relative to addon root instead of the XML file location.
 /// Uses case-insensitive matching for compatibility with WoW (Windows/macOS).
+pub fn virtual_path_from_disk(path: &Path) -> String {
+    let normalized = path.display().to_string().replace('\\', "/");
+    if let Some(pos) = normalized.find("AddOns/") {
+        format!("Interface/{}", &normalized[pos..])
+    } else {
+        normalized
+    }
+}
+
+pub fn normalize_virtual_path(base: &str, relative: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    let base_parts = base.split(['/', '\\']).filter(|part| !part.is_empty());
+    let relative_parts = relative.split(['/', '\\']).filter(|part| !part.is_empty());
+    for part in base_parts.chain(relative_parts) {
+        match part {
+            "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    parts.join("/")
+}
+
+pub fn resolve_xml_path_with_virtual(
+    xml_dir: &Path,
+    addon_root: &Path,
+    xml_virtual_dir: &str,
+    addon_virtual_root: &str,
+    file: &str,
+) -> (PathBuf, String) {
+    let normalized = normalize_path(file);
+    if let Some(interface_path) = resolve_interface_addons_path(addon_root, &normalized) {
+        return (interface_path, normalize_virtual_path("", &normalized));
+    }
+    let primary = xml_dir.join(&normalized);
+    if primary.exists() {
+        return (
+            primary,
+            normalize_virtual_path(xml_virtual_dir, &normalized),
+        );
+    }
+    if let Some(resolved) = resolve_path_case_insensitive(xml_dir, &normalized) {
+        return (
+            resolved,
+            normalize_virtual_path(xml_virtual_dir, &normalized),
+        );
+    }
+    let fallback = addon_root.join(&normalized);
+    if fallback.exists() {
+        return (
+            fallback,
+            normalize_virtual_path(addon_virtual_root, &normalized),
+        );
+    }
+    if let Some(resolved) = resolve_path_case_insensitive(addon_root, &normalized) {
+        return (
+            resolved,
+            normalize_virtual_path(addon_virtual_root, &normalized),
+        );
+    }
+    (
+        primary,
+        normalize_virtual_path(xml_virtual_dir, &normalized),
+    )
+}
+
 pub fn resolve_path_with_fallback(xml_dir: &Path, addon_root: &Path, file: &str) -> PathBuf {
     let normalized = normalize_path(file);
 
@@ -665,7 +733,12 @@ fn build_inline_handler_expr(
     if uses_native_xml_wrapper_text() {
         let local = crate::lua_api::globals::loader_script_bindings::EVALUATE_SCRIPT_LOCAL;
         let source = inline_wrapper_source(handler_name, body);
-        return Some(format!("{local}(\"{}\")", escape_lua_string(&source)));
+        let chunk_name = format!("*UnknownFile:{}_{}", script.source_line, handler_name);
+        return Some(format!(
+            "{local}(\"{}\", \"{}\")",
+            escape_lua_string(&source),
+            escape_lua_string(&chunk_name)
+        ));
     }
     let body = body.trim();
     let params = handler_params(handler_name);
@@ -679,7 +752,10 @@ pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);
     if uses_native_xml_wrapper_text() {
-        format!("return function({params}) {locals}{body} end")
+        format!(
+            "return function({params}) {locals}{} end",
+            body.trim_start()
+        )
     } else {
         format!("return function({params}) {locals}\n{body}\nend")
     }

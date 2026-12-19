@@ -315,6 +315,8 @@ pub struct ScriptBodyXml {
     pub intrinsic_order: Option<String>,
     #[serde(rename = "@autoEnableInput")]
     pub auto_enable_input: Option<bool>,
+    #[serde(skip)]
+    pub source_line: usize,
 }
 
 /// Attributes container for frame attributes set via XML.

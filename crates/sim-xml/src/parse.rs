@@ -33,7 +33,243 @@ pub fn parse_xml_file(path: &std::path::Path) -> Result<UiXml, XmlLoadError> {
             }
         }
     }
+    assign_script_source_lines(&mut ui, &contents)?;
     Ok(ui)
+}
+
+fn script_handler_lines(
+    contents: &str,
+) -> Result<std::collections::HashMap<String, std::collections::VecDeque<usize>>, quick_xml::DeError>
+{
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(contents);
+    let mut queues: std::collections::HashMap<String, std::collections::VecDeque<usize>> =
+        std::collections::HashMap::new();
+    let mut stack: Vec<String> = Vec::new();
+    let mut offset = 0;
+    let mut line = 1;
+    loop {
+        let event = reader
+            .read_event()
+            .map_err(quick_xml::DeError::InvalidXml)?;
+        let end = reader.buffer_position() as usize;
+        let event_line = line;
+        line += contents.as_bytes()[offset..end]
+            .iter()
+            .filter(|byte| **byte == b'\n')
+            .count();
+        offset = end;
+        match event {
+            Event::Start(element) => {
+                let name = String::from_utf8_lossy(element.name().as_ref()).to_string();
+                if stack.last().is_some_and(|parent| parent == "Scripts") {
+                    queues
+                        .entry(name.clone())
+                        .or_default()
+                        .push_back(event_line);
+                }
+                stack.push(name);
+            }
+            Event::Empty(element) => {
+                let name = String::from_utf8_lossy(element.name().as_ref()).to_string();
+                if stack.last().is_some_and(|parent| parent == "Scripts") {
+                    queues.entry(name).or_default().push_back(event_line);
+                }
+            }
+            Event::End(_) => {
+                stack.pop();
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    Ok(queues)
+}
+
+fn assign_script_source_lines(ui: &mut UiXml, contents: &str) -> Result<(), quick_xml::DeError> {
+    let mut queues = script_handler_lines(contents)?;
+    for element in &mut ui.elements {
+        assign_ui_element_lines(element, &mut queues);
+    }
+    Ok(())
+}
+
+fn assign_ui_element_lines(
+    element: &mut super::types::XmlElement,
+    queues: &mut std::collections::HashMap<String, std::collections::VecDeque<usize>>,
+) {
+    use super::types::XmlElement;
+    match element {
+        XmlElement::Frame(frame)
+        | XmlElement::Button(frame)
+        | XmlElement::CheckButton(frame)
+        | XmlElement::EditBox(frame)
+        | XmlElement::ScrollFrame(frame)
+        | XmlElement::Slider(frame)
+        | XmlElement::StatusBar(frame)
+        | XmlElement::GameTooltip(frame)
+        | XmlElement::ColorSelect(frame)
+        | XmlElement::Model(frame)
+        | XmlElement::ModelScene(frame)
+        | XmlElement::EventFrame(frame)
+        | XmlElement::PlayerModel(frame)
+        | XmlElement::MessageFrame(frame)
+        | XmlElement::ScrollingMessageFrame(frame)
+        | XmlElement::SimpleHTML(frame)
+        | XmlElement::ItemButton(frame)
+        | XmlElement::EventButton(frame)
+        | XmlElement::EventEditBox(frame)
+        | XmlElement::DropdownButton(frame)
+        | XmlElement::DropDownToggleButton(frame) => assign_frame_lines(frame, queues),
+        XmlElement::ScopedModifier(scoped) => {
+            for child in &mut scoped.elements {
+                assign_ui_element_lines(child, queues);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn assign_script_lines(
+    scripts: &mut super::types_support::ScriptsXml,
+    queues: &mut std::collections::HashMap<String, std::collections::VecDeque<usize>>,
+) {
+    macro_rules! assign {
+        ($name:literal, $field:ident) => {
+            for script in &mut scripts.$field {
+                if let Some(line) = queues.get_mut($name).and_then(|queue| queue.pop_front()) {
+                    script.source_line = line;
+                }
+            }
+        };
+    }
+    assign!("OnLoad", on_load);
+    assign!("OnEvent", on_event);
+    assign!("OnUpdate", on_update);
+    assign!("OnMovieFinished", on_movie_finished);
+    assign!("OnClick", on_click);
+    assign!("OnDoubleClick", on_double_click);
+    assign!("OnShow", on_show);
+    assign!("OnHide", on_hide);
+    assign!("OnEnter", on_enter);
+    assign!("OnLeave", on_leave);
+    assign!("OnMouseDown", on_mouse_down);
+    assign!("OnMouseUp", on_mouse_up);
+    assign!("OnMouseWheel", on_mouse_wheel);
+    assign!("OnUiMapChanged", on_ui_map_changed);
+    assign!("OnDragStart", on_drag_start);
+    assign!("OnDragStop", on_drag_stop);
+    assign!("OnReceiveDrag", on_receive_drag);
+    assign!("OnEnterPressed", on_enter_pressed);
+    assign!("OnEscapePressed", on_escape_pressed);
+    assign!("OnTabPressed", on_tab_pressed);
+    assign!("OnSpacePressed", on_space_pressed);
+    assign!("OnArrowPressed", on_arrow_pressed);
+    assign!("OnCursorChanged", on_cursor_changed);
+    assign!("OnTextChanged", on_text_changed);
+    assign!("OnTextSet", on_text_set);
+    assign!("OnChar", on_char);
+    assign!("OnEditFocusGained", on_edit_focus_gained);
+    assign!("OnEditFocusLost", on_edit_focus_lost);
+    assign!("OnInputLanguageChanged", on_input_language_changed);
+    assign!("OnKeyDown", on_key_down);
+    assign!("OnKeyUp", on_key_up);
+    assign!("OnGamePadStick", on_game_pad_stick);
+    assign!("OnValueChanged", on_value_changed);
+    assign!("OnHorizontalScroll", on_horizontal_scroll);
+    assign!("OnVerticalScroll", on_vertical_scroll);
+    assign!("OnScrollRangeChanged", on_scroll_range_changed);
+    assign!("OnEnable", on_enable);
+    assign!("OnDisable", on_disable);
+    assign!("OnSizeChanged", on_size_changed);
+    assign!("OnAttributeChanged", on_attribute_changed);
+    assign!("OnHyperlinkClick", on_hyperlink_click);
+    assign!("OnHyperlinkEnter", on_hyperlink_enter);
+    assign!("OnHyperlinkLeave", on_hyperlink_leave);
+    assign!("OnPlay", on_play);
+    assign!("OnFinished", on_finished);
+    assign!("OnStop", on_stop);
+    assign!("OnLoop", on_loop);
+    assign!("OnPause", on_pause);
+    assign!("OnTooltipCleared", on_tooltip_cleared);
+    assign!("OnTooltipAddMoney", on_tooltip_add_money);
+    assign!("OnTooltipSetDefaultAnchor", on_tooltip_set_default_anchor);
+    assign!("OnTooltipSetFramestack", on_tooltip_set_framestack);
+    assign!("OnTooltipSetQuest", on_tooltip_set_quest);
+    assign!("OnTooltipSetSpell", on_tooltip_set_spell);
+    assign!("OnTooltipSetItem", on_tooltip_set_item);
+    assign!("OnTooltipSetUnit", on_tooltip_set_unit);
+    assign!("PreClick", pre_click);
+    assign!("PostClick", post_click);
+}
+
+fn assign_frame_lines(
+    frame: &mut super::types::FrameXml,
+    queues: &mut std::collections::HashMap<String, std::collections::VecDeque<usize>>,
+) {
+    if let Some(scripts) = frame.scripts_mut() {
+        assign_script_lines(scripts, queues);
+    }
+    for child in &mut frame.children {
+        match child {
+            super::types::FrameChildElement::Frames(frames) => {
+                for element in &mut frames.elements {
+                    match element {
+                        super::types_elements::FrameElement::Frame(frame)
+                        | super::types_elements::FrameElement::Button(frame)
+                        | super::types_elements::FrameElement::CheckButton(frame)
+                        | super::types_elements::FrameElement::EditBox(frame)
+                        | super::types_elements::FrameElement::ScrollFrame(frame)
+                        | super::types_elements::FrameElement::Slider(frame)
+                        | super::types_elements::FrameElement::StatusBar(frame)
+                        | super::types_elements::FrameElement::GameTooltip(frame)
+                        | super::types_elements::FrameElement::ColorSelect(frame)
+                        | super::types_elements::FrameElement::Model(frame)
+                        | super::types_elements::FrameElement::ModelScene(frame)
+                        | super::types_elements::FrameElement::EventFrame(frame) => {
+                            assign_frame_lines(frame, queues);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            super::types::FrameChildElement::Frame(frame)
+            | super::types::FrameChildElement::Button(frame)
+            | super::types::FrameChildElement::CheckButton(frame)
+            | super::types::FrameChildElement::EditBox(frame)
+            | super::types::FrameChildElement::ScrollFrame(frame)
+            | super::types::FrameChildElement::Slider(frame)
+            | super::types::FrameChildElement::StatusBar(frame)
+            | super::types::FrameChildElement::GameTooltip(frame)
+            | super::types::FrameChildElement::ColorSelect(frame)
+            | super::types::FrameChildElement::Model(frame)
+            | super::types::FrameChildElement::ModelScene(frame)
+            | super::types::FrameChildElement::EventFrame(frame) => {
+                assign_frame_lines(frame, queues);
+            }
+            super::types::FrameChildElement::Layers(layers) => {
+                for layer in &mut layers.layers {
+                    for element in &mut layer.elements {
+                        match element {
+                            super::types_elements::LayerElement::FontString(fs) => {
+                                if let Some(scripts) = &mut fs.scripts {
+                                    assign_script_lines(scripts, queues);
+                                }
+                            }
+                            super::types_elements::LayerElement::Texture(tex)
+                            | super::types_elements::LayerElement::Line(tex)
+                            | super::types_elements::LayerElement::MaskTexture(tex) => {
+                                if let Some(scripts) = &mut tex.scripts {
+                                    assign_script_lines(scripts, queues);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 fn binding_source_lines(contents: &str) -> Result<Vec<usize>, quick_xml::DeError> {
