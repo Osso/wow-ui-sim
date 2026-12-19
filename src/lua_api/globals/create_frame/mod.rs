@@ -278,7 +278,7 @@ fn parse_create_frame_args(state: &mut LuaState) -> LuaResult<CreateFrameArgs> {
     let raw_name = stack_val(state, 2);
     let name = match raw_name {
         Val::Str(_) => Option::<String>::from_stack(state, 2)?,
-        Val::Num(number) => Some(number.to_string()),
+        Val::Num(_) => Some(raw_name.to_string()),
         _ => None,
     };
     let has_name_slot = matches!(raw_name, Val::Str(_) | Val::Num(_) | Val::Nil);

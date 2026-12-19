@@ -17,6 +17,8 @@ fn numeric_frame_names_publish_under_string_keys() {
         assert(b:GetName() == '732892' and _G['732892'] == b, 'second numeric name was not published')
         assert(b:GetParent() == owner and a ~= b, 'naming must keep the supplied parent and identity')
         assert(_G[732891] == nil and _G[732892] == nil, 'numeric globals must not be created')
+        local c = CreateFrame('Frame', 0.1 + 0.2)
+        assert(c:GetName() == tostring(0.1 + 0.2) and _G['0.3'] == c, 'numeric names use Lua number formatting')
         "#,
     );
 }
