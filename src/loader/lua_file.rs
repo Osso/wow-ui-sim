@@ -17,6 +17,7 @@ use super::error::LoadError;
 use super::{LoadTiming, LuaFileTiming};
 
 /// Load a Lua file into the environment with addon varargs.
+#[cfg(test)]
 pub fn load_lua_file(
     env: &LoaderEnv<'_>,
     path: &Path,

@@ -19,7 +19,7 @@ use super::error::LoadError;
 use super::file_diagnostics::{
     is_recorded_xml_failure, record_file_diagnostic, uses_wrath_file_diagnostics,
 };
-use super::lua_file::{load_lua_file, load_secure_replay_lua_file};
+use super::lua_file::load_secure_replay_lua_file;
 use super::xml_file::load_xml_file;
 use super::{LoadResult, LoadTiming};
 use nil_symbol_reports::{append_nil_symbol_diagnostics, enter_nil_symbol_environment};
