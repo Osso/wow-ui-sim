@@ -556,6 +556,33 @@ fn xml_region_enum_attributes_use_native_spelling_and_defaults() {
 }
 
 #[test]
+fn xml_frame_keeps_animation_groups_from_every_section() {
+    let t = load_test_xml(
+        "repeated-animation-sections",
+        r#"
+        <Ui>
+            <Frame name="MultiAnimationFrame">
+                <Animations><AnimationGroup parentKey="Pulse" looping="bounce"/></Animations>
+                <Animations><AnimationGroup parentKey="Repeat" looping="REPEAT"/></Animations>
+                <Animations><AnimationGroup parentKey="Once" looping="invalid"/></Animations>
+            </Frame>
+        </Ui>
+    "#,
+    );
+    t.env
+        .exec(
+            r#"
+        local frame = assert(MultiAnimationFrame)
+        assert(frame.Pulse:GetLooping() == 'BOUNCE')
+        assert(frame.Repeat:GetLooping() == 'REPEAT')
+        assert(frame.Once:GetLooping() == 'NONE')
+        assert(select('#', frame:GetAnimationGroups()) == 3)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn slider_orientation_attribute_applies() {
     let t = load_test_xml(
         "slider-orientation-attribute",
