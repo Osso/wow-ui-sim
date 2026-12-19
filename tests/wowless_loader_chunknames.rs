@@ -229,7 +229,7 @@ fn wowless_loader_chunknames_follow_vfs_paths() {
             .unwrap();
         assert_eq!(
             onload,
-            "[*UnknownFile:16_OnLoad]:2: in function <[string \"*UnknownFile:16_OnLoad\"]:1>\n"
+            "[*UnknownFile:17_OnLoad]:2: in function <[string \"*UnknownFile:17_OnLoad\"]:1>\n"
         );
         let sub_onload: String = env
             .eval("return _G.WowlessChunkNames['xml_sub_onload']")
