@@ -11,7 +11,7 @@ use rilua::vm::string::LuaString;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-use crate::lua_api::methods::{call_function_state, table_get_static, val_to_string};
+use crate::lua_api::methods::{call_function_state, table_get, table_get_static, val_to_string};
 
 mod event_dispatch;
 mod on_update_cache;
@@ -472,7 +472,13 @@ fn sync_on_update_cache(state: &mut LuaState, widget_id: u64, handler_name: &str
         _ => return,
     };
     let handler_key = script_handler_key_ref(state, handler_name);
-    let value = if any_script_binding_present_ref(state, widget_id, handler_key) {
+    let failed = crate::lua_api::methods::frame_ref(state, widget_id)
+        .ok()
+        .is_some_and(|frame| {
+            let key = format!("__wow_failed_{handler_name}");
+            matches!(table_get(state, frame, &key), Val::Bool(true))
+        });
+    let value = if failed || any_script_binding_present_ref(state, widget_id, handler_key) {
         Val::Bool(true)
     } else {
         Val::Nil
@@ -609,6 +615,28 @@ pub fn report_handler_error(state: &mut LuaState, display: &str, raw: &str) {
     let display = crate::lua_errors::normalize_short_chunk_ids(display);
     let _ = sink_lua_error(state, &display, LuaErrorEmitPolicy::FirstOccurrenceOnly);
     deliver_error_handler_message(state, &raw);
+}
+
+/// Report the client's nil-handler error for an XML script that failed to compile.
+pub fn report_failed_handler_if_marked(state: &mut LuaState, frame_id: u64, event: &str) -> bool {
+    let Ok(frame) = crate::lua_api::methods::frame_ref(state, frame_id) else {
+        return false;
+    };
+    let key = format!("__wow_failed_{event}");
+    if !matches!(table_get(state, frame, &key), Val::Bool(true)) {
+        return false;
+    }
+    let name = crate::lua_api::methods::borrow_state(state)
+        .ok()
+        .and_then(|sim| {
+            sim.widgets
+                .get(frame_id)
+                .and_then(|frame| frame.name.clone())
+        })
+        .unwrap_or_else(|| "?".to_string());
+    let display = format!("[{event}] {name}: attempt to call a nil value");
+    report_handler_error(state, &display, "attempt to call a nil value");
+    true
 }
 
 fn dispatch_error_handler(state: &mut LuaState, error_msg: &str, augment: bool) {

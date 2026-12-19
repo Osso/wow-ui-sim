@@ -91,6 +91,7 @@ pub(crate) fn dispatch_named_event_handlers(
     }
     let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
     if handlers.is_empty() {
+        super::report_failed_handler_if_marked(state, widget_id, "OnEvent");
         return Ok(());
     }
     let Ok(frame) = frame_ref(state, widget_id) else {
@@ -260,6 +261,7 @@ pub fn dispatch_on_update(
         }
         let handlers = lookup.handlers(state, frame_id);
         if handlers.is_empty() {
+            super::report_failed_handler_if_marked(state, frame_id, "OnUpdate");
             continue;
         };
         if mode.is_one_shot() {

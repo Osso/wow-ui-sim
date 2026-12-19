@@ -1,11 +1,11 @@
 //! Precompiled rilua loader helpers.
 
 use crate::lua_api::methods::{
-    create_string, extract_frame_id, table_get, table_get_static, table_set, table_set_static,
-    val_to_string,
+    create_string, extract_frame_id, table_get_static, table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    ScriptBinding, get_script_binding, protected_call_state, report_handler_error,
+    ScriptBinding, get_script_binding, protected_call_state, report_failed_handler_if_marked,
+    report_handler_error,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -20,13 +20,7 @@ pub fn fire_onload(state: &mut LuaState, frame: Val) -> LuaResult<()> {
     if let Some(frame_id) = frame_id {
         call_intrinsic(state, frame, "OnLoad_Intrinsic", "[OnLoad_Intrinsic] ");
         call_handlers(state, frame_id, frame, "OnLoad", "[OnLoad] ");
-        if take_failed_handler(state, frame, "OnLoad") {
-            let display = format!(
-                "[OnLoad] {}: attempt to call a nil value",
-                frame_name(state, frame_id)
-            );
-            report_handler_error(state, &display, "attempt to call a nil value");
-        }
+        report_failed_handler_if_marked(state, frame_id, "OnLoad");
     }
     restore_global_self(state, old_self);
     Ok(())
@@ -41,6 +35,7 @@ pub fn fire_onshow(state: &mut LuaState, frame: Val) -> LuaResult<()> {
         let old_self = set_global_self(state, frame);
         call_handlers(state, frame_id, frame, "OnShow", "[OnShow] ");
         call_intrinsic(state, frame, "OnShow_Intrinsic", "[OnShow_Intrinsic] ");
+        report_failed_handler_if_marked(state, frame_id, "OnShow");
         restore_global_self(state, old_self);
     }
     Ok(())
@@ -87,16 +82,6 @@ fn call_protected(state: &mut LuaState, func: Val, args: &[Val]) -> Result<Vec<V
         val_to_string(state, error)
             .unwrap_or_else(|| format!("script error ({})", error.type_name()))
     })
-}
-
-fn take_failed_handler(state: &mut LuaState, frame: Val, event: &str) -> bool {
-    let key = format!("__wow_failed_{event}");
-    let value = table_get(state, frame, &key);
-    if matches!(value, Val::Bool(true)) {
-        table_set(state, frame, &key, Val::Nil);
-        return true;
-    }
-    false
 }
 
 fn set_global_self(state: &mut LuaState, frame: Val) -> Val {

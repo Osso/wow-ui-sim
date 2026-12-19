@@ -456,7 +456,7 @@ fn append_script_handler_with_options(
     {
         let failed_key = format!("__wow_failed_{handler_name}");
         code.push_str(&format!(
-            "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then {target}:SetScript(\"{handler_name}\", __wow_handler); rawset({target}, \"{failed_key}\", nil) else {target}:SetScript(\"{handler_name}\", nil); rawset({target}, \"{failed_key}\", true) end end\n        "
+            "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then rawset({target}, \"{failed_key}\", nil); {target}:SetScript(\"{handler_name}\", __wow_handler) else rawset({target}, \"{failed_key}\", true); {target}:SetScript(\"{handler_name}\", nil) end end\n        "
         ));
         return;
     }
