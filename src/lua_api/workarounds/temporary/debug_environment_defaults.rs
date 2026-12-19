@@ -50,6 +50,21 @@ if debugstack == nil then
     return "[" .. source .. "]"
   end
 
+  local function debugstack_short_source(info)
+    local source = info and info.source or ""
+    if source:sub(1, 1) == "@" then
+      return source:sub(2)
+    end
+    if source:sub(1, 1) == "=" then
+      return source:sub(2)
+    end
+    local first = source:match("^[^\r\n]*") or source
+    local limit = 43
+    local truncated = #first > limit or #first < #source
+    local shown = truncated and first:sub(1, limit) or first
+    return "[string \"" .. shown .. (truncated and "..." or "") .. "\"]"
+  end
+
   local function debugstack_line(info)
     local source = debugstack_source(info)
     local currentline = tonumber(info and info.currentline) or -1
@@ -66,7 +81,7 @@ if debugstack == nil then
       return source .. ": in main chunk"
     end
     if info and type(info.linedefined) == "number" and info.linedefined > 0 then
-      local defined = info.short_src or debugstack_source(info)
+      local defined = debugstack_short_source(info)
       return source .. ": in function <" .. defined .. ":" .. info.linedefined .. ">"
     end
     return source .. " ?"
@@ -76,30 +91,31 @@ if debugstack == nil then
     if not debug or not debug.getinfo then
       return ""
     end
-    local start = (tonumber(level) or 1) + 1
-    local lines = {}
-    local depth = start
+    local start_level = tonumber(level) or 1
+    local top = tonumber(count1) or 12
+    local bottom = tonumber(count2) or 10
+    local current = start_level
+    local first_part = true
+    local parts = {}
     while true do
-      local info = debug.getinfo(depth, "Sln")
+      local info = debug.getinfo(current + 1, "Sln")
       if not info or type(info.source) ~= "string" then break end
-      lines[#lines + 1] = debugstack_line(info)
-      depth = depth + 1
-    end
-
-    if count1 or count2 then
-      local top = tonumber(count1) or 12
-      local bottom = tonumber(count2) or 10
-      if #lines > top + bottom then
-        local kept = {}
-        for i = 1, top do kept[#kept + 1] = lines[i] end
-        kept[#kept + 1] = "..."
-        for i = #lines - bottom + 1, #lines do kept[#kept + 1] = lines[i] end
-        return table.concat(kept, "\n") .. "\n"
+      current = current + 1
+      if (top + start_level) < current and first_part then
+        if debug.getinfo(current + bottom + 1, "Sln") then
+          parts[#parts + 1] = "..."
+          while debug.getinfo(current + bottom + 1, "Sln") do
+            current = current + 1
+          end
+        else
+          current = current - 1
+        end
+        first_part = false
+      else
+        parts[#parts + 1] = debugstack_line(info) .. "\n"
       end
     end
-    local stack = table.concat(lines, "\n")
-    if stack ~= "" then stack = stack .. "\n" end
-    return stack
+    return table.concat(parts)
   end
 end
 
