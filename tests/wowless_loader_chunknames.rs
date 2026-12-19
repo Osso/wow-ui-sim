@@ -1,4 +1,5 @@
-use crate::common::wowless_loader_fixture::{addon_dir, load_addon, write_addon_file};
+use crate::common::wowless_loader_fixture::{addon_dir, write_addon_file};
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn wowless_loader_chunknames_follow_vfs_paths() {

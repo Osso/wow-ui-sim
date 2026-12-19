@@ -1,4 +1,5 @@
 use crate::common::wowless_loader_fixture::write_addon;
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 #[test]

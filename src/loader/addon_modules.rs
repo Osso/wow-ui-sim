@@ -546,12 +546,12 @@ mod tests {
     }
 
     #[test]
-    fn module_path_case_is_preserved_while_addon_lookup_is_case_insensitive() {
+    fn module_and_addon_lookup_are_case_insensitive() {
         let mut lua = environment();
         load_file(&mut lua, "Addon", "Core/Value.lua", &[], "return 73").unwrap();
         run(
             &mut lua,
-            "assert(require('aDdOn.Core.Value') == 73); assert(not pcall(require, 'Addon.core.Value'))",
+            "assert(require('aDdOn.Core.Value') == 73); assert(require('Addon.core.Value') == 73)",
         );
     }
 
