@@ -5,6 +5,12 @@
 local declared = __wow_api_declared
 local namespaces = __wow_api_namespaces
 local wrap_declared_lua = __wow_wrap_declared_lua
+local registry = debug.getregistry()
+local wrapped_originals = registry.__wow_declared_lua_wrappers
+if wrapped_originals == nil then
+  wrapped_originals = {}
+  registry.__wow_declared_lua_wrappers = wrapped_originals
+end
 
 local function is_lua_function(func)
   return (pcall(coroutine.create, func))
@@ -23,7 +29,9 @@ local function visit(prefix, tbl)
       local full = prefix and (prefix .. '.' .. k) or k
       if declared(full) then
         if is_lua_function(v) then
-          replacements[#replacements + 1] = { k, wrap_declared_lua(v) }
+          local wrapped = wrap_declared_lua(v)
+          wrapped_originals[wrapped] = v
+          replacements[#replacements + 1] = { k, wrapped }
         end
       elseif not is_lua_function(v) then
         replacements[#replacements + 1] = { k, wrap_extra_function(v) }
