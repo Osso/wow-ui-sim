@@ -516,6 +516,34 @@ fn font_inheritance_keeps_identity_and_rejects_cycles() {
     .unwrap();
 }
 
+#[test]
+fn message_frame_font_has_style_and_script_object_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(not pcall(CreateFrame, 'Font'))
+        local font = CreateFrame('MessageFrame'):GetFontObject()
+        local another = CreateFrame('MessageFrame'):GetFontObject()
+        assert(font:GetObjectTable() == font and font ~= another)
+        assert(font:GetAlpha() == 1 and not font:IsForbidden())
+        font:SetAlpha(0.5)
+        assert(font:GetAlpha() == 0.5 and another:GetAlpha() == 1)
+        font:SetFontHeight(24)
+        font:SetToDefaults()
+        assert(font:GetAlpha() == 1 and font:GetFontHeight() == 0)
+        local restriction = Enum.ScriptObjectAccessRestriction.DenyTaintedAccessWhenAurasAreSecret
+        font:AddAccessRestrictions(restriction)
+        assert(font:GetAccessRestrictions() == restriction and font:HasAccessConstraints())
+        assert(font:HasAnyAccessRestrictions(restriction) and not another:HasAccessConstraints())
+        local aspect = Enum.ForbiddenAspect.UntrustedLayoutScriptExecution
+        font:AddForbiddenAspects(aspect)
+        assert(font:HasAnyForbiddenAspects(aspect))
+        assert(font:GetInheritableForbiddenAspects(Enum.ScriptObjectPropagationPath.Layout) == aspect)
+        "#,
+    )
+    .unwrap();
+}
+
 fn install_error_recorder(env: &WowLuaEnv) {
     env.exec(
         r#"

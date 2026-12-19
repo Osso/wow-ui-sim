@@ -1,6 +1,9 @@
 //! Font API — CreateFont, GetFonts, GetFontInfo, CreateFontFamily,
 //! register_standard_font_objects, and the per-font-object method table.
 
+#[cfg(feature = "forbidden-aspects")]
+mod object_state;
+
 use crate::lua_api::methods::{
     create_string, create_string_static, create_table, create_table_with_capacity, registry_get,
     registry_set, registry_table_or_create, table_get, table_get_static, table_set,
@@ -13,10 +16,10 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
+use std::collections::HashSet;
+
 use super::set_global_val;
 use super::standard_fonts::STANDARD_FONTS;
-
-use std::collections::HashSet;
 
 type FontTableRef = GcRef<RiluaTable>;
 
@@ -56,10 +59,47 @@ pub(super) fn font_str_static(state: &mut LuaState, font: Val, key: &'static str
     val_to_string(state, value).unwrap_or_default()
 }
 
-pub(super) fn font_set_defaults(state: &mut LuaState, font: Val, name: Option<&str>) {
+fn font_set_defaults(state: &mut LuaState, font: Val, name: Option<&str>) {
+    reset_font_style(state, font);
+    if let Some(name) = name {
+        let value = create_string(state, name);
+        table_set_static(state, font, "__name", value);
+    }
+}
+
+fn reset_font_style(state: &mut LuaState, font: Val) {
+    for key in [
+        "__fontPath",
+        "__fontObject",
+        "__font",
+        "__height",
+        "__outline",
+        "__r",
+        "__g",
+        "__b",
+        "__spacing",
+        "__indentedWordWrap",
+        "__maxLines",
+    ] {
+        table_set_static(state, font, key, Val::Nil);
+    }
+    reset_font_colors(state, font);
+    reset_font_layout(state, font);
+}
+
+fn reset_font_layout(state: &mut LuaState, font: Val) {
     table_set_static(state, font, "__fontHeight", Val::Num(0.0));
     let empty = create_string(state, "");
     table_set_static(state, font, "__fontFlags", empty);
+    table_set_static(state, font, "__shadowOffsetX", Val::Num(0.0));
+    table_set_static(state, font, "__shadowOffsetY", Val::Num(0.0));
+    let center = create_string_static(state, "CENTER");
+    table_set_static(state, font, "__justifyH", center);
+    let middle = create_string_static(state, "MIDDLE");
+    table_set_static(state, font, "__justifyV", middle);
+}
+
+fn reset_font_colors(state: &mut LuaState, font: Val) {
     table_set_static(state, font, "__textColorR", Val::Num(1.0));
     table_set_static(state, font, "__textColorG", Val::Num(1.0));
     table_set_static(state, font, "__textColorB", Val::Num(1.0));
@@ -68,17 +108,6 @@ pub(super) fn font_set_defaults(state: &mut LuaState, font: Val, name: Option<&s
     table_set_static(state, font, "__shadowColorG", Val::Num(0.0));
     table_set_static(state, font, "__shadowColorB", Val::Num(0.0));
     table_set_static(state, font, "__shadowColorA", Val::Num(0.0));
-    table_set_static(state, font, "__shadowOffsetX", Val::Num(0.0));
-    table_set_static(state, font, "__shadowOffsetY", Val::Num(0.0));
-    let center = create_string_static(state, "CENTER");
-    table_set_static(state, font, "__justifyH", center);
-    let middle = create_string_static(state, "MIDDLE");
-    table_set_static(state, font, "__justifyV", middle);
-    let name_val = match name {
-        Some(n) => create_string(state, n),
-        None => Val::Nil,
-    };
-    table_set_static(state, font, "__name", name_val);
 }
 
 // ── Method group registrations ────────────────────────────────────────────────
@@ -88,7 +117,29 @@ fn add_font_field_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaRe
     table_set_rust_fn_static(state, font_ref, "GetFontHeight", font_get_font_height)?;
     table_set_rust_fn_static(state, font_ref, "SetFont", font_set_font)?;
     table_set_rust_fn_static(state, font_ref, "GetFont", font_get_font)?;
+    #[cfg(feature = "forbidden-aspects")]
+    {
+        table_set_rust_fn_static(state, font_ref, "SetAlpha", font_set_alpha)?;
+        table_set_rust_fn_static(state, font_ref, "GetAlpha", font_get_alpha)?;
+    }
     Ok(())
+}
+
+#[cfg(feature = "forbidden-aspects")]
+fn font_set_alpha(state: &mut LuaState) -> LuaResult<u32> {
+    let alpha = f64::from_stack(state, 2)?;
+    if !(0.0..=1.0).contains(&alpha) {
+        return Err(runtime_error("SetAlpha alpha must be between 0.0 and 1.0"));
+    }
+    let font = stack_val(state, 1);
+    table_set_static(state, font, "__textColorA", Val::Num(alpha));
+    Ok(0)
+}
+
+#[cfg(feature = "forbidden-aspects")]
+fn font_get_alpha(state: &mut LuaState) -> LuaResult<u32> {
+    let font = stack_val(state, 1);
+    font_f64_static(state, font, "__textColorA").into_stack(state)
 }
 
 fn font_set_font_height(state: &mut LuaState) -> LuaResult<u32> {
@@ -301,19 +352,23 @@ fn add_font_wrap_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaRes
         );
         v.into_stack(state)
     })?;
+    if !cfg!(feature = "forbidden-aspects") {
+        register_legacy_font_max_lines(state, font_ref)?;
+    }
+    Ok(())
+}
+
+fn register_legacy_font_max_lines(state: &mut LuaState, font_ref: FontTableRef) -> LuaResult<()> {
     table_set_rust_fn_static(state, font_ref, "SetMaxLines", |state| {
         let font = stack_val(state, 1);
-        let v = i32::from_stack(state, 2)?;
-        table_set_static(state, font, "__maxLines", Val::Num(v as f64));
+        let lines = i32::from_stack(state, 2)?;
+        table_set_static(state, font, "__maxLines", Val::Num(f64::from(lines)));
         Ok(0)
     })?;
     table_set_rust_fn_static(state, font_ref, "GetMaxLines", |state| {
         let font = stack_val(state, 1);
-        let v = match table_get_static(state, font, "__maxLines") {
-            Val::Num(n) => n as i32,
-            _ => 0,
-        };
-        v.into_stack(state)
+        let lines = font_f64_static(state, font, "__maxLines") as i32;
+        lines.into_stack(state)
     })?;
     Ok(())
 }
@@ -424,6 +479,8 @@ pub(super) fn add_font_methods(state: &mut LuaState, font: Val) -> LuaResult<()>
     add_font_justify_methods(state, font_ref)?;
     add_font_wrap_methods(state, font_ref)?;
     add_font_meta_methods(state, font_ref)?;
+    #[cfg(feature = "forbidden-aspects")]
+    object_state::register(state, font_ref)?;
     Ok(())
 }
 
@@ -431,6 +488,10 @@ pub(crate) fn create_font_object(state: &mut LuaState, name: Option<&str>) -> Va
     let font = create_table_with_capacity(state, FONT_OBJECT_HASH_FIELDS);
     font_set_defaults(state, font, name);
     attach_font_methods_metatable(state, font);
+    #[cfg(feature = "forbidden-aspects")]
+    if let Val::Table(reference) = font {
+        object_state::attach(state, reference);
+    }
     font
 }
 
