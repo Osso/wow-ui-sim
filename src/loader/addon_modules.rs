@@ -527,7 +527,7 @@ mod tests {
         let mut lua = environment();
         load_file(&mut lua, "Library", "Value.lua", &[], "return 8").unwrap();
         load_file(&mut lua, "Consumer", "Core/Main.lua", &["Library"], r#"
-            local ok, err = pcall(require, '...Library.Value')
+            local ok, err = pcall(function() return require('...Library.Value') end)
             assert(not ok)
             assert(string.find(err, 'Invalid import: Relative imports may only be used within the same addon', 1, true))
             return true
@@ -622,7 +622,7 @@ mod tests {
                 local dynamic = assert(loadstring("return require('.Value')"))
                 local ok, err = pcall(dynamic)
                 assert(not ok)
-                assert(string.find(err, 'Relative imports may only be used within the same addon', 1, true))
+                assert(string.find(err, "Can't perform a relative import from a non-module", 1, true))
             end
         "#).unwrap();
         run(&mut lua, "require('Addon.Core.Entry')()");
