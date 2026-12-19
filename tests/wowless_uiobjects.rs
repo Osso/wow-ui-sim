@@ -37,3 +37,22 @@ fn attribute_lookup_distinguishes_an_explicit_nil_suffix_from_omission() {
         "#,
     );
 }
+
+#[test]
+fn parent_key_follows_live_lua_aliases() {
+    assert_lua_contract(
+        r#"
+        local parent = CreateFrame('Frame')
+        local child = CreateFrame('Frame', nil, parent)
+        parent.Original = child
+        child:SetParentKey('Alias')
+        assert(parent.Alias == child and child:GetParentKey() == 'Original')
+        child:SetParentKey('Alias', true)
+        assert(parent.Original == nil and child:GetParentKey() == 'Alias')
+        parent.Alias = nil
+        assert(child:GetParentKey() == nil, 'cleared Lua key must not be returned')
+        parent.Replacement = child
+        assert(child:GetParentKey() == 'Replacement', 'new live alias must be returned')
+        "#,
+    );
+}
