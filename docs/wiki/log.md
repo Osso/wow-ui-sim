@@ -1,3 +1,7 @@
+## [2026-12-19] implementation | XML script groups and Font objects
+
+Recorded the [duplicate XML binding cause](systems/addon-loading.md#fast-xml-script-groups) and the Font object behavior in the [Lua API system](systems/lua-api.md). Correct invalid-type diagnostics now let Wowless reach its Font checks; they did not change Font methods themselves.
+
 ## [2026-12-18] implementation | Heartbeat layout visibility
 
 Recorded [visible-frame heartbeat dirty drain](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17), including deferred roots kept master-shaped in `rect_dirty_ids`, mutation-point wakeups, live highlight slot mapping, memoized ancestor visibility, and master synchronous paths.
