@@ -35,23 +35,23 @@ fn wowless_loader_import_errors_and_optional_init_modules() {
         let result = wow_ui_sim::loader::load_addon(&env.loader_env(), toc).unwrap();
         assert!(result.warnings.is_empty(), "{:?}", result.warnings);
     }
-    let main = r#"local _, G = ...
-G.import_results = {}
+    let main = r#"_G.import_results = {}
 local function capture(...) return { n = select('#', ...), ... } end
-G.import_results.self = capture(pcall(function()
+_G.import_results.self = capture(pcall(function()
   return import('ImportHost')
 end))
-G.import_results.optional = capture(pcall(function()
+_G.import_results.optional = capture(pcall(function()
   return import('ImportLib')
 end))
-G.import_results.optional_init = capture(pcall(function()
+_G.import_results.optional_init = capture(pcall(function()
   return import('ImportLib.init')
 end))
-G.import_results.pcall_import = capture(pcall(import, 'ImportOther.module'))
-G.import_results.missing = capture(pcall(function()
+_G.import_results.pcall_import = capture(pcall(import, 'ImportOther.module'))
+_G.import_results.relative_pcall = capture(pcall(import, '.NoDirect'))
+_G.import_results.missing = capture(pcall(function()
   return import('.Absent')
 end))
-G.import_results.nondep = capture(pcall(function()
+_G.import_results.nondep = capture(pcall(function()
   return import('ImportOther.module')
 end))
 "#;
@@ -92,6 +92,7 @@ end))
             expect(r.optional.n == 2 and r.optional[1] == true and r.optional[2] == 'optinit', 'bare_optional')
             expect(r.optional_init.n == 2 and r.optional_init[1] == true and r.optional_init[2] == 'optinit', 'optional_init')
             expect(r.pcall_import.n == 2 and r.pcall_import[1] == true and r.pcall_import[2] == 'nondep', 'pcall_import')
+            expect(r.relative_pcall.n == 2 and r.relative_pcall[1] == false and r.relative_pcall[2] == "Invalid import: Can't perform a relative import from a non-module", 'relative_pcall: ' .. tostring(r.relative_pcall[2]))
             expect(r.missing.n == 2 and r.missing[1] == false and r.missing[2] == {missing_error:?}, 'missing: ' .. tostring(r.missing[2]))
             expect(r.nondep.n == 2 and r.nondep[1] == false and r.nondep[2] == {nondep_error:?}, 'nondep: ' .. tostring(r.nondep[2]))
             return table.concat(failures, '\n')

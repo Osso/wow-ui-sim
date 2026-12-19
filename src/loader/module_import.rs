@@ -50,6 +50,9 @@ pub(crate) fn resolve_import(
 ) -> Result<ModuleIdentity, ImportError> {
     let suffix = request.trim_start_matches('.');
     let leading_dots = request.len() - suffix.len();
+    if leading_dots > 0 && caller.is_none() {
+        return Err(ImportError::RelativeNonmodule);
+    }
     let components = split_components(suffix)?;
     if leading_dots == 0 {
         return resolve_absolute(&components, caller, direct_deps);
@@ -254,7 +257,7 @@ mod tests {
         );
         assert_eq!(
             resolve_import(".Text", None, &[]),
-            Err(ImportError::RelativeOutsideAddon)
+            Err(ImportError::RelativeNonmodule)
         );
     }
 
@@ -274,9 +277,12 @@ mod tests {
     #[test]
     fn malformed_dot_names_and_filesystem_separators_are_not_aliases() {
         let caller = module("ExampleAddon", &["Core", "Logging"]);
+        assert_eq!(
+            resolve_import("ExampleAddon", Some(&caller), &[]),
+            Ok(module("ExampleAddon", &["init"]))
+        );
         for request in [
             "",
-            "ExampleAddon",
             "ExampleAddon.",
             "ExampleAddon..Core",
             ".",
@@ -322,6 +328,10 @@ mod tests {
         assert_eq!(
             ImportError::NoModule.to_string(),
             "Invalid import: No module with that name exists"
+        );
+        assert_eq!(
+            ImportError::RelativeNonmodule.to_string(),
+            "Invalid import: Can't perform a relative import from a non-module"
         );
         assert_eq!(
             ImportError::RelativeOutsideAddon.to_string(),
