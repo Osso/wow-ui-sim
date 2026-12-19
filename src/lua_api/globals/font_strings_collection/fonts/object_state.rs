@@ -12,7 +12,6 @@ use rilua::{LuaResult, RustFn, Val, runtime_error};
 
 const STATE_SLOT: f64 = 0.0;
 const OBJECT_SECRETS: u32 = 1;
-const DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET: u32 = 1;
 
 #[derive(Clone, Copy, Default)]
 struct FontObjectState {
@@ -105,8 +104,10 @@ fn add_secret_aspect(state: &mut LuaState) -> LuaResult<u32> {
 
 fn can_be_accessed_in_context(state: &mut LuaState) -> LuaResult<u32> {
     let font = *backing(state)?;
-    let aura_restriction = font.access & DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET != 0;
-    let aura_denied = aura_restriction && borrow_state(state)?.auras_secret_in_context;
+    let aura_denied = {
+        let sim = borrow_state(state)?;
+        crate::c_api::unit_aura_access::aura_access_mask_active(&sim, font.access)
+    };
     let accessible = rilua::api::state_is_secure(state) || !(font.forbidden || aura_denied);
     return_security_value(state, Val::Bool(accessible))
 }

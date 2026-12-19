@@ -18,8 +18,6 @@ use rilua::{LuaResult, Val};
 
 const OBJECT_SECRET_ASPECT: u32 = 1;
 pub(crate) const TEXT_SECRET_ASPECT: u32 = 8;
-#[cfg(feature = "client-wowforever")]
-const DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET: u32 = 1;
 
 pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     #[cfg(feature = "forbidden-aspects")]
@@ -171,9 +169,10 @@ fn can_be_accessed_in_context(state: &mut LuaState) -> LuaResult<u32> {
             .widgets
             .get(id)
             .ok_or_else(|| rilua::runtime_error("invalid frame"))?;
-        let has_aura_restriction =
-            frame.access_restrictions & DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET != 0;
-        let aura_restriction_active = has_aura_restriction && sim.auras_secret_in_context;
+        let aura_restriction_active = crate::c_api::unit_aura_access::aura_access_mask_active(
+            &sim,
+            frame.access_restrictions,
+        );
         let frame_denies_access = frame.forbidden || aura_restriction_active;
         let accessible = secure || !frame_denies_access;
         (
