@@ -577,6 +577,11 @@ impl WowLuaEnv {
         // Intrinsic precall/postcall bindings receive events alongside the normal script.
         let handlers = get_scripts_for_dispatch(lua.state_mut(), widget_id, "OnEvent");
         if handlers.is_empty() {
+            crate::lua_api::script_helpers::report_failed_handler_if_marked(
+                lua.state_mut(),
+                widget_id,
+                "OnEvent",
+            );
             return Ok(());
         }
         self.log_event_dispatch(&trace_label, event, "begin");

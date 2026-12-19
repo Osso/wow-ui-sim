@@ -360,6 +360,11 @@ fn run_visibility_handlers(
 ) -> LuaResult<()> {
     let handlers = get_scripts_for_dispatch(state, frame_id, handler_name);
     if handlers.is_empty() {
+        crate::lua_api::script_helpers::report_failed_handler_if_marked(
+            state,
+            frame_id,
+            handler_name,
+        );
         return Ok(());
     }
     let frame = frame_ref(state, frame_id)?;
