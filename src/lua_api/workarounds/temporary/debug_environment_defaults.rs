@@ -87,6 +87,14 @@ if debugstack == nil then
     return source .. " ?"
   end
 
+  local function debugstack_getinfo(depth)
+    local info = debug.getinfo(depth, "Sln")
+    if not info or type(info.source) ~= "string" then
+      return nil
+    end
+    return info
+  end
+
   function debugstack(level, count1, count2)
     if not debug or not debug.getinfo then
       return ""
@@ -98,13 +106,13 @@ if debugstack == nil then
     local first_part = true
     local parts = {}
     while true do
-      local info = debug.getinfo(current + 1, "Sln")
-      if not info or type(info.source) ~= "string" then break end
+      local info = debugstack_getinfo(current + 1)
+      if not info then break end
       current = current + 1
       if (top + start_level) < current and first_part then
-        if debug.getinfo(current + bottom + 1, "Sln") then
+        if debugstack_getinfo(current + bottom + 1) then
           parts[#parts + 1] = "..."
-          while debug.getinfo(current + bottom + 1, "Sln") do
+          while debugstack_getinfo(current + bottom + 1) do
             current = current + 1
           end
         else
