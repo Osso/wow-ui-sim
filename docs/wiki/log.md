@@ -1,3 +1,7 @@
+## [2026-12-18] implementation | TOC filename precedence
+
+Recorded [profile suffix order and the Anniversary Vanilla exception](systems/client-profiles.md#toc-discovery-srcloadermodrs).
+
 ## [2026-12-18] implementation | Heartbeat layout visibility
 
 Recorded [visible-frame heartbeat dirty drain](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17), including deferred roots kept master-shaped in `rect_dirty_ids`, mutation-point wakeups, live highlight slot mapping, memoized ancestor visibility, and master synchronous paths.
