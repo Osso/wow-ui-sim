@@ -79,6 +79,14 @@ fn drain_and_capture(env: &WowLuaEnv) -> Vec<String> {
     captured(env)
 }
 
+const NESTED_INTRINSIC_XML: &str = r#"<Ui>
+  <Frame name="RootIntrinsic" intrinsic="true" />
+  <RootIntrinsic name="NestedIntrinsic" intrinsic="true">
+    <Scripts><OnLoad>end,(function() end)()--</OnLoad></Scripts>
+  </RootIntrinsic>
+  <Include file="child.xml" />
+</Ui>"#;
+
 #[test]
 fn xml_diagnostics_warn_unrecognized_intrinsic_and_instantiate_nested_intrinsic() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -87,16 +95,7 @@ fn xml_diagnostics_warn_unrecognized_intrinsic_and_instantiate_nested_intrinsic(
         "WarningProbe",
         "## Title: WarningProbe\nprobe.xml\n",
         &[
-            (
-                "probe.xml",
-                r#"<Ui>
-  <Frame name="RootIntrinsic" intrinsic="true" />
-  <RootIntrinsic name="NestedIntrinsic" intrinsic="true">
-    <Scripts><OnLoad>end,(function() end)()--</OnLoad></Scripts>
-  </RootIntrinsic>
-  <Include file="child.xml" />
-</Ui>"#,
-            ),
+            ("probe.xml", NESTED_INTRINSIC_XML),
             ("child.xml", "<Ui><NestedIntrinsic /></Ui>"),
         ],
     );
@@ -136,16 +135,7 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
     );
 }
 
-#[test]
-fn actor_template_warns_unknown_script_elements_by_name_in_xml_order() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    install_collector(&env);
-    let fixture = write_fixture(
-        "ActorProbe",
-        "## Title: ActorProbe\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
+const ACTOR_UNKNOWN_SCRIPT_XML: &str = r#"<Ui>
   <Actor name="ActorProbeTemplate" virtual="true">
     <Scripts>
       <OnEvent>ActorProbeEventRan = true</OnEvent>
@@ -153,19 +143,25 @@ fn actor_template_warns_unknown_script_elements_by_name_in_xml_order() {
       <OnClick>ActorProbeClickRan = true</OnClick>
     </Scripts>
   </Actor>
-</Ui>"#,
-        )],
-    );
-    load_fixture(&env, &fixture);
-    let loaded: bool = env
-        .eval(
-            r#"
+</Ui>"#;
+
+const ACTOR_UNKNOWN_SCRIPT_LUA: &str = r#"
             local scene = CreateFrame("ModelScene")
             scene:CreateActor(nil, "ActorProbeTemplate")
             return ActorProbeLoaded == true and ActorProbeEventRan ~= true and ActorProbeClickRan ~= true
-            "#,
-        )
-        .expect("create actor");
+            "#;
+
+#[test]
+fn actor_template_warns_unknown_script_elements_by_name_in_xml_order() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "ActorProbe",
+        "## Title: ActorProbe\nprobe.xml\n",
+        &[("probe.xml", ACTOR_UNKNOWN_SCRIPT_XML)],
+    );
+    load_fixture(&env, &fixture);
+    let loaded: bool = env.eval(ACTOR_UNKNOWN_SCRIPT_LUA).expect("create actor");
     assert!(
         loaded,
         "valid actor OnLoad must run and invalid scripts must not bind"
@@ -179,16 +175,7 @@ fn actor_template_warns_unknown_script_elements_by_name_in_xml_order() {
     );
 }
 
-#[test]
-fn anchors_warn_for_self_and_missing_targets_but_not_valid_targets() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    install_collector(&env);
-    let fixture = write_fixture(
-        "AnchorProbe",
-        "## Title: AnchorProbe\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
+const ANCHOR_WARNINGS_XML: &str = r#"<Ui>
   <Frame name="AnchorTarget" />
   <Frame name="SelfAnchor">
     <Anchors><Anchor relativeTo="SelfAnchor" /></Anchors>
@@ -199,8 +186,16 @@ fn anchors_warn_for_self_and_missing_targets_but_not_valid_targets() {
   <Frame name="MissingAnchor">
     <Anchors><Anchor relativeTo="MissingFrame" /></Anchors>
   </Frame>
-</Ui>"#,
-        )],
+</Ui>"#;
+
+#[test]
+fn anchors_warn_for_self_and_missing_targets_but_not_valid_targets() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "AnchorProbe",
+        "## Title: AnchorProbe\nprobe.xml\n",
+        &[("probe.xml", ANCHOR_WARNINGS_XML)],
     );
     load_fixture(&env, &fixture);
     let self_points: i32 = env
@@ -345,6 +340,12 @@ fn expected_actor_warning_prefix() -> Vec<String> {
     expected
 }
 
+const WARNING_DRAIN_LUA: &str = r#"
+        local scene = CreateFrame("ModelScene")
+        scene:CreateActor(nil, "CapTemplate")
+        scene:CreateActor(nil, "CapTemplate")
+        "#;
+
 #[test]
 fn warning_drain_caps_at_one_hundred_and_discards_the_excess() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -362,14 +363,8 @@ fn warning_drain_caps_at_one_hundred_and_discards_the_excess() {
         &[("probe.xml", &xml)],
     );
     load_fixture(&env, &fixture);
-    env.exec(
-        r#"
-        local scene = CreateFrame("ModelScene")
-        scene:CreateActor(nil, "CapTemplate")
-        scene:CreateActor(nil, "CapTemplate")
-        "#,
-    )
-    .expect("create actors for warning cap");
+    env.exec(WARNING_DRAIN_LUA)
+        .expect("create actors for warning cap");
     let first = drain_and_capture(&env);
     assert_eq!(first, expected_actor_warning_prefix());
     let second = drain_and_capture(&env);
@@ -379,16 +374,7 @@ fn warning_drain_caps_at_one_hundred_and_discards_the_excess() {
     );
 }
 
-#[test]
-fn xml_frame_creation_keeps_outer_operation_warnings_until_load_finishes() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    install_collector(&env);
-    let fixture = write_fixture(
-        "OperationProbe",
-        "## Title: OperationProbe\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
+const OUTER_WARNINGS_XML: &str = r#"<Ui>
   <Frame name="OperationAnchor" virtual="true">
     <Anchors><Anchor relativeTo="MissingInner" /></Anchors>
   </Frame>
@@ -399,8 +385,16 @@ fn xml_frame_creation_keeps_outer_operation_warnings_until_load_finishes() {
     </Scripts>
   </Frame>
   <Frame name="OperationTop" inherits="OperationOuter" />
-</Ui>"#,
-        )],
+</Ui>"#;
+
+#[test]
+fn xml_frame_creation_keeps_outer_operation_warnings_until_load_finishes() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "OperationProbe",
+        "## Title: OperationProbe\nprobe.xml\n",
+        &[("probe.xml", OUTER_WARNINGS_XML)],
     );
     env.state().borrow_mut().begin_warning_operation();
     let _ = load_fixture(&env, &fixture);
@@ -459,6 +453,15 @@ fn toc_compile_warning_is_not_prefixed_with_lua_error() {
     );
 }
 
+const INVALID_REGION_LUA: &str = r#"local ok, err = pcall(CreateFrame, "FontString")
+assert(not ok, "CreateFrame must reject a FontString type")
+assert(
+    err == "CreateFrame(): Unknown frame type 'FontString'\nLua Taint: TaintProbe",
+    tostring(err)
+)
+TaintProbeOk = true
+"#;
+
 #[test]
 fn create_frame_invalid_warner_reports_warning_and_tainted_error_text() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -466,17 +469,7 @@ fn create_frame_invalid_warner_reports_warning_and_tainted_error_text() {
     let fixture = write_fixture(
         "TaintProbe",
         "## Title: TaintProbe\nprobe.lua\n",
-        &[(
-            "probe.lua",
-            r#"local ok, err = pcall(CreateFrame, "FontString")
-assert(not ok, "CreateFrame must reject a FontString type")
-assert(
-    err == "CreateFrame(): Unknown frame type 'FontString'\nLua Taint: TaintProbe",
-    tostring(err)
-)
-TaintProbeOk = true
-"#,
-        )],
+        &[("probe.lua", INVALID_REGION_LUA)],
     );
     let _ = load_fixture(&env, &fixture);
     let passed: bool = env
@@ -509,16 +502,7 @@ fn recorded_error_count(env: &WowLuaEnv) -> i32 {
         .expect("recorded error count")
 }
 
-#[test]
-fn actor_template_binds_all_six_valid_scripts() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    install_collector(&env);
-    let fixture = write_fixture(
-        "ActorSixProbe",
-        "## Title: ActorSixProbe\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
+const ACTOR_SIX_XML: &str = r#"<Ui>
   <Actor name="ActorSix" virtual="true">
     <Scripts>
       <OnUpdate>ActorSixBound.OnUpdate = true</OnUpdate>
@@ -529,8 +513,16 @@ fn actor_template_binds_all_six_valid_scripts() {
       <OnAnimFinished>ActorSixBound.OnAnimFinished = true</OnAnimFinished>
     </Scripts>
   </Actor>
-</Ui>"#,
-        )],
+</Ui>"#;
+
+#[test]
+fn actor_template_binds_all_six_valid_scripts() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "ActorSixProbe",
+        "## Title: ActorSixProbe\nprobe.xml\n",
+        &[("probe.xml", ACTOR_SIX_XML)],
     );
     load_fixture(&env, &fixture);
     let (on_load, missing): (bool, String) = env.eval(r#"
@@ -569,22 +561,21 @@ fn actor_template_slow_script_install_accepts_actor_handlers() {
     assert_eq!(drain_and_capture(&env), Vec::<String>::new());
 }
 
+const ACTOR_TAINT_XML: &str = r#"<Ui>
+  <Actor name="TaintActorTemplate" virtual="true">
+    <Scripts>
+      <OnLoad>ActorTemplateTaint = debug.getstacktaint()</OnLoad>
+    </Scripts>
+  </Actor>
+</Ui>"#;
+
 #[test]
 fn actor_template_preserves_declaration_taint_across_addons() {
     let env = WowLuaEnv::new().expect("Lua environment");
     let owner = write_fixture(
         "ActorOwner",
         "## Title: ActorOwner\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
-  <Actor name="TaintActorTemplate" virtual="true">
-    <Scripts>
-      <OnLoad>ActorTemplateTaint = debug.getstacktaint()</OnLoad>
-    </Scripts>
-  </Actor>
-</Ui>"#,
-        )],
+        &[("probe.xml", ACTOR_TAINT_XML)],
     );
     let user = write_fixture(
         "ActorUser",
@@ -658,28 +649,30 @@ ignored comment
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-#[test]
-fn xml_script_compile_failures_are_reported_per_declaration() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    install_collector(&env);
-    install_error_recorder(&env);
-    let xml = |frame: &str| {
-        format!(
-            r#"<Ui>
+fn broken_event_xml(frame: &str) -> String {
+    format!(
+        r#"<Ui>
   <Frame name="{frame}">
     <Scripts>
       <OnEvent>local x = = 1</OnEvent>
     </Scripts>
   </Frame>
 </Ui>"#
-        )
-    };
+    )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn xml_script_compile_failures_are_reported_per_declaration() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    install_error_recorder(&env);
     let fixture = write_fixture(
         "DeclarationProbe",
         "## Title: DeclarationProbe\nA.xml\nB.xml\n",
         &[
-            ("A.xml", &xml("BrokenFirst")),
-            ("B.xml", &xml("BrokenSecond")),
+            ("A.xml", &broken_event_xml("BrokenFirst")),
+            ("B.xml", &broken_event_xml("BrokenSecond")),
         ],
     );
     let _ = load_fixture(&env, &fixture);
@@ -695,6 +688,21 @@ fn xml_script_compile_failures_are_reported_per_declaration() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const WRAPPER_EXECUTION_XML: &str = r#"<Ui>
+  <Frame name="RuntimeErrorTemplate" virtual="true">
+    <Scripts>
+      <OnLoad>end,(function() error('wrapper execution failed', 0) end)()--</OnLoad>
+    </Scripts>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const WRAPPER_EXECUTION_LUA: &str = r#"
+        CreateFrame('Frame', 'RuntimeErrorOne', UIParent, 'RuntimeErrorTemplate')
+        CreateFrame('Frame', 'RuntimeErrorTwo', UIParent, 'RuntimeErrorTemplate')
+    "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn xml_script_runtime_errors_are_not_cached_as_compile_failures() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -703,25 +711,11 @@ fn xml_script_runtime_errors_are_not_cached_as_compile_failures() {
     let fixture = write_fixture(
         "RuntimeErrorProbe",
         "## Title: RuntimeErrorProbe\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
-  <Frame name="RuntimeErrorTemplate" virtual="true">
-    <Scripts>
-      <OnLoad>end,(function() error('wrapper execution failed', 0) end)()--</OnLoad>
-    </Scripts>
-  </Frame>
-</Ui>"#,
-        )],
+        &[("probe.xml", WRAPPER_EXECUTION_XML)],
     );
     let _ = load_fixture(&env, &fixture);
-    env.exec(
-        r#"
-        CreateFrame('Frame', 'RuntimeErrorOne', UIParent, 'RuntimeErrorTemplate')
-        CreateFrame('Frame', 'RuntimeErrorTwo', UIParent, 'RuntimeErrorTemplate')
-    "#,
-    )
-    .expect("create runtime error frames");
+    env.exec(WRAPPER_EXECUTION_LUA)
+        .expect("create runtime error frames");
     assert_eq!(recorded_error_count(&env), 2);
     let warnings = drain_and_capture(&env);
     assert!(
@@ -733,6 +727,23 @@ fn xml_script_runtime_errors_are_not_cached_as_compile_failures() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const BROKEN_TEMPLATE_XML: &str = r#"<Ui>
+  <Frame name="ReuseBrokenTemplate" virtual="true">
+    <Scripts>
+      <OnLoad>
+        local x = = 1
+      </OnLoad>
+    </Scripts>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const BROKEN_TEMPLATE_LUA: &str = r#"
+        CreateFrame('Frame', 'ReuseBrokenOne', UIParent, 'ReuseBrokenTemplate')
+        CreateFrame('Frame', 'ReuseBrokenTwo', UIParent, 'ReuseBrokenTemplate')
+    "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn xml_script_broken_template_warns_when_reused() {
     let env = WowLuaEnv::new().expect("Lua environment");
@@ -741,27 +752,10 @@ fn xml_script_broken_template_warns_when_reused() {
     let fixture = write_fixture(
         "ReuseProbe",
         "## Title: ReuseProbe\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
-  <Frame name="ReuseBrokenTemplate" virtual="true">
-    <Scripts>
-      <OnLoad>
-        local x = = 1
-      </OnLoad>
-    </Scripts>
-  </Frame>
-</Ui>"#,
-        )],
+        &[("probe.xml", BROKEN_TEMPLATE_XML)],
     );
     let _ = load_fixture(&env, &fixture);
-    env.exec(
-        r#"
-        CreateFrame('Frame', 'ReuseBrokenOne', UIParent, 'ReuseBrokenTemplate')
-        CreateFrame('Frame', 'ReuseBrokenTwo', UIParent, 'ReuseBrokenTemplate')
-    "#,
-    )
-    .expect("create reuse frames");
+    env.exec(BROKEN_TEMPLATE_LUA).expect("create reuse frames");
     assert_eq!(recorded_error_count(&env), 1);
     let warnings = drain_and_capture(&env);
     assert_eq!(warnings.len(), 2);
@@ -772,16 +766,7 @@ fn xml_script_broken_template_warns_when_reused() {
     );
 }
 
-#[test]
-fn inherited_child_callback_create_frame_applies_its_template_anchor() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    install_collector(&env);
-    let fixture = write_fixture(
-        "AnchorDeferProbe",
-        "## Title: AnchorDeferProbe\nprobe.xml\n",
-        &[(
-            "probe.xml",
-            r#"<Ui>
+const INHERITED_ANCHOR_XML: &str = r#"<Ui>
   <Frame name="AnchorT" virtual="true"><Anchors><Anchor point="CENTER" relativeTo="UIParent"/></Anchors></Frame>
   <Frame name="MissingAnchorT" virtual="true"><Anchors><Anchor point="CENTER" relativeTo="MissingAnchorTarget"/></Anchors></Frame>
   <Frame name="OuterTemplate" virtual="true">
@@ -791,8 +776,16 @@ fn inherited_child_callback_create_frame_applies_its_template_anchor() {
     </OnLoad></Scripts></Frame></Frames>
   </Frame>
   <Frame name="OuterInstance" parent="UIParent" inherits="OuterTemplate" />
-</Ui>"#,
-        )],
+</Ui>"#;
+
+#[test]
+fn inherited_child_callback_create_frame_applies_its_template_anchor() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "AnchorDeferProbe",
+        "## Title: AnchorDeferProbe\nprobe.xml\n",
+        &[("probe.xml", INHERITED_ANCHOR_XML)],
     );
     let _ = load_fixture(&env, &fixture);
     let ok: (bool, bool, i32, i32) = env
@@ -811,9 +804,7 @@ fn inherited_child_callback_create_frame_applies_its_template_anchor() {
     );
 }
 
-#[test]
-fn reload_keeps_duplicate_tracking_per_load_and_retires_xml_state() {
-    let mut env = WowLuaEnv::new().expect("Lua environment");
+fn configure_reload_probe(env: &mut WowLuaEnv) -> Fixture {
     let fixture = write_fixture(
         "ReloadProbe",
         "## Title: ReloadProbe\nA.lua\nprobe.xml\n",
@@ -834,6 +825,13 @@ fn reload_keeps_duplicate_tracking_per_load_and_retires_xml_state() {
             .map(|_| ())
             .map_err(|e| wow_ui_sim::Error::Other(e.to_string()))
     });
+    fixture
+}
+
+#[test]
+fn reload_keeps_duplicate_tracking_per_load_and_retires_xml_state() {
+    let mut env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = configure_reload_probe(&mut env);
     install_collector(&env);
     let _ = load_fixture(&env, &fixture);
     let xml_path = fixture.toc.parent().unwrap().join("probe.xml");

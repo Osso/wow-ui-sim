@@ -170,6 +170,14 @@ fn loader_reports_toc_compile_and_runtime_errors_raw_to_handler() {
     .unwrap();
 }
 
+const INLINE_SYNTAX_LUA: &str = r#"
+        assert(InlineBefore and InlineAfter)
+        assert(#RawLoadErrors == 1, #RawLoadErrors)
+        assert(RawLoadErrors[1]:find('unexpected symbol', 1, true), RawLoadErrors[1])
+        assert(not RawLoadErrors[1]:find('Lua error:', 1, true), RawLoadErrors[1])
+        assert(not RawLoadErrors[1]:find('stack traceback:', 1, true), RawLoadErrors[1])
+        "#;
+
 #[test]
 fn xml_inline_syntax_error_reports_raw_and_processing_continues() {
     let env = WowLuaEnv::new().unwrap();
@@ -192,16 +200,7 @@ fn xml_inline_syntax_error_reports_raw_and_processing_continues() {
     )
     .unwrap();
     load_addon(&env.loader_env(), &addon.join("InlineSyntaxProbe.toc")).unwrap();
-    env.exec(
-        r#"
-        assert(InlineBefore and InlineAfter)
-        assert(#RawLoadErrors == 1, #RawLoadErrors)
-        assert(RawLoadErrors[1]:find('unexpected symbol', 1, true), RawLoadErrors[1])
-        assert(not RawLoadErrors[1]:find('Lua error:', 1, true), RawLoadErrors[1])
-        assert(not RawLoadErrors[1]:find('stack traceback:', 1, true), RawLoadErrors[1])
-        "#,
-    )
-    .unwrap();
+    env.exec(INLINE_SYNTAX_LUA).unwrap();
 }
 
 #[test]
@@ -244,13 +243,7 @@ fn load_test_xml(env: &WowLuaEnv, name: &str, xml: &str) {
     load_addon(&env.loader_env(), &toc).unwrap();
 }
 
-#[test]
-fn xml_fontstrings_preserve_auto_text_sizing_and_report_empty_unit_size() {
-    let env = WowLuaEnv::new().unwrap();
-    load_test_xml(
-        &env,
-        "FontStringReview",
-        r#"<Ui>
+const FONTSTRING_SIZE_XML: &str = r#"<Ui>
           <Frame name="FontStringReviewParent" parent="UIParent">
             <Size x="300" y="100"/>
             <Layers><Layer level="ARTWORK">
@@ -262,8 +255,12 @@ fn xml_fontstrings_preserve_auto_text_sizing_and_report_empty_unit_size() {
               <FontString parentKey="ZeroZero"><Size x="0" y="0"/></FontString>
             </Layer></Layers>
           </Frame>
-        </Ui>"#,
-    );
+        </Ui>"#;
+
+#[test]
+fn xml_fontstrings_preserve_auto_text_sizing_and_report_empty_unit_size() {
+    let env = WowLuaEnv::new().unwrap();
+    load_test_xml(&env, "FontStringReview", FONTSTRING_SIZE_XML);
     env.exec(
         r#"
         local p = FontStringReviewParent
@@ -282,21 +279,7 @@ fn xml_fontstrings_preserve_auto_text_sizing_and_report_empty_unit_size() {
     .unwrap();
 }
 
-#[test]
-fn xml_untyped_numeric_key_values_stay_strings_and_setters_coerce_them() {
-    let env = WowLuaEnv::new().unwrap();
-    load_test_xml(
-        &env,
-        "KeyValueReview",
-        r#"<Ui>
-          <Frame name="KeyValueReviewTemplate" virtual="true">
-            <KeyValues><KeyValue key="scale" value="0.7"/></KeyValues>
-            <Scripts><OnLoad>self:SetScale(self.scale or 1)</OnLoad></Scripts>
-          </Frame>
-        </Ui>"#,
-    );
-    env.exec(
-        r#"
+const NUMERIC_KEY_VALUES_LUA: &str = r#"
         local f = CreateFrame("Frame", nil, UIParent, "KeyValueReviewTemplate")
         assert(type(f.scale) == "string" and f.scale == "0.7", tostring(f.scale))
         assert(math.abs(f:GetScale() - 0.7) < 1e-6, tostring(f:GetScale()))
@@ -311,10 +294,37 @@ fn xml_untyped_numeric_key_values_stay_strings_and_setters_coerce_them() {
         g:SetPoint("TOPLEFT", UIParent, "TOPLEFT", "5", "-7")
         local _, _, _, x, y = g:GetPoint(1)
         assert(x == 5 and y == -7, tostring(x) .. "," .. tostring(y))
-        "#,
-    )
-    .unwrap();
+        "#;
+
+#[test]
+fn xml_untyped_numeric_key_values_stay_strings_and_setters_coerce_them() {
+    let env = WowLuaEnv::new().unwrap();
+    load_test_xml(
+        &env,
+        "KeyValueReview",
+        r#"<Ui>
+          <Frame name="KeyValueReviewTemplate" virtual="true">
+            <KeyValues><KeyValue key="scale" value="0.7"/></KeyValues>
+            <Scripts><OnLoad>self:SetScale(self.scale or 1)</OnLoad></Scripts>
+          </Frame>
+        </Ui>"#,
+    );
+    env.exec(NUMERIC_KEY_VALUES_LUA).unwrap();
 }
+
+const TEMPLATE_ON_SHOW_LUA: &str = r#"
+        OnShowCount = 0
+        local counted = CreateFrame("Frame", nil, UIParent, "OnShowCountTemplate")
+        assert(counted ~= nil and OnShowCount == 1, tostring(OnShowCount))
+        RawLoadErrors = {}
+        local ok, frame = pcall(CreateFrame, "Frame", "OnShowErrorTarget", UIParent, "OnShowErrorTemplate")
+        assert(ok and frame ~= nil, tostring(frame))
+        local found = false
+        for _, message in ipairs(RawLoadErrors) do
+            if tostring(message):find("OnShow template boom", 1, true) then found = true end
+        end
+        assert(found, "OnShow error did not reach the error handler")
+        "#;
 
 #[test]
 fn template_on_show_fires_once_and_reports_errors_without_aborting_create_frame() {
@@ -332,22 +342,7 @@ fn template_on_show_fires_once_and_reports_errors_without_aborting_create_frame(
           </Frame>
         </Ui>"#,
     );
-    env.exec(
-        r#"
-        OnShowCount = 0
-        local counted = CreateFrame("Frame", nil, UIParent, "OnShowCountTemplate")
-        assert(counted ~= nil and OnShowCount == 1, tostring(OnShowCount))
-        RawLoadErrors = {}
-        local ok, frame = pcall(CreateFrame, "Frame", "OnShowErrorTarget", UIParent, "OnShowErrorTemplate")
-        assert(ok and frame ~= nil, tostring(frame))
-        local found = false
-        for _, message in ipairs(RawLoadErrors) do
-            if tostring(message):find("OnShow template boom", 1, true) then found = true end
-        end
-        assert(found, "OnShow error did not reach the error handler")
-        "#,
-    )
-    .unwrap();
+    env.exec(TEMPLATE_ON_SHOW_LUA).unwrap();
 }
 
 #[test]
@@ -438,26 +433,7 @@ fn merged_scripts_compile_earlier_broken_bodies_for_errors() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-#[test]
-fn failed_xml_handler_markers_report_nil_calls_on_dispatch() {
-    let env = WowLuaEnv::new().unwrap();
-    capture_errors(&env);
-    load_test_xml(
-        &env,
-        "FailedHandlerMarkerReview",
-        r#"<Ui>
-          <Frame name="FailedHandlerMarkerFrame" parent="UIParent">
-            <Scripts>
-              <OnLoad>return 'syntax' +</OnLoad>
-              <OnShow>return 'syntax' +</OnShow>
-              <OnEvent>return 'syntax' +</OnEvent>
-              <OnUpdate>return 'syntax' +</OnUpdate>
-            </Scripts>
-          </Frame>
-        </Ui>"#,
-    );
-    env.exec(
-        r#"
+const FAILED_HANDLER_LUA: &str = r#"
         local syntax, nil_calls = 0, 0
         for _, message in ipairs(RawLoadErrors) do
             local text = tostring(message)
@@ -469,9 +445,27 @@ fn failed_xml_handler_markers_report_nil_calls_on_dispatch() {
         FailedHandlerMarkerFrame:RegisterEvent("PLAYER_LOGIN")
         FailedHandlerMarkerFrame:Hide()
         FailedHandlerMarkerFrame:Show()
-        "#,
-    )
-    .unwrap();
+        "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const FAILED_HANDLER_XML: &str = r#"<Ui>
+          <Frame name="FailedHandlerMarkerFrame" parent="UIParent">
+            <Scripts>
+              <OnLoad>return 'syntax' +</OnLoad>
+              <OnShow>return 'syntax' +</OnShow>
+              <OnEvent>return 'syntax' +</OnEvent>
+              <OnUpdate>return 'syntax' +</OnUpdate>
+            </Scripts>
+          </Frame>
+        </Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn failed_xml_handler_markers_report_nil_calls_on_dispatch() {
+    let env = WowLuaEnv::new().unwrap();
+    capture_errors(&env);
+    load_test_xml(&env, "FailedHandlerMarkerReview", FAILED_HANDLER_XML);
+    env.exec(FAILED_HANDLER_LUA).unwrap();
     env.fire_event("PLAYER_LOGIN").unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec(
@@ -486,13 +480,7 @@ fn failed_xml_handler_markers_report_nil_calls_on_dispatch() {
     .unwrap();
 }
 
-#[test]
-fn xml_forward_named_anchor_resolves() {
-    let env = WowLuaEnv::new().unwrap();
-    load_test_xml(
-        &env,
-        "AnchorForwardReview",
-        r#"<Ui>
+const FORWARD_ANCHOR_XML: &str = r#"<Ui>
           <Frame name="AnchorForwardParent" parent="UIParent">
             <Size x="200" y="100"/>
             <Layers><Layer level="ARTWORK">
@@ -507,8 +495,12 @@ fn xml_forward_named_anchor_resolves() {
               </Frame>
             </Frames>
           </Frame>
-        </Ui>"#,
-    );
+        </Ui>"#;
+
+#[test]
+fn xml_forward_named_anchor_resolves() {
+    let env = WowLuaEnv::new().unwrap();
+    load_test_xml(&env, "AnchorForwardReview", FORWARD_ANCHOR_XML);
     env.exec(
         r#"
         local point, relativeTo, relativePoint = AnchorForwardParent.Glow:GetPoint(1)
@@ -520,10 +512,7 @@ fn xml_forward_named_anchor_resolves() {
     .unwrap();
 }
 
-#[test]
-fn xml_relative_parent_anchor_skips_private_unnamed_parent() {
-    let env = WowLuaEnv::new().unwrap();
-    load_test_xml(&env, "NamedAncestorProbe", r#"<Ui>
+const NAMED_ANCESTOR_XML: &str = r#"<Ui>
       <Frame name="NamedAncestorProbeRoot">
         <Frames><Frame><Frames>
           <Frame name="NamedAncestorProbeLeaf">
@@ -531,28 +520,50 @@ fn xml_relative_parent_anchor_skips_private_unnamed_parent() {
           </Frame>
         </Frames></Frame></Frames>
       </Frame>
-    </Ui>"#);
-    let skips: bool = env.eval(r#"
+    </Ui>"#;
+
+#[test]
+fn xml_relative_parent_anchor_skips_private_unnamed_parent() {
+    let env = WowLuaEnv::new().unwrap();
+    load_test_xml(&env, "NamedAncestorProbe", NAMED_ANCESTOR_XML);
+    let skips: bool = env
+        .eval(
+            r#"
         local leaf = NamedAncestorProbeLeaf
         local _, relative = leaf:GetPoint(1)
         assert(relative, 'anchor was not bound')
         return relative == NamedAncestorProbeRoot
-    "#).unwrap();
-    assert_eq!(skips, cfg!(any(feature = "client-retail", feature = "client-wowforever")));
+    "#,
+        )
+        .unwrap();
+    assert_eq!(
+        skips,
+        cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        ))
+    );
 }
 
 #[test]
 fn xml_relative_hit_rect_insets_preserve_nonzero_ratios() {
     let env = WowLuaEnv::new().unwrap();
-    load_test_xml(&env, "RelativeInsetsProbe", r#"<Ui>
+    load_test_xml(
+        &env,
+        "RelativeInsetsProbe",
+        r#"<Ui>
       <Frame name="RelativeInsetsProbeFrame">
         <HitRectInsets><RelInset left="1" right="2" top="3" bottom="4"/></HitRectInsets>
       </Frame>
-    </Ui>"#);
-    env.exec(r#"
+    </Ui>"#,
+    );
+    env.exec(
+        r#"
         local l, r, t, b = RelativeInsetsProbeFrame:GetHitRectInsets()
         assert(l > 0 and r/l == 2 and t/l == 3 and b/l == 4, tostring(l))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -568,7 +579,10 @@ fn anonymous_top_level_xml_frame_uses_profile_lifecycle() {
         </Ui>"#,
     );
     let loaded: bool = env.eval("return AnonymousTopLevelLoaded == true").unwrap();
-    let instantiates = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    let instantiates = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
     assert_eq!(loaded, instantiates);
 }
 
