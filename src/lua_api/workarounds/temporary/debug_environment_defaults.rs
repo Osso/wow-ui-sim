@@ -110,7 +110,7 @@ if debugstack == nil then
       return ""
     end
     local current = tonumber(level) or 1
-    local ntop = tonumber(count1) or 120
+    local ntop = tonumber(count1) or 12
     local nbase = tonumber(count2) or 10
     local startlevel = current
     local firstpart = true
