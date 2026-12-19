@@ -265,7 +265,7 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
     }
 
     let mut chain: Vec<Arc<TemplateEntry>> = Vec::new();
-    let mut visited = HashSet::new();
+    let mut visited: HashSet<String> = HashSet::new();
 
     // Process comma-separated template names. A repeated name applies at its
     // last position, so remove its earlier entry before collecting it again.
