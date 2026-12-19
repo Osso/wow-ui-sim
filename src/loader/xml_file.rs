@@ -683,7 +683,7 @@ fn process_script(
         let Some(file) = env.toc_cache().locale.selected_file_path(file) else {
             return Ok(0);
         };
-        let addon_virtual = virtual_path_from_disk(ctx.addon_root);
+        let addon_virtual = format!("Interface/AddOns/{}", ctx.name);
         let (script_path, script_virtual) = resolve_xml_path_with_virtual(
             xml_dir,
             ctx.addon_root,
@@ -854,7 +854,7 @@ fn process_include(
     let Some(file) = env.toc_cache().locale.selected_file_path(&i.file) else {
         return Ok(0);
     };
-    let addon_virtual = virtual_path_from_disk(ctx.addon_root);
+    let addon_virtual = format!("Interface/AddOns/{}", ctx.name);
     let (include_path, include_virtual) = resolve_xml_path_with_virtual(
         xml_dir,
         ctx.addon_root,

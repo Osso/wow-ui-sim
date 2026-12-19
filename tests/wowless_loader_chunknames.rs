@@ -169,6 +169,42 @@ fn wowless_loader_chunknames_follow_vfs_paths() {
         "[Interface/AddOns/WowlessChunkNames/XmlCase.lua]:4: in main chunk\n"
     );
 
+    let mount_root = tempfile::tempdir().unwrap();
+    let mounted = mount_root
+        .path()
+        .join("Interface/AddOns/mount/WowlessMountedPaths");
+    std::fs::create_dir_all(mounted.join("Sub")).unwrap();
+    std::fs::write(
+        mounted.join("Fallback.lua"),
+        "_G.WowlessMountedPath = debugstack(1, 1, 0)\n",
+    )
+    .unwrap();
+    std::fs::write(
+        mounted.join("Sub/Inc.xml"),
+        "<Ui><Script file=\"Fallback.lua\"/></Ui>\n",
+    )
+    .unwrap();
+    std::fs::write(
+        mounted.join("Main.xml"),
+        "<Ui><Include file=\"Sub/Inc.xml\"/></Ui>\n",
+    )
+    .unwrap();
+    let mounted_toc = mounted.join("WowlessMountedPaths.toc");
+    std::fs::write(&mounted_toc, "## Interface: 16001\nMain.xml\n").unwrap();
+    let mounted_env = WowLuaEnv::new().unwrap();
+    let mounted_result =
+        wow_ui_sim::loader::load_addon(&mounted_env.loader_env(), &mounted_toc).unwrap();
+    assert!(
+        mounted_result.warnings.is_empty(),
+        "{:?}",
+        mounted_result.warnings
+    );
+    let mounted_stack: String = mounted_env.eval("return _G.WowlessMountedPath").unwrap();
+    assert_eq!(
+        mounted_stack,
+        "[Interface/AddOns/WowlessMountedPaths/Fallback.lua]:1: in main chunk\n"
+    );
+
     if cfg!(any(
         feature = "client-retail",
         feature = "client-wowforever"
