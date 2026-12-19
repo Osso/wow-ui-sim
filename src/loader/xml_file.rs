@@ -74,7 +74,7 @@ fn parse_xml_for_load(
     path: &Path,
     ctx: &AddonContext,
     warnings: &mut Vec<String>,
-) -> Result<crate::xml::FrameXml, LoadError> {
+) -> Result<crate::xml::UiXml, LoadError> {
     parse_xml_file(path).map_err(|error| {
         if uses_wrath_file_diagnostics() {
             let message = match &error {
@@ -360,7 +360,7 @@ fn process_scoped_modifier(
     let result =
         scoped_modifier_children(env, scoped, xml_dir, ctx, timing, warnings, virtual_file);
     let restore_result = restore_scoped_modifier_scope(env, saved_scope, fallback_guard);
-    result.and(restore_result)
+    result.and_then(|count| restore_result.map(|()| count))
 }
 
 fn restore_scoped_modifier_scope(
