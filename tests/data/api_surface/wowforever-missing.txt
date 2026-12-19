@@ -21,8 +21,6 @@ C_BlizzCon2026.SetExperience # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
-C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
-C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
@@ -51,8 +49,6 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
-C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
 C_Commentator.AddPlayerOverrideName # not-yet
 C_Commentator.AddTrackedDefensiveAuras # not-yet
 C_Commentator.AddTrackedOffensiveAuras # not-yet
@@ -196,10 +192,6 @@ C_Garrison.RemoveFollowerFromMission # not-yet
 C_Garrison.RushHealAllFollowers # not-yet
 C_Garrison.RushHealFollower # not-yet
 C_Garrison.SetAutoCombatSpellFastForward # not-yet
-C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
-C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
-C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
-C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
 C_Housing.CreateGuildNeighborhood # not-yet
@@ -232,75 +224,26 @@ C_Housing.ValidateCreateGuildNeighborhoodSize # not-yet
 C_Housing.ValidateNeighborhoodName # not-yet
 C_Housing.VisitHouse # not-yet
 C_HousingBasicMode.GetHoveredDecorInfo # not-yet
-C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingBasicMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingBasicMode.RemoveSelectedDecor # not-yet
 C_HousingBasicMode.RotateDecor # not-yet
 C_HousingBasicMode.RotateHouseExterior # not-yet
-C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
-C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
-C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
-C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
-C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionViewInStore # not-yet: temporary Lua workaround
-C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
 C_HousingCleanupMode.GetHoveredDecorInfo # not-yet
 C_HousingCleanupMode.RemoveSelectedDecor # not-yet
 C_HousingCustomizeMode.ApplyDyeToSelectedDecor # not-yet
 C_HousingCustomizeMode.ClearDyesForSelectedDecor # not-yet
-C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetHoveredDecorInfo # not-yet
-C_HousingCustomizeMode.GetHoveredRoomComponentInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetNumDyesToRemoveOnSelectedDecor # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetPreviewDyesOnSelectedDecor # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetRecentlyUsedDyes # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetSelectedRoomComponentInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetThemeSetInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetWallpapersForRoomComponentType # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.IsHoveringRoomComponent # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.IsRoomComponentSelected # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.RoomComponentSupportsVariant # not-yet: temporary Lua workaround
-C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
-C_HousingDecor.GetDecorInstanceInfoForGUID # not-yet: temporary Lua workaround
-C_HousingDecor.GetHoveredDecorInfo # not-yet: temporary Lua workaround
-C_HousingDecor.GetNumDecorPlaced # not-yet: temporary Lua workaround
-C_HousingDecor.GetNumPreviewDecor # not-yet: temporary Lua workaround
-C_HousingDecor.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingDecor.HasMaxPlacementBudget # not-yet: temporary Lua workaround
-C_HousingDecor.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingDecor.IsHouseExteriorHovered # not-yet: temporary Lua workaround
-C_HousingDecor.IsHoveringDecor # not-yet: temporary Lua workaround
-C_HousingDecor.IsModeDisabledForPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.SetPlacedDecorEntryHovered # not-yet: temporary Lua workaround
-C_HousingDecor.SetPlacedDecorEntrySelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.CommitDecorMovement # not-yet
 C_HousingExpertMode.CommitHouseExteriorPosition # not-yet
 C_HousingExpertMode.GetHoveredDecorInfo # not-yet
-C_HousingExpertMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.RemoveSelectedDecor # not-yet
 C_HousingExpertMode.SelectNextRotationAxis # not-yet
 C_HousingExpertMode.SetPrecisionIncrementingActive # not-yet
 C_HousingLayout.ConfirmStairChoice # not-yet
 C_HousingLayout.DeselectRoomOrDoor # not-yet
-C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_HousingLayout.MoveDraggedRoom # not-yet
 C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingLayout.RotateFocusedRoom # not-yet
 C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
-C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary Lua workaround
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ConfirmDeleteItem # not-yet
