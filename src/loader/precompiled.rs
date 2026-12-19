@@ -74,7 +74,7 @@ pub fn fire_onshow(state: &mut LuaState, frame: Val) -> LuaResult<()> {
 }
 
 fn store_precompiled(state: &mut LuaState, key: &'static str, source: &str) -> LuaResult<()> {
-    let func = LuaApiMut::load(state, source)?;
+    let func = LuaApiMut::load_bytes(state, source.as_bytes(), "@__wow_internal_script_callback")?;
     registry_set(state, key, Val::Function(func.gc_ref()));
     Ok(())
 }

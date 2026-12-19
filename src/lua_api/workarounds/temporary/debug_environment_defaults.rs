@@ -87,39 +87,48 @@ if debugstack == nil then
     return source .. " ?"
   end
 
-  local function debugstack_getinfo(depth)
-    local info = debug.getinfo(depth, "Sln")
-    if not info or type(info.source) ~= "string" then
-      return nil
+  local function debugstack_filtered_frames(level)
+    local raw = {}
+    local depth = (tonumber(level) or 1) + 2
+    while true do
+      local info = debug.getinfo(depth, "Sln")
+      if not info or type(info.source) ~= "string" then break end
+      raw[#raw + 1] = info
+      depth = depth + 1
     end
-    return info
+    local frames = {}
+    for _, info in ipairs(raw) do
+      if info.source == "@__wow_internal_script_callback" then
+        local previous = frames[#frames]
+        if previous and previous.what == "C" then
+          frames[#frames] = nil
+        end
+      else
+        frames[#frames + 1] = info
+      end
+    end
+    return frames
   end
 
   function debugstack(level, count1, count2)
     if not debug or not debug.getinfo then
       return ""
     end
-    local start_level = tonumber(level) or 1
     local top = tonumber(count1) or 12
     local bottom = tonumber(count2) or 10
-    local current = start_level
-    local first_part = true
+    local frames = debugstack_filtered_frames(level)
     local parts = {}
-    while true do
-      local info = debugstack_getinfo(current + 1)
-      if not info then break end
-      current = current + 1
-      if (top + start_level) < current and first_part then
-        if debugstack_getinfo(current + bottom + 1) then
-          parts[#parts + 1] = "..."
-          while debugstack_getinfo(current + bottom + 1) do
-            current = current + 1
-          end
-        else
-          current = current - 1
-        end
-        first_part = false
-      else
+    local total = #frames
+    if total > top + bottom + 1 then
+      for index = 1, math.min(top, total) do
+        parts[#parts + 1] = debugstack_line(frames[index]) .. "\n"
+      end
+      parts[#parts + 1] = "..."
+      for index = total - bottom + 1, total do
+        parts[#parts + 1] = debugstack_line(frames[index]) .. "\n"
+      end
+    else
+      for _, info in ipairs(frames) do
         parts[#parts + 1] = debugstack_line(info) .. "\n"
       end
     end
