@@ -55,16 +55,18 @@ fn wowless_event_fixture_semantics() {
         local register_error = 'Frame:RegisterEvent(): Frame:RegisterEvent(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEvent, frame, nonregisterable)
         assert(not ok and result == register_error, tostring(result))
+        local unregister_error = 'Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.UnregisterEvent, frame, nonregisterable)
-        assert(ok and result == false, tostring(result))
+        assert(not ok and result == unregister_error, tostring(result))
 
         local cross_product = "GLYPH_REMOVED"
         ok, result = pcall(frame.UnregisterEvent, frame, cross_product)
         assert(ok and result == false, tostring(result))
 
         local synthetic_unknown = "WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST"
+        local synthetic_error = 'Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. synthetic_unknown .. '"'
         ok, result = pcall(frame.UnregisterEvent, frame, synthetic_unknown)
-        assert(ok and result == false, tostring(result))
+        assert(not ok and result == synthetic_error, tostring(result))
 
         local callback_event = "ENCOUNTER_STATE_CHANGED"
         ok, result = pcall(frame.RegisterEventCallback, frame, callback_event, nop)
