@@ -62,7 +62,7 @@ fn script_handler_lines(contents: &str) -> Result<HandlerLines, quick_xml::DeErr
 }
 
 fn next_xml_event<'a>(
-    reader: &mut quick_xml::Reader<&'a str>,
+    reader: &mut quick_xml::Reader<&'a [u8]>,
     contents: &str,
     position: &mut ScanPosition,
 ) -> Result<Option<(quick_xml::events::Event<'a>, usize)>, quick_xml::DeError> {
