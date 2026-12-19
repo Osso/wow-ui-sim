@@ -7,6 +7,21 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+/// Validate one literal template and return its name if it is from the frame registry.
+pub(super) fn resolve_region_frame_template(
+    name: Option<&str>,
+    specialized_exists: impl FnOnce(&str) -> bool,
+) -> LuaResult<Option<&str>> {
+    let Some(name) = name else { return Ok(None) };
+    if specialized_exists(name) {
+        return Ok(None);
+    }
+    if crate::xml::get_template(name).is_some() {
+        return Ok(Some(name));
+    }
+    Err(runtime_error(format!("unknown region template: {name}")))
+}
+
 /// Extract an optional f32 number from the stack (accepts Num).
 pub(super) fn opt_f32(state: &LuaState, index: i32) -> Option<f32> {
     match stack_val(state, index) {

@@ -640,6 +640,32 @@ fn lua_animation_factories_apply_one_literal_template_name() {
 }
 
 #[test]
+fn lua_region_factories_apply_one_literal_template_name() {
+    let t = load_test_xml(
+        "literal-region-template",
+        r#"
+        <Ui>
+            <Frame name="RegionKeyA" virtual="true"><KeyValues><KeyValue key="marker" type="number" value="17"/></KeyValues></Frame>
+            <Frame name="RegionKeyB" virtual="true"><KeyValues><KeyValue key="marker" type="number" value="31"/></KeyValues></Frame>
+        </Ui>
+    "#,
+    );
+    t.env.exec(r#"
+        local owner = CreateFrame('Frame')
+        for _, method in ipairs({'CreateTexture', 'CreateFontString', 'CreateLine', 'CreateMaskTexture'}) do
+            local create = owner[method]
+            local a = create(owner, nil, nil, 'RegionKeyA')
+            local b = create(owner, nil, nil, 'RegionKeyB')
+            assert(a.marker == 17 and b.marker == 31, method)
+            local n = select('#', owner:GetRegions())
+            assert(not pcall(create, owner, nil, nil, 'RegionKeyA,RegionKeyB'), method)
+            assert(select('#', owner:GetRegions()) == n, method)
+            assert(a:GetObjectType() == method:sub(7), method)
+        end
+    "#).unwrap();
+}
+
+#[test]
 fn slider_orientation_attribute_applies() {
     let t = load_test_xml(
         "slider-orientation-attribute",
