@@ -94,11 +94,11 @@ fn restore_global_self(state: &mut LuaState, old_self: Val) {
 
 fn frame_name(state: &LuaState, frame_id: u64) -> String {
     state
-        .app_data::<crate::lua_api::env::WowLuaAppData>()
+        .app_data::<crate::lua_api::WowLuaAppData>()
         .and_then(|app| app.sim_state.try_borrow().ok())
         .and_then(|sim| {
             sim.widgets
-                .get(&frame_id)
+                .get(frame_id)
                 .and_then(|frame| frame.name.clone())
         })
         .unwrap_or_else(|| "?".to_string())
@@ -106,7 +106,7 @@ fn frame_name(state: &LuaState, frame_id: u64) -> String {
 
 fn is_ancestor_visible(state: &LuaState, frame_id: u64) -> bool {
     state
-        .app_data::<crate::lua_api::env::WowLuaAppData>()
+        .app_data::<crate::lua_api::WowLuaAppData>()
         .and_then(|app| app.sim_state.try_borrow().ok())
         .is_some_and(|sim| sim.widgets.is_ancestor_visible(frame_id))
 }
