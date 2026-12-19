@@ -723,7 +723,9 @@ pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResu
     for handler in
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
     {
-        call_handler_with_frame(state, handler, frame)?;
+        if let Err(error) = call_handler_with_frame(state, handler, frame) {
+            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
+        }
     }
     Ok(())
 }

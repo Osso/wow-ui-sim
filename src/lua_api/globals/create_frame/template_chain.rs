@@ -299,7 +299,9 @@ fn finalize_template_frame(
     resolve_runtime_template_named_anchors(state, frame_id)?;
     if fire_on_load {
         runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
-        runtime::fire_frame_on_show(state, frame_id)?;
+        if !dispatches_initial_show_separately(overrides) {
+            runtime::fire_frame_on_show(state, frame_id)?;
+        }
     }
 
     // `OnLoad` handlers can re-anchor using named keys (for example after
@@ -307,6 +309,11 @@ fn finalize_template_frame(
     // named-key anchors are still fixed against freshly created sibling layers.
     resolve_runtime_template_named_anchors(state, frame_id)?;
     Ok(())
+}
+
+fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -> bool {
+    matches!(overrides, RuntimeTemplateOverrides::Options(_))
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 
 /// Re-resolve `$parent.X` style anchors for a runtime template frame subtree
