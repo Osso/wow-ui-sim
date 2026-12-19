@@ -177,10 +177,10 @@ fn newindex(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn tostring(state: &mut LuaState) -> LuaResult<u32> {
-    let index = match stack_val(state, 1) {
-        Val::Userdata(reference) => reference.index(),
-        _ => 0,
+    let Val::Table(backing) = read_backing(state)? else {
+        return Err(runtime_error("missing function container backing"));
     };
+    let index = backing.index();
     let value = create_string(state, &format!("LuaFunctionContainer: 0x{index:x}"));
     state.push(value);
     Ok(1)
