@@ -6,7 +6,7 @@ use std::path::{Component, Path};
 use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
 use crate::lua_bridge::stack_val;
-use rilua::vm::callinfo::CallInfo;
+use rilua::vm::closure::Closure;
 use rilua::vm::proto::Proto;
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut, LuaResult, Val, runtime_error};
@@ -26,7 +26,6 @@ struct FileOrigin {
 #[derive(Clone, Default)]
 pub(crate) struct ModuleRegistry {
     origins: HashMap<usize, FileOrigin>,
-    api_forwarders: Vec<usize>,
     completed: HashSet<String>,
     loading: HashMap<String, u64>,
     next_generation: u64,
@@ -44,6 +43,11 @@ pub(crate) const fn enabled() -> bool {
     matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
 }
 
+pub(crate) const fn publishes_require() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::WowForever)
+}
+
 /// Install before secure-environment copying; only Forever publishes `require`.
 pub(crate) fn initialize(state: &mut LuaState, publish_require: bool) -> LuaResult<()> {
     let app = state
@@ -56,12 +60,14 @@ pub(crate) fn initialize(state: &mut LuaState, publish_require: bool) -> LuaResu
             registry_set(state, key, table);
         }
     }
+    // Both spellings use the same direct C call in the simulator. A Lua
+    // forwarder could replace the caller frame at a tail call.
+    state.register_function("import", require_module)?;
     if publish_require {
-        state.register_function("require", require_module)?;
+        let import = state.get_global_val("import");
+        state.set_global_val("require", import)?;
     }
-    // Reuse completed-module policy for the original PTR/Forever import calls.
-    // This does not establish native import/require semantic or identity parity.
-    state.register_function("import", require_module)
+    Ok(())
 }
 
 /// Register file provenance before execution and hide its previous completed value.
@@ -212,72 +218,42 @@ fn register_prototypes(
     }
 }
 
-fn lua_proto(state: &LuaState, function: Val) -> Option<&Proto> {
-    let Val::Function(function) = function else {
-        return None;
-    };
-    Some(&state.gc.closures.get(function)?.as_lua()?.proto)
-}
-
-/// Record the simulator's forwarding closure by prototype, not by chunk name.
-pub(crate) fn register_api_forwarder(state: &mut LuaState, forwarder: Val) -> LuaResult<()> {
-    let proto = lua_proto(state, forwarder)
-        .ok_or_else(|| runtime_error("API surface wrapper did not return a Lua forwarder"))?;
-    let address = proto as *const Proto as usize;
-    let registry = module_registry_mut(state)?;
-    registry.api_forwarders.push(address);
-    let key = format!("api-forwarder:{}", registry.api_forwarders.len());
-    let saved_top = state.top;
-    state.push(forwarder);
-    let roots = registry_get(state, PROTOTYPE_ROOTS);
-    table_set(state, roots, &key, forwarder);
-    state.top = saved_top;
-    Ok(())
-}
-
-fn immediate_caller_frame<'a>(
-    state: &'a LuaState,
-    registry: &ModuleRegistry,
-) -> Option<&'a CallInfo> {
+fn immediate_caller_frame(state: &LuaState) -> Option<&rilua::vm::callinfo::CallInfo> {
     let top = state.call_stack.get(state.ci)?;
-    let index = if top.is_lua {
-        state.ci
-    } else {
-        state.ci.checked_sub(1)?
-    };
-    // Skip simulator forwarding frames only. A C frame or any other Lua
-    // caller ends the search, including a dynamic chunk with no file origin.
-    for frame in state.call_stack.get(..=index)?.iter().rev() {
-        if !frame.is_lua {
-            return None;
-        }
-        let proto = lua_proto(state, state.stack_get(frame.func))?;
-        if !registry
-            .api_forwarders
-            .contains(&(proto as *const Proto as usize))
-        {
-            return Some(frame);
-        }
+    if top.is_lua {
+        return Some(top);
     }
-    None
+    let below_index = state.ci.checked_sub(1)?;
+    state
+        .call_stack
+        .get(below_index)
+        .filter(|frame| frame.is_lua)
 }
 
 fn caller_origin(state: &LuaState, registry: &ModuleRegistry) -> Option<FileOrigin> {
-    let frame = immediate_caller_frame(state, registry)?;
-    let proto = lua_proto(state, state.stack_get(frame.func))?;
-    registry
-        .origins
-        .get(&(proto as *const Proto as usize))
-        .cloned()
+    // Match the client: only a direct Lua caller names a module file. A C
+    // caller (for example pcall(import, name)) has no module origin, and an
+    // unregistered dynamic chunk must not inherit an older file's identity.
+    let frame = immediate_caller_frame(state)?;
+    let Val::Function(function) = state.stack_get(frame.func) else {
+        return None;
+    };
+    let closure = state.gc.closures.get(function)?.as_lua()?;
+    let identity = closure.proto.as_ref() as *const Proto as usize;
+    registry.origins.get(&identity).cloned()
 }
 
-fn immediate_caller_location(state: &LuaState, registry: &ModuleRegistry) -> String {
-    let Some(frame) = immediate_caller_frame(state, registry) else {
+fn immediate_caller_location(state: &LuaState) -> String {
+    let Some(frame) = immediate_caller_frame(state) else {
         return String::new();
     };
-    let Some(proto) = lua_proto(state, state.stack_get(frame.func)) else {
+    let Val::Function(function) = state.stack_get(frame.func) else {
         return String::new();
     };
+    let Some(Closure::Lua(closure)) = state.gc.closures.get(function) else {
+        return String::new();
+    };
+    let proto = &closure.proto;
     let source = proto.source.strip_prefix('@').unwrap_or(&proto.source);
     let pc = frame.saved_pc;
     let Some(line) = proto
@@ -290,14 +266,10 @@ fn immediate_caller_location(state: &LuaState, registry: &ModuleRegistry) -> Str
     format!("{source}:{line}: ")
 }
 
-fn import_error(
-    state: &LuaState,
-    registry: &ModuleRegistry,
-    error: ImportError,
-) -> rilua::LuaError {
+fn import_error(state: &LuaState, error: impl ToString) -> rilua::LuaError {
     runtime_error(format!(
         "{}{}",
-        immediate_caller_location(state, registry),
+        immediate_caller_location(state),
         error.to_string()
     ))
 }
@@ -324,10 +296,10 @@ fn require_module(state: &mut LuaState) -> LuaResult<u32> {
         .as_ref()
         .map_or(&[][..], |origin| origin.direct_deps.as_slice());
     let identity = resolve_import(&request, caller, dependencies)
-        .map_err(|error| import_error(state, registry, error))?;
+        .map_err(|error| import_error(state, error))?;
     let key = module_key(&identity);
     if !registry.completed.contains(&key) {
-        return Err(import_error(state, registry, ImportError::NoModule));
+        return Err(import_error(state, ImportError::NoModule));
     }
     let values = registry_get(state, VALUES);
     let value = table_get(state, values, &key);

@@ -1,6 +1,6 @@
 ## [2026-12-19] investigation | Forever module caller attribution
 
-Six loader cases failed when the API-surface wrapper became the apparent import caller. Recorded [forwarding frame attribution](systems/addon-module-imports.md#content).
+The generic Lua wrapper replaced module caller frames at tail calls. Recorded why [Forever uses a direct module alias](systems/addon-module-imports.md#content).
 
 ## [2026-12-19] implementation | XML script groups and Font objects
 

@@ -30,11 +30,7 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
     LuaApiMut::register_function(lua, "__wow_api_namespaces", namespaces)?;
     LuaApiMut::register_function(lua, "__wow_wrap_declared_lua", wrap_declared_lua)?;
     let wrapper = lua.load_bytes(SOURCE.as_bytes(), "@api_surface_wrapper.lua")?;
-    let results = lua.call_function(&wrapper, &[])?;
-    if crate::loader::addon_modules::enabled() {
-        let forwarder = results.first().copied().unwrap_or(Val::Nil);
-        crate::loader::addon_modules::register_api_forwarder(lua.state_mut(), forwarder)?;
-    }
+    lua.call_function(&wrapper, &[])?;
     LuaApiMut::set_global_val(lua, "__wow_api_declared", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_namespaces", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_wrap_declared_lua", Val::Nil)?;
@@ -43,7 +39,13 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
 
 fn declared(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    state.push(Val::Bool(wraps_declared_lua(&name)));
+    // Forever's completed-module require is an alias of the declared import.
+    let api_name = if name == "require" && crate::loader::addon_modules::publishes_require() {
+        "import"
+    } else {
+        name.as_str()
+    };
+    state.push(Val::Bool(wraps_declared_lua(api_name)));
     Ok(1)
 }
 
