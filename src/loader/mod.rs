@@ -208,15 +208,36 @@ fn implicit_blizzard_startup_dependencies() -> HashMap<String, Vec<String>> {
 }
 
 /// Ordered TOC variants for the active client profile.
+///
+/// Order matches the client: game, alias, family, then bare; dash before
+/// underscore inside each tier.
 fn active_profile_toc_suffixes() -> &'static [&'static str] {
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Retail
-        | crate::client_profile::ClientProfile::Ptr => &["_Mainline", "", "_Standard"],
-        crate::client_profile::ClientProfile::Wrath => &["_Wrath", "", "_Classic"],
-        crate::client_profile::ClientProfile::Mists => &["_Mists", "", "_Classic"],
-        crate::client_profile::ClientProfile::Era
-        | crate::client_profile::ClientProfile::Anniversary => &["_Vanilla", "", "_Classic"],
-        crate::client_profile::ClientProfile::WowForever => &["_Camelot", "", "_Mainline"],
+        | crate::client_profile::ClientProfile::Ptr => {
+            &["-Standard", "_Standard", "-Mainline", "_Mainline", ""]
+        }
+        crate::client_profile::ClientProfile::Wrath => {
+            &["-Wrath", "_Wrath", "-Classic", "_Classic", ""]
+        }
+        crate::client_profile::ClientProfile::Mists => {
+            &["-Mists", "_Mists", "-Classic", "_Classic", ""]
+        }
+        crate::client_profile::ClientProfile::Era => {
+            &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
+        }
+        crate::client_profile::ClientProfile::Anniversary => {
+            &["-TBC", "_TBC", "-bcc", "_bcc", "-Classic", "_Classic", ""]
+        }
+        crate::client_profile::ClientProfile::WowForever => &[
+            "-Camelot",
+            "_Camelot",
+            "-forever",
+            "_forever",
+            "-Mainline",
+            "_Mainline",
+            "",
+        ],
     }
 }
 
@@ -247,16 +268,6 @@ fn find_named_toc(candidates: &[PathBuf], filename: &str) -> Option<PathBuf> {
         .cloned()
 }
 
-/// Keep existing underscore precedence; native ordering between both separators
-/// is not established. Both spellings occupy the same profile-specific tier.
-fn build_toc_variant_filenames(addon_name: &str, suffix: &str) -> Vec<String> {
-    let underscore = format!("{addon_name}{suffix}.toc");
-    match suffix.strip_prefix('_') {
-        Some(flavor) => vec![underscore, format!("{addon_name}-{flavor}.toc")],
-        None => vec![underscore],
-    }
-}
-
 fn select_profile_specific_toc_suffix(addon_name: &str) -> Option<&'static str> {
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Mists if addon_name == "Blizzard_GameMenu" => {
@@ -271,6 +282,14 @@ fn select_profile_specific_toc_suffix(addon_name: &str) -> Option<&'static str> 
     }
 }
 
+fn profile_specific_toc_filenames(addon_name: &str, suffix: &str) -> Vec<String> {
+    let primary = format!("{addon_name}{suffix}.toc");
+    match suffix.strip_prefix('_') {
+        Some(flavor) => vec![primary, format!("{addon_name}-{flavor}.toc")],
+        None => vec![primary],
+    }
+}
+
 /// Find the TOC file for an addon directory.
 ///
 /// Uses ordered supported profile variants, with `_` then `-` spellings before
@@ -280,11 +299,18 @@ fn select_profile_specific_toc_suffix(addon_name: &str) -> Option<&'static str> 
 pub fn find_toc_file(addon_dir: &Path) -> Option<PathBuf> {
     let addon_name = addon_dir.file_name()?.to_str()?;
     let candidates = read_toc_candidates(addon_dir)?;
-    select_profile_specific_toc_suffix(addon_name)
-        .into_iter()
-        .chain(active_profile_toc_suffixes().iter().copied())
-        .flat_map(|suffix| build_toc_variant_filenames(addon_name, suffix))
-        .find_map(|filename| find_named_toc(&candidates, &filename))
+    let mut filenames = Vec::new();
+    if let Some(suffix) = select_profile_specific_toc_suffix(addon_name) {
+        filenames.extend(profile_specific_toc_filenames(addon_name, suffix));
+    }
+    filenames.extend(
+        active_profile_toc_suffixes()
+            .iter()
+            .map(|suffix| format!("{addon_name}{suffix}.toc")),
+    );
+    filenames
+        .iter()
+        .find_map(|filename| find_named_toc(&candidates, filename))
 }
 
 /// Resolve an XML script/include path with the same addon-root fallback and
