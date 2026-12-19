@@ -3,8 +3,10 @@
 //! `Blizzard_SharedXMLBase/MathUtil.lua` aliases these functions directly, so
 //! they must be registered before Blizzard source loads.
 
+use super::stdlib_arguments::{coerce_number, detailed_usage_error, optional_int32, usage_error};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::table_get;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
@@ -59,16 +61,19 @@ fn math_table(
     Ok(math)
 }
 
-fn number(state: &LuaState, index: i32) -> LuaResult<f64> {
-    f64::from_stack(state, index)
+fn number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
+    match stack_val(state, index) {
+        Val::Num(value) => Ok(value),
+        _ => Err(usage_error(state, index, usage)),
+    }
 }
 
-fn optional_number(state: &LuaState, index: i32, default: f64) -> LuaResult<f64> {
-    if matches!(stack_val(state, index), Val::Nil) {
-        Ok(default)
-    } else {
-        number(state, index)
-    }
+fn range_number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
+    let number = coerce_number(state, stack_val(state, index));
+    // Forever's finitenumber rejects non-finite values; Retail's nominalfinitenumber does not.
+    number
+        .filter(|value| ACTIVE != ClientProfile::WowForever || value.is_finite())
+        .ok_or_else(|| detailed_usage_error(state, index, "must be a finite number", usage))
 }
 
 fn checked_range(minimum: f64, maximum: f64) -> LuaResult<()> {
@@ -78,30 +83,16 @@ fn checked_range(minimum: f64, maximum: f64) -> LuaResult<()> {
     Ok(())
 }
 
-fn clamp_number(state: &LuaState, index: i32) -> LuaResult<f64> {
-    match stack_val(state, index) {
-        Val::Num(value) => Ok(value),
-        // W6 verifies the argument index and name format, not the reason text.
-        _ => Err(rilua::stdlib::arg_error(
-            state,
-            index as usize,
-            "number expected",
-        )),
-    }
-}
-
 fn clamp(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
-        let value = number(state, 1)?;
-        let minimum = number(state, 2)?;
-        let maximum = number(state, 3)?;
+    const USAGE: &str = "Usage: local clampedValue = math.clamp(value, minimum, maximum)";
+    let value = number(state, 1, USAGE)?;
+    let minimum = number(state, 2, USAGE)?;
+    let maximum = number(state, 3, USAGE)?;
+    if ACTIVE == ClientProfile::Ptr {
         checked_range(minimum, maximum)?;
         state.push(Val::Num(value.max(minimum).min(maximum)));
         return Ok(1);
     }
-    let value = clamp_number(state, 1)?;
-    let minimum = clamp_number(state, 2)?;
-    let maximum = clamp_number(state, 3)?;
     let lower_bounded = if value < minimum { minimum } else { value };
     let result = if lower_bounded > maximum {
         maximum
@@ -113,42 +104,48 @@ fn clamp(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_finite(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(number(state, 1)?.is_finite()));
+    let value = number(state, 1, "Usage: local finite = math.isfinite(value)")?;
+    state.push(Val::Bool(value.is_finite()));
     Ok(1)
 }
 
 fn is_infinite(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(number(state, 1)?.is_infinite()));
+    let value = number(state, 1, "Usage: local infinite = math.isinf(value)")?;
+    state.push(Val::Bool(value.is_infinite()));
     Ok(1)
 }
 
 fn is_nan(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(number(state, 1)?.is_nan()));
+    let value = number(state, 1, "Usage: local nan = math.isnan(value)")?;
+    state.push(Val::Bool(value.is_nan()));
     Ok(1)
 }
 
 fn lerp(state: &mut LuaState) -> LuaResult<u32> {
-    let start = number(state, 1)?;
-    let end = number(state, 2)?;
-    let amount = number(state, 3)?;
+    const USAGE: &str = "Usage: local interpolatedValue = math.lerp(startValue, endValue, amount)";
+    let start = number(state, 1, USAGE)?;
+    let end = number(state, 2, USAGE)?;
+    let amount = number(state, 3, USAGE)?;
     state.push(Val::Num(start + (end - start) * amount));
     Ok(1)
 }
 
 fn normalize(state: &mut LuaState) -> LuaResult<u32> {
-    let value = number(state, 1)?;
-    let minimum = number(state, 2)?;
-    let maximum = number(state, 3)?;
+    const USAGE: &str = "Usage: local normalizedValue = math.normalize(value, minimum, maximum)";
+    let value = number(state, 1, USAGE)?;
+    let minimum = number(state, 2, USAGE)?;
+    let maximum = number(state, 3, USAGE)?;
     state.push(Val::Num((value - minimum) / (maximum - minimum)));
     Ok(1)
 }
 
 fn remap(state: &mut LuaState) -> LuaResult<u32> {
-    let value = number(state, 1)?;
-    let source_minimum = number(state, 2)?;
-    let source_maximum = number(state, 3)?;
-    let destination_minimum = number(state, 4)?;
-    let destination_maximum = number(state, 5)?;
+    const USAGE: &str = "Usage: local remappedValue = math.remap(value, sourceMinimum, sourceMaximum, destinationMinimum, destinationMaximum)";
+    let value = number(state, 1, USAGE)?;
+    let source_minimum = number(state, 2, USAGE)?;
+    let source_maximum = number(state, 3, USAGE)?;
+    let destination_minimum = number(state, 4, USAGE)?;
+    let destination_maximum = number(state, 5, USAGE)?;
     let amount = (value - source_minimum) / (source_maximum - source_minimum);
     state.push(Val::Num(
         destination_minimum + (destination_maximum - destination_minimum) * amount,
@@ -157,8 +154,9 @@ fn remap(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn round(state: &mut LuaState) -> LuaResult<u32> {
-    let value = number(state, 1)?;
-    let decimal_places = optional_number(state, 2, 0.0)?;
+    const USAGE: &str = "Usage: local roundedValue = math.round(value [, decimalPlaces])";
+    let value = number(state, 1, USAGE)?;
+    let decimal_places = optional_int32(state, 2, 0.0, USAGE)?;
     let scale = 10.0_f64.powf(decimal_places);
     let scaled = value * scale;
     let rounded = if scaled.is_sign_negative() {
@@ -171,13 +169,17 @@ fn round(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn saturate(state: &mut LuaState) -> LuaResult<u32> {
-    let value = number(state, 1)?;
+    let value = number(
+        state,
+        1,
+        "Usage: local saturatedValue = math.saturate(value)",
+    )?;
     state.push(Val::Num(value.max(0.0).min(1.0)));
     Ok(1)
 }
 
 fn sign(state: &mut LuaState) -> LuaResult<u32> {
-    let value = number(state, 1)?;
+    let value = range_number(state, 1, "Usage: local sign = math.sign(value)")?;
     let sign = if value > 0.0 {
         1.0
     } else if value < 0.0 {
@@ -190,9 +192,10 @@ fn sign(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn wrap(state: &mut LuaState) -> LuaResult<u32> {
-    let value = number(state, 1)?;
-    let minimum = number(state, 2)?;
-    let maximum = number(state, 3)?;
+    const USAGE: &str = "Usage: local wrapped = math.wrap(value, minimum, maximum)";
+    let value = range_number(state, 1, USAGE)?;
+    let minimum = range_number(state, 2, USAGE)?;
+    let maximum = range_number(state, 3, USAGE)?;
     checked_range(minimum, maximum)?;
     if minimum == maximum {
         state.push(Val::Num(minimum));
@@ -203,3 +206,6 @@ fn wrap(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num((value - minimum).rem_euclid(range) + minimum));
     Ok(1)
 }
+
+#[cfg(all(test, modern_retail_api))]
+mod tests;

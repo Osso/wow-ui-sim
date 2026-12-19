@@ -163,13 +163,8 @@ pub fn table_count(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "table-count-info")]
 fn table_getcountinfo(state: &mut LuaState) -> LuaResult<u32> {
-    let input = stack_val(state, 1);
-    if !matches!(input, Val::Table(_)) {
-        return Err(rilua::runtime_error(format!(
-            "bad argument #1 to 'getcountinfo' (table expected, got {})",
-            input.type_name()
-        )));
-    }
+    const USAGE: &str = "Usage: local numEntries, numPositiveIntegerKeys, maxPositiveIntegerKey = table.getcountinfo(table)";
+    super::super::real::stdlib_arguments::table_argument(state, USAGE)?;
     table_count(state)
 }
 
