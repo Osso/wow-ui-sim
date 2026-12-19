@@ -175,13 +175,10 @@ fn resolve_frame_name(
                 Some(n.clone())
             }
         }
-        None => {
-            if parent_for_name.is_some() || crate::loader::helpers::private_xml_children() {
-                Some(format!("__{}_{}", creator.unwrap_or("anon"), rand_id()))
-            } else {
-                None // Anonymous top-level frames are templates on classic profiles
-            }
+        None if parent_for_name.is_some() || crate::loader::helpers::private_xml_children() => {
+            Some(format!("__{}_{}", creator.unwrap_or("anon"), rand_id()))
         }
+        None => None,
     }
 }
 

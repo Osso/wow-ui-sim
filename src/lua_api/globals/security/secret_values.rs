@@ -5,12 +5,11 @@
 //! the wrapper mapping is INFERRED simulator mapping). Other profiles retain the
 //! legacy string-identity registry and closure-source fallbacks (UNKNOWN native).
 
-#[cfg(feature = "retail-12-1-0")]
 use rilua::LuaApiMut;
 use rilua::table_security::is_secret_value;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
 use crate::lua_api::methods::{registry_get, registry_set};
@@ -28,8 +27,10 @@ pub(super) fn register_scrub_fallbacks(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-0")]
 pub(crate) fn register_retail_secret_values(lua: &mut rilua::Lua) -> LuaResult<()> {
+    if !crate::client_profile::ACTIVE.uses_secret_values() {
+        return Ok(());
+    }
     if crate::client_profile::is_active_retail_12_1_5() {
         crate::c_api::register_global_function_from_r88y(lua, "secretwrap", secretwrap_native)?;
         crate::c_api::register_global_function_from_r88y(lua, "secretunwrap", secretunwrap_native)?;
@@ -37,25 +38,21 @@ pub(crate) fn register_retail_secret_values(lua: &mut rilua::Lua) -> LuaResult<(
         LuaApiMut::register_function(lua, "secretwrap", secretwrap_native)?;
         LuaApiMut::register_function(lua, "secretunwrap", secretunwrap_native)?;
     }
-    if crate::client_profile::ACTIVE.uses_secret_values() {
-        LuaApiMut::register_function(lua, "securecallfunction", securecallfunction_source)?;
-    }
+    LuaApiMut::register_function(lua, "securecallfunction", securecallfunction_source)?;
     Ok(())
 }
 
 /// WM61 S2: keep the caller source and secret values through invocation.
-/// Retail and PTR publish this override; see docs/specs/secret-auras.md.
-#[cfg(feature = "retail-12-1-0")]
+/// Retail, PTR, and Forever publish this override; see docs/specs/secret-auras.md.
 fn securecallfunction_source(state: &mut LuaState) -> LuaResult<u32> {
     if state.base >= state.top {
-        return Ok(0);
+        return Err(runtime_error("attempt to call a nil value"));
     }
     let function = state.base;
     state.call_function(function, rilua::vm::callinfo::LUA_MULTRET)?;
     Ok(state.top.saturating_sub(function) as u32)
 }
 
-#[cfg(feature = "retail-12-1-0")]
 fn secretwrap_native(state: &mut LuaState) -> LuaResult<u32> {
     let count = state.top - state.base;
     for index in 0..count {
@@ -65,7 +62,6 @@ fn secretwrap_native(state: &mut LuaState) -> LuaResult<u32> {
     Ok(count as u32)
 }
 
-#[cfg(feature = "retail-12-1-0")]
 fn secretunwrap_native(state: &mut LuaState) -> LuaResult<u32> {
     let count = state.top - state.base;
     for index in 0..count {

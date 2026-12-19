@@ -200,6 +200,8 @@ fn add_font_text_color_methods(state: &mut LuaState, font_ref: FontTableRef) -> 
 }
 
 fn font_set_text_color(state: &mut LuaState) -> LuaResult<u32> {
+    let font = stack_val(state, 1);
+    table_set_static(state, font, "__wow_named_color", Val::Nil);
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         return set_rgba_component_fields(state, "__textColor");
     }
@@ -217,6 +219,22 @@ fn font_set_text_color(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn font_get_text_color(state: &mut LuaState) -> LuaResult<u32> {
+    let font = stack_val(state, 1);
+    let named = table_get_static(state, font, "__wow_named_color");
+    if let Some(name) = val_to_string(state, named) {
+        let color = table_get(state, Val::Table(state.global), &name);
+        let r = table_get_static(state, color, "r");
+        let g = table_get_static(state, color, "g");
+        let b = table_get_static(state, color, "b");
+        let a = table_get_static(state, color, "a");
+        if let (Val::Num(r), Val::Num(g), Val::Num(b)) = (r, g, b) {
+            let a = match a {
+                Val::Num(a) => a,
+                _ => 1.0,
+            };
+            return (r, g, b, a).into_stack(state);
+        }
+    }
     get_rgba_component_fields(state, "__textColor")
 }
 

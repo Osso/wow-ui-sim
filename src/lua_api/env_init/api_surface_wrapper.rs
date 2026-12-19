@@ -14,8 +14,16 @@ const SOURCE: &str = include_str!("api_surface_wrapper.lua");
 const ORIGINALS_KEY: &str = "__wow_declared_lua_originals";
 static NEXT_ORIGINAL_ID: AtomicU64 = AtomicU64::new(1);
 
+fn wrapper_enabled() -> bool {
+    crate::client_profile::ACTIVE.shares_retail_12_api()
+}
+
+pub(crate) fn wraps_declared_lua(name: &str) -> bool {
+    wrapper_enabled() && sim_data_profile::api_profile::contains(name)
+}
+
 pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !wrapper_enabled() {
         return Ok(());
     }
     LuaApiMut::register_function(lua, "__wow_api_declared", declared)?;
@@ -31,7 +39,7 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
 
 fn declared(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    state.push(Val::Bool(sim_data_profile::api_profile::contains(&name)));
+    state.push(Val::Bool(wraps_declared_lua(&name)));
     Ok(1)
 }
 

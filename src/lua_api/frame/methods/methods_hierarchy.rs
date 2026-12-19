@@ -121,6 +121,8 @@ fn update_child_parent_link(
             let offset = frame.frame_level_offset.unwrap_or(1);
             frame.frame_level = parent_level + offset;
         }
+    } else if !frame.has_fixed_frame_level {
+        frame.frame_level = 0;
     }
 }
 

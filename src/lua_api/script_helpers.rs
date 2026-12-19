@@ -11,7 +11,7 @@ use rilua::vm::string::LuaString;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
-use crate::lua_api::methods::{call_function_state, table_get_static, val_to_string};
+use crate::lua_api::methods::{call_function_state, table_get, table_get_static, val_to_string};
 
 mod event_dispatch;
 mod on_update_cache;
@@ -472,7 +472,13 @@ fn sync_on_update_cache(state: &mut LuaState, widget_id: u64, handler_name: &str
         _ => return,
     };
     let handler_key = script_handler_key_ref(state, handler_name);
-    let value = if any_script_binding_present_ref(state, widget_id, handler_key) {
+    let failed = crate::lua_api::methods::frame_ref(state, widget_id)
+        .ok()
+        .is_some_and(|frame| {
+            let key = format!("__wow_failed_{handler_name}");
+            matches!(table_get(state, frame, &key), Val::Bool(true))
+        });
+    let value = if failed || any_script_binding_present_ref(state, widget_id, handler_key) {
         Val::Bool(true)
     } else {
         Val::Nil
@@ -593,19 +599,66 @@ pub fn call_error_handler(lua: &mut rilua::Lua, error_msg: &str) {
 
 /// State-only variant for RustFn call sites that only hold `&mut LuaState`.
 pub fn call_error_handler_state(state: &mut LuaState, error_msg: &str) {
-    let collected_error = augment_error_with_traceback(state, error_msg);
+    dispatch_error_handler(state, error_msg, true);
+}
+
+/// Deliver the message to the error handler without appending a traceback.
+/// The canonical error sink still records the augmented form.
+pub fn call_error_handler_raw_state(state: &mut LuaState, error_msg: &str) {
+    dispatch_error_handler(state, error_msg, false);
+}
+
+/// Report a script handler failure: keep the prefixed display form in the
+/// simulator error sink and deliver the raw Lua error to the error handler.
+pub fn report_handler_error(state: &mut LuaState, display: &str, raw: &str) {
+    let raw = crate::lua_errors::normalize_short_chunk_ids(raw);
+    let display = crate::lua_errors::normalize_short_chunk_ids(display);
+    let _ = sink_lua_error(state, &display, LuaErrorEmitPolicy::FirstOccurrenceOnly);
+    deliver_error_handler_message(state, &raw);
+}
+
+/// Report the client's nil-handler error for an XML script that failed to compile.
+pub fn report_failed_handler_if_marked(state: &mut LuaState, frame_id: u64, event: &str) -> bool {
+    let Ok(frame) = crate::lua_api::methods::frame_ref(state, frame_id) else {
+        return false;
+    };
+    let key = format!("__wow_failed_{event}");
+    if !matches!(table_get(state, frame, &key), Val::Bool(true)) {
+        return false;
+    }
+    let name = crate::lua_api::methods::borrow_state(state)
+        .ok()
+        .and_then(|sim| {
+            sim.widgets
+                .get(frame_id)
+                .and_then(|frame| frame.name.clone())
+        })
+        .unwrap_or_else(|| "?".to_string());
+    let display = format!("[{event}] {name}: attempt to call a nil value");
+    report_handler_error(state, &display, "attempt to call a nil value");
+    true
+}
+
+fn dispatch_error_handler(state: &mut LuaState, error_msg: &str, augment: bool) {
+    let error_msg = crate::lua_errors::normalize_short_chunk_ids(error_msg);
+    let collected_error = augment_error_with_traceback(state, &error_msg);
     let _ = sink_lua_error(
         state,
         &collected_error,
         LuaErrorEmitPolicy::FirstOccurrenceOnly,
     );
+    let handler_msg = if augment { collected_error } else { error_msg };
+    deliver_error_handler_message(state, &handler_msg);
+}
+
+fn deliver_error_handler_message(state: &mut LuaState, handler_msg: &str) {
     let Ok(handler) = ensure_error_handler(state) else {
         return;
     };
     let Val::Function(_) = handler else {
         return;
     };
-    let msg_ref = state.gc.intern_string(collected_error.as_bytes());
+    let msg_ref = state.gc.intern_string(handler_msg.as_bytes());
     if let Err(error_val) = protected_call_state_with_policy(
         state,
         handler,

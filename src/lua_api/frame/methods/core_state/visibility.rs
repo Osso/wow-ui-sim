@@ -1,12 +1,15 @@
 //! Visibility, collapse-layout, and menu-open methods.
 
 use super::helpers::{arg_bool, frame_id};
+use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
 use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwrap_input};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
-use crate::lua_api::script_helpers::{call_error_handler_state, get_scripts_for_dispatch};
+use crate::lua_api::script_helpers::{
+    call_error_handler_state, get_scripts_for_dispatch, report_failed_handler_if_marked,
+};
 use crate::lua_api::taint::{clear_active_stack_taint, restore_active_stack_taint};
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
@@ -360,6 +363,7 @@ fn run_visibility_handlers(
 ) -> LuaResult<()> {
     let handlers = get_scripts_for_dispatch(state, frame_id, handler_name);
     if handlers.is_empty() {
+        report_failed_handler_if_marked(state, frame_id, handler_name);
         return Ok(());
     }
     let frame = frame_ref(state, frame_id)?;
@@ -367,29 +371,28 @@ fn run_visibility_handlers(
         .widgets
         .get(frame_id)
         .is_some_and(|frame| frame.is_protected || frame.forbidden);
-    let forbidden_partition =
-        crate::lua_api::frame::methods::forbidden_aspects::uses_forbidden_object_table(
-            state, frame_id,
-        );
+    let forbidden_partition = forbidden_aspects::uses_forbidden_object_table(state, frame_id);
     for handler in handlers {
         // Forbidden-partition handlers run untainted even when addon code
         // toggled visibility; addon-installed handlers keep their own taint.
         let untainted = secure_dispatch
             || (forbidden_partition
-                && !crate::lua_api::frame::methods::forbidden_aspects::is_addon_installed_handler(
-                    state, handler,
-                ));
-        let saved_taints = untainted.then(|| clear_active_stack_taint(state));
-        let result =
-            crate::lua_api::script_helpers::protected_lua_pcall_state(state, handler, &[frame]);
-        if let Some(saved_taints) = saved_taints {
-            restore_active_stack_taint(state, saved_taints);
-        }
-        if let Err(error_msg) = result {
-            call_error_handler_state(state, &error_msg);
-        }
+                && !forbidden_aspects::is_addon_installed_handler(state, handler));
+        call_visibility_handler(state, handler, frame, untainted);
     }
     Ok(())
+}
+
+fn call_visibility_handler(state: &mut LuaState, handler: Val, frame: Val, untainted: bool) {
+    let saved_taints = untainted.then(|| clear_active_stack_taint(state));
+    let result =
+        crate::lua_api::script_helpers::protected_lua_pcall_state(state, handler, &[frame]);
+    if let Some(saved_taints) = saved_taints {
+        restore_active_stack_taint(state, saved_taints);
+    }
+    if let Err(error_msg) = result {
+        call_error_handler_state(state, &error_msg);
+    }
 }
 
 pub fn is_visible(state: &mut LuaState) -> LuaResult<u32> {

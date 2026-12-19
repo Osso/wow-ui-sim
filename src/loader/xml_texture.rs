@@ -396,7 +396,32 @@ fn append_texture_finalize(code: &mut String, texture: &crate::xml::TextureXml, 
         texture.key_values.as_ref(),
         "tex",
     ));
+    if let Some(scripts) = &texture.scripts {
+        code.push_str(&super::helpers::generate_scripts_code_for_target(
+            "tex", scripts,
+        ));
+        if !scripts.on_load.is_empty() {
+            code.push_str(IMMEDIATE_TEXTURE_ONLOAD_LUA);
+        }
+    }
 }
+
+const IMMEDIATE_TEXTURE_ONLOAD_LUA: &str = r#"
+        do
+            local __onload = tex:GetScript("OnLoad")
+            if __onload then
+                local __ok, __err = pcall(__onload, tex)
+                if not __ok then
+                    local __report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
+                    if __report then
+                        __report("[OnLoad] " .. tostring(tex.GetName and tex:GetName() or "?") .. ": " .. tostring(__err))
+                    else
+                        error(__err)
+                    end
+                end
+            end
+        end
+        "#;
 
 /// Append anchor or SetAllPoints code for a texture.
 fn append_texture_anchors(

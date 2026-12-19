@@ -18,6 +18,7 @@ use super::shared::{
     frame_global_or_ref, opt_f32, parse_anchor_point_with_compat_warning, resolve_anchor_target_id,
     resolve_relative_point_from_val, unresolved_anchor_key_expr,
 };
+use crate::lua_api::frame::methods::methods_helpers::numeric_f32;
 
 // ── Line anchor helpers ───────────────────────────────────────────────────────
 
@@ -36,27 +37,15 @@ fn parse_line_anchor_args(
     let arg4 = stack_val(state, 4);
     let arg5 = stack_val(state, 5);
 
-    let x = match arg3 {
-        Val::Num(n) => Some(n as f32),
-        _ => None,
-    };
-    let y = match arg4 {
-        Val::Num(n) => Some(n as f32),
-        _ => None,
-    };
+    let x = numeric_f32(state, arg3);
+    let y = numeric_f32(state, arg4);
     if let (Some(x_offset), Some(y_offset)) = (x, y) {
         return Ok((point, None, x_offset, y_offset));
     }
 
     let target_id = resolve_anchor_target_id(state, frame_id, arg3).map(|id| id as u64);
-    let x_offset = match arg4 {
-        Val::Num(n) => n as f32,
-        _ => 0.0,
-    };
-    let y_offset = match arg5 {
-        Val::Num(n) => n as f32,
-        _ => 0.0,
-    };
+    let x_offset = numeric_f32(state, arg4).unwrap_or(0.0);
+    let y_offset = numeric_f32(state, arg5).unwrap_or(0.0);
     Ok((point, target_id, x_offset, y_offset))
 }
 
@@ -180,27 +169,11 @@ fn parse_set_point_values(
     [arg3, arg4, arg5, arg6]: [Val; 4],
 ) -> LuaResult<ParsedSetPointArgs> {
     if arg3 == Val::Nil {
-        if arg4 == Val::Nil {
-            let x_offset = num_opt(arg5).unwrap_or(0.0);
-            let y_offset = num_opt(arg6).unwrap_or(0.0);
-            return Ok((None, None, point, x_offset, y_offset));
-        }
-        if matches!(arg4, Val::Num(_)) {
-            let x_offset = num_opt(arg4).unwrap_or(0.0);
-            let y_offset = num_opt(arg5).unwrap_or(0.0);
-            return Ok((None, None, point, x_offset, y_offset));
-        }
-
-        let relative_point = resolve_relative_point_from_val(state, arg4, point)?;
-        let x_offset = num_opt(arg5).unwrap_or(0.0);
-        let y_offset = num_opt(arg6).unwrap_or(0.0);
-        return Ok((None, None, relative_point, x_offset, y_offset));
+        return parse_nil_target_offsets(state, point, [arg4, arg5, arg6]);
     }
-
-    if let (Some(x_offset), Some(y_offset)) = (num_opt(arg3), num_opt(arg4)) {
+    if let (Some(x_offset), Some(y_offset)) = (numeric_f32(state, arg3), numeric_f32(state, arg4)) {
         return Ok((None, None, point, x_offset, y_offset));
     }
-
     let relative_to = resolve_anchor_target_id(state, frame_id, arg3);
     // A $parent-style key that fails eager resolution is kept for lazy
     // resolution: the XML loader creates <Layers> regions before child
@@ -210,23 +183,64 @@ fn parse_set_point_values(
     } else {
         None
     };
-    if matches!(arg4, Val::Num(_)) {
-        let x_offset = num_opt(arg4).unwrap_or(0.0);
-        let y_offset = num_opt(arg5).unwrap_or(0.0);
-        return Ok((relative_to, pending_key, point, x_offset, y_offset));
-    }
-
-    let relative_point = resolve_relative_point_from_val(state, arg4, point)?;
-    let x_offset = num_opt(arg5).unwrap_or(0.0);
-    let y_offset = num_opt(arg6).unwrap_or(0.0);
-    Ok((relative_to, pending_key, relative_point, x_offset, y_offset))
+    parse_relative_target(state, point, [arg4, arg5, arg6], relative_to, pending_key)
 }
 
-fn num_opt(v: Val) -> Option<f32> {
-    match v {
-        Val::Num(n) => Some(n as f32),
-        _ => None,
+fn parse_nil_target_offsets(
+    state: &mut LuaState,
+    point: crate::widget::AnchorPoint,
+    [arg4, arg5, arg6]: [Val; 3],
+) -> LuaResult<ParsedSetPointArgs> {
+    if arg4 == Val::Nil {
+        return Ok((
+            None,
+            None,
+            point,
+            num_opt(state, arg5),
+            num_opt(state, arg6),
+        ));
     }
+    if let Some(x_offset) = numeric_f32(state, arg4) {
+        return Ok((None, None, point, x_offset, num_opt(state, arg5)));
+    }
+    let relative_point = resolve_relative_point_from_val(state, arg4, point)?;
+    Ok((
+        None,
+        None,
+        relative_point,
+        num_opt(state, arg5),
+        num_opt(state, arg6),
+    ))
+}
+
+fn parse_relative_target(
+    state: &mut LuaState,
+    point: crate::widget::AnchorPoint,
+    [arg4, arg5, arg6]: [Val; 3],
+    relative_to: Option<usize>,
+    pending_key: Option<String>,
+) -> LuaResult<ParsedSetPointArgs> {
+    if let Some(x_offset) = numeric_f32(state, arg4) {
+        return Ok((
+            relative_to,
+            pending_key,
+            point,
+            x_offset,
+            num_opt(state, arg5),
+        ));
+    }
+    let relative_point = resolve_relative_point_from_val(state, arg4, point)?;
+    Ok((
+        relative_to,
+        pending_key,
+        relative_point,
+        num_opt(state, arg5),
+        num_opt(state, arg6),
+    ))
+}
+
+fn num_opt(state: &LuaState, value: Val) -> f32 {
+    numeric_f32(state, value).unwrap_or(0.0)
 }
 
 // ── Anchor methods ────────────────────────────────────────────────────────────

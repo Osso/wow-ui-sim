@@ -84,30 +84,36 @@ pub struct InsetsXml {
     pub bottom: Option<f32>,
     #[serde(rename = "AbsInset")]
     pub abs_inset: Option<AbsInsetXml>,
+    #[serde(rename = "RelInset")]
+    pub rel_inset: Option<AbsInsetXml>,
 }
 
 impl InsetsXml {
     pub fn left(&self) -> f32 {
         self.left
             .or_else(|| self.abs_inset.as_ref()?.left)
+            .or_else(|| self.rel_inset.as_ref()?.left)
             .unwrap_or(0.0)
     }
 
     pub fn right(&self) -> f32 {
         self.right
             .or_else(|| self.abs_inset.as_ref()?.right)
+            .or_else(|| self.rel_inset.as_ref()?.right)
             .unwrap_or(0.0)
     }
 
     pub fn top(&self) -> f32 {
         self.top
             .or_else(|| self.abs_inset.as_ref()?.top)
+            .or_else(|| self.rel_inset.as_ref()?.top)
             .unwrap_or(0.0)
     }
 
     pub fn bottom(&self) -> f32 {
         self.bottom
             .or_else(|| self.abs_inset.as_ref()?.bottom)
+            .or_else(|| self.rel_inset.as_ref()?.bottom)
             .unwrap_or(0.0)
     }
 }
@@ -181,169 +187,35 @@ pub struct OffsetXml {
 }
 
 /// Scripts container.
-#[derive(Debug, Deserialize, Clone, Default)]
-pub struct ScriptsXml {
-    #[serde(rename = "OnLoad", default)]
-    pub on_load: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEvent", default)]
-    pub on_event: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnUpdate", default)]
-    pub on_update: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMovieFinished", default)]
-    pub on_movie_finished: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnClick", default)]
-    pub on_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDoubleClick", default)]
-    pub on_double_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnShow", default)]
-    pub on_show: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHide", default)]
-    pub on_hide: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEnter", default)]
-    pub on_enter: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnLeave", default)]
-    pub on_leave: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMouseDown", default)]
-    pub on_mouse_down: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMouseUp", default)]
-    pub on_mouse_up: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMouseWheel", default)]
-    pub on_mouse_wheel: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnUiMapChanged", default)]
-    pub on_ui_map_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDragStart", default)]
-    pub on_drag_start: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDragStop", default)]
-    pub on_drag_stop: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnReceiveDrag", default)]
-    pub on_receive_drag: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEnterPressed", default)]
-    pub on_enter_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEscapePressed", default)]
-    pub on_escape_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTabPressed", default)]
-    pub on_tab_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnSpacePressed", default)]
-    pub on_space_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnArrowPressed", default)]
-    pub on_arrow_pressed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnCursorChanged", default)]
-    pub on_cursor_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTextChanged", default)]
-    pub on_text_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTextSet", default)]
-    pub on_text_set: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnChar", default)]
-    pub on_char: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEditFocusGained", default)]
-    pub on_edit_focus_gained: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEditFocusLost", default)]
-    pub on_edit_focus_lost: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnInputLanguageChanged", default)]
-    pub on_input_language_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnKeyDown", default)]
-    pub on_key_down: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnKeyUp", default)]
-    pub on_key_up: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnGamePadStick", default)]
-    pub on_game_pad_stick: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnValueChanged", default)]
-    pub on_value_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHorizontalScroll", default)]
-    pub on_horizontal_scroll: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnVerticalScroll", default)]
-    pub on_vertical_scroll: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnScrollRangeChanged", default)]
-    pub on_scroll_range_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnEnable", default)]
-    pub on_enable: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDisable", default)]
-    pub on_disable: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnSizeChanged", default)]
-    pub on_size_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnAttributeChanged", default)]
-    pub on_attribute_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHyperlinkClick", default)]
-    pub on_hyperlink_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHyperlinkEnter", default)]
-    pub on_hyperlink_enter: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnHyperlinkLeave", default)]
-    pub on_hyperlink_leave: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnPlay", default)]
-    pub on_play: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnFinished", default)]
-    pub on_finished: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnStop", default)]
-    pub on_stop: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnLoop", default)]
-    pub on_loop: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnPause", default)]
-    pub on_pause: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipCleared", default)]
-    pub on_tooltip_cleared: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipAddMoney", default)]
-    pub on_tooltip_add_money: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetDefaultAnchor", default)]
-    pub on_tooltip_set_default_anchor: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetFramestack", default)]
-    pub on_tooltip_set_framestack: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetQuest", default)]
-    pub on_tooltip_set_quest: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetSpell", default)]
-    pub on_tooltip_set_spell: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetItem", default)]
-    pub on_tooltip_set_item: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetUnit", default)]
-    pub on_tooltip_set_unit: Vec<ScriptBodyXml>,
-    #[serde(rename = "PreClick", default)]
-    pub pre_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "PostClick", default)]
-    pub post_click: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnAnimFinished", default)]
-    pub on_anim_finished: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnAnimStarted", default)]
-    pub on_anim_started: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnButtonUpdate", default)]
-    pub on_button_update: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnCharComposition", default)]
-    pub on_char_composition: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnColorSelect", default)]
-    pub on_color_select: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnCooldownDone", default)]
-    pub on_cooldown_done: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnDressModel", default)]
-    pub on_dress_model: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnError", default)]
-    pub on_error: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnExternalLink", default)]
-    pub on_external_link: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnGamePadButtonDown", default)]
-    pub on_game_pad_button_down: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnGamePadButtonUp", default)]
-    pub on_game_pad_button_up: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnMinMaxChanged", default)]
-    pub on_min_max_changed: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnModelCleared", default)]
-    pub on_model_cleared: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnModelLoaded", default)]
-    pub on_model_loaded: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnModelLoading", default)]
-    pub on_model_loading: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnPanFinished", default)]
-    pub on_pan_finished: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnRequestNewSize", default)]
-    pub on_request_new_size: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnSignal", default)]
-    pub on_signal: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetAchievement", default)]
-    pub on_tooltip_set_achievement: Vec<ScriptBodyXml>,
-    #[serde(rename = "OnTooltipSetEquipmentSet", default)]
-    pub on_tooltip_set_equipment_set: Vec<ScriptBodyXml>,
-}
-
 macro_rules! script_handler_fields {
     ($(($name:literal, $field:ident)),+ $(,)?) => {
+        #[derive(Debug, Deserialize, Clone, Default)]
+        pub struct ScriptsXml {
+            $(
+                #[serde(rename = $name, default)]
+                pub $field: Vec<ScriptBodyXml>,
+            )+
+            /// Earlier duplicate handlers from merged Scripts blocks (compiled, then overwritten).
+            #[serde(skip)]
+            pub precompile: Vec<(String, ScriptBodyXml)>,
+        }
+
         impl ScriptsXml {
+            /// Merge another Scripts block into this one, preserving source order.
+            pub fn merge_from(&mut self, other: &ScriptsXml) {
+                let mut precompile = std::mem::take(&mut self.precompile);
+                $(
+                    if !self.$field.is_empty() && !other.$field.is_empty() {
+                        for previous in &self.$field {
+                            precompile.push(($name.to_string(), previous.clone()));
+                        }
+                        self.$field.clear();
+                    }
+                    self.$field.extend_from_slice(&other.$field);
+                )+
+                self.precompile = precompile;
+            }
+
             pub fn ordered_entries(&self) -> Vec<(&'static str, &ScriptBodyXml)> {
                 let mut entries = Vec::new();
                 $(

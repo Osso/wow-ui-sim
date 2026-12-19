@@ -35,6 +35,8 @@ const DISABLE_GLOBAL_SLOTS_ENV: &str = "WOW_SIM_DISABLE_GLOBAL_SLOTS";
 pub(crate) use frames::init_builtin_frames;
 pub(crate) use runtime::{record_addon_span, record_addon_time, update_threshold_counters};
 
+pub(crate) use api_surface_wrapper::wraps_declared_lua;
+
 // Re-export the three functions reused by the EnvironmentCleanup restore workaround.
 pub(crate) use bootstrap::init_runtime_surface_bootstrap;
 pub(crate) use bootstrap::init_shared_bootstrap;
@@ -130,7 +132,6 @@ fn register_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()>
     #[cfg(feature = "client-retail")]
     super::globals::real::profession_spell_selection::register(lua)?;
     trace_debug_getter_values(lua, "after_runtime_bootstrap");
-    #[cfg(feature = "retail-12-1-0")]
     super::globals::security::register_retail_secret_values(lua)?;
     Ok(())
 }
