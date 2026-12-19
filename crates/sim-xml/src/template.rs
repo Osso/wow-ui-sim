@@ -266,11 +266,19 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
     let mut chain = Vec::new();
     let mut visited = HashSet::new();
 
-    // Process comma-separated template names
+    // Process comma-separated template names. A repeated name applies at its
+    // last position, so remove its earlier entry before collecting it again.
     for name in key.split(',').map(|s| s.trim()) {
-        if name.is_empty() || visited.contains(name) {
+        if name.is_empty() {
             continue;
         }
+        if let Some(position) = chain
+            .iter()
+            .position(|entry| entry.name.eq_ignore_ascii_case(name))
+        {
+            chain.remove(position);
+        }
+        visited.retain(|visited_name| !visited_name.eq_ignore_ascii_case(name));
         collect_template_chain(name, &mut chain, &mut visited);
     }
 

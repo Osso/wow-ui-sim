@@ -737,7 +737,7 @@ fn compile_inline_script(
     timing.lua_exec_time += compile_elapsed;
 
     func_result.map_err(|e| {
-        let message = e.to_string();
+        let message = crate::lua_errors::format_lua_error(e);
         let _ = env.with_state(|state| {
             call_error_handler_raw_state(state, &message);
             Ok::<(), crate::Error>(())

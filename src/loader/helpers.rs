@@ -449,6 +449,17 @@ fn append_script_handler_with_options(
         emit_clear_handler(code, target, handler_name, binding);
         return;
     };
+    if script.method.is_none()
+        && script.function.is_none()
+        && script.inherit.is_none()
+        && binding.is_none()
+    {
+        let failed_key = format!("__wow_failed_{handler_name}");
+        code.push_str(&format!(
+            "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then {target}:SetScript(\"{handler_name}\", __wow_handler); rawset({target}, \"{failed_key}\", nil) else {target}:SetScript(\"{handler_name}\", nil); rawset({target}, \"{failed_key}\", true) end end\n        "
+        ));
+        return;
+    }
     if let Some(binding) = binding {
         emit_set_script_binding(code, target, handler_name, binding, &new_handler);
     } else {
@@ -688,7 +699,7 @@ pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
     let params = handler_params(handler_name);
     let locals = inline_argument_locals(handler_name);
     if uses_native_xml_wrapper_text() {
-        format!("return function({params}) {locals}{body} end")
+        format!("return function({params}) {locals}{body}\n end")
     } else {
         format!("return function({params}) {locals}\n{body}\nend")
     }

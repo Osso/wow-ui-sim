@@ -4,7 +4,10 @@
 //! needs to install intrinsic script bindings without going through the public
 //! `SetScript` normal-binding path.
 
-use crate::lua_api::methods::{frame_id_from_stack, registry_set, val_to_string};
+use crate::lua_api::methods::{
+    frame_id_from_stack, registry_set, registry_table_or_create, table_get, table_set,
+    val_to_string,
+};
 use crate::lua_api::script_helpers::{ScriptBinding, remove_script_binding, set_script_binding};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -57,14 +60,34 @@ fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
     let source = val_to_string(state, stack_val(state, 1))
         .ok_or_else(|| runtime_error("XML script source expected"))?;
     let chunk_name = val_to_string(state, stack_val(state, 2));
-    let handler = match evaluate_wrapper(state, &source, chunk_name.as_deref()) {
-        Ok(results) => results.into_iter().next().unwrap_or(Val::Nil),
+    let cache_key = format!("{}\u{1f}{source}", chunk_name.as_deref().unwrap_or(""));
+    let cache = registry_table_or_create(state, "__wow_xml_wrapper_cache");
+    let cached = table_get(state, cache, &cache_key);
+    if !matches!(cached, Val::Nil) {
+        state.push(if matches!(cached, Val::Bool(_)) {
+            Val::Nil
+        } else {
+            cached
+        });
+        return Ok(1);
+    }
+    let result = evaluate_wrapper(state, &source, chunk_name.as_deref());
+    let handler = match result {
+        Ok(results) => match results.into_iter().next().unwrap_or(Val::Nil) {
+            handler @ Val::Function(_) => handler,
+            _ => Val::Bool(false),
+        },
         Err(error) => {
             crate::lua_api::script_helpers::call_error_handler_raw_state(state, &error);
-            Val::Nil
+            Val::Bool(false)
         }
     };
-    state.push(handler);
+    table_set(state, cache, &cache_key, handler);
+    state.push(if matches!(handler, Val::Bool(_)) {
+        Val::Nil
+    } else {
+        handler
+    });
     Ok(1)
 }
 
