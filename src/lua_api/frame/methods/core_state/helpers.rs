@@ -2,8 +2,8 @@
 
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 pub(super) fn frame_id(state: &LuaState, index: i32) -> LuaResult<u64> {
     crate::lua_api::methods::frame_id_from_stack(state, index)
