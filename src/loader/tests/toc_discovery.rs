@@ -78,15 +78,20 @@ fn find_toc_file_prioritizes_dash_flavor_before_generic() {
 }
 
 #[test]
-fn find_toc_file_prefers_dash_before_underscore() {
+fn find_toc_file_prefers_the_profile_separator() {
     let tmp = tempfile::tempdir().unwrap();
     let underscore = format!("MyAddon_{}.toc", active_flavor());
     let dash = format!("MyAddon-{}.toc", active_flavor());
     let dir = make_addon_dir(tmp.path(), "MyAddon", &[&dash, "MyAddon.toc", &underscore]);
-    assert_eq!(find_toc_file(&dir), Some(dir.join(&dash)));
-    std::fs::remove_file(dir.join(dash)).unwrap();
-    assert_eq!(find_toc_file(&dir), Some(dir.join(&underscore)));
-    std::fs::remove_file(dir.join(underscore)).unwrap();
+    let (first, second) = if cfg!(feature = "client-anniversary") {
+        (underscore, dash)
+    } else {
+        (dash, underscore)
+    };
+    assert_eq!(find_toc_file(&dir), Some(dir.join(&first)));
+    std::fs::remove_file(dir.join(first)).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join(&second)));
+    std::fs::remove_file(dir.join(second)).unwrap();
     assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon.toc")));
 }
 
@@ -189,16 +194,21 @@ fn find_toc_file_prefers_standard_alias_before_generic() {
     feature = "client-era",
     feature = "client-anniversary"
 ))]
-fn find_toc_file_prefers_classic_family_alias_before_generic() {
+fn find_toc_file_uses_profile_order_for_classic_family_and_generic() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = make_addon_dir(
         tmp.path(),
         "MyAddon",
         &["MyAddon-Classic.toc", "MyAddon.toc"],
     );
-    assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon-Classic.toc")));
-    std::fs::remove_file(dir.join("MyAddon-Classic.toc")).unwrap();
-    assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon.toc")));
+    let (first, second) = if cfg!(feature = "client-anniversary") {
+        ("MyAddon.toc", "MyAddon-Classic.toc")
+    } else {
+        ("MyAddon-Classic.toc", "MyAddon.toc")
+    };
+    assert_eq!(find_toc_file(&dir), Some(dir.join(first)));
+    std::fs::remove_file(dir.join(first)).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join(second)));
 }
 
 #[test]

@@ -1,9 +1,9 @@
 use crate::common::wowless_loader_fixture::addon_dir;
 
-#[test]
-fn wowless_loader_toc_precedence() {
-    let variants: &[&str] = if cfg!(feature = "client-wowforever") {
-        &[
+fn expected_suffixes() -> &'static [&'static str] {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile::*};
+    match ACTIVE {
+        WowForever => &[
             "-Camelot",
             "_Camelot",
             "-forever",
@@ -11,16 +11,18 @@ fn wowless_loader_toc_precedence() {
             "-Mainline",
             "_Mainline",
             "",
-        ]
-    } else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        &["-Standard", "_Standard", "-Mainline", "_Mainline", ""]
-    } else if cfg!(feature = "client-wrath") {
-        &["-Wrath", "_Wrath", "-Classic", "_Classic", ""]
-    } else if cfg!(feature = "client-mists") {
-        &["-Mists", "_Mists", "-Classic", "_Classic", ""]
-    } else {
-        &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
-    };
+        ],
+        Retail | Ptr => &["-Standard", "_Standard", "-Mainline", "_Mainline", ""],
+        Wrath => &["-Wrath", "_Wrath", "-Classic", "_Classic", ""],
+        Mists => &["-Mists", "_Mists", "-Classic", "_Classic", ""],
+        Era => &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""],
+        Anniversary => &["_Vanilla", "-Vanilla", "", "_Classic", "-Classic"],
+    }
+}
+
+#[test]
+fn wowless_loader_toc_precedence() {
+    let variants = expected_suffixes();
     let root = tempfile::tempdir().unwrap();
     let name = "TocPrecedenceFixture";
     let dir = addon_dir(root.path(), name);

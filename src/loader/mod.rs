@@ -209,8 +209,8 @@ fn implicit_blizzard_startup_dependencies() -> HashMap<String, Vec<String>> {
 
 /// Ordered TOC variants for the active client profile.
 ///
-/// Order matches the client: game, alias, family, then bare; dash before
-/// underscore inside each tier.
+/// Game, alias, family, then bare, with dash first where supported by the
+/// client evidence. Anniversary retains its original Vanilla order.
 fn active_profile_toc_suffixes() -> &'static [&'static str] {
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Retail
@@ -223,9 +223,12 @@ fn active_profile_toc_suffixes() -> &'static [&'static str] {
         crate::client_profile::ClientProfile::Mists => {
             &["-Mists", "_Mists", "-Classic", "_Classic", ""]
         }
-        crate::client_profile::ClientProfile::Era
-        | crate::client_profile::ClientProfile::Anniversary => {
+        crate::client_profile::ClientProfile::Era => {
             &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
+        }
+        // This profile still uses the 1.15.7 Vanilla cache, not the TBC product.
+        crate::client_profile::ClientProfile::Anniversary => {
+            &["_Vanilla", "-Vanilla", "", "_Classic", "-Classic"]
         }
         crate::client_profile::ClientProfile::WowForever => &[
             "-Camelot",
@@ -290,11 +293,9 @@ fn profile_specific_toc_filenames(addon_name: &str, suffix: &str) -> Vec<String>
 
 /// Find the TOC file for an addon directory.
 ///
-/// Uses ordered supported profile variants, with `-` then `_` spellings before
-/// moving to the next tier (including generic); Mists named overrides keep `_`
-/// before `-`. Names are matched case-insensitively, preferring exact case within
-/// each spelling. Foreign and unknown flavors are not guessed from directory
-/// entries; renaming an addon folder still disables its TOC.
+/// Uses the active profile's ordered suffixes after any named Mists override.
+/// Within a suffix, names are matched without regard to case, with exact case
+/// preferred. Renaming the addon folder still disables its TOC.
 pub fn find_toc_file(addon_dir: &Path) -> Option<PathBuf> {
     let addon_name = addon_dir.file_name()?.to_str()?;
     let candidates = read_toc_candidates(addon_dir)?;
