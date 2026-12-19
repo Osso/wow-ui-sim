@@ -107,7 +107,7 @@ const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
     button:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square')
     ReplaceProbeOld = button:GetHighlightTexture()
     ReplaceProbeOld:Hide()
-    local second = CreateFrame('Texture', 'ReplaceProbeHighlightB', button)
+    local second = button:CreateTexture('ReplaceProbeHighlightB')
     second:SetTexture('Interface\\Buttons\\ButtonHilight-Square')
     second:ClearAllPoints()
     second:SetPoint('CENTER')
