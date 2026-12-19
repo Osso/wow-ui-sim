@@ -42,3 +42,6 @@ for _, name in ipairs(namespaces()) do
     visit(name, tbl)
   end
 end
+
+-- Let the loader identify this forwarding prototype without using a chunk name.
+return wrap_extra_function(nil)

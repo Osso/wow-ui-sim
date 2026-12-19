@@ -384,8 +384,9 @@ mod forever {
         addons.load("NoDependency", "", &[("Dynamic.lua", r#"
             function DynamicModuleImports()
                 local normal = assert(loadstring("return require('Library.Value')"))
-                local renamed = assert(loadstring("return require('Library.Value')", '@Interface/AddOns/NoDependency/Dynamic.lua'))
-                assert(normal() == 43 and renamed() == 43)
+                local addon_name = assert(loadstring("return require('Library.Value')", '@Interface/AddOns/NoDependency/Dynamic.lua'))
+                local wrapper_name = assert(loadstring("return require('Library.Value')", '@api_surface_wrapper.lua'))
+                assert(normal() == 43 and addon_name() == 43 and wrapper_name() == 43)
             end
         "#)]);
         addons.check("DynamicModuleImports(); assert(require('Library.Value') == 43)");

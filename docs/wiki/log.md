@@ -1,3 +1,7 @@
+## [2026-12-19] investigation | Forever module caller attribution
+
+Six loader cases failed when the API-surface wrapper became the apparent import caller. Recorded [forwarding frame attribution](systems/addon-module-imports.md#content).
+
 ## [2026-12-19] implementation | XML script groups and Font objects
 
 Recorded the [duplicate XML binding cause](systems/addon-loading.md#fast-xml-script-groups) and the Font object behavior in the [Lua API system](systems/lua-api.md). Correct invalid-type diagnostics now let Wowless reach its Font checks; they did not change Font methods themselves.

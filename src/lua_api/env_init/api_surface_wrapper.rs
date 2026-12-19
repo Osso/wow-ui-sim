@@ -30,7 +30,11 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
     LuaApiMut::register_function(lua, "__wow_api_namespaces", namespaces)?;
     LuaApiMut::register_function(lua, "__wow_wrap_declared_lua", wrap_declared_lua)?;
     let wrapper = lua.load_bytes(SOURCE.as_bytes(), "@api_surface_wrapper.lua")?;
-    lua.call_function(&wrapper, &[])?;
+    let results = lua.call_function(&wrapper, &[])?;
+    if crate::loader::addon_modules::enabled() {
+        let forwarder = results.first().copied().unwrap_or(Val::Nil);
+        crate::loader::addon_modules::register_api_forwarder(lua.state_mut(), forwarder)?;
+    }
     LuaApiMut::set_global_val(lua, "__wow_api_declared", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_namespaces", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_wrap_declared_lua", Val::Nil)?;
