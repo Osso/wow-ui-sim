@@ -1,8 +1,10 @@
-//! PTR string operations on raw Lua bytes, not Unicode text.
+//! Client string extensions operate on raw Lua bytes, not Unicode text.
 
+use super::stdlib_arguments::usage_error;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use std::borrow::Cow;
 
 const DEFAULT_TRIM_BYTES: &[u8] = b" \r\n\t";
 
@@ -69,36 +71,39 @@ fn byte_edit_distance(first: &[u8], second: &[u8]) -> usize {
     previous[second.len()]
 }
 
-fn argument_bytes(state: &LuaState, index: i32) -> LuaResult<&[u8]> {
-    let value = stack_val(state, index);
-    let Val::Str(reference) = value else {
-        return Err(runtime_error(format!(
-            "bad argument #{index} (string expected, got {})",
-            value.type_name()
-        )));
-    };
-    state
-        .gc
-        .string_arena
-        .get(reference)
-        .map(|string| string.data())
-        .ok_or_else(|| runtime_error("string argument has been collected"))
+fn argument_bytes<'a>(state: &'a LuaState, index: i32, usage: &str) -> LuaResult<Cow<'a, [u8]>> {
+    match stack_val(state, index) {
+        value @ Val::Num(_) => Ok(Cow::Owned(value.to_string().into_bytes())),
+        Val::Str(_) => optional_string_bytes(state, index)
+            .map(Cow::Borrowed)
+            .ok_or_else(|| runtime_error("string argument has been collected")),
+        _ => Err(usage_error(state, index, usage)),
+    }
 }
 
 fn contains(state: &mut LuaState) -> LuaResult<u32> {
-    let found = contains_bytes(argument_bytes(state, 1)?, argument_bytes(state, 2)?);
+    const USAGE: &str = "Usage: local contains = string.contains(str, substring)";
+    let str = argument_bytes(state, 1, USAGE)?;
+    let substring = argument_bytes(state, 2, USAGE)?;
+    let found = contains_bytes(&str, &substring);
     state.push(Val::Bool(found));
     Ok(1)
 }
 
 fn starts_with(state: &mut LuaState) -> LuaResult<u32> {
-    let found = argument_bytes(state, 1)?.starts_with(argument_bytes(state, 2)?);
+    const USAGE: &str = "Usage: local startsWith = string.startswith(str, prefix)";
+    let str = argument_bytes(state, 1, USAGE)?;
+    let prefix = argument_bytes(state, 2, USAGE)?;
+    let found = str.starts_with(&prefix);
     state.push(Val::Bool(found));
     Ok(1)
 }
 
 fn ends_with(state: &mut LuaState) -> LuaResult<u32> {
-    let found = argument_bytes(state, 1)?.ends_with(argument_bytes(state, 2)?);
+    const USAGE: &str = "Usage: local endsWith = string.endswith(str, suffix)";
+    let str = argument_bytes(state, 1, USAGE)?;
+    let suffix = argument_bytes(state, 2, USAGE)?;
+    let found = str.ends_with(&suffix);
     state.push(Val::Bool(found));
     Ok(1)
 }
@@ -143,25 +148,34 @@ fn matching_prefix_lengths(needle: &[u8]) -> Vec<usize> {
 }
 
 fn trim_left(state: &mut LuaState) -> LuaResult<u32> {
-    trim_bytes(state, true)
+    const USAGE: &str = "Usage: local trimmed = string.ltrim(str [, characters])";
+    trim_bytes(state, true, USAGE)
 }
 
 fn trim_right(state: &mut LuaState) -> LuaResult<u32> {
-    trim_bytes(state, false)
+    const USAGE: &str = "Usage: local trimmed = string.rtrim(str [, characters])";
+    trim_bytes(state, false, USAGE)
 }
 
-fn trim_bytes(state: &mut LuaState, left: bool) -> LuaResult<u32> {
-    let bytes = argument_bytes(state, 1)?;
+fn trim_bytes(state: &mut LuaState, left: bool, usage: &str) -> LuaResult<u32> {
+    let bytes = argument_bytes(state, 1, usage)?;
     let characters = if stack_val(state, 2).is_nil() {
-        DEFAULT_TRIM_BYTES
+        Cow::Borrowed(DEFAULT_TRIM_BYTES)
     } else {
-        argument_bytes(state, 2)?
+        argument_bytes(state, 2, usage)?
     };
+    let retained = trim_side(&bytes, &characters, left).to_vec();
+    let result = state.gc.intern_string(&retained);
+    state.push(Val::Str(result));
+    Ok(1)
+}
+
+fn trim_side<'a>(bytes: &'a [u8], characters: &[u8], left: bool) -> &'a [u8] {
     let mut members = [false; 256];
     for &byte in characters {
         members[usize::from(byte)] = true;
     }
-    let retained = if left {
+    if left {
         let start = bytes
             .iter()
             .position(|byte| !members[usize::from(*byte)])
@@ -174,8 +188,7 @@ fn trim_bytes(state: &mut LuaState, left: bool) -> LuaResult<u32> {
             .map_or(0, |index| index + 1);
         &bytes[..end]
     }
-    .to_vec();
-    let result = state.gc.intern_string(&retained);
-    state.push(Val::Str(result));
-    Ok(1)
 }
+
+#[cfg(test)]
+mod usage_tests;
