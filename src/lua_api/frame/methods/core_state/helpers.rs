@@ -15,10 +15,8 @@ pub(super) fn arg_bool(state: &LuaState, index: i32) -> bool {
 }
 
 pub(super) fn opt_f32(state: &LuaState, index: i32) -> f32 {
-    match stack_val(state, index) {
-        Val::Num(n) => n as f32,
-        _ => 0.0,
-    }
+    crate::lua_api::frame::methods::methods_helpers::numeric_f32(state, stack_val(state, index))
+        .unwrap_or(0.0)
 }
 
 fn raw_frame_size(state: &crate::lua_api::state::SimState, id: u64) -> (f32, f32) {

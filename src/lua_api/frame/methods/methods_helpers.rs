@@ -3,7 +3,22 @@
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
 use crate::widget::{Anchor, AnchorPoint, Frame, WidgetRegistry, WidgetType};
+use rilua::Val;
 use rilua::vm::state::LuaState;
+
+/// Convert a Lua number or numeric string the way native frame setters do.
+pub(crate) fn numeric_f32(state: &LuaState, value: Val) -> Option<f32> {
+    match value {
+        Val::Num(number) => Some(number as f32),
+        Val::Str(reference) => state
+            .gc
+            .string_arena
+            .get(reference)
+            .and_then(|string| crate::c_api::helpers::parse_numeric_string(string.data()))
+            .map(|number| number as f32),
+        _ => None,
+    }
+}
 
 pub fn set_all_points_anchors_pub(frame: &mut Frame, parent_id: u64) {
     frame.anchors.push(Anchor {

@@ -807,7 +807,7 @@ mod gamepad_action_bar_constants;
 mod voice_provider_enum;
 
 pub(crate) mod c_tts_settings;
-mod helpers;
+pub(crate) mod helpers;
 mod secure_publication;
 mod secure_publication_data;
 #[cfg(any(feature = "client-retail", feature = "retail-12-0-5"))]

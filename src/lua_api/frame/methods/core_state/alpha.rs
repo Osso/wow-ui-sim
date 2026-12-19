@@ -47,7 +47,10 @@ fn validate_numeric_alpha(state: &LuaState) -> LuaResult<()> {
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         return Ok(());
     }
-    if let Val::Num(alpha) = crate::lua_bridge::stack_val(state, 2) {
+    if let Some(alpha) = crate::lua_api::frame::methods::methods_helpers::numeric_f32(
+        state,
+        crate::lua_bridge::stack_val(state, 2),
+    ) {
         if !(0.0..=1.0).contains(&alpha) {
             return Err(rilua::runtime_error(
                 "SetAlpha alpha must be between 0.0 and 1.0",
@@ -103,10 +106,11 @@ pub fn set_alpha_from_boolean(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn opt_f32_or(state: &LuaState, index: i32, default: f32) -> f32 {
-    match crate::lua_bridge::stack_val(state, index) {
-        Val::Num(n) => n as f32,
-        _ => default,
-    }
+    crate::lua_api::frame::methods::methods_helpers::numeric_f32(
+        state,
+        crate::lua_bridge::stack_val(state, index),
+    )
+    .unwrap_or(default)
 }
 
 pub fn set_ignore_parent_alpha(state: &mut LuaState) -> LuaResult<u32> {
