@@ -966,28 +966,22 @@ pub fn apply_xml_slider_orientation(
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let mut orientation = frame.orientation.clone();
-    if orientation.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(value) = entry.frame.orientation.clone() {
-                orientation = Some(value);
-            }
-        }
-    }
+    let templates = crate::xml::get_template_chain(inherits);
+    let orientation = frame.orientation.as_deref().or_else(|| {
+        templates
+            .iter()
+            .rev()
+            .find_map(|entry| entry.frame.orientation.as_deref())
+    });
     let mut sim = state.borrow_mut();
-    if orientation.is_none()
-        && sim
-            .widgets
-            .get(frame_id)
-            .is_some_and(|widget| widget.widget_type == crate::widget::WidgetType::Slider)
-    {
-        // SliderType in UI.xsd defaults to vertical, including legacy scrollbars.
-        orientation = Some("VERTICAL".to_string());
-    }
-    if let Some(value) = orientation
-        && let Some(f) = sim.widgets.get_mut_visual(frame_id)
-    {
-        f.slider_orientation = value.to_uppercase();
+    let Some(slider) = sim.widgets.get_mut_visual(frame_id) else {
+        return;
+    };
+    if slider.widget_type == crate::widget::WidgetType::Slider {
+        // Unrecognized XML tokens use SliderType's vertical default.
+        let horizontal = orientation.is_some_and(|value| value.eq_ignore_ascii_case("HORIZONTAL"));
+        let token = if horizontal { "HORIZONTAL" } else { "VERTICAL" };
+        slider.slider_orientation = token.to_string();
     }
 }
 

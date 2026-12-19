@@ -376,10 +376,10 @@ fn apply_font_string_template_fields(
     if let Some(enabled) = template.smooth_scaling {
         fontstring.font_string_smooth_scaling = enabled;
     }
-    if let Some(justify_h) = template.justify_h.as_deref() {
+    if let Some(justify_h) = template.xml_justify_h() {
         fontstring.justify_h = crate::widget::TextJustify::from_wow_str(justify_h);
     }
-    if let Some(justify_v) = template.justify_v.as_deref() {
+    if let Some(justify_v) = template.xml_justify_v() {
         fontstring.justify_v = crate::widget::TextJustify::from_wow_str(justify_v);
     }
     if let Some(height) = template

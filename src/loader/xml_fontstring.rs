@@ -29,13 +29,13 @@ fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
 }
 
 fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStringXml) {
-    if let Some(justify_h) = &fs.justify_h {
+    if let Some(justify_h) = fs.xml_justify_h() {
         code.push_str(&format!(
             "\n        fs:SetJustifyH(\"{}\")\n        ",
             justify_h
         ));
     }
-    if let Some(justify_v) = &fs.justify_v {
+    if let Some(justify_v) = fs.xml_justify_v() {
         code.push_str(&format!(
             "\n        fs:SetJustifyV(\"{}\")\n        ",
             justify_v
@@ -249,7 +249,7 @@ fn append_fontstring_anchor_code(
 }
 
 fn default_fontstring_anchor_point(fontstring: &crate::xml::FontStringXml) -> &str {
-    match fontstring.justify_h.as_deref() {
+    match fontstring.xml_justify_h() {
         Some("LEFT") => "LEFT",
         Some("RIGHT") => "RIGHT",
         _ => "CENTER",

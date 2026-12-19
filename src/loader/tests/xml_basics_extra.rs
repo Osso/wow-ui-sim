@@ -521,6 +521,41 @@ fn test_empty_runtime_template_script_clears_intrinsic_handler() {
 }
 
 #[test]
+fn xml_region_enum_attributes_use_native_spelling_and_defaults() {
+    let t = load_test_xml(
+        "region-enum-attributes",
+        r#"
+        <Ui>
+            <Slider name="EnumInvalidSlider" orientation="invalid"/>
+            <Slider name="EnumHorizontalSlider" orientation="horizontal"/>
+            <Frame name="RegionEnumFrame"><Layers><Layer>
+                <FontString parentKey="First" justifyh="left" justifyv="BOTTOM"/>
+                <FontString parentKey="Second" justifyH="RIGHT" justifyV="top"/>
+                <FontString parentKey="Third" justifyh="invalid" justifyv="invalid"/>
+                <Texture parentKey="Add" alphamode="add"/>
+                <Texture parentKey="Mod" alphaMode="MOD"/>
+                <Texture parentKey="Default" alphamode="invalid"/>
+            </Layer></Layers></Frame>
+        </Ui>
+    "#,
+    );
+    t.env
+        .exec(
+            r#"
+        local f = assert(RegionEnumFrame)
+        assert(f.First:GetJustifyH() == 'LEFT' and f.First:GetJustifyV() == 'BOTTOM')
+        assert(f.Second:GetJustifyH() == 'RIGHT' and f.Second:GetJustifyV() == 'TOP')
+        assert(f.Third:GetJustifyH() == 'CENTER' and f.Third:GetJustifyV() == 'MIDDLE')
+        assert(f.Add:GetBlendMode() == 'ADD' and f.Mod:GetBlendMode() == 'MOD')
+        assert(f.Default:GetBlendMode() == 'BLEND')
+        assert(EnumInvalidSlider:GetOrientation() == 'VERTICAL')
+        assert(EnumHorizontalSlider:GetOrientation() == 'HORIZONTAL')
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn slider_orientation_attribute_applies() {
     let t = load_test_xml(
         "slider-orientation-attribute",
