@@ -1,7 +1,9 @@
 //! Forever SpellBookDocumentation.lua:11 and 784.
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+#[cfg(feature = "client-wowforever")]
+use crate::lua_bridge::TableBuilder;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
@@ -10,10 +12,12 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "SetBarSlotFromIntro", complete)
 }
 
+#[cfg(feature = "client-wowforever")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetPendingSpellIntro", supply)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let spell = u32::from_stack(state, 1)?;
     if spell == 0 {

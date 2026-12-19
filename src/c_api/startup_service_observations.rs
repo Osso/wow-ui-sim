@@ -8,6 +8,13 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        return Ok(());
+    }
     let account = super::helpers::ensure_namespace(state, "C_AccountServices")?;
     table_set_rust_fn_static(state, account, "GetPreferredLocales", preferred_locales)?;
     let voice = super::helpers::ensure_namespace(state, "C_VoiceChat")?;

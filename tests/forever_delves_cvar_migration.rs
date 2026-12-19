@@ -103,7 +103,7 @@ fn forever_delves_cvar_selected_cvar_util_reads_default_and_migrated_numeric_map
         local nodes = GetCVarTableValue(name, 9101)
         assert(nodes[9301] == 1 and nodes[9302] == 1 and nodes[9303] == 1)
         assert(nodes['9301'] == nil and GetCVarTableValue(name, '9101') == nil)
-        assert(not pcall(C_EncodingUtil.DecodeBase64, '{"9101":{}}'))
+        assert(C_EncodingUtil.DecodeBase64('{"9101":{}}') == '')
         "#,
     )
     .expect("original CVarUtil must consume migrated numeric keys without relaxing Base64");

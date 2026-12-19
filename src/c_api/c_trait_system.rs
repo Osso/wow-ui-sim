@@ -1,9 +1,16 @@
 //! Trait tree to system membership from the pinned public DB2 catalogue.
+#[cfg(modern_retail_api)]
 use crate::c_api::helpers::read_untainted_signed32_argument;
+#[cfg(modern_retail_api)]
 use crate::client_profile::ACTIVE;
+#[cfg(modern_retail_api)]
 use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(modern_retail_api)]
+use rilua::LuaResult;
+#[cfg(modern_retail_api)]
+use rilua::Val;
+#[cfg(modern_retail_api)]
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -27,6 +34,7 @@ pub(crate) fn system_id(tree_id: u32) -> Option<u32> {
 
 // INFERRED: missing/zero system association yields no values. Retail
 // SharedTraitsDocumentation.lua:391; Forever/PTR :438.
+#[cfg(modern_retail_api)]
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "GetSystemIDByTreeID", get_system_id)?;
@@ -34,6 +42,7 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn get_system_id(state: &mut LuaState) -> LuaResult<u32> {
     let tree = read_untainted_signed32_argument(state, 1, "GetSystemIDByTreeID", "treeID")?;
     let Some(system) = u32::try_from(tree).ok().and_then(system_id) else {

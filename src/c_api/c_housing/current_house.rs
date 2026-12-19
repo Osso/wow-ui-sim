@@ -1,9 +1,14 @@
 //! Supplied HouseInfo shape; native acquisition and nil-selection policy are unknown.
 
+#[cfg(modern_retail_api)]
 use crate::c_api::helpers::ensure_namespace;
+#[cfg(modern_retail_api)]
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
+#[cfg(modern_retail_api)]
 use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(modern_retail_api)]
 use rilua::vm::state::LuaState;
+#[cfg(modern_retail_api)]
 use rilua::{LuaResult, Val};
 
 /// HousingUISharedDocumentation.lua in the pinned Retail/PTR caches.
@@ -25,11 +30,13 @@ pub struct HouseInfo {
     pub house_guid: Option<String>,
 }
 
+#[cfg(modern_retail_api)]
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let housing = ensure_namespace(state, "C_Housing")?;
     table_set_rust_fn_static(state, housing, "GetCurrentHouseInfo", current_house_info)
 }
 
+#[cfg(modern_retail_api)]
 fn current_house_info(state: &mut LuaState) -> LuaResult<u32> {
     let info = borrow_state(state)?.housing.current_house_info.clone();
     let value = info.map_or(Val::Nil, |info| encode_house_info(state, info));
@@ -37,6 +44,7 @@ fn current_house_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 pub(crate) fn encode_house_info(state: &mut LuaState, info: HouseInfo) -> Val {
     let table = create_table(state);
     table_set(state, table, "plotID", Val::Num(info.plot_id));

@@ -643,17 +643,8 @@ fn register_c_timer_functions(state: &mut LuaState, retail: bool) -> LuaResult<(
 #[cfg(not(feature = "timed-signal-maps"))]
 fn mark_timed_signal_map_factory_removed(state: &mut LuaState) -> LuaResult<()> {
     // Keep namespace lookup from fabricating an unsupported factory.
-    use crate::lua_api::methods::{create_table, table_set_static};
-
     let c_timer_ref = crate::c_api::ensure_namespace(state, "C_Timer")?;
-    let removed = create_table(state);
-    table_set_static(state, removed, "NewTimedSignalMap", Val::Bool(true));
-    table_set_static(
-        state,
-        Val::Table(c_timer_ref),
-        "__wow_removed_keys",
-        removed,
-    );
+    crate::c_api::mark_namespace_keys_removed(state, c_timer_ref, &["NewTimedSignalMap"]);
     Ok(())
 }
 

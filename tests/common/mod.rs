@@ -6,6 +6,7 @@ include!("profile_fixtures.rs");
 pub mod action_bar_fixture;
 pub mod addon_coverage_baseline;
 pub mod api_documentation;
+pub mod api_surface_probe;
 pub mod auction_fixtures;
 #[cfg(feature = "retail-12-1-0")]
 pub mod aura_container_harness;

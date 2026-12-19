@@ -120,10 +120,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             quest_difficulty,
         )?;
     }
-    if ACTIVE == ClientProfile::WowForever {
-        // Forever QuestLogDocumentation.lua:684 and UnitDocumentation.lua:2895,2910.
+    #[cfg(modern_retail_api)]
+    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         let quest_log = ensure_namespace(state, "C_QuestLog")?;
         table_set_rust_fn_static(state, quest_log, "GetTrivialRange", get_trivial_range)?;
+    }
+    if ACTIVE == ClientProfile::WowForever {
         let globals = state.global;
         table_set_rust_fn_static(
             state,
@@ -141,6 +143,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn get_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
     let present = borrow_state(state)?.player.present;
     state.push(Val::Num(if present { 5.0 } else { 0.0 }));

@@ -73,6 +73,12 @@ const MISTS_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Mists];
 const RETAIL_FOREVER_PROFILES: &[ClientProfile] =
     &[ClientProfile::Retail, ClientProfile::WowForever];
 const FOREVER_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::WowForever];
+const WRATH_RETAIL_PTR_FOREVER_PROFILES: &[ClientProfile] = &[
+    ClientProfile::Retail,
+    ClientProfile::Ptr,
+    ClientProfile::Wrath,
+    ClientProfile::WowForever,
+];
 const WRATH_FOREVER_PROFILES: &[ClientProfile] = &[ClientProfile::Wrath, ClientProfile::WowForever];
 const WRATH_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Wrath];
 
@@ -379,9 +385,9 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitHasRelicSlot",
+        WRATH_RETAIL_PTR_FOREVER_PROFILES,
         WRATH_FOREVER_PROFILES,
-        WRATH_FOREVER_PROFILES,
-        "src/lua_api/globals/real/wrath_relic_slot.rs:115 (Wrath); src/lua_api/globals/real/combat_stats.rs:430 (WowForever)",
+        "src/lua_api/globals/real/wrath_relic_slot.rs:115 (Wrath); src/lua_api/globals/real/combat_stats.rs:441 (Retail/Ptr/WowForever)",
     ),
     unit_global(
         "UnitHasVehiclePlayerFrameUI",

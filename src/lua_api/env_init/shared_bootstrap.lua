@@ -467,18 +467,23 @@ if not retiredPortraitGlobal and SetPortraitToTexture == nil then
 end
 
 if mapvalues == nil then
-  function mapvalues(fn, ...)
+  function mapvalues(...)
     local count = select("#", ...)
-    if count == 0 then
+    local fn = ...
+    if type(fn) ~= "function" then
+      local got = count == 0 and "no value" or type(fn)
+      error("bad argument #1 to '?' (function expected, got " .. got .. ")", 0)
+    end
+    if count <= 1 then
       return
     end
 
     local values = {}
-    for index = 1, count do
-      values[index] = fn(select(index, ...))
+    for index = 2, count do
+      values[index - 1] = fn((select(index, ...)))
     end
 
-    return unpack(values, 1, count)
+    return unpack(values, 1, count - 1)
   end
 end
 
@@ -1295,12 +1300,6 @@ end
 -- R88ad.7-10: Retail registers modelled producers (glue_state); other
 -- profiles keep these defaults until their own evidence exists.
 if not retireGlueStateDefaults then
-  if IsTestBuild == nil then
-    function IsTestBuild()
-      return true
-    end
-  end
-
   local __wow_saved_account_name = ""
   local __wow_saved_account_list = ""
   local __wow_uses_token = false

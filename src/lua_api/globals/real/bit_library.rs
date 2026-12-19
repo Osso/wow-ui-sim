@@ -40,24 +40,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "lshift", lshift)?;
     table_set_rust_fn_static(state, table, "rshift", rshift)?;
     table_set_rust_fn_static(state, table, "mod", modulo)?;
-    alias_arshift(state, table)
-}
-
-/// The old table assigned `arshift = rshift`, so both keys hold one function.
-fn alias_arshift(
-    state: &mut LuaState,
-    table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    let rshift_key = state.gc.intern_string_static(b"rshift");
-    let arshift_key = state.gc.intern_string_static(b"arshift");
-    let strings = &state.gc.string_arena;
-    let Some(bit) = state.gc.tables.get_mut(table) else {
-        return Err(rilua::runtime_error("bit table has been collected"));
-    };
-    let rshift = bit.get_str(rshift_key, strings);
-    bit.raw_set(Val::Str(arshift_key), rshift, strings)?;
-    state.gc.barrier_back(table);
-    Ok(())
+    table_set_rust_fn_static(state, table, "arshift", rshift)
 }
 
 /// Lua 5.1 `a % b` as rilua evaluates it.

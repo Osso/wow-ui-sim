@@ -1,12 +1,21 @@
 //! Host-supplied portrait presentation for the selected quest.
+#[cfg(modern_retail_api)]
 use super::{QuestLogIndexKind, classify_quest_log_index};
+#[cfg(modern_retail_api)]
 use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::client_profile::ACTIVE;
+#[cfg(modern_retail_api)]
 use crate::lua_api::SimState;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::borrow_state_mut;
+#[cfg(modern_retail_api)]
+use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_bridge::{FromStack, TableBuilder};
+#[cfg(modern_retail_api)]
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use rilua::LuaResult;
+#[cfg(modern_retail_api)]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 #[derive(Debug, Clone)]
 pub struct QuestLogPortrait {
@@ -19,6 +28,7 @@ pub struct QuestLogPortrait {
 
 // R88h82 INFERRED: selected quest or explicit log-index lookup.
 // Retail/PTR/Forever QuestLogDocumentation.lua:457–474.
+#[cfg(modern_retail_api)]
 pub(super) fn register(state: &mut LuaState, ns: super::LogNamespace) -> LuaResult<()> {
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "GetQuestLogPortraitGiver", get_portrait)?;
@@ -65,6 +75,7 @@ fn read_portrait(state: &LuaState, display_id: i32) -> LuaResult<QuestLogPortrai
     })
 }
 
+#[cfg(modern_retail_api)]
 fn lookup(sim: &SimState, log_index: Option<i32>) -> Option<&QuestLogPortrait> {
     let log = &sim.quest_log_entries;
     let id = match log_index {
@@ -81,6 +92,7 @@ fn lookup(sim: &SimState, log_index: Option<i32>) -> Option<&QuestLogPortrait> {
     log.portrait_givers.get(&id)
 }
 
+#[cfg(modern_retail_api)]
 fn get_portrait(state: &mut LuaState) -> LuaResult<u32> {
     let index = if matches!(stack_val(state, 1), Val::Nil) {
         None
@@ -115,6 +127,7 @@ pub(crate) fn get_offer_portrait(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn push_portrait(state: &mut LuaState, portrait: QuestLogPortrait) -> u32 {
     state.push(Val::Num(f64::from(portrait.display_id)));
     let text = create_string(state, &portrait.text);
@@ -132,6 +145,7 @@ fn push_portrait(state: &mut LuaState, portrait: QuestLogPortrait) -> u32 {
 
 // QuestMapFrame.lua:1008 (Retail), :1059 (Forever). No generated
 // declaration for this legacy condition; INFERRED from the visible consumer.
+#[cfg(modern_retail_api)]
 pub(crate) fn should_show(state: &mut LuaState) -> LuaResult<u32> {
     let show = lookup(&*borrow_state(state)?, None).is_some_and(|row| row.display_id != 0);
     state.push(Val::Bool(show));

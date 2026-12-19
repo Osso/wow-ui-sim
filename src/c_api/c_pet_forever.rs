@@ -1,9 +1,13 @@
 //! INFERRED Forever 70707 summoned-pet presentation and commands.
+#[cfg(ptr_forever_api)]
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table_with_capacity, table_set_num,
 };
+#[cfg(ptr_forever_api)]
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+#[cfg(ptr_forever_api)]
 use rilua::vm::state::LuaState;
+#[cfg(ptr_forever_api)]
 use rilua::{LuaResult, Val};
 use std::collections::BTreeSet;
 
@@ -18,6 +22,7 @@ pub struct PetPresentation {
     pub model_scene_id: u32,
 }
 
+#[cfg(ptr_forever_api)]
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_PetInfo")?;
     // PetInfoDocumentation.lua:11,26,36,48,57,82,93,150.
@@ -36,6 +41,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+#[cfg(ptr_forever_api)]
 fn can_eat(state: &mut LuaState) -> LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let Val::Num(item) = item else {
@@ -52,6 +58,7 @@ fn can_eat(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(ptr_forever_api)]
 fn food_types(state: &mut LuaState) -> LuaResult<u32> {
     let food = borrow_state(state)?.pet.forever.food_types.clone();
     let Val::Table(table) = create_table_with_capacity(state, food.len()) else {
@@ -65,6 +72,7 @@ fn food_types(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(ptr_forever_api)]
 fn happiness(state: &mut LuaState) -> LuaResult<u32> {
     let values = {
         let sim = borrow_state(state)?;
@@ -83,6 +91,7 @@ fn happiness(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+#[cfg(ptr_forever_api)]
 fn loyalty(state: &mut LuaState) -> LuaResult<u32> {
     let name = borrow_state(state)?.pet.loyalty_label.clone();
     if name.is_empty() {
@@ -93,6 +102,7 @@ fn loyalty(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(ptr_forever_api)]
 fn talent_tree(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = borrow_state(state)?.pet.forever.talent_tree.clone() else {
         return Ok(0);
@@ -102,6 +112,7 @@ fn talent_tree(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(ptr_forever_api)]
 fn training_points(state: &mut LuaState) -> LuaResult<u32> {
     let (total, used) = {
         let sim = borrow_state(state)?;
@@ -115,6 +126,7 @@ fn training_points(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(ptr_forever_api)]
 fn scene(state: &mut LuaState) -> LuaResult<u32> {
     let scene = borrow_state(state)?.pet.forever.model_scene_id;
     state.push(Val::Num(f64::from(scene)));

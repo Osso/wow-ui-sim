@@ -64,7 +64,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     // Forever's selected AuraContainerUtil consumes this same nullable number.
     // Share explicit recast metadata without inventing production durations.
-    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
+    if cfg!(modern_retail_api) {
         table_set_rust_fn_static(
             state,
             namespace,

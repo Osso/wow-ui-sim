@@ -403,9 +403,7 @@ fn admin_rule_key(state: &mut LuaState) -> Option<GameRuleKey> {
     match stack_val(state, 1) {
         Val::Str(value) => read_rule_name(state, value)
             .map(|name| crate::c_api::c_game_rules::key_from_name(state, &name)),
-        Val::Num(value) if ACTIVE == ClientProfile::WowForever => {
-            crate::c_api::c_game_rules::key_from_id(state, value as i64)
-        }
+        Val::Num(value) => crate::c_api::c_game_rules::key_from_id(state, value as i64),
         _ => None,
     }
 }

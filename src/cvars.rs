@@ -3,7 +3,7 @@
 //! CVars are configuration values that addons can read/write.
 //! Defaults come from WoW's built-in cvars, overrides are persisted to disk.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
@@ -13,6 +13,8 @@ pub struct CVarStorage {
     defaults: HashMap<String, String>,
     /// Original-case names (lowercase key -> original name)
     original_names: HashMap<String, String>,
+    /// Native profile CVars whose metadata has no default value.
+    no_default: HashSet<String>,
     /// Runtime-registered defaults (lowercase key -> value).
     registered_defaults: RwLock<HashMap<String, String>>,
     /// Original-case names for runtime-registered CVars.
@@ -52,12 +54,13 @@ impl CVarStorage {
     }
 
     fn with_path(path: PathBuf) -> Self {
-        let (mut defaults, mut original_names) = parse_default_cvars();
+        let (mut defaults, mut original_names, no_default) = parse_default_cvars();
         insert_social_ui_cvar(&mut defaults, &mut original_names);
         let overrides = load_overrides(&path);
         Self {
             defaults,
             original_names,
+            no_default,
             registered_defaults: RwLock::new(HashMap::new()),
             registered_original_names: RwLock::new(HashMap::new()),
             overrides: RwLock::new(overrides),
@@ -111,7 +114,7 @@ impl CVarStorage {
     /// Get the default value for a CVar.
     pub fn get_default(&self, name: &str) -> Option<String> {
         let key = name.to_lowercase();
-        if is_profile_removed_cvar_key(&key) {
+        if is_profile_removed_cvar_key(&key) || self.no_default.contains(&key) {
             return None;
         }
         self.defaults
@@ -287,6 +290,27 @@ impl CVarStorage {
         sorted
     }
 
+    /// Names exposed as CVar console records in the active native profile.
+    pub fn console_keys(&self) -> Vec<String> {
+        let keys = self.all_keys();
+        if !matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            return keys;
+        }
+        let registered = self.registered_defaults.read().unwrap();
+        keys.into_iter()
+            .filter(|name| {
+                let key = name.to_lowercase();
+                sim_data_profile::cvar_profile::CVARS.contains_key(key.as_str())
+                    || registered.contains_key(&key)
+            })
+            .collect()
+    }
+
     /// Register a new CVar with a default value.
     pub fn register(&self, name: &str, default: Option<&str>) {
         let key = name.to_lowercase();
@@ -370,8 +394,16 @@ fn insert_social_ui_cvar(
     }
 }
 
-fn parse_default_cvars() -> (HashMap<String, String>, HashMap<String, String>) {
+fn parse_default_cvars() -> (
+    HashMap<String, String>,
+    HashMap<String, String>,
+    HashSet<String>,
+) {
     let (mut defaults, mut original_names) = parse_cvar_yaml(include_str!("cvars.yaml"));
+    let no_default = profile_no_default_keys(&defaults);
+    // Wowless product defaults fill the profile registry first; later
+    // profile-specific blocks carry stronger native evidence and win.
+    apply_profile_cvars(&mut defaults, &mut original_names);
     insert_collected_journal_cvar(&mut defaults, &mut original_names);
     insert_preset_and_forever_cvars(&mut defaults, &mut original_names);
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wrath"))]
@@ -379,7 +411,33 @@ fn parse_default_cvars() -> (HashMap<String, String>, HashMap<String, String>) {
     insert_profile_cvars(&mut defaults, &mut original_names);
     insert_script_bucket_cvars(&mut defaults, &mut original_names);
     remove_profile_cvars(&mut defaults, &mut original_names);
-    (defaults, original_names)
+    (defaults, original_names, no_default)
+}
+
+fn apply_profile_cvars(
+    defaults: &mut HashMap<String, String>,
+    original_names: &mut HashMap<String, String>,
+) {
+    // Wowless fills only keys without stronger curated or profile evidence.
+    for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
+        let key = name.to_lowercase();
+        original_names
+            .entry(key.clone())
+            .or_insert_with(|| name.to_owned());
+        defaults
+            .entry(key)
+            .or_insert_with(|| metadata.default.unwrap_or_default().to_owned());
+    }
+}
+
+fn profile_no_default_keys(curated: &HashMap<String, String>) -> HashSet<String> {
+    sim_data_profile::cvar_profile::CVARS
+        .entries()
+        .filter(|(name, metadata)| {
+            metadata.default.is_none() && !curated.contains_key(&name.to_lowercase())
+        })
+        .map(|(&name, _)| name.to_lowercase())
+        .collect()
 }
 
 fn insert_preset_and_forever_cvars(

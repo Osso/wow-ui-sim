@@ -121,25 +121,34 @@ fn register_c_specialization_info_profile_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
-    register_c_specialization_info_forever_methods(state, t_ref)?;
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        register_c_specialization_info_forever_methods(state, t_ref)?;
+    }
     register_c_specialization_info_talent_info(state, t_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_c_specialization_info_pvp_selection_methods(state, t_ref)?;
     #[cfg(feature = "client-retail")]
     register_c_specialization_info_retail_pvp_methods(state, t_ref)?;
     register_c_specialization_info_inspect_method(state, t_ref)?;
+    #[cfg(modern_retail_api)]
     register_c_specialization_info_class_ids(state, t_ref)?;
     register_c_specialization_info_pvp_availability_methods(state, t_ref)?;
+    #[cfg(modern_retail_api)]
     register_c_specialization_info_selection_methods(state, t_ref)?;
+    #[cfg(modern_retail_api)]
     register_c_specialization_info_ptr_talent_point(state, t_ref)?;
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub(crate) mod forever_groups;
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_forever_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -316,6 +325,7 @@ fn register_c_specialization_info_inspect_method(
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_class_ids(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -355,10 +365,12 @@ fn register_c_specialization_info_pvp_availability_methods(
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_selection_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -375,11 +387,13 @@ fn register_c_specialization_info_selection_methods(
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_c_specialization_info_ptr_talent_point(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     // Forever 70707 SpecializationInfoDocumentation.lua:330.
+    #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -943,6 +957,7 @@ fn holds_rust_fn(state: &mut LuaState, table_ref: LuaTableRef, name: &'static st
     }
 }
 
+#[cfg(modern_retail_api)]
 fn c_spec_is_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let class_id = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if !matches!(class_id, Val::Num(_)) {
@@ -973,6 +988,7 @@ pub(crate) fn set_has_earned_talent_point(state: &mut LuaState) -> LuaResult<u32
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn c_spec_has_player_earned_a_talent_point(state: &mut LuaState) -> LuaResult<u32> {
     // Supplied lifetime history, not an inference from level or current ranks.
     let has_earned = borrow_state(state)?.talents.has_earned_talent_point;
@@ -1042,6 +1058,7 @@ fn push_specialization_defaults(state: &mut LuaState) {
     }
 }
 
+#[cfg(modern_retail_api)]
 fn c_spec_get_all_class_ids(state: &mut LuaState) -> LuaResult<u32> {
     let ids: Vec<u32> = super::class_catalog::selected_ids()
         .iter()
@@ -1121,7 +1138,7 @@ fn c_spec_can_player_use_talent_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(group, Val::Nil) {

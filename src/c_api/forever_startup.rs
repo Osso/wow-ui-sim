@@ -4,13 +4,15 @@ pub(crate) mod bank_access;
 
 use std::collections::{HashMap, HashSet};
 
-use crate::c_api::helpers::{ensure_namespace, set_table_array};
+use crate::c_api::helpers::ensure_namespace;
+#[cfg(modern_retail_api)]
+use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
 pub use crate::lua_api::globals::auras::GroupBuffAlert;
-use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, create_table_with_fields,
-};
+use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_api::methods::{borrow_state_mut, table_get, val_to_string};
+#[cfg(modern_retail_api)]
+use crate::lua_api::methods::{create_string, create_table_with_fields};
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -43,16 +45,11 @@ pub struct StartupInputs {
     pub external_event: Option<ExternalEvent>,
     pub group_buff_alerts: Vec<GroupBuffAlert>,
     /// Ordered, host-supplied account locale catalog.
-    #[cfg(feature = "client-wowforever")]
     pub preferred_locales: Vec<(i32, String)>,
     /// Selected provider observation, independent of voice login and connection.
-    #[cfg(feature = "client-wowforever")]
     pub active_voice_provider_id: u8,
-    #[cfg(feature = "client-wowforever")]
     pub preferred_voice_provider_id: u8,
-    #[cfg(feature = "client-wowforever")]
     pub party_voice_provider_id: Option<u8>,
-    #[cfg(feature = "client-wowforever")]
     pub discord_voice_enabled: bool,
 }
 
@@ -79,8 +76,16 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Ptr {
         register_ptr_startup(state)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    #[cfg(modern_retail_api)]
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         register_bank(state)?;
+    }
+    #[cfg(modern_retail_api)]
+    if ACTIVE == ClientProfile::Ptr {
+        register_modern_shared_startup(state)?;
     }
     if ACTIVE == ClientProfile::WowForever {
         register_forever_startup(state)?;
@@ -223,6 +228,25 @@ fn register_character_queries(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, pvp, "IsMatchComplete", match_complete)
 }
 
+#[cfg(modern_retail_api)]
+fn register_modern_shared_startup(state: &mut LuaState) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::WowForever {
+        return Ok(());
+    }
+    register_character_queries(state)?;
+    let account = ensure_namespace(state, "C_AccountServices")?;
+    table_set_rust_fn_static(
+        state,
+        account,
+        "GetPreferredDatacenterLocalities",
+        preferred_datacenter_localities,
+    )?;
+    let cvar = ensure_namespace(state, "C_CVar")?;
+    table_set_rust_fn_static(state, cvar, "SetTempCVar", set_temporary_cvar)?;
+    table_set_rust_fn_static(state, cvar, "RemoveTempCVar", remove_temporary_cvar)
+}
+
+#[cfg(modern_retail_api)]
 fn register_bank(state: &mut LuaState) -> LuaResult<()> {
     let bank = ensure_namespace(state, "C_Bank")?;
     for (name, method) in [
@@ -256,6 +280,7 @@ fn cursor_visible(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn can_purchase_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let allowed = borrow_state(state)?
@@ -302,6 +327,7 @@ fn set_should_use_player_bags_in_bank(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn are_any_bank_types_viewable(state: &mut LuaState) -> LuaResult<u32> {
     let viewable = !borrow_state(state)?
         .forever_startup
@@ -311,6 +337,7 @@ fn are_any_bank_types_viewable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn can_view_bank(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = read_bank_type(stack_val(state, 1))?;
     let viewable = borrow_state(state)?
@@ -327,6 +354,7 @@ fn set_bank_viewable_types(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn fetch_purchased_bank_tab_data(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = read_bank_type(stack_val(state, 1))?;
     let tabs = borrow_state(state)?
@@ -344,6 +372,7 @@ fn fetch_purchased_bank_tab_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn create_bank_tab_data(state: &mut LuaState, bank_type: i32, tab: &BankTabData) -> Val {
     let name = create_string(state, &tab.name);
     let cleanup = create_string(state, &tab.tab_cleanup_confirmation);
@@ -479,6 +508,7 @@ fn read_bank_type_ids(state: &LuaState, value: Val) -> LuaResult<Vec<i32>> {
         .collect()
 }
 
+#[cfg(modern_retail_api)]
 fn next_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let host = borrow_state(state)?;
@@ -495,10 +525,12 @@ fn next_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
 /// R88h267 VERIFIED (70688): an existing offer's canAfford is exactly
 /// character money >= offered tab cost; equality is sufficient and no
 /// max-tab or ownership test is folded in.
+#[cfg(modern_retail_api)]
 fn bank_offer_affordable(offer: &PurchasableBankTab, money: i64) -> bool {
     money >= 0 && (money as u64) >= offer.tab_cost
 }
 
+#[cfg(modern_retail_api)]
 fn create_bank_offer_table(
     state: &mut LuaState,
     offer: &PurchasableBankTab,
@@ -519,6 +551,7 @@ fn create_bank_offer_table(
     )
 }
 
+#[cfg(modern_retail_api)]
 fn has_max_bank_tabs(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let has_max = borrow_state(state)?
@@ -529,6 +562,7 @@ fn has_max_bank_tabs(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn bank_locked_reason(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = i32::from_stack(state, 1)?;
     let reason = borrow_state(state)?

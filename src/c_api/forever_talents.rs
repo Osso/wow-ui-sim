@@ -50,6 +50,7 @@ fn currency_cap(currency: u32) -> Option<u32> {
     }
 }
 
+#[cfg(modern_retail_api)]
 pub(crate) fn max_available_currency(currency: u32, limit_by_sourced_max: bool) -> u32 {
     let max = selected_sources(currency)
         .map(|source| source.amount)
@@ -94,6 +95,7 @@ pub(crate) fn currency_budget(sim: &crate::lua_api::SimState, currency: u32) -> 
 }
 
 // Forever 70707 SharedTraitsDocumentation.lua:338–350.
+#[cfg(modern_retail_api)]
 pub(crate) fn get_max_available_trait_currency(
     state: &mut rilua::vm::state::LuaState,
 ) -> rilua::LuaResult<u32> {
@@ -107,6 +109,7 @@ pub(crate) fn get_max_available_trait_currency(
 }
 
 // Forever 70707 SharedTraitsDocumentation.lua:454–466.
+#[cfg(modern_retail_api)]
 pub(crate) fn get_trait_currency_for_achievement(
     state: &mut rilua::vm::state::LuaState,
 ) -> rilua::LuaResult<u32> {

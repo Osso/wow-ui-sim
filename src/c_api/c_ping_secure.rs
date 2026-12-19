@@ -46,7 +46,12 @@ fn is_retail_12_1_5() -> bool {
 }
 
 pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(modern_retail_api)]
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        let ping = ensure_namespace(state, "C_Ping")?;
+        table_set_rust_fn_static(state, ping, "TogglePingListener", toggle_ping_listener)?;
+    }
+    #[cfg(modern_retail_api)]
     register_ping_target_options(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
     let table_ref = if is_retail_12_1_5() || forever {
@@ -96,7 +101,7 @@ fn register_forever_members(
     table_set_rust_fn_static(state, table, "DisplayError", display_error)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn register_ping_target_options(state: &mut LuaState) -> LuaResult<()> {
     // Retail, PTR and Forever PingConstantsDocumentation.lua:70–79.
     let enums = super::ensure_enum_table(state);

@@ -7,7 +7,6 @@ use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::MessageLogEntry;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
-#[cfg(feature = "client-wowforever")]
 use rilua::table_security::is_secret_value;
 // Forever's pinned BattleNetDocumentation.lua:303 declares `SendGameData` with
 // `SecretArguments = "AllowedWhenUntainted"`, the same contract Retail uses.
@@ -45,6 +44,11 @@ const BNET_BYTE_LIMIT: usize = 4078;
 pub(super) fn register_chat(state: &mut LuaState) -> LuaResult<()> {
     let table = ensure_namespace(state, "C_ChatInfo")?;
     table_set_rust_fn_static(state, table, "SendAddonMessage", send_addon_message)?;
+    register_chat_logged(state)
+}
+
+pub(super) fn register_chat_logged(state: &mut LuaState) -> LuaResult<()> {
+    let table = ensure_namespace(state, "C_ChatInfo")?;
     table_set_rust_fn_static(
         state,
         table,
@@ -303,12 +307,10 @@ fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
     send_chat(state, "addon")
 }
 
-#[cfg(feature = "client-wowforever")]
 fn send_addon_message_logged(state: &mut LuaState) -> LuaResult<u32> {
     send_chat(state, "addon_logged")
 }
 
-#[cfg(feature = "client-wowforever")]
 fn send_chat(state: &mut LuaState, kind: &str) -> LuaResult<u32> {
     for index in 1..=4 {
         if is_secret_value(state, stack_val(state, index)) {
@@ -351,7 +353,6 @@ fn read_string(state: &LuaState, value: Val, index: i32) -> LuaResult<String> {
         .map_err(|_| rilua::runtime_error(format!("string at argument {index} is not valid UTF-8")))
 }
 
-#[cfg(feature = "client-wowforever")]
 fn read_optional_string(state: &LuaState, index: i32) -> LuaResult<Option<String>> {
     match stack_val(state, index) {
         Val::Nil => Ok(None),
