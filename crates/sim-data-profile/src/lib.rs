@@ -1,5 +1,11 @@
 //! Profile-selected generated catalogs. Selection is forwarded by wow-ui-sim.
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CvarProfile {
+    pub default: Option<&'static str>,
+    pub flags: u8,
+}
+
 #[cfg_attr(feature = "client-wowforever", path = "../data/atlas_wowforever.rs")]
 #[cfg_attr(not(feature = "client-wowforever"), path = "../data/atlas.rs")]
 pub mod atlas_data;
@@ -47,6 +53,22 @@ pub mod global_string_flags_retail;
     path = "../data/cvar_info_wowforever.rs"
 )]
 pub mod cvar_info;
+
+#[cfg_attr(feature = "profile-retail", path = "../data/cvar_profile_retail.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/cvar_profile_ptr.rs")]
+#[cfg_attr(
+    feature = "client-wowforever",
+    path = "../data/cvar_profile_wowforever.rs"
+)]
+pub mod cvar_profile;
+
+#[cfg_attr(feature = "profile-retail", path = "../data/api_profile_retail.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/api_profile_ptr.rs")]
+#[cfg_attr(
+    feature = "client-wowforever",
+    path = "../data/api_profile_wowforever.rs"
+)]
+pub mod api_profile;
 #[rustfmt::skip]
 #[cfg_attr(feature = "profile-retail", path = "../data/item_effects_retail.rs")]
 #[cfg_attr(feature = "client-ptr", path = "../data/item_effects_ptr.rs")]

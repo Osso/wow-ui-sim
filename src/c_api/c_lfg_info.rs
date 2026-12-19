@@ -208,7 +208,7 @@ fn confirm_expand_search(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     // Forever 70707 LFGInfoDocumentation.lua:119 matches the shared declaration.
     table_set_rust_fn_static(
@@ -219,16 +219,14 @@ fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -
     )
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     // Keep the namespace fallback from fabricating this PTR-only method.
-    let removed = create_table(state);
-    table_set(state, removed, "GetActiveLFGDungeonName", Val::Bool(true));
-    table_set(state, Val::Table(table_ref), "__wow_removed_keys", removed);
+    crate::c_api::mark_namespace_keys_removed(state, table_ref, &["GetActiveLFGDungeonName"]);
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn get_active_lfg_dungeon_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = {
         let sim = borrow_state(state)?;

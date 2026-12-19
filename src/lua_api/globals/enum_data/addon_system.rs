@@ -909,13 +909,13 @@ pub const CURRENCY_FILTER_TYPE: SeqEnumDef = (
 // Delves Enums
 // ============================================================================
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 pub const CURIO_RARITY: EnumDef = (
     "CurioRarity",
     &[("Common", 1), ("Uncommon", 2), ("Rare", 3), ("Epic", 4)],
 );
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub const CURIO_RARITY: EnumDef = (
     "CurioRarity",
     &[

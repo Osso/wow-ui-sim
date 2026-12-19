@@ -3,7 +3,7 @@
 //! Filename-to-fileID/style conversion is not inferred. Until the host supplies
 //! both numeric fields, the documented optional query result is unavailable.
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub(crate) mod preferred_play;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -87,15 +87,28 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetGuildRankOrder", get_guild_rank_order)?;
-    // Forever GuildInfoDocumentation.lua declares Demote/SetLeader/Disband
-    // byte-identically to Retail 12.1.5.
-    #[cfg(feature = "client-wowforever")]
-    preferred_play::register(state, namespace)?;
+    #[cfg(modern_retail_api)]
+    register_preferred_play_methods(state, namespace)?;
     let retail_1215 = ACTIVE == ClientProfile::Retail && cfg!(feature = "retail-12-1-5");
     if retail_1215 || ACTIVE == ClientProfile::WowForever {
         register_retail_1215_methods(state, namespace)?;
     }
     Ok(())
+}
+
+#[cfg(modern_retail_api)]
+fn register_preferred_play_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    preferred_play::register(state, namespace)?;
+    let account = ensure_namespace(state, "C_AccountServices")?;
+    table_set_rust_fn_static(
+        state,
+        account,
+        "GetPreferredPlaySettingsFeatures",
+        get_preferred_play_settings_features,
+    )
 }
 
 fn register_retail_forever_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {

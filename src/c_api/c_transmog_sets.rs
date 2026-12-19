@@ -23,6 +23,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+    #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr

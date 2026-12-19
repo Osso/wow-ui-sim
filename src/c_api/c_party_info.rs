@@ -37,7 +37,7 @@ mod loot_method;
 pub(crate) mod pending_invites;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod ping_restrictions;
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub(crate) mod raid_list;
 #[cfg(feature = "retail-12-0-7")]
 pub(crate) mod roles_1207;
@@ -190,18 +190,36 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
         super::challenge_run::is_active,
     )?;
     register_group_membership_probes(state, table_ref)?;
+    #[cfg(modern_retail_api)]
+    register_party_raid_list(state, table_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_modern_party_commands(state, table_ref)?;
     register_min_level_query(state, table_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table_ref, "GetMinItemLevel", party_min_item_level)?;
     register_loot_method_probes(state, table_ref)?;
-    // Forever PartyInfoDocumentation.lua:156,579. INFERRED shared countdown and ping state.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    {
-        ping_restrictions::register(state, table_ref)?;
-        countdown::register(state, table_ref)?;
+    register_party_timeline(state, table_ref)?;
+    Ok(())
+}
+
+#[cfg(modern_retail_api)]
+fn register_party_raid_list(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        raid_list::register(state, table_ref)?;
     }
+    Ok(())
+}
+
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn register_party_timeline(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    // Forever PartyInfoDocumentation.lua:156,579. INFERRED shared countdown and ping state.
+    ping_restrictions::register(state, table_ref)?;
+    countdown::register(state, table_ref)?;
     Ok(())
 }
 
@@ -232,8 +250,6 @@ fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>)
     )?;
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
-    raid_list::register(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", convert_to_raid)?;
     register_conversion_confirmations(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "InviteUnit", invite_unit)
@@ -323,7 +339,7 @@ fn register_vote_responses(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
 /// isOwner, response, groupResponses).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     let builder = raid_list::register_admin(builder)?;
     builder
         .set_function(

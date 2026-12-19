@@ -595,6 +595,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     actions::register(state)?;
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     register_mainline_log_queries(state, namespace)?;
+    #[cfg(modern_retail_api)]
     portrait::register(state, namespace)?;
     #[cfg(any(
         feature = "client-retail",

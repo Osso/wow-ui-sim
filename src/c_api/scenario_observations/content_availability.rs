@@ -18,7 +18,7 @@ pub(super) struct ContentAvailability {
     invasions_in_player_area: bool,
     immersive_interaction_active: bool,
     raid_lock_extension_enabled: bool,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     raid_lock_extension_supported: bool,
     available_campaign_ids: Vec<u32>,
     default_order_skill_line_id: Option<u32>,
@@ -113,20 +113,27 @@ fn register_raidlocks(state: &mut LuaState) -> LuaResult<()> {
     register_methods(
         state,
         "C_RaidLocks",
-        &[
-            // RaidLocksDocumentation.lua:44
-            (
-                "IsRaidLockExtendFeatureEnabled",
-                raid_lock_extension_enabled,
-            ),
-            // Forever RaidLocksDocumentation.lua:53.
-            #[cfg(feature = "client-wowforever")]
-            (
+        &[(
+            "IsRaidLockExtendFeatureEnabled",
+            raid_lock_extension_enabled,
+        )],
+    )?;
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        register_methods(
+            state,
+            "C_RaidLocks",
+            &[(
                 "IsRaidLockExtendFeatureSupported",
                 raid_lock_extension_supported,
-            ),
-        ],
-    )
+            )],
+        )?;
+    }
+    Ok(())
 }
 
 fn register_campaigninfo(state: &mut LuaState) -> LuaResult<()> {
@@ -239,7 +246,6 @@ fn raid_lock_extension_enabled(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-wowforever")]
 fn raid_lock_extension_supported(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.content_availability.raid_lock_extension_supported)

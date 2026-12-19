@@ -483,10 +483,8 @@ GetNumDeclensionSets # not-yet
 GetScriptBucketThrottleLimits # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
 Is64BitClient # not-yet
-IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
-IsLinuxClient # not-yet
 IsMovieReadable # not-yet
 IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet

@@ -845,6 +845,7 @@ fn is_available(entry: &TransmogSetInfo) -> bool {
     entry.valid_for_character && (!entry.hidden_until_collected || entry.collected)
 }
 
+#[cfg(modern_retail_api)]
 pub(super) fn has_any_valid(state: &mut LuaState) -> LuaResult<u32> {
     let valid = borrow_state(state)?
         .transmog_sets

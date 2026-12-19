@@ -10,7 +10,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
     let state = lua.state_mut();

@@ -79,12 +79,14 @@ fn set_cvar(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
+    #[cfg(modern_retail_api)]
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     #[cfg(feature = "client-wowforever")]
     let override_change = gamepad_override_change(state, name, value)?;
     let accepted = borrow_state_mut(state)?.cvars.set(name, value);
     if accepted {
         dispatch_cvar_update(state, name, value)?;
+        #[cfg(modern_retail_api)]
         dispatch_combined_bags_change(state, name, old_bag_mode)?;
         #[cfg(feature = "client-wowforever")]
         if let Some((event, old, new)) = override_change {
@@ -94,6 +96,7 @@ fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> 
     Ok(accepted)
 }
 
+#[cfg(modern_retail_api)]
 fn dispatch_combined_bags_change(state: &mut LuaState, name: &str, old: bool) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api()
         && name.eq_ignore_ascii_case("combinedBags")

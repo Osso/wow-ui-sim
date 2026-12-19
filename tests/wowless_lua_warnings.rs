@@ -485,6 +485,58 @@ fn create_frame_invalid_warner_reports_warning_and_tainted_error_text() {
     );
 }
 
+#[test]
+fn font_inheritance_keeps_identity_and_rejects_cycles() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local base = CreateFont('WarningLaneBaseFont')
+        local child = CreateFont(173204)
+        assert(base:GetFontObject() == nil)
+        base:SetFontHeight(17)
+        WarningLaneBaseFont = nil
+        assert(CreateFont('WarningLaneBaseFont') == base and base:GetFontHeight() == 17)
+        assert(CreateFont('173204') == child)
+        child:SetFontObject(base)
+        local ok, err = pcall(base.SetFontObject, base, child)
+        assert(not ok and err == "WarningLaneBaseFont:SetFontObject(): Can't create a font object loop")
+        assert(base:GetFontObject() == nil and child:GetFontObject() == base)
+        ok, err = pcall(child.SetFontObject, child, child)
+        assert(not ok and err == "173204:SetFontObject(): Can't create a font object loop")
+        assert(child:GetFontObject() == base)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn message_frame_font_has_style_and_script_object_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(not pcall(CreateFrame, 'Font'))
+        local font = CreateFrame('MessageFrame'):GetFontObject()
+        local another = CreateFrame('MessageFrame'):GetFontObject()
+        assert(font:GetObjectTable() == font and font ~= another)
+        assert(font:GetAlpha() == 1 and not font:IsForbidden())
+        font:SetAlpha(0.5)
+        assert(font:GetAlpha() == 0.5 and another:GetAlpha() == 1)
+        font:SetFontHeight(24)
+        font:SetToDefaults()
+        assert(font:GetAlpha() == 1 and font:GetFontHeight() == 0)
+        local restriction = Enum.ScriptObjectAccessRestriction.DenyTaintedAccessWhenAurasAreSecret
+        font:AddAccessRestrictions(restriction)
+        assert(font:GetAccessRestrictions() == restriction and font:HasAccessConstraints())
+        assert(font:HasAnyAccessRestrictions(restriction) and not another:HasAccessConstraints())
+        local aspect = Enum.ForbiddenAspect.UntrustedLayoutScriptExecution
+        font:AddForbiddenAspects(aspect)
+        assert(font:HasAnyForbiddenAspects(aspect))
+        assert(font:GetInheritableForbiddenAspects(Enum.ScriptObjectPropagationPath.Layout) == aspect)
+        "#,
+    )
+    .unwrap();
+}
+
 fn install_error_recorder(env: &WowLuaEnv) {
     env.exec(
         r#"

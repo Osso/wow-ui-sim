@@ -8,10 +8,15 @@ C_ClickBindings = C_ClickBindings or __wow_namespace()
 
 if not publishLegacyNative then
     -- Retired in 12.0.7: ordinary namespace lookup must not fabricate them.
-    local removed = rawget(C_ClickBindings, "__wow_removed_keys") or {}
+    local removedMap = rawget(_G, "__wow_namespace_removed_keys")
+    if type(removedMap) ~= "table" then
+        removedMap = setmetatable({}, { __mode = "k" })
+        rawset(_G, "__wow_namespace_removed_keys", removedMap)
+    end
+    local removed = removedMap[C_ClickBindings] or {}
     removed.GetStringFromModifiers = true
     removed.MakeModifiers = true
-    rawset(C_ClickBindings, "__wow_removed_keys", removed)
+    removedMap[C_ClickBindings] = removed
 end
 
 if rawget(C_ClickBindings, "CanSpellBeClickBound") == nil then

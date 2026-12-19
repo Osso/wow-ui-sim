@@ -19,6 +19,7 @@ const GUILD_CLUB_CAPACITY: f64 = 1000.0;
 const GUILD_STREAM_ID: f64 = 1.0;
 const FIRST_MESSAGE_EPOCH: i64 = 1_700_000_000_000_000;
 const MESSAGE_EPOCH_STEP: i64 = 120_000_000;
+#[cfg(modern_retail_api)]
 const INVITATION_CANDIDATES_USAGE: &str = "Usage: local candidates = C_Club.GetInvitationCandidates([filter, maxResults, cursorPosition, allowFullMatch], clubId)";
 const DEFAULT_COMMUNITY_AVATAR_FILE_ID: f64 = 134400.0;
 
@@ -74,7 +75,8 @@ pub(crate) fn register_club_info_surface(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    if ACTIVE == ClientProfile::WowForever {
+    #[cfg(modern_retail_api)]
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -158,6 +160,7 @@ fn call_method(state: &mut LuaState, object: Val, method: &str, argument: Val) -
 
 /// VERIFIED: Forever 70707 registers the method and rejects an invalid club ID.
 /// INFERRED: valid calls return an empty table because no candidate state is supplied.
+#[cfg(modern_retail_api)]
 fn c_club_get_invitation_candidates(state: &mut LuaState) -> LuaResult<u32> {
     if super::club_members::string_arg(state, 5).is_err() {
         return Err(runtime_error(INVITATION_CANDIDATES_USAGE));

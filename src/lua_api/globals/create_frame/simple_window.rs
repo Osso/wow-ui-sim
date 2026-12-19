@@ -14,6 +14,10 @@ const MIN_WIDTH_FIELD: &str = "__simpleWindowMinWidth";
 const MIN_HEIGHT_FIELD: &str = "__simpleWindowMinHeight";
 
 pub(super) fn create_window(state: &mut LuaState) -> LuaResult<u32> {
+    if stack_val(state, 1) == Val::Nil && stack_val(state, 2) == Val::Nil {
+        state.push(Val::Nil);
+        return Ok(1);
+    }
     let topmost = bool_arg_or_default(state, 2, false)?;
     let window_id = super::create_frame_instance(
         state,

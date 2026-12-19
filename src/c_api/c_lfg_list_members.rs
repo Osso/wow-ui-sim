@@ -50,6 +50,7 @@ pub(crate) fn register_retail(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+#[cfg(modern_retail_api)]
 pub(crate) fn get_search_result_leader_info(state: &mut LuaState) -> LuaResult<u32> {
     let result_id = u32::from_stack(state, 1)?;
     let leader = premade_listing(state, result_id)

@@ -109,20 +109,22 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_StableInfo")?;
     // Forever StableInfoDocumentation.lua:73–86.
     table_set_rust_fn_static(state, namespace, "GetStablePetFoodTypes", food_types)?;
-    table_set_rust_fn_static(state, namespace, "GetNumStableSlots", get_num_stable_slots)?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetNextStableSlotCost",
-        get_next_slot_cost,
-    )?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(state, namespace, "GetNumStableSlots", get_num_stable_slots)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetNextStableSlotCost",
+            get_next_slot_cost,
+        )?;
+        table_set_rust_fn_static(state, namespace, "BuyStableSlot", buy_stable_slot)?;
+    }
     table_set_rust_fn_static(state, namespace, "GetNumStablePets", get_num_stable_pets)?;
     table_set_rust_fn_static(state, namespace, "GetStablePetInfo", get_stable_pet_info)?;
     // INFERRED: Forever StableInfoDocumentation.lua:103,130,155.
     table_set_rust_fn_static(state, namespace, "GetStabledPetList", get_stabled_pet_list)?;
     table_set_rust_fn_static(state, namespace, "IsPetFavorite", is_pet_favorite)?;
     table_set_rust_fn_static(state, namespace, "SetPetFavorite", set_pet_favorite)?;
-    table_set_rust_fn_static(state, namespace, "BuyStableSlot", buy_stable_slot)?;
     table_set_rust_fn_static(state, namespace, "SetPetSlot", set_pet_slot)?;
     table_set_rust_fn_static(state, namespace, "PickupStablePet", pickup_stable_pet)?;
     register_active_reads(state, namespace)

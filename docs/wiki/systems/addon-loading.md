@@ -10,6 +10,10 @@ The addon loading pipeline discovers addon directories, parses TOC files, loads 
 
 **VERIFIED (Retail 70688 and Forever 70707):** only eleven events support plain callback registration. `MINIMAP_PING` alone passes the unit callback name gate. Use [ordinary callbacks](../../specs/global-event-callbacks.md) for eligible event names, not as a substitute for `Frame:RegisterEvent` in event-producer tests.
 
+## Fast XML script groups
+
+`template_chain.rs` collects `OnLoad` and `OnUpdate` in the base group. The actor-only group adds `OnAnimFinished`, `OnModelCleared`, `OnModelLoaded`, and `OnModelLoading`; actor validation accepts all six. Putting a shared handler in both installation groups chains the instance function twice (for example, `child,child,base` for `inherit="append"`). The generated Lua slow path already installs one binding per handler.
+
 ## Blizzard UI cache & per-profile setup
 
 The `wow-sim` unit-test executable never auto-syncs missing or stale UI sources, including reload child processes. It reports the expected Retail/PTR pin and requires explicit cache preparation. The regression starts the original reload consumer in child processes with isolated stale and missing `XDG_CACHE_HOME` trees, then checks rejection and unchanged cache bytes. This prevents the 2026-11-12 incident in which concurrent unit tests from different pins rewrote the shared Retail cache. Normal user-facing startup still syncs. See the [cache-isolation contract](../../specs/casc-loading.md#unit-test-startup-cache-isolation). Profile cache directories are not yet pin-versioned.

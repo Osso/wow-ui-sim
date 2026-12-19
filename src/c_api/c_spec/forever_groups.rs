@@ -25,6 +25,7 @@ impl ForeverTalentState {
             .map(|config| config.id)
     }
 
+    #[cfg(feature = "client-wowforever")]
     pub(crate) fn spec_group_count(&self) -> u32 {
         1 + u32::from(self.combat_config_id_for_group(2).is_some_and(|id| id > 0))
     }

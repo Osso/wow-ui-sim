@@ -135,7 +135,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::trait_group_currency::register(state)?;
     super::quest_difficulty::register(state)?;
     super::c_pet_talent_tree::register(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     super::c_pet_forever::register(state)?;
     super::c_prof_specs_reminders::register(state)?;
     super::c_prof_specs_skill_lines::register(state)?;
@@ -237,7 +237,10 @@ fn register_addon_chat_senders(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     super::addon_messages::register_chat(state)?;
     #[cfg(feature = "retail-12-0-0")]
-    super::addon_messages::register_retail_chat(state)?;
+    {
+        super::addon_messages::register_retail_chat(state)?;
+        super::addon_messages::register_chat_logged(state)?;
+    }
     super::addon_messages::register_commentator_chat(state)
 }
 
