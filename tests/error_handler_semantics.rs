@@ -30,6 +30,7 @@ fn seterrorhandler_nil_uses_native_usage_and_success_returns_nothing() {
     .unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn securecall_reports_raw_strings_unknown_errors_and_missing_functions() {
     let env = WowLuaEnv::new().unwrap();
