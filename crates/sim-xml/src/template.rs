@@ -539,6 +539,10 @@ pub fn register_texture_template(name: &str, texture: TextureXml) {
     });
 }
 
+pub fn has_texture_template(name: &str) -> bool {
+    with_texture_template_registry(|registry| registry.contains_key(name))
+}
+
 fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
     let template = with_texture_template_registry(|registry| registry.get(name).cloned())?;
     let texture = resolve_texture_inheritance(&template);

@@ -534,9 +534,7 @@ fn create_texture_like(
 }
 
 fn resolve_texture_frame_template(name: Option<&str>) -> LuaResult<Option<&str>> {
-    resolve_region_frame_template(name, |name| {
-        crate::xml::get_texture_template(name).is_some()
-    })
+    resolve_region_frame_template(name, crate::xml::has_texture_template)
 }
 
 fn read_texture_creation_options(
