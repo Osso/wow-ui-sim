@@ -505,11 +505,24 @@ def check_capacity(capacity_id):
         raise ValueError(f"capacity refused: {result.stdout.strip()}")
 
 
+def source_mount(target):
+    return SOURCE_ROOT / Path(target).name
+
+
+def prepare_source_mount(mount):
+    if mount.is_symlink():
+        raise ValueError(f"source mount must be a directory, not a symlink: {mount}")
+    mount.mkdir(parents=True, exist_ok=True)
+    # Old host-side links are not part of the private bind mount.
+    for child in mount.iterdir():
+        if child.is_symlink() and not child.exists():
+            child.unlink()
+
+
 def build_argv(slot, worktree, cargo):
     target = TARGET_ROOT / f"slot-{slot}"
-    # Incremental reuse requires this fixed source path per target slot: a private
-    # mount namespace binds the worktree there. Memory is bounded by the project slice.
-    mount = SOURCE_ROOT / f"slot-{slot}"
+    # Keep a fixed path for Cargo fingerprints. The private namespace binds the worktree there.
+    mount = source_mount(target)
     return [
         "/usr/bin/bwrap", "--dev-bind", "/", "/", "--bind", str(worktree), str(mount),
         "--chdir", str(mount),
@@ -885,18 +898,24 @@ def read_dep_info_snapshot(slot, worktree):
     return {"files": files, "executables": executables, "aliases": aliases}
 
 
+def is_compiler_dep_info(path):
+    directory = Path(path).parent
+    return directory.name == "deps" or (
+        directory.name == "out" and cargo_v2_build_unit(directory.parent) is not None)
+
+
 def matching_dep_files(record, snapshot):
     artifacts = {os.path.realpath(path, strict=False) for path in
                  [record.get("executable"), *record.get("filenames", [])] if path}
-    # Cargo may report only the uplifted bin, while rustc writes deps/<name>-<hash>.d.
-    # Snapshot hard-link identities bind that bin to the correct metadata hash.
+    # Cargo may report only the uplifted bin. Match the backing compiler output
+    # by hard-link identity in this snapshot, never by guessing a metadata hash.
     aliases = snapshot.get("aliases", {})
     artifacts.update(alias for path in list(artifacts) for alias in aliases.get(path, []))
     candidates = {str(Path(path).with_suffix(".d")) for path in artifacts}
     matches = {name: info for name, info in snapshot["files"].items()
                if name in candidates or artifacts.intersection(info.get("outputs", []))}
     rustc_matches = {name: info for name, info in matches.items()
-                     if Path(name).parent.name == "deps"}
+                     if is_compiler_dep_info(name)}
     return rustc_matches or matches
 
 
@@ -925,15 +944,24 @@ def package_build_inputs(current, record):
     return inputs
 
 
+def build_input_path(current, name):
+    worktree = Path(current["worktree"])
+    mount = source_mount(current["slot"])
+    path = worktree / name
+    # Translate the bind path before realpath so host placeholder entries do not
+    # affect the result. Keep `..` for filesystem traversal in the worktree.
+    return worktree / path.relative_to(mount) if path.is_relative_to(mount) else path
+
+
 def repo_relative_inputs(current, inputs):
     worktree = Path(current["worktree"])
-    mount = SOURCE_ROOT / Path(current["slot"]).name
-    utility_mount = SOURCE_ROOT / f"ct-bins-{Path(current['slot']).name}"
-    roots = [Path(os.path.realpath(root, strict=False))
-             for root in (mount, utility_mount, worktree)]
+    mount = source_mount(current["slot"])
+    utility_mount = SOURCE_ROOT / f"ct-bins-{mount.name}"
+    roots = [mount, *(Path(os.path.realpath(root, strict=False))
+                      for root in (utility_mount, worktree))]
     relative = set()
     for name in inputs:
-        path = Path(os.path.realpath(worktree / name, strict=False))
+        path = Path(os.path.realpath(build_input_path(current, name), strict=False))
         for root in roots:
             if path.is_relative_to(root):
                 relative.add(str(path.relative_to(root)))
@@ -945,7 +973,7 @@ def generated_input_paths(current, inputs):
     slot = Path(os.path.realpath(current["slot"], strict=False))
     generated = set()
     for name in inputs:
-        path = Path(os.path.realpath(Path(current["worktree"]) / name, strict=False))
+        path = Path(os.path.realpath(build_input_path(current, name), strict=False))
         if path.is_relative_to(slot) and not repo_relative_inputs(current, [str(path)]):
             generated.add(str(path))
     return generated
@@ -1106,7 +1134,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
         if not (repo_relative_inputs(current, [name])
                 or generated_input_paths(current, [name])):
             continue
-        if not os.path.exists(Path(current["worktree"]) / name):
+        if not build_input_path(current, name).exists():
             sources = [dep for dep, info in matching_dep_files(record, snapshot).items()
                        if name in info["inputs"]]
             raise ValueError(f"missing compiler input content for {path}: {name} "
@@ -1770,7 +1798,7 @@ def main(argv=None):
         check_host_memory()
         check_capacity(args.capacity_id)
         check_owner(target, args.owner)
-        (SOURCE_ROOT / f"slot-{selected_slot}").mkdir(parents=True, exist_ok=True)
+        prepare_source_mount(source_mount(target))
         if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
             parser.error("--unit must be a unit name, not a path")
         request = target / "receipts" / f"{args.unit}.request.json"
