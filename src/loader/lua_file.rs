@@ -348,7 +348,7 @@ fn contextual_lua_load_error(
 }
 
 /// Transform path to WoW-style chunk name for debugstack.
-fn wow_chunk_name(path: &Path) -> String {
+pub(crate) fn wow_chunk_name(path: &Path) -> String {
     let path_str = path.display().to_string().replace('\\', "/");
     if let Some(pos) = path_str.find("AddOns/") {
         format!("@Interface/{}", &path_str[pos..])

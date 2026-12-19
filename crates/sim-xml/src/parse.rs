@@ -37,53 +37,83 @@ pub fn parse_xml_file(path: &std::path::Path) -> Result<UiXml, XmlLoadError> {
     Ok(ui)
 }
 
-fn script_handler_lines(
-    contents: &str,
-) -> Result<std::collections::HashMap<String, std::collections::VecDeque<usize>>, quick_xml::DeError>
-{
-    use quick_xml::events::Event;
+type HandlerLines = std::collections::HashMap<String, std::collections::VecDeque<usize>>;
+
+struct ScanPosition {
+    offset: usize,
+    line: usize,
+}
+
+impl Default for ScanPosition {
+    fn default() -> Self {
+        Self { offset: 0, line: 1 }
+    }
+}
+
+fn script_handler_lines(contents: &str) -> Result<HandlerLines, quick_xml::DeError> {
     let mut reader = quick_xml::Reader::from_str(contents);
-    let mut queues: std::collections::HashMap<String, std::collections::VecDeque<usize>> =
-        std::collections::HashMap::new();
-    let mut stack: Vec<String> = Vec::new();
-    let mut offset = 0;
-    let mut line = 1;
-    loop {
-        let event = reader
-            .read_event()
-            .map_err(quick_xml::DeError::InvalidXml)?;
-        let end = reader.buffer_position() as usize;
-        let event_line = line;
-        line += contents.as_bytes()[offset..end]
-            .iter()
-            .filter(|byte| **byte == b'\n')
-            .count();
-        offset = end;
-        match event {
-            Event::Start(element) => {
-                let name = String::from_utf8_lossy(element.name().as_ref()).to_string();
-                if stack.last().is_some_and(|parent| parent == "Scripts") {
-                    queues
-                        .entry(name.clone())
-                        .or_default()
-                        .push_back(event_line);
-                }
-                stack.push(name);
-            }
-            Event::Empty(element) => {
-                let name = String::from_utf8_lossy(element.name().as_ref()).to_string();
-                if stack.last().is_some_and(|parent| parent == "Scripts") {
-                    queues.entry(name).or_default().push_back(event_line);
-                }
-            }
-            Event::End(_) => {
-                stack.pop();
-            }
-            Event::Eof => break,
-            _ => {}
-        }
+    let mut queues = HandlerLines::new();
+    let mut stack = Vec::new();
+    let mut position = ScanPosition::default();
+    while let Some((event, event_line)) = next_xml_event(&mut reader, contents, &mut position)? {
+        apply_script_handler_event(event, &mut stack, &mut queues, event_line);
     }
     Ok(queues)
+}
+
+fn next_xml_event<'a>(
+    reader: &mut quick_xml::Reader<&'a str>,
+    contents: &str,
+    position: &mut ScanPosition,
+) -> Result<Option<(quick_xml::events::Event<'a>, usize)>, quick_xml::DeError> {
+    let event = reader
+        .read_event()
+        .map_err(quick_xml::DeError::InvalidXml)?;
+    if matches!(event, quick_xml::events::Event::Eof) {
+        return Ok(None);
+    }
+    let event_line = position.line;
+    let end = reader.buffer_position() as usize;
+    position.line += contents.as_bytes()[position.offset..end]
+        .iter()
+        .filter(|byte| **byte == b'\n')
+        .count();
+    position.offset = end;
+    Ok(Some((event, event_line)))
+}
+
+fn apply_script_handler_event(
+    event: quick_xml::events::Event<'_>,
+    stack: &mut Vec<String>,
+    queues: &mut HandlerLines,
+    event_line: usize,
+) {
+    use quick_xml::events::Event;
+    match event {
+        Event::Start(element) => {
+            let name = xml_element_name(&element);
+            record_script_handler(stack, queues, &name, event_line);
+            stack.push(name);
+        }
+        Event::Empty(element) => {
+            let name = xml_element_name(&element);
+            record_script_handler(stack, queues, &name, event_line);
+        }
+        Event::End(_) => {
+            stack.pop();
+        }
+        _ => {}
+    }
+}
+
+fn xml_element_name(element: &quick_xml::events::BytesStart<'_>) -> String {
+    String::from_utf8_lossy(element.name().as_ref()).to_string()
+}
+
+fn record_script_handler(stack: &[String], queues: &mut HandlerLines, name: &str, line: usize) {
+    if stack.last().is_some_and(|parent| parent == "Scripts") {
+        queues.entry(name.to_string()).or_default().push_back(line);
+    }
 }
 
 fn assign_script_source_lines(ui: &mut UiXml, contents: &str) -> Result<(), quick_xml::DeError> {
@@ -94,10 +124,18 @@ fn assign_script_source_lines(ui: &mut UiXml, contents: &str) -> Result<(), quic
     Ok(())
 }
 
-fn assign_ui_element_lines(
-    element: &mut super::types::XmlElement,
-    queues: &mut std::collections::HashMap<String, std::collections::VecDeque<usize>>,
-) {
+fn assign_ui_element_lines(element: &mut super::types::XmlElement, queues: &mut HandlerLines) {
+    use super::types::XmlElement;
+    if let XmlElement::ScopedModifier(scoped) = element {
+        for child in &mut scoped.elements {
+            assign_ui_element_lines(child, queues);
+        }
+        return;
+    }
+    assign_frame_element_lines(element, queues);
+}
+
+fn assign_frame_element_lines(element: &mut super::types::XmlElement, queues: &mut HandlerLines) {
     use super::types::XmlElement;
     match element {
         XmlElement::Frame(frame)
@@ -121,154 +159,260 @@ fn assign_ui_element_lines(
         | XmlElement::EventEditBox(frame)
         | XmlElement::DropdownButton(frame)
         | XmlElement::DropDownToggleButton(frame) => assign_frame_lines(frame, queues),
-        XmlElement::ScopedModifier(scoped) => {
-            for child in &mut scoped.elements {
-                assign_ui_element_lines(child, queues);
-            }
-        }
         _ => {}
     }
 }
 
-fn assign_script_lines(
-    scripts: &mut super::types_support::ScriptsXml,
-    queues: &mut std::collections::HashMap<String, std::collections::VecDeque<usize>>,
-) {
-    macro_rules! assign {
-        ($name:literal, $field:ident) => {
-            for script in &mut scripts.$field {
-                if let Some(line) = queues.get_mut($name).and_then(|queue| queue.pop_front()) {
-                    script.source_line = line;
-                }
-            }
-        };
-    }
-    assign!("OnLoad", on_load);
-    assign!("OnEvent", on_event);
-    assign!("OnUpdate", on_update);
-    assign!("OnMovieFinished", on_movie_finished);
-    assign!("OnClick", on_click);
-    assign!("OnDoubleClick", on_double_click);
-    assign!("OnShow", on_show);
-    assign!("OnHide", on_hide);
-    assign!("OnEnter", on_enter);
-    assign!("OnLeave", on_leave);
-    assign!("OnMouseDown", on_mouse_down);
-    assign!("OnMouseUp", on_mouse_up);
-    assign!("OnMouseWheel", on_mouse_wheel);
-    assign!("OnUiMapChanged", on_ui_map_changed);
-    assign!("OnDragStart", on_drag_start);
-    assign!("OnDragStop", on_drag_stop);
-    assign!("OnReceiveDrag", on_receive_drag);
-    assign!("OnEnterPressed", on_enter_pressed);
-    assign!("OnEscapePressed", on_escape_pressed);
-    assign!("OnTabPressed", on_tab_pressed);
-    assign!("OnSpacePressed", on_space_pressed);
-    assign!("OnArrowPressed", on_arrow_pressed);
-    assign!("OnCursorChanged", on_cursor_changed);
-    assign!("OnTextChanged", on_text_changed);
-    assign!("OnTextSet", on_text_set);
-    assign!("OnChar", on_char);
-    assign!("OnEditFocusGained", on_edit_focus_gained);
-    assign!("OnEditFocusLost", on_edit_focus_lost);
-    assign!("OnInputLanguageChanged", on_input_language_changed);
-    assign!("OnKeyDown", on_key_down);
-    assign!("OnKeyUp", on_key_up);
-    assign!("OnGamePadStick", on_game_pad_stick);
-    assign!("OnValueChanged", on_value_changed);
-    assign!("OnHorizontalScroll", on_horizontal_scroll);
-    assign!("OnVerticalScroll", on_vertical_scroll);
-    assign!("OnScrollRangeChanged", on_scroll_range_changed);
-    assign!("OnEnable", on_enable);
-    assign!("OnDisable", on_disable);
-    assign!("OnSizeChanged", on_size_changed);
-    assign!("OnAttributeChanged", on_attribute_changed);
-    assign!("OnHyperlinkClick", on_hyperlink_click);
-    assign!("OnHyperlinkEnter", on_hyperlink_enter);
-    assign!("OnHyperlinkLeave", on_hyperlink_leave);
-    assign!("OnPlay", on_play);
-    assign!("OnFinished", on_finished);
-    assign!("OnStop", on_stop);
-    assign!("OnLoop", on_loop);
-    assign!("OnPause", on_pause);
-    assign!("OnTooltipCleared", on_tooltip_cleared);
-    assign!("OnTooltipAddMoney", on_tooltip_add_money);
-    assign!("OnTooltipSetDefaultAnchor", on_tooltip_set_default_anchor);
-    assign!("OnTooltipSetFramestack", on_tooltip_set_framestack);
-    assign!("OnTooltipSetQuest", on_tooltip_set_quest);
-    assign!("OnTooltipSetSpell", on_tooltip_set_spell);
-    assign!("OnTooltipSetItem", on_tooltip_set_item);
-    assign!("OnTooltipSetUnit", on_tooltip_set_unit);
-    assign!("PreClick", pre_click);
-    assign!("PostClick", post_click);
+fn assign_script_lines(scripts: &mut super::types_support::ScriptsXml, queues: &mut HandlerLines) {
+    assign_frame_lifecycle_lines(scripts, queues);
+    assign_pointer_lifecycle_lines(scripts, queues);
+    assign_text_input_lines(scripts, queues);
+    assign_animation_and_tooltip_lines(scripts, queues);
 }
 
-fn assign_frame_lines(
-    frame: &mut super::types::FrameXml,
-    queues: &mut std::collections::HashMap<String, std::collections::VecDeque<usize>>,
+fn assign_script_field(
+    scripts: &mut [super::types_support::ScriptBodyXml],
+    queue: Option<&mut std::collections::VecDeque<usize>>,
 ) {
+    let Some(queue) = queue else {
+        return;
+    };
+    for script in scripts {
+        if let Some(line) = queue.pop_front() {
+            script.source_line = line;
+        }
+    }
+}
+
+fn assign_script_field_by_name(
+    scripts: &mut [super::types_support::ScriptBodyXml],
+    queues: &mut HandlerLines,
+    name: &str,
+) {
+    assign_script_field(scripts, queues.get_mut(name));
+}
+
+fn assign_frame_lifecycle_lines(
+    scripts: &mut super::types_support::ScriptsXml,
+    queues: &mut HandlerLines,
+) {
+    assign_script_field_by_name(&mut scripts.on_load, queues, "OnLoad");
+    assign_script_field_by_name(&mut scripts.on_event, queues, "OnEvent");
+    assign_script_field_by_name(&mut scripts.on_update, queues, "OnUpdate");
+    assign_script_field_by_name(&mut scripts.on_movie_finished, queues, "OnMovieFinished");
+    assign_script_field_by_name(&mut scripts.on_click, queues, "OnClick");
+    assign_script_field_by_name(&mut scripts.on_double_click, queues, "OnDoubleClick");
+    assign_script_field_by_name(&mut scripts.on_show, queues, "OnShow");
+    assign_script_field_by_name(&mut scripts.on_hide, queues, "OnHide");
+    assign_script_field_by_name(&mut scripts.pre_click, queues, "PreClick");
+    assign_script_field_by_name(&mut scripts.post_click, queues, "PostClick");
+}
+
+fn assign_pointer_lifecycle_lines(
+    scripts: &mut super::types_support::ScriptsXml,
+    queues: &mut HandlerLines,
+) {
+    assign_script_field_by_name(&mut scripts.on_enter, queues, "OnEnter");
+    assign_script_field_by_name(&mut scripts.on_leave, queues, "OnLeave");
+    assign_script_field_by_name(&mut scripts.on_mouse_down, queues, "OnMouseDown");
+    assign_script_field_by_name(&mut scripts.on_mouse_up, queues, "OnMouseUp");
+    assign_script_field_by_name(&mut scripts.on_mouse_wheel, queues, "OnMouseWheel");
+    assign_script_field_by_name(&mut scripts.on_ui_map_changed, queues, "OnUiMapChanged");
+    assign_script_field_by_name(&mut scripts.on_drag_start, queues, "OnDragStart");
+    assign_script_field_by_name(&mut scripts.on_drag_stop, queues, "OnDragStop");
+    assign_script_field_by_name(&mut scripts.on_receive_drag, queues, "OnReceiveDrag");
+    assign_script_field_by_name(&mut scripts.on_enter_pressed, queues, "OnEnterPressed");
+    assign_script_field_by_name(&mut scripts.on_escape_pressed, queues, "OnEscapePressed");
+}
+
+fn assign_text_input_lines(
+    scripts: &mut super::types_support::ScriptsXml,
+    queues: &mut HandlerLines,
+) {
+    assign_script_field_by_name(&mut scripts.on_tab_pressed, queues, "OnTabPressed");
+    assign_script_field_by_name(&mut scripts.on_space_pressed, queues, "OnSpacePressed");
+    assign_script_field_by_name(&mut scripts.on_arrow_pressed, queues, "OnArrowPressed");
+    assign_script_field_by_name(&mut scripts.on_cursor_changed, queues, "OnCursorChanged");
+    assign_script_field_by_name(&mut scripts.on_text_changed, queues, "OnTextChanged");
+    assign_script_field_by_name(&mut scripts.on_text_set, queues, "OnTextSet");
+    assign_script_field_by_name(&mut scripts.on_char, queues, "OnChar");
+    assign_script_field_by_name(
+        &mut scripts.on_edit_focus_gained,
+        queues,
+        "OnEditFocusGained",
+    );
+    assign_script_field_by_name(&mut scripts.on_edit_focus_lost, queues, "OnEditFocusLost");
+    assign_script_field_by_name(
+        &mut scripts.on_input_language_changed,
+        queues,
+        "OnInputLanguageChanged",
+    );
+    assign_script_field_by_name(&mut scripts.on_key_down, queues, "OnKeyDown");
+    assign_script_field_by_name(&mut scripts.on_key_up, queues, "OnKeyUp");
+    assign_script_field_by_name(&mut scripts.on_game_pad_stick, queues, "OnGamePadStick");
+}
+
+fn assign_animation_and_tooltip_lines(
+    scripts: &mut super::types_support::ScriptsXml,
+    queues: &mut HandlerLines,
+) {
+    assign_scroll_state_lines(scripts, queues);
+    assign_animation_and_hyperlink_lines(scripts, queues);
+    assign_tooltip_lines(scripts, queues);
+}
+
+fn assign_scroll_state_lines(
+    scripts: &mut super::types_support::ScriptsXml,
+    queues: &mut HandlerLines,
+) {
+    assign_script_field_by_name(&mut scripts.on_value_changed, queues, "OnValueChanged");
+    assign_script_field_by_name(
+        &mut scripts.on_horizontal_scroll,
+        queues,
+        "OnHorizontalScroll",
+    );
+    assign_script_field_by_name(&mut scripts.on_vertical_scroll, queues, "OnVerticalScroll");
+    assign_script_field_by_name(
+        &mut scripts.on_scroll_range_changed,
+        queues,
+        "OnScrollRangeChanged",
+    );
+    assign_script_field_by_name(&mut scripts.on_enable, queues, "OnEnable");
+    assign_script_field_by_name(&mut scripts.on_disable, queues, "OnDisable");
+    assign_script_field_by_name(&mut scripts.on_size_changed, queues, "OnSizeChanged");
+    assign_script_field_by_name(
+        &mut scripts.on_attribute_changed,
+        queues,
+        "OnAttributeChanged",
+    );
+}
+
+fn assign_animation_and_hyperlink_lines(
+    scripts: &mut super::types_support::ScriptsXml,
+    queues: &mut HandlerLines,
+) {
+    assign_script_field_by_name(&mut scripts.on_hyperlink_click, queues, "OnHyperlinkClick");
+    assign_script_field_by_name(&mut scripts.on_hyperlink_enter, queues, "OnHyperlinkEnter");
+    assign_script_field_by_name(&mut scripts.on_hyperlink_leave, queues, "OnHyperlinkLeave");
+    assign_script_field_by_name(&mut scripts.on_play, queues, "OnPlay");
+    assign_script_field_by_name(&mut scripts.on_finished, queues, "OnFinished");
+    assign_script_field_by_name(&mut scripts.on_stop, queues, "OnStop");
+    assign_script_field_by_name(&mut scripts.on_loop, queues, "OnLoop");
+    assign_script_field_by_name(&mut scripts.on_pause, queues, "OnPause");
+}
+
+fn assign_tooltip_lines(scripts: &mut super::types_support::ScriptsXml, queues: &mut HandlerLines) {
+    assign_script_field_by_name(&mut scripts.on_tooltip_cleared, queues, "OnTooltipCleared");
+    assign_script_field_by_name(
+        &mut scripts.on_tooltip_add_money,
+        queues,
+        "OnTooltipAddMoney",
+    );
+    assign_script_field_by_name(
+        &mut scripts.on_tooltip_set_default_anchor,
+        queues,
+        "OnTooltipSetDefaultAnchor",
+    );
+    assign_script_field_by_name(
+        &mut scripts.on_tooltip_set_framestack,
+        queues,
+        "OnTooltipSetFramestack",
+    );
+    assign_script_field_by_name(
+        &mut scripts.on_tooltip_set_quest,
+        queues,
+        "OnTooltipSetQuest",
+    );
+    assign_script_field_by_name(
+        &mut scripts.on_tooltip_set_spell,
+        queues,
+        "OnTooltipSetSpell",
+    );
+    assign_script_field_by_name(&mut scripts.on_tooltip_set_item, queues, "OnTooltipSetItem");
+    assign_script_field_by_name(&mut scripts.on_tooltip_set_unit, queues, "OnTooltipSetUnit");
+}
+
+fn assign_frame_lines(frame: &mut super::types::FrameXml, queues: &mut HandlerLines) {
     if let Some(scripts) = frame.scripts_mut() {
         assign_script_lines(scripts, queues);
     }
     for child in &mut frame.children {
-        match child {
-            super::types::FrameChildElement::Frames(frames) => {
-                for element in &mut frames.elements {
-                    match element {
-                        super::types_elements::FrameElement::Frame(frame)
-                        | super::types_elements::FrameElement::Button(frame)
-                        | super::types_elements::FrameElement::CheckButton(frame)
-                        | super::types_elements::FrameElement::EditBox(frame)
-                        | super::types_elements::FrameElement::ScrollFrame(frame)
-                        | super::types_elements::FrameElement::Slider(frame)
-                        | super::types_elements::FrameElement::StatusBar(frame)
-                        | super::types_elements::FrameElement::GameTooltip(frame)
-                        | super::types_elements::FrameElement::ColorSelect(frame)
-                        | super::types_elements::FrameElement::Model(frame)
-                        | super::types_elements::FrameElement::ModelScene(frame)
-                        | super::types_elements::FrameElement::EventFrame(frame) => {
-                            assign_frame_lines(frame, queues);
-                        }
-                        _ => {}
-                    }
-                }
+        assign_frame_child_lines(child, queues);
+    }
+}
+
+fn assign_frame_child_lines(
+    child: &mut super::types::FrameChildElement,
+    queues: &mut HandlerLines,
+) {
+    match child {
+        super::types::FrameChildElement::Frames(frames) => {
+            for element in &mut frames.elements {
+                assign_nested_frame_element_lines(element, queues);
             }
-            super::types::FrameChildElement::Frame(frame)
-            | super::types::FrameChildElement::Button(frame)
-            | super::types::FrameChildElement::CheckButton(frame)
-            | super::types::FrameChildElement::EditBox(frame)
-            | super::types::FrameChildElement::ScrollFrame(frame)
-            | super::types::FrameChildElement::Slider(frame)
-            | super::types::FrameChildElement::StatusBar(frame)
-            | super::types::FrameChildElement::GameTooltip(frame)
-            | super::types::FrameChildElement::ColorSelect(frame)
-            | super::types::FrameChildElement::Model(frame)
-            | super::types::FrameChildElement::ModelScene(frame)
-            | super::types::FrameChildElement::EventFrame(frame) => {
-                assign_frame_lines(frame, queues);
-            }
-            super::types::FrameChildElement::Layers(layers) => {
-                for layer in &mut layers.layers {
-                    for element in &mut layer.elements {
-                        match element {
-                            super::types_elements::LayerElement::FontString(fs) => {
-                                if let Some(scripts) = &mut fs.scripts {
-                                    assign_script_lines(scripts, queues);
-                                }
-                            }
-                            super::types_elements::LayerElement::Texture(tex)
-                            | super::types_elements::LayerElement::Line(tex)
-                            | super::types_elements::LayerElement::MaskTexture(tex) => {
-                                if let Some(scripts) = &mut tex.scripts {
-                                    assign_script_lines(scripts, queues);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            _ => {}
         }
+        super::types::FrameChildElement::Frame(frame)
+        | super::types::FrameChildElement::Button(frame)
+        | super::types::FrameChildElement::CheckButton(frame)
+        | super::types::FrameChildElement::EditBox(frame)
+        | super::types::FrameChildElement::ScrollFrame(frame)
+        | super::types::FrameChildElement::Slider(frame)
+        | super::types::FrameChildElement::StatusBar(frame)
+        | super::types::FrameChildElement::GameTooltip(frame)
+        | super::types::FrameChildElement::ColorSelect(frame)
+        | super::types::FrameChildElement::Model(frame)
+        | super::types::FrameChildElement::ModelScene(frame)
+        | super::types::FrameChildElement::EventFrame(frame) => assign_frame_lines(frame, queues),
+        super::types::FrameChildElement::Layers(layers) => assign_layer_lines(layers, queues),
+        _ => {}
+    }
+}
+
+fn assign_nested_frame_element_lines(
+    element: &mut super::types_elements::FrameElement,
+    queues: &mut HandlerLines,
+) {
+    use super::types_elements::FrameElement;
+    match element {
+        FrameElement::Frame(frame)
+        | FrameElement::Button(frame)
+        | FrameElement::CheckButton(frame)
+        | FrameElement::EditBox(frame)
+        | FrameElement::ScrollFrame(frame)
+        | FrameElement::Slider(frame)
+        | FrameElement::StatusBar(frame)
+        | FrameElement::GameTooltip(frame)
+        | FrameElement::ColorSelect(frame)
+        | FrameElement::Model(frame)
+        | FrameElement::ModelScene(frame)
+        | FrameElement::EventFrame(frame) => assign_frame_lines(frame, queues),
+        _ => {}
+    }
+}
+
+fn assign_layer_lines(layers: &mut super::types_elements::LayersXml, queues: &mut HandlerLines) {
+    for layer in &mut layers.layers {
+        for element in &mut layer.elements {
+            match element {
+                super::types_elements::LayerElement::FontString(fs) => {
+                    assign_optional_scripts(&mut fs.scripts, queues);
+                }
+                super::types_elements::LayerElement::Texture(tex)
+                | super::types_elements::LayerElement::Line(tex)
+                | super::types_elements::LayerElement::MaskTexture(tex) => {
+                    assign_optional_scripts(&mut tex.scripts, queues);
+                }
+            }
+        }
+    }
+}
+
+fn assign_optional_scripts(
+    scripts: &mut Option<super::types_support::ScriptsXml>,
+    queues: &mut HandlerLines,
+) {
+    if let Some(scripts) = scripts {
+        assign_script_lines(scripts, queues);
     }
 }
 

@@ -35,16 +35,11 @@ pub fn resolve_path_case_insensitive(base: &Path, path: &str) -> Option<PathBuf>
     }
 }
 
-/// Resolve a path relative to xml_dir, with fallback to addon_root.
-/// Some addons use paths relative to addon root instead of the XML file location.
-/// Uses case-insensitive matching for compatibility with WoW (Windows/macOS).
-pub fn virtual_path_from_disk(path: &Path) -> String {
-    let normalized = path.display().to_string().replace('\\', "/");
-    if let Some(pos) = normalized.find("AddOns/") {
-        format!("Interface/{}", &normalized[pos..])
-    } else {
-        normalized
-    }
+#[derive(Clone, Copy)]
+enum ResolveBase {
+    InterfaceAddons,
+    XmlDir,
+    AddonRoot,
 }
 
 pub fn normalize_virtual_path(base: &str, relative: &str) -> String {
@@ -71,72 +66,51 @@ pub fn resolve_xml_path_with_virtual(
     file: &str,
 ) -> (PathBuf, String) {
     let normalized = normalize_path(file);
-    if let Some(interface_path) = resolve_interface_addons_path(addon_root, &normalized) {
-        return (interface_path, normalize_virtual_path("", &normalized));
-    }
-    let primary = xml_dir.join(&normalized);
-    if primary.exists() {
-        return (
-            primary,
-            normalize_virtual_path(xml_virtual_dir, &normalized),
-        );
-    }
-    if let Some(resolved) = resolve_path_case_insensitive(xml_dir, &normalized) {
-        return (
-            resolved,
-            normalize_virtual_path(xml_virtual_dir, &normalized),
-        );
-    }
-    let fallback = addon_root.join(&normalized);
-    if fallback.exists() {
-        return (
-            fallback,
-            normalize_virtual_path(addon_virtual_root, &normalized),
-        );
-    }
-    if let Some(resolved) = resolve_path_case_insensitive(addon_root, &normalized) {
-        return (
-            resolved,
-            normalize_virtual_path(addon_virtual_root, &normalized),
-        );
-    }
-    (
-        primary,
-        normalize_virtual_path(xml_virtual_dir, &normalized),
-    )
+    let (path, base) = resolve_path_and_base(xml_dir, addon_root, &normalized);
+    let virtual_dir = match base {
+        ResolveBase::InterfaceAddons => "",
+        ResolveBase::XmlDir => xml_virtual_dir,
+        ResolveBase::AddonRoot => addon_virtual_root,
+    };
+    (path, normalize_virtual_path(virtual_dir, &normalized))
 }
 
+/// Resolve a path relative to xml_dir, with fallback to addon_root.
+/// Some addons use paths relative to addon root instead of the XML file location.
+/// Uses case-insensitive matching for compatibility with WoW (Windows/macOS).
 pub fn resolve_path_with_fallback(xml_dir: &Path, addon_root: &Path, file: &str) -> PathBuf {
     let normalized = normalize_path(file);
+    resolve_path_and_base(xml_dir, addon_root, &normalized).0
+}
 
-    if let Some(interface_path) = resolve_interface_addons_path(addon_root, &normalized) {
-        return interface_path;
+fn resolve_path_and_base(
+    xml_dir: &Path,
+    addon_root: &Path,
+    normalized: &str,
+) -> (PathBuf, ResolveBase) {
+    if let Some(interface_path) = resolve_interface_addons_path(addon_root, normalized) {
+        return (interface_path, ResolveBase::InterfaceAddons);
     }
-
     // Try case-sensitive first (faster)
-    let primary = xml_dir.join(&normalized);
+    let primary = xml_dir.join(normalized);
     if primary.exists() {
-        return primary;
+        return (primary, ResolveBase::XmlDir);
     }
-
     // Try case-insensitive in xml_dir
-    if let Some(resolved) = resolve_path_case_insensitive(xml_dir, &normalized) {
-        return resolved;
+    if let Some(resolved) = resolve_path_case_insensitive(xml_dir, normalized) {
+        return (resolved, ResolveBase::XmlDir);
     }
-
     // Try case-sensitive fallback to addon root
-    let fallback = addon_root.join(&normalized);
+    let fallback = addon_root.join(normalized);
     if fallback.exists() {
-        return fallback;
+        return (fallback, ResolveBase::AddonRoot);
     }
-
     // Try case-insensitive in addon_root
-    if let Some(resolved) = resolve_path_case_insensitive(addon_root, &normalized) {
-        return resolved;
+    if let Some(resolved) = resolve_path_case_insensitive(addon_root, normalized) {
+        return (resolved, ResolveBase::AddonRoot);
     }
-
     // Return primary path (will result in error with correct path)
-    primary
+    (primary, ResolveBase::XmlDir)
 }
 
 fn resolve_interface_addons_path(addon_root: &Path, normalized: &str) -> Option<PathBuf> {
