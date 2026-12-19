@@ -682,7 +682,7 @@ fn describe_fast_script_miss(handler_name: &str, script: &crate::xml::ScriptBody
 macro_rules! actor_script_fields {
     ($count:expr; $(($name:literal, $field:ident)),+ $(,)?) => {
         pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
-            matches!(handler, $($name)|+)
+            matches!(handler, "OnLoad" | "OnUpdate" | $($name)|+)
         }
 
         fn actor_method_only_handlers(
@@ -694,13 +694,11 @@ macro_rules! actor_script_fields {
 }
 
 actor_script_fields! {
-    6;
+    4;
     ("OnAnimFinished", on_anim_finished),
-    ("OnLoad", on_load),
     ("OnModelCleared", on_model_cleared),
     ("OnModelLoaded", on_model_loaded),
     ("OnModelLoading", on_model_loading),
-    ("OnUpdate", on_update),
 }
 
 fn base_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 10] {
