@@ -1,4 +1,4 @@
-//! Already-loaded addon module registry shared by PTR and Forever.
+//! Already-loaded addon module registry shared by Retail, PTR and Forever.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path};
@@ -40,7 +40,10 @@ pub(crate) struct ModuleToken {
 /// One profile decision for publication and TOC/XML completion tracking.
 pub(crate) const fn enabled() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
 }
 
 /// Install before secure-environment copying; only Forever publishes `require`.
