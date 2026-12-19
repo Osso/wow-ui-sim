@@ -84,30 +84,36 @@ pub struct InsetsXml {
     pub bottom: Option<f32>,
     #[serde(rename = "AbsInset")]
     pub abs_inset: Option<AbsInsetXml>,
+    #[serde(rename = "RelInset")]
+    pub rel_inset: Option<AbsInsetXml>,
 }
 
 impl InsetsXml {
     pub fn left(&self) -> f32 {
         self.left
             .or_else(|| self.abs_inset.as_ref()?.left)
+            .or_else(|| self.rel_inset.as_ref()?.left)
             .unwrap_or(0.0)
     }
 
     pub fn right(&self) -> f32 {
         self.right
             .or_else(|| self.abs_inset.as_ref()?.right)
+            .or_else(|| self.rel_inset.as_ref()?.right)
             .unwrap_or(0.0)
     }
 
     pub fn top(&self) -> f32 {
         self.top
             .or_else(|| self.abs_inset.as_ref()?.top)
+            .or_else(|| self.rel_inset.as_ref()?.top)
             .unwrap_or(0.0)
     }
 
     pub fn bottom(&self) -> f32 {
         self.bottom
             .or_else(|| self.abs_inset.as_ref()?.bottom)
+            .or_else(|| self.rel_inset.as_ref()?.bottom)
             .unwrap_or(0.0)
     }
 }

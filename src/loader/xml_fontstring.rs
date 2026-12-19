@@ -249,10 +249,13 @@ fn append_fontstring_anchor_code(
 }
 
 fn default_fontstring_anchor_point(fontstring: &crate::xml::FontStringXml) -> &str {
-    match fontstring.justify_h.as_deref() {
-        Some("LEFT") => "LEFT",
-        Some("RIGHT") => "RIGHT",
-        _ => "CENTER",
+    let justify = fontstring.justify_h.as_deref();
+    if justify.is_some_and(|value| value.eq_ignore_ascii_case("LEFT")) {
+        "LEFT"
+    } else if justify.is_some_and(|value| value.eq_ignore_ascii_case("RIGHT")) {
+        "RIGHT"
+    } else {
+        "CENTER"
     }
 }
 
