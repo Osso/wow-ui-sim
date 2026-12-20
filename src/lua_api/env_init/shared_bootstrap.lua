@@ -203,7 +203,6 @@ local function createForbiddenObjectTable(object)
 end
 
 local readStackTaint = debug.getstacktaint
-local markSlotTaint = __sim_mark_slot_taint
 
 local function namedForbiddenFrameMetatable(object, normal_index)
   local wrappers = {}
@@ -229,7 +228,7 @@ local function namedForbiddenFrameMetatable(object, normal_index)
       local taint = readStackTaint()
       object[key] = value
       if taint then
-        markSlotTaint(view, key, taint)
+        __sim_mark_slot_taint(view, key, taint)
       end
     end,
   }
