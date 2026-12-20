@@ -50,6 +50,7 @@ fn assert_housing_metadata(env: &WowLuaEnv, expected: &serde_json::Value) {
     );
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 fn assert_housing_publication(ptr: bool) {
     let expected = pinned_housing_result(ptr);
     assert_eq!(
@@ -76,8 +77,19 @@ fn patch_12_1_5_housing_result_enums_ptr() {
     assert_housing_publication(true);
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 #[test]
 fn patch_12_1_5_housing_result_enums_preserves_retail() {
     assert_housing_publication(false);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_housing_result_matches_pinned_publication() {
+    // The Forever cache and wowf/enums.yaml agree with all 113 entries in the
+    // newer register record, not only the initial success code.
+    let env = WowLuaEnv::new().unwrap();
+    let expected = pinned_housing_result(true);
+    assert_housing_members(&env, &expected);
+    assert_housing_metadata(&env, &expected);
 }

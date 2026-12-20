@@ -161,7 +161,7 @@ pub const SEQUENTIAL_ENUMS: &[SeqEnumDef] = &[
     NEIGHBORHOOD_OWNER_TYPE,
     HOUSING_LAYOUT_RESTRICTION,
     HOUSING_EXPERT_SUBMODE_RESTRICTION,
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     HOUSING_RESULT,
     #[cfg(feature = "retail-12-1-0")]
     HOUSING_PET_BEHAVIOR_TYPE,
@@ -225,7 +225,7 @@ pub const EXPLICIT_ENUMS: &[EnumDef] = &[
     EDIT_MODE_SYSTEM_META,
     #[cfg(feature = "retail-12-1-0")]
     RAID_DISPEL_OVERLAY_TYPE_META,
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     HOUSING_RESULT_META,
     #[cfg(feature = "retail-12-1-0")]
     HOUSING_PET_BEHAVIOR_TYPE_META,
