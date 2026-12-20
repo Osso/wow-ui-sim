@@ -65,7 +65,10 @@ fn assert_pinned_publication(source: &str, name: &str) {
     let query = pinned_check_query(name, &expected);
     for _ in 0..2 {
         let verified: bool = env.eval(&query).unwrap();
-        assert!(verified, "Enum.{name} and metadata did not match pinned values");
+        assert!(
+            verified,
+            "Enum.{name} and metadata did not match pinned values"
+        );
         env.loader_env().restore_post_cleanup_globals().unwrap();
         assert_pinned_identity(&env, name);
     }
