@@ -560,7 +560,11 @@ fn test_c_timer_new_timer_callback_receives_handle() {
     assert_eq!(callback_id, expected_id);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-ptr"
+))]
 #[test]
 fn timer_proxy_displays_shared_container_identity() {
     let env = WowLuaEnv::new().unwrap();
