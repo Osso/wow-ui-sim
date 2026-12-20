@@ -121,9 +121,20 @@ are resolved on every build.
 
 ### Linux test dylib and codegen units
 
-On Linux, `tests/integration.rs` links `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into the test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 16`.
+On Linux, `tests/integration.rs` links `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into the test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev]` sets `lto = "off"` and `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 256` (2026-12-20).
 
 Measured 2026-10-29 on an incremental-primed slot (one-line library edit, `CPUUsageNSec` of the slot unit): static ~98 CPU-s; dylib only 78–95; dylib + 16 codegen units 58–75 (median 68). The first cold build with 16 codegen units cost ~488 CPU-s. The ≤60 CPU-s target is not yet met. Raw receipts and the Cargo timing report are kept in the private handoff (compile-edit-60).
+
+Measured 2026-12-20 at `c2bec7ceca` (Retail `cargo test --no-run --lib --test integration --bin wow-sim -j 1`, retained incremental cache, process-tree CPU-s; private handoff incremental-knob-trials-b). With `lto = false`, rustc still runs local ThinLTO, which regenerated 15 of 16 core objects on each semantic edit:
+
+| Edit | `lto = false`, 16 CGUs | `lto = "off"`, 256 CGUs |
+|---|---:|---:|
+| doc comment | 199 | 185 |
+| C API body | 623 | 147 |
+| Lua API body | 641 | 131 |
+| test body | 156 | 146 |
+
+The `lto = "off"` profile runs tests and `lua-errors` about 10–13% slower. The remaining ~130–185 CPU-s floor is frontend, metadata and relinking of the whole core crate.
 
 ### Slot size limit
 
