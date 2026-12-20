@@ -44,8 +44,9 @@ After admission and lease validation, the launcher removes dangling top-level
 links from the selected slot's destination before binding the current worktree.
 
 The launcher owns the slot lease. `--slot auto`, or omitting `--slot`, picks the
-first free slot in `SLOTS` by exclusive `O_EXCL` creation of `slot-N/.owner`
-(mode `0600`, exact `--owner` string, no newline). Explicit `--slot N` claims an
+first available slot in `SLOTS` by exclusive `O_EXCL` creation of `slot-N/.owner`
+(mode `0600`, exact `--owner` string, no newline). Auto claims skip a slot if its
+`.owner.lock` is held. Explicit `--slot N` waits for that lock, then claims an
 absent owner, reuses an owner equal to `--owner`, and rejects a foreign owner.
 Owner names must contain non-whitespace text and must not contain `/` or `..`;
 invalid names are rejected before any claim, run, or release. Claims and releases
@@ -55,10 +56,11 @@ to another claim or release. `full-suite` uses the same lock for its claim and
 release paths.
 Launch prints `slot=N` and the unit name. The `--execute` worker renames `.owner`
 to `.owner.released.<owner>` when the build finishes, success or failure, only if
-the content still equals the owner. Use `--release --slot N --owner X` after
-direct test runs, or `--run --slot N --owner X -- <command...>` to claim, run, and
-release. `full-suite` passes `--retain-lease` because it keeps its claim until its
-tests finish. Existing JSON markers remain unchanged for running lanes. A newly
+the content still equals the owner and the [release checks](#opt-in-incremental-lifecycle)
+pass. Use `--release --slot N --owner X` after direct test runs, or
+`--run --slot N --owner X -- <command...>` to claim, run, and release by default.
+`--retain-lease` keeps the claim after a build or `--run`. `full-suite` keeps its
+claim until its tests finish. Existing JSON markers remain unchanged for running lanes. A newly
 claimed lease is released if admission or a pre-worker check fails, if spawning
 the supervisor fails, or if the supervisor records the child's exit before the
 `--execute` worker writes its start marker; `--retain-lease` keeps it. If the
@@ -125,10 +127,12 @@ Measured 2026-10-29 on an incremental-primed slot (one-line library edit, `CPUUs
 
 ### Slot size limit
 
-Before Cargo starts, the worker checks `.owner` and acquires each existing
-Cargo build profile's `.cargo-lock` non-blockingly. A held lock refuses pruning
-with `slot build lock busy` and the lock path. Locks remain held from inventory
-through deletion, so Cargo cannot build in those profiles during pruning.
+The worker holds `.owner.lock` while it acquires each Cargo profile's
+`.cargo-lock`, checks ownership, and prunes. Holding the owner lock through
+inventory and deletion prevents a lease handover during the prune. Auto claims
+skip the locked slot and can claim another one. The worker does not wait for
+Cargo profile locks: a held lock refuses pruning with `slot build lock busy`
+and the lock path.
 While holding those locks it first removes superseded incremental sessions
 (every `incremental/<crate>-<hash>/s-*` directory and its `.lock` except the
 newest) regardless of the cap; rustc only reads the newest session. On
@@ -229,14 +233,23 @@ rather than risking stale-hash retention.
 `--incremental-cap-gib` sets a hard allocated-byte cap (default 6 GiB). After
 stale cleanup, whole crate/hash directories are evicted by oldest mtime, then
 path name, until the actual total is within the cap. Hard links are counted
-once. The cap is enforced before and after Cargo, not while Cargo holds its
-locks, so a build can temporarily exceed it. This differs from the soft,
-whole-slot `--slot-cap-gib` pruning target above.
+once. The cap applies before and after Cargo, not during it. The worst-case
+peak is the cap plus one build's new incremental data: about 11.5 GB at the
+default cap for a build that adds a full Retail cache. This differs from the
+soft, whole-slot `--slot-cap-gib` pruning target above.
 
-A normal launch releases its lease and wipes the incremental roots and state.
-Use `--retain-lease` for consecutive builds that should reuse the cache, then
-`--release --slot N --owner OWNER` for the final wipe. Release acquires the same
-Cargo locks before deleting; a busy lock leaves both the lease and cache intact.
+Every launcher release wipes all `**/incremental` directories and the state,
+even when the last build did not use `--incremental`. If any Cargo profile lock
+is busy, release reports the lock path and keeps the lease and cache intact.
+Automatic release writes a diagnostic without changing the build or command
+exit result. Explicit `--release` exits nonzero; retry after Cargo stops.
+
+Build with `--incremental --retain-lease` to reuse the cache. Plain `--run` ends
+reuse by releasing the lease. To run a test between builds, wait for the build
+to finish, then use `--run --retain-lease --slot N --owner OWNER -- <command...>`
+with the same slot and owner. Use `--release --slot N --owner OWNER` for the
+final wipe.
+
 Build receipts record allocated bytes before, freed and remaining in
 `incremental_cleanup.before` and `incremental_cleanup.after`; automatic release
 adds `incremental_release`. Manual release prints the removal report when it

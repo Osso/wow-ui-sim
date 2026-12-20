@@ -481,6 +481,27 @@ class SlotBuildTests(unittest.TestCase):
                     self.module.fcntl.flock(
                         stream, self.module.fcntl.LOCK_EX | self.module.fcntl.LOCK_NB)
 
+    def test_auto_claim_skips_slot_during_pruning(self):
+        prior = self.slot / "slot-0"
+        prior.mkdir()
+        (prior / ".owner").write_text("pruning-owner")
+        claims = []
+
+        def claim():
+            claims.append(self.module.claim_auto_slot("next-owner"))
+
+        worker = threading.Thread(target=claim)
+        with patch.object(self.module, "TARGET_ROOT", self.slot):
+            with self.module.hold_pruning_locks(prior, "pruning-owner", False):
+                worker.start()
+                worker.join(5)
+                completed_while_pruning = not worker.is_alive()
+            worker.join(5)
+        self.assertTrue(completed_while_pruning)
+        self.assertEqual(claims, [1])
+        self.assertEqual((prior / ".owner").read_text(), "pruning-owner")
+        self.assertEqual((self.slot / "slot-1/.owner").read_text(), "next-owner")
+
     def test_incremental_release_wipes_cache_and_state(self):
         request = self.incremental_request()
         unit, _, _ = self.prime_cache_fixture(request)
@@ -491,21 +512,32 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(report["remaining_bytes"], 0)
         self.assertGreater(report["freed_bytes"], 0)
 
-    def test_incremental_active_cargo_lock_prevents_release_wipe(self):
+    def test_active_cargo_defers_default_release_without_changing_exit(self):
         request = self.incremental_request()
         unit, _, _ = self.prime_cache_fixture(request)
+        request.update(incremental=False, unit="default-busy", release_lease=True,
+                       receipt=str(self.slot / "receipts/default-busy.json"))
+        request_path = self.slot / "request.json"
+        request_path.write_text(json.dumps(request))
+        state = self.slot / self.module.INCREMENTAL_STATE
+        before = state.read_bytes()
         lock = self.slot / "debug/.cargo-lock"
-        with lock.open("a+b") as stream:
-            self.module.fcntl.flock(stream, self.module.fcntl.LOCK_EX)
-            with self.assertRaisesRegex(ValueError, "slot build lock busy"):
-                self.module.release_lease_with_report(self.slot, "owner")
-            self.assertTrue((self.slot / ".owner").exists())
+        with lock.open("a+b") as stream, contextlib.redirect_stderr(io.StringIO()) as log:
+            self.module.fcntl.flock(stream, self.module.fcntl.LOCK_SH)
+            with self.assertRaisesRegex(ValueError, "lease retained: slot build lock busy"):
+                self.module.release_lease_with_report(self.slot, "owner", strict=True)
+            with patch.object(self.module, "execute_request", return_value=7):
+                self.assertEqual(self.module.execute_build(request_path), 7)
+            self.assertIn(str(lock), log.getvalue())
+            self.assertEqual((self.slot / ".owner").read_text(), "owner")
+            self.assertEqual(state.read_bytes(), before)
             self.assertTrue(unit.exists())
-            self.module.fcntl.flock(stream, self.module.fcntl.LOCK_UN)
+        self.assertTrue(self.module.release_lease(self.slot, "owner", strict=True))
+        self.assertFalse(unit.parent.exists())
 
     def test_execute_build_release_accounts_freed_incremental_bytes(self):
         request = self.incremental_request()
-        request.update(unit="release-receipt", release_lease=True,
+        request.update(unit="release-receipt", release_lease=True, incremental=False,
                        receipt=str(self.slot / "receipts/release-receipt.json"))
         request_path = self.slot / "request.json"
         request_path.write_text(json.dumps(request))
@@ -710,64 +742,28 @@ class SlotBuildTests(unittest.TestCase):
 
     def test_concurrent_release_and_reclaim_keeps_new_owner(self):
         slot = self.slot
-        owner_file = slot / ".owner"
-        owner_file.write_text("owner-a")
-        paused = threading.Event()
-        resume = threading.Event()
-        stale_thread = None
-        original_read_text = Path.read_text
-
-        def pause_stale_read(path, *args, **kwargs):
-            content = original_read_text(path, *args, **kwargs)
-            if (path == owner_file and threading.current_thread() is stale_thread
-                    and not paused.is_set()):
-                paused.set()
-                if not resume.wait(5):
-                    raise AssertionError("stale release was not resumed")
-            return content
-
-        outcomes = {}
+        self.module.claim_slot(slot, "owner-a")
+        started = threading.Event()
+        outcomes = []
 
         def release_stale():
-            outcomes["stale"] = self.module.release_lease(slot, "owner-a")
+            started.set()
+            outcomes.append(self.module.release_lease(slot, "owner-a"))
 
-        def release_first():
-            outcomes["first"] = self.module.release_lease(slot, "owner-a")
-
-        def reclaim():
-            deadline = time.monotonic() + 5
-            while time.monotonic() < deadline:
-                try:
-                    current = owner_file.read_text()
-                except FileNotFoundError:
-                    current = None
-                if current != "owner-a":
-                    break
-                time.sleep(0.005)
-            try:
-                outcomes["claim"] = self.module.claim_slot(slot, "owner-b")
-            except Exception as error:
-                outcomes["claim_error"] = error
-
-        stale_thread = threading.Thread(target=release_stale)
-        with patch.object(Path, "read_text", pause_stale_read):
-            stale_thread.start()
-            self.assertTrue(paused.wait(5), "stale release did not read owner")
-            first = threading.Thread(target=release_first)
-            claim = threading.Thread(target=reclaim)
-            first.start()
-            claim.start()
-            time.sleep(0.2)
-            resume.set()
-            stale_thread.join(5)
-            first.join(5)
-            claim.join(5)
-        self.assertFalse(stale_thread.is_alive())
-        self.assertFalse(first.is_alive())
-        self.assertFalse(claim.is_alive())
-        self.assertNotIn("claim_error", outcomes)
+        stale = threading.Thread(target=release_stale)
+        owner_file = slot / ".owner"
+        released = slot / ".owner.released.owner-a"
+        with self.module.slot_owner_lock(slot):
+            stale.start()
+            self.assertTrue(started.wait(5))
+            owner_file.rename(released)
+            self.module.create_owner_file(slot, "owner-b")
+            unit = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
+        stale.join(5)
+        self.assertFalse(stale.is_alive())
+        self.assertEqual(outcomes, [False])
         self.assertEqual(owner_file.read_text(), "owner-b")
-        self.assertEqual((slot / ".owner.released.owner-a").read_text(), "owner-a")
+        self.assertTrue(unit.exists())
 
     def test_pre_worker_launch_failure_releases_new_claim(self):
         worktree = self.slot / "worktree"
@@ -939,6 +935,23 @@ class SlotBuildTests(unittest.TestCase):
             self.module.main(["--run", "--slot", "3", "--owner", "lane-run",
                               "--", sys.executable, "-c", "pass"])
         self.assertEqual((target / ".owner").read_text(), "foreign")
+
+    def test_run_with_retained_lease_preserves_cache_for_next_build(self):
+        target = self.slot / "slot-3"
+        target.mkdir()
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self, "slot", target), contextlib.redirect_stdout(io.StringIO()):
+            request = self.incremental_request("lane-run")
+            unit, _, _ = self.prime_cache_fixture(request)
+            code = self.module.main(["--run", "--retain-lease", "--slot", "3",
+                                     "--owner", "lane-run", "--", sys.executable,
+                                     "-c", "raise SystemExit(5)"])
+            self.assertEqual(code, 5)
+            self.assertEqual((target / ".owner").read_text(), "lane-run")
+            self.module.begin_incremental(request)
+            self.assertTrue(unit.exists())
+            self.module.main(["--release", "--slot", "3", "--owner", "lane-run"])
+            self.assertFalse(unit.parent.exists())
 
     def test_capacity_requires_literal_add_verdict(self):
         for output in ["agents 1/32 | ADD: available\n", "ADD\n"]:
