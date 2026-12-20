@@ -1,0 +1,55 @@
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+use wow_ui_sim::c_api::c_housing::decor_instance::PlacedDecor;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+// Clean-room 2026-12-20 item 15: every namespace reads the same hovered instance.
+#[test]
+fn housing_hover_queries_share_the_observed_instance() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.housing.active_house_editor_mode = 2;
+        sim.housing.placed_decor.records = vec![decor(100, "Chair"), decor(200, "Lamp")];
+    }
+    for hovered in [Some(100), Some(200), None] {
+        env.state().borrow_mut().housing.placed_decor.hovered = hovered.map(decor_guid);
+        let expected = hovered.map_or_else(|| "nil".into(), |id| id.to_string());
+        env.exec(&format!("local expected = {expected}\n{HOVER_PROBE}"))
+            .unwrap();
+    }
+}
+
+fn decor_guid(id: i32) -> String {
+    format!("Decor-Observed-{id}")
+}
+
+fn decor(id: i32, name: &str) -> PlacedDecor {
+    PlacedDecor {
+        guid: decor_guid(id),
+        id,
+        name: name.into(),
+        is_locked: false,
+        can_be_customized: true,
+        can_be_removed: true,
+        is_allowed_outdoors: true,
+        is_allowed_indoors: true,
+        is_refundable: false,
+        dye_slots: Vec::new(),
+        data_tags: serde_json::json!({}),
+        size: 66,
+    }
+}
+
+const HOVER_PROBE: &str = r#"
+    for _, namespace in ipairs({ 'C_HousingDecor', 'C_HousingBasicMode',
+            'C_HousingExpertMode', 'C_HousingCustomizeMode', 'C_HousingCleanupMode' }) do
+        local info = _G[namespace].GetHoveredDecorInfo()
+        if expected then
+            assert(info and info.decorID == expected, namespace)
+            assert(info.decorGUID == 'Decor-Observed-' .. expected, namespace)
+        else
+            assert(info == nil, namespace)
+        end
+    end
+"#;

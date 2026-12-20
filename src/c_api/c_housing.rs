@@ -17,6 +17,8 @@ pub enum HousingArea {
 mod basic_mode;
 pub mod catalog;
 mod charter;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub mod decor_instance;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod editor;
 #[cfg(feature = "client-retail")]
@@ -171,11 +173,13 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
-    room_customization::register(state)?;
-    #[cfg(feature = "client-retail")]
-    placed_decor::register(state)?;
-    #[cfg(feature = "client-retail")]
-    editor_observations::register(state)?;
+    {
+        room_customization::register(state)?;
+        placed_decor::register(state)?;
+        editor_observations::register(state)?;
+    }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    decor_instance::register_hover_queries(state)?;
     exterior::register(state)?;
     #[cfg(feature = "housing-room-queries")]
     layout::register(state)?;

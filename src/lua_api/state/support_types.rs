@@ -486,8 +486,8 @@ pub struct HousingState {
     pub precision: crate::c_api::c_housing::layout::PrecisionState,
     #[cfg(feature = "client-retail")]
     pub room_customization: crate::c_api::c_housing::room_customization::RoomCustomizationState,
-    #[cfg(feature = "client-retail")]
-    pub placed_decor: crate::c_api::c_housing::placed_decor::PlacedDecorState,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub placed_decor: crate::c_api::c_housing::decor_instance::PlacedDecorState,
     #[cfg(feature = "client-retail")]
     pub editor_observations: crate::c_api::c_housing::editor_observations::EditorObservations,
     pub active_house_editor_mode: i32,
