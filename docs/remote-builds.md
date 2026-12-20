@@ -33,11 +33,12 @@ for general use (slot 4 was briefly retired on 2026-12-04 and restored on 2026-1
 compiler-artifact records, so `slot-build.py` rejects the request before launch. It bind-mounts the lane
 worktree at `~/.cache/wow-ui-sim-srcmount/slot-N` with a nested `bwrap` bind
 inside the managed project sandbox, paired with target `~/.cache/wow-ui-sim-targets/slot-N` and
-`CARGO_INCREMENTAL=0`. Incremental compilation is off for slot builds since
-2026-12-04 (user decision): lanes deleted `debug/incremental` after every
-compile for disk reasons, so the cache cost about 4 GiB per active slot with no
-reuse. Dependencies are never built incrementally, so this affects only
-workspace crates. Keep the fixed bind source path per slot; Cargo
+`CARGO_INCREMENTAL=0` by default. Incremental compilation has been off for slot
+builds since 2026-12-04 (user decision): lanes deleted `debug/incremental` after
+every compile for disk reasons, so the cache cost about 4 GiB per active slot
+with no reuse. `--incremental` opts into the bounded lifecycle below; it does
+not change the default. Dependencies are never built incrementally, so this
+affects only workspace crates. Keep the fixed bind source path per slot; Cargo
 fingerprints still depend on it. The host directory is only a bind destination.
 After admission and lease validation, the launcher removes dangling top-level
 links from the selected slot's destination before binding the current worktree.
@@ -195,12 +196,45 @@ The superseded-session sweep is unchanged and always runs, even below the cap.
 
 Alternatives considered on the same evidence:
 
-- Pruning by worktree is not possible: incremental directories are named by
-  crate and metadata hash, not by worktree. The worktree-switch source refresh
-  already forces recompilation, and those old hashes age into the ordinary
-  oldest-first eviction.
+- The ordinary slot pruner cannot prune by worktree: incremental directories
+  are named by crate and metadata hash, not by worktree. The worktree-switch
+  source refresh already forces recompilation, and those old hashes age into
+  the ordinary oldest-first eviction. The opt-in lifecycle below instead records
+  the worktree explicitly and wipes the cache when that context changes.
 - Disabling `CARGO_INCREMENTAL` was adopted on 2026-12-04 (see above). It
   does not recompile dependencies; only workspace crates lose reuse.
+
+### Opt-in incremental lifecycle
+
+`--incremental` sets `CARGO_INCREMENTAL=1` for the supervised Cargo process.
+The default remains `CARGO_INCREMENTAL=0`, and no incremental state is created
+without the flag. The opt-in context is the exact owner, resolved worktree and
+Cargo argv, including the client profile and feature set. A context change,
+an interrupted build, or a failed build wipes the previous cache. The state is
+in `slot-N/.incremental-state.json`.
+
+Before and after Cargo, the worker holds every existing profile `.cargo-lock`
+non-blockingly. A held lock refuses cleanup rather than deleting active files.
+Cleanup keeps only the newest `s-*` session and its lock per crate/hash, removes
+crate hashes not touched by the last build, and retains unchanged hashes only
+for wholly fresh crates. New or changed directories count as touched. Thus a
+mixed fresh/rebuilt crate conservatively drops its unchanged hashes.
+
+`--incremental-cap-gib` sets a hard allocated-byte cap (default 6 GiB). After
+stale cleanup, whole crate/hash directories are evicted by oldest mtime, then
+path name, until the actual total is within the cap. Hard links are counted
+once. The cap is enforced before and after Cargo, not while Cargo holds its
+locks, so a build can temporarily exceed it. This differs from the soft,
+whole-slot `--slot-cap-gib` pruning target above.
+
+A normal launch releases its lease and wipes the incremental roots and state.
+Use `--retain-lease` for consecutive builds that should reuse the cache, then
+`--release --slot N --owner OWNER` for the final wipe. Release acquires the same
+Cargo locks before deleting; a busy lock leaves both the lease and cache intact.
+Build receipts record allocated bytes before, freed and remaining in
+`incremental_cleanup.before` and `incremental_cleanup.after`; automatic release
+adds `incremental_release`. Manual release prints the removal report when it
+deletes anything.
 
 ### Source freshness and receipts
 
