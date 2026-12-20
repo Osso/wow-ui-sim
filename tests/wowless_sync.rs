@@ -53,12 +53,22 @@ mod scripts {
 
     pub const FORBIDDEN_IDENTITY_LUA: &str = r#"
         local forbidden = _G.SyncForbiddenCheckout
-        local normal = CreateFrame('Checkout')
-        assert(forbidden ~= nil, 'forbidden global missing')
-        assert(rawequal(forbidden:GetObjectTable(), forbidden), 'GetObjectTable must preserve forbidden identity')
-        assert(rawequal(normal:GetObjectTable(), normal), 'normal GetObjectTable identity changed')
-        assert(not rawequal(forbidden, normal), 'forbidden view must remain distinct from normal frame')
-        assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
+        local public = forbidden:GetObjectTable()
+        assert(not rawequal(forbidden, public), 'two views of the same frame must be distinct')
+        assert(rawequal(public:GetObjectTable(), public), 'public view must be stable')
+        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+        assert(rawequal(project(public), forbidden), 'named publication must use the cached forbidden view')
+        assert(rawequal(project(forbidden), forbidden), 'projecting the forbidden view must be idempotent')
+        local unrelated = CreateFrame('Checkout')
+        local first = function() return 'from public' end
+        local second = function() return 'from forbidden' end
+        public:SetScript('OnShow', first)
+        assert(rawequal(forbidden:GetScript('OnShow'), first), 'forbidden getter must read public binding')
+        forbidden:SetScript('OnShow', second)
+        assert(rawequal(public:GetScript('OnShow'), second), 'forbidden setter must replace public binding')
+        assert(unrelated:GetScript('OnShow') == nil, 'setter must not alter other frames')
+        forbidden:SetScript('OnShow', nil)
+        assert(public:GetScript('OnShow') == nil, 'forbidden setter must clear public binding')
     "#;
 
     pub const FORBIDDEN_RECEIVER_PARENT_LUA: &str = r#"
@@ -556,7 +566,7 @@ fn forbidden_scoped_frame_preserves_securecopy_modes() {
     feature = "client-wowforever"
 ))]
 #[test]
-fn forbidden_scoped_frame_preserves_public_identity() {
+fn forbidden_scoped_frame_caches_distinct_views_with_shared_script_bindings() {
     let env = WowLuaEnv::new().unwrap();
     load_sync_files(
         &env,
