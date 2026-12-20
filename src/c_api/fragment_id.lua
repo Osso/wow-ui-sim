@@ -84,3 +84,11 @@ local fragmentIDMeta = {
   MaxValue = 255,
   NumValues = 78,
 }
+local function publishFragmentID()
+  for name, value in pairs(fragmentID) do
+    Enum.FragmentID[name] = value
+  end
+  for key, value in pairs(fragmentIDMeta) do
+    Enum.FragmentIDMeta[key] = value
+  end
+end

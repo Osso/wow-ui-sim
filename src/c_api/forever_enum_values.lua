@@ -67,7 +67,8 @@ bonusStat.SpellDamageVsGiant = 138
 bonusStat.SpellDamageVsBeast = 139
 bonusStat.SpellDamageVsMechanical = 140
 bonusStat.Reserved_141 = 141
-Enum.BonusStatIndexMeta = { MinValue = 0, MaxValue = 141, NumValues = 142 }
+local bonusStatMeta = Enum.BonusStatIndexMeta
+bonusStatMeta.MinValue, bonusStatMeta.MaxValue, bonusStatMeta.NumValues = 0, 141, 142
 
 -- Forever 1.60.1.70707 CursorConstDocumentation.lua.
 local cursor = Enum.Cursormode
@@ -117,4 +118,5 @@ cursor.BroomErrorCursor = 89
 cursor.HoldingHandErrorCursor = 90
 cursor.GrabbingHandErrorCursor = 91
 cursor.CustomCursor = 92
-Enum.CursormodeMeta = { MinValue = 0, MaxValue = 92, NumValues = 93 }
+local cursorMeta = Enum.CursormodeMeta
+cursorMeta.MinValue, cursorMeta.MaxValue, cursorMeta.NumValues = 0, 92, 93

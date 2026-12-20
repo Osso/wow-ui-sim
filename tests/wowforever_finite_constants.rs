@@ -6,9 +6,23 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "common/pinned_enums.rs"]
 mod pinned_enums;
 
+fn assert_pinned_identity(env: &WowLuaEnv, name: &str) {
+    let identity: (bool, bool) = env
+        .eval(&format!(
+            "return rawequal(__laneHPinnedValues, Enum.{name}), \
+             rawequal(__laneHPinnedMeta, Enum.{name}Meta)"
+        ))
+        .unwrap();
+    assert_eq!(identity, (true, true), "Enum.{name} identity");
+}
+
 fn assert_pinned_publication(source: &str, name: &str) {
     let expected = pinned_enums::read_pinned_enum(source, name).values;
     let env = WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        "__laneHPinnedValues = Enum.{name}; __laneHPinnedMeta = Enum.{name}Meta"
+    ))
+    .unwrap();
     let query = format!("return Enum.{name}, Enum.{name}Meta");
     let expected_meta = BTreeMap::from([
         ("MinValue".into(), *expected.values().min().unwrap()),
@@ -21,6 +35,7 @@ fn assert_pinned_publication(source: &str, name: &str) {
         assert_eq!(values, expected, "Enum.{name}");
         assert_eq!(metadata, expected_meta, "Enum.{name}Meta");
         env.loader_env().restore_post_cleanup_globals().unwrap();
+        assert_pinned_identity(&env, name);
     }
 }
 
