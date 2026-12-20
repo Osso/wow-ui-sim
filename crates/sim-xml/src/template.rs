@@ -561,6 +561,11 @@ pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
     with_font_string_template_registry(|registry| registry.get(name).cloned())
 }
 
+/// Find a FontString template without regard to ASCII case.
+pub fn find_font_string_template(name: &str) -> Option<FontStringXml> {
+    with_font_string_template_registry(|registry| find_case_insensitive(registry, name).cloned())
+}
+
 /// Collect all mixins for a FontString by resolving its `inherits` chain.
 pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
     with_font_string_template_registry(|registry| {
@@ -598,6 +603,10 @@ fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
         height: size.and_then(|size| size.y).unwrap_or(0.0),
         key_values,
     })
+}
+
+pub fn find_texture_template(name: &str) -> Option<TextureXml> {
+    with_texture_template_registry(|registry| find_case_insensitive(registry, name).cloned())
 }
 
 pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
@@ -786,6 +795,10 @@ pub fn register_anim_group_template(name: &str, anim_group: AnimationGroupXml) {
 
 pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
     with_anim_group_template_registry(|registry| registry.get(name).cloned())
+}
+
+pub fn find_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
+    with_anim_group_template_registry(|registry| find_case_insensitive(registry, name).cloned())
 }
 
 /// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.

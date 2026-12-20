@@ -326,7 +326,7 @@ fn set_justify_value(
         justification
     };
     let parsed = parse_justification(justification, wrath)?;
-    let Some(justify) = justify else {
+    let Some(justify) = parsed else {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;
