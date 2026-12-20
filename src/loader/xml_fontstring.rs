@@ -7,6 +7,7 @@ use super::helpers::{
 };
 use super::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
+use crate::lua_api::frame::methods::text_attribute_event::supports_scale_animation_mode;
 use crate::xml::{FontStringXml, get_font_string_template};
 use std::collections::HashSet;
 
@@ -61,8 +62,9 @@ fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStr
 }
 
 fn generate_fontstring_scale_animation_mode(code: &mut String, fs: &crate::xml::FontStringXml) {
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    if let Some(mode) = fs.scale_animation_mode.as_deref() {
+    if supports_scale_animation_mode()
+        && let Some(mode) = fs.scale_animation_mode.as_deref()
+    {
         let value = if mode.eq_ignore_ascii_case("Vertex") {
             1
         } else {
@@ -72,8 +74,6 @@ fn generate_fontstring_scale_animation_mode(code: &mut String, fs: &crate::xml::
             "\n        fs:SetScaleAnimationMode({value})\n        "
         ));
     }
-    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
-    let _ = (code, fs);
 }
 
 fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {

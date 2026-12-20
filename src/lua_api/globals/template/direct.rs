@@ -969,39 +969,48 @@ pub fn apply_xml_statusbar_rotation(
     }
 }
 
-/// Resolve and apply Slider `orientation` from template chain + instance XML.
+/// Apply the instance or inherited XML orientation. Only Sliders default to vertical.
 pub fn apply_xml_slider_orientation(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let mut orientation = frame.orientation.clone();
-    if orientation.is_none() && !inherits.is_empty() {
-        for entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(value) = entry.frame.orientation.clone() {
-                orientation = Some(value);
-            }
-        }
-    }
+    use crate::widget::WidgetType;
     let mut sim = state.borrow_mut();
-    if orientation.is_none()
-        && sim
-            .widgets
-            .get(frame_id)
-            .is_some_and(|widget| widget.widget_type == crate::widget::WidgetType::Slider)
-    {
-        // SliderType in UI.xsd defaults to vertical, including legacy scrollbars.
-        orientation = Some("VERTICAL".to_string());
-    }
+    let orientation = match sim.widgets.get(frame_id).map(|widget| widget.widget_type) {
+        Some(WidgetType::Slider) => resolve_xml_orientation(frame, inherits).or(Some("VERTICAL")),
+        Some(WidgetType::StatusBar) => resolve_xml_orientation(frame, inherits),
+        _ => None,
+    };
     if let Some(value) = orientation
-        && let Some(f) = sim.widgets.get_mut_visual(frame_id)
+        && let Some(widget) = sim.widgets.get_mut_visual(frame_id)
     {
-        f.slider_orientation = if value.eq_ignore_ascii_case("HORIZONTAL") {
-            "HORIZONTAL".to_string()
-        } else {
-            "VERTICAL".to_string()
-        };
+        widget.slider_orientation = value.to_string();
+    }
+}
+
+fn resolve_xml_orientation(frame: &FrameXml, inherits: &str) -> Option<&'static str> {
+    if let Some(value) = &frame.orientation {
+        return parse_xml_orientation(value);
+    }
+    if inherits.is_empty() {
+        return None;
+    }
+    crate::xml::get_template_chain(inherits)
+        .iter()
+        .rev()
+        .find_map(|entry| entry.frame.orientation.as_deref())
+        .and_then(parse_xml_orientation)
+}
+
+fn parse_xml_orientation(value: &str) -> Option<&'static str> {
+    if value.eq_ignore_ascii_case("HORIZONTAL") {
+        Some("HORIZONTAL")
+    } else if value.eq_ignore_ascii_case("VERTICAL") {
+        Some("VERTICAL")
+    } else {
+        None
     }
 }
 

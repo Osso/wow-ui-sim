@@ -338,12 +338,20 @@ fn set_justify_value(
         if wrath {
             update_justify_unknown_marker(frame, axis, justification == "UNKNOWN");
         }
-        match axis {
-            JustifyAxis::Horizontal => frame.justify_h = justify,
-            JustifyAxis::Vertical => frame.justify_v = justify,
-        }
+        apply_justification(frame, axis, justify);
     }
     Ok(0)
+}
+
+fn apply_justification(
+    frame: &mut crate::widget::Frame,
+    axis: JustifyAxis,
+    justify: crate::widget::TextJustify,
+) {
+    match axis {
+        JustifyAxis::Horizontal => frame.justify_h = justify,
+        JustifyAxis::Vertical => frame.justify_v = justify,
+    }
 }
 
 fn parse_justify_token(value: &str) -> Option<crate::widget::TextJustify> {

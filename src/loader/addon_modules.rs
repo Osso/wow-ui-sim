@@ -6,7 +6,6 @@ use std::path::{Component, Path};
 use crate::lua_api::WowLuaAppData;
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
 use crate::lua_bridge::stack_val;
-use rilua::vm::closure::Closure;
 use rilua::vm::proto::Proto;
 use rilua::vm::state::LuaState;
 use rilua::{Function, LuaApiMut, LuaResult, Val, runtime_error};
@@ -219,10 +218,6 @@ fn register_prototypes(
 }
 
 fn immediate_caller_frame(state: &LuaState) -> Option<&rilua::vm::callinfo::CallInfo> {
-    let top = state.call_stack.get(state.ci)?;
-    if top.is_lua {
-        return Some(top);
-    }
     let below_index = state.ci.checked_sub(1)?;
     state
         .call_stack
@@ -250,11 +245,15 @@ fn immediate_caller_location(state: &LuaState) -> String {
     let Val::Function(function) = state.stack_get(frame.func) else {
         return String::new();
     };
-    let Some(Closure::Lua(closure)) = state.gc.closures.get(function) else {
+    let Some(closure) = state
+        .gc
+        .closures
+        .get(function)
+        .and_then(|closure| closure.as_lua())
+    else {
         return String::new();
     };
     let proto = &closure.proto;
-    let source = proto.source.strip_prefix('@').unwrap_or(&proto.source);
     let pc = frame.saved_pc;
     let Some(line) = proto
         .line_info
@@ -263,6 +262,7 @@ fn immediate_caller_location(state: &LuaState) -> String {
     else {
         return String::new();
     };
+    let source = rilua::error::chunkid(&proto.source);
     format!("{source}:{line}: ")
 }
 
@@ -361,6 +361,28 @@ mod tests {
     fn run(lua: &mut rilua::Lua, code: &str) {
         let function = lua.load_bytes(code.as_bytes(), "=dynamic-test").unwrap();
         lua.call_function(&function, &[]).unwrap();
+    }
+
+    #[test]
+    fn dynamic_import_errors_use_lua_chunk_ids() {
+        let mut lua = environment();
+        run(
+            &mut lua,
+            r#"
+            local code = "return import('.missing')"
+            local message = "Invalid import: Can't perform a relative import from a non-module"
+            local function check(chunk, location)
+                local ok, err = pcall(chunk)
+                assert(not ok and err == location .. ':1: ' .. message, tostring(err))
+            end
+            check(assert(loadstring(code)), '[string "' .. code .. '"]')
+            check(assert(loadstring(code, 'Interface/AddOns/A/main.lua')),
+                  '[string "Interface/AddOns/A/main.lua"]')
+            check(assert(loadstring(code, '=named chunk')), 'named chunk')
+            local tail = string.rep('x', 52) .. '.lua'
+            check(assert(loadstring(code, '@Interface/AddOns/A/' .. tail)), '...' .. tail)
+        "#,
+        );
     }
 
     #[test]

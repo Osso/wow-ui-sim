@@ -229,22 +229,11 @@ fn create_font_string_for_parent(state: &mut LuaState, parent_id: u64) -> LuaRes
     let name = resolve_child_name(state, name_raw, parent_id);
 
     let mut fontstring = Frame::new(WidgetType::FontString, name.clone(), Some(parent_id));
-    if let Some(layer_str) = layer {
-        if let Some(draw_layer) = DrawLayer::from_str(&layer_str) {
-            fontstring.draw_layer = draw_layer;
-        }
+    if let Some(draw_layer) = layer.as_deref().and_then(DrawLayer::from_str) {
+        fontstring.draw_layer = draw_layer;
     }
     let inherited_font_object = apply_font_inherit(state, &mut fontstring, inherits.as_deref());
-    let child_id = fontstring.id;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let parent = sim.widgets.get(parent_id);
-        fontstring.full_lockdown = sim.loading_full_lockdown;
-        fontstring.forbidden = sim.loading_forbidden || parent.is_some_and(|frame| frame.forbidden);
-        sim.widgets.register(fontstring);
-        sim.widgets.add_child(parent_id, child_id);
-        sim.invalidate_strata_buckets();
-    }
+    let child_id = register_font_string(state, parent_id, fontstring)?;
     if let Some(ref n) = name {
         bind_named_child_global(state, n, child_id)?;
     }
@@ -260,6 +249,22 @@ fn create_font_string_for_parent(state: &mut LuaState, parent_id: u64) -> LuaRes
     let val = frame_ref(state, child_id)?;
     state.push(val);
     Ok(1)
+}
+
+fn register_font_string(
+    state: &LuaState,
+    parent_id: u64,
+    mut fontstring: crate::widget::Frame,
+) -> LuaResult<u64> {
+    let child_id = fontstring.id;
+    let mut sim = borrow_state_mut(state)?;
+    let parent = sim.widgets.get(parent_id);
+    fontstring.full_lockdown = sim.loading_full_lockdown;
+    fontstring.forbidden = sim.loading_forbidden || parent.is_some_and(|frame| frame.forbidden);
+    sim.widgets.register(fontstring);
+    sim.widgets.add_child(parent_id, child_id);
+    sim.invalidate_strata_buckets();
+    Ok(child_id)
 }
 
 pub(super) fn resolve_child_name(

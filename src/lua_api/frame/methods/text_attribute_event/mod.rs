@@ -288,7 +288,7 @@ fn register_text_wrapping(state: &mut LuaState, table: GcRef<Table>) -> LuaResul
     Ok(())
 }
 
-pub(super) const fn supports_scale_animation_mode() -> bool {
+pub(crate) const fn supports_scale_animation_mode() -> bool {
     cfg!(any(
         feature = "retail-12-0-0",
         feature = "client-wowforever"
