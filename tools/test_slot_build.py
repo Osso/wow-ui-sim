@@ -269,8 +269,8 @@ class SlotBuildTests(unittest.TestCase):
         current.mkdir(parents=True, exist_ok=True)
         (current / "work-products.bin").write_bytes(b"x" * 8192)
         (unit / f"{session}.lock").write_bytes(b"")
-        paths = sorted(unit.rglob("*"), key=lambda path: len(path.parts), reverse=True)
-        for path in [*paths, unit]:
+        paths = [current / "work-products.bin", unit / f"{session}.lock", current, unit]
+        for path in paths:
             os.utime(path, ns=(mtime_ns, mtime_ns))
         return unit
 
