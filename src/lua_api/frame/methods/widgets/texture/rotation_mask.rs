@@ -1,6 +1,5 @@
 //! Rotation, mask, gradient, visuals, and sprite sheet methods.
 
-use super::super::super::core_state::alpha::store_region_alpha;
 use super::super::shared::{opt_f32, opt_string};
 use crate::lua_api::methods::val_to_string;
 use crate::lua_api::methods::{
@@ -114,7 +113,6 @@ pub(super) fn set_gradient(state: &mut LuaState) -> LuaResult<u32> {
             min_color,
             max_color,
         });
-        store_region_alpha(&mut sim, id, 1.0);
     }
     Ok(0)
 }

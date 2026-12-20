@@ -32,22 +32,31 @@ pub(super) fn opt_f32(state: &LuaState, index: i32) -> Option<f32> {
 }
 
 pub(super) fn rgba_from_stack(state: &mut LuaState, start: i32) -> Option<crate::widget::Color> {
-    if let Val::Table(_) = stack_val(state, start) {
-        let color = stack_val(state, start);
-        let r = f32_from_table_field(state, color, "r")?;
-        let g = f32_from_table_field(state, color, "g")?;
-        let b = f32_from_table_field(state, color, "b")?;
-        let a = opt_f32(state, start + 1)
-            .or_else(|| f32_from_table_field(state, color, "a"))
-            .unwrap_or(1.0);
-        return Some(crate::widget::Color::new(r, g, b, a));
-    }
+    rgba_with_alpha_presence_from_stack(state, start).map(|(color, _)| color)
+}
 
-    let r = opt_f32(state, start)?;
-    let g = opt_f32(state, start + 1)?;
-    let b = opt_f32(state, start + 2)?;
-    let a = opt_f32(state, start + 3).unwrap_or(1.0);
-    Some(crate::widget::Color::new(r, g, b, a))
+pub(super) fn rgba_with_alpha_presence_from_stack(
+    state: &mut LuaState,
+    start: i32,
+) -> Option<(crate::widget::Color, bool)> {
+    let color = stack_val(state, start);
+    let (r, g, b, alpha) = if matches!(color, Val::Table(_)) {
+        (
+            f32_from_table_field(state, color, "r")?,
+            f32_from_table_field(state, color, "g")?,
+            f32_from_table_field(state, color, "b")?,
+            opt_f32(state, start + 1).or_else(|| f32_from_table_field(state, color, "a")),
+        )
+    } else {
+        (
+            opt_f32(state, start)?,
+            opt_f32(state, start + 1)?,
+            opt_f32(state, start + 2)?,
+            opt_f32(state, start + 3),
+        )
+    };
+    let rgba = crate::widget::Color::new(r, g, b, alpha.unwrap_or(1.0));
+    Some((rgba, alpha.is_some()))
 }
 
 fn f32_from_table_field(state: &mut LuaState, table: Val, key: &str) -> Option<f32> {

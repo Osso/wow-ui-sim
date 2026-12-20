@@ -359,6 +359,9 @@ fn resolve_eff_alpha(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> f32 {
+    if f.widget_type == WidgetType::Texture && f.gradient.is_some() {
+        return super::quad_builders::texture_render_alpha(f, registry, f.alpha);
+    }
     if f.alpha > 0.0 && uses_parent_alpha_fallback(f) {
         return chain_effective_alpha_from(f.parent_id, registry) * f.alpha;
     }
@@ -838,6 +841,31 @@ mod tests {
             (alpha - 0.32).abs() < f32::EPSILON,
             "expected hidden button texture alpha fallback to keep child alpha, got {alpha}"
         );
+    }
+
+    #[test]
+    fn render_list_keeps_gradient_with_zero_uniform_alpha() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            local parent = CreateFrame('Frame', nil, UIParent)
+            parent:SetAllPoints()
+            parent:SetAlpha(0.5)
+            local t = parent:CreateTexture('GradientCullProbe')
+            t:SetAllPoints()
+            t:SetColorTexture(1, 1, 1)
+            t:SetAlpha(0)
+            t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 1), CreateColor(0, 1, 0, 1))
+            "#,
+        )
+        .unwrap();
+        let state = env.state().borrow();
+        let registry = &state.widgets;
+        let id = registry.get_id_by_name("GradientCullProbe").unwrap();
+        assert_eq!(registry.get(id).unwrap().alpha, 0.0);
+        let list = build_render_list(&[id], registry, (1024.0, 768.0));
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].3, 0.5);
     }
 
     #[test]

@@ -16,8 +16,11 @@ fn texture_scalar_alpha_is_shared_by_alpha_and_vertex_setters() {
             assert(t:GetAlpha() == quarter, 'vertex alpha must replace the scalar with byte 64')
             t:SetAlpha(0.5)
             assert(t:GetAlpha() == half, 'SetAlpha must replace vertex alpha')
-            t:SetVertexColor(0.2, 0.4, 0.6)
-            assert(t:GetAlpha() == 1, 'omitted vertex alpha must restore full opacity')
+            -- Preserve pre-lane behavior outside gradient mode; native behavior is unknown.
+            t:SetVertexColor(1, 0, 0)
+            assert(t:GetAlpha() == half, 'omitted vertex alpha must preserve byte 128')
+            t:SetVertexColor({ r = 0, g = 1, b = 0 })
+            assert(t:GetAlpha() == half, 'an RGB table must preserve byte 128 too')
             "#,
         )
         .unwrap();
@@ -61,7 +64,6 @@ fn texture_gradient_preserves_its_endpoints_and_reports_full_scalar_alpha() {
         t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8))
         t:SetAlpha(0)
         assert(t:GetAlpha() == 1, 'SetAlpha must not leave gradient mode')
-        assert(t:GetEffectiveAlpha() == 1, 'SetAlpha must not dim the gradient')
         "#,
     )
     .unwrap();
@@ -69,7 +71,6 @@ fn texture_gradient_preserves_its_endpoints_and_reports_full_scalar_alpha() {
     let id = state.widgets.get_id_by_name("GradientAlphaProbe").unwrap();
     let frame = state.widgets.get(id).unwrap();
     let gradient = frame.gradient.as_ref().unwrap();
-    assert_eq!(frame.alpha, 1.0, "SetAlpha must not write a hidden scalar");
     assert_eq!(gradient.min_color.a.to_bits(), 0x3e4c_ccce);
     assert_eq!(gradient.max_color.a.to_bits(), 0x3f4c_ccce);
 }
@@ -88,6 +89,7 @@ fn texture_vertex_color_leaves_gradient_mode() {
             assert(t:GetAlpha() == 0.501960813999176, 'explicit vertex alpha leaves gradient mode')
             t:SetGradient('HORIZONTAL', a, b)
             t:SetVertexColor(1, 0, 0)
+            assert(t:GetAlpha() == 1, 'omitted alpha must write byte 255 when leaving gradient mode')
             t:SetAlpha(0.5)
             assert(t:GetAlpha() == 0.501960813999176, 'omitted vertex alpha also leaves gradient mode')
             "#,

@@ -1,7 +1,9 @@
 //! Color, vertex color, desaturation, and color-table helpers.
 
 use super::super::super::core_state::alpha::store_region_alpha;
-use super::super::shared::{rgba_from_stack, val_to_bool, val_to_f64};
+use super::super::shared::{
+    rgba_from_stack, rgba_with_alpha_presence_from_stack, val_to_bool, val_to_f64,
+};
 #[cfg(feature = "retail-12-0-0")]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
@@ -34,7 +36,7 @@ fn clear_texture_sources(frame: &mut crate::widget::Frame) {
 
 pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let Some(mut color) = rgba_from_stack(state, 2) else {
+    let Some((mut color, has_alpha)) = rgba_with_alpha_presence_from_stack(state, 2) else {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;
@@ -42,19 +44,24 @@ pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let is_texture = frame.widget_type == WidgetType::Texture;
-    let alpha = texture_alpha_from_byte(texture_alpha_byte(color.a));
+    let leaves_gradient = is_texture && frame.gradient.is_some();
+    let alpha = color.a;
     if is_texture {
         color.a = 1.0;
     }
-    let changed = frame.vertex_color != Some(color) || (is_texture && frame.gradient.is_some());
+    let changed = frame.vertex_color != Some(color) || leaves_gradient;
     if changed && let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.vertex_color = Some(color);
-        if is_texture {
+        if leaves_gradient {
             frame.gradient = None;
         }
     }
-    if is_texture {
-        store_region_alpha(&mut sim, id, alpha);
+    if is_texture && (has_alpha || leaves_gradient) {
+        store_region_alpha(
+            &mut sim,
+            id,
+            texture_alpha_from_byte(texture_alpha_byte(alpha)),
+        );
     }
     Ok(0)
 }
