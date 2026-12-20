@@ -31,13 +31,14 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     Ok(())
 }
 
-// Retail and Forever PvpInfoDocumentation.lua:11,76,91,1125,1265.
+// Retail and Forever PvpInfoDocumentation.lua:11,76,91,1125,1216,1265.
 fn register_controls(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, function) in [
         ("ArePvpTalentsUnlocked", talents_unlocked as rilua::RustFn),
         ("CanToggleWarMode", can_toggle),
         ("CanToggleWarModeInArea", can_toggle_in_area),
         ("IsWarModeActive", active),
+        ("SetWarModeDesired", set_desired),
         ("ToggleWarMode", toggle),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
@@ -86,18 +87,27 @@ fn active(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn toggle(state: &mut LuaState) -> LuaResult<u32> {
+    request_desired(state, None)
+}
+
+fn set_desired(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let enable = bool::from_stack(state, 1)?;
+    request_desired(state, Some(enable))
+}
+
+// Clean-room 2026-12-20 item 17: both setters check the requested direction.
+// Neither setter publishes PLAYER_FLAGS_CHANGED; the host observation does.
+fn request_desired(state: &mut LuaState, enable: Option<bool>) -> LuaResult<u32> {
     if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
         return Ok(0);
     }
-    {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        let enable = !sim.war_mode.desired;
-        if !eligible(&sim, enable) {
-            return Ok(0);
-        }
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let enable = enable.unwrap_or(!sim.war_mode.desired);
+    if eligible(&sim, enable) {
         sim.war_mode.desired = enable;
     }
-    notify(state)
+    Ok(0)
 }
 
 fn notify(state: &mut LuaState) -> LuaResult<u32> {

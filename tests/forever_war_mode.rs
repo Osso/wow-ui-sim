@@ -30,6 +30,8 @@ const WAR_MODE: &str = r#"
         pvp.ToggleWarMode()
         assert(pvp.IsWarModeDesired() and not pvp.IsWarModeActive())
         pvp.ToggleWarMode()
-        assert(#updates == 2 and updates[1] == true and updates[2] == false)
-        assert(not pvp.IsWarModeDesired())
+        -- Clean-room 2026-12-20 item 17: setters do not dispatch this event.
+        assert(#updates == 0 and not pvp.IsWarModeDesired())
+        A_Admin.SetWarModeObservation(true, true, true)
+        assert(#updates == 1 and updates[1] == true and pvp.IsWarModeActive())
 "#;
