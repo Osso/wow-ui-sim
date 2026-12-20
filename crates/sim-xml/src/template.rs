@@ -149,6 +149,37 @@ fn with_actor_template_registry_mut<R>(
     ACTOR_TEMPLATE_REGISTRY.with(|registry| f(&mut registry.borrow_mut()))
 }
 
+/// Test literal child-template names without cloning their XML definitions.
+pub fn has_child_object_template(name: &str) -> bool {
+    let with_animation = super::animation_templates::with_animation_templates;
+    let exact = with_texture_template_registry(|entries| entries.contains_key(name))
+        || with_font_string_template_registry(|entries| entries.contains_key(name))
+        || with_anim_group_template_registry(|entries| entries.contains_key(name))
+        || with_animation(|entries| entries.contains_key(name));
+    exact
+        || get_template_arc(name).is_some()
+        || with_texture_template_registry(|entries| has_case_insensitive(entries, name))
+        || with_font_string_template_registry(|entries| has_case_insensitive(entries, name))
+        || with_anim_group_template_registry(|entries| has_case_insensitive(entries, name))
+        || with_animation(|entries| has_case_insensitive(entries, name))
+}
+
+fn has_case_insensitive<T>(entries: &HashMap<String, T>, name: &str) -> bool {
+    entries.keys().any(|key| key.eq_ignore_ascii_case(name))
+}
+
+pub(super) fn find_case_insensitive<'a, T>(
+    entries: &'a HashMap<String, T>,
+    name: &str,
+) -> Option<&'a T> {
+    entries.get(name).or_else(|| {
+        entries
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value)
+    })
+}
+
 /// Get a template by name from the registry (case-insensitive).
 ///
 /// WoW's CreateFrame passes type names in various cases (e.g. "DROPDOWNBUTTON"
@@ -535,15 +566,6 @@ pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
     with_font_string_template_registry(|registry| registry.get(name).cloned())
 }
 
-pub fn find_font_string_template(name: &str) -> Option<FontStringXml> {
-    with_font_string_template_registry(|registry| {
-        registry
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone())
-    })
-}
-
 /// Collect all mixins for a FontString by resolving its `inherits` chain.
 pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
     with_font_string_template_registry(|registry| {
@@ -580,16 +602,6 @@ fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
         width: size.and_then(|size| size.x).unwrap_or(0.0),
         height: size.and_then(|size| size.y).unwrap_or(0.0),
         key_values,
-    })
-}
-
-/// Get size from a texture template by name. Returns (width, height) if found.
-pub fn find_texture_template(name: &str) -> Option<TextureXml> {
-    with_texture_template_registry(|registry| {
-        registry
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone())
     })
 }
 
@@ -782,12 +794,7 @@ pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
 }
 
 pub fn find_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
-    with_anim_group_template_registry(|registry| {
-        registry
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone())
-    })
+    with_anim_group_template_registry(|registry| find_case_insensitive(registry, name).cloned())
 }
 
 /// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.

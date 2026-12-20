@@ -18,13 +18,15 @@ pub(super) fn clear_animation_templates() {
     ANIMATION_TEMPLATES.with(|templates| templates.borrow_mut().clear());
 }
 
+pub(super) fn with_animation_templates<R>(
+    f: impl FnOnce(&HashMap<String, AnimationXml>) -> R,
+) -> R {
+    ANIMATION_TEMPLATES.with(|templates| f(&templates.borrow()))
+}
+
 pub fn find_animation_template(name: &str) -> Option<AnimationXml> {
-    ANIMATION_TEMPLATES.with(|templates| {
-        templates
-            .borrow()
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone())
+    with_animation_templates(|templates| {
+        super::template::find_case_insensitive(templates, name).cloned()
     })
 }
 

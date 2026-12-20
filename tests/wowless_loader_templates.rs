@@ -39,6 +39,21 @@ fn wowless_loader_region_templates_are_literal() {
 }
 
 #[test]
+fn wowless_loader_child_template_validation_ignores_case() {
+    let env = load_templates("<Ui><Texture name='ValidatedTexture' virtual='true'/></Ui>");
+    env.eval::<()>(
+        r#"
+        local frame = CreateFrame('Frame')
+        assert(frame:CreateTexture(nil, nil, 'ValidatedTexture'):GetObjectType() == 'Texture')
+        assert(frame:CreateTexture(nil, nil, 'validatedtexture'):GetObjectType() == 'Texture')
+        local ok, reason = pcall(frame.CreateTexture, frame, nil, nil, 'unknown_texture')
+        assert(not ok and reason:find('unknown template unknown_texture', 1, true))
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn wowless_loader_animation_templates_are_literal() {
     literal_template_fixture()
         .eval::<()>(

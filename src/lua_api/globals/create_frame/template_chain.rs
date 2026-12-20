@@ -44,12 +44,7 @@ pub(crate) fn validate_child_template(state: &mut LuaState, name: &str) -> LuaRe
 }
 
 fn child_template_exists(state: &mut LuaState, name: &str) -> bool {
-    if crate::xml::get_template(name).is_some()
-        || crate::xml::find_texture_template(name).is_some()
-        || crate::xml::find_font_string_template(name).is_some()
-        || crate::xml::find_anim_group_template(name).is_some()
-        || crate::xml::find_animation_template(name).is_some()
-    {
+    if crate::xml::has_child_object_template(name) {
         return true;
     }
     let global = Val::Table(state.global);

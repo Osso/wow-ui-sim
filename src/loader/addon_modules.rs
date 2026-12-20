@@ -198,11 +198,12 @@ fn file_identity(addon: &str, relative_path: &Path) -> LuaResult<ModuleIdentity>
 }
 
 fn module_key(identity: &ModuleIdentity) -> String {
-    let mut key = identity.addon.to_ascii_lowercase();
+    let mut key = identity.addon.clone();
     for component in &identity.path {
         key.push('\0');
-        key.push_str(&component.to_ascii_lowercase());
+        key.push_str(component);
     }
+    key.make_ascii_lowercase();
     key
 }
 
@@ -225,7 +226,7 @@ fn immediate_caller_frame(state: &LuaState) -> Option<&rilua::vm::callinfo::Call
         .filter(|frame| frame.is_lua)
 }
 
-fn caller_origin(state: &LuaState, registry: &ModuleRegistry) -> Option<FileOrigin> {
+fn caller_origin<'a>(state: &LuaState, registry: &'a ModuleRegistry) -> Option<&'a FileOrigin> {
     // Match the client: only a direct Lua caller names a module file. A C
     // caller (for example pcall(import, name)) has no module origin, and an
     // unregistered dynamic chunk must not inherit an older file's identity.
@@ -235,7 +236,7 @@ fn caller_origin(state: &LuaState, registry: &ModuleRegistry) -> Option<FileOrig
     };
     let closure = state.gc.closures.get(function)?.as_lua()?;
     let identity = closure.proto.as_ref() as *const Proto as usize;
-    registry.origins.get(&identity).cloned()
+    registry.origins.get(&identity)
 }
 
 fn immediate_caller_location(state: &LuaState) -> String {
@@ -287,15 +288,12 @@ fn require_module(state: &mut LuaState) -> LuaResult<u32> {
         .string_arena
         .get(name)
         .and_then(|name| std::str::from_utf8(name.data()).ok())
-        .ok_or_else(no_module)?
-        .to_owned();
+        .ok_or_else(no_module)?;
     let registry = module_registry(state)?;
     let origin = caller_origin(state, registry);
-    let caller = origin.as_ref().map(|origin| &origin.identity);
-    let dependencies = origin
-        .as_ref()
-        .map_or(&[][..], |origin| origin.direct_deps.as_slice());
-    let identity = resolve_import(&request, caller, dependencies)
+    let caller = origin.map(|origin| &origin.identity);
+    let dependencies = origin.map_or(&[][..], |origin| origin.direct_deps.as_slice());
+    let identity = resolve_import(request, caller, dependencies)
         .map_err(|error| import_error(state, error))?;
     let key = module_key(&identity);
     if !registry.completed.contains(&key) {
