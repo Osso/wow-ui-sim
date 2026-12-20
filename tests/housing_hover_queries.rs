@@ -26,6 +26,23 @@ fn housing_hover_queries_share_the_observed_instance() {
     )).unwrap();
 }
 
+#[test]
+fn housing_decor_list_hover_input_feeds_the_shared_query() {
+    WowLuaEnv::new().unwrap().exec(LIST_HOVER_INPUT).unwrap();
+}
+
+const LIST_HOVER_INPUT: &str = r#"
+    local decor = C_HousingDecor
+    local guid = assert(decor.GetAllPlacedDecor()[1]).decorGUID
+    assert(decor.GetHoveredDecorInfo() == nil and not decor.IsHoveringDecor())
+    decor.SetPlacedDecorEntryHovered(guid, true)
+    assert(decor.IsHoveringDecor())
+    assert(decor.GetHoveredDecorInfo().decorGUID == guid)
+    assert(C_HousingExpertMode.GetHoveredDecorInfo().decorGUID == guid)
+    decor.SetPlacedDecorEntryHovered(guid, false)
+    assert(decor.GetHoveredDecorInfo() == nil and not decor.IsHoveringDecor())
+"#;
+
 fn decor_guid(id: i32) -> String {
     format!("Decor-Observed-{id}")
 }

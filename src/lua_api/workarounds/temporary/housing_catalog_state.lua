@@ -649,21 +649,13 @@ if not retail then
     GetDecorInstanceInfoForGUID = function(decorGUID)
       return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
     end,
-    GetHoveredDecorInfo = function()
-      local decorGUID = __wow_housing_decor_state.hoveredDecorGUID
-      return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
-    end,
     GetNumDecorPlaced = function() return #__wow_housing_decor_state.placedDecor end,
     GetSelectedDecorInfo = function()
       local decorGUID = __wow_housing_decor_state.selectedDecorGUID
       return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
     end,
     IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
-    IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
     RemovePlacedDecorEntry = __wow_noop,
-    SetPlacedDecorEntryHovered = function(decorGUID, hovered)
-      __wow_housing_decor_state.hoveredDecorGUID = hovered and decorGUID or nil
-    end,
     SetPlacedDecorEntrySelected = function(decorGUID, selected)
       __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
     end,
@@ -671,6 +663,14 @@ if not retail then
 end
 if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    GetHoveredDecorInfo = function()
+      local decorGUID = __wow_housing_decor_state.hoveredDecorGUID
+      return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
+    end,
+    IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
+    SetPlacedDecorEntryHovered = function(decorGUID, hovered)
+      __wow_housing_decor_state.hoveredDecorGUID = hovered and decorGUID or nil
+    end,
     GetDecorIcon = function() return 0 end,
   })
 end

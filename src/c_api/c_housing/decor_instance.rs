@@ -38,21 +38,13 @@ pub struct PlacedDecorState {
 
 impl Default for PlacedDecorState {
     fn default() -> Self {
-        // Keep the existing Retail scenario separate from supplied Forever records.
-        let (records, selected) = if cfg!(feature = "client-retail") {
-            (
-                vec![
-                    fixture(1001, "Sunspire Chair"),
-                    fixture(2001, "Azure Reading Lamp"),
-                ],
-                Some("Decor-Selection-2001".into()),
-            )
-        } else {
-            (Vec::new(), None)
-        };
+        // Retail and Forever already use these rows in the placed-decor list.
         Self {
-            records,
-            selected,
+            records: vec![
+                fixture(1001, "Sunspire Chair"),
+                fixture(2001, "Azure Reading Lamp"),
+            ],
+            selected: Some("Decor-Selection-2001".into()),
             hovered: None,
         }
     }
@@ -93,7 +85,33 @@ pub(super) fn register_hover_queries(state: &mut LuaState) -> LuaResult<()> {
         let ns = ensure_namespace(state, name)?;
         table_set_rust_fn_static(state, ns, "GetHoveredDecorInfo", hovered_info)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    register_forever_hover_input(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_hover_input(state: &mut LuaState) -> LuaResult<()> {
+    let ns = ensure_namespace(state, "C_HousingDecor")?;
+    table_set_rust_fn_static(state, ns, "SetPlacedDecorEntryHovered", set_forever_hover)?;
+    table_set_rust_fn_static(state, ns, "IsHoveringDecor", is_forever_hovering)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_forever_hover(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::{lua_api::methods::borrow_state_mut, lua_bridge::FromStack};
+    let guid = String::from_stack(state, 1)?;
+    let hovered = bool::from_stack(state, 2)?;
+    // Preserve the existing Forever input while moving its observation into Rust.
+    borrow_state_mut(state)?.housing.placed_decor.hovered = hovered.then_some(guid);
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn is_forever_hovering(state: &mut LuaState) -> LuaResult<u32> {
+    let hovered = borrow_state(state)?.housing.placed_decor.hovered.is_some();
+    state.push(rilua::Val::Bool(hovered));
+    Ok(1)
 }
 
 fn hovered_info(state: &mut LuaState) -> LuaResult<u32> {
