@@ -329,16 +329,14 @@ fn apply_font_inherit_names(
 ) -> Option<Val> {
     let mut inherited_font_object = None;
     for name in inherits.split(',').map(str::trim) {
-        if name.is_empty() {
+        if name.is_empty() || !visited.insert(name.to_string()) {
             continue;
         }
         if let Some(font_object) = apply_font_object_by_name(state, fontstring, name) {
             inherited_font_object.get_or_insert(font_object);
             continue;
         }
-        if visited.insert(name.to_ascii_lowercase())
-            && let Some(template) = crate::xml::get_font_string_template(name)
-        {
+        if let Some(template) = crate::xml::get_font_string_template(name) {
             let template_font_object =
                 apply_font_string_template(state, fontstring, &template, visited);
             inherited_font_object = inherited_font_object.or(template_font_object);
