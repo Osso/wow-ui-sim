@@ -1,5 +1,8 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
@@ -95,7 +98,7 @@ fn ranked_recipe_spells_distinguish_supplied_ranks() {
 
 #[test]
 fn original_recipe_alert_projects_profession_and_rank() {
-    let env = crate::common::panel_fixtures::setup_env();
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
     env.exec(RECIPE_ALERT).unwrap();
 }
 

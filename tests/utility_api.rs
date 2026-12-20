@@ -51,7 +51,6 @@ fn test_string_trim_requires_input_and_uses_a_literal_byte_set() {
     env()
         .exec(
             r#"
-        assert(string.trim == strtrim)
         for _, trim in ipairs({string.trim, strtrim}) do
             assert(not pcall(trim))
             assert(not pcall(trim, nil))

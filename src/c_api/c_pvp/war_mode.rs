@@ -9,10 +9,11 @@ pub(crate) const TALENT_UNLOCK_LEVEL: i32 = 20;
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if !cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
         return Ok(());
     }
     table_set_rust_fn_static(state, ns, "IsWarModeDesired", is_war_mode_desired)?;

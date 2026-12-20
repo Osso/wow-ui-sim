@@ -9,11 +9,11 @@ use std::borrow::Cow;
 const DEFAULT_TRIM_BYTES: &[u8] = b" \r\n\t";
 
 pub(crate) fn register_trim_alias(lua: &mut rilua::Lua) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
         // The shared bootstrap aliases string.trim to the registered strtrim.
         LuaApiMut::register_function(lua, "strtrim", trim_both)?;
     }
