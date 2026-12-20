@@ -387,23 +387,11 @@ def remove_superseded_sessions(slot, dry_run):
 
 
 def incremental_roots(slot):
-    roots = []
-    for path in slot.glob("**/incremental"):
-        if path.is_symlink():
-            raise ValueError(f"incremental root must not be a symlink: {path}")
-        if path.is_dir():
-            roots.append(path)
-    return sorted(roots)
+    return sorted(path for path in slot.glob("**/incremental") if path.is_dir())
 
 
 def incremental_units(slot):
-    units = []
-    for root in incremental_roots(slot):
-        for path in root.iterdir():
-            if path.is_symlink():
-                raise ValueError(f"incremental unit must not be a symlink: {path}")
-            units.append(path)
-    return sorted(units)
+    return sorted(path for root in incremental_roots(slot) for path in root.iterdir())
 
 
 def cache_items(path):
@@ -474,8 +462,6 @@ def new_incremental_report(cap_bytes):
 
 
 def remove_cache_unit(slot, path, reason, report):
-    if path.is_symlink():
-        raise ValueError(f"incremental unit must not be a symlink: {path}")
     size = cache_metadata(path)["bytes"]
     report["removed"].append({"path": str(path.relative_to(slot)),
                               "reason": reason, "size_bytes": size})
@@ -493,10 +479,10 @@ def finish_incremental_report(slot, report, before):
     return report
 
 
-def wipe_incremental_locked(slot):
+def wipe_incremental_locked(slot, cap_bytes=0):
     roots = incremental_roots(slot)
     before = allocated_bytes(roots)
-    report = new_incremental_report(0)
+    report = new_incremental_report(cap_bytes)
     for root in roots:
         remove_cache_unit(slot, root, "release", report)
     (slot / INCREMENTAL_STATE).unlink(missing_ok=True)
@@ -511,13 +497,23 @@ def prune_cache_sessions(slot, report):
             remove_cache_unit(slot, path, "superseded-session", report)
 
 
+def remove_empty_cache_root(root):
+    if not any(root.iterdir()):
+        root.rmdir()
+
+
 def enforce_incremental_cap(slot, cap_bytes, report):
-    while allocated_bytes(incremental_roots(slot)) > cap_bytes:
-        units = incremental_units(slot) or incremental_roots(slot)
-        if not units:
-            raise ValueError(f"incremental cap cannot be enforced: {slot}")
-        oldest = min(units, key=lambda path: (cache_metadata(path)["mtime_ns"], str(path)))
+    for root in incremental_roots(slot):
+        remove_empty_cache_root(root)
+    if allocated_bytes(incremental_roots(slot)) <= cap_bytes:
+        return
+    units = sorted(incremental_units(slot),
+                   key=lambda path: (cache_metadata(path)["mtime_ns"], str(path)))
+    for oldest in units:
         remove_cache_unit(slot, oldest, "cap", report)
+        remove_empty_cache_root(oldest.parent)
+        if allocated_bytes(incremental_roots(slot)) <= cap_bytes:
+            break
 
 
 def artifact_key(record):
@@ -634,40 +630,31 @@ def remove_stale_cache_units(slot, kept, report):
             remove_cache_unit(slot, path, "stale-hash", report)
 
 
-def remaining_cache_entries(slot, kept, keys):
-    return [cache_entry(slot, path, keys.get(path))
-            for path in sorted(kept) if path.exists()]
-
-
 def incremental_context(request):
-    cargo = request.get("cargo", [])
-    identity = {"owner": request["owner"],
-                "worktree": str(Path(request["worktree"]).resolve()), "cargo": cargo}
-    key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
-    return dict(identity, profile=client_profile(cargo), key=key)
+    return {"owner": request["owner"], "cargo": request["cargo"],
+            "worktree": str(Path(request["worktree"]).resolve())}
+
+
+def clean_incremental_cache(slot, cap_bytes, keys):
+    before = allocated_bytes(incremental_roots(slot))
+    report = new_incremental_report(cap_bytes)
+    remove_stale_cache_units(slot, keys, report)
+    prune_cache_sessions(slot, report)
+    enforce_incremental_cap(slot, cap_bytes, report)
+    entries = [cache_entry(slot, path, keys[path]) for path in incremental_units(slot)]
+    return entries, finish_incremental_report(slot, report, before)
 
 
 def clean_existing_incremental(slot, context, cap_bytes, previous):
     matches = (previous.get("version") == 2
                and previous.get("context") == context
                and previous.get("result") == "success")
-    if not matches:
-        report = wipe_incremental_locked(slot)
-        report["cap_bytes"] = cap_bytes
-        entries = []
+    if matches:
+        keys = {slot / path: entry.get("key") for path, entry in state_entries(previous).items()}
+        entries, report = clean_incremental_cache(slot, cap_bytes, keys)
     else:
-        before = allocated_bytes(incremental_roots(slot))
-        report = new_incremental_report(cap_bytes)
-        previous_entries = state_entries(previous)
-        kept = {path for path in incremental_units(slot)
-                if str(path.relative_to(slot)) in previous_entries}
-        keys = {path: previous_entries[str(path.relative_to(slot))].get("key")
-                for path in kept}
-        remove_stale_cache_units(slot, kept, report)
-        prune_cache_sessions(slot, report)
-        enforce_incremental_cap(slot, cap_bytes, report)
-        entries = remaining_cache_entries(slot, kept, keys)
-        finish_incremental_report(slot, report, before)
+        report = wipe_incremental_locked(slot, cap_bytes)
+        entries = []
     write_incremental_state(slot, context, "building", entries)
     return {"context": context, "cap_bytes": cap_bytes,
             "touched": entries, "report": report}
@@ -698,23 +685,17 @@ def complete_incremental(request, begun, receipt_path):
         return None
     slot = Path(request["slot"])
     receipt = json.loads(Path(receipt_path).read_text())
+    cap_bytes = begun["cap_bytes"]
     with hold_pruning_locks(slot, request["owner"], False):
         if receipt.get("result") == "success":
-            before = allocated_bytes(incremental_roots(slot))
-            report = new_incremental_report(begun["cap_bytes"])
             records = receipt.get("reported_artifacts", [])
             kept, changed = touched_cache_units(slot, begun, records)
             keys = assign_cache_keys(slot, begun, records, kept, changed)
-            remove_stale_cache_units(slot, kept, report)
-            prune_cache_sessions(slot, report)
-            enforce_incremental_cap(slot, begun["cap_bytes"], report)
-            entries = remaining_cache_entries(slot, kept, keys)
-            finish_incremental_report(slot, report, before)
+            entries, report = clean_incremental_cache(
+                slot, cap_bytes, {path: keys.get(path) for path in kept})
+            write_incremental_state(slot, begun["context"], "success", entries)
         else:
-            report = wipe_incremental_locked(slot)
-            report["cap_bytes"] = begun["cap_bytes"]
-            entries = []
-        write_incremental_state(slot, begun["context"], receipt.get("result"), entries)
+            report = wipe_incremental_locked(slot, cap_bytes)
     update_receipt(receipt_path, {"incremental_cleanup": {
         "before": begun["report"], "after": report}})
     return report

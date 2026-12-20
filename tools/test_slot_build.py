@@ -346,6 +346,13 @@ class SlotBuildTests(unittest.TestCase):
         self.assertLessEqual(self.allocated(root), request["incremental_cap_bytes"])
         self.assertEqual(report["remaining_bytes"], self.allocated(root))
         self.assertIn("cap", {row["reason"] for row in report["removed"]})
+        self.write_cache_unit(new.name, "s-rebuilt", mtime_ns=3_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact()])
+        self.assertTrue(new.exists())
+        request["incremental_cap_bytes"] = 1
+        report = self.module.begin_incremental(request)["report"]
+        self.assertFalse(root.exists())
+        self.assertEqual(report["remaining_bytes"], 0)
 
     def test_incremental_stale_hash_and_superseded_session_cleanup(self):
         request = self.incremental_request()
@@ -423,6 +430,7 @@ class SlotBuildTests(unittest.TestCase):
         report, receipt = self.complete_fixture(request, begun, [self.artifact()],
                                                 result="failed")
         self.assertFalse(unit.parent.exists())
+        self.assertFalse((self.slot / self.module.INCREMENTAL_STATE).exists())
         self.assertEqual(report["remaining_bytes"], 0)
         self.assertEqual(receipt["result"], "failed")
 
