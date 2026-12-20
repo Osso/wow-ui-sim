@@ -35,7 +35,7 @@ const DISABLE_GLOBAL_SLOTS_ENV: &str = "WOW_SIM_DISABLE_GLOBAL_SLOTS";
 pub(crate) use frames::init_builtin_frames;
 pub(crate) use runtime::{record_addon_span, record_addon_time, update_threshold_counters};
 
-pub(crate) use api_surface_wrapper::wraps_declared_lua;
+pub(crate) use api_surface_wrapper::{declared_lua_callsite_frame, wraps_declared_lua};
 
 // Re-export the three functions reused by the EnvironmentCleanup restore workaround.
 pub(crate) use bootstrap::init_runtime_surface_bootstrap;

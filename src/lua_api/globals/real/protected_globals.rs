@@ -353,8 +353,10 @@ fn protected_call_refused_with_name(
     let blocked = origin != Val::Nil && (!combat_only || borrow_state(state)?.in_combat_lockdown());
     if blocked {
         let function = if report_wrapped_callsite {
-            // Clean-room 2026-12-20 item 14: report the movement call site, not this helper.
-            let bytes = read_live_function_name(state, state.ci.saturating_sub(1));
+            // Clean-room 2026-12-20 item 14: use the public binding's Lua call site.
+            let lua_frame = state.ci.saturating_sub(1);
+            let callsite = crate::lua_api::env_init::declared_lua_callsite_frame(state, lua_frame);
+            let bytes = read_live_function_name(state, callsite);
             Val::Str(state.gc.intern_string(&bytes))
         } else {
             create_string(state, &format!("{name}()"))

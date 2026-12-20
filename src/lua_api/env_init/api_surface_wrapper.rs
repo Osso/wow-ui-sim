@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 const SOURCE: &str = include_str!("api_surface_wrapper.lua");
 const ORIGINALS_KEY: &str = "__wow_declared_lua_originals";
+const FORWARDER_NAME_PREFIX: &str = "declared_lua_api:";
 static NEXT_ORIGINAL_ID: AtomicU64 = AtomicU64::new(1);
 
 fn wrapper_enabled() -> bool {
@@ -63,15 +64,25 @@ fn wrap_declared_lua(state: &mut LuaState) -> LuaResult<u32> {
     let key = id.to_string();
     let originals = registry_table_or_create(state, ORIGINALS_KEY);
     table_set(state, originals, &key, function);
-    let name = format!("declared_lua_api:{id}");
+    let name = format!("{FORWARDER_NAME_PREFIX}{id}");
     let closure = RustClosure::new(forward_to_lua, &name);
     let wrapped = Val::Function(state.gc.alloc_closure(Closure::Rust(closure)));
     state.push(wrapped);
     Ok(1)
 }
 
-fn wrapped_lua_key(state: &LuaState) -> Option<String> {
-    let function = state.stack_get(state.call_stack[state.ci].func);
+/// Resolve the public call frame without skipping user frames such as base `pcall`.
+pub(crate) fn declared_lua_callsite_frame(state: &LuaState, lua_frame: usize) -> usize {
+    let caller = lua_frame.saturating_sub(1);
+    if wrapped_lua_key(state, caller).is_some() {
+        caller
+    } else {
+        lua_frame
+    }
+}
+
+fn wrapped_lua_key(state: &LuaState, frame: usize) -> Option<&str> {
+    let function = state.stack_get(state.call_stack[frame].func);
     let Val::Function(reference) = function else {
         return None;
     };
@@ -79,14 +90,11 @@ fn wrapped_lua_key(state: &LuaState) -> Option<String> {
     let Closure::Rust(closure) = closure else {
         return None;
     };
-    closure
-        .name
-        .strip_prefix("declared_lua_api:")
-        .map(str::to_owned)
+    closure.name.strip_prefix(FORWARDER_NAME_PREFIX)
 }
 
 fn wrapped_lua_original(state: &mut LuaState) -> Val {
-    let Some(key) = wrapped_lua_key(state) else {
+    let Some(key) = wrapped_lua_key(state, state.ci).map(str::to_owned) else {
         return Val::Nil;
     };
     let originals = registry_get(state, ORIGINALS_KEY);
