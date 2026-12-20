@@ -509,8 +509,9 @@ fn create_texture_like(
     object_type_name: Option<&'static str>,
 ) -> LuaResult<u32> {
     let options = read_texture_creation_options(state, object_type_name)?;
-    let inherits = validate_optional_child_template(state, options.inherits.as_deref())?;
+    let inherits = options.inherits.as_deref();
     let frame_template = if object_type_name == Some("VectorGraphics") {
+        validate_optional_child_template(state, inherits)?;
         None
     } else {
         resolve_texture_frame_template(inherits)?
@@ -698,8 +699,7 @@ pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
     let layer = opt_string(state, 3);
     let inherits = opt_string(state, 4);
-    let inherits = validate_optional_child_template(state, inherits.as_deref())?;
-    let frame_template = resolve_texture_frame_template(inherits)?;
+    let frame_template = resolve_texture_frame_template(inherits.as_deref())?;
     let name = resolve_child_name(state, name_raw, parent_id);
     let mut line = Frame::new(WidgetType::Line, name.clone(), Some(parent_id));
     apply_draw_layer(&mut line, layer);
@@ -707,7 +707,7 @@ pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     register_child_widget(state, parent_id, child_id, line)?;
     let val = frame_ref(state, child_id)?;
     state.push(val);
-    apply_region_template(state, child_id, val, inherits, frame_template)?;
+    apply_region_template(state, child_id, val, inherits.as_deref(), frame_template)?;
     Ok(1)
 }
 

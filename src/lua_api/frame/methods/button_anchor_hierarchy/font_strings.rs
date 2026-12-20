@@ -1,6 +1,6 @@
 //! FontString methods: GetFontString, SetFontString, CreateFontString.
 
-use crate::lua_api::globals::create_frame::validate_optional_child_template;
+use crate::lua_api::globals::create_frame::has_named_font_global;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack,
     frame_id_from_stack_reject_fully_locked_down, frame_id_from_stack_unrestricted, frame_ref,
@@ -209,10 +209,9 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     let inherits = opt_string(state, 4);
-    let inherits = validate_optional_child_template(state, inherits.as_deref())?;
-    let frame_template = resolve_font_string_frame_template(state, inherits)?;
+    let frame_template = resolve_font_string_frame_template(state, inherits.as_deref())?;
     let font_template = if frame_template.is_none() {
-        inherits
+        inherits.as_deref()
     } else {
         None
     };
@@ -232,11 +231,7 @@ fn resolve_font_string_frame_template<'a>(
     name: Option<&'a str>,
 ) -> LuaResult<Option<&'a str>> {
     super::shared::resolve_region_frame_template(name, |name| {
-        crate::xml::get_font_string_template(name).is_some()
-            || matches!(
-                table_get(state, Val::Table(state.global), name),
-                Val::Table(_)
-            )
+        crate::xml::get_font_string_template(name).is_some() || has_named_font_global(state, name)
     })
 }
 
@@ -334,14 +329,16 @@ fn apply_font_inherit_names(
 ) -> Option<Val> {
     let mut inherited_font_object = None;
     for name in inherits.split(',').map(str::trim) {
-        if name.is_empty() || !visited.insert(name.to_string()) {
+        if name.is_empty() {
             continue;
         }
         if let Some(font_object) = apply_font_object_by_name(state, fontstring, name) {
             inherited_font_object.get_or_insert(font_object);
             continue;
         }
-        if let Some(template) = crate::xml::get_font_string_template(name) {
+        if visited.insert(name.to_ascii_lowercase())
+            && let Some(template) = crate::xml::get_font_string_template(name)
+        {
             let template_font_object =
                 apply_font_string_template(state, fontstring, &template, visited);
             inherited_font_object = inherited_font_object.or(template_font_object);

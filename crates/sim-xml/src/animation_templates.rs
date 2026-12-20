@@ -10,7 +10,9 @@ thread_local! {
 
 pub fn register_animation_template(name: &str, animation: AnimationXml) {
     ANIMATION_TEMPLATES.with(|templates| {
-        templates.borrow_mut().insert(name.to_owned(), animation);
+        templates
+            .borrow_mut()
+            .insert(name.to_ascii_lowercase(), animation);
     });
 }
 
@@ -68,7 +70,8 @@ fn append_template(
             visiting.join(" -> ")
         ));
     }
-    let template = super::template::find_case_insensitive(templates, name)
+    let template = templates
+        .get(&name.to_ascii_lowercase())
         .ok_or_else(|| format!("unknown animation template: {name}"))?;
     visiting.push(name.to_owned());
     if let Some(inherits) = &template.inherits {

@@ -35,12 +35,8 @@ enum RuntimeTemplateOverrides<'a> {
 // Public entry point
 // ---------------------------------------------------------------------------
 
-pub(crate) fn validate_child_template(state: &mut LuaState, name: &str) -> LuaResult<()> {
-    if child_template_exists(state, name) {
-        Ok(())
-    } else {
-        Err(rilua::runtime_error(format!("unknown template {name}")))
-    }
+pub(crate) fn unknown_child_template(name: &str) -> rilua::LuaError {
+    rilua::runtime_error(format!("unknown template {name}"))
 }
 
 pub(crate) fn validate_optional_child_template<'a>(
@@ -50,14 +46,14 @@ pub(crate) fn validate_optional_child_template<'a>(
     let Some(name) = name.filter(|name| !name.trim().is_empty()) else {
         return Ok(None);
     };
-    validate_child_template(state, name)?;
-    Ok(Some(name))
+    if crate::xml::has_child_object_template(name) || has_named_font_global(state, name) {
+        Ok(Some(name))
+    } else {
+        Err(unknown_child_template(name))
+    }
 }
 
-fn child_template_exists(state: &mut LuaState, name: &str) -> bool {
-    if crate::xml::has_child_object_template(name) {
-        return true;
-    }
+pub(crate) fn has_named_font_global(state: &mut LuaState, name: &str) -> bool {
     let global = Val::Table(state.global);
     let candidate = crate::lua_api::methods::table_get(state, global, name);
     matches!(candidate, Val::Table(_))
