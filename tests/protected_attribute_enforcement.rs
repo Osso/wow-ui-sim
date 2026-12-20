@@ -52,16 +52,44 @@ fn get_attribute_wildcard_lookup_preserves_explicit_false() {
 }
 
 #[test]
-fn get_attribute_reports_live_client_arity_errors() {
+fn get_attribute_uses_prefixed_lookup_only_with_exactly_three_arguments() {
+    // clean-room 2026-12-20 item 21 follow-up
     env()
         .exec(
             r#"
-            local frame = CreateFrame('Button', 'AttributeArityProbe', UIParent)
-            assert(not pcall(frame.GetAttribute, frame, nil), 'nil direct name must raise')
-            assert(not pcall(frame.GetAttribute, frame, nil, 'type'), 'omitted suffix must raise')
-            frame:SetAttribute('helptype', 'spell')
-            assert(frame:GetAttribute('help', 'type') == 'spell', 'two string args are valid')
-            assert(frame:GetAttribute('help', 'type', nil) == 'spell', 'explicit nil suffix is valid')
+            local frame = CreateFrame('Frame')
+            frame:SetAttribute('help', 'direct')
+            frame:SetAttribute('helptype', 'prefixed')
+            frame:SetAttribute('32', 'numeric')
+            assert(frame:GetAttribute('help', 'type') == 'direct', 'ignore the second argument')
+            assert(frame:GetAttribute(32, {}) == 'numeric', 'ignore a non-string second argument')
+            assert(frame:GetAttribute('help', 'type', nil) == 'prefixed', 'explicit nil third argument')
+            assert(frame:GetAttribute('help', 'type', nil, {}) == 'direct', 'four arguments use direct lookup')
+            assert(frame:GetAttribute(32, false, 1, 2, 3) == 'numeric', 'five arguments use numeric lookup')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn get_attribute_missing_name_and_ignored_arguments_report_stack_taint() {
+    // clean-room 2026-12-20 item 21 follow-up
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            local prefix = 'Arguments: ("name")\n'
+            local function expect_error(taint, ...)
+                local ok, err = pcall(frame.GetAttribute, frame, ...)
+                assert(not ok and err == prefix .. taint, tostring(err))
+            end
+            expect_error('No Lua Taint')
+            expect_error('No Lua Taint', nil, 'type')
+            debug.setstacktaint('AttributeArityProbeA')
+            expect_error('Lua Taint: AttributeArityProbeA')
+            debug.setstacktaint('AttributeArityProbeB')
+            expect_error('Lua Taint: AttributeArityProbeB', false, 'a', 'b', 'c')
+            debug.setstacktaint(nil)
             "#,
         )
         .unwrap();

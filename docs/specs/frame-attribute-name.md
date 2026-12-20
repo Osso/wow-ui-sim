@@ -1,10 +1,13 @@
 # Frame attribute name
 
-`Frame:GetAttribute(name)` reads an attribute by a single Lua name argument.
+`Frame:GetAttribute` reads an attribute by name or by prefix, name, and suffix.
 
 ## What it must do
 
-- [x] **VERIFIED (clean-room 2026-12-20 item 21, Retail 70688 and Wowforever 70707):** A number is accepted as a name. An invalid single name on a valid frame raises `Arguments: ("name")` followed by a literal newline and `No Lua Taint`, or `Lua Taint: <source>` when the call is tainted. There is no method prefix.
+**Native evidence: VERIFIED (clean-room 2026-12-20 item 21 and item 21 follow-up, Retail 70688 and Wowforever 70707).**
+
+- [x] Exactly three arguments after the receiver use the prefixed lookup. All other counts read only the first argument after the receiver. There is no extra-argument error.
+- [x] The one-name lookup accepts a string or number. An omitted or invalid name on a valid frame raises `Arguments: ("name")` followed by a literal newline and `No Lua Taint`, or `Lua Taint: <source>` when the call is tainted. There is no method prefix.
 
 ## How it works
 
@@ -17,12 +20,13 @@
 
 ## Tests asserting this spec
 
-- `tests/protected_attribute_enforcement.rs`: invalid names with and without taint; numeric names read distinct stored attributes.
+- `tests/protected_attribute_enforcement.rs`: exact arity selection; omitted and invalid names with and without taint; distinct numeric keys.
+- `tests/wowless_uiobjects.rs`: wildcard lookup with explicit nil prefix or suffix.
 
 ## Known gaps (current cycle)
 
-None for a single name argument.
+None for the one-name lookup and selection of the prefixed lookup.
 
 ## Out of scope
 
-Native error formatting for omitted names and invalid multi-argument calls is **UNKNOWN** pending clean-room evidence. The simulator keeps its existing errors without a taint suffix for these forms. Valid wildcard lookups and invalid receivers are also outside this contract.
+The existing prefixed lookup rules and validation stay unchanged. Native error formatting for invalid arguments in that branch and for invalid receivers is **UNKNOWN**.

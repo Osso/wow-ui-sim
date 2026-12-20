@@ -36,7 +36,7 @@ const ATTRIBUTE_NAME_USAGE: &str = "Arguments: (\"name\")";
 fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
     let raw_prefix = stack_val(state, 2);
     let arg_count = state.top.saturating_sub(state.base);
-    if arg_count == 2 {
+    if arg_count != 4 {
         return direct_attribute_key(state, raw_prefix).map(|name| vec![name]);
     }
     let raw_name = stack_val(state, 3);
@@ -44,7 +44,6 @@ fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
     let first = val_to_string(state, raw_prefix);
     let second = val_to_string(state, raw_name);
     let third = val_to_string(state, raw_suffix);
-    let has_suffix_slot = arg_count >= 4;
     match (first, second, third) {
         (Some(name), None, None) if raw_name == Val::Nil && raw_suffix == Val::Nil => {
             Ok(vec![name])
@@ -55,9 +54,7 @@ fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
             suffix.as_deref().unwrap_or_default(),
         )),
         (None, Some(name), Some(suffix)) => Ok(attribute_lookup_keys("", &name, &suffix)),
-        (None, Some(name), None)
-            if raw_prefix == Val::Nil && raw_suffix == Val::Nil && has_suffix_slot =>
-        {
+        (None, Some(name), None) if raw_prefix == Val::Nil && raw_suffix == Val::Nil => {
             Ok(attribute_lookup_keys("", &name, ""))
         }
         _ => Err(runtime_error(ATTRIBUTE_NAME_USAGE)),
