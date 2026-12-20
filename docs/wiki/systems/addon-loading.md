@@ -16,9 +16,9 @@ The addon loading pipeline discovers addon directories, parses TOC files, loads 
 
 ## Inline XML script compile reports
 
-**VERIFIED (clean-room item 8, Retail 70688 / Forever 70707):** An inline `<Script>` compile failure produces one normal error report. The XML status call does not report it a second time. `report_inline_compile_error` in `src/loader/xml_file.rs` calls the ordinary error handler once and returns the loader diagnostic.
+**VERIFIED (clean-room items 8 and 24, Retail 70688 / Forever 70707):** Both inline `<Script>` and `<Script file>` report compilation errors during XML load, before invocation. An inline failure produces one normal error report; the XML status call does not report it again. `report_inline_compile_error` in `src/loader/xml_file.rs` reports the inline error and returns the diagnostic. The file path reports through `compile_from_source` before invoking a loaded chunk.
 
-**WOWLESS-ONLY / UNKNOWN:** The pinned `Wowless/asynctests.lua` load-error case expects no deferred Lua error for this inline body. The simulator does not enqueue a deferred `LUA_WARNING` here; `tests/wowless_lua_warnings.rs` uses an external script compile failure as a positive control. Native `LUA_WARNING` event delivery count was not established by the error-report verdict.
+**WOWLESS-ONLY / UNKNOWN:** The pinned `Wowless/asynctests.lua` load-error case expects no deferred Lua error for this inline body. The simulator does not enqueue a deferred `LUA_WARNING` here; `tests/wowless_lua_warnings.rs` uses an external script compile failure as a positive control. The findings do not establish native `LUA_WARNING` event delivery count, `C_AddOns.LoadAddOn` return or throw, the final error sink, or caller taint.
 
 ## Blizzard UI cache & per-profile setup
 

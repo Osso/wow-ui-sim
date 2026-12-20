@@ -1,6 +1,6 @@
 ## [2026-12-20] investigation | Wowless and native behavior
 
-Recorded the native and Wowless evidence separately for [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), [standard-library entries](../specs/lua-table-extensions.md#tablewipe), and [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports).
+Recorded native and Wowless evidence for [widget arguments and parent keys](systems/lua-api.md#native-widget-argument-and-parent-key-rules), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), [standard-library entries](../specs/lua-table-extensions.md#tablewipe), [XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), and [immediate event removal](../specs/frame-event-removal.md).
 
 ## [2026-12-19] implementation | Profile enums and screen queries
 

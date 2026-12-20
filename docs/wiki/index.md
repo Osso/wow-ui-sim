@@ -1,6 +1,6 @@
 ## [2026-12-20] investigation | Wowless and native behavior
 
-[Inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports) separate the native report count from the fixture's warning-event count. The [script-object view contract](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) and [table.wipe contract](../specs/lua-table-extensions.md#tablewipe) record the matching native boundaries.
+[Native widget argument and parent-key rules](systems/lua-api.md#native-widget-argument-and-parent-key-rules) record the live lookup and nil-return boundaries. See also [XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), and [string trimming](../specs/string-trim.md).
 
 ## [2026-12-19] implementation | Profile enums and screen queries
 

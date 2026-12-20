@@ -1,4 +1,4 @@
--- Selected simulator removal policy, not established native WoW behavior.
+-- Immediate removal behavior from clean-room item 19.
 local frame = CreateFrame("Frame")
 local ok, result = pcall(function()
     return frame:UnregisterEvent('PLAYER_EQUIPED_SPELLS_CHANGED')
@@ -18,8 +18,14 @@ local function assert_absent_removal(event)
 end
 
 local unknown = "WOW_UI_SIM_UNREGISTER_UNKNOWN_POLICY_TEST"
+local function assert_unknown_removal()
+    local ok, message = pcall(frame.UnregisterEvent, frame, unknown)
+    local expected = 'Frame:UnregisterEvent(): Attempt to unregister unknown event "' .. unknown .. '"'
+    assert(not ok and message == expected, tostring(message))
+    assert(not frame:IsEventRegistered(unknown), 'unknown removal must not install a listener')
+end
 assert_absent_removal('PLAYER_EQUIPED_SPELLS_CHANGED')
-assert_absent_removal(unknown)
+assert_unknown_removal()
 
 local delivered = 0
 frame:SetScript("OnEvent", function(self, event)
@@ -32,7 +38,7 @@ assert(frame:IsEventRegistered("PLAYER_LOGIN"), "known event must be registered"
 A_Admin.FireEvent("PLAYER_LOGIN")
 assert(delivered == 1, "known registration must deliver before unknown cleanup")
 
-assert_absent_removal(unknown)
+assert_unknown_removal()
 assert_absent_removal('PLAYER_EQUIPED_SPELLS_CHANGED')
 assert(frame:IsEventRegistered("PLAYER_LOGIN"), "unknown cleanup must preserve known registration")
 

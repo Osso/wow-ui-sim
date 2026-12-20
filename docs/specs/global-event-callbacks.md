@@ -18,6 +18,10 @@ Publication covers Retail, PTR, and WowForever. PTR 12.1.7.70493 vendor `Blizzar
 
 - [x] VERIFIED (W28, Retail 70688 / Forever 70707): the global unknown-event builder appends `\nLua Taint: <name>` or, without a taint name, `\nNo Lua Taint` before raising. INFERRED: `pcall` catches that text, the executing stack supplies the name, and unit unregister uses the same builder. Frame methods use a different raiser and keep their existing text. Empty-name and source-prefix behavior are UNKNOWN.
 
+**CLEANROOM-VERIFIED (item 20):** Ordinary `Frame:RegisterEvent` admits `ENCOUNTER_STATE_CHANGED` on a fresh frame (`0x140852d20` / `0x14084b630`). The global and frame callback selectors share classification and reject `UNIT_PING_PIN_ADDED`, `UNIT_PING_PIN_REMOVED`, and `TUTORIAL_COMBAT_EVENT` as unknown (`0x140853bb0` / `0x14084c430`). The global format starts with `RegisterEventCallback Attempt to register unknown event` (no colon); the frame format has the frame and method prefix. A policy denial returns one `false`. The aspect denial is governed by the [forbidden event-input contract](forbidden-aspect-event-input.md). **WOWLESS-ONLY / UNKNOWN:** This finding does not establish the full conditional policy list or its UI-state scopes.
+
+The global C callback registration above is not `EventRegistry:RegisterCallback`. The latter derives from the pinned Blizzard `CallbackRegistryMixin`; the shipped Lua replaces the existing callback for an `(event, owner)` pair. **WOWLESS-ONLY / UNKNOWN (item 18):** Do not infer a native duplicate rule for other callback stores, or from the simulator's partial-load defaults.
+
 PTR keeps its previous validation and return counts. Insertion order, snapshot dispatch, global-before-frame ordering, and stopping dispatch on callback error remain simulator policies. The `*Global` names in Wowless `generated.lua` are test labels. The actual calls are to the ordinary globals, as in `Blizzard_SharedXMLBase/Event.lua`.
 
 ## How it works
