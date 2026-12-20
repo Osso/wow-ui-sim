@@ -32,6 +32,7 @@ CARGO_STDOUT_SUFFIX = ".cargo.jsonl"
 CARGO_STDERR_SUFFIX = ".cargo.stderr"
 INCREMENTAL_STATE = ".incremental-state.json"
 DEFAULT_INCREMENTAL_CAP_GIB = 6.0
+INCREMENTAL_METADATA_TAIL = 1024 * 1024
 
 
 class SupervisorLost(ValueError):
@@ -521,9 +522,47 @@ def enforce_incremental_cap(slot, cap_bytes, report):
 
 def artifact_key(record):
     target = record.get("target", {})
+    profile = record.get("profile", {})
     name = target.get("name", "").replace("-", "_")
     kinds = ",".join(sorted(target.get("kind", [])))
-    return f"{name}\0{kinds}"
+    profile_test = bool(profile.get("test", target.get("test", False)))
+    target_test = bool(target.get("test", False))
+    package = record.get("package_id", "")
+    return f"{name}\0{kinds}\0{profile_test}\0{target_test}\0{package}"
+
+
+def artifact_hashes(record):
+    paths = [record.get("executable"), *record.get("filenames", [])]
+    return {match.group() for path in paths if path
+            for match in re.finditer(r"(?<![0-9a-f])[0-9a-f]{16}(?![0-9a-f])", path)}
+
+
+def records_for_crate(records, crate):
+    named = [record for record in records
+             if record.get("target", {}).get("name", "").replace("-", "_") == crate]
+    packages = {record.get("package_id", "") for record in named}
+    return named if len(packages) == 1 else []
+
+
+def metadata_cache_key(path, records):
+    named = records_for_crate(records, cache_crate(path))
+    if not named:
+        return None
+    sessions = sorted((item for item in path.iterdir()
+                       if item.is_dir() and item.name.startswith("s-")),
+                      key=lambda item: (item.stat().st_mtime_ns, item.name))
+    if not sessions:
+        return None
+    metadata = sessions[-1] / "metadata.rmeta"
+    if not metadata.is_file():
+        return None
+    # Rustc writes the crate-root artifact hash near the metadata tail.
+    with metadata.open("rb") as stream:
+        stream.seek(max(0, metadata.stat().st_size - INCREMENTAL_METADATA_TAIL))
+        tail = stream.read()
+    keys = {artifact_key(record) for record in named
+            if any(value.encode() in tail for value in artifact_hashes(record))}
+    return keys.pop() if len(keys) == 1 else None
 
 
 def touched_cache_units(slot, previous, records):
@@ -543,15 +582,36 @@ def touched_cache_units(slot, previous, records):
     return kept, changed
 
 
+def direct_cache_assignments(paths, records, assignments):
+    candidates = {}
+    for path in paths - assignments.keys():
+        key = metadata_cache_key(path, records)
+        if key is not None and key not in assignments.values():
+            candidates.setdefault(key, []).append(path)
+    return {matches[0]: key for key, matches in candidates.items() if len(matches) == 1}
+
+
+def eliminate_cache_key(records, changed, assignments):
+    for crate in {cache_crate(path) for path in changed}:
+        named = records_for_crate(records, crate)
+        if not named:
+            continue
+        paths = {path for path in changed if cache_crate(path) == crate}
+        paths -= assignments.keys()
+        keys = {artifact_key(record) for record in named if record.get("fresh") is False}
+        keys -= set(assignments.values())
+        if len(paths) == 1 and len(keys) == 1:
+            assignments[next(iter(paths))] = next(iter(keys))
+            return True
+    return False
+
+
 def assign_unambiguous_cache_keys(records, changed, assignments):
-    dirty = {artifact_key(record) for record in records if record.get("fresh") is False}
-    dirty -= set(assignments.values())
-    paths = changed - assignments.keys()
-    for crate in {cache_crate(path) for path in paths}:
-        crate_paths = sorted(path for path in paths if cache_crate(path) == crate)
-        crate_keys = sorted(key for key in dirty if key.split("\0", 1)[0] == crate)
-        if len(crate_paths) == 1 and len(crate_keys) == 1:
-            assignments[crate_paths[0]] = crate_keys[0]
+    while eliminate_cache_key(records, changed, assignments):
+        pass
+    assignments.update(direct_cache_assignments(changed, records, assignments))
+    while eliminate_cache_key(records, changed, assignments):
+        pass
     return assignments
 
 

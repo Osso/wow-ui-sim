@@ -285,8 +285,10 @@ class SlotBuildTests(unittest.TestCase):
                     seen.add(identity)
         return total
 
-    def artifact(self, name="demo", fresh=False, kind="lib"):
-        return {"target": {"name": name, "kind": [kind]}, "fresh": fresh}
+    def artifact(self, name="demo", fresh=False, kind="lib", **extra):
+        record = {"target": {"name": name, "kind": [kind]}, "fresh": fresh}
+        record.update(extra)
+        return record
 
     def complete_fixture(self, request, begun, records, result="success"):
         receipt = self.slot / "receipt.json"
@@ -387,6 +389,32 @@ class SlotBuildTests(unittest.TestCase):
         self.complete_fixture(request, begun, [self.artifact(kind="lib", fresh=True)])
         self.assertTrue(old.exists())
         self.assertFalse(new.exists())
+
+    def test_incremental_metadata_distinguishes_lib_test_profiles(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        lib = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
+        test = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
+        lib_hash = "0123456789abcdef"
+        test_hash = "fedcba0987654321"
+        (lib / "s-new/metadata.rmeta").write_bytes(
+            b"x" * self.module.INCREMENTAL_METADATA_TAIL + b"-" + lib_hash.encode())
+        lib_record = self.artifact(profile={"test": False}, package_id="pkg",
+                                   filenames=[f"demo-{lib_hash}.rlib"])
+        test_record = self.artifact(profile={"test": True}, package_id="pkg",
+                                    filenames=[f"demo-{test_hash}"])
+        self.complete_fixture(request, begun, [lib_record, test_record])
+        state = json.loads((self.slot / self.module.INCREMENTAL_STATE).read_text())
+        keys = {row["path"]: row["key"] for row in state["touched"]}
+        self.assertEqual(keys[str(lib.relative_to(self.slot))],
+                         self.module.artifact_key(lib_record))
+        self.assertEqual(keys[str(test.relative_to(self.slot))],
+                         self.module.artifact_key(test_record))
+        begun = self.module.begin_incremental(request)
+        self.complete_fixture(request, begun, [dict(lib_record, fresh=True),
+                                               dict(test_record, fresh=True)])
+        self.assertTrue(lib.exists())
+        self.assertTrue(test.exists())
 
     def test_incremental_rejects_nonpositive_cap(self):
         request = self.incremental_request(cap_bytes=0)
