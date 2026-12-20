@@ -426,11 +426,9 @@ fn update_parent_key_state(
         val_to_string(state, key)
     };
     let mut sim = borrow_state_mut(state)?;
-    let aliases_to_clear = if clear_existing {
-        parent_keys_for_child(&sim.widgets, parent_id, child_id)
-    } else {
-        Vec::new()
-    };
+    let aliases_to_clear = clear_existing
+        .then(|| parent_keys_for_child(&sim.widgets, parent_id, child_id))
+        .unwrap_or_default();
     if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
         for alias in &aliases_to_clear {
             parent.children_keys.remove(alias);
