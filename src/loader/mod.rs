@@ -239,31 +239,31 @@ fn active_profile_toc_suffixes() -> &'static [&'static str] {
     }
 }
 
-/// Read only TOC files, sorting case collisions independently of directory order.
-fn read_toc_candidates(addon_dir: &Path) -> Option<Vec<PathBuf>> {
+/// Read TOC file names once, sorting case collisions independently of directory order.
+fn read_toc_candidates(addon_dir: &Path) -> Option<Vec<String>> {
     let entries = std::fs::read_dir(addon_dir).ok()?;
-    let mut paths: Vec<_> = entries
+    let mut names: Vec<_> = entries
         .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| {
-            let extension = path.extension().and_then(|value| value.to_str());
-            extension.is_some_and(|value| value.eq_ignore_ascii_case("toc")) && path.is_file()
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            (Path::new(&name)
+                .extension()?
+                .to_str()?
+                .eq_ignore_ascii_case("toc")
+                && entry.path().is_file())
+            .then_some(name)
         })
         .collect();
-    paths.sort();
-    Some(paths)
+    names.sort();
+    Some(names)
 }
 
-fn find_named_toc(candidates: &[PathBuf], filename: &str) -> Option<PathBuf> {
+fn find_named_toc(candidates: &[String], addon_dir: &Path, filename: &str) -> Option<PathBuf> {
     candidates
         .iter()
-        .filter(|path| {
-            path.file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.eq_ignore_ascii_case(filename))
-        })
-        .min_by_key(|path| path.file_name().and_then(|name| name.to_str()) != Some(filename))
-        .cloned()
+        .filter(|name| name.eq_ignore_ascii_case(filename))
+        .min_by_key(|name| name.as_str() != filename)
+        .map(|name| addon_dir.join(name))
 }
 
 fn profile_specific_toc_suffixes(addon_name: &str) -> &'static [&'static str] {
@@ -286,7 +286,9 @@ pub fn find_toc_file(addon_dir: &Path) -> Option<PathBuf> {
     profile_specific_toc_suffixes(addon_name)
         .iter()
         .chain(active_profile_toc_suffixes())
-        .find_map(|suffix| find_named_toc(&candidates, &format!("{addon_name}{suffix}.toc")))
+        .find_map(|suffix| {
+            find_named_toc(&candidates, addon_dir, &format!("{addon_name}{suffix}.toc"))
+        })
 }
 
 /// Resolve an XML script/include path with the same addon-root fallback and
