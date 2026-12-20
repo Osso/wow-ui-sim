@@ -1,3 +1,7 @@
+## [2026-12-19] implementation | Profile enums and screen queries
+
+Updated the [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) with lane H's pinned Forever enum corrections, table-identity preservation, and live Rust screen-dimension bindings. Product declarations and selected Blizzard consumers supply the evidence; unobserved native constants and event behavior remain outside this change.
+
 ## [2026-12-19] implementation | XML region and animation templates
 
 Recorded [literal Lua factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), including enum defaults and bounds on scale-animation evidence.

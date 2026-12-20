@@ -21,7 +21,6 @@ macro_rules! current_retail_ptr_test_modules {
 }
 
 current_retail_ptr_test_modules! {
-    mod patch_12_1_5_housing_result_enums;
     mod patch_12_1_5_intl_normalization;
     mod patch_12_1_5_weather_type_enums;
 }
@@ -49,6 +48,12 @@ mod patch_12_1_5_cooldown_thresholds;
 mod patch_12_1_5_create_frame_options;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 mod patch_12_1_5_fragment_id_enums;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+mod patch_12_1_5_housing_result_enums;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 mod patch_12_1_5_intl_breaks;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]
