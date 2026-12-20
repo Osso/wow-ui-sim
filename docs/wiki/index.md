@@ -1,3 +1,7 @@
+## [2026-12-20] investigation | Wowless wrapper types
+
+[Wowless generated wrapper types](investigations/wowless-generated-wrapper-types.md) explains why the unchanged v2 fixture expects native functions for selected Blizzard Lua wrappers.
+
 ## [2026-12-19] implementation | Profile enums and screen queries
 
 The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) records profile-declared enum corrections and native screen-dimension bindings from lane `wowless-generated-h`.
