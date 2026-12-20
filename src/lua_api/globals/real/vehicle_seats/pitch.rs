@@ -99,6 +99,10 @@ fn apply_step(state: &mut LuaState, sign: f64) -> LuaResult<u32> {
 }
 
 fn set_held(state: &mut LuaState, change: impl FnOnce(&mut VehiclePitch)) -> LuaResult<u32> {
+    // Clean-room 2026-12-20 item 14: held VehicleAim verbs report their live Lua name.
+    if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
+        return Ok(0);
+    }
     let mut sim = borrow_state_mut(state)?;
     if let Some(pitch) = sim.vehicle_seats.pitch.as_mut() {
         change(pitch);
