@@ -43,6 +43,17 @@ pub(crate) fn validate_child_template(state: &mut LuaState, name: &str) -> LuaRe
     }
 }
 
+pub(crate) fn validate_optional_child_template<'a>(
+    state: &mut LuaState,
+    name: Option<&'a str>,
+) -> LuaResult<Option<&'a str>> {
+    let Some(name) = name.filter(|name| !name.trim().is_empty()) else {
+        return Ok(None);
+    };
+    validate_child_template(state, name)?;
+    Ok(Some(name))
+}
+
 fn child_template_exists(state: &mut LuaState, name: &str) -> bool {
     if crate::xml::has_child_object_template(name) {
         return true;

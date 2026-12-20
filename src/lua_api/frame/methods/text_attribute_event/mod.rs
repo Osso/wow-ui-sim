@@ -288,12 +288,8 @@ fn register_text_wrapping(state: &mut LuaState, table: GcRef<Table>) -> LuaResul
     Ok(())
 }
 
-pub(crate) const fn supports_scale_animation_mode() -> bool {
-    crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
-}
-
 fn register_text_scaling(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    if supports_scale_animation_mode() {
+    if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE {
         table_set_rust_fn_static(
             state,
             table,

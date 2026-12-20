@@ -1,5 +1,6 @@
 //! Supplied Path points. Ordering and curve motion are simulator policies.
 use crate::lua_api::animation::{AnimState, AnimationType, ControlPointState};
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref,
 };
@@ -84,10 +85,7 @@ fn create_control_point(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw = Option::<String>::from_stack(state, 2)?;
     let template = Option::<String>::from_stack(state, 3)?;
-    let template = template.as_deref().filter(|name| !name.trim().is_empty());
-    if let Some(template) = template {
-        crate::lua_api::globals::create_frame::validate_child_template(state, template)?;
-    }
+    let template = validate_optional_child_template(state, template.as_deref())?;
     let order = Option::<u32>::from_stack(state, 4)?.unwrap_or(1);
     let name = super::super::font_strings::resolve_child_name(state, name_raw, parent_id);
     let child_id = allocate_control_point(state, parent_id, name.clone(), order)?;

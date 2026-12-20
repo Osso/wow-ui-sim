@@ -1,5 +1,6 @@
 //! FontString methods: GetFontString, SetFontString, CreateFontString.
 
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack,
     frame_id_from_stack_reject_fully_locked_down, frame_id_from_stack_unrestricted, frame_ref,
@@ -208,12 +209,10 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     let inherits = opt_string(state, 4);
-    if let Some(name) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
-        crate::lua_api::globals::create_frame::validate_child_template(state, name)?;
-    }
-    let frame_template = resolve_font_string_frame_template(state, inherits.as_deref())?;
+    let inherits = validate_optional_child_template(state, inherits.as_deref())?;
+    let frame_template = resolve_font_string_frame_template(state, inherits)?;
     let font_template = if frame_template.is_none() {
-        inherits.as_deref()
+        inherits
     } else {
         None
     };

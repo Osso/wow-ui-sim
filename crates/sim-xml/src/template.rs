@@ -160,7 +160,7 @@ pub fn has_child_object_template(name: &str) -> bool {
 }
 
 fn has_case_insensitive<T>(entries: &HashMap<String, T>, name: &str) -> bool {
-    entries.get(name).is_some() || entries.keys().any(|key| key.eq_ignore_ascii_case(name))
+    find_case_insensitive(entries, name).is_some()
 }
 
 pub(super) fn find_case_insensitive<'a, T>(
@@ -558,11 +558,6 @@ pub fn register_font_string_template(name: &str, fontstring: FontStringXml) {
 /// name is unknown — callers should treat this as the inherits-chain
 /// terminator for FontString instances.
 pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
-    with_font_string_template_registry(|registry| registry.get(name).cloned())
-}
-
-/// Find a FontString template without regard to ASCII case.
-pub fn find_font_string_template(name: &str) -> Option<FontStringXml> {
     with_font_string_template_registry(|registry| find_case_insensitive(registry, name).cloned())
 }
 
@@ -570,7 +565,7 @@ pub fn find_font_string_template(name: &str) -> Option<FontStringXml> {
 pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
     with_font_string_template_registry(|registry| {
         collect_inherited_mixins(inherits, own_mixin, |name| {
-            registry.get(name).and_then(|p| p.mixin.clone())
+            find_case_insensitive(registry, name).and_then(|p| p.mixin.clone())
         })
     })
 }
@@ -583,11 +578,12 @@ pub fn register_texture_template(name: &str, texture: TextureXml) {
 }
 
 pub fn has_texture_template(name: &str) -> bool {
-    with_texture_template_registry(|registry| registry.contains_key(name))
+    with_texture_template_registry(|registry| find_case_insensitive(registry, name).is_some())
 }
 
 fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
-    let template = with_texture_template_registry(|registry| registry.get(name).cloned())?;
+    let template =
+        with_texture_template_registry(|registry| find_case_insensitive(registry, name).cloned())?;
     let texture = resolve_texture_inheritance(&template);
     let size = texture.size.as_ref();
     let key_values = texture
@@ -609,13 +605,9 @@ fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
     })
 }
 
-pub fn find_texture_template(name: &str) -> Option<TextureXml> {
-    with_texture_template_registry(|registry| find_case_insensitive(registry, name).cloned())
-}
-
 pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
     with_texture_template_registry(|registry| {
-        let tex = registry.get(name)?;
+        let tex = find_case_insensitive(registry, name)?;
         let size = tex.size.as_ref()?;
         let w = size.x.unwrap_or(0.0);
         let h = size.y.unwrap_or(0.0);
@@ -644,7 +636,7 @@ fn find_texture_templates(inherits: &str) -> Vec<TextureXml> {
         inherits
             .split(',')
             .map(str::trim)
-            .filter_map(|name| registry.get(name).cloned())
+            .filter_map(|name| find_case_insensitive(registry, name).cloned())
             .collect()
     })
 }
@@ -725,7 +717,7 @@ pub fn collect_texture_mixins(texture: &TextureXml) -> Vec<String> {
         collect_inherited_mixins(
             texture.inherits.as_deref(),
             texture.mixin.as_deref(),
-            |name| registry.get(name).and_then(|p| p.mixin.clone()),
+            |name| find_case_insensitive(registry, name).and_then(|p| p.mixin.clone()),
         )
     })
 }
@@ -757,7 +749,7 @@ fn collect_texture_key_values_from_inherits(
         if name.is_empty() || !visited.insert(name.to_string()) {
             continue;
         }
-        let Some(template) = registry.get(name) else {
+        let Some(template) = find_case_insensitive(registry, name) else {
             continue;
         };
         collect_texture_key_values_from_inherits(
@@ -798,10 +790,6 @@ pub fn register_anim_group_template(name: &str, anim_group: AnimationGroupXml) {
 }
 
 pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
-    with_anim_group_template_registry(|registry| registry.get(name).cloned())
-}
-
-pub fn find_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
     with_anim_group_template_registry(|registry| find_case_insensitive(registry, name).cloned())
 }
 
@@ -811,7 +799,7 @@ pub fn collect_anim_group_mixins(anim_group: &AnimationGroupXml) -> Vec<String> 
         collect_inherited_mixins(
             anim_group.inherits.as_deref(),
             anim_group.mixin.as_deref(),
-            |name| registry.get(name).and_then(|p| p.mixin.clone()),
+            |name| find_case_insensitive(registry, name).and_then(|p| p.mixin.clone()),
         )
     })
 }

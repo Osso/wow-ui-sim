@@ -16,6 +16,7 @@ use rilua::{LuaResult, Val, runtime_error};
 
 use super::font_strings::resolve_child_name;
 use super::shared::{bind_named_child_global, opt_string, resolve_region_frame_template};
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 
 // ── Hierarchy methods ─────────────────────────────────────────────────────────
 
@@ -508,17 +509,11 @@ fn create_texture_like(
     object_type_name: Option<&'static str>,
 ) -> LuaResult<u32> {
     let options = read_texture_creation_options(state, object_type_name)?;
-    if let Some(name) = options
-        .inherits
-        .as_deref()
-        .filter(|name| !name.trim().is_empty())
-    {
-        crate::lua_api::globals::create_frame::validate_child_template(state, name)?;
-    }
+    let inherits = validate_optional_child_template(state, options.inherits.as_deref())?;
     let frame_template = if object_type_name == Some("VectorGraphics") {
         None
     } else {
-        resolve_texture_frame_template(options.inherits.as_deref())?
+        resolve_texture_frame_template(inherits)?
     };
     let texture = build_texture_frame(&options);
     register_texture_child(state, &options, texture, frame_template)
@@ -703,10 +698,8 @@ pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
     let layer = opt_string(state, 3);
     let inherits = opt_string(state, 4);
-    if let Some(name) = inherits.as_deref().filter(|name| !name.trim().is_empty()) {
-        crate::lua_api::globals::create_frame::validate_child_template(state, name)?;
-    }
-    let frame_template = resolve_texture_frame_template(inherits.as_deref())?;
+    let inherits = validate_optional_child_template(state, inherits.as_deref())?;
+    let frame_template = resolve_texture_frame_template(inherits)?;
     let name = resolve_child_name(state, name_raw, parent_id);
     let mut line = Frame::new(WidgetType::Line, name.clone(), Some(parent_id));
     apply_draw_layer(&mut line, layer);
@@ -714,7 +707,7 @@ pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     register_child_widget(state, parent_id, child_id, line)?;
     let val = frame_ref(state, child_id)?;
     state.push(val);
-    apply_region_template(state, child_id, val, inherits.as_deref(), frame_template)?;
+    apply_region_template(state, child_id, val, inherits, frame_template)?;
     Ok(1)
 }
 

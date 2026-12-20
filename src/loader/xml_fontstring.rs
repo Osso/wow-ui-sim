@@ -7,7 +7,6 @@ use super::helpers::{
 };
 use super::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
-use crate::lua_api::frame::methods::text_attribute_event::supports_scale_animation_mode;
 use crate::xml::{FontStringXml, get_font_string_template};
 use std::collections::HashSet;
 
@@ -82,7 +81,7 @@ fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
 }
 
 fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
-    if supports_scale_animation_mode()
+    if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
         && let Some(mode) = fs.xml_scale_animation_mode()
     {
         code.push_str(&format!(

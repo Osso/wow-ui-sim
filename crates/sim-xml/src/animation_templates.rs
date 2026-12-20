@@ -24,12 +24,6 @@ pub(super) fn with_animation_templates<R>(
     ANIMATION_TEMPLATES.with(|templates| f(&templates.borrow()))
 }
 
-pub fn find_animation_template(name: &str) -> Option<AnimationXml> {
-    with_animation_templates(|templates| {
-        super::template::find_case_insensitive(templates, name).cloned()
-    })
-}
-
 /// Resolve parents before children, retaining explicit left-to-right inheritance order.
 /// Unknown names and recursion are rejected before the factory allocates an instance.
 pub fn resolve_animation_templates(inherits: &str) -> Result<Vec<AnimationXml>, String> {
@@ -65,14 +59,16 @@ fn append_template(
     visiting: &mut Vec<String>,
     chain: &mut Vec<AnimationXml>,
 ) -> Result<(), String> {
-    if visiting.iter().any(|parent| parent == name) {
+    if visiting
+        .iter()
+        .any(|parent| parent.eq_ignore_ascii_case(name))
+    {
         return Err(format!(
             "cyclic animation template inheritance: {} -> {name}",
             visiting.join(" -> ")
         ));
     }
-    let template = templates
-        .get(name)
+    let template = super::template::find_case_insensitive(templates, name)
         .ok_or_else(|| format!("unknown animation template: {name}"))?;
     visiting.push(name.to_owned());
     if let Some(inherits) = &template.inherits {

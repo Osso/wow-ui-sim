@@ -1,4 +1,5 @@
 use crate::lua_api::animation::AnimationType;
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -32,13 +33,8 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw = Option::<String>::from_stack(state, 2)?;
     let template_name = Option::<String>::from_stack(state, 3)?;
-    if let Some(name) = template_name
-        .as_deref()
-        .filter(|name| !name.trim().is_empty())
-    {
-        crate::lua_api::globals::create_frame::validate_child_template(state, name)?;
-    }
-    let template = super::templates::prepare_group_template(state, template_name.as_deref())?;
+    let template_name = validate_optional_child_template(state, template_name.as_deref())?;
+    let template = super::templates::prepare_group_template(state, template_name)?;
     let name = resolve_child_name(state, name_raw, parent_id);
     let child_id = register_animation_group(state, parent_id, name.as_deref())?;
     if let Some(name) = name.as_deref() {
@@ -83,13 +79,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     let anim_name_raw: Option<String> = Option::<String>::from_stack(state, 3)?;
     let template_name = Option::<String>::from_stack(state, 4)?;
     let group_id = lookup_anim_group_id(state, group_frame_id)?;
-    if let Some(name) = template_name
-        .as_deref()
-        .filter(|name| !name.trim().is_empty())
-    {
-        crate::lua_api::globals::create_frame::validate_child_template(state, name)?;
-    }
-    let template = super::templates::prepare_template(state, template_name.as_deref())?;
+    let template = prepare_animation_template(state, template_name.as_deref())?;
     let anim_type = AnimationType::from_str(anim_type_str.as_deref().unwrap_or("Animation"));
     let name = resolve_child_name(state, anim_name_raw, group_frame_id);
     let (child_id, anim) = build_animation_child(state, group_frame_id, name.clone(), anim_type)?;
@@ -109,6 +99,14 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     super::templates::apply_template(state, template, val)?;
     state.push(val);
     Ok(1)
+}
+
+fn prepare_animation_template(
+    state: &mut LuaState,
+    template_name: Option<&str>,
+) -> LuaResult<Option<rilua::Function>> {
+    let template_name = validate_optional_child_template(state, template_name)?;
+    super::templates::prepare_template(state, template_name)
 }
 
 fn attach_animation_specific_methods(
