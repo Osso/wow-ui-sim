@@ -202,19 +202,9 @@ local function createForbiddenObjectTable(object)
   })
 end
 
-local function makeForbiddenFrameView(object)
-  local cached = __wow_forbidden_object_tables[object]
-  if cached then
-    return cached
-  end
-  local normal_mt = getmetatable(object)
-  if type(normal_mt) ~= "table" then
-    return object
-  end
-  local normal_index = rawget(normal_mt, "__index")
-  if type(normal_index) == "table" then __wow_native_method_indexes[object] = normal_index end
+local function namedForbiddenFrameMetatable(object, normal_index)
   local wrappers = {}
-  local forbidden_mt = {
+  return {
     __metatable = "Forbidden",
     __index = function(_, key)
       local value = rawget(object, key)
@@ -233,7 +223,21 @@ local function makeForbiddenFrameView(object)
     end,
     __newindex = function(_, key, value) object[key] = value end,
   }
-  local view = setmetatable({ [0] = rawget(object, 0), __wowPublicObject = object }, forbidden_mt)
+end
+
+local function makeForbiddenFrameView(object)
+  local cached = __wow_forbidden_object_tables[object]
+  if cached then
+    return cached
+  end
+  local normal_mt = getmetatable(object)
+  if type(normal_mt) ~= "table" then
+    return object
+  end
+  local normal_index = rawget(normal_mt, "__index")
+  if type(normal_index) == "table" then __wow_native_method_indexes[object] = normal_index end
+  local view = { [0] = rawget(object, 0), __wowPublicObject = object }
+  setmetatable(view, namedForbiddenFrameMetatable(object, normal_index))
   __wow_forbidden_object_tables[object] = view
   return view
 end
