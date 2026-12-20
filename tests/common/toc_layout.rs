@@ -94,7 +94,7 @@ pub fn expected_toc_name(addon: &str) -> String {
     wow_ui_sim::loader::toc_suffix_preferences(addon)
         .map(|suffix| format!("{addon}{suffix}.toc"))
         .find(|candidate| dir.join(candidate).is_file())
-        .unwrap_or_else(|| format!("{addon}_Mainline.toc"))
+        .unwrap_or_else(|| panic!("no profile TOC in {}", dir.display()))
 }
 
 /// The TOC path that `find_toc_file` must resolve for a mainline-capable addon
