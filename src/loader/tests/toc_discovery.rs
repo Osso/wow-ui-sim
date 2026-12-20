@@ -78,20 +78,15 @@ fn find_toc_file_prioritizes_dash_flavor_before_generic() {
 }
 
 #[test]
-fn find_toc_file_prefers_the_profile_separator() {
+fn find_toc_file_prefers_dash_to_underscore() {
     let tmp = tempfile::tempdir().unwrap();
     let underscore = format!("MyAddon_{}.toc", active_flavor());
     let dash = format!("MyAddon-{}.toc", active_flavor());
     let dir = make_addon_dir(tmp.path(), "MyAddon", &[&dash, "MyAddon.toc", &underscore]);
-    let (first, second) = if cfg!(feature = "client-anniversary") {
-        (underscore, dash)
-    } else {
-        (dash, underscore)
-    };
-    assert_eq!(find_toc_file(&dir), Some(dir.join(&first)));
-    std::fs::remove_file(dir.join(first)).unwrap();
-    assert_eq!(find_toc_file(&dir), Some(dir.join(&second)));
-    std::fs::remove_file(dir.join(second)).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join(&dash)));
+    std::fs::remove_file(dir.join(dash)).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join(&underscore)));
+    std::fs::remove_file(dir.join(underscore)).unwrap();
     assert_eq!(find_toc_file(&dir), Some(dir.join("MyAddon.toc")));
 }
 
@@ -196,19 +191,13 @@ fn find_toc_file_prefers_standard_alias_before_generic() {
 ))]
 fn find_toc_file_uses_profile_order_for_classic_family_and_generic() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = make_addon_dir(
-        tmp.path(),
-        "MyAddon",
-        &["MyAddon-Classic.toc", "MyAddon.toc"],
-    );
-    let (first, second) = if cfg!(feature = "client-anniversary") {
-        ("MyAddon.toc", "MyAddon-Classic.toc")
-    } else {
-        ("MyAddon-Classic.toc", "MyAddon.toc")
-    };
-    assert_eq!(find_toc_file(&dir), Some(dir.join(first)));
-    std::fs::remove_file(dir.join(first)).unwrap();
-    assert_eq!(find_toc_file(&dir), Some(dir.join(second)));
+    let dir = make_addon_dir(tmp.path(), "Foo", &["Foo.toc"]);
+    let classic = dir.join("Foo-Classic.toc");
+    let interface = crate::client_profile::ACTIVE.interface_version();
+    std::fs::write(&classic, format!("## Interface: {interface}\n")).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(classic.clone()));
+    std::fs::remove_file(classic).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join("Foo.toc")));
 }
 
 #[test]

@@ -210,7 +210,7 @@ fn implicit_blizzard_startup_dependencies() -> HashMap<String, Vec<String>> {
 /// Ordered TOC variants for the active client profile.
 ///
 /// Game, alias, family, then bare, with dash first where supported by the
-/// client evidence. Anniversary retains its original Vanilla order.
+/// client evidence. Era and Anniversary use the same Vanilla client.
 fn active_profile_toc_suffixes() -> &'static [&'static str] {
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Retail
@@ -223,12 +223,9 @@ fn active_profile_toc_suffixes() -> &'static [&'static str] {
         crate::client_profile::ClientProfile::Mists => {
             &["-Mists", "_Mists", "-Classic", "_Classic", ""]
         }
-        crate::client_profile::ClientProfile::Era => {
+        crate::client_profile::ClientProfile::Era
+        | crate::client_profile::ClientProfile::Anniversary => {
             &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
-        }
-        // This profile still uses the 1.15.7 Vanilla cache, not the TBC product.
-        crate::client_profile::ClientProfile::Anniversary => {
-            &["_Vanilla", "-Vanilla", "", "_Classic", "-Classic"]
         }
         crate::client_profile::ClientProfile::WowForever => &[
             "-Camelot",

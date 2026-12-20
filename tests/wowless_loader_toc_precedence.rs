@@ -15,8 +15,7 @@ fn expected_suffixes() -> &'static [&'static str] {
         Retail | Ptr => &["-Standard", "_Standard", "-Mainline", "_Mainline", ""],
         Wrath => &["-Wrath", "_Wrath", "-Classic", "_Classic", ""],
         Mists => &["-Mists", "_Mists", "-Classic", "_Classic", ""],
-        Era => &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""],
-        Anniversary => &["_Vanilla", "-Vanilla", "", "_Classic", "-Classic"],
+        Era | Anniversary => &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""],
     }
 }
 

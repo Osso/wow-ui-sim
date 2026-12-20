@@ -127,7 +127,7 @@ The [startup warning applicability inventory](../../specs/client-profiles.md#sta
 
 - Retail/PTR use `Standard`, `Mainline`, then bare. Forever uses `Camelot`, `forever`, `Mainline`, then bare. Wrath, Mists, and Era use their game suffix, `Classic`, then bare. Each tier tries dash before underscore, following upstream Wowless `wowless/toc.lua`.
 - Mists retains underscore-first overrides for GameMenu/Mainline and UIParentPanelManager/Classic.
-- Anniversary retains `_Vanilla`, `-Vanilla`, bare, `_Classic`, then `-Classic`. The simulator profile uses the 1.15.7 Vanilla cache, not the 2.5.6 TBC product that current upstream Wowless calls Anniversary. Selecting `_TBC` first would cause the subsequent game-type filter to reject those TOCs on this profile.
+- Era and Anniversary share the [Vanilla TOC order](../../specs/client-profiles.md). The simulator profile uses the 1.15.7 Vanilla cache, not the 2.5.6 TBC product that current upstream Wowless calls Anniversary. Selecting `_TBC` first would cause the subsequent game-type filter to reject those TOCs on this profile.
 
 Exact case wins within a spelling. Other case collisions use lexical order. Lookup does not guess foreign suffixes or load TOCs whose names do not match their folders.
 

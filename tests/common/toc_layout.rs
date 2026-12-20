@@ -87,18 +87,39 @@ pub fn admits_game_type(token: &str) -> bool {
 /// The TOC file name that `find_toc_file` must resolve for a mainline-capable
 /// addon under the active profile.
 ///
-/// PTR probes `_Mainline` first and Forever `_Camelot`. The classic caches
-/// probe their own flavor first, then the bare name, then the shared
-/// `_Classic` companion; the presence check picks the variant the pinned cache
-/// actually ships (for example `Blizzard_QueueStatusFrame_Classic.toc` on
-/// every classic profile, and `Blizzard_WorldMap_Mainline.toc` on PTR).
+/// Named game and family variants precede the bare TOC. The pinned cache
+/// determines which of the variants are present for this addon.
 pub fn expected_toc_name(addon: &str) -> String {
-    let preferences: &[&str] = match ACTIVE {
-        ClientProfile::WowForever => &["_Camelot", "", "_Mainline"],
-        ClientProfile::Mists => &["_Mists", "", "_Classic"],
-        ClientProfile::Era | ClientProfile::Anniversary => &["_Vanilla", "", "_Classic"],
-        ClientProfile::Wrath => &["_Wrath", "", "_Classic"],
-        _ => &["_Mainline", "", "_Standard"],
+    let preferences: &[&str] = match (ACTIVE, addon) {
+        (ClientProfile::Mists, "Blizzard_GameMenu") => &[
+            "_Mainline",
+            "-Mainline",
+            "-Mists",
+            "_Mists",
+            "-Classic",
+            "_Classic",
+            "",
+        ],
+        (ClientProfile::Mists, "Blizzard_UIParentPanelManager") => {
+            &["_Classic", "-Classic", "-Mists", "_Mists", ""]
+        }
+        (ClientProfile::WowForever, _) => &[
+            "-Camelot",
+            "_Camelot",
+            "-forever",
+            "_forever",
+            "-Mainline",
+            "_Mainline",
+            "",
+        ],
+        (ClientProfile::Mists, _) => &["-Mists", "_Mists", "-Classic", "_Classic", ""],
+        (ClientProfile::Era | ClientProfile::Anniversary, _) => {
+            &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
+        }
+        (ClientProfile::Wrath, _) => &["-Wrath", "_Wrath", "-Classic", "_Classic", ""],
+        (ClientProfile::Retail | ClientProfile::Ptr, _) => {
+            &["-Standard", "_Standard", "-Mainline", "_Mainline", ""]
+        }
     };
     let dir = pinned_addon_dir(addon);
     for suffix in preferences {
