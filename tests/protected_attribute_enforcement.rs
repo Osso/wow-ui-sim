@@ -31,74 +31,40 @@ fn mark_frame_protected(env: &WowLuaEnv, frame_global: &str) {
 
 #[test]
 fn get_attribute_wildcard_lookup_preserves_explicit_false() {
-    let env = env();
-    let (
-        direct_false,
-        wildcard_false,
-        nil_prefix_wildcard_false,
-        direct_true,
-        wildcard_true,
-        wildcard_string,
-    ): (bool, bool, bool, bool, bool, String) = env
-        .eval(
+    env()
+        .exec(
             r#"
-        local frame = CreateFrame("Button", "AttributeWildcardFalseProbe", UIParent)
-        frame:SetAttribute("harmtype1", false)
-        frame:SetAttribute("*type1", false)
-        frame:SetAttribute("helptype1", true)
-        frame:SetAttribute("*type2", "spell")
+            local frame = CreateFrame('Button', 'AttributeWildcardFalseProbe', UIParent)
+            frame:SetAttribute('harmtype1', false)
+            frame:SetAttribute('*type1', false)
+            frame:SetAttribute('helptype1', true)
+            frame:SetAttribute('*type2', 'spell')
 
-        return frame:GetAttribute("harmtype1") == false,
-            frame:GetAttribute("harm", "type", "1") == false,
-            frame:GetAttribute(nil, "type", "1") == false,
-            frame:GetAttribute("helptype1") == true,
-            frame:GetAttribute("help", "type", "1") == true,
-            frame:GetAttribute("help", "type", "2")
-    "#,
+            assert(frame:GetAttribute('harmtype1') == false, 'direct false')
+            assert(frame:GetAttribute('harm', 'type', '1') == false, 'explicit false wins')
+            assert(frame:GetAttribute(nil, 'type', '1') == false, 'wildcard false')
+            assert(frame:GetAttribute('helptype1') == true, 'direct true')
+            assert(frame:GetAttribute('help', 'type', '1') == true, 'explicit true wins')
+            assert(frame:GetAttribute('help', 'type', '2') == 'spell', 'wildcard string')
+            "#,
         )
         .unwrap();
-
-    assert!(direct_false);
-    assert!(wildcard_false);
-    assert!(nil_prefix_wildcard_false);
-    assert!(direct_true);
-    assert!(wildcard_true);
-    assert_eq!(wildcard_string, "spell");
 }
 
 #[test]
 fn get_attribute_reports_live_client_arity_errors() {
-    let env = env();
-    let (one_nil_ok, two_nil_name_ok, two_prefix_name_ok, three_nil_suffix_ok): (
-        bool,
-        bool,
-        bool,
-        bool,
-    ) = env
-        .eval(
+    env()
+        .exec(
             r#"
-        local frame = CreateFrame("Button", "AttributeArityProbe", UIParent)
-        return pcall(function() return frame:GetAttribute(nil) end),
-            pcall(function() return frame:GetAttribute(nil, "type") end),
-            pcall(function() return frame:GetAttribute("help", "type") end),
-            pcall(function() return frame:GetAttribute("help", "type", nil) end)
-    "#,
+            local frame = CreateFrame('Button', 'AttributeArityProbe', UIParent)
+            assert(not pcall(frame.GetAttribute, frame, nil), 'nil direct name must raise')
+            assert(not pcall(frame.GetAttribute, frame, nil, 'type'), 'omitted suffix must raise')
+            frame:SetAttribute('helptype', 'spell')
+            assert(frame:GetAttribute('help', 'type') == 'spell', 'two string args are valid')
+            assert(frame:GetAttribute('help', 'type', nil) == 'spell', 'explicit nil suffix is valid')
+            "#,
         )
         .unwrap();
-
-    assert!(!one_nil_ok, "nil direct name should raise an arity error");
-    assert!(
-        !two_nil_name_ok,
-        "nil prefix without explicit suffix should raise an arity error"
-    );
-    assert!(
-        two_prefix_name_ok,
-        "two string args are valid wildcard lookup"
-    );
-    assert!(
-        three_nil_suffix_ok,
-        "explicit nil suffix is valid wildcard lookup"
-    );
 }
 
 #[test]
