@@ -20,7 +20,7 @@ mod scripts {
     pub const FORBIDDEN_CHECKOUT_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
         <ScopedModifier forbidden="true">
             <Checkout name="SyncForbiddenCheckout">
-                <Frames><Frame parentKey="Child"/></Frames>
+                <Frames><Frame name="SyncForbiddenCheckoutChild" parentKey="Child"/></Frames>
             </Checkout>
         </ScopedModifier>
     </Ui>"#;
@@ -603,7 +603,7 @@ fn forbidden_scoped_frame_caches_distinct_views_with_shared_script_bindings() {
     )
 ))]
 mod forbidden_view_regressions {
-    use super::forbidden_checkout;
+    use super::{WowLuaEnv, forbidden_checkout};
 
     #[test]
     fn named_view_reads_reassigned_function_field() {
@@ -647,6 +647,40 @@ mod forbidden_view_regressions {
                 view.cb = function(a, b) return a, b end
                 local a, b = view.cb(1, 2)
                 assert(a == 1 and b == 2, 'named view changed the callback arguments')
+            "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn projected_view_reads_public_parent_key() {
+        WowLuaEnv::new()
+            .unwrap()
+            .exec(
+                r#"
+                local parent = CreateFrame('Frame')
+                local child = CreateFrame('Frame', nil, parent)
+                parent.Child = child
+                assert(child:GetParentKey() == 'Child', 'public child must have a key')
+                local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+                local view = project(child)
+                assert(not rawequal(view, child), 'projection must be a distinct table')
+                assert(view:GetParentKey() == 'Child', 'projected child lost its parent key')
+            "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn named_view_reads_public_parent_key() {
+        forbidden_checkout()
+            .exec(
+                r#"
+                local view = SyncForbiddenCheckoutChild
+                local child = view:GetObjectTable()
+                assert(not rawequal(view, child), 'named view must be a distinct table')
+                assert(child:GetParentKey() == 'Child', 'public child must have its XML key')
+                assert(view:GetParentKey() == 'Child', 'named child lost its XML parent key')
             "#,
             )
             .unwrap();

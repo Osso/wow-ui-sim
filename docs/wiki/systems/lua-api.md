@@ -491,7 +491,7 @@ Retail 12.1 removes public `_G.GetInventorySlotInfo`; current `Blizzard_Transmog
 ### Native widget argument and parent-key rules
 
 - **CLEANROOM-VERIFIED (items 1–3, Retail 70688 / Forever 70707):** `CreateFrame` formats a numeric name with `%.14g`. `GetAttribute` returns one nil when it finds no live reference (`0x14382d170` / `0x143875880`); native nil sentinels do not stop wildcard lookup. `ClearAttribute` and `ExecuteAttribute` treat that sentinel as absence. The simulator removes the entry, which gives the same observed results on these routes. Omitting the `SetDrawLayer` sublevel resets it to zero, even for an unchanged layer.
-- **CLEANROOM-VERIFIED (item 4):** `GetParentKey` scans the current parent's live Lua table and compares values by pointer identity. It returns the first matching string with an initial ASCII `A`–`Z`, or the first matching string otherwise. The simulator uses rilua `next` order; its physical hash order can differ from the client. Do not infer a stable winner between equally preferred aliases across the two VMs.
+- **CLEANROOM-VERIFIED (item 4):** `GetParentKey` scans the current parent's live Lua table and compares values by pointer identity. It returns the first matching string with an initial ASCII `A`–`Z`, or the first matching string otherwise. The simulator compares each entry with the child's public table even if the caller supplies a forbidden view. It uses rilua `next` order; its physical hash order can differ from the client. Do not infer a stable winner between equally preferred aliases across the two VMs.
 
 ### PTR 12.1.5 Lua math extensions
 

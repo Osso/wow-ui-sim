@@ -311,13 +311,12 @@ pub(super) fn get_additional_regions(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_parent_key(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let child = stack_val(state, 1);
-    let key = find_live_parent_key(state, id, child)?;
+    let key = find_live_parent_key(state, id)?;
     state.push(key);
     Ok(1)
 }
 
-fn find_live_parent_key(state: &mut LuaState, child_id: u64, child: Val) -> LuaResult<Val> {
+fn find_live_parent_key(state: &mut LuaState, child_id: u64) -> LuaResult<Val> {
     let parent_id = borrow_state(state)?
         .widgets
         .get(child_id)
@@ -328,6 +327,7 @@ fn find_live_parent_key(state: &mut LuaState, child_id: u64, child: Val) -> LuaR
     let Val::Table(parent) = frame_ref(state, parent_id)? else {
         return Ok(Val::Nil);
     };
+    let child = frame_ref(state, child_id)?;
     let parent = state
         .gc
         .tables
@@ -421,8 +421,7 @@ fn update_parent_key_state(
     let existing_key = if clear_existing {
         None
     } else {
-        let child = frame_ref(state, child_id)?;
-        let key = find_live_parent_key(state, child_id, child)?;
+        let key = find_live_parent_key(state, child_id)?;
         val_to_string(state, key)
     };
     let mut sim = borrow_state_mut(state)?;
