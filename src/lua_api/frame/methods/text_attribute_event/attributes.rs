@@ -37,7 +37,7 @@ fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
     let raw_prefix = stack_val(state, 2);
     let arg_count = state.top.saturating_sub(state.base);
     if arg_count != 4 {
-        return direct_attribute_key(state, raw_prefix).map(|name| vec![name]);
+        return direct_attribute_keys(state, raw_prefix);
     }
     let raw_name = stack_val(state, 3);
     let raw_suffix = stack_val(state, 4);
@@ -61,12 +61,10 @@ fn build_attribute_keys(state: &LuaState) -> LuaResult<Vec<String>> {
     }
 }
 
-fn direct_attribute_key(state: &LuaState, value: Val) -> LuaResult<String> {
+fn direct_attribute_keys(state: &LuaState, value: Val) -> LuaResult<Vec<String>> {
     match value {
-        Val::Num(_) => Ok(value.to_string()),
-        Val::Str(_) => {
-            val_to_string(state, value).ok_or_else(|| runtime_error(ATTRIBUTE_NAME_USAGE))
-        }
+        Val::Num(_) => Ok(vec![value.to_string()]),
+        Val::Str(_) => Ok(val_to_string(state, value).into_iter().collect()),
         _ => Err(runtime_error_with_taint(state, ATTRIBUTE_NAME_USAGE)),
     }
 }

@@ -63,6 +63,7 @@ fn get_attribute_uses_prefixed_lookup_only_with_exactly_three_arguments() {
             frame:SetAttribute('32', 'numeric')
             assert(frame:GetAttribute('help', 'type') == 'direct', 'ignore the second argument')
             assert(frame:GetAttribute(32, {}) == 'numeric', 'ignore a non-string second argument')
+            assert(frame:GetAttribute(string.char(255), {}) == nil, 'unmatched byte string is still a name')
             assert(frame:GetAttribute('help', 'type', nil) == 'prefixed', 'explicit nil third argument')
             assert(frame:GetAttribute('help', 'type', nil, {}) == 'direct', 'four arguments use direct lookup')
             assert(frame:GetAttribute(32, false, 1, 2, 3) == 'numeric', 'five arguments use numeric lookup')
