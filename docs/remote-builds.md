@@ -266,11 +266,11 @@ guard accepts. The separate `slot-N/.source-identity.json` records attempts,
 including building, failed, and rejected runs; it never supplies the content or
 artifact baseline. Existing attempt-only slots have no verified baseline and
 receive the conservative unknown-source checks.
-Before Cargo starts, a changed verified identity refreshes mtimes for the
-content changes and current dirty/untracked paths without changing bytes. Content
-change candidates come from the HEAD-to-HEAD diff and both trees' dirty/untracked
-paths. A candidate counts only if its content digest differs from the previous
-verified receipt's `source_hashes`, or that receipt has no digest for the path.
+Before Cargo starts, a normal build in the same verified worktree refreshes
+mtimes only for content changes, without changing bytes. Content change
+candidates come from the HEAD-to-HEAD diff and both trees' dirty/untracked paths.
+A candidate counts only if its content digest differs from the previous verified
+receipt's `source_hashes`, or that receipt has no digest for the path.
 The hashes are the pre-build source snapshot already used by certification;
 old receipts without these hashes remain conservative. Thus editing one file in
 a primed dirty tree does not classify every unchanged dirty file as new content.
@@ -286,17 +286,18 @@ Otherwise, an unknown baseline or unsuccessful previous attempt derives input ro
 offline `cargo metadata --no-deps`:
 package manifest directories and path dependency directories, plus root
 `build.rs`, `Cargo.toml`, and `Cargo.lock`. All tracked files under those roots
-are refreshed. This repository's root package also covers build-script inputs
-in `build/`, `installer/`, `native/intl/`, and `tests/`. If metadata fails, all
-tracked files are refreshed. A root package therefore also refreshes its docs;
-this conservative full refresh is needed when prior source is unknown or the
-previous build did not succeed. When the verified worktree path differs from
-this build's worktree, every tracked package input is also refreshed once, even
-when HEAD and dirty content match. Each worktree has its own file mtimes, so a
-path crate that matches the previous tree can still be older than an artifact
-in this slot that an earlier worktree built from different content. Cargo would
-report that artifact `fresh=true` and reuse the wrong bytes. The refresh forces
-one re-fingerprint of the workspace and path crates; registry dependencies stay
+are refreshed, as are current dirty and untracked paths. This repository's root
+package also covers build-script inputs in `build/`, `installer/`, `native/intl/`,
+and `tests/`. If metadata fails, all tracked files are refreshed. A root package
+therefore also refreshes its docs; this conservative full refresh is needed when
+prior source is unknown or the previous build did not succeed. When the verified
+worktree path differs from this build's worktree, tracked package inputs and
+current dirty and untracked paths are also refreshed once, even when HEAD and
+dirty content match. Each worktree has its own file mtimes, so a path crate
+that matches the previous tree can still be older than an artifact in this slot
+that an earlier worktree built from different content. Cargo would report that
+artifact `fresh=true` and reuse the wrong bytes. The refresh forces one
+re-fingerprint of the workspace and path crates; registry dependencies stay
 cached.
 
 Each unit writes `slot-N/receipts/UNIT.json` with its source identity, changed
@@ -391,8 +392,8 @@ only by mtime refresh require `fresh=false`; executables also require a current
 hash, but identical rebuilt bytes are accepted.
 For a fresh artifact, a root `Cargo.lock` change does not reject reuse when its
 package and transitive dependency closure is unchanged. The closure digest covers
-each reachable package's name, version, source, checksum, and sorted dependency list. Other input checks are unchanged.
-The existing conservative root derivation and source mtime refresh are unchanged.
+each reachable package's name, version, source, checksum, and sorted dependency
+list. The lockfile exception does not change other input checks or source refresh.
 
 The slot-wide identity is only a source-refresh baseline, not proof that every
 cached profile or metadata hash was built from that tree. Each reported repo-owned
