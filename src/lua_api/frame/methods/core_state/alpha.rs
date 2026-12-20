@@ -2,6 +2,7 @@
 //! SetIgnoreParentAlpha, GetIgnoreParentAlpha, IsIgnoringParentAlpha.
 
 use super::helpers::{arg_bool, frame_id, opt_f32};
+use crate::lua_api::frame::methods::methods_helpers::numeric_f64;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -47,15 +48,12 @@ fn validate_numeric_alpha(state: &LuaState) -> LuaResult<()> {
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         return Ok(());
     }
-    if let Some(alpha) = crate::lua_api::frame::methods::methods_helpers::numeric_f32(
-        state,
-        crate::lua_bridge::stack_val(state, 2),
-    ) {
-        if !(0.0..=1.0).contains(&alpha) {
-            return Err(rilua::runtime_error(
-                "SetAlpha alpha must be between 0.0 and 1.0",
-            ));
-        }
+    if let Some(alpha) = numeric_f64(state, crate::lua_bridge::stack_val(state, 2))
+        && !(0.0..=1.0).contains(&alpha)
+    {
+        return Err(rilua::runtime_error(
+            "SetAlpha alpha must be between 0.0 and 1.0",
+        ));
     }
     Ok(())
 }
