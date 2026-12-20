@@ -325,8 +325,7 @@ fn set_justify_value(
     } else {
         justification
     };
-    let parsed = parse_justification(justification, wrath)?;
-    let Some(justify) = parsed else {
+    let Some(justify) = parse_justification(justification, wrath) else {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;
@@ -339,12 +338,12 @@ fn set_justify_value(
     Ok(0)
 }
 
-fn parse_justification(value: &str, wrath: bool) -> LuaResult<Option<crate::widget::TextJustify>> {
-    Ok(if wrath {
+fn parse_justification(value: &str, wrath: bool) -> Option<crate::widget::TextJustify> {
+    if wrath {
         Some(crate::widget::TextJustify::from_wow_str(value))
     } else {
         parse_justify_token(value)
-    })
+    }
 }
 
 fn apply_justification(
