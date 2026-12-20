@@ -2,7 +2,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn texture_scalar_alpha_is_shared_by_alpha_and_vertex_setters() {
-    // clean-room 2026-12-20 item 23
+    // clean-room 2026-12-20 item 23 and item 23 follow-up 2
     WowLuaEnv::new()
         .unwrap()
         .exec(
@@ -16,7 +16,6 @@ fn texture_scalar_alpha_is_shared_by_alpha_and_vertex_setters() {
             assert(t:GetAlpha() == quarter, 'vertex alpha must replace the scalar with byte 64')
             t:SetAlpha(0.5)
             assert(t:GetAlpha() == half, 'SetAlpha must replace vertex alpha')
-            -- Preserve pre-lane behavior outside gradient mode; native behavior is unknown.
             t:SetVertexColor(1, 0, 0)
             assert(t:GetAlpha() == half, 'omitted vertex alpha must preserve byte 128')
             t:SetVertexColor({ r = 0, g = 1, b = 0 })
