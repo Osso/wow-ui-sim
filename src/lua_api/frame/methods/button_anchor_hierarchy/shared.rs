@@ -16,7 +16,7 @@ pub(super) fn resolve_region_frame_template(
     if specialized_exists(name) {
         return Ok(None);
     }
-    if crate::xml::get_template(name).is_some() {
+    if crate::xml::has_exact_frame_template(name) {
         return Ok(Some(name));
     }
     Err(crate::lua_api::globals::create_frame::unknown_child_template(name))

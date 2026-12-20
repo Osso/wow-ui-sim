@@ -52,7 +52,7 @@ Property resolution per template walk:
 
 `CreateFrame` and XML `inherits` can apply a template list. The Lua animation, animation-group, and region factories resolve one literal declaration before they allocate the instance. A missing declaration is not an empty template. XML animation-group construction still applies its `inherits` list through the XML path. A frame can declare more than one `<Animations>` section; the loader visits the groups in declaration order. The [animation factory contract](../../specs/animation-factory.md) separates these rules from native error text and security behavior.
 
-Region and animation XML template names match without regard to ASCII case. Texture and FontString factories use the same lookup rules for selecting the template and applying its properties. Lua globals used as named Font objects still use exact Lua keys. A missing region name reports `unknown template <name>` before allocation.
+The Lua region factories require the declared template spelling. An unrecognized template reports `unknown template <name>` before allocation. This exact match does not change the separate `CreateFrame` and XML inheritance rules.
 
 XML region enums are resolved before updating widget state. The lower-case attribute spellings `justifyh`, `justifyv`, `alphamode`, and `scaleanimationmode` map to the same declarations as the Blizzard camel-case spellings. In `EncounterWarningsViewElements.xml`, `EncounterWarningsTextElementTemplate` declares `scaleAnimationMode="Vertex"`; The modeled getter exposes this declaration on `CriticalEncounterWarnings.View.Text`. This does not establish renderer parity for scale animations.
 

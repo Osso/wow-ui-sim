@@ -1,6 +1,6 @@
 ## [2026-12-20] implementation | Region-template name matching
 
-Updated [factory name lookup](systems/xml-template-system.md#factory-names-and-xml-declarations) after the case-insensitive validation check accepted names that the region resolver could not apply.
+Used one [exact factory-name check](systems/xml-template-system.md#factory-names-and-xml-declarations) in place of validation that accepted names the region resolver could not apply.
 
 ## [2026-12-19] implementation | Profile enums and screen queries
 

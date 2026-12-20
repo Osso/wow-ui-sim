@@ -38,33 +38,37 @@ fn wowless_loader_region_templates_are_literal() {
     "#).unwrap();
 }
 
-#[test]
-fn wowless_loader_child_template_validation_ignores_case() {
-    let env = load_templates(
-        r#"<Ui>
+const REGION_TEMPLATE_FIXTURE: &str = r#"<Ui>
   <Texture name='ValidatedTexture' virtual='true'>
     <Size x='17' y='23'/>
-    <KeyValues><KeyValue key='caseMatched' value='true' type='boolean'/></KeyValues>
+    <KeyValues><KeyValue key='templateApplied' value='true' type='boolean'/></KeyValues>
   </Texture>
   <FontString name='ValidatedFontString' virtual='true' justifyH='RIGHT'/>
-</Ui>"#,
-    );
-    env.eval::<()>(
-        r#"
+  <Frame name='ValidatedFrameTemplate' virtual='true'/>
+</Ui>"#;
+
+#[test]
+fn wowless_loader_region_templates_require_exact_names() {
+    load_templates(REGION_TEMPLATE_FIXTURE)
+        .eval::<()>(
+            r#"
         local frame = CreateFrame('Frame')
-        assert(frame:CreateTexture(nil, nil, 'ValidatedTexture'):GetObjectType() == 'Texture')
-        assert(frame:CreateTexture(nil, nil, 'validatedtexture'):GetObjectType() == 'Texture')
-        assert(frame:CreateTexture(nil, nil, 'validatedtexture'):GetWidth() == 17)
-        assert(frame:CreateMaskTexture(nil, nil, 'validatedTEXTURE').caseMatched == true)
-        assert(frame:CreateLine(nil, nil, 'VALIDATEDTEXTURE').caseMatched == true)
-        assert(frame:CreateFontString(nil, nil, 'validatedfontstring'):GetJustifyH() == 'RIGHT')
-        for _, method in ipairs({'CreateTexture', 'CreateMaskTexture', 'CreateLine', 'CreateFontString'}) do
-            local ok, reason = pcall(frame[method], frame, nil, nil, 'unknown_region')
-            assert(not ok and reason:find('unknown template unknown_region', 1, true), method)
+        assert(frame:CreateTexture(nil, nil, 'ValidatedTexture'):GetWidth() == 17)
+        assert(frame:CreateMaskTexture(nil, nil, 'ValidatedTexture').templateApplied == true)
+        assert(frame:CreateLine(nil, nil, 'ValidatedTexture').templateApplied == true)
+        assert(frame:CreateFontString(nil, nil, 'ValidatedFontString'):GetJustifyH() == 'RIGHT')
+        for method, name in pairs({CreateTexture = 'ValidatedTexture',
+                                   CreateMaskTexture = 'ValidatedTexture',
+                                   CreateLine = 'ValidatedTexture',
+                                   CreateFontString = 'ValidatedFontString'}) do
+            for _, missing in ipairs({name:lower(), 'validatedframetemplate', 'unknown_region'}) do
+                local ok, reason = pcall(frame[method], frame, nil, nil, missing)
+                assert(not ok and reason:find('unknown template ' .. missing, 1, true), method)
+            end
         end
     "#,
-    )
-    .unwrap();
+        )
+        .unwrap();
 }
 
 #[test]
@@ -73,11 +77,11 @@ fn wowless_loader_animation_templates_are_literal() {
         .eval::<()>(
             r#"
         local frame = CreateFrame('Frame')
-        local group = frame:CreateAnimationGroup(nil, 'wowlessapitemplatelooping1')
+        local group = frame:CreateAnimationGroup(nil, 'WowlessApiTemplateLooping1')
         assert(group:GetLooping() == 'REPEAT')
         assert(not pcall(frame.CreateAnimationGroup, frame, nil,
             'WowlessApiTemplateLooping1,WowlessApiTemplateLooping2'))
-        local animation = group:CreateAnimation('Animation', nil, 'wowlessapitemplatesmoothing1')
+        local animation = group:CreateAnimation('Animation', nil, 'WowlessApiTemplateSmoothing1')
         assert(animation:GetSmoothing() == 'IN')
         assert(not pcall(group.CreateAnimation, group, 'Animation', nil,
             'WowlessApiTemplateSmoothing1,WowlessApiTemplateSmoothing2'))

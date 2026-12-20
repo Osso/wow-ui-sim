@@ -10,9 +10,7 @@ thread_local! {
 
 pub fn register_animation_template(name: &str, animation: AnimationXml) {
     ANIMATION_TEMPLATES.with(|templates| {
-        templates
-            .borrow_mut()
-            .insert(name.to_ascii_lowercase(), animation);
+        templates.borrow_mut().insert(name.to_owned(), animation);
     });
 }
 
@@ -64,17 +62,14 @@ fn append_template(
     visiting: &mut Vec<String>,
     chain: &mut Vec<AnimationXml>,
 ) -> Result<(), String> {
-    if visiting
-        .iter()
-        .any(|parent| parent.eq_ignore_ascii_case(name))
-    {
+    if visiting.iter().any(|parent| parent == name) {
         return Err(format!(
             "cyclic animation template inheritance: {} -> {name}",
             visiting.join(" -> ")
         ));
     }
     let template = templates
-        .get(&name.to_ascii_lowercase())
+        .get(name)
         .ok_or_else(|| format!("unknown animation template: {name}"))?;
     visiting.push(name.to_owned());
     if let Some(inherits) = &template.inherits {

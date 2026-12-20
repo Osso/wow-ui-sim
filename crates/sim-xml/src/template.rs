@@ -151,14 +151,18 @@ fn with_actor_template_registry_mut<R>(
 
 /// Test a literal child-template name without cloning its XML definition.
 pub fn has_child_object_template(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    get_template_arc(name).is_some()
-        || with_texture_template_registry(|entries| entries.contains_key(&lower))
-        || with_font_string_template_registry(|entries| entries.contains_key(&lower))
-        || with_anim_group_template_registry(|entries| entries.contains_key(&lower))
+    has_exact_frame_template(name)
+        || has_texture_template(name)
+        || with_font_string_template_registry(|entries| entries.contains_key(name))
+        || with_anim_group_template_registry(|entries| entries.contains_key(name))
         || super::animation_templates::with_animation_templates(|entries| {
-            entries.contains_key(&lower)
+            entries.contains_key(name)
         })
+}
+
+/// Test the declared spelling, without the CreateFrame case fallback.
+pub fn has_exact_frame_template(name: &str) -> bool {
+    with_template_registry(|registry| registry.entries.contains_key(name))
 }
 
 /// Get a template by name from the registry (case-insensitive).
@@ -536,7 +540,7 @@ fn with_font_string_template_registry_mut<R>(
 /// walker can keep its frame-vs-fontstring shape distinction.
 pub fn register_font_string_template(name: &str, fontstring: FontStringXml) {
     with_font_string_template_registry_mut(|registry| {
-        registry.insert(name.to_ascii_lowercase(), fontstring);
+        registry.insert(name.to_string(), fontstring);
     });
 }
 
@@ -544,16 +548,14 @@ pub fn register_font_string_template(name: &str, fontstring: FontStringXml) {
 /// name is unknown — callers should treat this as the inherits-chain
 /// terminator for FontString instances.
 pub fn get_font_string_template(name: &str) -> Option<FontStringXml> {
-    with_font_string_template_registry(|registry| registry.get(&name.to_ascii_lowercase()).cloned())
+    with_font_string_template_registry(|registry| registry.get(name).cloned())
 }
 
 /// Collect all mixins for a FontString by resolving its `inherits` chain.
 pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str>) -> Vec<String> {
     with_font_string_template_registry(|registry| {
         collect_inherited_mixins(inherits, own_mixin, |name| {
-            registry
-                .get(&name.to_ascii_lowercase())
-                .and_then(|p| p.mixin.clone())
+            registry.get(name).and_then(|p| p.mixin.clone())
         })
     })
 }
@@ -561,18 +563,16 @@ pub fn collect_font_string_mixins(inherits: Option<&str>, own_mixin: Option<&str
 /// Register a virtual texture template.
 pub fn register_texture_template(name: &str, texture: TextureXml) {
     with_texture_template_registry_mut(|registry| {
-        registry.insert(name.to_ascii_lowercase(), texture);
+        registry.insert(name.to_string(), texture);
     });
 }
 
 pub fn has_texture_template(name: &str) -> bool {
-    with_texture_template_registry(|registry| registry.contains_key(&name.to_ascii_lowercase()))
+    with_texture_template_registry(|registry| registry.contains_key(name))
 }
 
 fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
-    let template = with_texture_template_registry(|registry| {
-        registry.get(&name.to_ascii_lowercase()).cloned()
-    })?;
+    let template = with_texture_template_registry(|registry| registry.get(name).cloned())?;
     let texture = resolve_texture_inheritance(&template);
     let size = texture.size.as_ref();
     let key_values = texture
@@ -596,7 +596,7 @@ fn get_texture_template_info(name: &str) -> Option<TemplateInfo> {
 
 pub fn get_texture_template_size(name: &str) -> Option<(f32, f32)> {
     with_texture_template_registry(|registry| {
-        let tex = registry.get(&name.to_ascii_lowercase())?;
+        let tex = registry.get(name)?;
         let size = tex.size.as_ref()?;
         let w = size.x.unwrap_or(0.0);
         let h = size.y.unwrap_or(0.0);
@@ -625,7 +625,7 @@ fn find_texture_templates(inherits: &str) -> Vec<TextureXml> {
         inherits
             .split(',')
             .map(str::trim)
-            .filter_map(|name| registry.get(&name.to_ascii_lowercase()).cloned())
+            .filter_map(|name| registry.get(name).cloned())
             .collect()
     })
 }
@@ -706,11 +706,7 @@ pub fn collect_texture_mixins(texture: &TextureXml) -> Vec<String> {
         collect_inherited_mixins(
             texture.inherits.as_deref(),
             texture.mixin.as_deref(),
-            |name| {
-                registry
-                    .get(&name.to_ascii_lowercase())
-                    .and_then(|p| p.mixin.clone())
-            },
+            |name| registry.get(name).and_then(|p| p.mixin.clone()),
         )
     })
 }
@@ -739,11 +735,10 @@ fn collect_texture_key_values_from_inherits(
 ) {
     let Some(inherits) = inherits else { return };
     for name in inherits.split(',').map(|s| s.trim()) {
-        let lower = name.to_ascii_lowercase();
-        if lower.is_empty() || !visited.insert(lower.clone()) {
+        if name.is_empty() || !visited.insert(name.to_string()) {
             continue;
         }
-        let Some(template) = registry.get(&lower) else {
+        let Some(template) = registry.get(name) else {
             continue;
         };
         collect_texture_key_values_from_inherits(
@@ -779,12 +774,12 @@ fn append_texture_key_values(texture: &TextureXml, values: &mut Vec<TemplateKeyV
 /// Register a virtual AnimationGroup template.
 pub fn register_anim_group_template(name: &str, anim_group: AnimationGroupXml) {
     with_anim_group_template_registry_mut(|registry| {
-        registry.insert(name.to_ascii_lowercase(), anim_group);
+        registry.insert(name.to_string(), anim_group);
     });
 }
 
 pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
-    with_anim_group_template_registry(|registry| registry.get(&name.to_ascii_lowercase()).cloned())
+    with_anim_group_template_registry(|registry| registry.get(name).cloned())
 }
 
 /// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.
@@ -793,11 +788,7 @@ pub fn collect_anim_group_mixins(anim_group: &AnimationGroupXml) -> Vec<String> 
         collect_inherited_mixins(
             anim_group.inherits.as_deref(),
             anim_group.mixin.as_deref(),
-            |name| {
-                registry
-                    .get(&name.to_ascii_lowercase())
-                    .and_then(|p| p.mixin.clone())
-            },
+            |name| registry.get(name).and_then(|p| p.mixin.clone()),
         )
     })
 }
