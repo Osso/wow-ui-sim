@@ -1442,7 +1442,8 @@ mod tests {
     }
 
     #[test]
-    fn color_texture_gradient_tints_stops_with_base_color() {
+    fn color_texture_gradient_tints_rgb_without_multiplying_base_alpha() {
+        // clean-room 2026-12-20 item 23: only the parent byte scales endpoint alpha.
         let mut batch = QuadBatch::new();
         let mut frame = Frame::new(WidgetType::Texture, None, None);
         frame.color_texture = Some(Color::new(0.306, 0.133, 0.031, 0.5));
@@ -1461,7 +1462,8 @@ mod tests {
         );
 
         assert_eq!(batch.vertices.len(), 4);
-        assert_eq!(batch.vertices[0].color, [0.306, 0.133, 0.031, 0.4]);
+        let alpha = f32::from_bits(0x3f4c_ccce);
+        assert_eq!(batch.vertices[0].color, [0.306, 0.133, 0.031, alpha]);
         assert_eq!(batch.vertices[2].color, [0.306, 0.133, 0.031, 0.0]);
     }
 
