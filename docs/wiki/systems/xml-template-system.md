@@ -48,6 +48,12 @@ Property resolution per template walk:
 - **Hidden**: first template with a value wins (break on hit)
 - **EditBox `letters` / `bytes`**: resolve independently; an explicit instance value, including zero, wins, otherwise the most-derived template declaration applies literally.
 
+## Factory names and XML declarations
+
+`CreateFrame` and XML `inherits` can apply a template list. The Lua animation, animation-group, and region factories resolve one literal declaration before they allocate the instance. A missing declaration is not an empty template. XML animation-group construction still applies its `inherits` list through the XML path. A frame can declare more than one `<Animations>` section; the loader visits the groups in declaration order. The [animation factory contract](../../specs/animation-factory.md) separates these rules from native error text and security behavior.
+
+XML region enums are resolved before updating widget state. The lower-case attribute spellings `justifyh`, `justifyv`, `alphamode`, and `scaleanimationmode` map to the same declarations as the Blizzard camel-case spellings. In `EncounterWarningsViewElements.xml`, `EncounterWarningsTextElementTemplate` declares `scaleAnimationMode="Vertex"`; The modeled getter exposes this declaration on `CriticalEncounterWarnings.View.Text`. This does not establish renderer parity for scale animations.
+
 ## XML-to-Widget Conversion (`src/loader/xml_frame.rs`)
 
 `create_frame_from_xml()` pipeline for each non-virtual frame:

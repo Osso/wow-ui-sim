@@ -12,7 +12,8 @@ mod types_support;
 
 // Re-export all public types and functions
 pub use animation_templates::{
-    find_animation_template, register_animation_template, resolve_animation_templates,
+    find_animation_template, register_animation_template, resolve_animation_template,
+    resolve_animation_templates,
 };
 pub use parse::{XmlLoadError, parse_xml, parse_xml_file, parse_xml_file_with_source};
 pub use template::{
@@ -21,10 +22,10 @@ pub use template::{
     collect_texture_mixins, find_anim_group_template, find_font_string_template,
     find_texture_template, get_actor_template, get_anim_group_template, get_font_string_template,
     get_template, get_template_chain, get_template_info, get_template_lifecycle_flags,
-    get_texture_template_size, has_child_object_template, register_actor_template,
-    register_anim_group_template, register_font_string_template, register_intrinsic_templates,
-    register_template, register_template_with_local_source, register_texture_template,
-    resolve_texture_inheritance,
+    get_texture_template_size, has_child_object_template, has_texture_template,
+    register_actor_template, register_anim_group_template, register_font_string_template,
+    register_intrinsic_templates, register_template, register_template_with_local_source,
+    register_texture_template, resolve_texture_inheritance,
 };
 pub use types::{FrameChildElement, FrameXml, ScopedModifierXml, UiXml, XmlElement};
 pub use types_animation::{AnimationElement, AnimationGroupXml, AnimationXml};

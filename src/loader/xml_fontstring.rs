@@ -31,13 +31,13 @@ fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
 }
 
 fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStringXml) {
-    if let Some(justify_h) = &fs.justify_h {
+    if let Some(justify_h) = fs.xml_justify_h() {
         code.push_str(&format!(
             "\n        fs:SetJustifyH(\"{}\")\n        ",
             justify_h
         ));
     }
-    if let Some(justify_v) = &fs.justify_v {
+    if let Some(justify_v) = fs.xml_justify_v() {
         code.push_str(&format!(
             "\n        fs:SetJustifyV(\"{}\")\n        ",
             justify_v
@@ -98,6 +98,13 @@ fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
 }
 
 fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
+    if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
+        && let Some(mode) = fs.xml_scale_animation_mode()
+    {
+        code.push_str(&format!(
+            "\n        fs:SetScaleAnimationMode({mode})\n        "
+        ));
+    }
     #[cfg(feature = "retail-12-0-5")]
     if let Some(enabled) = fs.smooth_scaling {
         code.push_str(&format!(
@@ -268,13 +275,10 @@ fn append_fontstring_anchor_code(
 }
 
 fn default_fontstring_anchor_point(fontstring: &crate::xml::FontStringXml) -> &str {
-    let justify = fontstring.justify_h.as_deref();
-    if justify.is_some_and(|value| value.eq_ignore_ascii_case("LEFT")) {
-        "LEFT"
-    } else if justify.is_some_and(|value| value.eq_ignore_ascii_case("RIGHT")) {
-        "RIGHT"
-    } else {
-        "CENTER"
+    match fontstring.xml_justify_h() {
+        Some("LEFT") => "LEFT",
+        Some("RIGHT") => "RIGHT",
+        _ => "CENTER",
     }
 }
 

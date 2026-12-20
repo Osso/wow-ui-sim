@@ -146,13 +146,8 @@ fn assert_template_animation(frame: &FrameXml, expectation: &PointerTemplateExpe
 
 fn anim_group<'a>(frame: &'a FrameXml, template: &str) -> &'a AnimationGroupXml {
     frame
-        .animations()
-        .and_then(|animations| {
-            animations
-                .animations
-                .iter()
-                .find(|group| group.parent_key.as_deref() == Some("Anim"))
-        })
+        .animation_groups()
+        .find(|group| group.parent_key.as_deref() == Some("Anim"))
         .unwrap_or_else(|| {
             panic!("`{template}` must expose an AnimationGroup with parentKey=\"Anim\"")
         })

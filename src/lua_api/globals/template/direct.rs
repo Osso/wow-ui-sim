@@ -969,49 +969,31 @@ pub fn apply_xml_statusbar_rotation(
     }
 }
 
-/// Apply the instance or inherited XML orientation. Only Sliders default to vertical.
-pub fn apply_xml_slider_orientation(
+/// Resolve and apply `orientation` from template chain + instance XML.
+pub fn apply_xml_orientation(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    use crate::widget::WidgetType;
+    let templates = crate::xml::get_template_chain(inherits);
+    let orientation = frame.orientation.as_deref().or_else(|| {
+        templates
+            .iter()
+            .rev()
+            .find_map(|entry| entry.frame.orientation.as_deref())
+    });
     let mut sim = state.borrow_mut();
-    let orientation = match sim.widgets.get(frame_id).map(|widget| widget.widget_type) {
-        Some(WidgetType::Slider) => resolve_xml_orientation(frame, inherits).or(Some("VERTICAL")),
-        Some(WidgetType::StatusBar) => resolve_xml_orientation(frame, inherits),
-        _ => None,
+    let Some(widget) = sim.widgets.get_mut_visual(frame_id) else {
+        return;
     };
-    if let Some(value) = orientation
-        && let Some(widget) = sim.widgets.get_mut_visual(frame_id)
-    {
-        widget.slider_orientation = value.to_string();
-    }
-}
-
-fn resolve_xml_orientation(frame: &FrameXml, inherits: &str) -> Option<&'static str> {
-    if let Some(value) = &frame.orientation {
-        return parse_xml_orientation(value);
-    }
-    if inherits.is_empty() {
-        return None;
-    }
-    crate::xml::get_template_chain(inherits)
-        .iter()
-        .rev()
-        .find_map(|entry| entry.frame.orientation.as_deref())
-        .and_then(parse_xml_orientation)
-}
-
-fn parse_xml_orientation(value: &str) -> Option<&'static str> {
-    if value.eq_ignore_ascii_case("HORIZONTAL") {
-        Some("HORIZONTAL")
-    } else if value.eq_ignore_ascii_case("VERTICAL") {
-        Some("VERTICAL")
-    } else {
-        None
-    }
+    let token = match orientation {
+        Some(value) if value.eq_ignore_ascii_case("HORIZONTAL") => "HORIZONTAL",
+        Some(value) if value.eq_ignore_ascii_case("VERTICAL") => "VERTICAL",
+        _ if widget.widget_type == crate::widget::WidgetType::Slider => "VERTICAL",
+        _ => return,
+    };
+    widget.slider_orientation = token.to_string();
 }
 
 /// Merge size values from a SizeXml into accumulators.

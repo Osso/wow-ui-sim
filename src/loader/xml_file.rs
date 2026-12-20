@@ -834,8 +834,8 @@ fn compile_inline_script(
 fn report_inline_compile_error(env: &LoaderEnv<'_>, error: rilua::LuaError) -> LoadError {
     let message = crate::lua_errors::format_lua_error(error);
     let _ = env.with_state(|state| {
+        // Unlike file and frame-handler syntax errors, this has no deferred Lua warning.
         call_error_handler_raw_state(state, &message);
-        crate::lua_api::warnings::queue_operation_warning_state(state, message.clone());
         Ok::<(), crate::Error>(())
     });
     LoadError::Lua(message)

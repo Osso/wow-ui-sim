@@ -554,6 +554,45 @@ fn recorded_error_count(env: &WowLuaEnv) -> i32 {
         .expect("recorded error count")
 }
 
+const INLINE_COMPILE_XML: &str = r#"<Ui>
+  <Script>
+    InlineCompileBrokenRan = true
+    return 'syntax' +
+  </Script>
+  <Script file="bad.lua" />
+  <Script>InlineCompileContinued = true</Script>
+</Ui>"#;
+
+#[test]
+fn inline_xml_compile_failure_reaches_handler_without_warning() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    install_error_recorder(&env);
+    let fixture = write_fixture(
+        "InlineCompile",
+        "## Title: InlineCompile\nx.xml\n",
+        &[
+            ("x.xml", INLINE_COMPILE_XML),
+            ("bad.lua", "local x = = 'bad'\n"),
+        ],
+    );
+    load_fixture(&env, &fixture);
+    assert_eq!(recorded_error_count(&env), 2);
+    let inline_error: String = env.eval("return RecordedHandlerErrors[1]").unwrap();
+    assert_eq!(
+        inline_error,
+        "[string \"Interface/AddOns/InlineCompile/x.xml:<Scripts>\"]:3: unexpected symbol near '<eof>'"
+    );
+    let continued: bool = env
+        .eval("return InlineCompileContinued == true and InlineCompileBrokenRan == nil")
+        .unwrap();
+    assert!(continued);
+    assert_eq!(
+        drain_and_capture(&env),
+        ["Interface/AddOns/InlineCompile/bad.lua:1: unexpected symbol near '='"]
+    );
+}
+
 const ACTOR_SIX_XML: &str = r#"<Ui>
   <Actor name="ActorSix" virtual="true">
     <Scripts>

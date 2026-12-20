@@ -626,7 +626,7 @@ fn apply_runtime_child_direct_properties_with_inherits(
     direct::apply_xml_editbox_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
-    direct::apply_xml_slider_orientation(state, frame_id, frame, inherits);
+    direct::apply_xml_orientation(state, frame_id, frame, inherits);
     apply_runtime_child_input_and_layers(state, frame_id, frame, inherits);
 }
 

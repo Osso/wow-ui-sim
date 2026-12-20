@@ -86,12 +86,6 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
   local metamethods = luaobject and luaobject.metamethods or
     { __eq = true, __index = true, __metatable = true, __newindex = true, __tostring = true }
 
-  local function assignId(u)
-    nextObjectId = nextObjectId + 1
-    objectIds[u] = nextObjectId
-    return u
-  end
-
   local function buildPrototype(methods)
     local proto = newproxy(true)
     local mt = getmetatable(proto)
@@ -116,7 +110,7 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
       return backing[a] == backing[b]
     end
     mt.__tostring = function(u)
-      return "LuaFunctionContainer: 0x" .. string.format("%x", objectIds[u] or 0)
+      return "LuaFunctionContainer: 0x" .. string.format("%x", objectIds[backing[u]] or 0)
     end
     mt.__metatable = false -- set last; getmetatable() returns false afterwards
     return proto
@@ -124,8 +118,11 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
 
   -- A fresh object: distinct userdata with its own backing state table.
   local function newObject(proto, initialState)
-    local u = assignId(newproxy(proto))
-    backing[u] = initialState or {}
+    local u = newproxy(proto)
+    local state = initialState or {}
+    nextObjectId = nextObjectId + 1
+    objectIds[state] = nextObjectId
+    backing[u] = state
     return u
   end
 
@@ -136,7 +133,7 @@ if rawget(C_FunctionContainers, "CreateCallback") == nil then
     if not state then
       return u
     end
-    local p = assignId(newproxy(u)) -- shares u's metatable
+    local p = newproxy(u) -- shares u's metatable
     backing[p] = state
     return p
   end

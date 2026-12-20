@@ -1,3 +1,7 @@
+## [2026-12-19] implementation | XML region and animation templates
+
+Recorded [literal Lua factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), including enum defaults and bounds on scale-animation evidence.
+
 ## [2026-12-19] investigation | Forever module caller attribution
 
 The generic Lua wrapper replaced module caller frames at tail calls. Recorded why [Forever uses a direct module alias](systems/addon-module-imports.md#content).
