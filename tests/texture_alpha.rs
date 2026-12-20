@@ -8,18 +8,42 @@ fn texture_scalar_alpha_is_shared_by_alpha_and_vertex_setters() {
         .exec(
             r#"
             local t = CreateFrame('Frame'):CreateTexture()
-            local function expectAlpha(expected, step)
-                local actual = t:GetAlpha()
-                assert(math.abs(actual - expected) < 0.001, step .. ': got ' .. tostring(actual))
+            local half = 0.501960813999176
+            local quarter = 0.250980406999588
+            t:SetAlpha(0.5 - 2^-32)
+            assert(t:GetAlpha() == half, 'SetAlpha must narrow, round and decode byte 128')
+            t:SetVertexColor(0.2, 0.4, 0.6, 0.25)
+            assert(t:GetAlpha() == quarter, 'vertex alpha must replace the scalar with byte 64')
+            t:SetAlpha(0.5)
+            assert(t:GetAlpha() == half, 'SetAlpha must replace vertex alpha')
+            t:SetVertexColor(0.2, 0.4, 0.6)
+            assert(t:GetAlpha() == 1, 'omitted vertex alpha must restore full opacity')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn texture_alpha_setters_clamp_after_narrowing() {
+    // clean-room 2026-12-20 item 23
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local t = CreateFrame('Frame'):CreateTexture()
+            local function check(setter, input, expected)
+                t:SetAlpha(0.5)
+                setter(input)
+                assert(t:GetAlpha() == expected, tostring(input) .. ': ' .. tostring(t:GetAlpha()))
             end
-            t:SetAlpha(0.2)
-            expectAlpha(0.2, 'SetAlpha')
-            t:SetVertexColor(0.2, 0.4, 0.6, 0.8)
-            expectAlpha(0.8, 'SetVertexColor')
-            t:SetAlpha(0.2)
-            expectAlpha(0.2, 'SetAlpha replaces the vertex alpha')
-            t:SetVertexColor(0.2, 0.4, 0.6, 0.8)
-            expectAlpha(0.8, 'SetVertexColor replaces the scalar again')
+            local setAlpha = function(a) t:SetAlpha(a) end
+            local setVertexAlpha = function(a) t:SetVertexColor(1, 1, 1, a) end
+            for _, setter in ipairs({setAlpha, setVertexAlpha}) do
+                check(setter, 0/0, 0)
+                check(setter, -1e100, 0)
+                check(setter, 1e100, 1)
+                check(setter, 0.1, 0.10196079313755035)
+            end
             "#,
         )
         .unwrap();
@@ -31,16 +55,63 @@ fn texture_gradient_preserves_its_endpoints_and_reports_full_scalar_alpha() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local texture = CreateFrame('Frame'):CreateTexture('GradientAlphaProbe')
-        texture:SetAlpha(0.4)
-        assert(math.abs(texture:GetAlpha() - 0.4) < 0.001, 'scalar alpha prerequisite')
-        texture:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8))
-        assert(texture:GetAlpha() == 1, 'gradient scalar alpha: ' .. tostring(texture:GetAlpha()))
+        local t = CreateFrame('Frame'):CreateTexture('GradientAlphaProbe')
+        t:SetAlpha(0.4)
+        assert(math.abs(t:GetAlpha() - 0.4) < 0.001, 'scalar alpha prerequisite')
+        t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8))
+        t:SetAlpha(0)
+        assert(t:GetAlpha() == 1, 'SetAlpha must not leave gradient mode')
+        assert(t:GetEffectiveAlpha() == 1, 'SetAlpha must not dim the gradient')
         "#,
     )
     .unwrap();
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("GradientAlphaProbe").unwrap();
-    let gradient = state.widgets.get(id).unwrap().gradient.as_ref().unwrap();
-    assert_eq!((gradient.min_color.a, gradient.max_color.a), (0.2, 0.8));
+    let frame = state.widgets.get(id).unwrap();
+    let gradient = frame.gradient.as_ref().unwrap();
+    assert_eq!(frame.alpha, 1.0, "SetAlpha must not write a hidden scalar");
+    assert_eq!(gradient.min_color.a.to_bits(), 0x3e4c_ccce);
+    assert_eq!(gradient.max_color.a.to_bits(), 0x3f4c_ccce);
+}
+
+#[test]
+fn texture_vertex_color_leaves_gradient_mode() {
+    // clean-room 2026-12-20 item 23
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local t = CreateFrame('Frame'):CreateTexture()
+            local a, b = CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8)
+            t:SetGradient('HORIZONTAL', a, b)
+            t:SetVertexColor(1, 0, 0, 0.5)
+            assert(t:GetAlpha() == 0.501960813999176, 'explicit vertex alpha leaves gradient mode')
+            t:SetGradient('HORIZONTAL', a, b)
+            t:SetVertexColor(1, 0, 0)
+            t:SetAlpha(0.5)
+            assert(t:GetAlpha() == 0.501960813999176, 'omitted vertex alpha also leaves gradient mode')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn texture_gradient_rejects_values_outside_finite_float32() {
+    // clean-room 2026-12-20 item 23
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local t = CreateFrame('Frame'):CreateTexture()
+            local a = CreateColor(1, 0, 0, 0.2)
+            local b = CreateColor(0, 1, 0, 0.8)
+            t:SetAlpha(0.5)
+            for _, invalid in ipairs({0/0, math.huge, -math.huge, 1e100, -1e100}) do
+                b.a = invalid
+                assert(not pcall(t.SetGradient, t, 'HORIZONTAL', a, b), 'accepted ' .. tostring(invalid))
+                assert(t:GetAlpha() == 0.501960813999176, 'rejection changed the mode or scalar')
+            end
+            "#,
+        )
+        .unwrap();
 }

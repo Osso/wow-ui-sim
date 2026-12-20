@@ -625,6 +625,15 @@ fn append_hover_highlight_from_frame(
     let Some(highlight) = registry.get(highlight_id) else {
         return;
     };
+    append_texture_hover_highlight(batch, registry, highlight);
+}
+
+fn append_texture_hover_highlight(
+    batch: &mut QuadBatch,
+    registry: &WidgetRegistry,
+    highlight: &wow_ui_sim::widget::Frame,
+) {
+    let highlight_id = highlight.id;
     if let Some(rect) = highlight.layout_rect {
         let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, highlight_id, rect);
         let before = batch.vertices.len();
@@ -633,7 +642,7 @@ fn append_hover_highlight_from_frame(
             layout_rect_to_screen_rect(rect),
             highlight,
             None,
-            highlight.alpha,
+            super::quad_builders::texture_render_alpha(highlight, registry, highlight.alpha),
         );
         clip_hover_highlight(batch, before, highlight_id, registry);
     }

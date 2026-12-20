@@ -3,28 +3,34 @@
 
 use super::helpers::{arg_bool, frame_id, opt_f32};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::widget::{Frame, WidgetType};
+use crate::widget::{Frame, WidgetType, texture_alpha_byte, texture_alpha_from_byte};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub fn set_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    validate_numeric_alpha(state)?;
-    let alpha = opt_f32(state, 2).clamp(0.0, 1.0);
     let mut sim = borrow_state_mut(state)?;
-    let Some(frame) = sim.widgets.get_mut(id) else {
+    let Some(frame) = sim.widgets.get(id) else {
         return Ok(0);
     };
-    if frame.widget_type == WidgetType::Texture {
-        frame.texture_alpha_from_vertex = false;
-    }
-    if frame.alpha != alpha {
-        store_region_alpha(&mut sim, id, alpha);
-    }
+    let input = opt_f32(state, 2);
+    let alpha = if frame.widget_type == WidgetType::Texture {
+        if frame.gradient.is_some() {
+            return Ok(0);
+        }
+        texture_alpha_from_byte(texture_alpha_byte(input))
+    } else {
+        validate_numeric_alpha(state)?;
+        input.clamp(0.0, 1.0)
+    };
+    store_region_alpha(&mut sim, id, alpha);
     Ok(0)
 }
 
-fn store_region_alpha(sim: &mut crate::lua_api::state::SimState, id: u64, alpha: f32) {
+pub(crate) fn store_region_alpha(sim: &mut crate::lua_api::state::SimState, id: u64, alpha: f32) {
+    if sim.widgets.get(id).is_none_or(|frame| frame.alpha == alpha) {
+        return;
+    }
     let parent_eff = parent_effective_alpha(sim, id);
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.alpha = alpha;
@@ -67,12 +73,7 @@ fn scalar_alpha(frame: &Frame) -> f32 {
     if frame.gradient.is_some() {
         return 1.0;
     }
-    if frame.texture_alpha_from_vertex
-        && let Some(color) = frame.vertex_color
-    {
-        return color.a;
-    }
-    frame.alpha
+    texture_alpha_from_byte(texture_alpha_byte(frame.alpha))
 }
 
 pub fn get_effective_alpha(state: &mut LuaState) -> LuaResult<u32> {
@@ -95,14 +96,6 @@ pub fn set_alpha_from_boolean(state: &mut LuaState) -> LuaResult<u32> {
     let alpha_if_false = opt_f32_or(state, 4, 0.0);
     let new_alpha = if flag { alpha_if_true } else { alpha_if_false }.clamp(0.0, 1.0);
     let mut sim = borrow_state_mut(state)?;
-    let changed = sim
-        .widgets
-        .get(id)
-        .map(|f| f.alpha != new_alpha)
-        .unwrap_or(false);
-    if !changed {
-        return Ok(0);
-    }
     store_region_alpha(&mut sim, id, new_alpha);
     Ok(0)
 }

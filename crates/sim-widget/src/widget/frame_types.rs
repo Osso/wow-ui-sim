@@ -45,6 +45,16 @@ pub struct TextSegment {
     pub color: Color,
 }
 
+/// Convert a Texture alpha scalar to the native byte representation.
+pub fn texture_alpha_byte(alpha: f32) -> u8 {
+    (alpha.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+}
+
+/// Widen a stored Texture alpha byte using the native float32 reciprocal.
+pub fn texture_alpha_from_byte(alpha: u8) -> f32 {
+    f32::from(alpha) * f32::from_bits(0x3b80_8081)
+}
+
 /// Vertex color gradient (VERTICAL or HORIZONTAL).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Gradient {

@@ -4,7 +4,11 @@
 
 ## What it must do
 
-- [x] **VERIFIED (clean-room 2026-12-20 item 23, Retail 70688 and Wowforever 70707):** An explicit uniform vertex alpha and `SetAlpha` write the same native scalar. In uniform mode, `GetAlpha` reports the most recent write from either setter. A gradient stores the two endpoint alpha values separately and `GetAlpha` reports full alpha in gradient mode.
+**Native evidence: VERIFIED (clean-room 2026-12-20 item 23, Retail 70688 and Wowforever 70707).**
+
+- [ ] `SetAlpha` and explicit vertex alpha narrow to float32, clamp to `[0,1]`, multiply by `255.0f`, add `0.5f`, then truncate to a byte. NaN and negative overflow yield 0; positive overflow yields 255. `GetAlpha` multiplies the byte by the float32 with bits `0x3b808081` before widening to a Lua number.
+- [ ] `SetGradient` rejects endpoint channels outside the finite float32 range, including NaN and infinity. Gradient mode stores endpoint alpha separately and reports scalar alpha 1. `SetAlpha` changes no texture color state in gradient mode. `SetVertexColor` leaves gradient mode and uses byte 255 when alpha is omitted.
+- [ ] The alpha at each gradient render vertex endpoint is `floor(endpointByte * parentEffectiveByte / 255)`. Use parent byte 255 if the texture ignores parent alpha.
 
 ## How it works
 
@@ -13,16 +17,19 @@
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/core_state/alpha.rs`: ordinary scalar write and readback.
-- `src/lua_api/frame/methods/widgets/texture/color.rs`: explicit uniform vertex alpha write.
+- `src/lua_api/frame/methods/widgets/texture/{color,rotation_mask}.rs`: vertex color and gradient modes.
+- `crates/sim-widget/src/widget/frame_types.rs`: float32/byte conversion.
+- `crates/sim-gui/src/iced_app/quad_builders_textures.rs`: parent alpha and gradient vertices.
 
 ## Tests asserting this spec
 
-- `tests/texture_alpha.rs`: alternating scalar writes, and gradient endpoints with a full scalar result.
+- `tests/texture_alpha.rs`: numeric conversion, mode transitions, endpoint validation and rejection atomicity.
+- `crates/sim-gui/src/iced_app/quad_builders_textures.rs`: endpoint vertex alpha for solid and image textures, with and without inherited opacity.
 
 ## Known gaps (current cycle)
 
-- [ ] Exact native byte conversion for arbitrary alpha values is not established here.
+None in this bounded contract.
 
 ## Out of scope
 
-- Changes to render blending or to transitions out of gradient mode.
+- Shader alpha, RGB conversion, and color writes through unverified APIs.
