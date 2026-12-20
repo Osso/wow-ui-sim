@@ -255,6 +255,303 @@ class SlotBuildTests(unittest.TestCase):
                               "--slot-cap-gib", "40"])
         self.assertEqual(prune.call_args.args[2], 40 * 1024 ** 3)
 
+    def incremental_request(self, owner="owner", cap_bytes=64 * 1024 ** 3):
+        tree = self.slot / "tree"
+        tree.mkdir(exist_ok=True)
+        (self.slot / ".owner").write_text(owner)
+        return {"slot": str(self.slot), "worktree": str(tree), "owner": owner,
+                "cargo": ["cargo", "check", "--bin", "wow-sim"],
+                "incremental": True, "incremental_cap_bytes": cap_bytes}
+
+    def write_cache_unit(self, name, session="s-new", mtime_ns=2_000_000_000):
+        unit = self.slot / "debug/incremental" / name
+        current = unit / session
+        current.mkdir(parents=True, exist_ok=True)
+        (current / "work-products.bin").write_bytes(b"x" * 8192)
+        (unit / f"{session}.lock").write_bytes(b"")
+        paths = [current / "work-products.bin", unit / f"{session}.lock", current, unit]
+        for path in paths:
+            os.utime(path, ns=(mtime_ns, mtime_ns))
+        return unit
+
+    def allocated(self, path):
+        total, seen = 0, set()
+        for root, children, files in os.walk(path):
+            for item in [Path(root), *(Path(root) / name for name in children + files)]:
+                info = item.lstat()
+                identity = (info.st_dev, info.st_ino)
+                if identity not in seen:
+                    total += info.st_blocks * 512
+                    seen.add(identity)
+        return total
+
+    def artifact(self, name="demo", fresh=False, kind="lib", **extra):
+        record = {"target": {"name": name, "kind": [kind]}, "fresh": fresh}
+        record.update(extra)
+        return record
+
+    def complete_fixture(self, request, begun, records, result="success"):
+        receipt = self.slot / "receipt.json"
+        receipt.write_text(json.dumps({"result": result, "reported_artifacts": records}))
+        report = self.module.complete_incremental(request, begun, receipt)
+        return report, json.loads(receipt.read_text())
+
+    def prime_cache_fixture(self, request, name="demo-aaaaaaaaaaaaaaaa"):
+        begun = self.module.begin_incremental(request)
+        unit = self.write_cache_unit(name)
+        report, receipt = self.complete_fixture(request, begun, [self.artifact()])
+        return unit, report, receipt
+
+    def test_incremental_opt_in_sets_env_and_default_stays_disabled(self):
+        cargo = ["cargo", "check", "--message-format=json"]
+        default = self.module.build_argv(0, self.slot, cargo)
+        enabled = self.module.build_argv(0, self.slot, cargo, incremental=True)
+        def incremental_value(argv):
+            index = argv.index("CARGO_INCREMENTAL")
+            return argv[index + 1]
+        self.assertEqual(incremental_value(default), "0")
+        self.assertEqual(incremental_value(enabled), "1")
+
+    def test_incremental_launch_request_forwards_flag_and_cap(self):
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "launch_unit") as launch, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.module.main(["--slot", "3", "--worktree", str(self.slot),
+                              "--unit", "incremental", "--owner", "owner",
+                              "--capacity-id", "capacity", "--retain-lease",
+                              "--incremental", "--incremental-cap-gib", "1.5",
+                              "--", "cargo", "check", "--message-format=json"])
+        request = json.loads((self.slot / "slot-3/receipts/incremental.request.json").read_text())
+        self.assertTrue(request["incremental"])
+        self.assertEqual(request["incremental_cap_bytes"], int(1.5 * 1024 ** 3))
+        argv = launch.call_args.args[2]
+        self.assertEqual(argv[argv.index("CARGO_INCREMENTAL") + 1], "1")
+
+    def test_incremental_cap_evicts_oldest_and_reports_bytes(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
+        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact(),
+                                               self.artifact(kind="test")])
+        root = self.slot / "debug/incremental"
+        request["incremental_cap_bytes"] = self.allocated(root) - self.allocated(old)
+        begun = self.module.begin_incremental(request)
+        report = begun["report"]
+        self.assertFalse(old.exists())
+        self.assertTrue(new.exists())
+        self.assertLessEqual(self.allocated(root), request["incremental_cap_bytes"])
+        self.assertEqual(report["remaining_bytes"], self.allocated(root))
+        self.assertIn("cap", {row["reason"] for row in report["removed"]})
+        self.write_cache_unit(new.name, "s-rebuilt", mtime_ns=3_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact()])
+        self.assertTrue(new.exists())
+        request["incremental_cap_bytes"] = 1
+        report = self.module.begin_incremental(request)["report"]
+        self.assertFalse(root.exists())
+        self.assertEqual(report["remaining_bytes"], 0)
+
+    def test_incremental_stale_hash_and_superseded_session_cleanup(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", "s-old", 1_000_000_000)
+        self.write_cache_unit(old.name, "s-new", 2_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact()])
+        self.assertFalse((old / "s-old").exists())
+        self.assertFalse((old / "s-old.lock").exists())
+        self.assertTrue((old / "s-new.lock").exists())
+        begun = self.module.begin_incremental(request)
+        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=3_000_000_000)
+        report, receipt = self.complete_fixture(request, begun, [self.artifact()])
+        self.assertFalse(old.exists())
+        self.assertTrue(new.exists())
+        self.assertGreater(report["freed_bytes"], 0)
+        self.assertEqual(receipt["incremental_cleanup"]["after"], report)
+
+    def test_incremental_wholly_fresh_crate_keeps_existing_hash(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request, "demo-0l4wgftsx4l4s")
+        begun = self.module.begin_incremental(request)
+        self.complete_fixture(request, begun, [self.artifact(fresh=True)])
+        self.assertTrue(unit.exists())
+        state = json.loads((self.slot / self.module.INCREMENTAL_STATE).read_text())
+        self.assertEqual([row["path"] for row in state["touched"]],
+                         [str(unit.relative_to(self.slot))])
+
+    def test_incremental_fresh_record_selects_exact_target_hash(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact(kind="lib")])
+        begun = self.module.begin_incremental(request)
+        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
+        records = [self.artifact(kind="lib", fresh=True), self.artifact(kind="test")]
+        self.complete_fixture(request, begun, records)
+        self.assertTrue(old.exists())
+        self.assertTrue(new.exists())
+        begun = self.module.begin_incremental(request)
+        self.complete_fixture(request, begun, [self.artifact(kind="lib", fresh=True)])
+        self.assertTrue(old.exists())
+        self.assertFalse(new.exists())
+
+    def test_incremental_metadata_distinguishes_lib_test_profiles(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        lib = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
+        test = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
+        lib_hash = "0123456789abcdef"
+        test_hash = "fedcba0987654321"
+        (lib / "s-new/metadata.rmeta").write_bytes(
+            b"x" * self.module.INCREMENTAL_METADATA_TAIL + b"-" + lib_hash.encode())
+        lib_record = self.artifact(profile={"test": False}, package_id="pkg",
+                                   filenames=[f"demo-{lib_hash}.rlib"])
+        test_record = self.artifact(profile={"test": True}, package_id="pkg",
+                                    filenames=[f"demo-{test_hash}"])
+        self.complete_fixture(request, begun, [lib_record, test_record])
+        state = json.loads((self.slot / self.module.INCREMENTAL_STATE).read_text())
+        keys = {row["path"]: row["key"] for row in state["touched"]}
+        self.assertEqual(keys[str(lib.relative_to(self.slot))],
+                         self.module.artifact_key(lib_record))
+        self.assertEqual(keys[str(test.relative_to(self.slot))],
+                         self.module.artifact_key(test_record))
+        begun = self.module.begin_incremental(request)
+        self.complete_fixture(request, begun, [dict(lib_record, fresh=True),
+                                               dict(test_record, fresh=True)])
+        self.assertTrue(lib.exists())
+        self.assertTrue(test.exists())
+
+    def test_incremental_failed_build_wipes_partial_cache(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        unit = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
+        report, receipt = self.complete_fixture(request, begun, [self.artifact()],
+                                                result="failed")
+        self.assertFalse(unit.parent.exists())
+        self.assertFalse((self.slot / self.module.INCREMENTAL_STATE).exists())
+        self.assertEqual(report["remaining_bytes"], 0)
+        self.assertEqual(receipt["result"], "failed")
+
+    def test_incremental_interrupted_build_wipes_previous_cache(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        self.module.begin_incremental(request)  # The worker stops before completion.
+        restarted = self.module.begin_incremental(request)
+        self.assertFalse(unit.parent.exists())
+        self.assertEqual(restarted["report"]["remaining_bytes"], 0)
+
+    def test_incremental_rejects_nonpositive_cap(self):
+        request = self.incremental_request(cap_bytes=0)
+        with self.assertRaisesRegex(ValueError, "incremental cap must be positive"):
+            self.module.begin_incremental(request)
+
+    def test_incremental_owner_change_wipes_previous_context(self):
+        request = self.incremental_request(owner="owner-a")
+        unit, _, _ = self.prime_cache_fixture(request)
+        changed = self.incremental_request(owner="owner-b")
+        begun = self.module.begin_incremental(changed)
+        self.assertFalse(unit.exists())
+        self.assertEqual(self.module.allocated_bytes(
+            self.module.incremental_roots(self.slot)), 0)
+        self.assertGreater(begun["report"]["freed_bytes"], 0)
+
+    def test_incremental_worktree_and_profile_changes_wipe(self):
+        for change in ("worktree", "profile"):
+            with self.subTest(change=change):
+                request = self.incremental_request()
+                unit, _, _ = self.prime_cache_fixture(request)
+                if change == "worktree":
+                    tree = self.slot / "tree-b"
+                    tree.mkdir()
+                    request["worktree"] = str(tree)
+                else:
+                    request["cargo"] += ["--no-default-features", "--features",
+                                         "sound,gui,casc,client-ptr"]
+                begun = self.module.begin_incremental(request)
+                self.assertFalse(unit.exists())
+                self.assertGreater(begun["report"]["freed_bytes"], 0)
+
+    def test_incremental_cleanup_owner_lock_blocks_new_claims(self):
+        request = self.incremental_request()
+        with self.module.hold_pruning_locks(self.slot, request["owner"], False):
+            with (self.slot / ".owner.lock").open("a+b") as stream:
+                with self.assertRaises(BlockingIOError):
+                    self.module.fcntl.flock(
+                        stream, self.module.fcntl.LOCK_EX | self.module.fcntl.LOCK_NB)
+
+    def test_auto_claim_skips_slot_during_pruning(self):
+        prior = self.slot / "slot-0"
+        prior.mkdir()
+        (prior / ".owner").write_text("pruning-owner")
+        claims = []
+
+        def claim():
+            claims.append(self.module.claim_auto_slot("next-owner"))
+
+        worker = threading.Thread(target=claim)
+        with patch.object(self.module, "TARGET_ROOT", self.slot):
+            with self.module.hold_pruning_locks(prior, "pruning-owner", False):
+                worker.start()
+                worker.join(5)
+                completed_while_pruning = not worker.is_alive()
+            worker.join(5)
+        self.assertTrue(completed_while_pruning)
+        self.assertEqual(claims, [1])
+        self.assertEqual((prior / ".owner").read_text(), "pruning-owner")
+        self.assertEqual((self.slot / "slot-1/.owner").read_text(), "next-owner")
+
+    def test_incremental_release_wipes_cache_and_state(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        released, report = self.module.release_lease_with_report(self.slot, "owner")
+        self.assertTrue(released)
+        self.assertFalse(unit.exists())
+        self.assertFalse((self.slot / self.module.INCREMENTAL_STATE).exists())
+        self.assertEqual(report["remaining_bytes"], 0)
+        self.assertGreater(report["freed_bytes"], 0)
+
+    def test_active_cargo_defers_default_release_without_changing_exit(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        request.update(incremental=False, unit="default-busy", release_lease=True,
+                       receipt=str(self.slot / "receipts/default-busy.json"))
+        request_path = self.slot / "request.json"
+        request_path.write_text(json.dumps(request))
+        state = self.slot / self.module.INCREMENTAL_STATE
+        before = state.read_bytes()
+        lock = self.slot / "debug/.cargo-lock"
+        with lock.open("a+b") as stream, contextlib.redirect_stderr(io.StringIO()) as log:
+            self.module.fcntl.flock(stream, self.module.fcntl.LOCK_SH)
+            with self.assertRaisesRegex(ValueError, "lease retained: slot build lock busy"):
+                self.module.release_lease_with_report(self.slot, "owner", strict=True)
+            with patch.object(self.module, "execute_request", return_value=7):
+                self.assertEqual(self.module.execute_build(request_path), 7)
+            self.assertIn(str(lock), log.getvalue())
+            self.assertEqual((self.slot / ".owner").read_text(), "owner")
+            self.assertEqual(state.read_bytes(), before)
+            self.assertTrue(unit.exists())
+        self.assertTrue(self.module.release_lease(self.slot, "owner", strict=True))
+        self.assertFalse(unit.parent.exists())
+
+    def test_execute_build_release_accounts_freed_incremental_bytes(self):
+        request = self.incremental_request()
+        request.update(unit="release-receipt", release_lease=True, incremental=False,
+                       receipt=str(self.slot / "receipts/release-receipt.json"))
+        request_path = self.slot / "request.json"
+        request_path.write_text(json.dumps(request))
+        def fake_execute(request, cap_gib, recent_hours):
+            self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
+            Path(request["receipt"]).write_text(json.dumps({"result": "success"}))
+            return 0
+        with patch.object(self.module, "execute_request", side_effect=fake_execute):
+            self.assertEqual(self.module.execute_build(request_path), 0)
+        receipt = json.loads(Path(request["receipt"]).read_text())
+        report = receipt["incremental_release"]
+        self.assertGreater(report["freed_bytes"], 0)
+        self.assertEqual(report["remaining_bytes"], 0)
+
     def test_slot_four_is_accepted_for_prune_dry_run(self):
         with patch.object(self.module, "prune_slot") as prune:
             self.module.main(["--slot", "4", "--prune-dry-run"])
@@ -445,64 +742,28 @@ class SlotBuildTests(unittest.TestCase):
 
     def test_concurrent_release_and_reclaim_keeps_new_owner(self):
         slot = self.slot
-        owner_file = slot / ".owner"
-        owner_file.write_text("owner-a")
-        paused = threading.Event()
-        resume = threading.Event()
-        stale_thread = None
-        original_read_text = Path.read_text
-
-        def pause_stale_read(path, *args, **kwargs):
-            content = original_read_text(path, *args, **kwargs)
-            if (path == owner_file and threading.current_thread() is stale_thread
-                    and not paused.is_set()):
-                paused.set()
-                if not resume.wait(5):
-                    raise AssertionError("stale release was not resumed")
-            return content
-
-        outcomes = {}
+        self.module.claim_slot(slot, "owner-a")
+        started = threading.Event()
+        outcomes = []
 
         def release_stale():
-            outcomes["stale"] = self.module.release_lease(slot, "owner-a")
+            started.set()
+            outcomes.append(self.module.release_lease(slot, "owner-a"))
 
-        def release_first():
-            outcomes["first"] = self.module.release_lease(slot, "owner-a")
-
-        def reclaim():
-            deadline = time.monotonic() + 5
-            while time.monotonic() < deadline:
-                try:
-                    current = owner_file.read_text()
-                except FileNotFoundError:
-                    current = None
-                if current != "owner-a":
-                    break
-                time.sleep(0.005)
-            try:
-                outcomes["claim"] = self.module.claim_slot(slot, "owner-b")
-            except Exception as error:
-                outcomes["claim_error"] = error
-
-        stale_thread = threading.Thread(target=release_stale)
-        with patch.object(Path, "read_text", pause_stale_read):
-            stale_thread.start()
-            self.assertTrue(paused.wait(5), "stale release did not read owner")
-            first = threading.Thread(target=release_first)
-            claim = threading.Thread(target=reclaim)
-            first.start()
-            claim.start()
-            time.sleep(0.2)
-            resume.set()
-            stale_thread.join(5)
-            first.join(5)
-            claim.join(5)
-        self.assertFalse(stale_thread.is_alive())
-        self.assertFalse(first.is_alive())
-        self.assertFalse(claim.is_alive())
-        self.assertNotIn("claim_error", outcomes)
+        stale = threading.Thread(target=release_stale)
+        owner_file = slot / ".owner"
+        released = slot / ".owner.released.owner-a"
+        with self.module.slot_owner_lock(slot):
+            stale.start()
+            self.assertTrue(started.wait(5))
+            owner_file.rename(released)
+            self.module.create_owner_file(slot, "owner-b")
+            unit = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
+        stale.join(5)
+        self.assertFalse(stale.is_alive())
+        self.assertEqual(outcomes, [False])
         self.assertEqual(owner_file.read_text(), "owner-b")
-        self.assertEqual((slot / ".owner.released.owner-a").read_text(), "owner-a")
+        self.assertTrue(unit.exists())
 
     def test_pre_worker_launch_failure_releases_new_claim(self):
         worktree = self.slot / "worktree"
@@ -674,6 +935,23 @@ class SlotBuildTests(unittest.TestCase):
             self.module.main(["--run", "--slot", "3", "--owner", "lane-run",
                               "--", sys.executable, "-c", "pass"])
         self.assertEqual((target / ".owner").read_text(), "foreign")
+
+    def test_run_with_retained_lease_preserves_cache_for_next_build(self):
+        target = self.slot / "slot-3"
+        target.mkdir()
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self, "slot", target), contextlib.redirect_stdout(io.StringIO()):
+            request = self.incremental_request("lane-run")
+            unit, _, _ = self.prime_cache_fixture(request)
+            code = self.module.main(["--run", "--retain-lease", "--slot", "3",
+                                     "--owner", "lane-run", "--", sys.executable,
+                                     "-c", "raise SystemExit(5)"])
+            self.assertEqual(code, 5)
+            self.assertEqual((target / ".owner").read_text(), "lane-run")
+            self.module.begin_incremental(request)
+            self.assertTrue(unit.exists())
+            self.module.main(["--release", "--slot", "3", "--owner", "lane-run"])
+            self.assertFalse(unit.parent.exists())
 
     def test_capacity_requires_literal_add_verdict(self):
         for output in ["agents 1/32 | ADD: available\n", "ADD\n"]:

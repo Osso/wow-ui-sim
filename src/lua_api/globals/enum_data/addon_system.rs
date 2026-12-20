@@ -447,7 +447,9 @@ pub const WARBAND_SCENE_ANIMATION_EVENT: EnumDef = (
 // Housing Enums
 // ============================================================================
 
-#[cfg(feature = "retail-12-1-0")]
+// Forever PlayerHousingConstantsDocumentation.lua declares the same result codes
+// as the current Retail table, including MessageTooLong.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub const HOUSING_RESULT: SeqEnumDef = (
     "HousingResult",
     &[
@@ -522,7 +524,7 @@ pub const HOUSING_RESULT: SeqEnumDef = (
         "MaxPetDecorReached",
         "MaxPreviewDecorReached",
         "MaxStorageDecorReached",
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         "MessageTooLong",
         "MissingCoreFixture",
         "MissingDye",
@@ -568,7 +570,7 @@ pub const HOUSING_RESULT: SeqEnumDef = (
     ],
 );
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub const HOUSING_RESULT_META: EnumDef = (
     "HousingResultMeta",
     &[

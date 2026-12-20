@@ -1,5 +1,5 @@
--- Exact Gethe 49b69918fcdc77e109813281e4f537d45ec7dcbf (12.1.5.69594) publication.
-Enum.FragmentID = {
+-- WowCSConstantsDocumentation.lua: PTR and Forever declare the same 78 values.
+local fragmentID = {
   MirrorState = 0,
   AuthMirrorState = 1,
   EntityPosition = 2,
@@ -79,8 +79,16 @@ Enum.FragmentID = {
   TestFragment_5 = 254,
   ReservedArchetypeSeparator = 255,
 }
-Enum.FragmentIDMeta = {
+local fragmentIDMeta = {
   MinValue = 0,
   MaxValue = 255,
   NumValues = 78,
 }
+local function publishFragmentID()
+  for name, value in pairs(fragmentID) do
+    Enum.FragmentID[name] = value
+  end
+  for key, value in pairs(fragmentIDMeta) do
+    Enum.FragmentIDMeta[key] = value
+  end
+end

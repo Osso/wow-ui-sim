@@ -30,10 +30,17 @@ LIBRARY_SUFFIXES = {".rlib", ".rmeta", ".so", ".a", ".dll", ".dylib"}
 OUTPUT_FILE_SETS_KEPT = 20
 CARGO_STDOUT_SUFFIX = ".cargo.jsonl"
 CARGO_STDERR_SUFFIX = ".cargo.stderr"
+INCREMENTAL_STATE = ".incremental-state.json"
+DEFAULT_INCREMENTAL_CAP_GIB = 6.0
+INCREMENTAL_METADATA_TAIL = 1024 * 1024
 
 
 class SupervisorLost(ValueError):
     """The supervisor exited without recording the child's exit or a start marker."""
+
+
+class CargoLockBusy(ValueError):
+    """Cargo holds a profile lock needed for cleanup."""
 
 
 def check_owner(slot, owner):
@@ -49,9 +56,10 @@ def validate_owner(owner):
 
 
 @contextmanager
-def slot_owner_lock(slot):
+def slot_owner_lock(slot, *, nonblocking=False):
+    flags = fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0)
     with open(slot / ".owner.lock", "a+b") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
+        fcntl.flock(stream, flags)
         try:
             yield
         finally:
@@ -67,11 +75,11 @@ def create_owner_file(target, owner):
 def try_create_owner(target, owner):
     validate_owner(owner)
     target.mkdir(parents=True, exist_ok=True)
-    with slot_owner_lock(target):
-        try:
+    try:
+        with slot_owner_lock(target, nonblocking=True):
             create_owner_file(target, owner)
-        except FileExistsError:
-            return False
+    except (BlockingIOError, FileExistsError):
+        return False
     return True
 
 
@@ -101,26 +109,29 @@ def claim_auto_slot(owner):
 
 
 def release_lease(slot, owner, strict=False):
+    return release_lease_with_report(slot, owner, strict)[0]
+
+
+def release_lease_with_report(slot, owner, strict=False):
     validate_owner(owner)
-    try:
-        with slot_owner_lock(slot):
-            claim = slot / ".owner"
-            try:
-                content = claim.read_text()
-            except FileNotFoundError:
-                if strict:
-                    raise
-                return False
-            if content != owner:
-                if strict:
-                    raise ValueError(f"slot owner mismatch: {claim}")
-                return False
-            claim.rename(slot / f".owner.released.{owner}")
-            return True
-    except FileNotFoundError:
-        if strict:
-            raise
-        return False
+    with slot_owner_lock(slot):
+        try:
+            check_owner(slot, owner)
+        except (FileNotFoundError, ValueError):
+            if strict:
+                raise
+            return False, {}
+        try:
+            with hold_cargo_locks(slot):
+                report = wipe_incremental_locked(slot)
+                (slot / ".owner").rename(slot / f".owner.released.{owner}")
+        except CargoLockBusy as error:
+            message = f"release deferred for {owner}; lease retained: {error}"
+            if strict:
+                raise CargoLockBusy(message) from error
+            print(message, file=sys.stderr)
+            return False, {}
+    return True, report
 
 
 def disk_inventory(slot):
@@ -288,16 +299,24 @@ def profile_lock_paths(slot):
 
 
 @contextmanager
-def hold_pruning_locks(slot, owner, dry_run):
+def hold_cargo_locks(slot):
     with ExitStack() as locks:
-        if not dry_run:
-            check_owner(slot, owner)
-            for path in sorted(profile_lock_paths(slot)):
-                stream = locks.enter_context(path.open("a+b"))
-                try:
-                    fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError as error:
-                    raise ValueError(f"slot build lock busy: {path}") from error
+        for path in sorted(profile_lock_paths(slot)):
+            stream = locks.enter_context(path.open("a+b"))
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise CargoLockBusy(f"slot build lock busy: {path}") from error
+        yield
+
+
+@contextmanager
+def hold_pruning_locks(slot, owner, dry_run):
+    if dry_run:
+        yield
+        return
+    with slot_owner_lock(slot), hold_cargo_locks(slot):
+        check_owner(slot, owner)
         yield
 
 
@@ -318,6 +337,19 @@ def prune_slot(slot, owner, cap_bytes, recent_hours=2, dry_run=False, now=None):
         return prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now)
 
 
+def superseded_unit_sessions(crate):
+    sessions = sorted((path for path in crate.iterdir()
+                       if path.is_dir() and path.name.startswith("s-")),
+                      key=lambda path: (path.stat().st_mtime_ns, path.name))
+    stale = []
+    for session in sessions[:-1]:
+        stale.append(session)
+        lock = session.with_name(session.name + ".lock")
+        if lock.exists():
+            stale.append(lock)
+    return stale
+
+
 def superseded_sessions(slot):
     """Incremental session dirs that rustc will never read again.
 
@@ -325,19 +357,8 @@ def superseded_sessions(slot):
     directory; older ones (left by interrupted or failed compiles) are dead
     weight that reached ~70 GiB per slot on 2026-10-30.
     """
-    stale = []
-    for crate in slot.glob("**/incremental/*"):
-        if not crate.is_dir():
-            continue
-        sessions = sorted((path for path in crate.iterdir()
-                           if path.is_dir() and path.name.startswith("s-")),
-                          key=lambda path: path.stat().st_mtime)
-        for session in sessions[:-1]:
-            stale.append(session)
-            lock = session.with_name(session.name + ".lock")
-            if lock.exists():
-                stale.append(lock)
-    return stale
+    return [path for crate in slot.glob("**/incremental/*") if crate.is_dir()
+            for path in superseded_unit_sessions(crate)]
 
 
 def remove_superseded_sessions(slot, dry_run):
@@ -351,6 +372,321 @@ def remove_superseded_sessions(slot, dry_run):
         removed.append({"paths": [str(path)], "superseded_session": True})
         print(json.dumps(dict(removed[-1], dry_run=dry_run)), flush=True)
     return removed
+
+
+def incremental_roots(slot):
+    return sorted(path for path in slot.glob("**/incremental") if path.is_dir())
+
+
+def incremental_units(slot):
+    return sorted(path for root in incremental_roots(slot) for path in root.iterdir())
+
+
+def cache_items(path):
+    yield path
+    for directory, children, files in os.walk(path):
+        for name in children + files:
+            yield Path(directory) / name
+
+
+def allocated_bytes(paths):
+    total, seen = 0, set()
+    for path in paths:
+        for item in cache_items(path):
+            info = item.lstat()
+            identity = (info.st_dev, info.st_ino)
+            if identity not in seen:
+                total += info.st_blocks * 512
+                seen.add(identity)
+    return total
+
+
+def cache_metadata(path):
+    digest, seen = hashlib.sha256(), set()
+    newest, total = 0, 0
+    for item in cache_items(path):
+        info = item.lstat()
+        identity = (info.st_dev, info.st_ino)
+        record = [str(item.relative_to(path)), info.st_mtime_ns,
+                  info.st_ctime_ns, info.st_size]
+        digest.update(json.dumps(record).encode())
+        newest = max(newest, info.st_mtime_ns)
+        if identity not in seen:
+            total += info.st_blocks * 512
+            seen.add(identity)
+    return {"bytes": total, "mtime_ns": newest, "signature": digest.hexdigest()}
+
+
+def cache_crate(path):
+    match = re.fullmatch(r"(.+)-[a-z0-9]+", path.name)
+    return match[1] if match else path.name
+
+
+def cache_entry(slot, path, key=None):
+    metadata = cache_metadata(path)
+    return {"path": str(path.relative_to(slot)), "crate": cache_crate(path),
+            "key": key, "signature": metadata["signature"],
+            "mtime_ns": metadata["mtime_ns"]}
+
+
+def state_entries(state):
+    return {entry["path"]: entry for entry in state.get("touched", [])}
+
+
+def read_incremental_state(slot):
+    path = slot / INCREMENTAL_STATE
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def write_incremental_state(slot, context, result, entries):
+    ordered = sorted(entries, key=lambda entry: entry["path"])
+    write_json(slot / INCREMENTAL_STATE, {"version": 2, "context": context,
+                                           "result": result, "touched": ordered})
+
+
+def new_incremental_report(cap_bytes):
+    return {"cap_bytes": cap_bytes, "before_bytes": 0, "freed_bytes": 0,
+            "remaining_bytes": 0, "over_cap_bytes": 0, "removed": []}
+
+
+def remove_cache_unit(slot, path, reason, report):
+    size = cache_metadata(path)["bytes"]
+    report["removed"].append({"path": str(path.relative_to(slot)),
+                              "reason": reason, "size_bytes": size})
+    if path.is_dir():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+
+
+def finish_incremental_report(slot, report, before):
+    remaining = allocated_bytes(incremental_roots(slot))
+    report.update(before_bytes=before, freed_bytes=before - remaining,
+                  remaining_bytes=remaining,
+                  over_cap_bytes=max(0, remaining - report["cap_bytes"]))
+    return report
+
+
+def wipe_incremental_locked(slot, cap_bytes=0):
+    roots = incremental_roots(slot)
+    before = allocated_bytes(roots)
+    report = new_incremental_report(cap_bytes)
+    for root in roots:
+        remove_cache_unit(slot, root, "release", report)
+    (slot / INCREMENTAL_STATE).unlink(missing_ok=True)
+    return finish_incremental_report(slot, report, before)
+
+
+def prune_cache_sessions(slot, report):
+    for unit in incremental_units(slot):
+        if not unit.is_dir():
+            continue
+        for path in superseded_unit_sessions(unit):
+            remove_cache_unit(slot, path, "superseded-session", report)
+
+
+def remove_empty_cache_root(root):
+    if not any(root.iterdir()):
+        root.rmdir()
+
+
+def enforce_incremental_cap(slot, cap_bytes, report):
+    for root in incremental_roots(slot):
+        remove_empty_cache_root(root)
+    if allocated_bytes(incremental_roots(slot)) <= cap_bytes:
+        return
+    units = sorted(incremental_units(slot),
+                   key=lambda path: (cache_metadata(path)["mtime_ns"], str(path)))
+    for oldest in units:
+        remove_cache_unit(slot, oldest, "cap", report)
+        remove_empty_cache_root(oldest.parent)
+        if allocated_bytes(incremental_roots(slot)) <= cap_bytes:
+            break
+
+
+def artifact_key(record):
+    target = record.get("target", {})
+    profile = record.get("profile", {})
+    name = target.get("name", "").replace("-", "_")
+    kinds = ",".join(sorted(target.get("kind", [])))
+    profile_test = bool(profile.get("test", target.get("test", False)))
+    target_test = bool(target.get("test", False))
+    package = record.get("package_id", "")
+    return f"{name}\0{kinds}\0{profile_test}\0{target_test}\0{package}"
+
+
+def artifact_hashes(record):
+    paths = [record.get("executable"), *record.get("filenames", [])]
+    return {match.group() for path in paths if path
+            for match in re.finditer(r"(?<![0-9a-f])[0-9a-f]{16}(?![0-9a-f])", path)}
+
+
+def records_for_crate(records, crate):
+    named = [record for record in records
+             if record.get("target", {}).get("name", "").replace("-", "_") == crate]
+    packages = {record.get("package_id", "") for record in named}
+    return named if len(packages) == 1 else []
+
+
+def metadata_cache_key(path, records):
+    named = records_for_crate(records, cache_crate(path))
+    if not named:
+        return None
+    sessions = sorted((item for item in path.iterdir()
+                       if item.is_dir() and item.name.startswith("s-")),
+                      key=lambda item: (item.stat().st_mtime_ns, item.name))
+    if not sessions:
+        return None
+    metadata = sessions[-1] / "metadata.rmeta"
+    if not metadata.is_file():
+        return None
+    # Rustc writes the crate-root artifact hash near the metadata tail.
+    with metadata.open("rb") as stream:
+        stream.seek(max(0, metadata.stat().st_size - INCREMENTAL_METADATA_TAIL))
+        tail = stream.read()
+    keys = {artifact_key(record) for record in named
+            if any(value.encode() in tail for value in artifact_hashes(record))}
+    return keys.pop() if len(keys) == 1 else None
+
+
+def touched_cache_units(slot, previous, records):
+    fresh = {artifact_key(record) for record in records if record.get("fresh") is True}
+    previous = state_entries(previous)
+    kept, changed = set(), set()
+    for path in incremental_units(slot):
+        if not path.is_dir():
+            continue
+        old = previous.get(str(path.relative_to(slot)))
+        is_changed = old is None or old["signature"] != cache_metadata(path)["signature"]
+        key = old.get("key") if old else None
+        if is_changed:
+            changed.add(path)
+        if is_changed or key in fresh:
+            kept.add(path)
+    return kept, changed
+
+
+def direct_cache_assignments(paths, records, assignments):
+    candidates = {}
+    for path in paths - assignments.keys():
+        key = metadata_cache_key(path, records)
+        if key is not None and key not in assignments.values():
+            candidates.setdefault(key, []).append(path)
+    return {matches[0]: key for key, matches in candidates.items() if len(matches) == 1}
+
+
+def eliminate_cache_key(records, changed, assignments):
+    for crate in {cache_crate(path) for path in changed}:
+        named = records_for_crate(records, crate)
+        if not named:
+            continue
+        paths = {path for path in changed if cache_crate(path) == crate}
+        paths -= assignments.keys()
+        keys = {artifact_key(record) for record in named if record.get("fresh") is False}
+        keys -= set(assignments.values())
+        if len(paths) == 1 and len(keys) == 1:
+            assignments[next(iter(paths))] = next(iter(keys))
+            return True
+    return False
+
+
+def assign_unambiguous_cache_keys(records, changed, assignments):
+    while eliminate_cache_key(records, changed, assignments):
+        pass
+    assignments.update(direct_cache_assignments(changed, records, assignments))
+    while eliminate_cache_key(records, changed, assignments):
+        pass
+    return assignments
+
+
+def assign_cache_keys(slot, previous, records, kept, changed):
+    previous = state_entries(previous)
+    current = {artifact_key(record) for record in records}
+    fresh = {artifact_key(record) for record in records if record.get("fresh") is True}
+    assignments = {}
+    for path in kept:
+        old = previous.get(str(path.relative_to(slot)))
+        key = old.get("key") if old else None
+        if key in current and (path in changed or key in fresh):
+            assignments[path] = key
+    return assign_unambiguous_cache_keys(records, changed, assignments)
+
+
+def remove_stale_cache_units(slot, kept, report):
+    for path in incremental_units(slot):
+        if path not in kept:
+            remove_cache_unit(slot, path, "stale-hash", report)
+
+
+def incremental_context(request):
+    return {"owner": request["owner"], "cargo": request["cargo"],
+            "worktree": str(Path(request["worktree"]).resolve())}
+
+
+def clean_incremental_cache(slot, cap_bytes, keys):
+    before = allocated_bytes(incremental_roots(slot))
+    report = new_incremental_report(cap_bytes)
+    remove_stale_cache_units(slot, keys, report)
+    prune_cache_sessions(slot, report)
+    enforce_incremental_cap(slot, cap_bytes, report)
+    entries = [cache_entry(slot, path, keys[path]) for path in incremental_units(slot)]
+    return entries, finish_incremental_report(slot, report, before)
+
+
+def clean_existing_incremental(slot, context, cap_bytes, previous):
+    matches = (previous.get("version") == 2
+               and previous.get("context") == context
+               and previous.get("result") == "success")
+    if matches:
+        keys = {slot / path: entry.get("key") for path, entry in state_entries(previous).items()}
+        entries, report = clean_incremental_cache(slot, cap_bytes, keys)
+    else:
+        report = wipe_incremental_locked(slot, cap_bytes)
+        entries = []
+    write_incremental_state(slot, context, "building", entries)
+    return {"context": context, "cap_bytes": cap_bytes,
+            "touched": entries, "report": report}
+
+
+def begin_incremental(request):
+    if not request.get("incremental"):
+        return None
+    slot = Path(request["slot"])
+    context = incremental_context(request)
+    cap_bytes = request.get("incremental_cap_bytes",
+                            int(DEFAULT_INCREMENTAL_CAP_GIB * 1024 ** 3))
+    if cap_bytes <= 0:
+        raise ValueError("incremental cap must be positive")
+    with hold_pruning_locks(slot, request["owner"], False):
+        previous = read_incremental_state(slot)
+        return clean_existing_incremental(slot, context, cap_bytes, previous)
+
+
+def update_receipt(path, fields):
+    receipt = json.loads(Path(path).read_text())
+    receipt.update(fields)
+    write_json(Path(path), receipt)
+
+
+def complete_incremental(request, begun, receipt_path):
+    if begun is None:
+        return None
+    slot = Path(request["slot"])
+    receipt = json.loads(Path(receipt_path).read_text())
+    cap_bytes = begun["cap_bytes"]
+    with hold_pruning_locks(slot, request["owner"], False):
+        if receipt.get("result") == "success":
+            records = receipt.get("reported_artifacts", [])
+            kept, changed = touched_cache_units(slot, begun, records)
+            keys = assign_cache_keys(slot, begun, records, kept, changed)
+            entries, report = clean_incremental_cache(
+                slot, cap_bytes, {path: keys.get(path) for path in kept})
+            write_incremental_state(slot, begun["context"], "success", entries)
+        else:
+            report = wipe_incremental_locked(slot, cap_bytes)
+    update_receipt(receipt_path, {"incremental_cleanup": {
+        "before": begun["report"], "after": report}})
+    return report
 
 
 def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
@@ -519,14 +855,15 @@ def prepare_source_mount(mount):
             child.unlink()
 
 
-def build_argv(slot, worktree, cargo):
+def build_argv(slot, worktree, cargo, incremental=False):
     target = TARGET_ROOT / f"slot-{slot}"
     # Keep a fixed path for Cargo fingerprints. The private namespace binds the worktree there.
     mount = source_mount(target)
+    enabled = "1" if incremental else "0"
     return [
         "/usr/bin/bwrap", "--dev-bind", "/", "/", "--bind", str(worktree), str(mount),
         "--chdir", str(mount),
-        "--setenv", "CARGO_INCREMENTAL", "0", "--setenv", "RUSTC_WRAPPER", "",
+        "--setenv", "CARGO_INCREMENTAL", enabled, "--setenv", "RUSTC_WRAPPER", "",
         "--setenv", "CARGO_TARGET_DIR", str(target), "--", *cargo,
     ]
 
@@ -1630,16 +1967,16 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
         return execute_request(request, cap_gib, recent_hours)
     finally:
         if request.get("release_lease", True):
-            release_lease(Path(request["slot"]), request["owner"])
+            released, report = release_lease_with_report(
+                Path(request["slot"]), request["owner"])
+            receipt = Path(request["receipt"])
+            account = request.get("incremental") or report.get("freed_bytes")
+            if released and account and receipt.exists():
+                update_receipt(receipt, {"incremental_release": report})
 
 
-def execute_request(request, cap_gib, recent_hours):
+def prepare_request(request):
     slot = Path(request["slot"])
-    check_owner(slot, request["owner"])
-    stat_cache = slot / ".stat-cache.json"
-    load_stat_cache(stat_cache)
-    with redirect_stdout(sys.stderr):
-        prune_slot(slot, request["owner"], cap_gib * 1024 ** 3, recent_hours)
     state = slot / ".source-identity.json"
     verified = slot / ".verified-source-identity.json"
     previous = json.loads(verified.read_text()) if verified.exists() else None
@@ -1650,20 +1987,42 @@ def execute_request(request, cap_gib, recent_hours):
         attempted = previous
     current = prepare_source(worktree, previous, attempted)
     del attempted  # Do not retain a second certificate map while Cargo runs.
-    current.update(unit=request["unit"], owner=request["owner"], cargo=request["cargo"], worktree=str(worktree),
-                   slot=str(slot), package_roots=roots)
-    # Attempts can replace Cargo fingerprints, but cannot certify source content.
-    # Only finish_build advances the separate verified baseline after acceptance.
+    current.update(unit=request["unit"], owner=request["owner"], cargo=request["cargo"],
+                   worktree=str(worktree), slot=str(slot), package_roots=roots)
     write_json(state, dict(current, artifacts={}, result="building"))
     receipt = Path(request["receipt"])
     write_json(receipt, summarize_receipt(dict(current, artifacts={}, result="building")))
+    return {"slot": slot, "worktree": worktree, "previous": previous,
+            "current": current, "receipt": receipt}
+
+
+def finish_request(request, prepared, begun, cap_gib, recent_hours):
+    receipt = prepared["receipt"]
     try:
-        return run_verified_build(slot, worktree, receipt, current, previous, request)
+        complete_incremental(request, begun, receipt)
     finally:
         prune_build_outputs(receipt.parent)
         with redirect_stdout(sys.stderr):
-            prune_slot(slot, request["owner"], cap_gib * 1024 ** 3, recent_hours)
-        save_stat_cache(stat_cache)
+            prune_slot(prepared["slot"], request["owner"],
+                       cap_gib * 1024 ** 3, recent_hours)
+        save_stat_cache(prepared["slot"] / ".stat-cache.json")
+
+
+def execute_request(request, cap_gib, recent_hours):
+    slot = Path(request["slot"])
+    check_owner(slot, request["owner"])
+    load_stat_cache(slot / ".stat-cache.json")
+    begun = begin_incremental(request)
+    with redirect_stdout(sys.stderr):
+        prune_slot(slot, request["owner"], cap_gib * 1024 ** 3, recent_hours)
+    prepared = prepare_request(request)
+    if begun is not None:
+        update_receipt(prepared["receipt"],
+                       {"incremental_cleanup": {"before": begun["report"]}})
+    try:
+        return run_verified_build(request=request, **prepared)
+    finally:
+        finish_request(request, prepared, begun, cap_gib, recent_hours)
 
 
 def run_verified_build(slot, worktree, receipt, current, previous, request):
@@ -1732,7 +2091,7 @@ def requests_json_messages(cargo):
                for arg, value in pairs)
 
 
-def main(argv=None):
+def slot_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--supervise", type=Path, help=argparse.SUPPRESS)
@@ -1747,61 +2106,80 @@ def main(argv=None):
     parser.add_argument("--run", action="store_true",
                         help="claim --slot N, run the command after --, and release")
     parser.add_argument("--retain-lease", action="store_true",
-                        help="leave an existing claim for later test execution (full-suite)")
+                        help="keep the slot claim after a build or --run")
     parser.add_argument("--slot-cap-gib", type=float, default=44,
                         help="prune above this allocated size (default: 44 GiB)")
+    parser.add_argument("--incremental", action="store_true",
+                        help="enable and bound Cargo's incremental cache (default: off)")
+    parser.add_argument("--incremental-cap-gib", type=float,
+                        default=DEFAULT_INCREMENTAL_CAP_GIB,
+                        help="incremental allocated-byte cap (default: 6 GiB)")
     parser.add_argument("--prune-recent-hours", type=float, default=2,
                         help="retain units modified within this age (default: 2 hours)")
     parser.add_argument("--prune-dry-run", action="store_true",
                         help="list pruning for --slot read-only; no owner claim required")
     parser.add_argument("cargo", nargs=argparse.REMAINDER)
-    args = parser.parse_args(argv)
-    if args.supervise:
-        return supervise(args.supervise, args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo)
-    if args.execute:
-        return execute_build(args.execute, args.slot_cap_gib, args.prune_recent_hours)
-    if args.prune_dry_run:
-        if args.slot in (None, "auto"):
-            parser.error("--prune-dry-run requires --slot N")
-        if any([args.release, args.run, args.retain_lease]):
-            parser.error("--prune-dry-run cannot be combined with lease arguments")
-        prune_slot(TARGET_ROOT / f"slot-{args.slot}", None,
-                   args.slot_cap_gib * 1024 ** 3, args.prune_recent_hours, dry_run=True)
-        return
+    return parser
+
+
+def dry_run_prune(args, parser):
+    if args.slot in (None, "auto"):
+        parser.error("--prune-dry-run requires --slot N")
+    if any([args.release, args.run, args.retain_lease, args.incremental]):
+        parser.error("--prune-dry-run cannot be combined with lease arguments")
+    prune_slot(TARGET_ROOT / f"slot-{args.slot}", None,
+               args.slot_cap_gib * 1024 ** 3, args.prune_recent_hours, dry_run=True)
+
+
+def validate_numeric_options(args, parser):
     if not math.isfinite(args.slot_cap_gib) or args.slot_cap_gib <= 0:
         parser.error("--slot-cap-gib must be positive and finite")
     if not math.isfinite(args.prune_recent_hours) or args.prune_recent_hours < 0:
         parser.error("--prune-recent-hours must be nonnegative and finite")
-    if args.status:
-        if any([args.slot is not None, args.worktree, args.unit, args.owner,
-                args.capacity_id, args.cargo, args.release, args.run, args.retain_lease]):
-            parser.error("--status cannot be combined with launch arguments")
-        print_status(args.status)
-        return
-    if args.release:
-        if args.slot in (None, "auto") or not args.owner:
-            parser.error("--release requires --slot N and --owner OWNER")
-        if any([args.worktree, args.unit, args.capacity_id, args.cargo]):
-            parser.error("--release cannot be combined with launch arguments")
-        release_lease(TARGET_ROOT / f"slot-{args.slot}", args.owner, strict=True)
-        return
-    if args.run:
-        if args.slot in (None, "auto") or not args.owner:
-            parser.error("--run requires --slot N and --owner OWNER")
-        if any([args.worktree, args.unit, args.capacity_id]):
-            parser.error("--run cannot be combined with launch arguments")
-        command = args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo
-        if not command:
-            parser.error("provide a command after --")
-        target = TARGET_ROOT / f"slot-{args.slot}"
-        claim_slot(target, args.owner)
-        try:
-            return subprocess.call(command)
-        finally:
+    if not math.isfinite(args.incremental_cap_gib) or args.incremental_cap_gib <= 0:
+        parser.error("--incremental-cap-gib must be positive and finite")
+
+
+def show_slot_status(args, parser):
+    if any([args.slot is not None, args.worktree, args.unit, args.owner,
+            args.capacity_id, args.cargo, args.release, args.run, args.retain_lease,
+            args.incremental]):
+        parser.error("--status cannot be combined with launch arguments")
+    print_status(args.status)
+
+
+def release_slot_command(args, parser):
+    if args.slot in (None, "auto") or not args.owner:
+        parser.error("--release requires --slot N and --owner OWNER")
+    if any([args.worktree, args.unit, args.capacity_id, args.cargo, args.incremental]):
+        parser.error("--release cannot be combined with launch arguments")
+    released, report = release_lease_with_report(
+        TARGET_ROOT / f"slot-{args.slot}", args.owner, strict=True)
+    if released and report.get("removed"):
+        print(json.dumps(report))
+
+
+def run_slot_command(args, parser, command):
+    if args.incremental:
+        parser.error("--incremental requires a supervised Cargo launch")
+    if args.slot in (None, "auto") or not args.owner:
+        parser.error("--run requires --slot N and --owner OWNER")
+    if any([args.worktree, args.unit, args.capacity_id]):
+        parser.error("--run cannot be combined with launch arguments")
+    if not command:
+        parser.error("provide a command after --")
+    target = TARGET_ROOT / f"slot-{args.slot}"
+    claim_slot(target, args.owner)
+    try:
+        return subprocess.call(command)
+    finally:
+        if not args.retain_lease:
             release_lease(target, args.owner)
+
+
+def validate_launch(args, parser, cargo):
     if not all([args.worktree, args.unit, args.owner, args.capacity_id]):
         parser.error("launch requires --worktree, --unit, --owner and --capacity-id")
-    cargo = args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo
     if not cargo:
         parser.error("provide a Cargo command after --")
     if Path(cargo[0]).name != "cargo":
@@ -1811,7 +2189,33 @@ def main(argv=None):
                      "artifact certification needs compiler-artifact records")
     if not args.worktree.is_absolute() or not args.worktree.is_dir():
         parser.error("--worktree must be an absolute directory path")
+
+
+def start_slot_worker(args, parser, cargo, selected_slot, target):
     worktree = args.worktree.resolve()
+    cargo = with_lane_jobs(cargo)
+    check_host_memory()
+    check_capacity(args.capacity_id)
+    check_owner(target, args.owner)
+    prepare_source_mount(source_mount(target))
+    if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
+        parser.error("--unit must be a unit name, not a path")
+    request = target / "receipts" / f"{args.unit}.request.json"
+    write_json(request, {"slot": str(target), "worktree": str(worktree),
+                         "owner": args.owner, "unit": args.unit, "cargo": cargo,
+                         "release_lease": not args.retain_lease,
+                         "incremental": args.incremental,
+                         "incremental_cap_bytes": int(args.incremental_cap_gib * 1024 ** 3),
+                         "receipt": str(request.with_name(f"{args.unit}.json"))})
+    worker = [sys.executable, str(Path(__file__).resolve()), "--execute", str(request),
+              "--slot-cap-gib", str(args.slot_cap_gib),
+              "--prune-recent-hours", str(args.prune_recent_hours)]
+    argv = build_argv(selected_slot, worktree, worker, incremental=args.incremental)
+    launch_unit(target, args.unit, argv, started=started_path(target, args.unit))
+
+
+def launch_slot_build(args, parser, cargo):
+    validate_launch(args, parser, cargo)
     if args.slot in (None, "auto"):
         selected_slot = claim_auto_slot(args.owner)
         claimed_here = True
@@ -1820,23 +2224,7 @@ def main(argv=None):
         claimed_here = claim_slot(TARGET_ROOT / f"slot-{selected_slot}", args.owner)
     target = TARGET_ROOT / f"slot-{selected_slot}"
     try:
-        cargo = with_lane_jobs(cargo)
-        check_host_memory()
-        check_capacity(args.capacity_id)
-        check_owner(target, args.owner)
-        prepare_source_mount(source_mount(target))
-        if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
-            parser.error("--unit must be a unit name, not a path")
-        request = target / "receipts" / f"{args.unit}.request.json"
-        write_json(request, {"slot": str(target), "worktree": str(worktree),
-                             "owner": args.owner, "unit": args.unit, "cargo": cargo,
-                             "release_lease": not args.retain_lease,
-                             "receipt": str(request.with_name(f"{args.unit}.json"))})
-        worker = [sys.executable, str(Path(__file__).resolve()), "--execute", str(request),
-                  "--slot-cap-gib", str(args.slot_cap_gib),
-                  "--prune-recent-hours", str(args.prune_recent_hours)]
-        launch_unit(target, args.unit, build_argv(selected_slot, worktree, worker),
-                    started=started_path(target, args.unit))
+        start_slot_worker(args, parser, cargo, selected_slot, target)
     except SupervisorLost:
         raise
     except BaseException:
@@ -1845,6 +2233,26 @@ def main(argv=None):
         raise
     print(f"slot={selected_slot}")
     print(args.unit)
+
+
+def main(argv=None):
+    parser = slot_parser()
+    args = parser.parse_args(argv)
+    command = args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo
+    if args.supervise:
+        return supervise(args.supervise, command)
+    if args.execute:
+        return execute_build(args.execute, args.slot_cap_gib, args.prune_recent_hours)
+    if args.prune_dry_run:
+        return dry_run_prune(args, parser)
+    validate_numeric_options(args, parser)
+    if args.status:
+        return show_slot_status(args, parser)
+    if args.release:
+        return release_slot_command(args, parser)
+    if args.run:
+        return run_slot_command(args, parser, command)
+    return launch_slot_build(args, parser, command)
 
 
 if __name__ == "__main__":

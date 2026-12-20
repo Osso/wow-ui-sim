@@ -64,15 +64,30 @@ fn register_fields(side: &str) -> (String, usize) {
     (expected, fields.len())
 }
 
+fn assert_fragment_identity(env: &WowLuaEnv) {
+    let identity: (bool, bool) = env
+        .eval(
+            r#"
+            return rawequal(__laneHFragmentID, Enum.FragmentID),
+                rawequal(__laneHFragmentIDMeta, Enum.FragmentIDMeta)
+            "#,
+        )
+        .unwrap();
+    assert_eq!(identity, (true, true));
+}
+
 fn assert_publication_survives_post_load(side: &str, count: usize) {
     let (expected, fields) = register_fields(side);
     assert_eq!(fields, count);
     let env = WowLuaEnv::new().unwrap();
+    env.exec("__laneHFragmentID = Enum.FragmentID; __laneHFragmentIDMeta = Enum.FragmentIDMeta")
+        .unwrap();
     assert_fragment_publication(&env, &expected, count);
     assert_fragment_metadata(&env, count as i32);
     crate::ptr::compat_bootstrap::apply_post_load(&env);
     assert_fragment_publication(&env, &expected, count);
     assert_fragment_metadata(&env, count as i32);
+    assert_fragment_identity(&env);
 }
 
 #[cfg(feature = "retail-12-1-5")]

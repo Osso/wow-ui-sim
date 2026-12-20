@@ -1,3 +1,7 @@
+## [2026-12-19] implementation | Profile enums and screen queries
+
+The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) records profile-declared enum corrections and native screen-dimension bindings from lane `wowless-generated-h`.
+
 ## [2026-12-19] implementation | XML region and animation templates
 
 [Factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations) separates literal Lua template names, XML inheritance lists, and declaration-order animation groups.
