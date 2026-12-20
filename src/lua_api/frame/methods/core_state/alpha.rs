@@ -3,6 +3,7 @@
 
 use super::helpers::{arg_bool, frame_id, opt_f32};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::widget::{Frame, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -14,7 +15,7 @@ pub fn set_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    if frame.widget_type == crate::widget::WidgetType::Texture {
+    if frame.widget_type == WidgetType::Texture {
         frame.texture_alpha_from_vertex = false;
     }
     if frame.alpha != alpha {
@@ -59,8 +60,8 @@ pub fn get_alpha(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn scalar_alpha(frame: &crate::widget::Frame) -> f32 {
-    if frame.widget_type != crate::widget::WidgetType::Texture {
+fn scalar_alpha(frame: &Frame) -> f32 {
+    if frame.widget_type != WidgetType::Texture {
         return frame.alpha;
     }
     if frame.gradient.is_some() {
@@ -102,11 +103,7 @@ pub fn set_alpha_from_boolean(state: &mut LuaState) -> LuaResult<u32> {
     if !changed {
         return Ok(0);
     }
-    let parent_eff = parent_effective_alpha(&sim, id);
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.alpha = new_alpha;
-    }
-    sim.widgets.propagate_effective_alpha(id, parent_eff);
+    store_region_alpha(&mut sim, id, new_alpha);
     Ok(0)
 }
 
