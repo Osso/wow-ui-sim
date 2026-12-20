@@ -1,3 +1,7 @@
+## [2026-12-19] implementation | Profile enums and screen queries
+
+The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) records profile-declared enum corrections and native screen-dimension bindings from lane `wowless-generated-h`.
+
 ## [2026-12-19] implementation | XML script groups and Font objects
 
 [Fast XML script groups](systems/addon-loading.md#fast-xml-script-groups) separate shared handlers from actor-only handlers. The [Lua API system](systems/lua-api.md) records Font identity and script-object state.
