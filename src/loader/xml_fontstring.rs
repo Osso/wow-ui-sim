@@ -26,7 +26,6 @@ fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
     generate_fontstring_justify_color(&mut code, fs);
     generate_fontstring_size(&mut code, fs);
     generate_fontstring_flags(&mut code, fs);
-    generate_fontstring_scale_animation_mode(&mut code, fs);
     code
 }
 
@@ -61,21 +60,6 @@ fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStr
     }
 }
 
-fn generate_fontstring_scale_animation_mode(code: &mut String, fs: &crate::xml::FontStringXml) {
-    if supports_scale_animation_mode()
-        && let Some(mode) = fs.scale_animation_mode.as_deref()
-    {
-        let value = if mode.eq_ignore_ascii_case("Vertex") {
-            1
-        } else {
-            0
-        };
-        code.push_str(&format!(
-            "\n        fs:SetScaleAnimationMode({value})\n        "
-        ));
-    }
-}
-
 fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
     if let Some(size) = fs.size.last() {
         let (x, y) = get_size_values(size);
@@ -98,7 +82,7 @@ fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
 }
 
 fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
-    if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
+    if supports_scale_animation_mode()
         && let Some(mode) = fs.xml_scale_animation_mode()
     {
         code.push_str(&format!(
