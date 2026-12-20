@@ -96,8 +96,10 @@ fn ranked_recipe_spells_distinguish_supplied_ranks() {
 #[test]
 fn original_recipe_alert_projects_profession_and_rank() {
     let env = crate::common::panel_fixtures::setup_env();
-    env.exec(
-        r#"
+    env.exec(RECIPE_ALERT).unwrap();
+}
+
+const RECIPE_ALERT: &str = r#"
         local source = debug.getinfo(NewRecipeLearnedAlertFrame_SetUp, 'S').source
         assert(source:gsub('\\', '/'):find('Mainline/AlertFrameSystems.lua', 1, true), source)
         A_Admin.SetClientCatalog('{"rankedRecipeSpells":{"2660":1,"2662":2}}')
@@ -119,10 +121,7 @@ fn original_recipe_alert_projects_profession_and_rank() {
         assert(C_TradeSkillUI.GetRecipeLink(2660) == '|Henchant:2660|h[Stone]|h')
         assert(C_TradeSkillUI.GetRecipeLink(2662) == '|Henchant:2662|h[Pants]|h')
         assert(C_TradeSkillUI.GetRecipeLink(999999) == nil)
-    "#,
-    )
-    .unwrap();
-}
+"#;
 
 #[cfg(feature = "client-retail")]
 #[test]
@@ -136,8 +135,13 @@ fn original_tracked_recipe_click_inserts_link() {
                     .iter()
                     .any(|name| name == "Blizzard_ObjectiveTracker")
             );
-            env.exec(
-                r#"
+            env.exec(RECIPE_TRACKER_CLICK).unwrap();
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+const RECIPE_TRACKER_CLICK: &str = r#"
             local edit = CreateFrame('EditBox', nil, UIParent)
             ACTIVE_CHAT_EDIT_BOX = edit
             SetModifiedClick('CHATLINK','SHIFT')
@@ -151,9 +155,4 @@ fn original_tracked_recipe_click_inserts_link() {
             end
             ACTIVE_CHAT_EDIT_BOX = nil
             A_Admin.SetShiftKeyDown(false)
-        "#,
-            )
-            .unwrap();
-        },
-    );
-}
+"#;

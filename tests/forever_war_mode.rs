@@ -4,10 +4,10 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn forever_war_mode_controls_follow_live_inputs() {
-    WowLuaEnv::new()
-        .unwrap()
-        .exec(
-            r#"
+    WowLuaEnv::new().unwrap().exec(WAR_MODE).unwrap();
+}
+
+const WAR_MODE: &str = r#"
         local pvp = C_PvP
         A_Admin.SetPlayerLevel(10)
         A_Admin.SetWarModeObservation(true, false, false)
@@ -32,7 +32,4 @@ fn forever_war_mode_controls_follow_live_inputs() {
         pvp.ToggleWarMode()
         assert(#updates == 2 and updates[1] == true and updates[2] == false)
         assert(not pvp.IsWarModeDesired())
-    "#,
-        )
-        .unwrap();
-}
+"#;
