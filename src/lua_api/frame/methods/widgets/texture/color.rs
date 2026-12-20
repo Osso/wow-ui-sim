@@ -1,6 +1,6 @@
 //! Color, vertex color, desaturation, and color-table helpers.
 
-use super::super::shared::{rgba_from_stack, val_to_bool, val_to_f64};
+use super::super::shared::{opt_f32, rgba_from_stack, val_to_bool, val_to_f64};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, table_get};
 use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -34,12 +34,16 @@ pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;
-    let changed = sim
-        .widgets
-        .get(id)
-        .map(|frame| frame.vertex_color != Some(color))
-        .unwrap_or(false);
-    if changed && let Some(frame) = sim.widgets.get_mut_visual(id) {
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(0);
+    };
+    let uniform_texture =
+        frame.widget_type == crate::widget::WidgetType::Texture && frame.gradient.is_none();
+    let explicit_alpha = opt_f32(state, 5).is_some();
+    frame.texture_alpha_from_vertex = uniform_texture && explicit_alpha;
+    if frame.vertex_color != Some(color)
+        && let Some(frame) = sim.widgets.get_mut_visual(id)
+    {
         frame.vertex_color = Some(color);
     }
     Ok(0)

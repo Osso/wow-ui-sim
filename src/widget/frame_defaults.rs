@@ -86,6 +86,7 @@ macro_rules! frame_defaults {
                 texture_file_data_id: None,
                 color_texture: None,
                 vertex_color: None,
+                texture_alpha_from_vertex: false,
                 gradient: None,
                 alpha_gradient: None,
                 text: None,

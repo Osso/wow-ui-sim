@@ -175,6 +175,8 @@ pub struct FrameCold {
     pub color_texture: Option<Color>,
     /// Vertex color for textures (tinting).
     pub vertex_color: Option<Color>,
+    /// The last uniform scalar-alpha write used explicit vertex alpha.
+    pub texture_alpha_from_vertex: bool,
     /// Vertex color gradient for textures.
     pub gradient: Option<Gradient>,
     /// Optional slot-zero FontString alpha gradient; only allocated on use.
