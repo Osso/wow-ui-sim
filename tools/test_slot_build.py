@@ -255,6 +255,153 @@ class SlotBuildTests(unittest.TestCase):
                               "--slot-cap-gib", "40"])
         self.assertEqual(prune.call_args.args[2], 40 * 1024 ** 3)
 
+    def incremental_request(self, owner="owner", cap_bytes=64 * 1024 ** 3):
+        tree = self.slot / "tree"
+        tree.mkdir(exist_ok=True)
+        (self.slot / ".owner").write_text(owner)
+        return {"slot": str(self.slot), "worktree": str(tree), "owner": owner,
+                "cargo": ["cargo", "check", "--bin", "wow-sim"],
+                "incremental": True, "incremental_cap_bytes": cap_bytes}
+
+    def write_cache_unit(self, name, session="s-new", mtime_ns=2_000_000_000):
+        unit = self.slot / "debug/incremental" / name
+        current = unit / session
+        current.mkdir(parents=True, exist_ok=True)
+        (current / "work-products.bin").write_bytes(b"x" * 8192)
+        (unit / f"{session}.lock").write_bytes(b"")
+        paths = sorted(unit.rglob("*"), key=lambda path: len(path.parts), reverse=True)
+        for path in [*paths, unit]:
+            os.utime(path, ns=(mtime_ns, mtime_ns))
+        return unit
+
+    def allocated(self, path):
+        total, seen = 0, set()
+        for root, children, files in os.walk(path):
+            for item in [Path(root), *(Path(root) / name for name in children + files)]:
+                info = item.lstat()
+                identity = (info.st_dev, info.st_ino)
+                if identity not in seen:
+                    total += info.st_blocks * 512
+                    seen.add(identity)
+        return total
+
+    def artifact(self, name="demo", fresh=False):
+        return {"target": {"name": name}, "fresh": fresh}
+
+    def complete_fixture(self, request, begun, records, result="success"):
+        receipt = self.slot / "receipt.json"
+        receipt.write_text(json.dumps({"result": result, "reported_artifacts": records}))
+        report = self.module.complete_incremental(request, begun, receipt)
+        return report, json.loads(receipt.read_text())
+
+    def prime_cache_fixture(self, request, name="demo-aaaaaaaaaaaaaaaa"):
+        begun = self.module.begin_incremental(request)
+        unit = self.write_cache_unit(name)
+        report, receipt = self.complete_fixture(request, begun, [self.artifact()])
+        return unit, report, receipt
+
+    def test_incremental_opt_in_sets_env_and_default_stays_disabled(self):
+        cargo = ["cargo", "check", "--message-format=json"]
+        default = self.module.build_argv(0, self.slot, cargo)
+        enabled = self.module.build_argv(0, self.slot, cargo, incremental=True)
+        def incremental_value(argv):
+            index = argv.index("CARGO_INCREMENTAL")
+            return argv[index + 1]
+        self.assertEqual(incremental_value(default), "0")
+        self.assertEqual(incremental_value(enabled), "1")
+
+    def test_incremental_cap_evicts_oldest_and_reports_bytes(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
+        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact(), self.artifact()])
+        root = self.slot / "debug/incremental"
+        request["incremental_cap_bytes"] = self.allocated(root) - self.allocated(old)
+        begun = self.module.begin_incremental(request)
+        report = begun["report"]
+        self.assertFalse(old.exists())
+        self.assertTrue(new.exists())
+        self.assertLessEqual(self.allocated(root), request["incremental_cap_bytes"])
+        self.assertEqual(report["remaining_bytes"], self.allocated(root))
+        self.assertIn("cap", {row["reason"] for row in report["removed"]})
+
+    def test_incremental_stale_hash_and_superseded_session_cleanup(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", "s-old", 1_000_000_000)
+        self.write_cache_unit(old.name, "s-new", 2_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact()])
+        self.assertFalse((old / "s-old").exists())
+        self.assertFalse((old / "s-old.lock").exists())
+        self.assertTrue((old / "s-new.lock").exists())
+        begun = self.module.begin_incremental(request)
+        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=3_000_000_000)
+        report, receipt = self.complete_fixture(request, begun, [self.artifact()])
+        self.assertFalse(old.exists())
+        self.assertTrue(new.exists())
+        self.assertGreater(report["freed_bytes"], 0)
+        self.assertEqual(receipt["incremental_cleanup"]["after"], report)
+
+    def test_incremental_wholly_fresh_crate_keeps_existing_hash(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        begun = self.module.begin_incremental(request)
+        self.complete_fixture(request, begun, [self.artifact(fresh=True)])
+        self.assertTrue(unit.exists())
+        state = json.loads((self.slot / self.module.INCREMENTAL_STATE).read_text())
+        self.assertEqual([row["path"] for row in state["touched"]],
+                         [str(unit.relative_to(self.slot))])
+
+    def test_incremental_owner_change_wipes_previous_context(self):
+        request = self.incremental_request(owner="owner-a")
+        unit, _, _ = self.prime_cache_fixture(request)
+        changed = self.incremental_request(owner="owner-b")
+        begun = self.module.begin_incremental(changed)
+        self.assertFalse(unit.exists())
+        self.assertEqual(self.module.allocated_bytes(
+            self.module.incremental_roots(self.slot)), 0)
+        self.assertGreater(begun["report"]["freed_bytes"], 0)
+
+    def test_incremental_release_wipes_cache_and_state(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        released, report = self.module.release_lease_with_report(self.slot, "owner")
+        self.assertTrue(released)
+        self.assertFalse(unit.exists())
+        self.assertFalse((self.slot / self.module.INCREMENTAL_STATE).exists())
+        self.assertEqual(report["remaining_bytes"], 0)
+        self.assertGreater(report["freed_bytes"], 0)
+
+    def test_incremental_active_cargo_lock_prevents_release_wipe(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        lock = self.slot / "debug/.cargo-lock"
+        with lock.open("a+b") as stream:
+            self.module.fcntl.flock(stream, self.module.fcntl.LOCK_EX)
+            with self.assertRaisesRegex(ValueError, "slot build lock busy"):
+                self.module.release_lease_with_report(self.slot, "owner")
+            self.assertTrue((self.slot / ".owner").exists())
+            self.assertTrue(unit.exists())
+            self.module.fcntl.flock(stream, self.module.fcntl.LOCK_UN)
+
+    def test_execute_build_release_accounts_freed_incremental_bytes(self):
+        request = self.incremental_request()
+        request.update(unit="release-receipt", release_lease=True,
+                       receipt=str(self.slot / "receipts/release-receipt.json"))
+        request_path = self.slot / "request.json"
+        request_path.write_text(json.dumps(request))
+        def fake_execute(request, cap_gib, recent_hours):
+            self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
+            Path(request["receipt"]).write_text(json.dumps({"result": "success"}))
+            return 0
+        with patch.object(self.module, "execute_request", side_effect=fake_execute):
+            self.assertEqual(self.module.execute_build(request_path), 0)
+        receipt = json.loads(Path(request["receipt"]).read_text())
+        report = receipt["incremental_release"]
+        self.assertGreater(report["freed_bytes"], 0)
+        self.assertEqual(report["remaining_bytes"], 0)
+
     def test_slot_four_is_accepted_for_prune_dry_run(self):
         with patch.object(self.module, "prune_slot") as prune:
             self.module.main(["--slot", "4", "--prune-dry-run"])
