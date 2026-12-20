@@ -4,7 +4,7 @@ The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-que
 
 ## [2026-12-19] implementation | XML region and animation templates
 
-[Factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations) separates literal Lua template names, XML inheritance lists, and declaration-order animation groups.
+[Factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations) covers case-insensitive template lookup, literal Lua names versus XML inheritance lists, and declaration-order animation groups.
 
 ## [2026-12-19] implementation | XML script groups and Font objects
 
