@@ -149,15 +149,10 @@ fn with_actor_template_registry_mut<R>(
     ACTOR_TEMPLATE_REGISTRY.with(|registry| f(&mut registry.borrow_mut()))
 }
 
-/// Test literal child-template names without cloning their XML definitions.
+/// Test a literal child-template name without cloning its XML definition.
 pub fn has_child_object_template(name: &str) -> bool {
     use super::animation_templates::with_animation_templates;
-    let exact = with_texture_template_registry(|entries| entries.contains_key(name))
-        || with_font_string_template_registry(|entries| entries.contains_key(name))
-        || with_anim_group_template_registry(|entries| entries.contains_key(name))
-        || with_animation_templates(|entries| entries.contains_key(name));
-    exact
-        || get_template_arc(name).is_some()
+    get_template_arc(name).is_some()
         || with_texture_template_registry(|entries| has_case_insensitive(entries, name))
         || with_font_string_template_registry(|entries| has_case_insensitive(entries, name))
         || with_anim_group_template_registry(|entries| has_case_insensitive(entries, name))
@@ -165,7 +160,7 @@ pub fn has_child_object_template(name: &str) -> bool {
 }
 
 fn has_case_insensitive<T>(entries: &HashMap<String, T>, name: &str) -> bool {
-    entries.keys().any(|key| key.eq_ignore_ascii_case(name))
+    entries.get(name).is_some() || entries.keys().any(|key| key.eq_ignore_ascii_case(name))
 }
 
 pub(super) fn find_case_insensitive<'a, T>(
@@ -791,10 +786,6 @@ pub fn register_anim_group_template(name: &str, anim_group: AnimationGroupXml) {
 
 pub fn get_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
     with_anim_group_template_registry(|registry| registry.get(name).cloned())
-}
-
-pub fn find_anim_group_template(name: &str) -> Option<AnimationGroupXml> {
-    with_anim_group_template_registry(|registry| find_case_insensitive(registry, name).cloned())
 }
 
 /// Collect all mixins for an AnimationGroup by resolving its `inherits` chain.

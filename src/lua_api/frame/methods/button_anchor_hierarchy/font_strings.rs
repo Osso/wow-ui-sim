@@ -229,8 +229,10 @@ fn create_font_string_for_parent(state: &mut LuaState, parent_id: u64) -> LuaRes
     let name = resolve_child_name(state, name_raw, parent_id);
 
     let mut fontstring = Frame::new(WidgetType::FontString, name.clone(), Some(parent_id));
-    if let Some(draw_layer) = layer.as_deref().and_then(DrawLayer::from_str) {
-        fontstring.draw_layer = draw_layer;
+    if let Some(layer) = layer {
+        if let Some(draw_layer) = DrawLayer::from_str(&layer) {
+            fontstring.draw_layer = draw_layer;
+        }
     }
     let inherited_font_object = apply_font_inherit(state, &mut fontstring, inherits.as_deref());
     let child_id = register_font_string(state, parent_id, fontstring)?;
