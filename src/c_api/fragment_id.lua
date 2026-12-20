@@ -1,4 +1,4 @@
--- Exact Gethe 49b69918fcdc77e109813281e4f537d45ec7dcbf (12.1.5.69594) publication.
+-- WowCSConstantsDocumentation.lua: PTR and Forever declare the same 78 values.
 Enum.FragmentID = {
   MirrorState = 0,
   AuthMirrorState = 1,

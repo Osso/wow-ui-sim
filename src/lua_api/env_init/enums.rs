@@ -309,14 +309,17 @@ fn register_enum_compatibility(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_profile_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    exec_source_in_both_environments(
+        lua,
+        include_str!("../../c_api/photo_sharing_upload_status.lua"),
+    )?;
     crate::c_api::ptr_edit_mode_enums::register(lua.state_mut());
     #[cfg(feature = "retail-12-0-5")]
     crate::c_api::patch_12_0_5_enums::register(lua.state_mut());
     #[cfg(feature = "client-wowforever")]
     {
-        crate::c_api::forever_edit_mode_enums::register(lua.state_mut());
-        crate::c_api::forever_finite_constants::register_bag_indices(lua.state_mut());
-        crate::c_api::forever_finite_constants::register_player_swing_type(lua.state_mut());
+        register_pinned_forever_enums(lua)?;
     }
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
         exec_source_in_both_environments(lua, RETAIL_12_0_0_POST_COMPAT_ENUM_OVERRIDES_LUA)?;
@@ -329,6 +332,20 @@ fn register_profile_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
         let enum_table = ensure_global_table(state, "Enum");
         crate::c_api::c_unit_auras::register_sound_trigger_enum(state, enum_table);
     }
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_pinned_forever_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let source = concat!(
+        include_str!("../../c_api/forever_enum_values.lua"),
+        "\n",
+        include_str!("../../c_api/fragment_id.lua"),
+    );
+    exec_source_in_both_environments(lua, source)?;
+    crate::c_api::forever_edit_mode_enums::register(lua.state_mut());
+    crate::c_api::forever_finite_constants::register_bag_indices(lua.state_mut());
+    crate::c_api::forever_finite_constants::register_player_swing_type(lua.state_mut());
     Ok(())
 }
 

@@ -1,6 +1,51 @@
 #![cfg(feature = "client-wowforever")]
 
+use std::collections::BTreeMap;
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[path = "common/pinned_enums.rs"]
+mod pinned_enums;
+
+fn assert_pinned_publication(source: &str, name: &str) {
+    let expected = pinned_enums::read_pinned_enum(source, name).values;
+    let env = WowLuaEnv::new().unwrap();
+    let query = format!("return Enum.{name}, Enum.{name}Meta");
+    let expected_meta = BTreeMap::from([
+        ("MinValue".into(), *expected.values().min().unwrap()),
+        ("MaxValue".into(), *expected.values().max().unwrap()),
+        ("NumValues".into(), expected.len() as i64),
+    ]);
+    for _ in 0..2 {
+        let (values, metadata): (BTreeMap<String, i64>, BTreeMap<String, i64>) =
+            env.eval(&query).unwrap();
+        assert_eq!(values, expected, "Enum.{name}");
+        assert_eq!(metadata, expected_meta, "Enum.{name}Meta");
+        env.loader_env().restore_post_cleanup_globals().unwrap();
+    }
+}
+
+#[test]
+fn forever_bonus_stat_index_matches_pinned_publication() {
+    assert_pinned_publication("ItemConstantsDocumentation.lua", "BonusStatIndex");
+}
+
+#[test]
+fn forever_cursor_mode_matches_pinned_publication() {
+    assert_pinned_publication("CursorConstDocumentation.lua", "Cursormode");
+}
+
+#[test]
+fn forever_fragment_id_matches_pinned_publication() {
+    assert_pinned_publication("WowCSConstantsDocumentation.lua", "FragmentID");
+}
+
+#[test]
+fn forever_photo_upload_status_matches_pinned_publication() {
+    assert_pinned_publication(
+        "ImageSharingConstantsDocumentation.lua",
+        "PhotoSharingUploadStatus",
+    );
+}
 
 fn load(env: &WowLuaEnv, path: &str) {
     let root = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
@@ -694,7 +739,8 @@ mod selected_game_ui;
 #[test]
 fn selected_discord_settings_use_supplied_service_observations() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_Settings_Shared"]);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(not IsNewSettingInCurrentVersion('voiceProvider'))
         A_Admin.SetDiscordVoiceEnabled(true)
         assert(IsNewSettingInCurrentVersion('voiceProvider'))
@@ -717,7 +763,9 @@ fn selected_discord_settings_use_supplied_service_observations() {
         A_Admin.SetPreferredLocales(29, 'French')
         ids, names = C_AccountServices.GetPreferredLocales()
         assert(#ids == 1 and ids[1] == 29 and names[1] == 'French')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
