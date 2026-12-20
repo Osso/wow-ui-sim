@@ -47,6 +47,8 @@ mod presentation;
 pub mod current_house;
 #[cfg(feature = "client-retail")]
 pub(crate) mod house_finder;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub mod house_settings;
 #[cfg(feature = "client-retail")]
 pub(crate) mod owned_houses;
 #[cfg(feature = "client-retail")]
@@ -139,6 +141,8 @@ fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    house_settings::register(state)?;
     // Forever HousingUIDocumentation.lua declares CanEditCharter and
     // GetCurrentHouseInfo byte-identically to Retail.
     if matches!(
