@@ -12,6 +12,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
+#[cfg(modern_retail_api)]
 pub(crate) fn register_wipe(state: &mut LuaState) -> LuaResult<()> {
     let table = table_library(state)?;
     let wipe = crate::lua_api::globals::utility_system_spell::table_wipe;
