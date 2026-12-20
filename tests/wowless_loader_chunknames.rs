@@ -52,10 +52,7 @@ fn wowless_loader_xml_script_chunknames_follow_declared_paths() {
     }
 }
 
-#[test]
-fn wowless_loader_inline_xml_chunknames_follow_each_source() {
-    let root = tempfile::tempdir().unwrap();
-    let main = r#"<Ui>
+const INLINE_SCRIPT_MAIN_XML: &str = r#"<Ui>
   <Script>
     local _marker = true
     firstStack = debugstack(1, 1, 0)
@@ -70,10 +67,49 @@ fn wowless_loader_inline_xml_chunknames_follow_each_source() {
   </Script>
   <Include file="Sub\Inc.xml"/>
 </Ui>"#;
-    write_addon(root.path(), CHUNK_ADDON, "", &[("Main.xml", main)]);
-    let include = "<Ui><Script>subStack = debugstack(1, 1, 0)</Script></Ui>";
-    write_addon_file(root.path(), CHUNK_ADDON, "Sub/Inc.xml", include);
+const INLINE_SCRIPT_INCLUDE_XML: &str = "<Ui><Script>subStack = debugstack(1, 1, 0)</Script></Ui>";
+const ONLOAD_MAIN_XML: &str = r#"<Ui>
+  <!-- The script's origin is its declaration line, not its frame line. -->
+  <Frame name="ChunkNameFrame">
+    <Scripts>
+      <OnLoad>
+        mainStack = debugstack(1, 1, 0)
+      </OnLoad>
+    </Scripts>
+  </Frame>
+  <Include file="Sub/Inc.xml"/>
+</Ui>"#;
+const ONLOAD_INCLUDE_XML: &str = r#"<Ui>
+  <Frame name="ChunkNameSubFrame">
+    <Scripts>
+      <OnLoad>
+        subStack = debugstack(1, 1, 0)
+      </OnLoad>
+    </Scripts>
+  </Frame>
+</Ui>"#;
+
+#[test]
+fn wowless_loader_inline_xml_chunknames_follow_each_source() {
+    let root = tempfile::tempdir().unwrap();
+    write_addon(
+        root.path(),
+        CHUNK_ADDON,
+        "",
+        &[("Main.xml", INLINE_SCRIPT_MAIN_XML)],
+    );
+    write_addon_file(
+        root.path(),
+        CHUNK_ADDON,
+        "Sub/Inc.xml",
+        INLINE_SCRIPT_INCLUDE_XML,
+    );
     let env = load_addon(root.path(), CHUNK_ADDON);
+    assert_inline_script_stacks(&env);
+    assert_nested_inline_stack(&env);
+}
+
+fn assert_inline_script_stacks(env: &WowLuaEnv) {
     for (field, source, line) in [
         ("firstStack", "Main.xml", 2),
         ("secondStack", "Main.xml", 1),
@@ -86,6 +122,9 @@ fn wowless_loader_inline_xml_chunknames_follow_each_source() {
             "{field}"
         );
     }
+}
+
+fn assert_nested_inline_stack(env: &WowLuaEnv) {
     let nested: String = env.eval("return nestedStack").unwrap();
     let source = format!("[Interface/AddOns/{CHUNK_ADDON}/Main.xml:<Scripts>]");
     assert!(
@@ -102,28 +141,13 @@ fn wowless_loader_inline_xml_chunknames_follow_each_source() {
 #[test]
 fn wowless_loader_xml_onload_chunknames_keep_owner_line_numbers() {
     let root = tempfile::tempdir().unwrap();
-    let main = r#"<Ui>
-  <!-- The script's origin is its declaration line, not its frame line. -->
-  <Frame name="ChunkNameFrame">
-    <Scripts>
-      <OnLoad>
-        mainStack = debugstack(1, 1, 0)
-      </OnLoad>
-    </Scripts>
-  </Frame>
-  <Include file="Sub/Inc.xml"/>
-</Ui>"#;
-    let include = r#"<Ui>
-  <Frame name="ChunkNameSubFrame">
-    <Scripts>
-      <OnLoad>
-        subStack = debugstack(1, 1, 0)
-      </OnLoad>
-    </Scripts>
-  </Frame>
-</Ui>"#;
-    write_addon(root.path(), CHUNK_ADDON, "", &[("Main.xml", main)]);
-    write_addon_file(root.path(), CHUNK_ADDON, "Sub/Inc.xml", include);
+    write_addon(
+        root.path(),
+        CHUNK_ADDON,
+        "",
+        &[("Main.xml", ONLOAD_MAIN_XML)],
+    );
+    write_addon_file(root.path(), CHUNK_ADDON, "Sub/Inc.xml", ONLOAD_INCLUDE_XML);
     let env = load_addon(root.path(), CHUNK_ADDON);
     for (field, line) in [("mainStack", 5), ("subStack", 4)] {
         let actual: String = env.eval(&format!("return {field}")).unwrap();

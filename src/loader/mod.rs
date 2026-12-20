@@ -283,12 +283,18 @@ fn profile_specific_toc_suffixes(addon_name: &str) -> &'static [&'static str] {
 pub fn find_toc_file(addon_dir: &Path) -> Option<PathBuf> {
     let addon_name = addon_dir.file_name()?.to_str()?;
     let candidates = read_toc_candidates(addon_dir)?;
+    toc_suffix_preferences(addon_name).find_map(|suffix| {
+        find_named_toc(&candidates, addon_dir, &format!("{addon_name}{suffix}.toc"))
+    })
+}
+
+/// Ordered TOC suffixes for `addon_name`: named profile overrides, then the
+/// active profile's game, alias, family, and bare suffixes.
+pub fn toc_suffix_preferences(addon_name: &str) -> impl Iterator<Item = &'static str> {
     profile_specific_toc_suffixes(addon_name)
         .iter()
-        .chain(active_profile_toc_suffixes())
-        .find_map(|suffix| {
-            find_named_toc(&candidates, addon_dir, &format!("{addon_name}{suffix}.toc"))
-        })
+        .copied()
+        .chain(active_profile_toc_suffixes().iter().copied())
 }
 
 /// Resolve an XML script/include path with the same addon-root fallback and

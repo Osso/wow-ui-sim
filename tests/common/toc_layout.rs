@@ -90,45 +90,11 @@ pub fn admits_game_type(token: &str) -> bool {
 /// Named game and family variants precede the bare TOC. The pinned cache
 /// determines which of the variants are present for this addon.
 pub fn expected_toc_name(addon: &str) -> String {
-    let preferences: &[&str] = match (ACTIVE, addon) {
-        (ClientProfile::Mists, "Blizzard_GameMenu") => &[
-            "_Mainline",
-            "-Mainline",
-            "-Mists",
-            "_Mists",
-            "-Classic",
-            "_Classic",
-            "",
-        ],
-        (ClientProfile::Mists, "Blizzard_UIParentPanelManager") => {
-            &["_Classic", "-Classic", "-Mists", "_Mists", ""]
-        }
-        (ClientProfile::WowForever, _) => &[
-            "-Camelot",
-            "_Camelot",
-            "-forever",
-            "_forever",
-            "-Mainline",
-            "_Mainline",
-            "",
-        ],
-        (ClientProfile::Mists, _) => &["-Mists", "_Mists", "-Classic", "_Classic", ""],
-        (ClientProfile::Era | ClientProfile::Anniversary, _) => {
-            &["-Vanilla", "_Vanilla", "-Classic", "_Classic", ""]
-        }
-        (ClientProfile::Wrath, _) => &["-Wrath", "_Wrath", "-Classic", "_Classic", ""],
-        (ClientProfile::Retail | ClientProfile::Ptr, _) => {
-            &["-Standard", "_Standard", "-Mainline", "_Mainline", ""]
-        }
-    };
     let dir = pinned_addon_dir(addon);
-    for suffix in preferences {
-        let candidate = format!("{addon}{suffix}.toc");
-        if dir.join(&candidate).is_file() {
-            return candidate;
-        }
-    }
-    format!("{addon}_Mainline.toc")
+    wow_ui_sim::loader::toc_suffix_preferences(addon)
+        .map(|suffix| format!("{addon}{suffix}.toc"))
+        .find(|candidate| dir.join(candidate).is_file())
+        .unwrap_or_else(|| format!("{addon}_Mainline.toc"))
 }
 
 /// The TOC path that `find_toc_file` must resolve for a mainline-capable addon
