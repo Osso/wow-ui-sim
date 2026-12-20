@@ -517,7 +517,7 @@ fn store_table_next_cache(
 
 #[inline]
 fn table_next_slot(table_ref: GcRef<RiluaTable>) -> usize {
-    table_ref.index() as usize & (rilua::vm::state::TABLE_NEXT_CACHE_SLOTS - 1)
+    table_ref.index() as usize & 7
 }
 
 #[inline]
