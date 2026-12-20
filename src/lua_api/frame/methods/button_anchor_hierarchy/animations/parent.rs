@@ -1,5 +1,6 @@
 //! Animation ownership transfer; existing group timelines are not restarted.
 use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::methods_helpers::format_object_method;
 use crate::lua_api::methods::{borrow_state_mut, extract_frame_id};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -9,14 +10,12 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn reparent_anim
     state: &mut LuaState,
     frame_id: u64,
 ) -> LuaResult<bool> {
-    let parent_id = extract_frame_id(state, stack_val(state, 2));
-    let order_value = stack_val(state, 3);
     let mut sim = borrow_state_mut(state)?;
     let Some((old_group_id, old_index)) = sim.anim_frame_to_anim.get(&frame_id).copied() else {
         return Ok(false);
     };
-    let parent_id =
-        parent_id.ok_or_else(|| runtime_error("animation parent must be an AnimationGroup"))?;
+    let parent_id = read_parent_id(state, &sim, frame_id)?;
+    let order_value = stack_val(state, 3);
     let new_group_id = validate_destination(&sim, parent_id)?;
     let order = read_order(order_value)?;
     validate_source(&sim, old_group_id, old_index)?;
@@ -29,6 +28,23 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn reparent_anim
     );
     super::super::hierarchy::apply_parent_change(&mut sim, frame_id, Some(parent_id));
     Ok(true)
+}
+
+fn read_parent_id(state: &LuaState, sim: &SimState, frame_id: u64) -> LuaResult<u64> {
+    let parent = stack_val(state, 2);
+    if parent == Val::Nil && state.top.saturating_sub(state.base) >= 2 {
+        let animation = sim.widgets.get(frame_id);
+        let name = animation.and_then(|frame| frame.name.as_deref());
+        let object_type = animation
+            .and_then(|frame| frame.object_type_name.as_deref())
+            .unwrap_or("Animation");
+        let method = format_object_method(name, object_type, "SetParent");
+        return Err(runtime_error(format!(
+            "{method}: Cannot set a 'nil' parent"
+        )));
+    }
+    extract_frame_id(state, parent)
+        .ok_or_else(|| runtime_error("animation parent must be an AnimationGroup"))
 }
 
 fn validate_destination(sim: &SimState, parent_id: u64) -> LuaResult<u64> {
