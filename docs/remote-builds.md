@@ -266,6 +266,23 @@ Build receipts record allocated bytes before, freed and remaining in
 adds `incremental_release`. Manual release prints the removal report when it
 deletes anything.
 
+### SSD write budget
+
+Slot builds are the project's main source of SSD writes (2026-12-20 cgroup sample:
+25.3 MB/s for this project). A full Retail test build with `--incremental` adds
+about 5 GB of incremental cache (knob-trials prime: 5.05 GB). That cache is
+wiped on any change of Cargo argv or feature set and on release, so a build that
+is not followed by a rebuild with the same argv writes it for nothing.
+
+- Use `--incremental` only for an edit loop: the same lane rebuilds the same
+  Cargo argv in the same retained slot after an edit. Verifiers and one-shot
+  gates (each profile built once) must not pass it.
+- Finish all builds of one profile before switching to the next; alternating
+  profiles with `--incremental` rewrites the cache at every switch.
+- Build test or binary artifacts only for profiles whose executables you run.
+  Use `cargo check --lib --tests` for warning-only gates; it writes metadata,
+  not object code.
+
 ### Source freshness and receipts
 
 The fixed source mount hides worktree changes from Cargo's path identity. Older
