@@ -30,8 +30,9 @@ fn compile_template(
     name: Option<&str>,
     generate_code: fn(&str) -> Result<String, String>,
 ) -> LuaResult<Option<Function>> {
-    validate_optional_child_template(state, name)?;
-    let Some(name) = name else { return Ok(None) };
+    let Some(name) = validate_optional_child_template(state, name)? else {
+        return Ok(None);
+    };
     let code = generate_code(name).map_err(runtime_error)?;
     let saved_slots = state.global_slots.take();
     let function = crate::loader::chunk_cache::load_chunk(state, &code, "animation-template")

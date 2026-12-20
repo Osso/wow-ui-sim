@@ -91,6 +91,57 @@ fn wowless_loader_animation_templates_are_literal() {
         .unwrap();
 }
 
+const PADDED_TEMPLATES: &str = r#"<Ui>
+  <Texture name=' PaddedTexture ' virtual='true' mixin='PaddedMixin'>
+    <Size x='17' y='23'/>
+    <KeyValues><KeyValue key='padded' value='true' type='boolean'/></KeyValues>
+  </Texture>
+  <FontString name=' PaddedFontString ' virtual='true' justifyH='RIGHT' mixin='PaddedMixin'/>
+  <Frame name=' PaddedFrame ' virtual='true'>
+    <KeyValues><KeyValue key='padded' value='true' type='boolean'/></KeyValues>
+  </Frame>
+  <AnimationGroup name=' PaddedGroup ' virtual='true' looping='REPEAT'/>
+  <Animation name=' PaddedAnimation ' virtual='true' smoothing='IN'/>
+</Ui>"#;
+
+#[test]
+fn wowless_loader_region_template_whitespace_is_literal() {
+    load_templates(PADDED_TEMPLATES).eval::<()>(r#"
+        PaddedMixin = {fromPaddedMixin = true}
+        local frame = CreateFrame('Frame')
+        local texture = frame:CreateTexture(nil, nil, ' paddedtexture ')
+        assert(texture:GetWidth() == 17 and texture.padded and texture.fromPaddedMixin)
+        assert(frame:CreateMaskTexture(nil, nil, ' PADDEDTEXTURE ').padded)
+        assert(frame:CreateLine(nil, nil, ' paddedtexture ').padded)
+        assert(frame:CreateTexture(nil, nil, ' paddedframe ').padded)
+        local text = frame:CreateFontString(nil, nil, ' paddedfontstring ')
+        assert(text:GetJustifyH() == 'RIGHT' and text.fromPaddedMixin)
+        for method, name in pairs({CreateTexture = 'PaddedTexture', CreateMaskTexture = 'PaddedTexture',
+                                   CreateLine = 'PaddedTexture', CreateFontString = 'PaddedFontString'}) do
+            local ok, message = pcall(frame[method], frame, nil, nil, name)
+            assert(not ok and message:find('unknown template ' .. name, 1, true), method)
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn wowless_loader_animation_template_whitespace_is_literal() {
+    load_templates(PADDED_TEMPLATES)
+        .eval::<()>(
+            r#"
+        local frame = CreateFrame('Frame')
+        local group = frame:CreateAnimationGroup(nil, ' paddedgroup ')
+        assert(group:GetLooping() == 'REPEAT')
+        assert(group:CreateAnimation('Animation', nil, ' PADDEDANIMATION '):GetSmoothing() == 'IN')
+        local ok, reason = pcall(group.CreateAnimation, group, 'Animation', nil, 'PaddedAnimation')
+        assert(not ok and reason:find('unknown template PaddedAnimation', 1, true))
+        ok, reason = pcall(frame.CreateAnimationGroup, frame, nil, '  ')
+        assert(not ok and reason:find('unknown template   ', 1, true))
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn wowless_loader_actor_templates_are_literal() {
     literal_template_fixture()

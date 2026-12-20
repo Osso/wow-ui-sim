@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use super::AnimationXml;
+use super::template::{lookup_ascii_template, xml_template_names};
 
 thread_local! {
     static ANIMATION_TEMPLATES: RefCell<HashMap<String, AnimationXml>> = RefCell::new(HashMap::new());
@@ -29,14 +30,7 @@ pub(super) fn with_animation_templates<R>(
 /// Resolve parents before children, retaining explicit left-to-right inheritance order.
 /// Unknown names and recursion are rejected before the factory allocates an instance.
 pub fn resolve_animation_templates(inherits: &str) -> Result<Vec<AnimationXml>, String> {
-    resolve_animation_template_names(split_animation_template_names(inherits))
-}
-
-fn split_animation_template_names(inherits: &str) -> impl Iterator<Item = &str> {
-    inherits
-        .split(',')
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
+    resolve_animation_template_names(xml_template_names(Some(inherits)))
 }
 
 /// The Lua factory takes one literal name; XML `inherits` takes a list.
@@ -73,14 +67,11 @@ fn append_template(
             visiting.join(" -> ")
         ));
     }
-    let template = templates
-        .get(&name.to_ascii_lowercase())
+    let template = lookup_ascii_template(templates, name)
         .ok_or_else(|| format!("unknown animation template: {name}"))?;
     visiting.push(name.to_owned());
-    if let Some(inherits) = &template.inherits {
-        for parent in split_animation_template_names(inherits) {
-            append_template(parent, templates, visiting, chain)?;
-        }
+    for parent in xml_template_names(template.inherits.as_deref()) {
+        append_template(parent, templates, visiting, chain)?;
     }
     visiting.pop();
     chain.push(template.clone());

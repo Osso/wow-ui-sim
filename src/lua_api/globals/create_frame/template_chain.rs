@@ -43,7 +43,7 @@ pub(crate) fn validate_optional_child_template<'a>(
     state: &mut LuaState,
     name: Option<&'a str>,
 ) -> LuaResult<Option<&'a str>> {
-    let Some(name) = name.filter(|name| !name.trim().is_empty()) else {
+    let Some(name) = name else {
         return Ok(None);
     };
     if crate::xml::has_child_object_template(name) || has_named_font_global(state, name) {
