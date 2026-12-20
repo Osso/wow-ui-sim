@@ -39,14 +39,7 @@ fn get_attribute_wildcard_lookup_preserves_explicit_false() {
         direct_true,
         wildcard_true,
         wildcard_string,
-    ): (
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-        String,
-    ) = env
+    ): (bool, bool, bool, bool, bool, String) = env
         .eval(
             r#"
         local frame = CreateFrame("Button", "AttributeWildcardFalseProbe", UIParent)
@@ -98,11 +91,52 @@ fn get_attribute_reports_live_client_arity_errors() {
         !two_nil_name_ok,
         "nil prefix without explicit suffix should raise an arity error"
     );
-    assert!(two_prefix_name_ok, "two string args are valid wildcard lookup");
+    assert!(
+        two_prefix_name_ok,
+        "two string args are valid wildcard lookup"
+    );
     assert!(
         three_nil_suffix_ok,
         "explicit nil suffix is valid wildcard lookup"
     );
+}
+
+#[test]
+fn get_attribute_bad_name_reports_stack_taint() {
+    // clean-room 2026-12-20 item 21
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            local untaintedOk, untaintedErr = pcall(frame.GetAttribute, frame, false)
+            debug.setstacktaint('AttributeProbeA')
+            local taintedOk, taintedErr = pcall(frame.GetAttribute, frame, {})
+            debug.setstacktaint('AttributeProbeB')
+            local secondOk, secondErr = pcall(frame.GetAttribute, frame, nil)
+            debug.setstacktaint(nil)
+            local prefix = 'Arguments: ("name")\n'
+            assert(not untaintedOk and untaintedErr == prefix .. 'No Lua Taint', tostring(untaintedErr))
+            assert(not taintedOk and taintedErr == prefix .. 'Lua Taint: AttributeProbeA', tostring(taintedErr))
+            assert(not secondOk and secondErr == prefix .. 'Lua Taint: AttributeProbeB', tostring(secondErr))
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn get_attribute_reads_numeric_names() {
+    // clean-room 2026-12-20 item 21
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame:SetAttribute('348', 'first')
+            frame:SetAttribute('3.25', 'second')
+            assert(frame:GetAttribute(348) == 'first', 'integer name')
+            assert(frame:GetAttribute(3.25) == 'second', 'fractional name')
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
