@@ -127,10 +127,4 @@ const CHECK_DEFAULT: &str = r#"
     assert(GetCVarDefault(name) == wanted, 'global default')
     local _, infoDefault = C_CVar.GetCVarInfo(name)
     assert(infoDefault == wanted, 'metadata default')
-    if name == 'userFontScaleGlue' then
-        C_CVar.SetTempCVar(name, '1.5')
-        assert(C_CVar.GetCVar(name) == '1.5', 'temporary current value')
-        assert(C_CVar.GetCVarDefault(name) == wanted, 'immutable default')
-        C_CVar.RemoveTempCVar(name)
-    end
 "#;

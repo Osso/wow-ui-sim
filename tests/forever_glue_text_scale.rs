@@ -44,6 +44,7 @@ const GLUE_SCALE_PROBE: &str = r#"
 
     assertScale(1.39)
     C_CVar.SetTempCVar('userFontScaleGlue', '1.5')
+    assert(C_CVar.GetCVarDefault('userFontScaleGlue') == '1.390000')
     assertScale(1.5)
     C_CVar.RemoveTempCVar('userFontScaleGlue')
     assertScale(1.39)
