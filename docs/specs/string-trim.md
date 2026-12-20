@@ -1,6 +1,6 @@
 # String trimming
 
-`string.trim` trims leading and trailing bytes from a character set. The pinned 12.0.0 register and generated `StringUtilDocumentation.lua` describe space, CR, LF, and tab as the default. Simulator implementation lives in `src/lua_api/env_init/shared_bootstrap.lua`; see the [12.0.0 audit](../wiki/investigations/patch-12-0-0-api-audit.md).
+`string.trim` trims leading and trailing bytes from a character set. The pinned 12.0.0 register and generated `StringUtilDocumentation.lua` describe space, CR, LF, and tab as the default. Current Retail, PTR, and Forever `LuaStringExtensionsDocumentation.lua` also require a string input and specify a literal byte set; see the [12.0.0 audit](../wiki/investigations/patch-12-0-0-api-audit.md).
 
 ## What it must do
 
@@ -9,6 +9,7 @@
 - [x] Preserve existing explicit `nil` default behavior and global `strtrim` alias behavior as simulator compatibility, not independently established native contracts.
 - [x] Explicit `xy` removes only those edge bytes; an empty character set leaves the string unchanged.
 - [x] Return exactly one string for the tested default, nil, custom, and empty cases.
+- [ ] On Retail, PTR, and Forever, an omitted or nil input raises an error. Custom trim bytes, including Lua pattern characters and NUL, are literal.
 
 ## How it works
 
@@ -16,7 +17,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/env_init/shared_bootstrap.lua`: default and custom trimming plus public alias.
+- `src/lua_api/globals/real/string_extensions.rs`: checked byte trimming on current Retail, PTR, and Forever.
+- `src/lua_api/env_init/shared_bootstrap.lua`: public alias and legacy implementation.
 
 ## Tests asserting this spec
 
@@ -24,7 +26,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] Native coercion, wrong-type validation/errors, arbitrary custom byte sets and pattern metacharacters, profile availability, full-LoD consumers, and lifecycle behavior are not established by these tests.
+- [ ] Exact native coercion and diagnostic text, older-profile availability, and lifecycle behavior remain unverified.
 
 ## Out of scope
 

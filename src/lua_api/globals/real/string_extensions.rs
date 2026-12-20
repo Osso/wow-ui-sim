@@ -8,6 +8,18 @@ use std::borrow::Cow;
 
 const DEFAULT_TRIM_BYTES: &[u8] = b" \r\n\t";
 
+pub(crate) fn register_trim_alias(lua: &mut rilua::Lua) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        // The shared bootstrap aliases string.trim to the registered strtrim.
+        LuaApiMut::register_function(lua, "strtrim", trim_both)?;
+    }
+    Ok(())
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
@@ -147,47 +159,55 @@ fn matching_prefix_lengths(needle: &[u8]) -> Vec<usize> {
     prefixes
 }
 
+enum TrimEdges {
+    Left,
+    Right,
+    Both,
+}
+
 fn trim_left(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local trimmed = string.ltrim(str [, characters])";
-    trim_bytes(state, true, USAGE)
+    trim_bytes(state, TrimEdges::Left, USAGE)
 }
 
 fn trim_right(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local trimmed = string.rtrim(str [, characters])";
-    trim_bytes(state, false, USAGE)
+    trim_bytes(state, TrimEdges::Right, USAGE)
 }
 
-fn trim_bytes(state: &mut LuaState, left: bool, usage: &str) -> LuaResult<u32> {
+fn trim_both(state: &mut LuaState) -> LuaResult<u32> {
+    const USAGE: &str = "Usage: local trimmed = string.trim(str [, characters])";
+    trim_bytes(state, TrimEdges::Both, USAGE)
+}
+
+fn trim_bytes(state: &mut LuaState, edges: TrimEdges, usage: &str) -> LuaResult<u32> {
     let bytes = argument_bytes(state, 1, usage)?;
     let characters = if stack_val(state, 2).is_nil() {
         Cow::Borrowed(DEFAULT_TRIM_BYTES)
     } else {
         argument_bytes(state, 2, usage)?
     };
-    let retained = trim_side(&bytes, &characters, left).to_vec();
+    let retained = strip_edges(&bytes, &characters, edges).to_vec();
     let result = state.gc.intern_string(&retained);
     state.push(Val::Str(result));
     Ok(1)
 }
 
-fn trim_side<'a>(bytes: &'a [u8], characters: &[u8], left: bool) -> &'a [u8] {
+fn strip_edges<'a>(mut bytes: &'a [u8], characters: &[u8], edges: TrimEdges) -> &'a [u8] {
     let mut members = [false; 256];
     for &byte in characters {
         members[usize::from(byte)] = true;
     }
-    if left {
-        let start = bytes
-            .iter()
-            .position(|byte| !members[usize::from(*byte)])
-            .unwrap_or(bytes.len());
-        &bytes[start..]
-    } else {
-        let end = bytes
-            .iter()
-            .rposition(|byte| !members[usize::from(*byte)])
-            .map_or(0, |index| index + 1);
-        &bytes[..end]
+    let outside = |&byte: &u8| !members[usize::from(byte)];
+    if matches!(edges, TrimEdges::Left | TrimEdges::Both) {
+        let start = bytes.iter().position(outside).unwrap_or(bytes.len());
+        bytes = &bytes[start..];
     }
+    if matches!(edges, TrimEdges::Right | TrimEdges::Both) {
+        let end = bytes.iter().rposition(outside).map_or(0, |index| index + 1);
+        bytes = &bytes[..end];
+    }
+    bytes
 }
 
 #[cfg(test)]

@@ -41,6 +41,29 @@ fn assert_string_trim_default_cases(cases: &str) {
     assert_eq!(result, "");
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn test_string_trim_requires_input_and_uses_a_literal_byte_set() {
+    env()
+        .exec(
+            r#"
+        assert(string.trim == strtrim)
+        for _, trim in ipairs({string.trim, strtrim}) do
+            assert(not pcall(trim))
+            assert(not pcall(trim, nil))
+            assert(not pcall(trim, false))
+            assert(trim(']:\0text:\0[', '[]:\0') == 'text')
+            assert(trim(' untouched ', '') == ' untouched ')
+        end
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 #[cfg(feature = "retail-12-0-0")]
 fn test_string_trim_default_four_bytes_and_embedded_whitespace() {

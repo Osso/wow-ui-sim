@@ -93,6 +93,7 @@ fn initialize_bootstrap_registry_and_secure_base(
     state: &Rc<RefCell<SimState>>,
 ) -> crate::Result<()> {
     registry::init_registry_tables(lua, state)?;
+    super::globals::real::string_extensions::register_trim_alias(lua)?;
     bootstrap::init_shared_bootstrap(lua)?;
     if crate::client_profile::is_active_retail_12_1_5() {
         // R88ag/R88af.3 formatter; other profiles keep master's patch (timer_layout). Evidence: pr46-49-decomp-answers.md, sections R88ag, R88af.3.
