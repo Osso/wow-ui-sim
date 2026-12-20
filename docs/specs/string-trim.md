@@ -1,6 +1,6 @@
 # String trimming
 
-`string.trim` trims leading and trailing bytes from a character set. Retail 70688 and Forever 70707 publish the C entry (`0x14130de10` / `0x1412cf440`). The simulator uses `src/lua_api/globals/real/string_extensions.rs` for the shared modern API surface and keeps the older bootstrap policy for other profiles.
+`string.trim` trims leading and trailing bytes from a character set. Retail 70688 and Forever 70707 publish the C entry (`0x14130de10` / `0x1412cf440`). The simulator uses `src/lua_api/globals/real/string_extensions.rs` for the shared modern API surface and keeps the older bootstrap policy for other profiles. **INFERRED (PTR):** The simulator applies the item 7 `string.trim` behavior to PTR; the verdict covers only Retail 70688 and Forever 70707.
 
 ## What it must do
 
