@@ -6,7 +6,8 @@
 
 - [x] Omitted characters trim space/CR/LF/tab only; VT/FF stop trimming and remain intact.
 - [x] Preserve interior bytes, including whitespace; handle empty and all-default-whitespace strings.
-- [x] Preserve existing explicit `nil` default behavior and global `strtrim` alias behavior as simulator compatibility, not independently established native contracts.
+- [x] **VERIFIED (clean-room item 7, Retail 70688 / Forever 70707):** `string.trim` is a C entry. Both pinned `Blizzard_SharedXMLBase/Compat.lua` files assign `strtrim = str.trim`, with `str = string`; this is a Lua alias assignment, not a second native registration.
+- [x] Preserve explicit `nil` as the simulator's default character set until the native input contract is known.
 - [x] Explicit `xy` removes only those edge bytes; an empty character set leaves the string unchanged.
 - [x] Return exactly one string for the tested default, nil, custom, and empty cases.
 
@@ -24,7 +25,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] Native coercion, wrong-type validation/errors, arbitrary custom byte sets and pattern metacharacters, profile availability, full-LoD consumers, and lifecycle behavior are not established by these tests.
+- [ ] **WOWLESS-ONLY / UNKNOWN:** C registration does not establish native wrong-type and explicit-`nil` handling, coercion, or the full custom byte-set contract. The native availability of `strtrim` before the Blizzard Lua alias assignment is also unknown.
 
 ## Out of scope
 

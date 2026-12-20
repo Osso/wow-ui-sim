@@ -1,3 +1,7 @@
+## [2026-12-20] investigation | Wowless and native behavior
+
+Recorded the native and Wowless evidence separately for [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), [standard-library entries](../specs/lua-table-extensions.md#tablewipe), and [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports).
+
 ## [2026-12-19] implementation | Profile enums and screen queries
 
 Updated the [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) with lane H's pinned Forever enum corrections, table-identity preservation, and live Rust screen-dimension bindings. Product declarations and selected Blizzard consumers supply the evidence; unobserved native constants and event behavior remain outside this change.

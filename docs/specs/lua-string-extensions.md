@@ -11,7 +11,8 @@ The byte-set, case-sensitive, literal-matching semantics below are **simulator a
 - [x] Trimming removes only consecutive bytes belonging to the supplied byte set from the selected edge; the opposite edge remains unchanged. Empty sets remove nothing.
 - [x] Omitted trim characters use exactly space, carriage return, line feed, and tab, not vertical tab or form feed.
 - [x] NUL and invalid UTF-8 survive matching and trimming unchanged; no text decoding or Lua pattern expansion occurs.
-- [x] Existing `string.trim` and global `strtrim` behavior remains unchanged.
+- [x] Keep the [two-sided `string.trim` contract](string-trim.md) separate from the one-sided PTR helpers.
+- **VERIFIED (clean-room item 7, Retail 70688 / Forever 70707):** `string.split`, `strsplit`, `string.join`, `strjoin` and `strsplittable` are C entries. **WOWLESS-ONLY / UNKNOWN:** This does not establish the simulator's argument and error details or cross-name closure identity.
 
 ## How it works
 

@@ -1,3 +1,7 @@
+## [2026-12-20] investigation | Wowless and native behavior
+
+[Inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports) separate the native report count from the fixture's warning-event count. The [script-object view contract](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) and [table.wipe contract](../specs/lua-table-extensions.md#tablewipe) record the matching native boundaries.
+
 ## [2026-12-19] implementation | Profile enums and screen queries
 
 The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) records profile-declared enum corrections and native screen-dimension bindings from lane `wowless-generated-h`.

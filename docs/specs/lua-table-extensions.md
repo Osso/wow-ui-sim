@@ -12,6 +12,11 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 - [ ] `getcountinfo` is documented but not startup-required by the current PTR 12.1.5 `TableUtil.lua` aliases.
 - `table.freeze` and `isfrozen` have a separate [freezing contract](table-freeze.md), including earlier-retail API presence and PTR return arity.
 
+### `tInvert`
+
+- **VERIFIED (pinned Blizzard Lua, Retail 70688 / Forever 70707):** `Blizzard_SharedXMLBase/TableUtil.lua` defines `tInvert` in Lua. Clean-room item 7 found no C registration for it.
+- **WOWLESS-ONLY / UNKNOWN:** The native pre-`TableUtil.lua` surface is not established. Do not treat the simulator's earlier bootstrap provision as a native signature or error contract.
+
 ### `table.wipe`
 
 - [x] **VERIFIED (clean-room item 7, Retail 70688 / Forever 70707):** The C entry (`0x143ac9e90` / `0x143b21ea0`) rejects non-tables with argument-error reason `table expected, got <type>`.
