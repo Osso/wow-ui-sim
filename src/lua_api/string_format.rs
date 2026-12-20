@@ -582,17 +582,21 @@ mod tests {
     #[test]
     fn host_format_errors_omit_function_name_without_a_debug_caller() {
         let env = WowLuaEnv::new().expect("env");
-        let format_string = {
-            let loader = env.loader_env();
-            let mut lua = loader.rilua_mut();
-            LuaApiMut::create_string(lua.state_mut(), b"%s")
+        // The compatibility global `format` has a Lua caller frame of its own.
+        let rilua::Val::Function(format) = env.eval("return string.format").expect("formatter")
+        else {
+            panic!("string.format must be a function");
         };
-        let error = env
-            .call_global("format", &[format_string])
+        let loader = env.loader_env();
+        let mut lua = loader.rilua_mut();
+        let format = rilua::Function::from_gc_ref(format);
+        let template = LuaApiMut::create_string(lua.state_mut(), b"%s");
+        let error = lua
+            .call_function(&format, &[template])
             .expect_err("missing format values should fail");
         assert_eq!(
             error.to_string(),
-            "Lua error: bad argument #2 (string expected, got no value)"
+            "bad argument #2 (string expected, got no value)"
         );
     }
 
