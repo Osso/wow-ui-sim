@@ -12,6 +12,11 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 - [ ] `getcountinfo` is documented but not startup-required by the current PTR 12.1.5 `TableUtil.lua` aliases.
 - `table.freeze` and `isfrozen` have a separate [freezing contract](table-freeze.md), including earlier-retail API presence and PTR return arity.
 
+### `table.wipe`
+
+- [x] **VERIFIED (clean-room item 7, Retail 70688 / Forever 70707):** The C entry (`0x143ac9e90` / `0x143b21ea0`) rejects non-tables with argument-error reason `table expected, got <type>`.
+- [x] Clear every entry in place and return the input table. Wowless `data/test/table.wipe.lua` checks this successful path; it does not test argument errors.
+
 ### `table.create`
 
 Source: corrected clean-room answers from Retail UI Decompilation session `623b7b8c-22b8-437c-8327-b9ed1c76b728` for Retail 12.1.5.70688 and Forever 1.60.1.70707. Labels describe native evidence, not simulator test results.
@@ -45,6 +50,7 @@ Source: corrected clean-room answers from Retail UI Decompilation session `623b7
 ## Tests asserting this spec
 
 - `patch-tests/patch_12_1/table_extensions.rs`
+- `tests/utility_api.rs` — `table.wipe` argument-error reason, in-place clearing, and returned identity.
 - `tests/wowless_table_create.rs` — rejects `2^31` in either position.
 - `tests/utility_api.rs` — argument numbers and exact reasons, validation order, signed bounds, fractions, numeric strings, allocated array and node sizes, and writable tables.
 - `src/loader/tests/wow_api_globals/patch_12_1_5_table_count_info.rs` — required array hint, optional node hint, and fresh empty tables.

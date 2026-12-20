@@ -258,6 +258,30 @@ fn test_table_wipe_alias() {
     assert_eq!(count, 0);
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn table_wipe_checks_type_and_returns_the_cleared_input() {
+    env().exec(r#"
+        local wipe = table.wipe
+        assert(debug.getinfo(wipe).what == 'C')
+        local function rejects(actual, ...)
+            local ok, err = pcall(wipe, ...)
+            local reason = 'table expected, got ' .. actual
+            assert(not ok and err:match('^bad argument #1 to .- %((.*)%)$') == reason, tostring(err))
+        end
+        rejects('no value')
+        rejects('nil', nil)
+        rejects('number', 12)
+        rejects('string', 'x')
+        local first = { 'value', mark = true }
+        local second = { [4] = false, label = first }
+        for _, input in ipairs({first, second}) do
+            local results = { wipe(input) }
+            assert(#results == 1 and rawequal(results[1], input) and next(input) == nil)
+        end
+    "#).unwrap();
+}
+
 #[test]
 fn test_table_create_reports_invalid_hints_by_position() {
     let env = env();
