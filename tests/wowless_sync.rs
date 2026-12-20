@@ -530,6 +530,40 @@ fn load_sync_files(env: &WowLuaEnv, files: &[(&str, &str)]) {
     feature = "client-wowforever"
 ))]
 #[test]
+fn xml_layer_defaults_to_border() {
+    let env = WowLuaEnv::new().unwrap();
+    let xml = r#"<Ui><Frame name="SyncLayerDefault"><Layers>
+        <Layer><Texture parentKey="Icon"/><FontString parentKey="Label"/></Layer>
+        <Layer level="OVERLAY" textureSubLevel="3"><Texture parentKey="Overlay"/></Layer>
+    </Layers></Frame></Ui>"#;
+    load_sync_files(
+        &env,
+        &[
+            ("SyncFixture.toc", scripts::SYNC_XML_TOC),
+            ("frame.xml", xml),
+        ],
+    );
+    env.exec(
+        r#"
+        local function expect(region, layer, sublevel)
+            local actual, actualSublevel = region:GetDrawLayer()
+            assert(actual == layer and actualSublevel == sublevel,
+                ('expected %s/%s, got %s/%s'):format(layer, sublevel, actual, actualSublevel))
+        end
+        expect(SyncLayerDefault.Icon, 'BORDER', 0)
+        expect(SyncLayerDefault.Label, 'BORDER', 0)
+        expect(SyncLayerDefault.Overlay, 'OVERLAY', 3)
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
 fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
     let env = WowLuaEnv::new().unwrap();
     load_sync_files(

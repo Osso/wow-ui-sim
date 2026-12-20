@@ -150,8 +150,13 @@ fn append_layer_children_code<'a>(
     batch: &mut LayerBatch<'a>,
     timing: &mut LoadTiming,
 ) {
+    let default_level = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        "BORDER"
+    } else {
+        "ARTWORK"
+    };
     for layer in frame.layers().flat_map(|layers| &layers.layers) {
-        let level = layer.level.as_deref().unwrap_or("ARTWORK");
+        let level = layer.level.as_deref().unwrap_or(default_level);
         let sub = layer.texture_sub_level.unwrap_or(0);
         for element in &layer.elements {
             if let xml::LayerElement::FontString(fs) = element {
