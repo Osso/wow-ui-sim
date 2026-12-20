@@ -341,6 +341,14 @@ fn register_pinned_forever_enums(lua: &mut rilua::Lua) -> crate::Result<()> {
         include_str!("../../c_api/forever_enum_values.lua"),
         "\n",
         include_str!("../../c_api/fragment_id.lua"),
+        r#"
+for name, value in pairs(fragmentID) do
+    Enum.FragmentID[name] = value
+end
+for key, value in pairs(fragmentIDMeta) do
+    Enum.FragmentIDMeta[key] = value
+end
+"#,
     );
     exec_source_in_both_environments(lua, source)?;
     crate::c_api::forever_edit_mode_enums::register(lua.state_mut());

@@ -1,5 +1,5 @@
 -- Retail and Forever ImageSharingConstantsDocumentation.lua.
-Enum.PhotoSharingUploadStatus = {
+local uploadStatuses = {
     Disabled = 0,
     Failed = 1,
     Success = 2,
@@ -31,4 +31,8 @@ Enum.PhotoSharingUploadStatus = {
     CreatePostNoIDFound = 28,
     CreatePostThrottled = 29,
 }
-Enum.PhotoSharingUploadStatusMeta = { MinValue = 0, MaxValue = 29, NumValues = 30 }
+for name, value in pairs(uploadStatuses) do
+    Enum.PhotoSharingUploadStatus[name] = value
+end
+local meta = Enum.PhotoSharingUploadStatusMeta
+meta.MinValue, meta.MaxValue, meta.NumValues = 0, 29, 30

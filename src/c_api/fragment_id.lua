@@ -1,5 +1,5 @@
 -- WowCSConstantsDocumentation.lua: PTR and Forever declare the same 78 values.
-Enum.FragmentID = {
+local fragmentID = {
   MirrorState = 0,
   AuthMirrorState = 1,
   EntityPosition = 2,
@@ -79,7 +79,7 @@ Enum.FragmentID = {
   TestFragment_5 = 254,
   ReservedArchetypeSeparator = 255,
 }
-Enum.FragmentIDMeta = {
+local fragmentIDMeta = {
   MinValue = 0,
   MaxValue = 255,
   NumValues = 78,
