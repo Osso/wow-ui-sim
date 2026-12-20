@@ -5,9 +5,11 @@ use super::state::{AddonInfo, AppFrameMetrics, LoadDiagnostics, PendingTimer, Si
 use super::timer_processing::{reschedule_timer, timer_should_wait};
 use crate::Result;
 use crate::font::WowFontSystem;
-use crate::lua_api::methods::{borrow_state_mut, registry_get};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, registry_get};
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::screen::ScreenKind;
+use rilua::vm::closure::RustFn;
+use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -28,26 +30,10 @@ struct TimerReplySnapshot {
 }
 // Blizzard SharedXML PixelUtil uses this reference height for pixel/UI conversion.
 pub const UI_REFERENCE_HEIGHT: f32 = 768.0;
-const SCREEN_SIZE_GLOBALS_LUA: &str = r#"
-function GetScreenWidth()
-    local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
-    local width = __wow_get_screen_metrics()
-    return width / scale
-end
-
-function GetScreenHeight()
-    local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
-    local _, height = __wow_get_screen_metrics()
-    return height / scale
-end
-
-function GetPhysicalScreenSize()
-    local _, _, width, height = __wow_get_screen_metrics()
-    return width, height
-end
-
+const PIXEL_CONVERSION_LUA: &str = r#"
+local physicalScreenSize = GetPhysicalScreenSize
 function ConvertPixelsToUI(pixels, scale)
-    local _, _, _, physicalHeight = __wow_get_screen_metrics()
+    local _, physicalHeight = physicalScreenSize()
     return pixels * {UI_REFERENCE_HEIGHT} / (physicalHeight * scale)
 end
 "#;
@@ -821,38 +807,49 @@ fn update_screen_widgets_for_dimensions(state: &mut SimState, width: f32, height
 }
 
 fn install_screen_size_globals(env: &WowLuaEnv) {
+    register_screen_dimensions(env.lua.borrow_mut().state_mut());
     let reference_height = UI_REFERENCE_HEIGHT.to_string();
-    let script = SCREEN_SIZE_GLOBALS_LUA.replace("{UI_REFERENCE_HEIGHT}", &reference_height);
-    let _ = env.exec(&script);
-    install_screen_metrics_helper(env);
+    let script = PIXEL_CONVERSION_LUA.replace("{UI_REFERENCE_HEIGHT}", &reference_height);
+    env.exec(&script)
+        .expect("install pixel conversion function");
 }
 
-fn install_screen_metrics_helper(env: &WowLuaEnv) {
-    let mut lua = env.lua.borrow_mut();
-    let state = lua.state_mut();
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "__wow_get_screen_metrics",
-        screen_metrics,
-    )
-    .expect("register dynamic screen metrics");
-}
-
-fn screen_metrics(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
-    let metrics = {
-        let model = crate::lua_api::methods::borrow_state(state)?;
-        (
-            model.screen_width,
-            model.screen_height,
-            model.physical_screen_width,
-            model.physical_screen_height,
-        )
-    };
-    for value in [metrics.0, metrics.1, metrics.2, metrics.3] {
-        state.push(Val::Num(f64::from(value)));
+fn register_screen_dimensions(state: &mut LuaState) {
+    let dimensions: [(&str, RustFn); 3] = [
+        ("GetScreenWidth", ui_dimension::<true>),
+        ("GetScreenHeight", ui_dimension::<false>),
+        ("GetPhysicalScreenSize", physical_screen_size),
+    ];
+    for (name, query) in dimensions {
+        table_set_rust_fn_static(state, state.global, name, query)
+            .expect("register screen dimension query");
     }
-    Ok(4)
+}
+
+fn ui_dimension<const WIDTH: bool>(state: &mut LuaState) -> LuaResult<u32> {
+    let model = borrow_state(state)?;
+    let scale = model
+        .widgets
+        .get_id_by_name("UIParent")
+        .and_then(|id| model.widgets.get(id))
+        .map_or(1.0, |frame| frame.effective_scale);
+    let dimension = if WIDTH {
+        model.screen_width
+    } else {
+        model.screen_height
+    };
+    drop(model);
+    state.push(Val::Num(f64::from(dimension) / f64::from(scale)));
+    Ok(1)
+}
+
+fn physical_screen_size(state: &mut LuaState) -> LuaResult<u32> {
+    let model = borrow_state(state)?;
+    let (width, height) = (model.physical_screen_width, model.physical_screen_height);
+    drop(model);
+    state.push(Val::Num(f64::from(width)));
+    state.push(Val::Num(f64::from(height)));
+    Ok(2)
 }
 
 fn install_screen_mode_globals(env: &WowLuaEnv, screen_kind: ScreenKind) {

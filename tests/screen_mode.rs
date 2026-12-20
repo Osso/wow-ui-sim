@@ -120,6 +120,28 @@ fn glue_login_permanent_defaults_remain_registered() {
 }
 
 #[test]
+fn native_screen_dimensions_report_each_live_viewport() {
+    let env = WowLuaEnv::new().unwrap();
+    for (width, height, scale) in [(800.0, 600.0, 1.0), (1080.0, 720.0, 0.5)] {
+        env.set_screen_size(width, height);
+        let script = format!(
+            r#"
+            UIParent:SetScale({scale})
+            assert(GetScreenWidth() == {width} / {scale}, 'live canvas width')
+            assert(GetScreenHeight() == {height} / {scale}, 'live canvas height')
+            local w, h = GetPhysicalScreenSize()
+            assert(w == {width} and h == {height}, 'live physical size')
+            assert(select('#', GetPhysicalScreenSize()) == 2, 'physical size arity')
+            for _, query in ipairs({{GetScreenWidth, GetScreenHeight, GetPhysicalScreenSize}}) do
+                assert(debug.getinfo(query, 'S').what == 'C', 'native screen query required')
+            end
+            "#
+        );
+        env.exec(&script).unwrap();
+    }
+}
+
+#[test]
 fn default_screen_size_matches_screen_globals_and_ui_parent() {
     let env = WowLuaEnv::new().unwrap();
 
