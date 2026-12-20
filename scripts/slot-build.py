@@ -120,7 +120,7 @@ def release_lease_with_report(slot, owner, strict=False):
             raise ValueError(f"slot owner mismatch: {claim}")
         return False, {}
     try:
-        with hold_cargo_locks(slot), slot_owner_lock(slot):
+        with slot_owner_lock(slot), hold_cargo_locks(slot):
             return release_claimed_lease(slot, owner, strict)
     except FileNotFoundError:
         if strict:
@@ -326,8 +326,8 @@ def hold_pruning_locks(slot, owner, dry_run):
     if dry_run:
         yield
         return
-    check_owner(slot, owner)
-    with hold_cargo_locks(slot):
+    with slot_owner_lock(slot), hold_cargo_locks(slot):
+        check_owner(slot, owner)
         yield
 
 
@@ -445,10 +445,11 @@ def cache_crate(path):
     return match[1] if match else path.name
 
 
-def cache_entry(slot, path):
+def cache_entry(slot, path, key=None):
     metadata = cache_metadata(path)
     return {"path": str(path.relative_to(slot)), "crate": cache_crate(path),
-            "signature": metadata["signature"], "mtime_ns": metadata["mtime_ns"]}
+            "key": key, "signature": metadata["signature"],
+            "mtime_ns": metadata["mtime_ns"]}
 
 
 def state_entries(state):
@@ -462,7 +463,7 @@ def read_incremental_state(slot):
 
 def write_incremental_state(slot, context, result, entries):
     ordered = sorted(entries, key=lambda entry: entry["path"])
-    write_json(slot / INCREMENTAL_STATE, {"version": 1, "context": context,
+    write_json(slot / INCREMENTAL_STATE, {"version": 2, "context": context,
                                            "result": result, "touched": ordered})
 
 
@@ -518,31 +519,53 @@ def enforce_incremental_cap(slot, cap_bytes, report):
         remove_cache_unit(slot, oldest, "cap", report)
 
 
-def cargo_crate_freshness(records):
-    states = {}
-    for record in records:
-        name = record.get("target", {}).get("name", "").replace("-", "_")
-        states.setdefault(name, set()).add(bool(record.get("fresh")))
-    fresh = {name for name, values in states.items() if values == {True}}
-    dirty = {name for name, values in states.items() if False in values}
-    return fresh, dirty
+def artifact_key(record):
+    target = record.get("target", {})
+    name = target.get("name", "").replace("-", "_")
+    kinds = ",".join(sorted(target.get("kind", [])))
+    return f"{name}\0{kinds}"
 
 
 def touched_cache_units(slot, previous, records):
-    fresh, dirty = cargo_crate_freshness(records)
+    fresh = {artifact_key(record) for record in records if record.get("fresh") is True}
     previous = state_entries(previous)
-    kept = set()
+    kept, changed = set(), set()
     for path in incremental_units(slot):
         if not path.is_dir():
             continue
-        relative = str(path.relative_to(slot))
-        old = previous.get(relative)
-        changed = old is None or old["signature"] != cache_metadata(path)["signature"]
-        crate = cache_crate(path)
-        wholly_fresh = crate in fresh and crate not in dirty
-        if changed or (old is not None and wholly_fresh):
+        old = previous.get(str(path.relative_to(slot)))
+        is_changed = old is None or old["signature"] != cache_metadata(path)["signature"]
+        key = old.get("key") if old else None
+        if is_changed:
+            changed.add(path)
+        if is_changed or key in fresh:
             kept.add(path)
-    return kept
+    return kept, changed
+
+
+def assign_unambiguous_cache_keys(records, changed, assignments):
+    dirty = {artifact_key(record) for record in records if record.get("fresh") is False}
+    dirty -= set(assignments.values())
+    paths = changed - assignments.keys()
+    for crate in {cache_crate(path) for path in paths}:
+        crate_paths = sorted(path for path in paths if cache_crate(path) == crate)
+        crate_keys = sorted(key for key in dirty if key.split("\0", 1)[0] == crate)
+        if len(crate_paths) == 1 and len(crate_keys) == 1:
+            assignments[crate_paths[0]] = crate_keys[0]
+    return assignments
+
+
+def assign_cache_keys(slot, previous, records, kept, changed):
+    previous = state_entries(previous)
+    current = {artifact_key(record) for record in records}
+    fresh = {artifact_key(record) for record in records if record.get("fresh") is True}
+    assignments = {}
+    for path in kept:
+        old = previous.get(str(path.relative_to(slot)))
+        key = old.get("key") if old else None
+        if key in current and (path in changed or key in fresh):
+            assignments[path] = key
+    return assign_unambiguous_cache_keys(records, changed, assignments)
 
 
 def remove_stale_cache_units(slot, kept, report):
@@ -551,8 +574,9 @@ def remove_stale_cache_units(slot, kept, report):
             remove_cache_unit(slot, path, "stale-hash", report)
 
 
-def remaining_cache_entries(slot, kept):
-    return [cache_entry(slot, path) for path in sorted(kept) if path.exists()]
+def remaining_cache_entries(slot, kept, keys):
+    return [cache_entry(slot, path, keys.get(path))
+            for path in sorted(kept) if path.exists()]
 
 
 def incremental_context(request):
@@ -564,7 +588,9 @@ def incremental_context(request):
 
 
 def clean_existing_incremental(slot, context, cap_bytes, previous):
-    matches = previous.get("context") == context and previous.get("result") == "success"
+    matches = (previous.get("version") == 2
+               and previous.get("context") == context
+               and previous.get("result") == "success")
     if not matches:
         report = wipe_incremental_locked(slot)
         report["cap_bytes"] = cap_bytes
@@ -572,13 +598,15 @@ def clean_existing_incremental(slot, context, cap_bytes, previous):
     else:
         before = allocated_bytes(incremental_roots(slot))
         report = new_incremental_report(cap_bytes)
-        touched = set(state_entries(previous))
+        previous_entries = state_entries(previous)
         kept = {path for path in incremental_units(slot)
-                if str(path.relative_to(slot)) in touched}
+                if str(path.relative_to(slot)) in previous_entries}
+        keys = {path: previous_entries[str(path.relative_to(slot))].get("key")
+                for path in kept}
         remove_stale_cache_units(slot, kept, report)
         prune_cache_sessions(slot, report)
         enforce_incremental_cap(slot, cap_bytes, report)
-        entries = remaining_cache_entries(slot, kept)
+        entries = remaining_cache_entries(slot, kept, keys)
         finish_incremental_report(slot, report, before)
     write_incremental_state(slot, context, "building", entries)
     return {"context": context, "cap_bytes": cap_bytes,
@@ -614,11 +642,13 @@ def complete_incremental(request, begun, receipt_path):
         if receipt.get("result") == "success":
             before = allocated_bytes(incremental_roots(slot))
             report = new_incremental_report(begun["cap_bytes"])
-            kept = touched_cache_units(slot, begun, receipt.get("reported_artifacts", []))
+            records = receipt.get("reported_artifacts", [])
+            kept, changed = touched_cache_units(slot, begun, records)
+            keys = assign_cache_keys(slot, begun, records, kept, changed)
             remove_stale_cache_units(slot, kept, report)
             prune_cache_sessions(slot, report)
             enforce_incremental_cap(slot, begun["cap_bytes"], report)
-            entries = remaining_cache_entries(slot, kept)
+            entries = remaining_cache_entries(slot, kept, keys)
             finish_incremental_report(slot, report, before)
         else:
             report = wipe_incremental_locked(slot)

@@ -213,12 +213,14 @@ Cargo argv, including the client profile and feature set. A context change,
 an interrupted build, or a failed build wipes the previous cache. The state is
 in `slot-N/.incremental-state.json`.
 
-Before and after Cargo, the worker holds every existing profile `.cargo-lock`
-non-blockingly. A held lock refuses cleanup rather than deleting active files.
-Cleanup keeps only the newest `s-*` session and its lock per crate/hash, removes
-crate hashes not touched by the last build, and retains unchanged hashes only
-for wholly fresh crates. New or changed directories count as touched. Thus a
-mixed fresh/rebuilt crate conservatively drops its unchanged hashes.
+Before and after Cargo, the worker holds the slot owner lock and then every
+existing profile `.cargo-lock` non-blockingly. The owner lock blocks new supported
+claims while lock paths are discovered; a held Cargo lock refuses cleanup rather
+than deleting active files. Cleanup keeps only the newest `s-*` session and its
+lock per crate/hash and removes crate hashes not touched by the last build. New
+or changed directories count as touched. Unchanged directories survive only
+when their recorded target name/kind is fresh. Ambiguous target mappings are
+dropped on the next build rather than risking stale-hash retention.
 
 `--incremental-cap-gib` sets a hard allocated-byte cap (default 6 GiB). After
 stale cleanup, whole crate/hash directories are evicted by oldest mtime, then

@@ -285,8 +285,8 @@ class SlotBuildTests(unittest.TestCase):
                     seen.add(identity)
         return total
 
-    def artifact(self, name="demo", fresh=False):
-        return {"target": {"name": name}, "fresh": fresh}
+    def artifact(self, name="demo", fresh=False, kind="lib"):
+        return {"target": {"name": name, "kind": [kind]}, "fresh": fresh}
 
     def complete_fixture(self, request, begun, records, result="success"):
         receipt = self.slot / "receipt.json"
@@ -333,7 +333,8 @@ class SlotBuildTests(unittest.TestCase):
         begun = self.module.begin_incremental(request)
         old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
         new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
-        self.complete_fixture(request, begun, [self.artifact(), self.artifact()])
+        self.complete_fixture(request, begun, [self.artifact(),
+                                               self.artifact(kind="test")])
         root = self.slot / "debug/incremental"
         request["incremental_cap_bytes"] = self.allocated(root) - self.allocated(old)
         begun = self.module.begin_incremental(request)
@@ -371,6 +372,22 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual([row["path"] for row in state["touched"]],
                          [str(unit.relative_to(self.slot))])
 
+    def test_incremental_fresh_record_selects_exact_target_hash(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        old = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa", mtime_ns=1_000_000_000)
+        self.complete_fixture(request, begun, [self.artifact(kind="lib")])
+        begun = self.module.begin_incremental(request)
+        new = self.write_cache_unit("demo-bbbbbbbbbbbbbbbb", mtime_ns=2_000_000_000)
+        records = [self.artifact(kind="lib", fresh=True), self.artifact(kind="test")]
+        self.complete_fixture(request, begun, records)
+        self.assertTrue(old.exists())
+        self.assertTrue(new.exists())
+        begun = self.module.begin_incremental(request)
+        self.complete_fixture(request, begun, [self.artifact(kind="lib", fresh=True)])
+        self.assertTrue(old.exists())
+        self.assertFalse(new.exists())
+
     def test_incremental_rejects_nonpositive_cap(self):
         request = self.incremental_request(cap_bytes=0)
         with self.assertRaisesRegex(ValueError, "incremental cap must be positive"):
@@ -385,6 +402,30 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(self.module.allocated_bytes(
             self.module.incremental_roots(self.slot)), 0)
         self.assertGreater(begun["report"]["freed_bytes"], 0)
+
+    def test_incremental_worktree_and_profile_changes_wipe(self):
+        for change in ("worktree", "profile"):
+            with self.subTest(change=change):
+                request = self.incremental_request()
+                unit, _, _ = self.prime_cache_fixture(request)
+                if change == "worktree":
+                    tree = self.slot / "tree-b"
+                    tree.mkdir()
+                    request["worktree"] = str(tree)
+                else:
+                    request["cargo"] += ["--no-default-features", "--features",
+                                         "sound,gui,casc,client-ptr"]
+                begun = self.module.begin_incremental(request)
+                self.assertFalse(unit.exists())
+                self.assertGreater(begun["report"]["freed_bytes"], 0)
+
+    def test_incremental_cleanup_owner_lock_blocks_new_claims(self):
+        request = self.incremental_request()
+        with self.module.hold_pruning_locks(self.slot, request["owner"], False):
+            with (self.slot / ".owner.lock").open("a+b") as stream:
+                with self.assertRaises(BlockingIOError):
+                    self.module.fcntl.flock(
+                        stream, self.module.fcntl.LOCK_EX | self.module.fcntl.LOCK_NB)
 
     def test_incremental_release_wipes_cache_and_state(self):
         request = self.incremental_request()
