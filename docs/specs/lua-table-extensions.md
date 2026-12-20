@@ -19,7 +19,7 @@ Retail 12.1.5 exposes native `table` helpers that `Blizzard_SharedXMLBase/TableU
 
 ### `table.wipe`
 
-- [x] **VERIFIED (clean-room item 7, Retail 70688 / Forever 70707):** The C entry (`0x143ac9e90` / `0x143b21ea0`) rejects non-tables with argument-error reason `table expected, got <type>`.
+- [x] **VERIFIED (clean-room item 7, Retail 70688 / Forever 70707):** The C entry (`0x143ac9e90` / `0x143b21ea0`) raises standard `luaL_argerror` for argument #1, with reason `table expected, got <type>` (`no value` for omission, `nil` for explicit nil). The call frame controls the name and source prefix. The clean room found no independent native `wipe` or `tWipe` registration.
 - [x] Clear every entry in place and return the input table. Wowless `data/test/table.wipe.lua` checks this successful path; it does not test argument errors.
 
 ### `table.create`

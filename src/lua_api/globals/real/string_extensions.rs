@@ -2,11 +2,18 @@
 
 use super::stdlib_arguments::usage_error;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::borrow::Cow;
 
 const DEFAULT_TRIM_BYTES: &[u8] = b" \r\n\t";
+
+pub(crate) fn register_trim(state: &mut LuaState) -> LuaResult<()> {
+    let table = string_library(state)?;
+    table_set_rust_fn_static(state, table, "trim", trim)
+}
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if matches!(
@@ -17,6 +24,16 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "CalculateStringEditDistance", edit_distance)?;
     }
     let state = lua.state_mut();
+    let table = string_library(state)?;
+    table_set_rust_fn_static(state, table, "contains", contains)?;
+    table_set_rust_fn_static(state, table, "startswith", starts_with)?;
+    table_set_rust_fn_static(state, table, "endswith", ends_with)?;
+    table_set_rust_fn_static(state, table, "ltrim", trim_left)?;
+    table_set_rust_fn_static(state, table, "rtrim", trim_right)?;
+    Ok(())
+}
+
+fn string_library(state: &mut LuaState) -> LuaResult<GcRef<Table>> {
     let key = state.gc.intern_string_static(b"string");
     let globals = state
         .gc
@@ -26,12 +43,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let Val::Table(table) = globals.get_str(key, &state.gc.string_arena) else {
         return Err(runtime_error("string library is unavailable"));
     };
-    table_set_rust_fn_static(state, table, "contains", contains)?;
-    table_set_rust_fn_static(state, table, "startswith", starts_with)?;
-    table_set_rust_fn_static(state, table, "endswith", ends_with)?;
-    table_set_rust_fn_static(state, table, "ltrim", trim_left)?;
-    table_set_rust_fn_static(state, table, "rtrim", trim_right)?;
-    Ok(())
+    Ok(table)
 }
 
 fn edit_distance(state: &mut LuaState) -> LuaResult<u32> {
@@ -147,47 +159,59 @@ fn matching_prefix_lengths(needle: &[u8]) -> Vec<usize> {
     prefixes
 }
 
+enum TrimEdges {
+    Left,
+    Right,
+    Both,
+}
+
+fn trim(state: &mut LuaState) -> LuaResult<u32> {
+    const USAGE: &str = "Usage: local trimmed = string.trim(str [, characters])";
+    trim_bytes(state, TrimEdges::Both, USAGE)
+}
+
 fn trim_left(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local trimmed = string.ltrim(str [, characters])";
-    trim_bytes(state, true, USAGE)
+    trim_bytes(state, TrimEdges::Left, USAGE)
 }
 
 fn trim_right(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local trimmed = string.rtrim(str [, characters])";
-    trim_bytes(state, false, USAGE)
+    trim_bytes(state, TrimEdges::Right, USAGE)
 }
 
-fn trim_bytes(state: &mut LuaState, left: bool, usage: &str) -> LuaResult<u32> {
+fn trim_bytes(state: &mut LuaState, edges: TrimEdges, usage: &str) -> LuaResult<u32> {
     let bytes = argument_bytes(state, 1, usage)?;
     let characters = if stack_val(state, 2).is_nil() {
         Cow::Borrowed(DEFAULT_TRIM_BYTES)
     } else {
         argument_bytes(state, 2, usage)?
     };
-    let retained = trim_side(&bytes, &characters, left).to_vec();
+    let retained = retain_middle(&bytes, &characters, edges).to_vec();
     let result = state.gc.intern_string(&retained);
     state.push(Val::Str(result));
     Ok(1)
 }
 
-fn trim_side<'a>(bytes: &'a [u8], characters: &[u8], left: bool) -> &'a [u8] {
+fn retain_middle<'a>(bytes: &'a [u8], characters: &[u8], edges: TrimEdges) -> &'a [u8] {
     let mut members = [false; 256];
     for &byte in characters {
         members[usize::from(byte)] = true;
     }
-    if left {
-        let start = bytes
+    let retained_byte = |byte: &u8| !members[usize::from(*byte)];
+    let start = match edges {
+        TrimEdges::Right => 0,
+        _ => bytes.iter().position(retained_byte).unwrap_or(bytes.len()),
+    };
+    let after_start = &bytes[start..];
+    let end = match edges {
+        TrimEdges::Left => after_start.len(),
+        _ => after_start
             .iter()
-            .position(|byte| !members[usize::from(*byte)])
-            .unwrap_or(bytes.len());
-        &bytes[start..]
-    } else {
-        let end = bytes
-            .iter()
-            .rposition(|byte| !members[usize::from(*byte)])
-            .map_or(0, |index| index + 1);
-        &bytes[..end]
-    }
+            .rposition(retained_byte)
+            .map_or(0, |last| last + 1),
+    };
+    &after_start[..end]
 }
 
 #[cfg(test)]

@@ -1040,6 +1040,7 @@ local function __wow_escape_trim_chars(chars)
   return tostring(chars):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1")
 end
 
+strtrim = strtrim or (string and string.trim)
 if strtrim == nil then
   function strtrim(value, chars)
     value = tostring(value or "")
