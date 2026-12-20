@@ -14,7 +14,9 @@ pub fn set_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    frame.texture_alpha_from_vertex = false;
+    if frame.widget_type == crate::widget::WidgetType::Texture {
+        frame.texture_alpha_from_vertex = false;
+    }
     if frame.alpha != alpha {
         store_region_alpha(&mut sim, id, alpha);
     }
@@ -58,7 +60,10 @@ pub fn get_alpha(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn scalar_alpha(frame: &crate::widget::Frame) -> f32 {
-    if frame.widget_type == crate::widget::WidgetType::Texture && frame.gradient.is_some() {
+    if frame.widget_type != crate::widget::WidgetType::Texture {
+        return frame.alpha;
+    }
+    if frame.gradient.is_some() {
         return 1.0;
     }
     if frame.texture_alpha_from_vertex

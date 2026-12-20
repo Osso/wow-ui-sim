@@ -39,7 +39,8 @@ pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
     };
     let uniform_texture =
         frame.widget_type == crate::widget::WidgetType::Texture && frame.gradient.is_none();
-    let explicit_alpha = opt_f32(state, 5).is_some();
+    let rgba_arguments = !matches!(stack_val(state, 2), Val::Table(_));
+    let explicit_alpha = rgba_arguments && opt_f32(state, 5).is_some();
     frame.texture_alpha_from_vertex = uniform_texture && explicit_alpha;
     if frame.vertex_color != Some(color)
         && let Some(frame) = sim.widgets.get_mut_visual(id)
