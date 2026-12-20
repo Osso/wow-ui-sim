@@ -37,6 +37,7 @@ Native evidence WM73, retail 12.1.5 build 70688 (partial):
 ## Admitted script methods on forbidden views
 
 - **VERIFIED (clean-room item 6; Retail 70688 / Forever 70707):** The public and forbidden Lua tables are distinct cached references to one native object. The admitted `GetScript` and `SetScript` receiver parsers (`0x1408e0a70` / `0x1408dd220`) resolve the underlying object, not a second script store.
+- **SIMULATOR POLICY (not native evidence):** Named forbidden views forward Lua field writes and return the public object's own values unchanged, including functions. Only native method lookups bind wrappers. Tainted writes through a named view are visible to `issecurevariable` on that view. Unnamed projections retain separate fields.
 - **WOWLESS-ONLY / UNKNOWN:** Item 6 does not verify the method-wrapper matrix in Wowless `sync.SimpleCheckout.methods`, its metatable or token tests, or the full `GetForbiddenObjectTable` guard bridge. Other separately cited native checks remain bounded to their own routes.
 
 ## What it must do
@@ -71,7 +72,7 @@ Native evidence WM73, retail 12.1.5 build 70688 (partial):
 
 ## Tests asserting this spec
 
-- `tests/wowless_sync.rs` — named forbidden-view identity, cache reuse, and shared `GetScript`/`SetScript` bindings.
+- `tests/wowless_sync.rs` — named forbidden-view identity, cache reuse, shared script bindings, and field forwarding (reassignment, hooks, callback arguments, and write taint).
 - `tests/userdata_proxy.rs` — native parent acceptance, spoof rejection, real provider acquisition, initializer ownership, private/public isolation, and method-origin preservation across addon-created projections.
 - `tests/click_targeting/forever_regressions.rs` — full startup, target-player aura tick, private Count access, and ordinary public-field isolation.
 - `tests/xml_secure_delegates.rs` — secure entry, addon callback taint, caller restoration after return/error, and receiver-only negative control. At `9476efcf5`, both cases pass.
