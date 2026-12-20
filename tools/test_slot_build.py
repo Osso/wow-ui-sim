@@ -416,6 +416,24 @@ class SlotBuildTests(unittest.TestCase):
         self.assertTrue(lib.exists())
         self.assertTrue(test.exists())
 
+    def test_incremental_failed_build_wipes_partial_cache(self):
+        request = self.incremental_request()
+        begun = self.module.begin_incremental(request)
+        unit = self.write_cache_unit("demo-aaaaaaaaaaaaaaaa")
+        report, receipt = self.complete_fixture(request, begun, [self.artifact()],
+                                                result="failed")
+        self.assertFalse(unit.parent.exists())
+        self.assertEqual(report["remaining_bytes"], 0)
+        self.assertEqual(receipt["result"], "failed")
+
+    def test_incremental_interrupted_build_wipes_previous_cache(self):
+        request = self.incremental_request()
+        unit, _, _ = self.prime_cache_fixture(request)
+        self.module.begin_incremental(request)  # The worker stops before completion.
+        restarted = self.module.begin_incremental(request)
+        self.assertFalse(unit.parent.exists())
+        self.assertEqual(restarted["report"]["remaining_bytes"], 0)
+
     def test_incremental_rejects_nonpositive_cap(self):
         request = self.incremental_request(cap_bytes=0)
         with self.assertRaisesRegex(ValueError, "incremental cap must be positive"):
