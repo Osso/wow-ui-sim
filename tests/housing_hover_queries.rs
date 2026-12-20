@@ -15,9 +15,15 @@ fn housing_hover_queries_share_the_observed_instance() {
     for hovered in [Some(100), Some(200), None] {
         env.state().borrow_mut().housing.placed_decor.hovered = hovered.map(decor_guid);
         let expected = hovered.map_or_else(|| "nil".into(), |id| id.to_string());
-        env.exec(&format!("local expected = {expected}\n{HOVER_PROBE}"))
-            .unwrap();
+        env.exec(&format!(
+            "local expected = {expected}\n{HOVER_NAMES}\n{HOVER_PROBE}"
+        ))
+        .unwrap();
     }
+    env.state().borrow_mut().housing.placed_decor.hovered = Some(decor_guid(100));
+    env.exec(&format!(
+        "local expected = 100\n{HOVER_NAMES}\nlocal function probe()\n{HOVER_PROBE}\nend\n{ALIAS_MUTANTS}"
+    )).unwrap();
 }
 
 fn decor_guid(id: i32) -> String {
@@ -41,9 +47,26 @@ fn decor(id: i32, name: &str) -> PlacedDecor {
     }
 }
 
+const HOVER_NAMES: &str = r#"
+    local names = { 'C_HousingDecor', 'C_HousingBasicMode', 'C_HousingExpertMode',
+        'C_HousingCustomizeMode', 'C_HousingCleanupMode' }
+"#;
+
+const ALIAS_MUTANTS: &str = r#"
+    probe()
+    for _, name in ipairs(names) do
+        local namespace = _G[name]
+        local original = namespace.GetHoveredDecorInfo
+        namespace.GetHoveredDecorInfo = function() end
+        local ok, err = pcall(probe)
+        namespace.GetHoveredDecorInfo = original
+        assert(not ok and tostring(err):find(name, 1, true), name)
+    end
+    probe()
+"#;
+
 const HOVER_PROBE: &str = r#"
-    for _, namespace in ipairs({ 'C_HousingDecor', 'C_HousingBasicMode',
-            'C_HousingExpertMode', 'C_HousingCustomizeMode', 'C_HousingCleanupMode' }) do
+    for _, namespace in ipairs(names) do
         local info = _G[namespace].GetHoveredDecorInfo()
         if expected then
             assert(info and info.decorID == expected, namespace)

@@ -7,22 +7,45 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn house_settings_save_requests_keep_the_cold_access_mask() {
     let env = WowLuaEnv::new().unwrap();
+    let player: String = env.eval("return UnitGUID('player')").unwrap();
+    assert_eq!(
+        observe_request(&env),
+        Some(HouseSettingsRequest {
+            cosmetic_owner_guid: player,
+            access_flags: 1
+        })
+    );
+    env.exec("C_Housing.SaveHouseSettings = function() end")
+        .unwrap();
+    assert_eq!(
+        observe_request(&env),
+        None,
+        "a no-op must not pass the request check"
+    );
+}
+
+fn observe_request(env: &WowLuaEnv) -> Option<HouseSettingsRequest> {
+    let before = env
+        .state()
+        .borrow()
+        .housing
+        .settings
+        .outbound_requests
+        .len();
     env.exec(
         r#"
-        local player = UnitGUID('player')
         assert(select('#', C_Housing.GetHousingAccessFlags()) == 1)
         assert(C_Housing.GetHousingAccessFlags() == 0)
-        C_Housing.SaveHouseSettings(player, 1)
+        C_Housing.SaveHouseSettings(UnitGUID('player'), 1)
         assert(C_Housing.GetHousingAccessFlags() == 0)
         "#,
     )
     .unwrap();
-    let player: String = env.eval("return UnitGUID('player')").unwrap();
-    assert_eq!(
-        env.state().borrow().housing.settings.outbound_requests,
-        [HouseSettingsRequest {
-            cosmetic_owner_guid: player,
-            access_flags: 1
-        }]
-    );
+    env.state()
+        .borrow()
+        .housing
+        .settings
+        .outbound_requests
+        .get(before)
+        .cloned()
 }
