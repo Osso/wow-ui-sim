@@ -266,25 +266,12 @@ fn find_named_toc(candidates: &[PathBuf], filename: &str) -> Option<PathBuf> {
         .cloned()
 }
 
-fn select_profile_specific_toc_suffix(addon_name: &str) -> Option<&'static str> {
-    match crate::client_profile::ACTIVE {
-        crate::client_profile::ClientProfile::Mists if addon_name == "Blizzard_GameMenu" => {
-            Some("_Mainline")
-        }
-        crate::client_profile::ClientProfile::Mists
-            if addon_name == "Blizzard_UIParentPanelManager" =>
-        {
-            Some("_Classic")
-        }
-        _ => None,
-    }
-}
-
-fn profile_specific_toc_filenames(addon_name: &str, suffix: &str) -> Vec<String> {
-    let primary = format!("{addon_name}{suffix}.toc");
-    match suffix.strip_prefix('_') {
-        Some(flavor) => vec![primary, format!("{addon_name}-{flavor}.toc")],
-        None => vec![primary],
+fn profile_specific_toc_suffixes(addon_name: &str) -> &'static [&'static str] {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match (ACTIVE, addon_name) {
+        (ClientProfile::Mists, "Blizzard_GameMenu") => &["_Mainline", "-Mainline"],
+        (ClientProfile::Mists, "Blizzard_UIParentPanelManager") => &["_Classic", "-Classic"],
+        _ => &[],
     }
 }
 
@@ -296,18 +283,10 @@ fn profile_specific_toc_filenames(addon_name: &str, suffix: &str) -> Vec<String>
 pub fn find_toc_file(addon_dir: &Path) -> Option<PathBuf> {
     let addon_name = addon_dir.file_name()?.to_str()?;
     let candidates = read_toc_candidates(addon_dir)?;
-    let mut filenames = Vec::new();
-    if let Some(suffix) = select_profile_specific_toc_suffix(addon_name) {
-        filenames.extend(profile_specific_toc_filenames(addon_name, suffix));
-    }
-    filenames.extend(
-        active_profile_toc_suffixes()
-            .iter()
-            .map(|suffix| format!("{addon_name}{suffix}.toc")),
-    );
-    filenames
+    profile_specific_toc_suffixes(addon_name)
         .iter()
-        .find_map(|filename| find_named_toc(&candidates, filename))
+        .chain(active_profile_toc_suffixes())
+        .find_map(|suffix| find_named_toc(&candidates, &format!("{addon_name}{suffix}.toc")))
 }
 
 /// Resolve an XML script/include path with the same addon-root fallback and

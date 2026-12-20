@@ -151,17 +151,17 @@ fn with_actor_template_registry_mut<R>(
 
 /// Test literal child-template names without cloning their XML definitions.
 pub fn has_child_object_template(name: &str) -> bool {
-    let with_animation = super::animation_templates::with_animation_templates;
+    use super::animation_templates::with_animation_templates;
     let exact = with_texture_template_registry(|entries| entries.contains_key(name))
         || with_font_string_template_registry(|entries| entries.contains_key(name))
         || with_anim_group_template_registry(|entries| entries.contains_key(name))
-        || with_animation(|entries| entries.contains_key(name));
+        || with_animation_templates(|entries| entries.contains_key(name));
     exact
         || get_template_arc(name).is_some()
         || with_texture_template_registry(|entries| has_case_insensitive(entries, name))
         || with_font_string_template_registry(|entries| has_case_insensitive(entries, name))
         || with_anim_group_template_registry(|entries| has_case_insensitive(entries, name))
-        || with_animation(|entries| has_case_insensitive(entries, name))
+        || with_animation_templates(|entries| has_case_insensitive(entries, name))
 }
 
 fn has_case_insensitive<T>(entries: &HashMap<String, T>, name: &str) -> bool {
