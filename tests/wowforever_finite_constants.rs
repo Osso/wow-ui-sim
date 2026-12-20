@@ -16,6 +16,45 @@ fn assert_pinned_identity(env: &WowLuaEnv, name: &str) {
     assert_eq!(identity, (true, true), "Enum.{name} identity");
 }
 
+fn lua_map(values: &BTreeMap<String, i64>) -> String {
+    values
+        .iter()
+        .map(|(key, value)| format!("[{key:?}] = {value}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn pinned_check_query(name: &str, expected: &BTreeMap<String, i64>) -> String {
+    let minimum = expected.values().min().unwrap();
+    let maximum = expected.values().max().unwrap();
+    let count = expected.len();
+    let members = lua_map(expected);
+    format!(
+        r#"local expected = {{{members}}}
+local expectedMeta = {{MinValue = {minimum}, MaxValue = {maximum}, NumValues = {count}}}
+local values, meta = Enum.{name}, Enum.{name}Meta
+local valueCount = 0
+for key, value in pairs(expected) do
+    assert(values[key] == value, key .. ": wrong value")
+    valueCount = valueCount + 1
+end
+for key in pairs(values) do
+    assert(expected[key] ~= nil, key .. ": extra value")
+end
+assert(valueCount == {count}, "value count")
+local metaCount = 0
+for key, value in pairs(expectedMeta) do
+    assert(meta[key] == value, key .. ": wrong metadata")
+    metaCount = metaCount + 1
+end
+for key in pairs(meta) do
+    assert(expectedMeta[key] ~= nil, key .. ": extra metadata")
+end
+assert(metaCount == 3, "metadata count")
+return true"#
+    )
+}
+
 fn assert_pinned_publication(source: &str, name: &str) {
     let expected = pinned_enums::read_pinned_enum(source, name).values;
     let env = WowLuaEnv::new().unwrap();
@@ -23,17 +62,10 @@ fn assert_pinned_publication(source: &str, name: &str) {
         "__laneHPinnedValues = Enum.{name}; __laneHPinnedMeta = Enum.{name}Meta"
     ))
     .unwrap();
-    let query = format!("return Enum.{name}, Enum.{name}Meta");
-    let expected_meta = BTreeMap::from([
-        ("MinValue".into(), *expected.values().min().unwrap()),
-        ("MaxValue".into(), *expected.values().max().unwrap()),
-        ("NumValues".into(), expected.len() as i64),
-    ]);
+    let query = pinned_check_query(name, &expected);
     for _ in 0..2 {
-        let (values, metadata): (BTreeMap<String, i64>, BTreeMap<String, i64>) =
-            env.eval(&query).unwrap();
-        assert_eq!(values, expected, "Enum.{name}");
-        assert_eq!(metadata, expected_meta, "Enum.{name}Meta");
+        let verified: bool = env.eval(&query).unwrap();
+        assert!(verified, "Enum.{name} and metadata did not match pinned values");
         env.loader_env().restore_post_cleanup_globals().unwrap();
         assert_pinned_identity(&env, name);
     }
