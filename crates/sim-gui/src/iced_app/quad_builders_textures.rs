@@ -902,13 +902,15 @@ mod tests {
     use super::{
         BlendMode, DEFAULT_MINIMAP_MASK_TEXTURE, TexturedSlice, build_minimap_quads,
         build_texture_quads, emit_texture_fill, remap_atlas_crop, stretch_slice_render,
-        tile_slice_render,
+        texture_render_alpha, tile_slice_render,
     };
     use crate::iced_app::slice_render::{tile_slice_center_height, tile_slice_center_width};
     use iced::{Point, Rectangle, Size};
     use wow_ui_sim::atlas::get_render_atlas_info;
     use wow_ui_sim::render::QuadBatch;
-    use wow_ui_sim::widget::{Color, Frame, Gradient, WidgetType};
+    use wow_ui_sim::widget::{
+        Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_from_byte,
+    };
 
     fn texture_frame_with_atlas(name: &str) -> Frame {
         let mut frame = Frame::new(WidgetType::Texture, None, None);
