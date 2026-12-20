@@ -310,6 +310,24 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(incremental_value(default), "0")
         self.assertEqual(incremental_value(enabled), "1")
 
+    def test_incremental_launch_request_forwards_flag_and_cap(self):
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "launch_unit") as launch, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.module.main(["--slot", "3", "--worktree", str(self.slot),
+                              "--unit", "incremental", "--owner", "owner",
+                              "--capacity-id", "capacity", "--retain-lease",
+                              "--incremental", "--incremental-cap-gib", "1.5",
+                              "--", "cargo", "check", "--message-format=json"])
+        request = json.loads((self.slot / "slot-3/receipts/incremental.request.json").read_text())
+        self.assertTrue(request["incremental"])
+        self.assertEqual(request["incremental_cap_bytes"], int(1.5 * 1024 ** 3))
+        argv = launch.call_args.args[2]
+        self.assertEqual(argv[argv.index("CARGO_INCREMENTAL") + 1], "1")
+
     def test_incremental_cap_evicts_oldest_and_reports_bytes(self):
         request = self.incremental_request()
         begun = self.module.begin_incremental(request)
@@ -345,13 +363,18 @@ class SlotBuildTests(unittest.TestCase):
 
     def test_incremental_wholly_fresh_crate_keeps_existing_hash(self):
         request = self.incremental_request()
-        unit, _, _ = self.prime_cache_fixture(request)
+        unit, _, _ = self.prime_cache_fixture(request, "demo-0l4wgftsx4l4s")
         begun = self.module.begin_incremental(request)
         self.complete_fixture(request, begun, [self.artifact(fresh=True)])
         self.assertTrue(unit.exists())
         state = json.loads((self.slot / self.module.INCREMENTAL_STATE).read_text())
         self.assertEqual([row["path"] for row in state["touched"]],
                          [str(unit.relative_to(self.slot))])
+
+    def test_incremental_rejects_nonpositive_cap(self):
+        request = self.incremental_request(cap_bytes=0)
+        with self.assertRaisesRegex(ValueError, "incremental cap must be positive"):
+            self.module.begin_incremental(request)
 
     def test_incremental_owner_change_wipes_previous_context(self):
         request = self.incremental_request(owner="owner-a")

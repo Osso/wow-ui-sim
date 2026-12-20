@@ -441,7 +441,7 @@ def cache_metadata(path):
 
 
 def cache_crate(path):
-    match = re.fullmatch(r"(.+)-[0-9a-f]+", path.name)
+    match = re.fullmatch(r"(.+)-[a-z0-9]+", path.name)
     return match[1] if match else path.name
 
 
@@ -497,10 +497,7 @@ def wipe_incremental_locked(slot):
     report = new_incremental_report(0)
     for root in roots:
         remove_cache_unit(slot, root, "release", report)
-    try:
-        (slot / INCREMENTAL_STATE).unlink()
-    except FileNotFoundError:
-        pass
+    (slot / INCREMENTAL_STATE).unlink(missing_ok=True)
     return finish_incremental_report(slot, report, before)
 
 
@@ -595,6 +592,8 @@ def begin_incremental(request):
     context = incremental_context(request)
     cap_bytes = request.get("incremental_cap_bytes",
                             int(DEFAULT_INCREMENTAL_CAP_GIB * 1024 ** 3))
+    if cap_bytes <= 0:
+        raise ValueError("incremental cap must be positive")
     with hold_pruning_locks(slot, request["owner"], False):
         previous = read_incremental_state(slot)
         return clean_existing_incremental(slot, context, cap_bytes, previous)
