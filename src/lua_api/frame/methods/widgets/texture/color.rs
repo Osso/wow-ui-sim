@@ -57,11 +57,8 @@ pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     if is_texture && (has_alpha || leaves_gradient) {
-        store_region_alpha(
-            &mut sim,
-            id,
-            texture_alpha_from_byte(texture_alpha_byte(alpha)),
-        );
+        let alpha = texture_alpha_from_byte(texture_alpha_byte(alpha));
+        store_region_alpha(&mut sim, id, alpha);
     }
     Ok(0)
 }
