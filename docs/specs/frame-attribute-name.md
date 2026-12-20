@@ -25,4 +25,4 @@ None for a single name argument.
 
 ## Out of scope
 
-Native error formatting for omitted names, wildcard lookup with multiple arguments, and invalid receivers.
+Native error formatting for omitted names and invalid multi-argument calls is **UNKNOWN** pending clean-room evidence. The simulator keeps its existing errors without a taint suffix for these forms. Valid wildcard lookups and invalid receivers are also outside this contract.
