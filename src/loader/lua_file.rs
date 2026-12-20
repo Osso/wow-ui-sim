@@ -330,18 +330,7 @@ fn report_lua_execution_error(state: &mut LuaState, error: LoadError) -> LoadErr
 }
 
 pub(crate) fn normalize_addon_relative(relative: &str) -> String {
-    let normalized = relative.replace('\\', "/");
-    let mut parts = Vec::new();
-    for component in normalized.split('/') {
-        match component {
-            "" | "." => {}
-            ".." => {
-                parts.pop();
-            }
-            part => parts.push(part),
-        }
-    }
-    parts.join("/")
+    super::helpers::normalize_virtual_path("", relative)
 }
 
 pub(crate) fn addon_chunk_name(ctx: &AddonContext, relative: &str) -> String {

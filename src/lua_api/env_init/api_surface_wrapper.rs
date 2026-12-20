@@ -39,7 +39,13 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
 
 fn declared(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    state.push(Val::Bool(wraps_declared_lua(&name)));
+    // Forever's completed-module require is an alias of the declared import.
+    let api_name = if name == "require" && crate::loader::addon_modules::publishes_require() {
+        "import"
+    } else {
+        name.as_str()
+    };
+    state.push(Val::Bool(wraps_declared_lua(api_name)));
     Ok(1)
 }
 

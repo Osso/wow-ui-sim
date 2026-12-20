@@ -10,14 +10,14 @@ Feature ↔ profile ↔ vendor source ↔ TOC suffix:
 
 | Feature              | Profile     | Cache subdir | Default API epoch | Primary TOC suffix |
 |----------------------|-------------|--------------|-------------------|--------------------|
-| `client-retail`      | Retail      | `retail`     | `retail-12-1-5` (`120105`) | `_Mainline` |
-| `profile-retail`     | Retail      | `retail`     | selected by enabled epoch | `_Mainline` |
-| `client-ptr`         | Ptr         | `ptr`        | `retail-12-1-5` (`120105`) | `_Mainline` |
-| `client-wrath`       | Wrath       | `wrath`      | `38001`          | `_Wrath`           |
-| `client-mists`       | Mists       | `mists`      | `50504`          | `_Mists`           |
-| `client-era`         | Era         | `era`        | `11507`          | `_Vanilla`         |
+| `client-retail`      | Retail      | `retail`     | `retail-12-1-5` (`120105`) | `-Standard` |
+| `profile-retail`     | Retail      | `retail`     | selected by enabled epoch | `-Standard` |
+| `client-ptr`         | Ptr         | `ptr`        | `retail-12-1-5` (`120105`) | `-Standard` |
+| `client-wrath`       | Wrath       | `wrath`      | `38001`          | `-Wrath`           |
+| `client-mists`       | Mists       | `mists`      | `50504`          | `-Mists`           |
+| `client-era`         | Era         | `era`        | `11507`          | `-Vanilla`         |
 | `client-anniversary` | Anniversary | `anniversary`| `11507`          | `_Vanilla`         |
-| `client-wowforever`  | WowForever  | `wowforever` | `16001`          | `_Camelot` → generic → `_Mainline` |
+| `client-wowforever`  | WowForever  | `wowforever` | `16001`          | `-Camelot`         |
 
 Retail-family epoch features are cumulative: `retail-12-0-5` includes `retail-12-0-0`, `retail-12-0-7` includes earlier 12.0 epochs, `retail-12-1-0` includes `retail-12-0-7`, and `retail-12-1-5` includes `retail-12-1-0`. `client-retail` selects `retail-12-1-5`/`120105`; `client-ptr` selects `retail-12-1-5`/`120105`; `profile-retail` selects the retail cache without forcing an epoch. `RetailApiEpoch` and `ACTIVE_RETAIL_API_EPOCH` resolve the highest enabled cumulative retail epoch. API surfaces, CVars, enums, events, XML elements, and frame methods introduced by patch notes should gate on the epoch feature rather than on the channel feature. Strict removals follow the same rule unless source evidence proves a profile-specific retirement: retail 12.1 keeps `C_RecruitAFriend.IsEnabled`, while `src/ptr/strict_removals.lua` hides it from PTR addons after startup. Profile-specific runtime behavior gates use `profile-retail` so historical retail tests retain retail semantics. Channel/vendor behavior stays profile-gated: local PTR `_ptr_` install paths and `data/blizzard-ui-files/ptr.txt` remain `client-ptr` concerns. Runtime PTR UI source is independently pinned to official `wowt` 12.1.7.70493 CDN ranges; local install flavor is not source-build authority. [Source identity, regeneration and proof](../../ptr-cdn-content-index.md) owns exact build/config/install/Gethe keys and inventory. `GetBuildInfo()` reads that immutable PTR identity; Retail remains 12.1.5 / `120105`, while historical epochs retain their selected interfaces. Date/trailing slots and non-PTR build defaults remain distinct from installed-product identity. The [actual 70493 baseline](../../baselines/README.md#ptr-70493-authenticated-source-capture--2026-10-24) is failing compatibility inventory, not clean startup or panel proof.
 
@@ -125,12 +125,11 @@ The [startup warning applicability inventory](../../specs/client-profiles.md#sta
 
 `find_toc_file()` matches an ordered list of supported filenames against sorted TOC candidates:
 
-1. Explicit Mists compatibility variants, when applicable: GameMenu/Mainline and UIParentPanelManager/Classic.
-2. Active flavor (`Mainline`, `Wrath`, `Mists`, `Vanilla`, or `Camelot`).
-3. Plain `<addon>.toc`.
-4. Retained compatible alias: Retail/PTR `Standard`, legacy profiles `Classic`, Forever `Mainline`.
+- Retail/PTR use `Standard`, `Mainline`, then bare. Forever uses `Camelot`, `forever`, `Mainline`, then bare. Wrath, Mists, and Era use their game suffix, `Classic`, then bare. Each tier tries dash before underscore, following upstream Wowless `wowless/toc.lua`.
+- Mists retains underscore-first overrides for GameMenu/Mainline and UIParentPanelManager/Classic.
+- Era and Anniversary share the [Vanilla TOC order](../../specs/client-profiles.md). The simulator profile uses the 1.15.7 Vanilla cache, not the 2.5.6 TBC product that current upstream Wowless calls Anniversary. Selecting `_TBC` first would cause the subsequent game-type filter to reject those TOCs on this profile.
 
-Each flavor tier tries `<addon>_<flavor>.toc` before `<addon>-<flavor>.toc`, including case-insensitive matches before proceeding to the next tier. Underscore precedence preserves simulator behavior; native ordering when both separator variants exist is not established. Exact case wins within a spelling, followed by lexical order for case collisions. Unknown/foreign suffixes and renamed folders cannot enter through an unordered scan.
+Exact case wins within a spelling. Other case collisions use lexical order. Lookup does not guess foreign suffixes or load TOCs whose names do not match their folders.
 
 Cached Carbonite ships Retail `Carbonite.toc` alongside `Carbonite-Camelot.toc` (`Interface: 16001`, `X-Camelot-Toc: dash`). Previously generic selection caused the startup interface gate to omit Carbonite, leaving its Info/Notes/Warehouse dependents without their provider. The [profile contract](../../specs/client-profiles.md) covers the package-shaped discovery/filter/loading regression. Classic-family aliases are needed by existing Mists cache entries such as ChatFrameBase, GameTooltip, MoneyFrame, and ObjectAPI.
 

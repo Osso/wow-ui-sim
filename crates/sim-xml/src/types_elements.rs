@@ -97,7 +97,7 @@ pub struct TextureXml {
     pub scale: Option<f32>,
     #[serde(rename = "@alphaMode", alias = "@alphamode")]
     pub alpha_mode: Option<String>,
-    #[serde(rename = "@blendMode")]
+    #[serde(rename = "@blendMode", alias = "@blendmode")]
     pub blend_mode: Option<String>,
     #[serde(rename = "@setAllPoints")]
     pub set_all_points: Option<bool>,

@@ -16,7 +16,7 @@ use rilua::vm::execute::{CallResult, execute};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::cell::{Ref, RefMut};
 use std::rc::Rc;
 
@@ -476,8 +476,7 @@ pub fn call_function(lua: &mut rilua::Lua, func: Val, args: &[Val]) -> LuaResult
     let Val::Function(func_ref) = func else {
         return Err(runtime_error("expected function"));
     };
-    let func_handle = rilua::Function::from_gc_ref(func_ref);
-    let results = lua.call_function(&func_handle, args)?;
+    let results = call_function_state_multi(lua.state_mut(), Val::Function(func_ref), args)?;
     Ok(results.into_iter().next().unwrap_or(Val::Nil))
 }
 
@@ -530,6 +529,7 @@ pub fn call_function_state_multi(
         .collect();
     state.top = func_idx;
     state.base = saved_base;
+    state.ci = saved_ci;
     Ok(results)
 }
 

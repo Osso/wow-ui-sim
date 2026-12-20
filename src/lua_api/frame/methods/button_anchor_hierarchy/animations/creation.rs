@@ -81,14 +81,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animat
     let anim_type = AnimationType::from_str(anim_type_str.as_deref().unwrap_or("Animation"));
     let name = resolve_child_name(state, anim_name_raw, group_frame_id);
     let (child_id, anim) = build_animation_child(state, group_frame_id, name.clone(), anim_type)?;
-    register_animation(
-        state,
-        group_frame_id,
-        group_id,
-        child_id,
-        name.clone(),
-        anim,
-    )?;
+    register_animation(state, group_frame_id, group_id, child_id, anim)?;
     if let Some(name) = &name {
         bind_named_child_global(state, name, child_id)?;
     }
@@ -148,7 +141,6 @@ fn register_animation(
     group_frame_id: u64,
     group_id: u64,
     child_id: u64,
-    _name: Option<String>,
     anim: crate::lua_api::animation::AnimState,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;

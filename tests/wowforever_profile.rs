@@ -16,7 +16,11 @@ fn expansion_identity_policy_preserves_other_profiles() {
         ClientProfile::Anniversary,
     ] {
         assert_eq!(profile.current_expansion_level(), 11);
-        let expected = if profile == ClientProfile::Retail { 11 } else { 10 };
+        let expected = if profile == ClientProfile::Retail {
+            11
+        } else {
+            10
+        };
         assert_eq!(profile.expansion_level(), expected);
     }
     assert_eq!(ClientProfile::WowForever.current_expansion_level(), 0);
@@ -61,7 +65,14 @@ fn non_forever_expansion_identity_keeps_existing_runtime_values() {
     assert_eq!(
         env.eval::<(i32, i32)>("return LE_EXPANSION_LEVEL_CURRENT, GetExpansionLevel()")
             .unwrap(),
-        (11, if cfg!(feature = "client-retail") { 11 } else { 10 })
+        (
+            11,
+            if cfg!(feature = "client-retail") {
+                11
+            } else {
+                10
+            }
+        )
     );
 }
 
@@ -299,44 +310,20 @@ fn wowforever_profile_applies_header_filters_without_vanilla_alias() {
 
 #[test]
 #[cfg(feature = "client-wowforever")]
-fn wowforever_profile_selects_camelot_then_generic_then_mainline_toc() {
+fn wowforever_profile_selects_camelot_then_mainline_then_generic_toc() {
     let root = tempfile::tempdir().unwrap();
     let addon = root.path().join("Example");
     std::fs::create_dir(&addon).unwrap();
-    for suffix in [
-        "_Vanilla",
-        "_Mainline",
-        "_Classic",
-        "_Mists",
-        "_Wrath",
-        "_TBC",
-        "_Cata",
-        "",
-    ] {
+    let preferred = ["_Camelot", "-Mainline", "_Mainline", ""];
+    let foreign = ["_Vanilla", "_Classic", "_Mists", "_Wrath", "_TBC", "_Cata"];
+    for suffix in preferred.into_iter().chain(foreign) {
         std::fs::write(addon.join(format!("Example{suffix}.toc")), "Core.lua\n").unwrap();
     }
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example.toc"))
-    );
-    std::fs::write(addon.join("Example_Camelot.toc"), "Core.lua\n").unwrap();
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example_Camelot.toc"))
-    );
-    std::fs::remove_file(addon.join("Example_Camelot.toc")).unwrap();
-    std::fs::remove_file(addon.join("Example.toc")).unwrap();
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example_Mainline.toc"))
-    );
-    std::fs::remove_file(addon.join("Example_Mainline.toc")).unwrap();
-    std::fs::write(addon.join("Example-Mainline.toc"), "Core.lua\n").unwrap();
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example-Mainline.toc"))
-    );
-    std::fs::remove_file(addon.join("Example-Mainline.toc")).unwrap();
+    for suffix in preferred {
+        let toc = addon.join(format!("Example{suffix}.toc"));
+        assert_eq!(wow_ui_sim::loader::find_toc_file(&addon), Some(toc.clone()));
+        std::fs::remove_file(toc).unwrap();
+    }
     assert_eq!(wow_ui_sim::loader::find_toc_file(&addon), None);
 }
 

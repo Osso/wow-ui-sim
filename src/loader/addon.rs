@@ -1509,7 +1509,7 @@ fn load_addon_xml_file(
     declared_rel: &std::path::Path,
 ) {
     let restore_add_to_secure_env = enable_secure_xml_frame_exports(env, ctx);
-    let declared = super::lua_file::normalize_addon_relative(&declared_rel.to_string_lossy());
+    let declared = super::lua_file::xml_file_chunk_name(ctx, &declared_rel.to_string_lossy());
     let load_result = super::xml_file::load_xml_file_declared(
         env,
         file,

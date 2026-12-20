@@ -35,6 +35,47 @@ enum RuntimeTemplateOverrides<'a> {
 // Public entry point
 // ---------------------------------------------------------------------------
 
+pub(crate) fn unknown_child_template(name: &str) -> rilua::LuaError {
+    rilua::runtime_error(format!("unknown template {name}"))
+}
+
+pub(crate) fn validate_optional_child_template<'a>(
+    state: &mut LuaState,
+    name: Option<&'a str>,
+) -> LuaResult<Option<&'a str>> {
+    let Some(name) = name else {
+        return Ok(None);
+    };
+    if crate::xml::has_child_object_template(name) || has_named_font_global(state, name) {
+        Ok(Some(name))
+    } else {
+        Err(unknown_child_template(name))
+    }
+}
+
+pub(crate) fn has_named_font_global(state: &mut LuaState, name: &str) -> bool {
+    let global = Val::Table(state.global);
+    let candidate = crate::lua_api::methods::table_get(state, global, name);
+    matches!(candidate, Val::Table(_))
+        && !matches!(
+            crate::lua_api::methods::table_get(state, candidate, "__name"),
+            Val::Nil
+        )
+}
+
+pub(crate) fn apply_child_object_template(
+    state: &mut LuaState,
+    child_id: u64,
+    name: &str,
+) -> LuaResult<()> {
+    let chain = crate::xml::get_template_chain(name);
+    for entry in chain.iter() {
+        apply_frame_mixins(state, child_id, entry.frame.combined_mixin().as_deref())?;
+        apply_template_key_values(state, child_id, entry.frame.all_key_values());
+    }
+    Ok(())
+}
+
 pub(crate) fn apply_runtime_template_chain(
     state: &mut LuaState,
     frame_id: u64,

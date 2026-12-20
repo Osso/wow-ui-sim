@@ -325,18 +325,49 @@ fn set_justify_value(
     } else {
         justification
     };
+    let Some(justify) = parse_justification(justification, wrath) else {
+        return Ok(0);
+    };
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         if wrath {
             update_justify_unknown_marker(frame, axis, justification == "UNKNOWN");
         }
-        let justify = crate::widget::TextJustify::from_wow_str(justification);
-        match axis {
-            JustifyAxis::Horizontal => frame.justify_h = justify,
-            JustifyAxis::Vertical => frame.justify_v = justify,
-        }
+        apply_justification(frame, axis, justify);
     }
     Ok(0)
+}
+
+fn parse_justification(value: &str, wrath: bool) -> Option<crate::widget::TextJustify> {
+    if wrath {
+        Some(crate::widget::TextJustify::from_wow_str(value))
+    } else {
+        parse_justify_token(value)
+    }
+}
+
+fn apply_justification(
+    frame: &mut crate::widget::Frame,
+    axis: JustifyAxis,
+    justify: crate::widget::TextJustify,
+) {
+    match axis {
+        JustifyAxis::Horizontal => frame.justify_h = justify,
+        JustifyAxis::Vertical => frame.justify_v = justify,
+    }
+}
+
+fn parse_justify_token(value: &str) -> Option<crate::widget::TextJustify> {
+    use crate::widget::TextJustify;
+    if value.eq_ignore_ascii_case("LEFT") || value.eq_ignore_ascii_case("TOP") {
+        Some(TextJustify::Left)
+    } else if value.eq_ignore_ascii_case("CENTER") || value.eq_ignore_ascii_case("MIDDLE") {
+        Some(TextJustify::Center)
+    } else if value.eq_ignore_ascii_case("RIGHT") || value.eq_ignore_ascii_case("BOTTOM") {
+        Some(TextJustify::Right)
+    } else {
+        None
+    }
 }
 
 fn update_justify_unknown_marker(

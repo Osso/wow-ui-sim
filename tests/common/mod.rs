@@ -25,6 +25,7 @@ pub mod store_catalog_fixture;
 mod timeout_reexec;
 pub(crate) mod workload_gate;
 mod workload_gate_core;
+pub mod wowless_loader_fixture;
 pub mod wrath_achievement_fixtures;
 pub mod wrath_autocomplete;
 pub mod wrath_watch_fixture;

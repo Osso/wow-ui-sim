@@ -1,5 +1,6 @@
 //! Supplied Path points. Ordering and curve motion are simulator policies.
 use crate::lua_api::animation::{AnimState, AnimationType, ControlPointState};
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref,
 };
@@ -79,13 +80,36 @@ fn mutate_path(
     update(&mut group.animations[index])
 }
 
-/// CreateControlPoint([name [, templateName [, order]]]). Templates are out of scope.
+/// CreateControlPoint([name [, templateName [, order]]]).
 fn create_control_point(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw = Option::<String>::from_stack(state, 2)?;
+    let template = Option::<String>::from_stack(state, 3)?;
+    let template = validate_optional_child_template(state, template.as_deref())?;
     let order = Option::<u32>::from_stack(state, 4)?.unwrap_or(1);
     let name = super::super::font_strings::resolve_child_name(state, name_raw, parent_id);
-    let mut child = Frame::new(WidgetType::Frame, name.clone(), Some(parent_id));
+    let child_id = allocate_control_point(state, parent_id, name.clone(), order)?;
+    if let Some(name) = &name {
+        super::super::shared::bind_named_child_global(state, name, child_id)?;
+    }
+    let frame = frame_ref(state, child_id)?;
+    attach_control_point_methods(state, frame)?;
+    if let Some(template) = template {
+        crate::lua_api::globals::create_frame::apply_child_object_template(
+            state, child_id, template,
+        )?;
+    }
+    state.push(frame);
+    Ok(1)
+}
+
+fn allocate_control_point(
+    state: &LuaState,
+    parent_id: u64,
+    name: Option<String>,
+    order: u32,
+) -> LuaResult<u64> {
+    let mut child = Frame::new(WidgetType::Frame, name, Some(parent_id));
     child.object_type_name = Some("ControlPoint".to_string());
     let child_id = child.id;
     mutate_path(state, parent_id, |animation| {
@@ -97,13 +121,7 @@ fn create_control_point(state: &mut LuaState) -> LuaResult<u32> {
         Ok(())
     })?;
     register_control_point(state, parent_id, child)?;
-    if let Some(name) = &name {
-        super::super::shared::bind_named_child_global(state, name, child_id)?;
-    }
-    let frame = frame_ref(state, child_id)?;
-    attach_control_point_methods(state, frame)?;
-    state.push(frame);
-    Ok(1)
+    Ok(child_id)
 }
 
 fn register_control_point(state: &LuaState, parent_id: u64, child: Frame) -> LuaResult<()> {
