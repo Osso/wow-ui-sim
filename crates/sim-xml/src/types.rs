@@ -383,12 +383,15 @@ impl FrameXml {
         })
     }
 
-    /// Get the Animations element if present.
-    pub fn animations(&self) -> Option<&AnimationsXml> {
-        self.children.iter().find_map(|c| match c {
-            FrameChildElement::Animations(a) => Some(a),
-            _ => None,
-        })
+    /// Visit groups in all Animations sections in declaration order.
+    pub fn animation_groups(&self) -> impl Iterator<Item = &crate::AnimationGroupXml> {
+        self.children
+            .iter()
+            .filter_map(|child| match child {
+                FrameChildElement::Animations(block) => Some(block),
+                _ => None,
+            })
+            .flat_map(|block| &block.animations)
     }
 
     pub fn scroll_child(&self) -> Option<&ScrollChildXml> {

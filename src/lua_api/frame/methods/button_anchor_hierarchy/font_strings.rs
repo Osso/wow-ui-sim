@@ -207,50 +207,94 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
             "Attempt to access forbidden object from code tainted by an AddOn",
         ));
     }
-    create_font_string_for_parent(state, parent_id)
+    let inherits = opt_string(state, 4);
+    let frame_template = resolve_font_string_frame_template(state, inherits.as_deref())?;
+    let font_template = if frame_template.is_none() {
+        inherits.as_deref()
+    } else {
+        None
+    };
+    let child_id = create_font_string_for_parent(state, parent_id, font_template)?;
+    push_font_string(state, child_id)?;
+    crate::lua_api::globals::create_frame::apply_runtime_template_chain(
+        state,
+        child_id,
+        frame_template,
+        true,
+    )?;
+    Ok(1)
+}
+
+fn resolve_font_string_frame_template<'a>(
+    state: &mut LuaState,
+    name: Option<&'a str>,
+) -> LuaResult<Option<&'a str>> {
+    super::shared::resolve_region_frame_template(name, |name| {
+        crate::xml::get_font_string_template(name).is_some()
+            || matches!(
+                table_get(state, Val::Table(state.global), name),
+                Val::Table(_)
+            )
+    })
 }
 
 /// XML loading creates regions through its native construction path, not the Lua resolver.
 pub(crate) fn create_font_string_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack_unrestricted(state, 1)?;
-    create_font_string_for_parent(state, parent_id)
+    let inherits = opt_string(state, 4);
+    let id = create_font_string_for_parent(state, parent_id, inherits.as_deref())?;
+    push_font_string(state, id)?;
+    Ok(1)
 }
 
-fn create_font_string_for_parent(state: &mut LuaState, parent_id: u64) -> LuaResult<u32> {
+fn push_font_string(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let val = frame_ref(state, id)?;
+    state.push(val);
+    Ok(())
+}
+
+fn create_font_string_for_parent(
+    state: &mut LuaState,
+    parent_id: u64,
+    inherits: Option<&str>,
+) -> LuaResult<u64> {
     use crate::widget::{DrawLayer, Frame, WidgetType};
-    let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
-    let layer = opt_string(state, 3);
-    let inherits = opt_string(state, 4);
-
+    let name_raw = Option::<String>::from_stack(state, 2)?;
     let name = resolve_child_name(state, name_raw, parent_id);
-
     let mut fontstring = Frame::new(WidgetType::FontString, name.clone(), Some(parent_id));
-    if let Some(layer_str) = layer {
-        if let Some(draw_layer) = DrawLayer::from_str(&layer_str) {
-            fontstring.draw_layer = draw_layer;
-        }
-    }
-    let inherited_font_object = apply_font_inherit(state, &mut fontstring, inherits.as_deref());
-    let child_id = fontstring.id;
+    if let Some(draw_layer) = opt_string(state, 3)
+        .as_deref()
+        .and_then(DrawLayer::from_str)
     {
-        let mut sim = borrow_state_mut(state)?;
-        let parent = sim.widgets.get(parent_id);
-        fontstring.full_lockdown = sim.loading_full_lockdown;
-        fontstring.forbidden = sim.loading_forbidden || parent.is_some_and(|frame| frame.forbidden);
-        sim.widgets.register(fontstring);
-        sim.widgets.add_child(parent_id, child_id);
-        sim.invalidate_strata_buckets();
+        fontstring.draw_layer = draw_layer;
     }
-    if let Some(ref n) = name {
-        bind_named_child_global(state, n, child_id)?;
+    let inherited_font_object = apply_font_inherit(state, &mut fontstring, inherits);
+    let child_id = fontstring.id;
+    register_font_string(state, parent_id, fontstring)?;
+    if let Some(name) = &name {
+        bind_named_child_global(state, name, child_id)?;
     }
     if let Some(font_object) = inherited_font_object {
         store_font_object_for_frame(state, child_id, font_object);
     }
-    apply_font_string_template_mixins(state, child_id, inherits.as_deref())?;
-    let val = frame_ref(state, child_id)?;
-    state.push(val);
-    Ok(1)
+    apply_font_string_template_mixins(state, child_id, inherits)?;
+    Ok(child_id)
+}
+
+fn register_font_string(
+    state: &LuaState,
+    parent_id: u64,
+    mut fontstring: crate::widget::Frame,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let parent = sim.widgets.get(parent_id);
+    fontstring.full_lockdown = sim.loading_full_lockdown;
+    fontstring.forbidden = sim.loading_forbidden || parent.is_some_and(|frame| frame.forbidden);
+    let child_id = fontstring.id;
+    sim.widgets.register(fontstring);
+    sim.widgets.add_child(parent_id, child_id);
+    sim.invalidate_strata_buckets();
+    Ok(())
 }
 
 pub(super) fn resolve_child_name(
@@ -372,14 +416,11 @@ fn apply_font_string_template_fields(
     fontstring: &mut crate::widget::Frame,
     template: &crate::xml::FontStringXml,
 ) {
-    #[cfg(feature = "retail-12-0-5")]
-    if let Some(enabled) = template.smooth_scaling {
-        fontstring.font_string_smooth_scaling = enabled;
-    }
-    if let Some(justify_h) = template.justify_h.as_deref() {
+    apply_font_string_template_scaling(fontstring, template);
+    if let Some(justify_h) = template.xml_justify_h() {
         fontstring.justify_h = crate::widget::TextJustify::from_wow_str(justify_h);
     }
-    if let Some(justify_v) = template.justify_v.as_deref() {
+    if let Some(justify_v) = template.xml_justify_v() {
         fontstring.justify_v = crate::widget::TextJustify::from_wow_str(justify_v);
     }
     if let Some(height) = template
@@ -391,6 +432,21 @@ fn apply_font_string_template_fields(
     }
     if let Some(color) = template_color(state, template.color.as_ref()) {
         fontstring.text_color = color;
+    }
+}
+
+fn apply_font_string_template_scaling(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
+    #[cfg(feature = "retail-12-0-5")]
+    if let Some(enabled) = template.smooth_scaling {
+        fontstring.font_string_smooth_scaling = enabled;
+    }
+    if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE
+        && let Some(mode) = template.xml_scale_animation_mode()
+    {
+        fontstring.font_string_scale_animation_mode = mode;
     }
 }
 

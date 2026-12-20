@@ -45,12 +45,10 @@ fn test_parse_low_health_frame_xml_keeps_animations() {
         .find_map(|(frame, _)| (frame.name.as_deref() == Some("LowHealthFrame")).then_some(frame))
         .expect("LowHealthFrame should exist in parsed XML");
 
-    let animations = low_health_frame
-        .animations()
-        .expect("LowHealthFrame should keep its Animations block");
-    assert_eq!(animations.animations.len(), 1);
-    assert_eq!(
-        animations.animations[0].parent_key.as_deref(),
-        Some("pulseAnim")
-    );
+    let mut animations = low_health_frame.animation_groups();
+    let pulse = animations
+        .next()
+        .expect("LowHealthFrame should keep its pulse group");
+    assert_eq!(pulse.parent_key.as_deref(), Some("pulseAnim"));
+    assert!(animations.next().is_none());
 }

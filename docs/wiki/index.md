@@ -1,3 +1,7 @@
+## [2026-12-19] implementation | XML region and animation templates
+
+[Factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations) separates literal Lua template names, XML inheritance lists, and declaration-order animation groups.
+
 ## [2026-12-19] implementation | XML script groups and Font objects
 
 [Fast XML script groups](systems/addon-loading.md#fast-xml-script-groups) separate shared handlers from actor-only handlers. The [Lua API system](systems/lua-api.md) records Font identity and script-object state.

@@ -15,7 +15,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 use super::font_strings::resolve_child_name;
-use super::shared::{bind_named_child_global, opt_string};
+use super::shared::{bind_named_child_global, opt_string, resolve_region_frame_template};
 
 // ── Hierarchy methods ─────────────────────────────────────────────────────────
 
@@ -508,8 +508,17 @@ fn create_texture_like(
     object_type_name: Option<&'static str>,
 ) -> LuaResult<u32> {
     let options = read_texture_creation_options(state, object_type_name)?;
+    let frame_template = if object_type_name == Some("VectorGraphics") {
+        None
+    } else {
+        resolve_texture_frame_template(options.inherits.as_deref())?
+    };
     let texture = build_texture_frame(&options);
-    register_texture_child(state, &options, texture)
+    register_texture_child(state, &options, texture, frame_template)
+}
+
+fn resolve_texture_frame_template(name: Option<&str>) -> LuaResult<Option<&str>> {
+    resolve_region_frame_template(name, crate::xml::has_texture_template)
 }
 
 fn read_texture_creation_options(
@@ -551,6 +560,7 @@ fn build_texture_frame(options: &TextureCreationOptions) -> crate::widget::Frame
         Some(options.parent_id),
     );
     texture.source_location = options.source_location.clone();
+    texture.is_mask = options.object_type_name == Some("MaskTexture");
     if let Some(object_type_name) = options.object_type_name {
         texture.object_type_name = Some(object_type_name.to_string());
     }
@@ -570,6 +580,7 @@ fn register_texture_child(
     state: &mut LuaState,
     options: &TextureCreationOptions,
     texture: crate::widget::Frame,
+    frame_template: Option<&str>,
 ) -> LuaResult<u32> {
     let child_id = texture.id;
     register_child_with_strata(state, options.parent_id, child_id, texture)?;
@@ -577,8 +588,14 @@ fn register_texture_child(
         bind_named_child_global(state, name, child_id)?;
     }
     let texture_ref = frame_ref(state, child_id)?;
-    apply_texture_template_effects(state, texture_ref, options.inherits.as_deref())?;
     state.push(texture_ref);
+    apply_region_template(
+        state,
+        child_id,
+        texture_ref,
+        options.inherits.as_deref(),
+        frame_template,
+    )?;
     Ok(1)
 }
 
@@ -596,21 +613,7 @@ fn register_child_widget(
 }
 
 pub(super) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::widget::{Frame, WidgetType};
-    let parent_id = frame_id_from_stack(state, 1)?;
-    let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
-    let name = resolve_child_name(state, name_raw, parent_id);
-    let mut texture = Frame::new(WidgetType::Texture, name.clone(), Some(parent_id));
-    texture.is_mask = true;
-    texture.object_type_name = Some("MaskTexture".to_string());
-    let child_id = texture.id;
-    register_child_widget(state, parent_id, child_id, texture)?;
-    if let Some(ref n) = name {
-        bind_named_child_global(state, n, child_id)?;
-    }
-    let val = frame_ref(state, child_id)?;
-    state.push(val);
-    Ok(1)
+    create_texture_like(state, Some("MaskTexture"))
 }
 
 pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
@@ -693,36 +696,34 @@ pub(super) fn create_line(state: &mut LuaState) -> LuaResult<u32> {
     let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
     let layer = opt_string(state, 3);
     let inherits = opt_string(state, 4);
+    let frame_template = resolve_texture_frame_template(inherits.as_deref())?;
     let name = resolve_child_name(state, name_raw, parent_id);
     let mut line = Frame::new(WidgetType::Line, name.clone(), Some(parent_id));
     apply_draw_layer(&mut line, layer);
     let child_id = line.id;
     register_child_widget(state, parent_id, child_id, line)?;
     let val = frame_ref(state, child_id)?;
-    apply_line_template_effects(state, child_id, val, inherits.as_deref())?;
     state.push(val);
+    apply_region_template(state, child_id, val, inherits.as_deref(), frame_template)?;
     Ok(1)
 }
 
-fn apply_line_template_effects(
+fn apply_region_template(
     state: &mut LuaState,
-    line_id: u64,
-    line: Val,
+    child_id: u64,
+    region: Val,
     inherits: Option<&str>,
+    frame_template: Option<&str>,
 ) -> LuaResult<()> {
-    let Some(inherits) = inherits.filter(|value| !value.trim().is_empty()) else {
-        return Ok(());
-    };
-    if !crate::xml::get_template_chain(inherits).is_empty() {
-        crate::lua_api::globals::create_frame::apply_runtime_template_chain(
+    if frame_template.is_some() {
+        return crate::lua_api::globals::create_frame::apply_runtime_template_chain(
             state,
-            line_id,
-            Some(inherits),
+            child_id,
+            frame_template,
             true,
-        )?;
-        return Ok(());
+        );
     }
-    apply_texture_template_effects(state, line, Some(inherits))
+    apply_texture_template_effects(state, region, inherits)
 }
 
 fn apply_texture_template_effects(

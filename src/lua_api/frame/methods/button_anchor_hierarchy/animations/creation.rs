@@ -29,34 +29,43 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_scale_dis
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn create_animation_group(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
-    use crate::lua_api::animation::AnimGroupState;
-    use crate::widget::{Frame, WidgetType};
     let parent_id = frame_id_from_stack(state, 1)?;
-    let name_raw: Option<String> = Option::<String>::from_stack(state, 2)?;
-    let _inherits: Option<String> = Option::<String>::from_stack(state, 3)?;
+    let name_raw = Option::<String>::from_stack(state, 2)?;
+    let template_name = Option::<String>::from_stack(state, 3)?;
+    let template = super::templates::prepare_group_template(state, template_name.as_deref())?;
     let name = resolve_child_name(state, name_raw, parent_id);
-    let mut child = Frame::new(WidgetType::Frame, name.clone(), Some(parent_id));
-    child.object_type_name = Some("AnimationGroup".to_string());
-    let child_id = child.id;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let gid = sim.next_anim_group_id;
-        sim.next_anim_group_id += 1;
-        let mut group = AnimGroupState::new(parent_id);
-        group.name = name.clone();
-        group.frame_id = Some(child_id);
-        sim.animation_groups.insert(gid, group);
-        sim.anim_frame_to_group.insert(child_id, gid);
-        sim.widgets.register(child);
-        sim.widgets.add_child(parent_id, child_id);
-        sim.invalidate_strata_buckets();
-    }
-    if let Some(ref n) = name {
-        bind_named_child_global(state, n, child_id)?;
+    let child_id = register_animation_group(state, parent_id, name.as_deref())?;
+    if let Some(name) = name.as_deref() {
+        bind_named_child_global(state, name, child_id)?;
     }
     let val = frame_ref(state, child_id)?;
     state.push(val);
+    super::templates::apply_template(state, template, val)?;
     Ok(1)
+}
+
+fn register_animation_group(
+    state: &LuaState,
+    parent_id: u64,
+    name: Option<&str>,
+) -> LuaResult<u64> {
+    use crate::lua_api::animation::AnimGroupState;
+    use crate::widget::{Frame, WidgetType};
+    let mut child = Frame::new(WidgetType::Frame, name.map(str::to_owned), Some(parent_id));
+    child.object_type_name = Some("AnimationGroup".to_string());
+    let child_id = child.id;
+    let mut group = AnimGroupState::new(parent_id);
+    group.name = name.map(str::to_owned);
+    group.frame_id = Some(child_id);
+    let mut sim = borrow_state_mut(state)?;
+    let gid = sim.next_anim_group_id;
+    sim.next_anim_group_id += 1;
+    sim.animation_groups.insert(gid, group);
+    sim.anim_frame_to_group.insert(child_id, gid);
+    sim.widgets.register(child);
+    sim.widgets.add_child(parent_id, child_id);
+    sim.invalidate_strata_buckets();
+    Ok(child_id)
 }
 
 /// CreateAnimation([type [, name [, templateName]]]) -> animation

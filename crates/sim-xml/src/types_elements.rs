@@ -95,7 +95,7 @@ pub struct TextureXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@scale")]
     pub scale: Option<f32>,
-    #[serde(rename = "@alphaMode")]
+    #[serde(rename = "@alphaMode", alias = "@alphamode")]
     pub alpha_mode: Option<String>,
     #[serde(rename = "@blendMode")]
     pub blend_mode: Option<String>,
@@ -128,7 +128,14 @@ pub struct TextureXml {
 impl TextureXml {
     /// Effective blend mode from either WoW XML spelling.
     pub fn effective_blend_mode(&self) -> Option<&str> {
-        self.blend_mode.as_deref().or(self.alpha_mode.as_deref())
+        let mode = self.blend_mode.as_deref().or(self.alpha_mode.as_deref())?;
+        Some(match mode.to_ascii_uppercase().as_str() {
+            "ADD" => "ADD",
+            "ALPHAKEY" => "ALPHAKEY",
+            "DISABLE" => "DISABLE",
+            "MOD" => "MOD",
+            _ => "BLEND",
+        })
     }
 
     pub fn wants_horiz_tile(&self) -> bool {
@@ -255,9 +262,9 @@ pub struct FontStringXml {
     pub alpha: Option<f32>,
     #[serde(rename = "@text")]
     pub text: Option<String>,
-    #[serde(rename = "@justifyH")]
+    #[serde(rename = "@justifyH", alias = "@justifyh")]
     pub justify_h: Option<String>,
-    #[serde(rename = "@justifyV")]
+    #[serde(rename = "@justifyV", alias = "@justifyv")]
     pub justify_v: Option<String>,
     #[serde(rename = "Size", default)]
     pub size: Vec<SizeXml>,
@@ -281,8 +288,38 @@ pub struct FontStringXml {
     pub max_lines: Option<u32>,
     #[serde(rename = "@smoothScaling")]
     pub smooth_scaling: Option<bool>,
+    #[serde(rename = "@scaleAnimationMode", alias = "@scaleanimationmode")]
+    pub scale_animation_mode: Option<String>,
     #[serde(rename = "FontHeight")]
     pub font_height: Option<FontHeightXml>,
+}
+
+impl FontStringXml {
+    pub fn xml_scale_animation_mode(&self) -> Option<u8> {
+        let mode = self.scale_animation_mode.as_deref()?;
+        // FontSize = 0 (also the default); Vertex = 1.
+        Some(u8::from(mode.eq_ignore_ascii_case("Vertex")))
+    }
+
+    pub fn xml_justify_h(&self) -> Option<&'static str> {
+        Some(
+            match self.justify_h.as_deref()?.to_ascii_uppercase().as_str() {
+                "LEFT" => "LEFT",
+                "RIGHT" => "RIGHT",
+                _ => "CENTER",
+            },
+        )
+    }
+
+    pub fn xml_justify_v(&self) -> Option<&'static str> {
+        Some(
+            match self.justify_v.as_deref()?.to_ascii_uppercase().as_str() {
+                "TOP" => "TOP",
+                "BOTTOM" => "BOTTOM",
+                _ => "MIDDLE",
+            },
+        )
+    }
 }
 
 #[derive(Debug, Deserialize, Default, Clone)]

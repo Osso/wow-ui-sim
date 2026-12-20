@@ -75,6 +75,11 @@ pub const RETAIL_API_INTERFACE_VERSION: u32 = ACTIVE_RETAIL_API_EPOCH.interface_
 
 pub const ACTIVE_INTERFACE_VERSION: u32 = ACTIVE.interface_version();
 
+pub(crate) const HAS_FONT_STRING_SCALE_ANIMATION_MODE: bool = cfg!(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever"
+));
+
 /// Simulator locale policy shared by `GetLocale` and `C_Intl`.
 pub const SIMULATOR_LOCALE: &str = "enUS";
 

@@ -16,28 +16,26 @@ pub(crate) fn apply_animation_groups(
     frame_id: u64,
     inherits: &str,
 ) -> Result<(), LoadError> {
-    if let Some(anims) = frame.animations() {
-        exec_animation_groups(env, anims, frame_id);
-    }
-    if !inherits.is_empty() {
-        for template_entry in &*crate::xml::get_template_chain(inherits) {
-            if let Some(anims) = template_entry.frame.animations() {
-                exec_animation_groups(env, anims, frame_id);
-            }
-        }
+    exec_animation_groups(env, frame, frame_id);
+    for template_entry in &*crate::xml::get_template_chain(inherits) {
+        exec_animation_groups(env, &template_entry.frame, frame_id);
     }
     Ok(())
 }
 
 /// Generate and execute Lua code for a set of animation groups on a frame.
-fn exec_animation_groups(env: &LoaderEnv<'_>, anims: &crate::xml::AnimationsXml, frame_id: u64) {
+fn exec_animation_groups(env: &LoaderEnv<'_>, frame: &crate::xml::FrameXml, frame_id: u64) {
+    let mut groups = frame.animation_groups().peekable();
+    if groups.peek().is_none() {
+        return;
+    }
     let mut anim_code = format!(
         r#"
             local frame = {}
             "#,
         lua_frame_ref_by_id(frame_id)
     );
-    for anim_group_xml in &anims.animations {
+    for anim_group_xml in groups {
         if anim_group_xml.is_virtual == Some(true) {
             if let Some(ref name) = anim_group_xml.name {
                 crate::xml::register_anim_group_template(name, anim_group_xml.clone());

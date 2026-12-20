@@ -560,6 +560,34 @@ fn test_c_timer_new_timer_callback_receives_handle() {
     assert_eq!(callback_id, expected_id);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn timer_proxy_displays_shared_container_identity() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function schedule(value)
+            local handle
+            handle = C_Timer.NewTimer(0, function(proxy)
+                assert(proxy == handle and not rawequal(proxy, handle))
+                assert(proxy.value == value)
+                assert(tostring(proxy) == tostring(handle))
+                TimerIdentityMatches = (TimerIdentityMatches or 0) + 1
+            end)
+            handle.value = value
+            return handle
+        end
+        assert(tostring(schedule(7)) ~= tostring(schedule(19)))
+    "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    assert_eq!(
+        env.eval::<u32>("return TimerIdentityMatches or 0").unwrap(),
+        2
+    );
+}
+
 #[test]
 fn test_runscript_executes_lua_string() {
     let env = WowLuaEnv::new().unwrap();

@@ -21,15 +21,26 @@ pub(super) fn clear_animation_templates() {
 /// Resolve parents before children, retaining explicit left-to-right inheritance order.
 /// Unknown names and recursion are rejected before the factory allocates an instance.
 pub fn resolve_animation_templates(inherits: &str) -> Result<Vec<AnimationXml>, String> {
+    let names = inherits
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+    resolve_animation_template_names(names)
+}
+
+/// The Lua factory takes one literal name; XML `inherits` takes a list.
+pub fn resolve_animation_template(name: &str) -> Result<Vec<AnimationXml>, String> {
+    resolve_animation_template_names(std::iter::once(name))
+}
+
+fn resolve_animation_template_names<'a>(
+    names: impl IntoIterator<Item = &'a str>,
+) -> Result<Vec<AnimationXml>, String> {
     let mut chain = Vec::new();
     let mut visiting = Vec::new();
     ANIMATION_TEMPLATES.with(|templates| {
         let templates = templates.borrow();
-        for name in inherits
-            .split(',')
-            .map(str::trim)
-            .filter(|name| !name.is_empty())
-        {
+        for name in names {
             append_template(name, &templates, &mut visiting, &mut chain)?;
         }
         Ok(chain)

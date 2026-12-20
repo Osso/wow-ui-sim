@@ -520,6 +520,158 @@ fn test_empty_runtime_template_script_clears_intrinsic_handler() {
     );
 }
 
+const REGION_ENUM_ATTRIBUTES_XML: &str = r#"
+        <Ui>
+            <Slider name="EnumInvalidSlider" orientation="invalid"/>
+            <Slider name="EnumHorizontalSlider" orientation="horizontal"/>
+            <StatusBar name="EnumVerticalStatusBar" orientation="vertical"/>
+            <StatusBar name="EnumHorizontalStatusBar" orientation="HORIZONTAL"/>
+            <StatusBar name="EnumDefaultStatusBar"/>
+            <Frame name="RegionEnumFrame"><Layers><Layer>
+                <FontString parentKey="First" justifyh="left" justifyv="BOTTOM"/>
+                <FontString parentKey="Second" justifyH="RIGHT" justifyV="top"/>
+                <FontString parentKey="Third" justifyh="invalid" justifyv="invalid"/>
+                <Texture parentKey="Add" alphamode="add"/>
+                <Texture parentKey="Mod" alphaMode="MOD"/>
+                <Texture parentKey="Default" alphamode="invalid"/>
+            </Layer></Layers></Frame>
+        </Ui>
+    "#;
+
+#[test]
+fn xml_region_enum_attributes_use_native_spelling_and_defaults() {
+    let t = load_test_xml("region-enum-attributes", REGION_ENUM_ATTRIBUTES_XML);
+    t.env
+        .exec(
+            r#"
+        local f = assert(RegionEnumFrame)
+        assert(f.First:GetJustifyH() == 'LEFT' and f.First:GetJustifyV() == 'BOTTOM')
+        assert(f.Second:GetJustifyH() == 'RIGHT' and f.Second:GetJustifyV() == 'TOP')
+        assert(f.Third:GetJustifyH() == 'CENTER' and f.Third:GetJustifyV() == 'MIDDLE')
+        assert(f.Add:GetBlendMode() == 'ADD' and f.Mod:GetBlendMode() == 'MOD')
+        assert(f.Default:GetBlendMode() == 'BLEND')
+        assert(EnumInvalidSlider:GetOrientation() == 'VERTICAL')
+        assert(EnumHorizontalSlider:GetOrientation() == 'HORIZONTAL')
+        local statusBarOrientation = EnumVerticalStatusBar:GetOrientation()
+        assert(statusBarOrientation == 'VERTICAL', 'Expected VERTICAL StatusBar, got ' .. statusBarOrientation)
+        assert(EnumHorizontalStatusBar:GetOrientation() == 'HORIZONTAL')
+        assert(EnumDefaultStatusBar:GetOrientation() == 'HORIZONTAL')
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn xml_frame_keeps_animation_groups_from_every_section() {
+    let t = load_test_xml(
+        "repeated-animation-sections",
+        r#"
+        <Ui>
+            <Frame name="MultiAnimationFrame">
+                <Animations><AnimationGroup parentKey="Pulse" looping="bounce"/></Animations>
+                <Animations><AnimationGroup parentKey="Repeat" looping="REPEAT"/></Animations>
+                <Animations><AnimationGroup parentKey="Once" looping="invalid"/></Animations>
+            </Frame>
+        </Ui>
+    "#,
+    );
+    t.env
+        .exec(
+            r#"
+        local frame = assert(MultiAnimationFrame)
+        assert(frame.Pulse:GetLooping() == 'BOUNCE')
+        assert(frame.Repeat:GetLooping() == 'REPEAT')
+        assert(frame.Once:GetLooping() == 'NONE')
+        assert(select('#', frame:GetAnimationGroups()) == 3)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[test]
+fn xml_fontstring_scale_mode_applies_to_template_and_instance() {
+    let t = load_test_xml(
+        "fontstring-scale-mode",
+        r#"
+        <Ui>
+            <FontString name="VertexFontStringTemplate" virtual="true" scaleAnimationMode="Vertex"/>
+            <Frame name="ScaleModeFrame"><Layers><Layer>
+                <FontString parentKey="Vertex" inherits="VertexFontStringTemplate"/>
+                <FontString parentKey="FontSize" inherits="VertexFontStringTemplate" scaleanimationmode="FontSize"/>
+                <FontString parentKey="Invalid" inherits="VertexFontStringTemplate" scaleanimationmode="invalid"/>
+            </Layer></Layers></Frame>
+        </Ui>
+    "#,
+    );
+    t.env
+        .exec(
+            r#"
+        local f = assert(ScaleModeFrame)
+        assert(f.Vertex:GetScaleAnimationMode() == 1)
+        assert(f.FontSize:GetScaleAnimationMode() == 0)
+        assert(f.Invalid:GetScaleAnimationMode() == 0)
+        assert(f.GetScaleAnimationMode == nil and f.SetScaleAnimationMode == nil)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn lua_animation_factories_apply_one_literal_template_name() {
+    let t = load_test_xml(
+        "literal-animation-template",
+        r#"
+        <Ui>
+            <Animation name="FactoryEaseIn" virtual="true" smoothing="IN"/>
+            <Animation name="FactoryEaseOut" virtual="true" smoothing="OUT"/>
+            <AnimationGroup name="FactoryRepeat" virtual="true" looping="REPEAT">
+                <Animation parentKey="FromTemplate" inherits="FactoryEaseIn"/>
+            </AnimationGroup>
+            <AnimationGroup name="FactoryBounce" virtual="true" looping="BOUNCE"/>
+        </Ui>
+    "#,
+    );
+    t.env.exec(r#"
+        local frame = CreateFrame('Frame')
+        local repeatGroup = frame:CreateAnimationGroup(nil, 'FactoryRepeat')
+        local bounceGroup = frame:CreateAnimationGroup(nil, 'FactoryBounce')
+        assert(repeatGroup:GetLooping() == 'REPEAT' and bounceGroup:GetLooping() == 'BOUNCE')
+        assert(repeatGroup.FromTemplate:GetSmoothing() == 'IN')
+        assert(repeatGroup:CreateAnimation(nil, nil, 'FactoryEaseOut'):GetSmoothing() == 'OUT')
+        assert(not pcall(frame.CreateAnimationGroup, frame, nil, 'FactoryRepeat,FactoryBounce'))
+        assert(not pcall(repeatGroup.CreateAnimation, repeatGroup, nil, nil, 'FactoryEaseIn,FactoryEaseOut'))
+        assert(select('#', frame:GetAnimationGroups()) == 2)
+        assert(select('#', repeatGroup:GetAnimations()) == 2)
+    "#).unwrap();
+}
+
+#[test]
+fn lua_region_factories_apply_one_literal_template_name() {
+    let t = load_test_xml(
+        "literal-region-template",
+        r#"
+        <Ui>
+            <Frame name="RegionKeyA" virtual="true"><KeyValues><KeyValue key="marker" type="number" value="17"/></KeyValues></Frame>
+            <Frame name="RegionKeyB" virtual="true"><KeyValues><KeyValue key="marker" type="number" value="31"/></KeyValues></Frame>
+        </Ui>
+    "#,
+    );
+    t.env.exec(r#"
+        local owner = CreateFrame('Frame')
+        for _, method in ipairs({'CreateTexture', 'CreateFontString', 'CreateLine', 'CreateMaskTexture'}) do
+            local create = owner[method]
+            local a = create(owner, nil, nil, 'RegionKeyA')
+            local b = create(owner, nil, nil, 'RegionKeyB')
+            assert(a.marker == 17 and b.marker == 31, method)
+            local n = select('#', owner:GetRegions())
+            assert(not pcall(create, owner, nil, nil, 'RegionKeyA,RegionKeyB'), method)
+            assert(select('#', owner:GetRegions()) == n, method)
+            assert(a:GetObjectType() == method:sub(7), method)
+        end
+    "#).unwrap();
+}
+
 #[test]
 fn slider_orientation_attribute_applies() {
     let t = load_test_xml(

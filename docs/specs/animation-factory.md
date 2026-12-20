@@ -9,7 +9,8 @@
 - [x] Omitted/nil type and name create distinct generic animations with order one and duration zero; explicit type/name and group ownership are retained.
 - [x] Named instances advance on the owner's ordered timeline and deliver their own completion callback once.
 - [x] Register top-level virtual animation definitions, including typed animation tags, without creating runtime objects or publishing template names as globals.
-- [x] Resolve inherited animation templates parent-first, left-to-right, and apply their properties through the same path as inline XML. Explicit instance properties override inherited values.
+- [x] Resolve XML `inherits` parent-first, left-to-right, and apply inherited properties before instance overrides.
+- [x] `CreateAnimation` and `CreateAnimationGroup` take one literal virtual template name. A comma-separated list is not a valid name. A group instance gets the template's looping mode and child animations without publishing its declaration's name or parent key.
 - [x] Preserve requested runtime type, name, and owner. Template `name`, `virtual`, and `parentKey` do not replace instance identity.
 - [x] Apply timing, alpha, flipbook, supported target configuration, KeyValues, and Scripts before a single `OnLoad` invocation. Inline instance parent keys are bound before that callback; inherited script chaining follows existing loader rules.
 - [x] Reject unknown template names and inheritance cycles before factory instance allocation; do not silently ignore them. This is simulator error policy, not verified native error behavior.

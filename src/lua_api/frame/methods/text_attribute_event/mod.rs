@@ -289,8 +289,7 @@ fn register_text_wrapping(state: &mut LuaState, table: GcRef<Table>) -> LuaResul
 }
 
 fn register_text_scaling(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-0")]
-    {
+    if crate::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE {
         table_set_rust_fn_static(
             state,
             table,
