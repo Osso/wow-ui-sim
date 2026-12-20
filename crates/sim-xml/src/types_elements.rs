@@ -266,8 +266,6 @@ pub struct FontStringXml {
     pub justify_h: Option<String>,
     #[serde(rename = "@justifyV", alias = "@justifyv")]
     pub justify_v: Option<String>,
-    #[serde(rename = "@scaleanimationmode", alias = "@scaleAnimationMode")]
-    pub scale_animation_mode: Option<String>,
     #[serde(rename = "Size", default)]
     pub size: Vec<SizeXml>,
     #[serde(rename = "Anchors")]
