@@ -771,9 +771,7 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn dirty_strata_rebuilds_for_gradient_with_zero_stored_alpha() {
-        let app = build_test_app();
+    fn create_zero_alpha_texture(app: &App) -> u64 {
         app.env
             .borrow()
             .exec(
@@ -789,19 +787,20 @@ mod tests {
                 "#,
             )
             .unwrap();
-        let texture_id = app
-            .env
+        app.env
             .borrow()
             .state()
             .borrow()
             .widgets
             .get_id_by_name("DirtyGradient")
-            .unwrap();
-        let size = Size::new(320.0, 240.0);
-        rebuild_after_widget_dirty(&app, size);
+            .unwrap()
+    }
+
+    fn assert_gradient_rebuilds_strata(app: &App, texture_id: u64, size: Size) {
+        rebuild_after_widget_dirty(app, size);
         let strata_index = wow_ui_sim::widget::FrameStrata::Tooltip.as_index();
         assert!(
-            snapshot_vertex_alphas(&app, texture_id).is_empty(),
+            snapshot_vertex_alphas(app, texture_id).is_empty(),
             "the zero-alpha texture must not be in the GUI strata cache"
         );
 
@@ -809,13 +808,13 @@ mod tests {
             .borrow()
             .exec("DirtyGradient:SetGradient('HORIZONTAL', CreateColor(1,0,0,1), CreateColor(0,1,0,1))")
             .unwrap();
-        let rebuilt = rebuild_after_widget_dirty(&app, size);
+        let rebuilt = rebuild_after_widget_dirty(app, size);
         assert_ne!(
             rebuilt & dirty_mask(strata_index),
             0,
             "the gradient must keep its strata dirty for the GUI rebuild"
         );
-        let alphas = snapshot_vertex_alphas(&app, texture_id);
+        let alphas = snapshot_vertex_alphas(app, texture_id);
         assert!(
             !alphas.is_empty(),
             "the gradient must enter the GUI strata cache"
@@ -824,6 +823,13 @@ mod tests {
             alphas.iter().all(|alpha| (alpha - 0.5).abs() < 0.01),
             "the gradient must inherit half parent alpha: {alphas:?}"
         );
+    }
+
+    #[test]
+    fn dirty_strata_rebuilds_for_gradient_with_zero_stored_alpha() {
+        let app = build_test_app();
+        let texture_id = create_zero_alpha_texture(&app);
+        assert_gradient_rebuilds_strata(&app, texture_id, Size::new(320.0, 240.0));
     }
 
     #[test]
