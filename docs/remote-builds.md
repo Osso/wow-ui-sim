@@ -136,6 +136,17 @@ Measured 2026-12-20 at `c2bec7ceca` (Retail `cargo test --no-run --lib --test in
 
 The `lto = "off"` profile runs tests and `lua-errors` about 10–13% slower. The remaining ~130–185 CPU-s floor is frontend, metadata and relinking of the whole core crate.
 
+Edit loop. Measured 2026-12-20 at `c3437bd9c0` (Retail, retained incremental cache, process-tree CPU-s; private handoff crate-domain-split). The focused loop builds only `--test integration`; it skips the core, GUI and wow-sim unit-test harnesses and their links:
+
+| Edit | Full `--lib --test integration --bin wow-sim` | Focused `cargo test --no-run --test integration` |
+|---|---:|---:|
+| C API body | 99 | 37 |
+| Lua API body | 89 | 44 |
+| test body | 36 | 27 |
+| loader body | 68 | 55 |
+
+Iterate with the focused loop, keep the same argv so the cache stays warm, and run the full target set and other profiles once at the end. Bytes written: focused C API edit 2.7 GB (1.7 GB incremental cache), full Retail build without incremental 2.8 GB, first incremental full build 9.2 GB.
+
 ### Slot size limit
 
 The worker holds `.owner.lock` while it acquires each Cargo profile's
