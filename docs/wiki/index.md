@@ -1,6 +1,6 @@
 ## [2026-12-20] implementation | CreateAnimation inherited nodes
 
-[Item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records native entry errors, cross-kind lookup, and nonfatal traversal cycles.
+[Item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records native entry errors, cross-kind lookup, and nonfatal missing-descendant and traversal-cycle diagnostics.
 
 ## [2026-12-20] investigation | Wowless wrapper types
 

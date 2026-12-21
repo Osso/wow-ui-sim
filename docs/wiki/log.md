@@ -1,6 +1,6 @@
 ## [2026-12-20] implementation | CreateAnimation inherited nodes
 
-Recorded [item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43): missing or active entry nodes fail before append; cycles found during traversal do not undo creation. Item 43b restores the pre-allocation check for missing descendants as simulator policy.
+Recorded [item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43): missing or active entry nodes fail before append; cycles found during traversal do not undo creation. Item 43b records nonfatal missing-descendant diagnostics and replaces the earlier pre-allocation rejection.
 
 ## [2026-12-20] investigation | Wowless wrapper types
 

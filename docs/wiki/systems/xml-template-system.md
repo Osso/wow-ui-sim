@@ -68,9 +68,16 @@ XML region enums are resolved before updating widget state. The lower-case attri
 | Missing / active-entry literals | `0x1440212c0` / `0x1440212e8` | `0x1440711c0` / `0x1440711a0` |
 | Entry error raise / traversal status | `0x14396cfd0` / `0x14055702f` | `0x1439c53b0` / `0x14056a65f` |
 
-A missing descendant rejects the call without registering an animation or binding its global: simulator policy; native UNKNOWN (clean-room 43b pending). The factory resolves inherited nodes before allocation without applying properties or emitting cycle warnings.
+**VERIFIED (clean-room item 43b, Retail 70688 and Forever 70707):** A registered entry whose `inherits` names an unregistered node writes `Couldn't find inherited node: NAME` (colon, no quotes) at severity 1 during traversal after allocation. It does not raise a Lua error; traversal continues, the animation stays appended, and the group count increases.
 
-**INFERRED (simulator mapping):** The factory appends the instance before applying inherited properties and installing scripts. An active name stays on the current application path, including during KeyValue evaluation. It is no longer active when the final `OnLoad` runs. A repeated traversal edge uses the same nonfatal warning queue as XML validation. The inline XML and animation-group factories keep their prior checks.
+| Item 43b evidence | Retail 70688 | Forever 70707 |
+|---|---|---|
+| Missing-parent branch | `0x14055701b` | `0x14056a64b` |
+| Diagnostic literal | `0x14401d0d8` | `0x14406cde0` |
+| Status write (severity 1) | `0x14055702f` → `0x143984eb0` (`edx=1` at `0x140557027`) | `0x14056a65f` → `0x1439dd290` |
+| Append | `0x14054c417` → `0x14054d390` | `0x14055fa47` → `0x1405609c0` |
+
+**INFERRED (simulator mapping):** The factory checks the entry and active-entry condition before allocation, appends the instance before applying inherited properties and installing scripts, and queues missing-descendant and traversal-cycle diagnostics after append through the same nonfatal XML warning queue. An active name stays on the current application path, including during KeyValue evaluation. It is no longer active when the final `OnLoad` runs. The inline XML and animation-group factories keep their prior checks.
 
 **UNKNOWN / unmodeled:** Native callback scope for the active flag, the full cross-kind field map, delivery from the native severity-1 collector, and obscured wrapper tails. The simulator warning queue stores text, not severity.
 

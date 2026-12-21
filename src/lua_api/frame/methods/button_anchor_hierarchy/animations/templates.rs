@@ -1,6 +1,4 @@
 //! Validate factory templates before allocation and apply them after registration.
-use std::collections::HashSet;
-
 use crate::loader::helpers_anim::{
     generate_animation_group_template_code, generate_animation_on_load_code,
     generate_animation_template_code,
@@ -15,12 +13,6 @@ use rilua::{Function, LuaError, LuaResult, Val, runtime_error};
 pub(super) struct FactoryTemplate {
     key: String,
     node: AnimationXml,
-    inherited: Vec<FactoryEdge>,
-}
-
-enum FactoryEdge {
-    Node(Box<FactoryTemplate>),
-    Cycle(String),
 }
 
 pub(super) fn find_factory_template(
@@ -43,37 +35,7 @@ pub(super) fn find_factory_template(
     if sim.active_animation_template_nodes.contains(&key) {
         return Err(factory_entry_error(state, group, "Recursively", &name));
     }
-    let mut active = sim.active_animation_template_nodes.clone();
-    resolve_factory_template(key, node, &mut active).map(Some)
-}
-
-fn resolve_factory_template(
-    key: String,
-    node: AnimationXml,
-    active: &mut HashSet<String>,
-) -> LuaResult<FactoryTemplate> {
-    active.insert(key.clone());
-    let inherited = xml_template_names(node.inherits.as_deref())
-        .map(|name| resolve_factory_edge(name, active))
-        .collect::<LuaResult<_>>()?;
-    active.remove(&key);
-    Ok(FactoryTemplate {
-        key,
-        node,
-        inherited,
-    })
-}
-
-fn resolve_factory_edge(name: &str, active: &mut HashSet<String>) -> LuaResult<FactoryEdge> {
-    let key = name.to_ascii_lowercase();
-    if active.contains(&key) {
-        return Ok(FactoryEdge::Cycle(name.to_owned()));
-    }
-    // Missing descendants: simulator policy; native UNKNOWN (clean-room 43b pending).
-    let node = find_animation_factory_node(name)
-        .ok_or_else(|| runtime_error(format!("unknown animation template: {name}")))?;
-    let template = resolve_factory_template(key, node, active)?;
-    Ok(FactoryEdge::Node(Box::new(template)))
+    Ok(Some(FactoryTemplate { key, node }))
 }
 
 fn factory_entry_error(
@@ -121,17 +83,31 @@ fn apply_factory_node_properties(
     template: &FactoryTemplate,
     animation: Val,
 ) -> LuaResult<()> {
-    for edge in &template.inherited {
-        match edge {
-            FactoryEdge::Node(parent) => apply_factory_node(state, parent, animation)?,
-            FactoryEdge::Cycle(name) => {
-                queue_operation_warning_state(state, format!("Recursively inherited node: {name}"));
-            }
-        }
+    for name in xml_template_names(template.node.inherits.as_deref()) {
+        apply_factory_parent(state, name, animation)?;
     }
     let code = generate_animation_template_code(&template.node);
     let function = compile_template(state, &code)?;
     run_template_chunk(state, function, animation)
+}
+
+fn apply_factory_parent(state: &mut LuaState, name: &str, animation: Val) -> LuaResult<()> {
+    let key = name.to_ascii_lowercase();
+    if borrow_state(state)?
+        .active_animation_template_nodes
+        .contains(&key)
+    {
+        return warn_factory_parent(state, "Recursively", name);
+    }
+    let Some(node) = find_animation_factory_node(name) else {
+        return warn_factory_parent(state, "Couldn't find", name);
+    };
+    apply_factory_node(state, &FactoryTemplate { key, node }, animation)
+}
+
+fn warn_factory_parent(state: &mut LuaState, reason: &str, name: &str) -> LuaResult<()> {
+    queue_operation_warning_state(state, format!("{reason} inherited node: {name}"));
+    Ok(())
 }
 
 pub(super) fn prepare_group_template(

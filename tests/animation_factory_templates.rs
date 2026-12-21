@@ -145,27 +145,45 @@ fn animation_templates_reject_missing_literal_names_before_creation() {
     "#).unwrap();
 }
 
-#[test]
-fn animation_templates_reject_a_missing_descendant_before_creation() {
-    let env = WowLuaEnv::new().unwrap();
-    let _addon = load_fixture(
-        &env,
-        r#"<Ui>
-      <Animation name="MissingBase" virtual="true" inherits="MissingParent"/>
-      <Animation name="MissingAncestor" virtual="true" inherits="MissingBase"/>
-    </Ui>"#,
-    );
-    env.exec(
-        r#"
-      local g = CreateFrame('Frame'):CreateAnimationGroup()
-      local existing = g:CreateAnimation()
-      for _, name in ipairs({'MissingBase', 'MissingAncestor'}) do
-        local ok, err = pcall(g.CreateAnimation, g, 'Animation', 'FailedTemplateInstance', name)
-        assert(not ok and err == 'unknown animation template: MissingParent', tostring(err))
-        assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == existing)
-        assert(FailedTemplateInstance == nil)
+const MISSING_DESCENDANT_XML: &str = r#"<Ui>
+      <Animation name="MissingBase" virtual="true" inherits="MissingParent" duration="2" order="3"/>
+      <Animation name="MissingAncestor" virtual="true" inherits="MissingBase" duration="4" order="5"/>
+    </Ui>"#;
+
+const CHECK_MISSING_DESCENDANT_CREATION: &str = r#"
+      local owner = CreateFrame('Frame')
+      local g = owner:CreateAnimationGroup()
+      local cases = {
+        { template = 'MissingBase', duration = 2, order = 3 },
+        { template = 'MissingAncestor', duration = 4, order = 5 },
+      }
+      for index, case in ipairs(cases) do
+        local vacatedName = 'MissingVacantGlobal' .. index
+        _G[vacatedName] = nil
+        local before = select('#', g:GetAnimations())
+        local ok, a = pcall(g.CreateAnimation, g, 'Animation', vacatedName, case.template)
+        assert(ok and a ~= nil, tostring(a))
+        assert(a:GetObjectType() == 'Animation' and a:GetName() == vacatedName)
+        assert(a:GetParent() == g and a:GetRegionParent() == owner)
+        assert(a:GetDuration() == case.duration and a:GetOrder() == case.order)
+        assert(_G[vacatedName] == a)
+        local after = select('#', g:GetAnimations())
+        assert(after == before + 1 and select(after, g:GetAnimations()) == a)
       end
-    "#,
+    "#;
+
+#[test]
+fn animation_templates_keep_missing_descendant_instances_and_warn() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(&env, MISSING_DESCENDANT_XML);
+    capture_animation_inheritance_warnings(&env);
+    env.exec(CHECK_MISSING_DESCENDANT_CREATION).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"assert(#AnimationInheritanceWarnings == 2)
+      for _, message in ipairs(AnimationInheritanceWarnings) do
+        assert(message == "Couldn't find inherited node: MissingParent", message)
+      end"#,
     )
     .unwrap();
 }
@@ -195,15 +213,15 @@ fn animation_templates_accept_a_registered_frame() {
     .unwrap();
 }
 
-fn capture_animation_cycle_warnings(env: &WowLuaEnv) {
+fn capture_animation_inheritance_warnings(env: &WowLuaEnv) {
     env.exec(
         r#"
-      AnimationCycleWarnings = {}
+      AnimationInheritanceWarnings = {}
       local listener = CreateFrame('Frame')
       listener:RegisterEvent('LUA_WARNING')
       listener:SetScript('OnEvent', function(_, _, message)
-        if message:find('^Recursively inherited node') then
-          table.insert(AnimationCycleWarnings, message)
+        if message:find('^Recursively inherited node') or message:find("^Couldn't find inherited node") then
+          table.insert(AnimationInheritanceWarnings, message)
         end
       end)
     "#,
@@ -221,7 +239,7 @@ fn animation_templates_append_despite_a_traversal_cycle() {
       <Animation name="CycleB" virtual="true" inherits="cYcLeA" order="4"/>
     </Ui>"#,
     );
-    capture_animation_cycle_warnings(&env);
+    capture_animation_inheritance_warnings(&env);
     env.exec(
         r#"
       local g = CreateFrame('Frame'):CreateAnimationGroup()
@@ -235,8 +253,8 @@ fn animation_templates_append_despite_a_traversal_cycle() {
     .unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec(
-        r#"assert(#AnimationCycleWarnings == 1 and
-        AnimationCycleWarnings[1] == 'Recursively inherited node: cYcLeA')"#,
+        r#"assert(#AnimationInheritanceWarnings == 1 and
+        AnimationInheritanceWarnings[1] == 'Recursively inherited node: cYcLeA')"#,
     )
     .unwrap();
 }
