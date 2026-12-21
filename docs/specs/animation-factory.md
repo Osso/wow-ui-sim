@@ -10,7 +10,7 @@
 - [x] Named instances advance on the owner's ordered timeline and deliver their own completion callback once.
 - [x] Register top-level virtual animation definitions, including typed animation tags, without creating runtime objects or publishing template names as globals.
 - [x] Resolve XML `inherits` parent-first, left-to-right, and apply inherited properties before instance overrides.
-- [x] `CreateAnimation` and `CreateAnimationGroup` take one literal virtual template name. A comma-separated list is not a valid name. A group instance gets the template's looping mode and child animations without publishing its declaration's name or parent key.
+- [x] `CreateAnimation` and `CreateAnimationGroup` take one literal virtual template name. They do not split comma-separated names into a list. A group instance gets the template's looping mode and child animations without publishing its declaration's name or parent key.
 - [x] Preserve requested runtime type, name, and owner. Template `name`, `virtual`, and `parentKey` do not replace instance identity.
 - [x] Apply timing, alpha, flipbook, supported target configuration, KeyValues, and Scripts before a single `OnLoad` invocation. Inline instance parent keys are bound before that callback; inherited script chaining follows existing loader rules.
 - [x] Match the literal template name case-insensitively for ASCII; do not trim it. A registered Frame node is valid without changing the requested animation type.
@@ -50,6 +50,7 @@ Forever's captured hierarchy places `Translation` under `TranslationBase` and
   forbidden-object partitioning.
 - `tests/animation_factory.rs`: retained real TOC/XML regression, optional arguments, named lifecycle.
 - `tests/animation_factory_templates.rs`: exact entry errors, no append on entry failure, Frame acceptance, traversal-cycle append and warning, literal name matching, and inherited properties and script behavior.
+- `tests/wowless_loader_templates.rs`: names with spaces match only when the lookup preserves those spaces; group error policy stays separate.
 - `tests/xml_animation_group_onload.rs`, `tests/animation_group.rs`: existing regressions.
 
 Focused proof at `61eb0d358`: **93 passed per profile** (PTR and earlier retail), with no failures or compiler warnings. The retained `8819650b5` fixture and expanded tests first failed on missing template application. A second RED test established missing global KeyValues and update-script application before reusing the existing XML value formatter and binding `OnUpdate`.
@@ -72,4 +73,4 @@ The PTR `changed:SimpleAnimGroup.CreateAnimation` row is best-effort/behavioral 
 
 ## Out of scope
 
-Vendor edits, a broad FrameTemplate rewrite, new animation engine capabilities, native security enforcement, broad suites, final check/readability gates, delegation, publishing, and deployment are excluded from this bounded implementation task.
+Vendor edits, a broad FrameTemplate rewrite, new animation engine capabilities, and broader native security enforcement.

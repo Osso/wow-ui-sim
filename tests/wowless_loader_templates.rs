@@ -134,7 +134,7 @@ fn wowless_loader_animation_template_whitespace_is_literal() {
         assert(group:GetLooping() == 'REPEAT')
         assert(group:CreateAnimation('Animation', nil, ' PADDEDANIMATION '):GetSmoothing() == 'IN')
         local ok, reason = pcall(group.CreateAnimation, group, 'Animation', nil, 'PaddedAnimation')
-        assert(not ok and reason:find('unknown template PaddedAnimation', 1, true))
+        assert(not ok and reason == [[AnimationGroup:CreateAnimation(): Couldn't find inherited node "PaddedAnimation"]])
         ok, reason = pcall(frame.CreateAnimationGroup, frame, nil, '  ')
         assert(not ok and reason:find('unknown template   ', 1, true))
     "#,
