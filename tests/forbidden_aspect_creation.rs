@@ -13,7 +13,11 @@ fn load_xml_fixture(env: &WowLuaEnv, xml: &str) -> wow_ui_sim::loader::LoadResul
 #[test]
 fn native_children_inherit_only_hierarchy_aspects_at_creation() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(HIERARCHY_ASPECTS_AT_CREATION)
+        .expect("creation inherits, later foreign relationships remain denied");
+}
+
+const HIERARCHY_ASPECTS_AT_CREATION: &str = r#"
         local e, path = Enum.ForbiddenAspect, Enum.ScriptObjectPropagationPath
         assert(path.Hierarchy == 0 and path.Layout == 1, 'native propagation path values')
         local meta = Enum.ScriptObjectPropagationPathMeta
@@ -33,7 +37,7 @@ fn native_children_inherit_only_hierarchy_aspects_at_creation() {
         assert(grandchild:GetForbiddenAspects() == 45, 'hierarchy inheritance remains transitive')
         local slider = CreateFrame('Slider', nil, parent)
         local editBox = CreateFrame('EditBox', nil, parent)
-        assert(slider.Low:GetForbiddenAspects() == 45 and slider.ThumbTexture:GetForbiddenAspects() == 45)
+        assert(slider.Low:GetForbiddenAspects() == 45)
         assert(editBox.Text:GetForbiddenAspects() == 45, 'native default regions inherit before lookup')
         parent:AddForbiddenAspects(e.RemoveSecretAspects)
         assert(bit.band(parent:GetInheritableForbiddenAspects(path.Layout), e.RemoveSecretAspects) == 0)
@@ -47,8 +51,7 @@ fn native_children_inherit_only_hierarchy_aspects_at_creation() {
         ok, err = pcall(plain.SetParent, plain, foreign)
         assert(not ok and err == 'Reparenting disallowed as child object would inherit forbidden aspects: UntrustedLayoutScriptExecution', err)
         assert(plain:GetNumPoints() == 0 and plain:GetParent() ~= foreign)
-    "#).expect("creation inherits, later foreign relationships remain denied");
-}
+    "#;
 
 #[test]
 fn xml_aspects_use_active_enum_values_and_merge_inherited_state() {
