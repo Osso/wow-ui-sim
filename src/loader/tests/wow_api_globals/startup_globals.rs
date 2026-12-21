@@ -1112,8 +1112,10 @@ fn test_patch_12_1_housing_decor_layout_bridges() {
 fn test_patch_12_1_item_spell_paperdoll_bridges() {
     assert_patch_12_1_safe_global_bridge(
         r#"
-            if C_Item.DoesItemMatchSpellItemCondition(6948, 6603) ~= false then return "item-condition" end
-            if C_Spell.TargetSpellChecksItemCondition(6603) ~= false then return "spell-condition" end
+            -- ItemLocation:CreateFromEquipmentSlot(16) supplies this location in the full UI.
+            local mainHand = { equipmentSlotIndex = 16 }
+            if C_Item.DoesItemMatchSpellItemCondition(mainHand) ~= false then return "item-condition" end
+            if C_Spell.TargetSpellChecksItemCondition() ~= false then return "spell-condition" end
             local _, spellIcon, conditionalIcon = C_Spell.GetSpellTexture(6603)
             if type(spellIcon) ~= "number" or conditionalIcon ~= nil then return "spell-texture" end
             local slotID2, _, _, slotName = C_PaperDollInfo.GetInventorySlotInfoForInvSlot(16)

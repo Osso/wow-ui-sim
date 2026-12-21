@@ -34,6 +34,12 @@ Native evidence WM73, retail 12.1.5 build 70688 (partial):
 - **VERIFIED:** The checked Lua and C argument, vararg, and result transfers copy table identity without selecting another cached view. **INFERRED:** Ordinary environment crossings do not canonicalize object tables.
 - **EMULATED:** The simulator's explicit XML delegate projection remains a scoped compatibility policy; WM73 does not establish its native mechanism. **UNKNOWN:** Getter guards and all engine callbacks were not fully traced.
 
+## Admitted script methods on forbidden views
+
+- **VERIFIED (clean-room item 6; Retail 70688 / Forever 70707):** The public and forbidden Lua tables are distinct cached references to one native object. The admitted `GetScript` and `SetScript` receiver parsers (`0x1408e0a70` / `0x1408dd220`) resolve the underlying object, not a second script store.
+- **SIMULATOR POLICY (not native evidence):** Named forbidden views forward Lua field writes and return the public object's own values unchanged, including functions. Only native method lookups bind wrappers. Tainted writes through a named view are visible to `issecurevariable` on that view. Unnamed projections retain separate fields.
+- **WOWLESS-ONLY / UNKNOWN:** Item 6 does not verify the method-wrapper matrix in Wowless `sync.SimpleCheckout.methods`, its metatable or token tests, or the full `GetForbiddenObjectTable` guard bridge. Other separately cited native checks remain bounded to their own routes.
+
 ## What it must do
 
 - [x] Preserve simulator frame identity in the forbidden partition: native parent arguments recognize the same frame while public and forbidden Lua tables remain distinct.
@@ -43,7 +49,7 @@ Native evidence WM73, retail 12.1.5 build 70688 (partial):
 - [x] Return the public view from `GetObjectTable`, including for forbidden receivers. **VERIFIED:** R10 constructs selector 0; the complete native path is **INFERRED**.
 - [x] Publish each direct UI-object result from a public-target inbound delegate in the public view, including AuraButton display elements; do not walk nested tables. **VERIFIED:** R10 reconstructs the delegate in Retail 70688 and Forever 70707. R9-1 describes the raw getter before delegate result conversion.
 - [x] Pass the mixed-argument XML delegate and unchanged native AuraContainer initializer regressions after scoped inbound argument projection.
-- [x] Intern forbidden views and make repeated `GetForbiddenObjectTable` projection idempotent.
+- [x] Intern forbidden views, including named XML publication, and make repeated `GetForbiddenObjectTable` projection idempotent in the simulator. Admitted `GetScript` and `SetScript` use the same bindings across both views.
 - [ ] Engine proxy tables and bound-method adapters do not inherit the caller that creates or reads them. Invocation still preserves the active caller and underlying method's own addon taint.
 - [x] Run AuraContainer provider creation and inbound child ownership validation without publishing private methods or invoking public overrides of private methods.
 - [x] Expose XML parentKey children to private frame mixins under forbidden-object-table scope while keeping ordinary public Lua fields isolated.
@@ -66,6 +72,7 @@ Native evidence WM73, retail 12.1.5 build 70688 (partial):
 
 ## Tests asserting this spec
 
+- `tests/wowless_sync.rs` — named forbidden-view identity, cache reuse, shared script bindings, and field forwarding (reassignment, hooks, callback arguments, and write taint).
 - `tests/userdata_proxy.rs` — native parent acceptance, spoof rejection, real provider acquisition, initializer ownership, private/public isolation, and method-origin preservation across addon-created projections.
 - `tests/click_targeting/forever_regressions.rs` — full startup, target-player aura tick, private Count access, and ordinary public-field isolation.
 - `tests/xml_secure_delegates.rs` — secure entry, addon callback taint, caller restoration after return/error, and receiver-only negative control. At `9476efcf5`, both cases pass.

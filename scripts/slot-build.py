@@ -1955,7 +1955,7 @@ def run_build_command(command, stdout_path=None, stderr_path=None):
             return child.wait(), records
 
 
-def execute_build(request_path, cap_gib=44, recent_hours=2):
+def execute_build(request_path, cap_gib=28, recent_hours=2):
     request = json.loads(request_path.read_text())
     try:
         marker = started_path(Path(request["slot"]), request["unit"])
@@ -2104,8 +2104,8 @@ def slot_parser():
                         help="claim --slot N, run the command after --, and release")
     parser.add_argument("--retain-lease", action="store_true",
                         help="keep the slot claim after a build or --run")
-    parser.add_argument("--slot-cap-gib", type=float, default=44,
-                        help="prune above this allocated size (default: 44 GiB)")
+    parser.add_argument("--slot-cap-gib", type=float, default=28,
+                        help="prune above this allocated size (default: 28 GiB)")
     parser.add_argument("--incremental", action="store_true",
                         help="enable and bound Cargo's incremental cache (default: off)")
     parser.add_argument("--incremental-cap-gib", type=float,

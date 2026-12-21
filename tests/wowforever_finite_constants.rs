@@ -65,7 +65,10 @@ fn assert_pinned_publication(source: &str, name: &str) {
     let query = pinned_check_query(name, &expected);
     for _ in 0..2 {
         let verified: bool = env.eval(&query).unwrap();
-        assert!(verified, "Enum.{name} and metadata did not match pinned values");
+        assert!(
+            verified,
+            "Enum.{name} and metadata did not match pinned values"
+        );
         env.loader_env().restore_post_cleanup_globals().unwrap();
         assert_pinned_identity(&env, name);
     }
@@ -515,28 +518,18 @@ fn forever_finite_constants_load_ping_and_transmog_consumers() {
     env.exec("assert(type(PingManager.SetupDefaultPingOptions) == 'function'); assert(type(TransmogUtil.GetInfoForEquippedSlot) == 'function')").unwrap();
 }
 
-#[test]
-fn forever_stance_override_initializes_vendor_mapping() {
-    let env = WowLuaEnv::new().unwrap();
-    // Supply the page owner's anchor contract without loading its unrelated UI.
-    env.exec(
-        r#"
-        GamepadActionBarMixin = {}
-        GamepadActionBarPageUnitMixin = {
-            GetTopAnchorFrame = function(self) return self.top end,
-            GetLeftAnchorFrame = function(self) return self.left end,
-            GetRightAnchorFrame = function(self) return self.right end,
-            GetBottomAnchorFrame = function(self) return self.bottom end,
-        }
-    "#,
-    )
-    .unwrap();
-    load(
-        &env,
-        "Blizzard_GamepadActionBars/GamepadOverrideBarMixin.lua",
-    );
-    load(&env, "Blizzard_GamepadActionBars/StanceBar.lua");
-    env.exec(r#"
+// Supply the page owner's anchor contract without loading its unrelated UI.
+const STANCE_PAGE_ANCHORS: &str = r#"
+    GamepadActionBarMixin = {}
+    GamepadActionBarPageUnitMixin = {
+        GetTopAnchorFrame = function(self) return self.top end,
+        GetLeftAnchorFrame = function(self) return self.left end,
+        GetRightAnchorFrame = function(self) return self.right end,
+        GetBottomAnchorFrame = function(self) return self.bottom end,
+    }
+"#;
+
+const STANCE_MAPPING_PROBE: &str = r#"
         local page = CreateFrame("Frame")
         for _, name in ipairs({"top", "left", "right", "bottom"}) do
             page[name] = CreateFrame("Frame", nil, page)
@@ -550,7 +543,7 @@ fn forever_stance_override_initializes_vendor_mapping() {
         bar.pagingUnitOwner = page
         page.actionBars = {stanceBar = bar}
         GamepadActionBarPageUnitMixin.InitializeStanceBar(page)
-        assert(bar:GetParent() == page.right)
+        assert(bar:GetParent() == page.right, "Page1RightBar selects the right anchor")
         assert(bar:GetActionBarLinkedWithOverrideBar() == page.right.Bar)
         local anchors = {false, page.left, page.right, page.bottom,
             page.top, page.left, page.right, page.bottom,
@@ -569,7 +562,22 @@ fn forever_stance_override_initializes_vendor_mapping() {
         for value, name in ipairs(names) do assert(Enum.GamepadStanceBarOverride[name] == value) end
         local meta = Enum.GamepadStanceBarOverrideMeta
         assert(meta.MinValue == 1 and meta.MaxValue == 12 and meta.NumValues == 12)
-    "#).unwrap();
+"#;
+
+#[test]
+fn forever_stance_override_initializes_vendor_mapping() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state()
+        .borrow()
+        .cvars
+        .set_imported("GamepadStanceBarOverride", "3");
+    env.exec(STANCE_PAGE_ANCHORS).unwrap();
+    load(
+        &env,
+        "Blizzard_GamepadActionBars/GamepadOverrideBarMixin.lua",
+    );
+    load(&env, "Blizzard_GamepadActionBars/StanceBar.lua");
+    env.exec(STANCE_MAPPING_PROBE).unwrap();
 }
 
 #[test]

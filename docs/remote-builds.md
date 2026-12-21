@@ -136,6 +136,17 @@ Measured 2026-12-20 at `c2bec7ceca` (Retail `cargo test --no-run --lib --test in
 
 The `lto = "off"` profile runs tests and `lua-errors` about 10–13% slower. The remaining ~130–185 CPU-s floor is frontend, metadata and relinking of the whole core crate.
 
+Edit loop. Measured 2026-12-20 at `c3437bd9c0` (Retail, retained incremental cache, process-tree CPU-s; private handoff crate-domain-split). The focused loop builds only `--test integration`; it skips the core, GUI and wow-sim unit-test harnesses and their links:
+
+| Edit | Full `--lib --test integration --bin wow-sim` | Focused `cargo test --no-run --test integration` |
+|---|---:|---:|
+| C API body | 99 | 37 |
+| Lua API body | 89 | 44 |
+| test body | 36 | 27 |
+| loader body | 68 | 55 |
+
+Iterate with the focused loop, keep the same argv so the cache stays warm, and run the full target set and other profiles once at the end. Bytes written: focused C API edit 2.7 GB (1.7 GB incremental cache), full Retail build without incremental 2.8 GB, first incremental full build 9.2 GB.
+
 ### Slot size limit
 
 The worker holds `.owner.lock` while it acquires each Cargo profile's
@@ -149,10 +160,10 @@ While holding those locks it first removes superseded incremental sessions
 newest) regardless of the cap; rustc only reads the newest session. On
 2026-10-30 these were about 70 GiB of each ~100 GiB slot.
 Before Cargo and again after the build, the worker prunes when allocated disk
-usage exceeds `--slot-cap-gib` (default 44 GiB;
-lowered from 130 GiB on 2026-11-08 because no slot ever reached the old cap and
-steady-state slots held 25-36 GiB of debug/incremental data), stopping below 80% of the cap
-(default 35.2 GiB). Units with `deps` or `incremental` members go first, then
+usage exceeds `--slot-cap-gib` (default 28 GiB, stopping below 80% of the cap,
+22.4 GiB). History: 130 GiB until 2026-11-08; 44 GiB until 2026-12-21, when the
+project reached 237 of its 250 GB quota with four slots at 37-44 GiB. A 28 GiB
+dry run on 2026-12-21 reclaimed 13-20 GiB per slot, leaving about 24 GiB each. Units with `deps` or `incremental` members go first, then
 fingerprint/build-only units; each group is ordered by newest member mtime. Fingerprints,
 matching deps files, build directories, and incremental sessions are removed
 together per name/hash within each build-profile directory. Fingerprint

@@ -246,8 +246,8 @@ class SlotBuildTests(unittest.TestCase):
     def test_slot_cap_default_bounds_slot_size(self):
         with patch.object(self.module, "prune_slot") as prune:
             self.module.main(["--slot", "3", "--prune-dry-run"])
-        self.assertEqual(prune.call_args.args[2], 44 * 1024 ** 3)
-        self.assertEqual(self.module.execute_build.__defaults__[0], 44)
+        self.assertEqual(prune.call_args.args[2], 28 * 1024 ** 3)
+        self.assertEqual(self.module.execute_build.__defaults__[0], 28)
 
     def test_slot_cap_override_is_forwarded_to_pruning(self):
         with patch.object(self.module, "prune_slot") as prune:

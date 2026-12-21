@@ -41,6 +41,57 @@ fn attribute_lookup_distinguishes_an_explicit_nil_suffix_from_omission() {
 }
 
 #[test]
+fn nil_attributes_leave_wildcard_lookup_visible() {
+    assert_lua_contract(
+        r#"
+        local f = CreateFrame('Frame')
+        local function expect(want, ...)
+            assert(select('#', ...) == 1 and (...) == want)
+        end
+        expect(nil, f:GetAttribute('precastpost'))
+        assert(f:ClearAttribute('precastpost') == false)
+        assert(f:ExecuteAttribute('precastpost') == false)
+        f:SetAttribute('*cast*', 'wildcard')
+        f:SetAttribute('precastpost', 'exact')
+        expect('exact', f:GetAttribute('pre', 'cast', 'post'))
+        f:SetAttribute('precastpost', nil)
+        expect('wildcard', f:GetAttribute('pre', 'cast', 'post'))
+        expect(nil, f:GetAttribute('precastpost'))
+        assert(f:ClearAttribute('precastpost') == false)
+        assert(f:ExecuteAttribute('precastpost') == false)
+    "#,
+    );
+}
+
+#[test]
+fn parent_key_reads_raw_lua_aliases() {
+    assert_lua_contract(
+        r#"
+        local parent = CreateFrame('Frame')
+        local child = CreateFrame('Frame', nil, parent)
+        rawset(parent, 9, child)
+        rawset(parent, 'A_NotTheChild', { [0] = rawget(child, 0) })
+        assert(child:GetParentKey() == nil, 'only raw-equal string aliases count')
+        rawset(parent, 'lower', child)
+        assert(child:GetParentKey() == 'lower', 'raw-only alias was missed')
+        rawset(parent, 'Upper', child)
+        assert(child:GetParentKey() == 'Upper', 'ASCII A-Z must win')
+        rawset(parent, 'SecondUpper', child)
+        for k, v in next, parent do
+            if type(k) == 'string' and k:match('^[A-Z]') and rawequal(v, child) then
+                assert(child:GetParentKey() == k, 'first uppercase alias in VM visit order wins')
+                break
+            end
+        end
+        rawset(parent, 'SecondUpper', nil)
+        rawset(parent, 'Upper', nil)
+        rawset(parent, 'lower', nil)
+        assert(child:GetParentKey() == nil, 'removed aliases must not survive')
+    "#,
+    );
+}
+
+#[test]
 fn parent_key_follows_live_lua_aliases() {
     assert_lua_contract(
         r#"
@@ -48,7 +99,7 @@ fn parent_key_follows_live_lua_aliases() {
         local child = CreateFrame('Frame', nil, parent)
         parent.Original = child
         child:SetParentKey('Alias')
-        assert(parent.Alias == child and child:GetParentKey() == 'Original')
+        assert(parent.Alias == child and rawequal(parent[child:GetParentKey()], child))
         child:SetParentKey('Alias', true)
         assert(parent.Original == nil and child:GetParentKey() == 'Alias')
         parent.Alias = nil

@@ -117,60 +117,60 @@ fn wowforever_specialization_visibility_preserves_ellesmere_guards() {
     assert_ellesmere_specialization_guards(&env);
 }
 
-#[test]
 #[cfg(feature = "client-wowforever")]
-fn wowforever_specialization_visibility_keeps_namespace_state() {
-    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        state.player.class_index = 2;
-        state.player.active_spec_index = 2;
-    }
-    env.exec(
-        r#"
-        assert(C_SpecializationInfo.GetSpecialization() == 2)
-        local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(2)
-        assert(id == 66 and name == "Protection" and role == "TANK")
-        "#,
-    )
-    .unwrap();
-    assert_ellesmere_specialization_guards(&env);
-}
-
-#[test]
-#[cfg(feature = "client-wowforever")]
-fn wowforever_specialization_visibility_survives_bootstrap_replay() {
+fn seed_forever_paladin() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     {
         let mut state = env.state().borrow_mut();
         state.player.class_index = 2;
         state.player.active_spec_index = 1;
     }
+    env
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_forever_paladin_namespace(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let query = r#"
+        local index = C_SpecializationInfo.GetSpecialization()
+        local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(index)
+        return index, id, name, role
+    "#;
+    // ChrSpecialization.csv for Camelot 70707 has one Paladin entry.
+    assert_eq!(
+        env.eval::<(i32, i32, String, String)>(query).unwrap(),
+        (1, 1486, "Paladin".to_owned(), "DAMAGER".to_owned())
+    );
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn wowforever_specialization_visibility_keeps_namespace_state() {
+    let env = seed_forever_paladin();
+    assert_forever_paladin_namespace(&env);
+    assert_ellesmere_specialization_guards(&env);
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn wowforever_specialization_visibility_survives_bootstrap_replay() {
+    let env = seed_forever_paladin();
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     let toc = TocFile::from_file(
         &ui.join("Blizzard_DeprecatedSpecialization/Blizzard_DeprecatedSpecialization.toc"),
     )
     .unwrap();
     assert!(toc.is_game_type_restricted());
+    env.state()
+        .borrow()
+        .cvars
+        .set_imported("loadDeprecationFallbacks", "1");
     env.exec(r#"assert(GetCVarBool("loadDeprecationFallbacks"))"#)
         .unwrap();
-    let query = r#"
-        local index = C_SpecializationInfo.GetSpecialization()
-        local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(index)
-        return index, id, name, role
-    "#;
-    let expected = (1, 65, "Holy".to_owned(), "HEALER".to_owned());
-    assert_eq!(
-        env.eval::<(i32, i32, String, String)>(query).unwrap(),
-        expected
-    );
+    assert_forever_paladin_namespace(&env);
     for _ in 0..2 {
         env.loader_env().restore_post_cleanup_globals().unwrap();
         assert_ellesmere_specialization_guards(&env);
-        assert_eq!(
-            env.eval::<(i32, i32, String, String)>(query).unwrap(),
-            expected
-        );
+        assert_forever_paladin_namespace(&env);
     }
 }
 

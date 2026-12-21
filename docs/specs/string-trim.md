@@ -1,15 +1,16 @@
 # String trimming
 
-`string.trim` trims leading and trailing bytes from a character set. The pinned 12.0.0 register and generated `StringUtilDocumentation.lua` describe space, CR, LF, and tab as the default. Current Retail, PTR, and Forever `LuaStringExtensionsDocumentation.lua` also require a string input and specify a literal byte set; see the [12.0.0 audit](../wiki/investigations/patch-12-0-0-api-audit.md).
+`string.trim` trims leading and trailing bytes from a character set. Retail 70688 and Forever 70707 publish the C entry (`0x14130de10` / `0x1412cf440`). The simulator uses `src/lua_api/globals/real/string_extensions.rs` for the shared modern API surface and keeps the older bootstrap policy for other profiles. **INFERRED (PTR):** The simulator applies the item 7 `string.trim` behavior to PTR; the verdict covers only Retail 70688 and Forever 70707.
 
 ## What it must do
 
 - [x] Omitted characters trim space/CR/LF/tab only; VT/FF stop trimming and remain intact.
 - [x] Preserve interior bytes, including whitespace; handle empty and all-default-whitespace strings.
-- [x] Preserve existing explicit `nil` default behavior and global `strtrim` alias behavior as simulator compatibility, not independently established native contracts.
+- [x] **VERIFIED (clean-room item 7, Retail 70688 / Forever 70707):** `string.trim` is a C entry. Both pinned `Blizzard_SharedXMLBase/Compat.lua` files assign `strtrim = str.trim`, with `str = string`; this is a Lua alias assignment, not a second native registration.
+- [x] **VERIFIED (item 7):** Omitted or nil characters use the default set; an explicit empty set retains every byte. Embedded NUL is an ordinary byte. Empty and all-matching inputs return an empty string.
+- [x] **VERIFIED (item 7):** Coerce numbers with `%.14g`. Reject missing or invalid required input as argument #1 and an invalid optional argument as #2, with reason `Usage: local trimmed = string.trim(str [, characters])`.
 - [x] Explicit `xy` removes only those edge bytes; an empty character set leaves the string unchanged.
 - [x] Return exactly one string for the tested default, nil, custom, and empty cases.
-- [ ] On Retail, PTR, and Forever, an omitted or nil input raises an error. Custom trim bytes, including Lua pattern characters and NUL, are literal.
 
 ## How it works
 
@@ -17,8 +18,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/string_extensions.rs`: checked byte trimming on current Retail, PTR, and Forever.
-- `src/lua_api/env_init/shared_bootstrap.lua`: public alias and legacy implementation.
+- `src/lua_api/globals/real/string_extensions.rs`: C registration, argument checks, and shared byte trimming.
+- `src/lua_api/env_init/shared_bootstrap.lua`: compatibility alias and older-profile implementation.
 
 ## Tests asserting this spec
 
@@ -26,7 +27,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] Exact native coercion and diagnostic text, older-profile availability, and lifecycle behavior remain unverified.
+- [ ] **WOWLESS-ONLY / UNKNOWN:** Native `strtrim` availability before the Blizzard Lua assignment, and the profiles outside Retail 70688 and Forever 70707, are not established by item 7.
 
 ## Out of scope
 

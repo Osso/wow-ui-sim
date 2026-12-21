@@ -2,6 +2,14 @@
 
 Recorded the [v2 fixture's wrapper metadata mismatch](investigations/wowless-generated-wrapper-types.md) and the pinned Retail and Forever sources that distinguish it from a simulator defect.
 
+## [2026-12-20] implementation | Forbidden view review
+
+Separated [named-view field policy](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) from native evidence and recorded [public parent-key identity](systems/lua-api.md#native-widget-argument-and-parent-key-rules), PTR evidence limits, and the retained [Wowless-only heartbeat rules](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17).
+
+## [2026-12-20] investigation | Wowless and native behavior
+
+Recorded native and Wowless evidence for [widget arguments and parent keys](systems/lua-api.md#native-widget-argument-and-parent-key-rules), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), [standard-library entries](../specs/lua-table-extensions.md#tablewipe), [XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), and [immediate event removal](../specs/frame-event-removal.md).
+
 ## [2026-12-20] implementation | Region-template name matching
 
 Updated [factory name lookup](systems/xml-template-system.md#factory-names-and-xml-declarations) after the case-insensitive validation check accepted names that the region resolver could not apply.

@@ -1,7 +1,7 @@
 //! Project frame references at explicit object-view publication boundaries.
 
 use super::methods::{
-    call_function_state, native_frame_id_from_val, registry_get, registry_set, table_get,
+    call_function_state, native_frame_id_from_val, registry_get, registry_set, table_get, unpack_id,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -94,7 +94,19 @@ pub(crate) fn project_forbidden_frame(state: &mut LuaState, value: Val) -> LuaRe
     if !matches!(constructor, Val::Function(_)) {
         return Ok(value);
     }
-    call_function_state(state, constructor, &[value])
+    let view = call_function_state(state, constructor, &[value])?;
+    let (Val::Table(view_table), Some(id)) = (view, native_frame_id_from_val(state, value)) else {
+        return Err(runtime_error(
+            "forbidden frame projection requires frame tables",
+        ));
+    };
+    let table = state
+        .gc
+        .tables
+        .get_mut(view_table)
+        .ok_or_else(|| runtime_error("forbidden frame view has been collected"))?;
+    table.set_backing(Some(unpack_id(id)));
+    Ok(view)
 }
 
 pub(crate) fn project_public(state: &mut LuaState, value: Val) -> Val {

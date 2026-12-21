@@ -110,7 +110,8 @@ fn test_set_size_cached_validity_before_position_query() {
     t.assert_lua_true("return VALID_BEFORE", "valid after geometry resolution");
     assert_eq!(
         t.env.eval::<bool>("return VALID_CACHED").unwrap(),
-        !crate::client_profile::ACTIVE.uses_wowless_pass_geometry()
+        !crate::client_profile::ACTIVE.shares_retail_12_api(),
+        "cached validity immediately after resize"
     );
     assert!(t.env.eval::<f64>("return LEFT_AFTER").unwrap().is_finite());
     t.assert_lua_true(

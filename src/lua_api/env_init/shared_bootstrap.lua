@@ -202,35 +202,53 @@ local function createForbiddenObjectTable(object)
   })
 end
 
+local readStackTaint = debug.getstacktaint
+
+local function namedForbiddenFrameMetatable(object, normal_index)
+  local wrappers = {}
+  return {
+    __metatable = "Forbidden",
+    __index = function(_, key)
+      local value = rawget(object, key)
+      if value ~= nil or type(normal_index) ~= "table" then
+        return value
+      end
+      local method = rawget(normal_index, key)
+      if type(method) ~= "function" then
+        return method
+      end
+      local wrapper = wrappers[key]
+      if wrapper == nil then
+        wrapper = callPrivateProjectionFactory(bindForbiddenViewMethod, object, method, key)
+        wrappers[key] = wrapper
+      end
+      return wrapper
+    end,
+    __newindex = function(view, key, value)
+      local taint = readStackTaint()
+      object[key] = value
+      if taint then
+        __sim_mark_slot_taint(view, key, taint)
+      end
+    end,
+  }
+end
+
 local function makeForbiddenFrameView(object)
+  local cached = __wow_forbidden_object_tables[object]
+  if cached then
+    return cached
+  end
   local normal_mt = getmetatable(object)
   if type(normal_mt) ~= "table" then
     return object
   end
   local normal_index = rawget(normal_mt, "__index")
   if type(normal_index) == "table" then __wow_native_method_indexes[object] = normal_index end
-  local wrappers = {}
-  local forbidden_mt = {
-    __metatable = "Forbidden",
-    __index = function(_, key)
-      local value = rawget(object, key)
-      if value == nil and type(normal_index) == "table" then
-        value = rawget(normal_index, key)
-      end
-      if type(value) ~= "function" then
-        return value
-      end
-      local wrapper = wrappers[key]
-      if wrapper == nil then
-        wrapper = callPrivateProjectionFactory(bindForbiddenViewMethod, object, value, key)
-        wrappers[key] = wrapper
-      end
-      return wrapper
-    end,
-    __newindex = rawget(normal_mt, "__newindex"),
-  }
-  setmetatable(object, forbidden_mt)
-  return object
+  local view = { [0] = rawget(object, 0), __wowPublicObject = object }
+  setmetatable(view, namedForbiddenFrameMetatable(object, normal_index))
+  __wow_forbidden_object_tables[object] = view
+  return view
 end
 
 __wow_registry["__wow_forbidden_frame_proxy"] = makeForbiddenFrameView
@@ -1031,6 +1049,7 @@ local function __wow_escape_trim_chars(chars)
   return tostring(chars):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1")
 end
 
+strtrim = strtrim or (string and string.trim)
 if strtrim == nil then
   function strtrim(value, chars)
     value = tostring(value or "")
