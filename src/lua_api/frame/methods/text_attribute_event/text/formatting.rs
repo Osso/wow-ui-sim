@@ -363,31 +363,29 @@ pub(crate) fn set_font(state: &mut LuaState) -> LuaResult<u32> {
     {
         return Ok(result);
     }
-    let font = val_to_string(state, stack_val(state, 2));
-    if font.is_none() {
+    set_frame_font(state, id)
+}
+
+fn set_frame_font(state: &mut LuaState, id: u64) -> LuaResult<u32> {
+    let Some(font) = val_to_string(state, stack_val(state, 2)) else {
         state.push(Val::Bool(false));
         return Ok(1);
-    }
-    if let Some(path) = font.as_deref()
-        && crate::render::font::addon_font_file_missing(path)
-    {
-        return Err(missing_font_asset_error(state, id, path));
+    };
+    if crate::render::font::addon_font_file_missing(&font) {
+        return Err(missing_font_asset_error(state, id, &font));
     }
     let size = match stack_val(state, 3) {
         Val::Num(n) => Some(n as f32),
         _ => None,
     };
     let flags = val_to_string(state, stack_val(state, 4));
-    let mut sim = borrow_state_mut(state)?;
-    let changed = sim
+    let changed = borrow_state_mut(state)?
         .widgets
         .get_mut(id)
-        .is_some_and(|frame| apply_font_args(frame, font, size, flags));
-    // Re-applying the current font leaves the text as drawn.
+        .is_some_and(|frame| apply_font_args(frame, Some(font), size, flags));
     if changed {
-        sim.widgets.mark_visual_dirty(id);
+        refresh_after_font_change(state, id)?;
     }
-    drop(sim);
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -502,15 +500,38 @@ pub(crate) fn get_font(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let height = match stack_val(state, 2) {
-        Val::Num(n) => n as f32,
-        _ => return Ok(0),
+    let Val::Num(height) = stack_val(state, 2) else {
+        return Ok(0);
     };
+    let height = height as f32;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.font_size = height;
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(0);
+    };
+    if frame.font_size == height {
+        return Ok(0);
     }
+    frame.font_size = height;
+    drop(sim);
+    refresh_after_font_change(state, id)?;
     Ok(0)
+}
+
+fn refresh_after_font_change(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    sim.widgets.mark_visual_dirty(id);
+    let needs_auto_extent = sim.widgets.get(id).is_some_and(|frame| {
+        frame.uses_fontstring_auto_size_floor()
+            && frame.text.as_deref().is_some_and(|text| !text.is_empty())
+            && (frame.width_is_text_auto || frame.height_is_text_auto)
+    });
+    if needs_auto_extent {
+        sim.widgets.invalidate_rect_chain(id);
+        sim.widgets.mark_rect_dirty(id);
+        drop(sim);
+        refresh_text_measurements(state, id);
+    }
+    Ok(())
 }
 
 pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {

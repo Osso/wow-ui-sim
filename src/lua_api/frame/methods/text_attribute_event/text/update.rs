@@ -45,7 +45,7 @@ fn store_text(
     }
 }
 
-pub(super) fn store_changed_fontstring_text(
+pub(super) fn store_fontstring_text(
     state: &LuaState,
     id: u64,
     text: &Option<String>,
@@ -56,13 +56,17 @@ pub(super) fn store_changed_fontstring_text(
         return Ok(false);
     };
     frame.secret_text = secret;
-    // Item 45: absent and empty text compare equal before any geometry work.
-    let next_text = drawn_text(text);
-    if drawn_text(&frame.text) == next_text {
+    if frame.text == *text {
         return Ok(false);
     }
+    // GetText distinguishes nil from ""; item 45's geometry gate does not.
+    let next_text = drawn_text(text);
+    let visible_change = drawn_text(&frame.text) != next_text;
     let stripped = prepare_stripped_text(WidgetType::FontString, text.clone());
     store_text(frame, text, &stripped, leading_wow_text_color(text));
+    if !visible_change {
+        return Ok(false);
+    }
     if next_text.is_empty() && frame.height_is_text_auto {
         frame.height = 0.0;
     }

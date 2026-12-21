@@ -1,6 +1,6 @@
 ## [2026-12-21] implementation | Empty FontString rectangle
 
-Recorded [item 45](investigations/fontstring-anchor-sizing.md#empty-text-automatic-extent-item-45): the empty FontString metrics are zero, its automatic raw rectangle has a nonzero floor, and only changed `SetText` assignments invalidate geometry and refresh measured dimensions.
+Recorded [item 45](investigations/fontstring-anchor-sizing.md#empty-text-automatic-extent-item-45): empty FontString metrics are zero and the automatic raw rectangle has a nonzero floor. The text change gate does not control font changes or the public empty text value.
 
 ## [2026-12-20] implementation | Heartbeat layout demand
 

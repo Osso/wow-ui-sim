@@ -545,6 +545,84 @@ fn changed_fontstring_text_invalidates_even_when_size_is_fixed() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn formatted_fontstring_keeps_measured_extent_after_font_height_change() {
+    centered_fontstring()
+        .exec(
+            r#"
+            Text:SetFontHeight(12)
+            Text:SetText('Delve')
+            local _, _, oldWidth, oldHeight = Text:GetScaledRect()
+            Text:SetFontHeight(36)
+            Text:SetFormattedText('%s', 'Delve')
+            local _, _, width, height = Text:GetScaledRect()
+            assert(width > oldWidth and height > oldHeight,
+                ('stale automatic extent: %s x %s -> %s x %s'):format(oldWidth, oldHeight, width, height))
+            assert(width == Text:GetStringWidth() and height == Text:GetStringHeight())
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_keeps_wrapped_height_after_font_height_change() {
+    centered_fontstring()
+        .exec(
+            r#"
+            Text:SetWidth(50)
+            Text:SetWordWrap(true)
+            Text:SetFontHeight(12)
+            Text:SetText('Delve Delve')
+            local _, _, _, oldHeight = Text:GetScaledRect()
+            Text:SetFontHeight(36)
+            Text:SetText('Delve Delve')
+            local _, _, width, height = Text:GetScaledRect()
+            assert(width == 50, 'explicit width changed')
+            assert(height > oldHeight and height > Text:GetFontHeight(),
+                ('stale or unwrapped height: %s -> %s'):format(oldHeight, height))
+            assert(height == Text:GetStringHeight(), 'automatic height differs from wrapped metric')
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fresh_fontstring_stores_empty_formatted_text_without_invalidating_rect() {
+    centered_fontstring()
+        .exec(
+            r#"
+            assert(Text:GetText() == nil, 'fresh text is not nil')
+            assert(Text:GetRect() and Text:IsRectValid(), 'control rectangle did not resolve')
+            Text:SetFormattedText('%s', '')
+            assert(Text:GetText() == '', 'empty formatted result was not stored')
+            assert(Text:IsRectValid(), 'empty formatted result invalidated geometry')
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_set_font_updates_automatic_extent_without_a_text_write() {
+    centered_fontstring()
+        .exec(
+            r#"
+            Text:SetFontHeight(12)
+            Text:SetText('Delve')
+            local _, _, oldWidth, oldHeight = Text:GetScaledRect()
+            assert(Text:SetFont('Fonts\\FRIZQT__.TTF', 36), 'SetFont failed')
+            assert(not Text:IsRectValid(), 'font change did not invalidate geometry')
+            local _, _, width, height = Text:GetScaledRect()
+            assert(width > oldWidth and height > oldHeight, 'font change left a stale extent')
+            assert(width == Text:GetStringWidth() and height == Text:GetStringHeight())
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn assert_clearing_fontstring_text(argument: &str) {
     centered_fontstring()
         .exec(&format!(
@@ -554,7 +632,9 @@ fn assert_clearing_fontstring_text(argument: &str) {
             Text:SetText('Delve')
             local dirtied_by_text = not Text:IsRectValid()
             local nx, ny, nw, nh = Text:GetScaledRect()
-            assert(Text:IsRectValid() and nw > Minimum and nh > Minimum, 'missing measured extent')
+            assert(Text:IsRectValid(), 'nonempty rectangle did not resolve')
+            assert(nw == Text:GetStringWidth() * 2 and nh == Text:GetStringHeight() * 2,
+                ('missing measured extent: %s x %s'):format(nw, nh))
             CheckCentered(nx, ny, nw, nh)
             Text:SetText({argument})
             local dirtied_by_clear = not Text:IsRectValid()

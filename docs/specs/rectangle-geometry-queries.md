@@ -28,6 +28,8 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [x] VERIFIED: assigning `''` to a fresh or already-empty FontString does not clear measured state or change rectangle validity. Setting different nonempty text or clearing nonempty text with `''` or `nil` invalidates geometry and discards the old measurement (Retail `SetText` `0x14082d460`, storage `0x140521db0`, invalidator `0x14051f8c0` with cache clear `0x14051f8d6` and queue `0x14050d2a0`; Forever `SetText` `0x1408273b0`, invalidator `0x140532530`).
 - [x] VERIFIED: after clearing and resolving, both string metrics return zero, both automatic extents are `m` in `GetScaledRect()`, and the `CENTER` midpoint stays fixed. `GetRect()` divides the raw coordinates and extents by the effective scale (field `+0x110`); the new edges are not coincident and do not keep the old text extent.
 
+- [x] Simulator compatibility: changing the font height refreshes nonempty automatic extents, including wrapped height, without requiring a text change. Formatting an empty string stores `''` for `GetText()` without invalidating an already-empty rectangle.
+
 ## How it works
 
 - [Rectangle query validity](../wiki/investigations/rect-query-validity.md)
@@ -39,7 +41,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - `src/layout.rs` and `src/lua_api/state_render.rs`: compute and cache geometry validity without changing the resolved render rectangle; `ensure_layout_rects` stays the full drain for rendering, hit testing and synchronous geometry, while `ensure_heartbeat_layout_rects` applies the visible-consumer filter only to the per-tick heartbeat on Retail, PTR and Forever.
 - `src/widget/registry/size_changes.rs`: synchronous setter invalidation for the frame, its children, and Retail reverse dependents; shared reachability selection `select_heartbeat_rect_work` supplies both dirty roots and the nodes that feed an active consumer; deferred roots stay in `rect_dirty_ids` and mutation-point wake helpers cover visibility, containment, anchor, and line-endpoint changes; deferring a root marks its transitive anchor-dependent closure deferred-dirty without resolving geometry, and a skipped stored node queues its still-invalid anchor-dependent closure.
 - `src/lua_api/rect_geometry.rs`: resolve geometry targets and publish position and size queries.
-- `src/lua_api/frame/methods/text_attribute_event/{text.rs,text/update.rs}`: change-gated FontString text storage, measurement refresh and rectangle invalidation.
+- `src/lua_api/frame/methods/text_attribute_event/{text.rs,text/update.rs,text/formatting.rs}`: FontString text storage and separate text and font gates for automatic measurements and rectangle validity.
 - `src/lua_api/frame/methods/core_state/helpers.rs` and `region.rs`: stored-size fallback and cache-only `IsRectValid()`.
 - `src/widget/registry/anchor_edits.rs` and `mod.rs`: track layout and anchor invalidation.
 
