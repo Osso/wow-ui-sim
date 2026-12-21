@@ -1,3 +1,7 @@
+## [2026-12-20] implementation | CreateAnimation inherited nodes
+
+Recorded [item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43): missing or active entry nodes fail before append; cycles found during traversal do not undo creation. Item 43b records nonfatal missing-descendant diagnostics, nil-only ordinary global publication, and virtual `<Font>` lookup. It replaces the earlier pre-allocation rejection for missing descendants.
+
 ## [2026-12-20] implementation | Native widget ownership
 
 Recorded the verified [Slider thumb](investigations/hybrid-scrollbar-thumb-texture.md), [EditBox-owned Font](../specs/editbox-text-font.md), [animation targets](../specs/animation-factory.md), and [Forever tooltip owner arguments](../specs/tooltip-owner-anchors.md#profile-scope).

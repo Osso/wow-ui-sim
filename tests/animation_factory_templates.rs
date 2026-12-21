@@ -1,4 +1,4 @@
-//! Real TOC/XML animation templates; native error/security behavior is unverified.
+//! Real TOC/XML animation templates and CreateAnimation item 43 boundaries.
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -121,31 +121,227 @@ fn animation_templates_keep_inline_overrides_and_group_inheritance() {
 }
 
 #[test]
-fn animation_templates_reject_unknown_and_cycles_before_creation() {
+fn animation_templates_reject_missing_literal_names_before_creation() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(
+        &env,
+        r#"<Ui><Animation name="FactoryTiming" virtual="true" duration="0.75" order="4"/></Ui>"#,
+    );
+    env.exec(r#"
+      local owner = CreateFrame('Frame')
+      for _, group in ipairs({owner:CreateAnimationGroup(), owner:CreateAnimationGroup('NamedGroup')}) do
+        local existing = group:CreateAnimation()
+        local prefix = group:GetName() or 'AnimationGroup'
+        for _, name in ipairs({'NotRegistered', ' FactoryTiming', 'FactoryTiming ', 'FactoryTiming, FactoryTiming'}) do
+          local ok, err = pcall(group.CreateAnimation, group, 'Animation', 'FailedTemplateInstance', name)
+          local expected = prefix .. ':CreateAnimation(): Couldn\'t find inherited node "' .. name .. '"'
+          assert(not ok and err == expected, tostring(err))
+          assert(select('#', group:GetAnimations()) == 1 and group:GetAnimations() == existing)
+          assert(FailedTemplateInstance == nil)
+        end
+        local mixed = group:CreateAnimation('Animation', nil, 'fAcToRyTiMiNg')
+        assert(mixed:GetDuration() == 0.75 and mixed:GetOrder() == 4)
+      end
+    "#).unwrap();
+}
+
+#[test]
+fn animation_templates_accept_a_declared_virtual_font_node() {
     let env = WowLuaEnv::new().unwrap();
     let _addon = load_fixture(
         &env,
         r#"<Ui>
-      <Animation name="CycleA" virtual="true" inherits="CycleB"/>
-      <Animation name="CycleB" virtual="true" inherits="CycleA"/>
-      <Animation name="MissingBase" virtual="true" inherits="MissingParent"/>
-      <Animation name="FirstTiming" virtual="true" duration="0.25"/>
-      <Animation name="SecondTiming" virtual="true" duration="0.75" order="4"/>
+      <Font name="FactoryVirtualFont" virtual="true" font="Fonts\FRIZQT__.TTF" height="17"/>
     </Ui>"#,
     );
-    env.exec(r#"
-      local g = CreateFrame("Frame"):CreateAnimationGroup()
-      local existing = g:CreateAnimation()
-      for _, name in ipairs({"NotRegistered", "CycleA", "MissingBase", "FirstTiming, SecondTiming"}) do
-        local ok, err = pcall(g.CreateAnimation, g, "Animation", "FailedTemplateInstance", name)
-        assert(not ok and tostring(err):find("animation template"), tostring(err))
-        assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == existing)
-        assert(FailedTemplateInstance == nil)
+    env.exec(
+        r#"
+      local g = CreateFrame('Frame'):CreateAnimationGroup()
+      local a = g:CreateAnimation('Alpha', 'FromFontNode', 'factoryvirtualfont')
+      assert(a:GetObjectType() == 'Alpha' and a:GetName() == 'FromFontNode')
+      assert(a:GetParent() == g and FromFontNode == a)
+      assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == a)
+
+      local ok, err = pcall(g.CreateAnimation, g, 'Alpha', 'MissingFontNode', 'UnregisteredFontTemplate')
+      local expected = 'AnimationGroup:CreateAnimation(): Couldn\'t find inherited node "UnregisteredFontTemplate"'
+      assert(not ok and err == expected, tostring(err))
+      assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == a)
+      assert(MissingFontNode == nil)
+    "#,
+    )
+    .unwrap();
+}
+
+const MISSING_DESCENDANT_XML: &str = r#"<Ui>
+      <Animation name="MissingBase" virtual="true" inherits="MissingParent" duration="2" order="3"/>
+      <Animation name="MissingAncestor" virtual="true" inherits="MissingBase" duration="4" order="5"/>
+    </Ui>"#;
+
+const CHECK_MISSING_DESCENDANT_CREATION: &str = r#"
+      local owner = CreateFrame('Frame')
+      local g = owner:CreateAnimationGroup()
+      local cases = {
+        { template = 'MissingBase', duration = 2, order = 3 },
+        { template = 'MissingAncestor', duration = 4, order = 5 },
+      }
+      for index, case in ipairs(cases) do
+        local vacatedName = 'MissingVacantGlobal' .. index
+        _G[vacatedName] = nil
+        local before = select('#', g:GetAnimations())
+        local ok, a = pcall(g.CreateAnimation, g, 'Animation', vacatedName, case.template)
+        assert(ok and a ~= nil, tostring(a))
+        assert(a:GetObjectType() == 'Animation' and a:GetName() == vacatedName)
+        assert(a:GetParent() == g and a:GetRegionParent() == owner)
+        assert(a:GetDuration() == case.duration and a:GetOrder() == case.order)
+        assert(_G[vacatedName] == a)
+        local after = select('#', g:GetAnimations())
+        assert(after == before + 1 and select(after, g:GetAnimations()) == a)
+
+        local heldName = 'MissingHeldGlobal' .. index
+        local sentinel = { retained = heldName }
+        _G[heldName] = sentinel
+        local okHeld, b = pcall(g.CreateAnimation, g, 'Animation', heldName, case.template)
+        assert(okHeld and b ~= nil and b ~= sentinel, tostring(b))
+        assert(b:GetObjectType() == 'Animation' and b:GetName() == heldName)
+        assert(b:GetParent() == g and b:GetDuration() == case.duration and b:GetOrder() == case.order)
+        assert(_G[heldName] == sentinel)
+        local finalCount = select('#', g:GetAnimations())
+        assert(finalCount == after + 1 and select(finalCount, g:GetAnimations()) == b)
       end
-      local a = g:CreateAnimation("Animation", nil, "SecondTiming")
-      assert(a:GetDuration() == 0.75 and a:GetOrder() == 4)
-      local plain = g:CreateAnimation(nil, nil, nil)
-      assert(plain:GetDuration() == 0 and plain:GetObjectType() == "Animation")
+    "#;
+
+#[test]
+fn animation_templates_keep_missing_descendant_instances_and_warn() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(&env, MISSING_DESCENDANT_XML);
+    capture_animation_inheritance_warnings(&env);
+    env.exec(CHECK_MISSING_DESCENDANT_CREATION).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"assert(#AnimationInheritanceWarnings == 4)
+      for _, message in ipairs(AnimationInheritanceWarnings) do
+        assert(message == "Couldn't find inherited node: MissingParent", message)
+      end"#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn animation_templates_accept_a_registered_frame() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(
+        &env,
+        r#"<Ui>
+      <Animation name="FactoryFrameBase" virtual="true" duration="1.5"/>
+      <Frame name="FactoryFrame" virtual="true" inherits="FactoryFrameBase">
+        <KeyValues><KeyValue key="marker" value="frame node" type="string"/></KeyValues>
+      </Frame>
+    </Ui>"#,
+    );
+    env.exec(
+        r#"
+      local g = CreateFrame('Frame'):CreateAnimationGroup()
+      local a = g:CreateAnimation('Alpha', 'FromFrameNode', 'factoryframe')
+      assert(a:GetObjectType() == 'Alpha' and a:GetParent() == g)
+      assert(FromFrameNode == a and FactoryFrame == nil)
+      assert(a:GetDuration() == 1.5 and a.marker == 'frame node')
+      assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == a)
+    "#,
+    )
+    .unwrap();
+}
+
+fn capture_animation_inheritance_warnings(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+      AnimationInheritanceWarnings = {}
+      local listener = CreateFrame('Frame')
+      listener:RegisterEvent('LUA_WARNING')
+      listener:SetScript('OnEvent', function(_, _, message)
+        if message:find('^Recursively inherited node') or message:find("^Couldn't find inherited node") then
+          table.insert(AnimationInheritanceWarnings, message)
+        end
+      end)
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn animation_templates_append_despite_a_traversal_cycle() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(
+        &env,
+        r#"<Ui>
+      <Animation name="CycleA" virtual="true" inherits="CycleB" duration="2"/>
+      <Animation name="CycleB" virtual="true" inherits="cYcLeA" order="4"/>
+    </Ui>"#,
+    );
+    capture_animation_inheritance_warnings(&env);
+    env.exec(
+        r#"
+      local g = CreateFrame('Frame'):CreateAnimationGroup()
+      local first = g:CreateAnimation()
+      local a = g:CreateAnimation('Animation', 'CycleInstance', 'CycleA')
+      assert(a ~= first and a:GetParent() == g and CycleInstance == a)
+      assert(select('#', g:GetAnimations()) == 2 and select(2, g:GetAnimations()) == a)
+      assert(a:GetDuration() == 2 and a:GetOrder() == 4)
+    "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"assert(#AnimationInheritanceWarnings == 1 and
+        AnimationInheritanceWarnings[1] == 'Recursively inherited node: cYcLeA')"#,
+    )
+    .unwrap();
+}
+
+const ACTIVE_TEMPLATE_XML: &str = r#"<Ui>
+      <Animation name="FactoryActive" virtual="true" duration="3">
+        <KeyValues><KeyValue key="marker" value="FactoryProbe.value" type="global"/></KeyValues>
+      </Animation>
+    </Ui>"#;
+
+#[test]
+fn animation_templates_reject_an_active_entry_before_creation() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(&env, ACTIVE_TEMPLATE_XML);
+    env.exec(r#"
+      local g = CreateFrame('Frame'):CreateAnimationGroup()
+      local attempts = 0
+      FactoryProbe = setmetatable({}, {__index = function()
+        attempts = attempts + 1
+        assert(attempts == 1, 'entered active template twice')
+        local existing = g:GetAnimations()
+        local ok, err = pcall(g.CreateAnimation, g, 'Animation', 'RecursiveInstance', 'fAcToRyAcTiVe')
+        local expected = 'AnimationGroup:CreateAnimation(): Recursively inherited node "fAcToRyAcTiVe"'
+        assert(not ok and err == expected, tostring(err))
+        assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == existing)
+        assert(RecursiveInstance == nil)
+        return 7
+      end})
+      local a = g:CreateAnimation('Animation', nil, 'FactoryActive')
+      assert(attempts == 1 and a:GetDuration() == 3 and a.marker == 7)
+      FactoryProbe = { value = 8 }
+      local b = g:CreateAnimation('Animation', nil, 'FactoryActive')
+      assert(b ~= a and b.marker == 8 and select('#', g:GetAnimations()) == 2)
+    "#).unwrap();
+}
+
+#[test]
+fn animation_templates_include_taint_when_formatting_an_entry_error() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+      forceinsecure()
+      loadstring([[
+        local source = assert(debug.getstacktaint())
+        local g = CreateFrame('Frame'):CreateAnimationGroup()
+        local ok, err = pcall(g.CreateAnimation, g, 'Animation', nil, 'TaintedMissing')
+        local expected = 'AnimationGroup:CreateAnimation(): Couldn\'t find inherited node "TaintedMissing"\nLua Taint: ' .. source
+        assert(not ok and err == expected, tostring(err))
+        assert(select('#', g:GetAnimations()) == 0)
+      ]])()
     "#).unwrap();
 }
 

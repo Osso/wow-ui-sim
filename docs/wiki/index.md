@@ -1,3 +1,7 @@
+## [2026-12-20] implementation | CreateAnimation inherited nodes
+
+[Item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records native entry errors, cross-kind lookup, nil-only ordinary named globals, virtual Font templates, and nonfatal missing-descendant and traversal-cycle diagnostics.
+
 ## [2026-12-20] investigation | Wowless wrapper types
 
 [Wowless generated wrapper types](investigations/wowless-generated-wrapper-types.md) explains why the unchanged v2 fixture expects native functions for selected Blizzard Lua wrappers.

@@ -228,21 +228,20 @@ fn generate_animation_code(anim: &crate::xml::AnimationXml, anim_type: &str) -> 
         emit_animation_properties(&mut code, template);
     }
     emit_animation_properties(&mut code, anim);
-    emit_animation_on_load(&mut code);
+    code.push_str(ANIMATION_ON_LOAD);
     code.push_str("\n        end\n");
     code
 }
 
-/// Shared template application for the Lua factory and inline XML animations.
-/// Template names and parent keys are declarations, never instance identity.
-pub(crate) fn generate_animation_template_code(name: &str) -> Result<String, String> {
-    let templates = crate::xml::resolve_animation_template(name)?;
+/// Emit one factory node's properties without replacing the instance identity.
+pub(crate) fn generate_animation_template_code(template: &crate::xml::AnimationXml) -> String {
     let mut code = String::from("local __anim, __wow_evaluate_xml_wrapper = ...\n");
-    for template in &templates {
-        emit_animation_properties(&mut code, template);
-    }
-    emit_animation_on_load(&mut code);
-    Ok(code)
+    emit_animation_properties(&mut code, template);
+    code
+}
+
+pub(crate) fn generate_animation_on_load_code() -> String {
+    format!("local __anim = ...\n{ANIMATION_ON_LOAD}")
 }
 
 fn animation_template_layers(
@@ -293,9 +292,8 @@ fn emit_animation_path_props(code: &mut String, anim: &crate::xml::AnimationXml)
     }
 }
 
-fn emit_animation_on_load(code: &mut String) {
-    code.push_str("\n do local onLoad = __anim:GetScript(\"OnLoad\"); if onLoad then onLoad(__anim) end end\n");
-}
+const ANIMATION_ON_LOAD: &str =
+    "\n do local onLoad = __anim:GetScript(\"OnLoad\"); if onLoad then onLoad(__anim) end end\n";
 
 fn emit_animation_header(code: &mut String, anim: &crate::xml::AnimationXml, anim_type: &str) {
     code.push_str(&format!(
