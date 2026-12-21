@@ -10,6 +10,10 @@ Recorded the verified [Slider thumb](investigations/hybrid-scrollbar-thumb-textu
 
 Recorded the [v2 fixture's wrapper metadata mismatch](investigations/wowless-generated-wrapper-types.md) and the pinned Retail and Forever sources that distinguish it from a simulator defect.
 
+## [2026-12-20] implementation | AnimationGroup warning location
+
+Updated the [XML warning cursor](systems/addon-loading.md#animationgroup-warning-location) for region, anchor, handler, and top-level dispatcher writes. Standalone top-level AnimationGroups do not emit looping warnings.
+
 ## [2026-12-20] implementation | Forbidden view review
 
 Separated [named-view field policy](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) from native evidence and recorded [public parent-key identity](systems/lua-api.md#native-widget-argument-and-parent-key-rules), PTR evidence limits, and the retained [Wowless-only heartbeat rules](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17).

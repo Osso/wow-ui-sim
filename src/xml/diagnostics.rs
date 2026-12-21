@@ -34,6 +34,14 @@ struct Node {
     line: usize,
 }
 
+struct XmlWarningPass<'a> {
+    schema: &'static XmlProductSchema,
+    intrinsics: &'a HashMap<String, XmlIntrinsic>,
+    context: XmlDiagnosticContext<'a>,
+    status_line: Option<usize>,
+    messages: Vec<String>,
+}
+
 pub fn validate_xml_warnings(
     source: &str,
     intrinsics: &mut HashMap<String, XmlIntrinsic>,
@@ -41,9 +49,8 @@ pub fn validate_xml_warnings(
 ) -> Vec<String> {
     let schema = active();
     let snapshot = intrinsics.clone();
-    let mut messages = Vec::new();
     let Some(root) = parse_dom(source) else {
-        return messages;
+        return Vec::new();
     };
     let root_children: Vec<&str> = schema
         .tags
@@ -51,17 +58,17 @@ pub fn validate_xml_warnings(
         .filter(|(_, tag)| tag.root)
         .map(|(name, _)| *name)
         .collect();
-    visit(
-        &root,
-        &schema,
-        &root_children,
-        true,
-        &snapshot,
+    let mut pass = XmlWarningPass {
+        schema,
+        intrinsics: &snapshot,
         context,
-        &mut messages,
-    );
-    record_intrinsic_declarations(&root, &schema, intrinsics);
-    messages
+        // Each file has its own pass; nested loads cannot overwrite this cursor.
+        status_line: (context.source_location && status_cursor_enabled()).then_some(root.line),
+        messages: Vec::new(),
+    };
+    pass.visit(&root, &root_children, true, "");
+    record_intrinsic_declarations(&root, schema, intrinsics);
+    pass.messages
 }
 
 pub fn dynamic_intrinsics_by_top_level(
@@ -270,89 +277,146 @@ fn attach(stack: &mut Vec<Node>, root: &mut Option<Node>, node: Node) {
     }
 }
 
-fn visit(
-    node: &Node,
-    schema: &XmlProductSchema,
-    parent_children: &[&str],
-    parent_containment_warnings: bool,
-    snapshot: &HashMap<String, XmlIntrinsic>,
-    context: XmlDiagnosticContext<'_>,
-    messages: &mut Vec<String>,
-) {
-    let lower = node.name.to_ascii_lowercase();
-    let Some(tag) = resolve_tag(schema, snapshot, &lower) else {
-        warn_unrecognized(node, context, messages);
-        return;
-    };
-    if !accept_tag(
-        node,
-        tag,
-        parent_children,
-        parent_containment_warnings,
-        context,
-        messages,
+impl XmlWarningPass<'_> {
+    fn visit(
+        &mut self,
+        node: &Node,
+        parent_children: &[&str],
+        parent_containment_warnings: bool,
+        parent: &str,
     ) {
-        return;
+        let lower = node.name.to_ascii_lowercase();
+        let static_tag = self.resolve_static_tag(&lower);
+        let dispatches = status_cursor_enabled() && parent == "ui" && static_tag.is_some();
+        if dispatches {
+            self.status_line = Some(node.line);
+        }
+        let tag = static_tag.or_else(|| self.schema.tag(&self.intrinsics.get(&lower)?.base_tag));
+        let Some(tag) = self.admit_tag(node, tag, parent_children, parent_containment_warnings)
+        else {
+            return;
+        };
+        self.update_status_line(node, &lower, parent);
+        if !dispatches || lower != "animationgroup" {
+            let line = self.status_line.unwrap_or(node.line);
+            validate_attribute_values(node, tag, line, self.context, &mut self.messages);
+        }
+        self.visit_children(node, tag, &lower);
     }
-    validate_attribute_values(node, tag, context, messages);
-    visit_children(node, tag, schema, snapshot, context, messages);
+
+    fn admit_tag(
+        &mut self,
+        node: &Node,
+        tag: Option<&'static XmlTagSchema>,
+        parent_children: &[&str],
+        parent_containment_warnings: bool,
+    ) -> Option<&'static XmlTagSchema> {
+        if let Some(tag) = tag
+            && tag
+                .supertypes
+                .iter()
+                .any(|name| parent_children.contains(name))
+        {
+            return Some(tag);
+        }
+        if tag.is_none() || parent_containment_warnings {
+            warn_unrecognized(node, self.context, &mut self.messages);
+        }
+        None
+    }
+
+    fn resolve_static_tag(&self, lower: &str) -> Option<&'static XmlTagSchema> {
+        let base = match lower {
+            // Native item 27h lists these two Frame tags absent from the XML schema export.
+            "mapscene" | "modelffx" if status_cursor_enabled() => "frame",
+            _ => lower,
+        };
+        self.schema.tag(base)
+    }
+
+    fn visit_children(&mut self, node: &Node, tag: &XmlTagSchema, parent: &str) {
+        for child in &node.children {
+            if status_cursor_enabled()
+                && FRAME_CURSOR_WRITERS.contains(&parent)
+                && child.name.eq_ignore_ascii_case("scripts")
+            {
+                self.visit_frame_script_lines(child);
+            }
+            self.visit(child, &tag.children, tag.containment_warnings, parent);
+        }
+    }
+
+    fn visit_frame_script_lines(&mut self, scripts: &Node) {
+        for handler in &scripts.children {
+            if self
+                .schema
+                .tag(&handler.name)
+                .is_some_and(|tag| tag.supertypes.contains(&"scripttype"))
+            {
+                self.status_line = Some(handler.line);
+            }
+        }
+    }
+
+    fn update_status_line(&mut self, node: &Node, lower: &str, parent: &str) {
+        if !self.context.source_location || !status_cursor_enabled() {
+            return;
+        }
+        // Native 27h: the Frame walker leaves accepted region, anchor and handler writes in place.
+        if FRAME_CURSOR_WRITERS.contains(&lower)
+            || (parent == "layer"
+                && matches!(lower, "texture" | "fontstring" | "line" | "masktexture"))
+            || (parent == "anchors" && lower == "anchor")
+        {
+            self.status_line = Some(node.line);
+        }
+    }
 }
 
-fn accept_tag(
-    node: &Node,
-    tag: &XmlTagSchema,
-    parent_children: &[&str],
-    parent_containment_warnings: bool,
-    context: XmlDiagnosticContext<'_>,
-    messages: &mut Vec<String>,
-) -> bool {
-    if tag
-        .supertypes
-        .iter()
-        .any(|name| parent_children.contains(name))
-    {
-        return true;
-    }
-    if parent_containment_warnings {
-        warn_unrecognized(node, context, messages);
-    }
-    false
+fn status_cursor_enabled() -> bool {
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ))
 }
 
-fn visit_children(
-    node: &Node,
-    tag: &XmlTagSchema,
-    schema: &XmlProductSchema,
-    snapshot: &HashMap<String, XmlIntrinsic>,
-    context: XmlDiagnosticContext<'_>,
-    messages: &mut Vec<String>,
-) {
-    for child in &node.children {
-        visit(
-            child,
-            schema,
-            &tag.children,
-            tag.containment_warnings,
-            snapshot,
-            context,
-            messages,
-        );
-    }
-}
-
-fn resolve_tag<'a>(
-    schema: &'a XmlProductSchema,
-    snapshot: &'a HashMap<String, XmlIntrinsic>,
-    lower: &str,
-) -> Option<&'a XmlTagSchema> {
-    schema
-        .tag(lower)
-        .or_else(|| snapshot.get(lower).and_then(|i| schema.tag(&i.base_tag)))
-}
+const FRAME_CURSOR_WRITERS: &[&str] = &[
+    "archaeologydigsiteframe",
+    "browser",
+    "button",
+    "checkbutton",
+    "checkout",
+    "cinematicmodel",
+    "colorselect",
+    "cooldown",
+    "dressupmodel",
+    "editbox",
+    "fogofwarframe",
+    "frame",
+    "gametooltip",
+    "mapscene",
+    "messageframe",
+    "minimap",
+    "model",
+    "modelffx",
+    "modelscene",
+    "movieframe",
+    "offscreenframe",
+    "playermodel",
+    "questpoiframe",
+    "scenariopoiframe",
+    "scrollframe",
+    "simplehtml",
+    "slider",
+    "statusbar",
+    "tabardmodel",
+    "unitpositionframe",
+];
 
 fn validate_attribute_values(
     node: &Node,
     tag: &XmlTagSchema,
+    line: usize,
     context: XmlDiagnosticContext<'_>,
     messages: &mut Vec<String>,
 ) {
@@ -372,7 +436,7 @@ fn validate_attribute_values(
                 "{} {}: Invalid {} value: {}",
                 node.name, display_name, key, value
             );
-            messages.push(context.message(node.line, message));
+            messages.push(context.message(line, message));
         }
     }
 }

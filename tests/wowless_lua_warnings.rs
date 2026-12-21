@@ -123,8 +123,10 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
         &[(
             "probe.xml",
             r#"<Ui>
-  <AnimationGroup name="AnimationGroup" looping="nonsense" />
-  <AnimationGroup name="ValidGroup" looping="REPEAT" />
+  <Frame name="LoopProbeFrame"><Animations>
+    <AnimationGroup name="AnimationGroup" looping="nonsense" />
+    <AnimationGroup name="ValidGroup" looping="REPEAT" />
+  </Animations></Frame>
 </Ui>"#,
         )],
     );
@@ -132,6 +134,210 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
     assert_eq!(
         drain_and_capture(&env),
         vec!["AnimationGroup AnimationGroup: Invalid looping value: nonsense"]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_LOCATION_XML: &str = r#"<Ui>
+  <Frame name="LoopWarningFirst">
+    <Animations>
+      <AnimationGroup looping="invalid-first" />
+      <AnimationGroup looping="REPEAT" />
+    </Animations>
+  </Frame>
+  <Frame name="LoopWarningSecond">
+    <Animations>
+      <AnimationGroup name="Spin" looping="invalid-second" />
+    </Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_uses_frame_line_at_emission() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '1')")
+        .expect("enable source location lookup");
+    let fixture = write_fixture(
+        "LoopLocationProbe",
+        "## Title: LoopLocationProbe\nprobe.xml\n",
+        &[("probe.xml", LOOPING_LOCATION_XML)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '0')")
+        .expect("disable source location lookup before delivery");
+    assert_eq!(
+        drain_and_capture(&env),
+        vec![
+            "Interface/AddOns/LoopLocationProbe/probe.xml:2 AnimationGroup AnimationGroup: Invalid looping value: invalid-first",
+            "Interface/AddOns/LoopLocationProbe/probe.xml:8 AnimationGroup Spin: Invalid looping value: invalid-second",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_REGION_CURSOR_XML: &str = r#"<Ui>
+  <Frame name="LoopCursorFrame">
+    <Frames>
+      <Button name="LoopCursorChild" />
+    </Frames>
+    <Animations><AnimationGroup name="AfterChild" looping="bad-child" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <Texture />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterTexture" looping="bad-texture" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <MaskTexture />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterMask" looping="bad-mask" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <FontString />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterFont" looping="bad-font" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <Line />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterLine" looping="bad-line" /></Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn load_source_location_warnings(addon: &str, files: &[(&str, &str)]) -> Vec<String> {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '1')")
+        .expect("enable source location lookup");
+    let toc = format!("## Title: {addon}\nprobe.xml\n");
+    let fixture = write_fixture(addon, &toc, files);
+    load_fixture(&env, &fixture);
+    drain_and_capture(&env)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_keeps_latest_region_line() {
+    let warnings = load_source_location_warnings(
+        "LoopCursorProbe",
+        &[("probe.xml", LOOPING_REGION_CURSOR_XML)],
+    );
+    assert_eq!(
+        warnings,
+        vec![
+            "Interface/AddOns/LoopCursorProbe/probe.xml:4 AnimationGroup AfterChild: Invalid looping value: bad-child",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:8 AnimationGroup AfterTexture: Invalid looping value: bad-texture",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:12 AnimationGroup AfterMask: Invalid looping value: bad-mask",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:16 AnimationGroup AfterFont: Invalid looping value: bad-font",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:20 AnimationGroup AfterLine: Invalid looping value: bad-line",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_ANCHOR_SCRIPT_XML: &str = r#"<Ui>
+  <Frame name="LoopAnchorTarget" />
+  <Frame name="LoopCursorWriters">
+    <Anchors>
+      <Anchor point="TOPLEFT" relativeTo="LoopAnchorTarget" />
+      <Anchor point="BOTTOMRIGHT" relativeTo="LoopAnchorTarget" />
+    </Anchors>
+    <Animations><AnimationGroup name="AfterAnchor" looping="bad-anchor" /></Animations>
+    <Scripts>
+      <OnLoad>LoopCursorLoaded = true</OnLoad>
+      <OnClick>LoopCursorClicked = true</OnClick>
+      <bogus />
+    </Scripts>
+    <Animations><AnimationGroup name="AfterUnsupported" looping="bad-unsupported" /></Animations>
+    <Scripts>
+      <OnEvent>local x = = 1</OnEvent>
+    </Scripts>
+    <Animations><AnimationGroup name="AfterMalformed" looping="bad-malformed" /></Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_follows_anchor_and_script_nodes() {
+    let warnings = load_source_location_warnings(
+        "LoopCursorWriters",
+        &[("probe.xml", LOOPING_ANCHOR_SCRIPT_XML)],
+    );
+    let looping: Vec<_> = warnings
+        .iter()
+        .filter(|w| w.contains(": Invalid looping value:"))
+        .collect();
+    assert_eq!(
+        looping,
+        vec![
+            "Interface/AddOns/LoopCursorWriters/probe.xml:6 AnimationGroup AfterAnchor: Invalid looping value: bad-anchor",
+            "Interface/AddOns/LoopCursorWriters/probe.xml:11 AnimationGroup AfterUnsupported: Invalid looping value: bad-unsupported",
+            "Interface/AddOns/LoopCursorWriters/probe.xml:16 AnimationGroup AfterMalformed: Invalid looping value: bad-malformed",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_NATIVE_FRAME_XML: &str = r#"<Ui>
+  <MapScene name="LoopMapScene">
+    <Animations>
+      <AnimationGroup name="AfterMapScene" looping="bad-map" />
+    </Animations>
+  </MapScene>
+  <ModelFFX name="LoopModelFFX">
+    <Animations>
+      <AnimationGroup name="AfterModelFFX" looping="bad-model" />
+    </Animations>
+  </ModelFFX>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_tracks_mapscene_and_modelfx() {
+    let warnings = load_source_location_warnings(
+        "LoopNativeFrames",
+        &[("probe.xml", LOOPING_NATIVE_FRAME_XML)],
+    );
+    assert_eq!(
+        warnings,
+        vec![
+            "Interface/AddOns/LoopNativeFrames/probe.xml:2 AnimationGroup AfterMapScene: Invalid looping value: bad-map",
+            "Interface/AddOns/LoopNativeFrames/probe.xml:7 AnimationGroup AfterModelFFX: Invalid looping value: bad-model",
+        ]
+    );
+}
+
+const TOP_LEVEL_ANIMATION_GROUP_XML: &str = r#"<Ui>
+  <AnimationGroup name="TopLevelBad" looping="bad-top" />
+  <Include file="child.xml" />
+  <AnimationGroup name="AfterInclude" looping="bad-after-include" />
+  <Script file="child.lua" />
+  <AnimationGroup name="AfterScript" looping="bad-after-script" />
+  <Frame name="TopLevelNestedFrame">
+    <Scripts>
+      <OnLoad>TopLevelNestedLoaded = true</OnLoad>
+    </Scripts>
+    <Animations>
+      <AnimationGroup name="TopLevelNested" looping="bad-nested" />
+    </Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn top_level_animation_group_does_not_warn_for_invalid_looping() {
+    let warnings = load_source_location_warnings(
+        "LoopTopLevel",
+        &[
+            ("probe.xml", TOP_LEVEL_ANIMATION_GROUP_XML),
+            ("child.xml", "<Ui><Frame name=\"LoopIncludedFrame\" /></Ui>"),
+            ("child.lua", "LoopScriptRan = true\n"),
+        ],
+    );
+    assert_eq!(
+        warnings,
+        vec![
+            "Interface/AddOns/LoopTopLevel/probe.xml:9 AnimationGroup TopLevelNested: Invalid looping value: bad-nested",
+        ]
     );
 }
 
