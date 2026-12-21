@@ -15,7 +15,8 @@ World of Warcraft: Forever 1.60.1 Beta exposes `require(moduleName)` as an impor
 - [ ] Load TOC files from the selected addon directory without an implicit repository-local replacement; physical source paths must remain consistent with the root used for module provenance.
 - [x] Resolve absolute logical paths as `Addon.Module` components without filesystem lookup; preserve requested addon and module spelling in the resolved identity.
 - [x] Resolve a leading-dot path from the caller file directory; each additional leading dot ascends one directory.
-- [x] Reject a relative path that has no caller-file origin or would escape its caller addon with `Invalid import: Relative imports may only be used within the same addon`.
+- [x] Reject a relative path without a caller-file origin with `Invalid import: Can't perform a relative import from a non-module`.
+- [x] Reject a relative path that escapes its caller addon with `Invalid import: Relative imports may only be used within the same addon`.
 - [x] Reject empty logical components, path separators, and control characters with `Invalid import: No module with that name exists`.
 
 ### Dependencies and dynamic callers
@@ -24,7 +25,6 @@ World of Warcraft: Forever 1.60.1 Beta exposes `require(moduleName)` as an impor
 - [x] Reject an undeclared cross-addon disk-file import with `Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported`.
 - [x] Exempt a dynamic caller from the cross-addon direct-dependency check for absolute paths.
 - [x] Preserve registered file provenance for delayed nested closures; dynamically compiled chunks remain dynamic even with a spoofed addon filename.
-- [x] Reject a dynamic relative request because it has no file origin. This is an explicit simulator policy; the source contract does not specify it.
 
 ### Forever import binding (simulator compatibility policy)
 
@@ -76,6 +76,7 @@ Path/dependency requirements have sixteen pure resolver tests; registry/value/pr
 - `tests/forever_bug_capture.rs` — absolute local TOC loading followed by real error-capture consumers; requires the local BugGrabber/BugSack sources.
 - `tests/sandbox_dangerous_globals.rs` — profile-specific global/secure-environment exposure and absence of host package loading.
 - `tests/wowforever_profile.rs` — distinct profile identity, client paths, TOC routing and build information.
+- `tests/wowless_loader_import.rs` — PTR and Forever optional dependencies, relative-import errors and caller origin through the real addon loader.
 
 ## Binding checkpoint — 2026-10-15
 

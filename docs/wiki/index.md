@@ -1,10 +1,14 @@
+## [2026-12-20] investigation | Wowless and native behavior
+
+[Native widget argument and parent-key rules](systems/lua-api.md#native-widget-argument-and-parent-key-rules) record the live lookup and nil-return boundaries. See also [XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), and [string trimming](../specs/string-trim.md).
+
 ## [2026-12-19] implementation | Profile enums and screen queries
 
 The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) records profile-declared enum corrections and native screen-dimension bindings from lane `wowless-generated-h`.
 
 ## [2026-12-19] implementation | XML region and animation templates
 
-[Factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations) separates literal Lua template names, XML inheritance lists, and declaration-order animation groups.
+[Factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations) covers case-insensitive template lookup, literal Lua names versus XML inheritance lists, and declaration-order animation groups.
 
 ## [2026-12-19] implementation | XML script groups and Font objects
 

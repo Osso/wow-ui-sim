@@ -20,7 +20,7 @@ mod scripts {
     pub const FORBIDDEN_CHECKOUT_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
         <ScopedModifier forbidden="true">
             <Checkout name="SyncForbiddenCheckout">
-                <Frames><Frame parentKey="Child"/></Frames>
+                <Frames><Frame name="SyncForbiddenCheckoutChild" parentKey="Child"/></Frames>
             </Checkout>
         </ScopedModifier>
     </Ui>"#;
@@ -53,12 +53,22 @@ mod scripts {
 
     pub const FORBIDDEN_IDENTITY_LUA: &str = r#"
         local forbidden = _G.SyncForbiddenCheckout
-        local normal = CreateFrame('Checkout')
-        assert(forbidden ~= nil, 'forbidden global missing')
-        assert(rawequal(forbidden:GetObjectTable(), forbidden), 'GetObjectTable must preserve forbidden identity')
-        assert(rawequal(normal:GetObjectTable(), normal), 'normal GetObjectTable identity changed')
-        assert(not rawequal(forbidden, normal), 'forbidden view must remain distinct from normal frame')
-        assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
+        local public = forbidden:GetObjectTable()
+        assert(not rawequal(forbidden, public), 'two views of the same frame must be distinct')
+        assert(rawequal(public:GetObjectTable(), public), 'public view must be stable')
+        local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+        assert(rawequal(project(public), forbidden), 'named publication must use the cached forbidden view')
+        assert(rawequal(project(forbidden), forbidden), 'projecting the forbidden view must be idempotent')
+        local unrelated = CreateFrame('Checkout')
+        local first = function() return 'from public' end
+        local second = function() return 'from forbidden' end
+        public:SetScript('OnShow', first)
+        assert(rawequal(forbidden:GetScript('OnShow'), first), 'forbidden getter must read public binding')
+        forbidden:SetScript('OnShow', second)
+        assert(rawequal(public:GetScript('OnShow'), second), 'forbidden setter must replace public binding')
+        assert(unrelated:GetScript('OnShow') == nil, 'setter must not alter other frames')
+        forbidden:SetScript('OnShow', nil)
+        assert(public:GetScript('OnShow') == nil, 'forbidden setter must clear public binding')
     "#;
 
     pub const FORBIDDEN_RECEIVER_PARENT_LUA: &str = r#"
@@ -520,16 +530,44 @@ fn load_sync_files(env: &WowLuaEnv, files: &[(&str, &str)]) {
     feature = "client-wowforever"
 ))]
 #[test]
-fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
+fn xml_layer_defaults_to_border() {
     let env = WowLuaEnv::new().unwrap();
+    let xml = r#"<Ui><Frame name="SyncLayerDefault"><Layers>
+        <Layer><Texture parentKey="Icon"/><FontString parentKey="Label"/></Layer>
+        <Layer level="OVERLAY" textureSubLevel="3"><Texture parentKey="Overlay"/></Layer>
+    </Layers></Frame></Ui>"#;
     load_sync_files(
         &env,
         &[
             ("SyncFixture.toc", scripts::SYNC_XML_TOC),
-            ("frame.xml", scripts::FORBIDDEN_CHECKOUT_XML),
+            ("frame.xml", xml),
         ],
     );
-    env.exec(scripts::FORBIDDEN_VIEW_LUA).unwrap();
+    env.exec(
+        r#"
+        local function expect(region, layer, sublevel)
+            local actual, actualSublevel = region:GetDrawLayer()
+            assert(actual == layer and actualSublevel == sublevel,
+                ('expected %s/%s, got %s/%s'):format(layer, sublevel, actual, actualSublevel))
+        end
+        expect(SyncLayerDefault.Icon, 'BORDER', 0)
+        expect(SyncLayerDefault.Label, 'BORDER', 0)
+        expect(SyncLayerDefault.Overlay, 'OVERLAY', 3)
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
+    forbidden_checkout()
+        .exec(scripts::FORBIDDEN_VIEW_LUA)
+        .unwrap();
 }
 
 #[cfg(any(
@@ -539,15 +577,9 @@ fn forbidden_scoped_frame_publishes_forbidden_view_with_distinct_methods() {
 ))]
 #[test]
 fn forbidden_scoped_frame_preserves_securecopy_modes() {
-    let env = WowLuaEnv::new().unwrap();
-    load_sync_files(
-        &env,
-        &[
-            ("SyncFixture.toc", scripts::SYNC_XML_TOC),
-            ("frame.xml", scripts::FORBIDDEN_CHECKOUT_XML),
-        ],
-    );
-    env.exec(scripts::FORBIDDEN_SECURECOPY_LUA).unwrap();
+    forbidden_checkout()
+        .exec(scripts::FORBIDDEN_SECURECOPY_LUA)
+        .unwrap();
 }
 
 #[cfg(any(
@@ -556,7 +588,127 @@ fn forbidden_scoped_frame_preserves_securecopy_modes() {
     feature = "client-wowforever"
 ))]
 #[test]
-fn forbidden_scoped_frame_preserves_public_identity() {
+fn forbidden_scoped_frame_caches_distinct_views_with_shared_script_bindings() {
+    forbidden_checkout()
+        .exec(scripts::FORBIDDEN_IDENTITY_LUA)
+        .unwrap();
+}
+
+#[cfg(all(
+    feature = "forbidden-aspects",
+    any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )
+))]
+mod forbidden_view_regressions {
+    use super::{WowLuaEnv, forbidden_checkout};
+
+    #[test]
+    fn named_view_reads_reassigned_function_field() {
+        forbidden_checkout()
+            .exec(
+                r#"
+                local view = SyncForbiddenCheckout
+                view.Fn = function() return 1 end
+                assert(view.Fn() == 1, 'initial function field must work')
+                local replacement = function() return 2 end
+                view.Fn = replacement
+                assert(view.Fn() == 2, 'named view returned the stale function')
+                assert(rawequal(view.Fn, replacement), 'lookup must return the exact function')
+            "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn named_view_hooksecurefunc_runs_the_hook() {
+        forbidden_checkout()
+            .exec(r#"
+                local view = SyncForbiddenCheckout
+                view.Fn = function(self, value) return value end
+                local seenSelf, seenValue
+                hooksecurefunc(view, 'Fn', function(self, value)
+                    seenSelf, seenValue = self, value
+                end)
+                assert(view:Fn(23) == 23, 'hook must preserve the original result')
+                assert(rawequal(seenSelf, view) and seenValue == 23, 'hook did not receive the call')
+            "#)
+            .unwrap();
+    }
+
+    #[test]
+    fn named_view_preserves_plain_callback_arguments() {
+        forbidden_checkout()
+            .exec(
+                r#"
+                local view = SyncForbiddenCheckout
+                view.cb = function(a, b) return a, b end
+                local a, b = view.cb(1, 2)
+                assert(a == 1 and b == 2, 'named view changed the callback arguments')
+            "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn projected_view_reads_public_parent_key() {
+        WowLuaEnv::new()
+            .unwrap()
+            .exec(
+                r#"
+                local parent = CreateFrame('Frame')
+                local child = CreateFrame('Frame', nil, parent)
+                parent.Child = child
+                assert(child:GetParentKey() == 'Child', 'public child must have a key')
+                local project = __secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable
+                local view = project(child)
+                assert(not rawequal(view, child), 'projection must be a distinct table')
+                assert(view:GetParentKey() == 'Child', 'projected child lost its parent key')
+            "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn named_view_reads_public_parent_key() {
+        forbidden_checkout()
+            .exec(
+                r#"
+                local view = SyncForbiddenCheckoutChild
+                local child = view:GetObjectTable()
+                assert(not rawequal(view, child), 'named view must be a distinct table')
+                assert(child:GetParentKey() == 'Child', 'public child must have its XML key')
+                assert(view:GetParentKey() == 'Child', 'named child lost its XML parent key')
+            "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn named_view_reports_taint_for_forwarded_field_write() {
+        forbidden_checkout()
+            .exec(r#"
+                local view = SyncForbiddenCheckout
+                assert(issecurevariable(view, 'flag'), 'unwritten field must be secure')
+                local function write() view.flag = 1 end
+                debug.setobjecttaint(write, 'ViewWriter')
+                write()
+                local secure, source = issecurevariable(view, 'flag')
+                assert(not secure and source == 'ViewWriter', 'named view lost the field taint')
+                assert(view.flag == 1 and view:GetObjectTable().flag == 1, 'field write must forward')
+            "#)
+            .unwrap();
+    }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn forbidden_checkout() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     load_sync_files(
         &env,
@@ -565,7 +717,7 @@ fn forbidden_scoped_frame_preserves_public_identity() {
             ("frame.xml", scripts::FORBIDDEN_CHECKOUT_XML),
         ],
     );
-    env.exec(scripts::FORBIDDEN_IDENTITY_LUA).unwrap();
+    env
 }
 
 #[cfg(all(

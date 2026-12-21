@@ -7,7 +7,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, clear_child_from_rilua_parent_key,
-    create_string, extract_frame_id, frame_id_from_stack, frame_ref, table_get,
+    create_string, extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use crate::widget::{AnchorPoint, Frame, WidgetRegistry};
@@ -16,6 +16,7 @@ use rilua::{LuaResult, Val, runtime_error};
 
 use super::font_strings::resolve_child_name;
 use super::shared::{bind_named_child_global, opt_string, resolve_region_frame_template};
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 
 // ── Hierarchy methods ─────────────────────────────────────────────────────────
 
@@ -312,37 +313,57 @@ pub(super) fn get_additional_regions(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_parent_key(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let key = find_live_parent_key(state, id)?;
-    key.into_stack(state)
+    state.push(key);
+    Ok(1)
 }
 
-fn find_live_parent_key(state: &mut LuaState, child_id: u64) -> LuaResult<Option<String>> {
-    let (parent_id, preferred) = {
-        let sim = borrow_state(state)?;
-        let Some(child) = sim.widgets.get(child_id) else {
-            return Ok(None);
-        };
-        let Some(parent_id) = child.parent_id else {
-            return Ok(None);
-        };
-        (parent_id, child.parent_key.clone())
+fn find_live_parent_key(state: &mut LuaState, child_id: u64) -> LuaResult<Val> {
+    let parent_id = borrow_state(state)?
+        .widgets
+        .get(child_id)
+        .and_then(|frame| frame.parent_id);
+    let Some(parent_id) = parent_id else {
+        return Ok(Val::Nil);
     };
-    let parent = frame_ref(state, parent_id)?;
-    // Reassigning an existing Lua key bypasses __newindex and its Rust mirror.
-    if preferred
-        .as_deref()
-        .is_some_and(|key| parent_key_points_to(state, parent, key, child_id))
-    {
-        return Ok(preferred);
-    }
-    let aliases = parent_keys_for_child(&borrow_state(state)?.widgets, parent_id, child_id);
-    Ok(aliases
-        .into_iter()
-        .find(|key| parent_key_points_to(state, parent, key, child_id)))
+    let Val::Table(parent) = frame_ref(state, parent_id)? else {
+        return Ok(Val::Nil);
+    };
+    let child = frame_ref(state, child_id)?;
+    let parent = state
+        .gc
+        .tables
+        .get(parent)
+        .ok_or_else(|| runtime_error("parent table has been collected"))?;
+    select_raw_parent_key(state, parent, child)
 }
 
-fn parent_key_points_to(state: &mut LuaState, parent: Val, key: &str, child_id: u64) -> bool {
-    let value = table_get(state, parent, key);
-    extract_frame_id(state, value) == Some(child_id)
+fn select_raw_parent_key(
+    state: &LuaState,
+    parent: &rilua::vm::table::Table,
+    child: Val,
+) -> LuaResult<Val> {
+    let mut key = Val::Nil;
+    let mut first_match = Val::Nil;
+    while let Some((next_key, value)) = parent.next(key, &state.gc.string_arena)? {
+        key = next_key;
+        let Val::Str(reference) = key else { continue };
+        if value != child {
+            continue;
+        }
+        let starts_uppercase = state
+            .gc
+            .string_arena
+            .get(reference)
+            .and_then(|text| text.data().first())
+            .is_some_and(u8::is_ascii_uppercase);
+        if starts_uppercase {
+            return Ok(key);
+        }
+        if first_match.is_nil() {
+            first_match = key;
+        }
+    }
+    Ok(first_match)
 }
 
 pub(super) fn set_parent_key(state: &mut LuaState) -> LuaResult<u32> {
@@ -401,14 +422,13 @@ fn update_parent_key_state(
     let existing_key = if clear_existing {
         None
     } else {
-        find_live_parent_key(state, child_id)?
+        let key = find_live_parent_key(state, child_id)?;
+        val_to_string(state, key)
     };
     let mut sim = borrow_state_mut(state)?;
-    let aliases_to_clear = if clear_existing {
-        parent_keys_for_child(&sim.widgets, parent_id, child_id)
-    } else {
-        Vec::new()
-    };
+    let aliases_to_clear = clear_existing
+        .then(|| parent_keys_for_child(&sim.widgets, parent_id, child_id))
+        .unwrap_or_default();
     if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
         for alias in &aliases_to_clear {
             parent.children_keys.remove(alias);
@@ -508,10 +528,12 @@ fn create_texture_like(
     object_type_name: Option<&'static str>,
 ) -> LuaResult<u32> {
     let options = read_texture_creation_options(state, object_type_name)?;
+    let inherits = options.inherits.as_deref();
     let frame_template = if object_type_name == Some("VectorGraphics") {
+        validate_optional_child_template(state, inherits)?;
         None
     } else {
-        resolve_texture_frame_template(options.inherits.as_deref())?
+        resolve_texture_frame_template(inherits)?
     };
     let texture = build_texture_frame(&options);
     register_texture_child(state, &options, texture, frame_template)
@@ -731,15 +753,11 @@ fn apply_texture_template_effects(
     widget: Val,
     inherits: Option<&str>,
 ) -> LuaResult<()> {
-    let Some(inherits) = inherits.filter(|value| !value.trim().is_empty()) else {
+    let Some(texture) = inherits.and_then(crate::xml::get_texture_template) else {
         return Ok(());
     };
-    let texture = crate::xml::TextureXml {
-        inherits: Some(inherits.to_string()),
-        ..Default::default()
-    };
-    apply_texture_template_mixins(state, widget, &texture)?;
-    if let Some(scale) = crate::xml::resolve_texture_inheritance(&texture).scale {
+    apply_texture_template_mixins(state, widget, texture.mixin.as_deref())?;
+    if let Some(scale) = texture.scale {
         let setter = table_get(state, widget, "SetScale");
         call_function_state(state, setter, &[widget, Val::Num(f64::from(scale))])?;
     }
@@ -750,15 +768,20 @@ fn apply_texture_template_effects(
 fn apply_texture_template_mixins(
     state: &mut LuaState,
     widget: Val,
-    texture: &crate::xml::TextureXml,
+    mixins: Option<&str>,
 ) -> LuaResult<()> {
+    let Some(mixins) = mixins else { return Ok(()) };
     let globals = Val::Table(state.global);
     let mixin_func = table_get(state, globals, "Mixin");
     if !matches!(mixin_func, Val::Function(_)) {
         return Ok(());
     }
-    for mixin_name in crate::xml::collect_texture_mixins(texture) {
-        let mixin_table = table_get(state, globals, &mixin_name);
+    let mut seen = std::collections::HashSet::new();
+    for mixin_name in mixins.split(',').map(str::trim) {
+        if mixin_name.is_empty() || !seen.insert(mixin_name) {
+            continue;
+        }
+        let mixin_table = table_get(state, globals, mixin_name);
         if matches!(mixin_table, Val::Table(_)) {
             call_function_state(state, mixin_func, &[widget, mixin_table])?;
         }

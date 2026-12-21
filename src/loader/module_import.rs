@@ -14,6 +14,7 @@ pub(crate) struct ModuleIdentity {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ImportError {
     NoModule,
+    RelativeNonmodule,
     RelativeOutsideAddon,
     MissingDirectDependency,
 }
@@ -22,6 +23,9 @@ impl fmt::Display for ImportError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::NoModule => "Invalid import: No module with that name exists",
+            Self::RelativeNonmodule => {
+                "Invalid import: Can't perform a relative import from a non-module"
+            }
             Self::RelativeOutsideAddon => {
                 "Invalid import: Relative imports may only be used within the same addon"
             }
@@ -46,6 +50,9 @@ pub(crate) fn resolve_import(
 ) -> Result<ModuleIdentity, ImportError> {
     let suffix = request.trim_start_matches('.');
     let leading_dots = request.len() - suffix.len();
+    if leading_dots > 0 && caller.is_none() {
+        return Err(ImportError::RelativeNonmodule);
+    }
     let components = split_components(suffix)?;
     if leading_dots == 0 {
         return resolve_absolute(&components, caller, direct_deps);
@@ -73,9 +80,6 @@ fn resolve_absolute(
     direct_deps: &[String],
 ) -> Result<ModuleIdentity, ImportError> {
     let (addon, path) = components.split_first().ok_or(ImportError::NoModule)?;
-    if path.is_empty() {
-        return Err(ImportError::NoModule);
-    }
     if let Some(caller) = caller {
         let same_addon = caller.addon.eq_ignore_ascii_case(addon);
         let declared = direct_deps
@@ -85,9 +89,14 @@ fn resolve_absolute(
             return Err(ImportError::MissingDirectDependency);
         }
     }
+    let path = if path.is_empty() {
+        vec!["init".to_string()]
+    } else {
+        path.iter().map(|part| (*part).to_owned()).collect()
+    };
     Ok(ModuleIdentity {
         addon: (*addon).to_owned(),
-        path: path.iter().map(|part| (*part).to_owned()).collect(),
+        path,
     })
 }
 
@@ -96,7 +105,7 @@ fn resolve_relative(
     caller: Option<&ModuleIdentity>,
     parent_steps: usize,
 ) -> Result<ModuleIdentity, ImportError> {
-    let caller = caller.ok_or(ImportError::RelativeOutsideAddon)?;
+    let caller = caller.ok_or(ImportError::RelativeNonmodule)?;
     let directory_len = caller
         .path
         .len()
@@ -248,7 +257,7 @@ mod tests {
         );
         assert_eq!(
             resolve_import(".Text", None, &[]),
-            Err(ImportError::RelativeOutsideAddon)
+            Err(ImportError::RelativeNonmodule)
         );
     }
 
@@ -268,9 +277,12 @@ mod tests {
     #[test]
     fn malformed_dot_names_and_filesystem_separators_are_not_aliases() {
         let caller = module("ExampleAddon", &["Core", "Logging"]);
+        assert_eq!(
+            resolve_import("ExampleAddon", Some(&caller), &[]),
+            Ok(module("ExampleAddon", &["init"]))
+        );
         for request in [
             "",
-            "ExampleAddon",
             "ExampleAddon.",
             "ExampleAddon..Core",
             ".",
@@ -316,6 +328,10 @@ mod tests {
         assert_eq!(
             ImportError::NoModule.to_string(),
             "Invalid import: No module with that name exists"
+        );
+        assert_eq!(
+            ImportError::RelativeNonmodule.to_string(),
+            "Invalid import: Can't perform a relative import from a non-module"
         );
         assert_eq!(
             ImportError::RelativeOutsideAddon.to_string(),

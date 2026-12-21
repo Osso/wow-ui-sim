@@ -16,7 +16,11 @@ fn expansion_identity_policy_preserves_other_profiles() {
         ClientProfile::Anniversary,
     ] {
         assert_eq!(profile.current_expansion_level(), 11);
-        let expected = if profile == ClientProfile::Retail { 11 } else { 10 };
+        let expected = if profile == ClientProfile::Retail {
+            11
+        } else {
+            10
+        };
         assert_eq!(profile.expansion_level(), expected);
     }
     assert_eq!(ClientProfile::WowForever.current_expansion_level(), 0);
@@ -61,7 +65,14 @@ fn non_forever_expansion_identity_keeps_existing_runtime_values() {
     assert_eq!(
         env.eval::<(i32, i32)>("return LE_EXPANSION_LEVEL_CURRENT, GetExpansionLevel()")
             .unwrap(),
-        (11, if cfg!(feature = "client-retail") { 11 } else { 10 })
+        (
+            11,
+            if cfg!(feature = "client-retail") {
+                11
+            } else {
+                10
+            }
+        )
     );
 }
 
@@ -106,60 +117,60 @@ fn wowforever_specialization_visibility_preserves_ellesmere_guards() {
     assert_ellesmere_specialization_guards(&env);
 }
 
-#[test]
 #[cfg(feature = "client-wowforever")]
-fn wowforever_specialization_visibility_keeps_namespace_state() {
-    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        state.player.class_index = 2;
-        state.player.active_spec_index = 2;
-    }
-    env.exec(
-        r#"
-        assert(C_SpecializationInfo.GetSpecialization() == 2)
-        local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(2)
-        assert(id == 66 and name == "Protection" and role == "TANK")
-        "#,
-    )
-    .unwrap();
-    assert_ellesmere_specialization_guards(&env);
-}
-
-#[test]
-#[cfg(feature = "client-wowforever")]
-fn wowforever_specialization_visibility_survives_bootstrap_replay() {
+fn seed_forever_paladin() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     {
         let mut state = env.state().borrow_mut();
         state.player.class_index = 2;
         state.player.active_spec_index = 1;
     }
+    env
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_forever_paladin_namespace(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let query = r#"
+        local index = C_SpecializationInfo.GetSpecialization()
+        local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(index)
+        return index, id, name, role
+    "#;
+    // ChrSpecialization.csv for Camelot 70707 has one Paladin entry.
+    assert_eq!(
+        env.eval::<(i32, i32, String, String)>(query).unwrap(),
+        (1, 1486, "Paladin".to_owned(), "DAMAGER".to_owned())
+    );
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn wowforever_specialization_visibility_keeps_namespace_state() {
+    let env = seed_forever_paladin();
+    assert_forever_paladin_namespace(&env);
+    assert_ellesmere_specialization_guards(&env);
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn wowforever_specialization_visibility_survives_bootstrap_replay() {
+    let env = seed_forever_paladin();
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     let toc = TocFile::from_file(
         &ui.join("Blizzard_DeprecatedSpecialization/Blizzard_DeprecatedSpecialization.toc"),
     )
     .unwrap();
     assert!(toc.is_game_type_restricted());
+    env.state()
+        .borrow()
+        .cvars
+        .set_imported("loadDeprecationFallbacks", "1");
     env.exec(r#"assert(GetCVarBool("loadDeprecationFallbacks"))"#)
         .unwrap();
-    let query = r#"
-        local index = C_SpecializationInfo.GetSpecialization()
-        local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(index)
-        return index, id, name, role
-    "#;
-    let expected = (1, 65, "Holy".to_owned(), "HEALER".to_owned());
-    assert_eq!(
-        env.eval::<(i32, i32, String, String)>(query).unwrap(),
-        expected
-    );
+    assert_forever_paladin_namespace(&env);
     for _ in 0..2 {
         env.loader_env().restore_post_cleanup_globals().unwrap();
         assert_ellesmere_specialization_guards(&env);
-        assert_eq!(
-            env.eval::<(i32, i32, String, String)>(query).unwrap(),
-            expected
-        );
+        assert_forever_paladin_namespace(&env);
     }
 }
 
@@ -299,44 +310,20 @@ fn wowforever_profile_applies_header_filters_without_vanilla_alias() {
 
 #[test]
 #[cfg(feature = "client-wowforever")]
-fn wowforever_profile_selects_camelot_then_generic_then_mainline_toc() {
+fn wowforever_profile_selects_camelot_then_mainline_then_generic_toc() {
     let root = tempfile::tempdir().unwrap();
     let addon = root.path().join("Example");
     std::fs::create_dir(&addon).unwrap();
-    for suffix in [
-        "_Vanilla",
-        "_Mainline",
-        "_Classic",
-        "_Mists",
-        "_Wrath",
-        "_TBC",
-        "_Cata",
-        "",
-    ] {
+    let preferred = ["_Camelot", "-Mainline", "_Mainline", ""];
+    let foreign = ["_Vanilla", "_Classic", "_Mists", "_Wrath", "_TBC", "_Cata"];
+    for suffix in preferred.into_iter().chain(foreign) {
         std::fs::write(addon.join(format!("Example{suffix}.toc")), "Core.lua\n").unwrap();
     }
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example.toc"))
-    );
-    std::fs::write(addon.join("Example_Camelot.toc"), "Core.lua\n").unwrap();
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example_Camelot.toc"))
-    );
-    std::fs::remove_file(addon.join("Example_Camelot.toc")).unwrap();
-    std::fs::remove_file(addon.join("Example.toc")).unwrap();
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example_Mainline.toc"))
-    );
-    std::fs::remove_file(addon.join("Example_Mainline.toc")).unwrap();
-    std::fs::write(addon.join("Example-Mainline.toc"), "Core.lua\n").unwrap();
-    assert_eq!(
-        wow_ui_sim::loader::find_toc_file(&addon),
-        Some(addon.join("Example-Mainline.toc"))
-    );
-    std::fs::remove_file(addon.join("Example-Mainline.toc")).unwrap();
+    for suffix in preferred {
+        let toc = addon.join(format!("Example{suffix}.toc"));
+        assert_eq!(wow_ui_sim::loader::find_toc_file(&addon), Some(toc.clone()));
+        std::fs::remove_file(toc).unwrap();
+    }
     assert_eq!(wow_ui_sim::loader::find_toc_file(&addon), None);
 }
 

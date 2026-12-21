@@ -126,6 +126,35 @@ fn test_string_trim_one_string_return_control() {
         .unwrap();
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn string_trim_requires_valid_types_and_trims_raw_bytes() {
+    env()
+        .exec(
+            r#"
+        local trim = string.trim
+        local usage = 'Usage: local trimmed = string.trim(str [, characters])'
+        local function bad(index, ...)
+            local ok, err = pcall(trim, ...)
+            local pattern = '^bad argument #' .. index .. ' to .- %((.*)%)$'
+            assert(not ok and err:match(pattern) == usage, tostring(err))
+        end
+        bad(1)
+        bad(1, nil)
+        bad(1, false)
+        bad(2, 'ok', {})
+        local zero = string.char(0)
+        assert(debug.getinfo(trim).what == 'C')
+        assert(trim(0.1 + 0.2) == '0.3' and trim('121word212', 12) == 'word')
+        assert(trim(' \t' .. zero .. ' a ' .. zero .. '\r\n', nil) == zero .. ' a ' .. zero)
+        assert(trim(zero .. 'a' .. zero .. 'b' .. zero, zero) == 'a' .. zero .. 'b')
+        assert(trim(zero .. zero, zero) == '' and trim('') == '')
+        assert(trim(' \r\n\t') == '' and trim(' a ', '') == ' a ')
+    "#,
+        )
+        .unwrap();
+}
+
 // ============================================================================
 // strsplit
 // ============================================================================
@@ -256,6 +285,32 @@ fn test_table_wipe_alias() {
         )
         .unwrap();
     assert_eq!(count, 0);
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn table_wipe_checks_type_and_returns_the_cleared_input() {
+    env().exec(r#"
+        local wipe = table.wipe
+        assert(debug.getinfo(wipe).what == 'C')
+        local function rejects(actual, ...)
+            local ok, err = pcall(wipe, ...)
+            local reason = 'table expected, got ' .. actual
+            assert(not ok and err:match('^bad argument #1 to .- %((.*)%)$') == reason, tostring(err))
+        end
+        rejects('no value')
+        rejects('nil', nil)
+        rejects('number', 12)
+        rejects('string', 'x')
+        local ok, err = pcall(function() table.wipe() end)
+        assert(not ok and err:match("bad argument #1 to 'wipe' %(table expected, got no value%)$"), tostring(err))
+        local first = { 'value', mark = true }
+        local second = { [4] = false, label = first }
+        for _, input in ipairs({first, second}) do
+            local results = { wipe(input) }
+            assert(#results == 1 and rawequal(results[1], input) and next(input) == nil)
+        end
+    "#).unwrap();
 }
 
 #[test]

@@ -7,9 +7,11 @@ fn clamp_requires_number_arguments_and_handles_inverted_limits() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
+        local usage = 'Usage: local clampedValue = math.clamp(value, minimum, maximum)'
         local function bad(index, ...)
             local ok, reason = pcall(math.clamp, ...)
-            assert(not ok and reason:find('bad argument #' .. index, 1, true), tostring(reason))
+            local pattern = '^bad argument #' .. index .. ' to .- %((.*)%)$'
+            assert(not ok and reason:match(pattern) == usage, tostring(reason))
         end
         bad(1, '5', 2, 3)
         bad(2, 5, nil, 3)

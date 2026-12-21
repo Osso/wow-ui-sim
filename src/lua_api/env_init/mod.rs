@@ -93,6 +93,11 @@ fn initialize_bootstrap_registry_and_secure_base(
     state: &Rc<RefCell<SimState>>,
 ) -> crate::Result<()> {
     registry::init_registry_tables(lua, state)?;
+    #[cfg(modern_retail_api)]
+    {
+        super::globals::real::table_extensions::register_wipe(lua.state_mut())?;
+        super::globals::real::string_extensions::register_trim(lua.state_mut())?;
+    }
     bootstrap::init_shared_bootstrap(lua)?;
     if crate::client_profile::is_active_retail_12_1_5() {
         // R88ag/R88af.3 formatter; other profiles keep master's patch (timer_layout). Evidence: pr46-49-decomp-answers.md, sections R88ag, R88af.3.
@@ -247,8 +252,7 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-0")]
     crate::ptr::compat_bootstrap::init(lua)?;
     if crate::loader::addon_modules::enabled() {
-        let publish_require =
-            crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+        let publish_require = crate::loader::addon_modules::publishes_require();
         crate::loader::addon_modules::initialize(lua.state_mut(), publish_require)?;
     }
     #[cfg(feature = "client-wowforever")]

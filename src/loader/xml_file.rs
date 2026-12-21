@@ -19,11 +19,8 @@ use super::error::LoadError;
 use super::file_diagnostics::{
     is_recorded_xml_failure, record_file_diagnostic, uses_wrath_file_diagnostics,
 };
-use super::helpers::{resolve_path_case_insensitive, resolve_path_with_fallback};
-use super::lua_file::{
-    addon_chunk_name, addon_virtual_path, load_lua_file_named, normalize_addon_relative,
-    xml_file_chunk_name,
-};
+use super::helpers::resolve_xml_path_with_virtual;
+use super::lua_file::{addon_virtual_path, load_lua_file_named, xml_file_chunk_name};
 use super::xml_frame::create_frame_from_xml;
 
 /// Load an XML file, processing its elements.
@@ -35,17 +32,15 @@ pub fn load_xml_file(
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
-    let declared = path
-        .strip_prefix(ctx.addon_root)
-        .map(|relative| normalize_addon_relative(&relative.to_string_lossy()))
-        .unwrap_or_else(|_| normalize_addon_relative(&path.to_string_lossy()));
-    load_xml_file_declared(env, path, &declared, ctx, timing, warnings)
+    let relative = path.strip_prefix(ctx.addon_root).unwrap_or(path);
+    let declared_path = xml_file_chunk_name(ctx, &relative.to_string_lossy());
+    load_xml_file_declared(env, path, &declared_path, ctx, timing, warnings)
 }
 
 pub(crate) fn load_xml_file_declared(
     env: &LoaderEnv<'_>,
     path: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
@@ -63,7 +58,7 @@ pub(crate) fn load_xml_file_declared(
         &ui.elements,
         &raw_tags,
         xml_dir,
-        declared_rel,
+        declared_path,
         ctx,
         timing,
         warnings,
@@ -121,7 +116,7 @@ fn load_xml_elements(
     elements: &[XmlElement],
     raw_tags: &[String],
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
@@ -133,7 +128,7 @@ fn load_xml_elements(
             continue;
         }
         let outcome =
-            load_timed_element(env, element, xml_dir, declared_rel, ctx, timing, warnings);
+            load_timed_element(env, element, xml_dir, declared_path, ctx, timing, warnings);
         lua_count += settle_xml_element(env, element, outcome, &mut first_include_error)?;
     }
     first_include_error.map_or(Ok(lua_count), Err)
@@ -192,7 +187,7 @@ fn load_timed_element(
     env: &LoaderEnv<'_>,
     element: &XmlElement,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
@@ -203,7 +198,7 @@ fn load_timed_element(
         env,
         element,
         xml_dir,
-        declared_rel,
+        declared_path,
         ctx,
         timing,
         warnings,
@@ -221,13 +216,13 @@ fn process_completed_top_level_element(
     env: &LoaderEnv<'_>,
     element: &XmlElement,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
     if resolve_frame_element(element).is_none() {
-        return process_element(env, element, xml_dir, declared_rel, ctx, timing, warnings);
+        return process_element(env, element, xml_dir, declared_path, ctx, timing, warnings);
     }
     let constructed = process_timed_frame(env, element, ctx, timing)?;
     if constructed {
@@ -245,20 +240,20 @@ fn process_element(
     env: &LoaderEnv<'_>,
     element: &XmlElement,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
     match element {
         XmlElement::Script(s) | XmlElement::ScriptLower(s) => {
-            process_script(env, s, xml_dir, declared_rel, ctx, timing, warnings)
+            process_script(env, s, xml_dir, declared_path, ctx, timing, warnings)
         }
         XmlElement::Include(i) | XmlElement::IncludeLower(i) => {
-            process_include(env, i, xml_dir, declared_rel, ctx, timing, warnings)
+            process_include(env, i, xml_dir, declared_path, ctx, timing, warnings)
         }
         XmlElement::ScopedModifier(scoped) => {
-            process_scoped_modifier(env, scoped, xml_dir, declared_rel, ctx, timing, warnings)
+            process_scoped_modifier(env, scoped, xml_dir, declared_path, ctx, timing, warnings)
         }
         _ => apply_xml_declaration(env, element, ctx, timing).map(|()| 0),
     }
@@ -397,7 +392,7 @@ fn process_scoped_modifier(
     env: &LoaderEnv<'_>,
     scoped: &crate::xml::ScopedModifierXml,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
@@ -413,7 +408,7 @@ fn process_scoped_modifier(
         env,
         scoped,
         xml_dir,
-        declared_rel,
+        declared_path,
         ctx,
         timing,
         warnings,
@@ -442,14 +437,14 @@ fn scoped_modifier_children(
     env: &LoaderEnv<'_>,
     scoped: &crate::xml::ScopedModifierXml,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
     count: &mut usize,
 ) -> Result<(), LoadError> {
     for child in &scoped.elements {
-        *count += process_element(env, child, xml_dir, declared_rel, ctx, timing, warnings)?;
+        *count += process_element(env, child, xml_dir, declared_path, ctx, timing, warnings)?;
     }
     Ok(())
 }
@@ -711,7 +706,7 @@ fn process_script(
     env: &LoaderEnv<'_>,
     s: &crate::xml::ScriptXml,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
@@ -720,14 +715,14 @@ fn process_script(
         let Some(file) = env.toc_cache().locale.selected_file_path(file) else {
             return Ok(0);
         };
-        load_xml_script_reference(env, file, xml_dir, declared_rel, ctx, timing, warnings)?
+        load_xml_script_reference(env, file, xml_dir, declared_path, ctx, timing, warnings)?
     } else {
         0
     };
     let Some(inline) = &s.inline else {
         return Ok(file_count);
     };
-    let chunk_name = format!("{}:<Scripts>", xml_file_chunk_name(ctx, declared_rel));
+    let chunk_name = format!("{declared_path}:<Scripts>");
     run_inline_script(env, ctx, inline, &chunk_name, timing)?;
     Ok(file_count + 1)
 }
@@ -736,14 +731,13 @@ fn load_xml_script_reference(
     env: &LoaderEnv<'_>,
     file: &str,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext<'_>,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
 ) -> Result<usize, LoadError> {
-    let script_path = resolve_path_with_fallback(xml_dir, ctx.addon_root, file);
-    let declared_child = resolve_declared_child(ctx, declared_rel, file);
-    let chunk_name = addon_chunk_name(ctx, &declared_child);
+    let (script_path, virtual_path) = resolve_xml_child(ctx, xml_dir, declared_path, file);
+    let chunk_name = format!("@{virtual_path}");
     let result =
         load_xml_lua_file(env, &script_path, &chunk_name, ctx, timing, warnings).map(|_| 1);
     if uses_wrath_file_diagnostics() {
@@ -903,7 +897,7 @@ fn process_include(
     env: &LoaderEnv<'_>,
     i: &crate::xml::IncludeXml,
     xml_dir: &Path,
-    declared_rel: &str,
+    declared_path: &str,
     ctx: &AddonContext,
     timing: &mut LoadTiming,
     warnings: &mut Vec<String>,
@@ -911,32 +905,29 @@ fn process_include(
     let Some(file) = env.toc_cache().locale.selected_file_path(&i.file) else {
         return Ok(0);
     };
-    let include_path = resolve_path_with_fallback(xml_dir, ctx.addon_root, file);
-    let declared_child = resolve_declared_child(ctx, declared_rel, file);
+    let (include_path, virtual_path) = resolve_xml_child(ctx, xml_dir, declared_path, file);
     if file.ends_with(".lua") {
         // In WoW, Lua errors in <Script file="..."> includes are caught and don't
         // abort XML file processing — same as inline <Script> elements.
-        let chunk_name = addon_chunk_name(ctx, &declared_child);
+        let chunk_name = format!("@{virtual_path}");
         if let Err(e) = load_xml_lua_file(env, &include_path, &chunk_name, ctx, timing, warnings) {
             tracing::warn!("Script file include error ({}): {}", i.file, e);
         }
         Ok(1)
     } else {
-        load_xml_file_declared(env, &include_path, &declared_child, ctx, timing, warnings)
+        load_xml_file_declared(env, &include_path, &virtual_path, ctx, timing, warnings)
     }
 }
 
-fn resolve_declared_child(ctx: &AddonContext<'_>, declared_rel: &str, child: &str) -> String {
-    let parent = declared_rel
-        .rsplit_once('/')
-        .map(|(directory, _)| directory)
-        .unwrap_or("");
-    let child_relative = normalize_addon_relative(&format!("{parent}/{child}"));
-    if resolve_path_case_insensitive(ctx.addon_root, &child_relative).is_some() {
-        child_relative
-    } else {
-        normalize_addon_relative(child)
-    }
+fn resolve_xml_child(
+    ctx: &AddonContext<'_>,
+    xml_dir: &Path,
+    declared_path: &str,
+    child: &str,
+) -> (std::path::PathBuf, String) {
+    let parent = declared_path.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let addon_root = format!("Interface/AddOns/{}", ctx.name);
+    resolve_xml_path_with_virtual(xml_dir, ctx.addon_root, parent, &addon_root, child)
 }
 
 fn continue_wrath_parent_after_child(

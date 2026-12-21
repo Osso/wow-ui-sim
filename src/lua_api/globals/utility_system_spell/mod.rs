@@ -56,6 +56,21 @@ pub fn wipe(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
 
+    wipe_table(state, table_ref)
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn table_wipe(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Table(table) = stack_val(state, 1) else {
+        return Err(rilua::stdlib::type_error(state, 0, "table"));
+    };
+    wipe_table(state, table)
+}
+
+fn wipe_table(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<u32> {
     super::real::table_freeze::ensure_mutable(state, table_ref)?;
     let mut keys = Vec::new();
     if let Some(table) = state.gc.tables.get(table_ref) {
@@ -72,8 +87,7 @@ pub fn wipe(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     state.gc.barrier_back(table_ref);
-
-    state.push(t);
+    state.push(Val::Table(table_ref));
     Ok(1)
 }
 

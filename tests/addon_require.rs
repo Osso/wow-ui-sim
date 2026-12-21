@@ -73,6 +73,7 @@ mod forever {
                     (
                         "SmartNavigation.lua",
                         r#"
+                        assert(rawequal(import, require), 'module surfaces must share the direct callable')
                         local Utility = import('.Utility')
                         local _, private = ...
                         private.utility = Utility
@@ -114,11 +115,11 @@ mod forever {
                     "First.lua",
                     r#"
                     for _, name in ipairs({'.First', '.Later', '.Absent', '.OnDisk'}) do
-                        local ok, err = pcall(import, name)
+                        local ok, err = pcall(function() return import(name) end)
                         assert(not ok and string.find(err,
                             'Invalid import: No module with that name exists', 1, true))
                     end
-                    local ok, err = pcall(import, 'ImportLibrary.Value')
+                    local ok, err = pcall(function() return import('ImportLibrary.Value') end)
                     assert(not ok and string.find(err,
                         'Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported',
                         1, true))
@@ -165,9 +166,9 @@ mod forever {
                     return import('.Value')
                 end
                 function BorrowedModuleCannotEscape()
-                    local ok, err = pcall(import, '..Value')
+                    local ok, err = pcall(function() return import('..Value') end)
                     assert(not ok and err:find('Relative imports may only be used within the same addon', 1, true))
-                    ok, err = pcall(import, 'ImportUnrelated.Value')
+                    ok, err = pcall(function() return import('ImportUnrelated.Value') end)
                     assert(not ok and err:find('direct dependency', 1, true))
                 end
                 return ReadBorrowedModule
@@ -311,7 +312,9 @@ mod forever {
                 function DelayedModuleImports()
                     assert(require('.Startup') == 'startup')
                     assert(require('..UI.Panel') == 'panel')
-                    local ok, err = pcall(require, '...ExampleLibrary.Formatting.Text')
+                    local ok, err = pcall(function()
+                        return require('...ExampleLibrary.Formatting.Text')
+                    end)
                     assert(not ok and string.find(err, 'Invalid import: Relative imports may only be used within the same addon', 1, true))
                     return true
                 end
@@ -367,7 +370,7 @@ mod forever {
         );
         addons.load("Outer", "## Dep: Middle", &[("Read.lua", r#"
             function OuterImport()
-                local ok, err = pcall(require, 'Library.Value')
+                local ok, err = pcall(function() return require('Library.Value') end)
                 assert(not ok and string.find(err, 'Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported', 1, true))
                 assert(MiddleImport() == 29)
             end

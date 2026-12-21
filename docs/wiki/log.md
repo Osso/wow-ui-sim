@@ -1,3 +1,15 @@
+## [2026-12-20] implementation | Forbidden view review
+
+Separated [named-view field policy](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) from native evidence and recorded [public parent-key identity](systems/lua-api.md#native-widget-argument-and-parent-key-rules), PTR evidence limits, and the retained [Wowless-only heartbeat rules](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17).
+
+## [2026-12-20] investigation | Wowless and native behavior
+
+Recorded native and Wowless evidence for [widget arguments and parent keys](systems/lua-api.md#native-widget-argument-and-parent-key-rules), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), [standard-library entries](../specs/lua-table-extensions.md#tablewipe), [XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), and [immediate event removal](../specs/frame-event-removal.md).
+
+## [2026-12-20] implementation | Region-template name matching
+
+Updated [factory name lookup](systems/xml-template-system.md#factory-names-and-xml-declarations) after the case-insensitive validation check accepted names that the region resolver could not apply.
+
 ## [2026-12-19] implementation | Profile enums and screen queries
 
 Updated the [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-queries-2026-12-19-lane-h) with lane H's pinned Forever enum corrections, table-identity preservation, and live Rust screen-dimension bindings. Product declarations and selected Blizzard consumers supply the evidence; unobserved native constants and event behavior remain outside this change.
@@ -6,9 +18,17 @@ Updated the [Lua API system](systems/lua-api.md#profile-enum-publication-and-dis
 
 Recorded [literal Lua factory names and XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), including enum defaults and bounds on scale-animation evidence.
 
+## [2026-12-19] investigation | Forever module caller attribution
+
+The generic Lua wrapper replaced module caller frames at tail calls. Recorded why [Forever uses a direct module alias](systems/addon-module-imports.md#content).
+
 ## [2026-12-19] implementation | XML script groups and Font objects
 
 Recorded the [duplicate XML binding cause](systems/addon-loading.md#fast-xml-script-groups) and the Font object behavior in the [Lua API system](systems/lua-api.md). Correct invalid-type diagnostics now let Wowless reach its Font checks; they did not change Font methods themselves.
+
+## [2026-12-18] implementation | TOC filename precedence
+
+Recorded [profile suffix order and the Anniversary Vanilla exception](systems/client-profiles.md#toc-discovery-srcloadermodrs).
 
 ## [2026-12-18] implementation | Heartbeat layout visibility
 

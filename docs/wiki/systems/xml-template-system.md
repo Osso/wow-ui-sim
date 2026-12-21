@@ -50,7 +50,11 @@ Property resolution per template walk:
 
 ## Factory names and XML declarations
 
+**CLEANROOM-VERIFIED (item 9, Retail 70688 / Forever 70707):** An XML `<Layer>` without `level` uses `BORDER`; an omitted `textureSubLevel` uses `0`. A missing `<Size>` leaves the stored dimensions untouched; they start at 0×0. Named top-level virtual elements register as templates. The Texture loader applies inherited fields before local fields. Native post-layout size queries and the remaining exact Wowless template expectations are **WOWLESS-ONLY / UNKNOWN** under this finding. **INFERRED (PTR):** The simulator applies the `BORDER`/0 layer default to PTR; item 9 covers only Retail 70688 and Forever 70707.
+
 `CreateFrame` and XML `inherits` can apply a template list. The Lua animation, animation-group, and region factories resolve one literal declaration before they allocate the instance. A missing declaration is not an empty template. XML animation-group construction still applies its `inherits` list through the XML path. A frame can declare more than one `<Animations>` section; the loader visits the groups in declaration order. The [animation factory contract](../../specs/animation-factory.md) separates these rules from native error text and security behavior.
+
+Region and animation factories fold ASCII letter case in XML template names but keep leading and trailing whitespace (clean-room 2026-12-20 item 10, Retail 70688 and Forever 70707). XML `inherits` lists have separate separator rules. Named Font objects still use exact Lua keys. An unknown region template reports `unknown template <name>` before allocation.
 
 XML region enums are resolved before updating widget state. The lower-case attribute spellings `justifyh`, `justifyv`, `alphamode`, and `scaleanimationmode` map to the same declarations as the Blizzard camel-case spellings. In `EncounterWarningsViewElements.xml`, `EncounterWarningsTextElementTemplate` declares `scaleAnimationMode="Vertex"`; The modeled getter exposes this declaration on `CriticalEncounterWarnings.View.Text`. This does not establish renderer parity for scale animations.
 

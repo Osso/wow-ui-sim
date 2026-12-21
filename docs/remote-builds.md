@@ -121,9 +121,31 @@ are resolved on every build.
 
 ### Linux test dylib and codegen units
 
-On Linux, `tests/integration.rs` links `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into the test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 16`.
+On Linux, `tests/integration.rs` links `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into the test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev]` sets `lto = "off"` and `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 256` (2026-12-20).
 
 Measured 2026-10-29 on an incremental-primed slot (one-line library edit, `CPUUsageNSec` of the slot unit): static ~98 CPU-s; dylib only 78–95; dylib + 16 codegen units 58–75 (median 68). The first cold build with 16 codegen units cost ~488 CPU-s. The ≤60 CPU-s target is not yet met. Raw receipts and the Cargo timing report are kept in the private handoff (compile-edit-60).
+
+Measured 2026-12-20 at `c2bec7ceca` (Retail `cargo test --no-run --lib --test integration --bin wow-sim -j 1`, retained incremental cache, process-tree CPU-s; private handoff incremental-knob-trials-b). With `lto = false`, rustc still runs local ThinLTO, which regenerated 15 of 16 core objects on each semantic edit:
+
+| Edit | `lto = false`, 16 CGUs | `lto = "off"`, 256 CGUs |
+|---|---:|---:|
+| doc comment | 199 | 185 |
+| C API body | 623 | 147 |
+| Lua API body | 641 | 131 |
+| test body | 156 | 146 |
+
+The `lto = "off"` profile runs tests and `lua-errors` about 10–13% slower. The remaining ~130–185 CPU-s floor is frontend, metadata and relinking of the whole core crate.
+
+Edit loop. Measured 2026-12-20 at `c3437bd9c0` (Retail, retained incremental cache, process-tree CPU-s; private handoff crate-domain-split). The focused loop builds only `--test integration`; it skips the core, GUI and wow-sim unit-test harnesses and their links:
+
+| Edit | Full `--lib --test integration --bin wow-sim` | Focused `cargo test --no-run --test integration` |
+|---|---:|---:|
+| C API body | 99 | 37 |
+| Lua API body | 89 | 44 |
+| test body | 36 | 27 |
+| loader body | 68 | 55 |
+
+Iterate with the focused loop, keep the same argv so the cache stays warm, and run the full target set and other profiles once at the end. Bytes written: focused C API edit 2.7 GB (1.7 GB incremental cache), full Retail build without incremental 2.8 GB, first incremental full build 9.2 GB.
 
 ### Slot size limit
 
@@ -255,6 +277,23 @@ Build receipts record allocated bytes before, freed and remaining in
 adds `incremental_release`. Manual release prints the removal report when it
 deletes anything.
 
+### SSD write budget
+
+Slot builds are the project's main source of SSD writes (2026-12-20 cgroup sample:
+25.3 MB/s for this project). A full Retail test build with `--incremental` adds
+about 5 GB of incremental cache (knob-trials prime: 5.05 GB). That cache is
+wiped on any change of Cargo argv or feature set and on release, so a build that
+is not followed by a rebuild with the same argv writes it for nothing.
+
+- Use `--incremental` only for an edit loop: the same lane rebuilds the same
+  Cargo argv in the same retained slot after an edit. Verifiers and one-shot
+  gates (each profile built once) must not pass it.
+- Finish all builds of one profile before switching to the next; alternating
+  profiles with `--incremental` rewrites the cache at every switch.
+- Build test or binary artifacts only for profiles whose executables you run.
+  Use `cargo check --lib --tests` for warning-only gates; it writes metadata,
+  not object code.
+
 ### Source freshness and receipts
 
 The fixed source mount hides worktree changes from Cargo's path identity. Older
@@ -266,11 +305,11 @@ guard accepts. The separate `slot-N/.source-identity.json` records attempts,
 including building, failed, and rejected runs; it never supplies the content or
 artifact baseline. Existing attempt-only slots have no verified baseline and
 receive the conservative unknown-source checks.
-Before Cargo starts, a changed verified identity refreshes mtimes for the
-content changes and current dirty/untracked paths without changing bytes. Content
-change candidates come from the HEAD-to-HEAD diff and both trees' dirty/untracked
-paths. A candidate counts only if its content digest differs from the previous
-verified receipt's `source_hashes`, or that receipt has no digest for the path.
+Before Cargo starts, a normal build in the same verified worktree refreshes
+mtimes only for content changes, without changing bytes. Content change
+candidates come from the HEAD-to-HEAD diff and both trees' dirty/untracked paths.
+A candidate counts only if its content digest differs from the previous verified
+receipt's `source_hashes`, or that receipt has no digest for the path.
 The hashes are the pre-build source snapshot already used by certification;
 old receipts without these hashes remain conservative. Thus editing one file in
 a primed dirty tree does not classify every unchanged dirty file as new content.
@@ -286,17 +325,18 @@ Otherwise, an unknown baseline or unsuccessful previous attempt derives input ro
 offline `cargo metadata --no-deps`:
 package manifest directories and path dependency directories, plus root
 `build.rs`, `Cargo.toml`, and `Cargo.lock`. All tracked files under those roots
-are refreshed. This repository's root package also covers build-script inputs
-in `build/`, `installer/`, `native/intl/`, and `tests/`. If metadata fails, all
-tracked files are refreshed. A root package therefore also refreshes its docs;
-this conservative full refresh is needed when prior source is unknown or the
-previous build did not succeed. When the verified worktree path differs from
-this build's worktree, every tracked package input is also refreshed once, even
-when HEAD and dirty content match. Each worktree has its own file mtimes, so a
-path crate that matches the previous tree can still be older than an artifact
-in this slot that an earlier worktree built from different content. Cargo would
-report that artifact `fresh=true` and reuse the wrong bytes. The refresh forces
-one re-fingerprint of the workspace and path crates; registry dependencies stay
+are refreshed, as are current dirty and untracked paths. This repository's root
+package also covers build-script inputs in `build/`, `installer/`, `native/intl/`,
+and `tests/`. If metadata fails, all tracked files are refreshed. A root package
+therefore also refreshes its docs; this conservative full refresh is needed when
+prior source is unknown or the previous build did not succeed. When the verified
+worktree path differs from this build's worktree, tracked package inputs and
+current dirty and untracked paths are also refreshed once, even when HEAD and
+dirty content match. Each worktree has its own file mtimes, so a path crate
+that matches the previous tree can still be older than an artifact in this slot
+that an earlier worktree built from different content. Cargo would report that
+artifact `fresh=true` and reuse the wrong bytes. The refresh forces one
+re-fingerprint of the workspace and path crates; registry dependencies stay
 cached.
 
 Each unit writes `slot-N/receipts/UNIT.json` with its source identity, changed
@@ -391,8 +431,8 @@ only by mtime refresh require `fresh=false`; executables also require a current
 hash, but identical rebuilt bytes are accepted.
 For a fresh artifact, a root `Cargo.lock` change does not reject reuse when its
 package and transitive dependency closure is unchanged. The closure digest covers
-each reachable package's name, version, source, checksum, and sorted dependency list. Other input checks are unchanged.
-The existing conservative root derivation and source mtime refresh are unchanged.
+each reachable package's name, version, source, checksum, and sorted dependency
+list. The lockfile exception does not change other input checks or source refresh.
 
 The slot-wide identity is only a source-refresh baseline, not proof that every
 cached profile or metadata hash was built from that tree. Each reported repo-owned

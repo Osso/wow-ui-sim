@@ -6,16 +6,19 @@ use crate::widget::{Anchor, AnchorPoint, Frame, WidgetRegistry, WidgetType};
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
-/// Convert a Lua number or numeric string the way native frame setters do.
 pub(crate) fn numeric_f32(state: &LuaState, value: Val) -> Option<f32> {
+    numeric_f64(state, value).map(|number| number as f32)
+}
+
+/// Convert a Lua number or numeric string without narrowing its precision.
+pub(crate) fn numeric_f64(state: &LuaState, value: Val) -> Option<f64> {
     match value {
-        Val::Num(number) => Some(number as f32),
+        Val::Num(number) => Some(number),
         Val::Str(reference) => state
             .gc
             .string_arena
             .get(reference)
-            .and_then(|string| crate::c_api::helpers::parse_numeric_string(string.data()))
-            .map(|number| number as f32),
+            .and_then(|string| crate::c_api::helpers::parse_numeric_string(string.data())),
         _ => None,
     }
 }

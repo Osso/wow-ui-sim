@@ -1,8 +1,9 @@
 use super::super::shared::{opt_bool, opt_string, val_to_f64};
 use crate::lua_api::frame::methods::methods_hierarchy::reparent_widget;
 use crate::lua_api::globals::create_frame::helpers_shared::create_frame_instance;
+use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
-use crate::lua_bridge::{IntoStack, stack_val};
+use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use crate::widget::WidgetType;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -19,28 +20,23 @@ pub(super) fn scene_create_actor(state: &mut LuaState) -> LuaResult<u32> {
 fn scene_create_actor_inner(state: &mut LuaState) -> LuaResult<u32> {
     let scene_id = frame_id_from_stack(state, 1)?;
     let name = opt_string(state, 2);
-    let template_name = opt_string(state, 3);
-    let actor_template = resolve_actor_template(template_name.as_deref())?;
+    let template_name = Option::<String>::from_stack(state, 3)?;
+    let actor_template = template_name
+        .as_deref()
+        .filter(|name| !name.trim().is_empty())
+        .and_then(crate::xml::get_actor_template);
+    let template_name = if actor_template.is_some() {
+        None
+    } else {
+        validate_optional_child_template(state, template_name.as_deref())?
+    };
     let tag = name.clone();
     let actor_id = create_actor_frame(state, scene_id, name)?;
-    apply_actor_template_choice(state, actor_id, template_name.as_deref(), actor_template)?;
+    apply_actor_template_choice(state, actor_id, template_name, actor_template)?;
     register_actor_in_scene(state, scene_id, actor_id, tag)?;
     let actor = frame_ref(state, actor_id)?;
     state.push(actor);
     Ok(1)
-}
-
-fn resolve_actor_template(template_name: Option<&str>) -> LuaResult<Option<crate::xml::ActorXml>> {
-    let actor_template = template_name.and_then(crate::xml::get_actor_template);
-    if let Some(template_name) = template_name
-        && actor_template.is_none()
-        && crate::xml::get_template(template_name).is_none()
-    {
-        return Err(rilua::runtime_error(format!(
-            "Unknown template: {template_name}"
-        )));
-    }
-    Ok(actor_template)
 }
 
 fn create_actor_frame(state: &mut LuaState, scene_id: u64, name: Option<String>) -> LuaResult<u64> {

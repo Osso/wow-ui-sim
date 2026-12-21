@@ -212,7 +212,10 @@ debug = "line-tables-only"
 
 [profile.dev]
 incremental = true
-lto = false
+# Disable local ThinLTO: it re-optimizes 15 of 16 core objects on every semantic edit.
+# Measured with 256 core CGUs: C API edit 623 -> 147 CPU-s, Lua API edit 641 -> 131;
+# test runtime ~10-13% slower (user decision 2026-12-20, knob-trials-b report).
+lto = "off"
 # CPU-time trial: omit debug metadata; filename/line backtraces are unavailable.
 debug = 0
 # Hit-grid rebuilds, layout resolution, and texture decode are pure data
@@ -225,9 +228,9 @@ opt-level = 1
 opt-level = 3
 
 [profile.dev.package.wow-ui-sim-core]
-# Fewer codegen units for the edited crate: one-line-edit test rebuild median 68 CPU-s
-# with the Linux test dylib (static: ~98). See docs/remote-builds.md.
-codegen-units = 16
+# Many small codegen units let incremental builds reuse 255/256 objects after an edit.
+# See docs/remote-builds.md.
+codegen-units = 256
 
 [profile.test]
 # Keep the same debug-info policy for test executables and dependencies.

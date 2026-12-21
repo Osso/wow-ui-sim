@@ -1046,17 +1046,14 @@ def prepare_source(worktree, previous, attempted=None):
     changed = set(content_changed)
     last_attempt = attempted if attempted is not None else previous
     retry = bool(last_attempt and last_attempt.get("result", "success") != "success")
-    # A different worktree has its own files with the mtimes of its checkout, so
-    # a path crate whose content matches the previous tree is not refreshed by
-    # the content diff. Cargo then reuses an artifact of this slot that was
-    # built from an older tree when that artifact is newer than these files.
-    # Refresh every package input once per worktree switch.
     switched = bool(previous) and os.path.realpath(
         previous.get("worktree", "")) != os.path.realpath(worktree)
-    if not previous or identity != previous.get("identity") or retry or switched:
-        if retry or switched:
-            changed.update(full_source_inputs(worktree))
+    # A switched worktree's checkout mtimes can hide stale slot artifacts.
+    # Retries also need a broad refresh because the last attempt was not verified.
+    if retry or switched:
+        changed.update(full_source_inputs(worktree))
         changed.update(dirty)
+    if changed:
         now = time.time_ns()
         for name in sorted(changed):
             path = worktree / name
