@@ -2,7 +2,9 @@
 use super::decor_instance::{PlacedDecorState, push_info};
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(feature = "client-retail")]
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 use serde_json::{Value, json};
@@ -12,8 +14,8 @@ const EXPERT_MODE: i32 = 2;
 const TARGET_NONE: f64 = 0.0;
 const TARGET_DECOR: f64 = 1.0;
 
-// Retail HousingDecorUIDocumentation.lua:56–65,141–155,173–181,203–230,
-// 262–271,301–310,335–345,362–386.
+// Retail and Forever HousingDecorUIDocumentation.lua:56–65,141–155,
+// 203–230,262–271,301–310,362–386.
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_HousingDecor")?;
     for (name, function) in [
@@ -25,12 +27,14 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("IsHoveringDecor", is_hovered),
         ("SetPlacedDecorEntrySelected", select_entry),
         ("SetPlacedDecorEntryHovered", hover_entry),
-        ("RemovePlacedDecorEntry", remove_entry),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
     #[cfg(feature = "client-retail")]
-    super::preview::register(state, ns)?;
+    {
+        table_set_rust_fn_static(state, ns, "RemovePlacedDecorEntry", remove_entry)?;
+        super::preview::register(state, ns)?;
+    }
     Ok(())
 }
 
@@ -149,6 +153,7 @@ fn publish_target(state: &mut LuaState, target: Target, enabled: bool) -> LuaRes
     )
 }
 
+#[cfg(feature = "client-retail")]
 fn remove_entry(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let Some((selected, hovered)) = remove_record(state, &guid)? else {
@@ -165,6 +170,7 @@ fn remove_entry(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
 fn remove_record(state: &mut LuaState, guid: &str) -> LuaResult<Option<(bool, bool)>> {
     let mut sim = borrow_state_mut(state)?;
     let model = &mut sim.housing.placed_decor;

@@ -47,6 +47,12 @@ const REPLACED_RECORD_HOVER: &str = r#"
     assert(hovered ~= nil and hovered.decorGUID == guid, 'hovered info must match list guid')
     assert(hovered.decorID == 100)
     assert(C_HousingExpertMode.GetHoveredDecorInfo().decorGUID == guid)
+    assert(decor.GetNumDecorPlaced() == 1)
+    assert(decor.GetDecorInstanceInfoForGUID(guid).decorID == 100)
+    decor.SetPlacedDecorEntrySelected(guid, true)
+    assert(decor.IsDecorSelected() and decor.GetSelectedDecorInfo().decorGUID == guid)
+    decor.SetPlacedDecorEntrySelected(guid, false)
+    assert(not decor.IsDecorSelected() and decor.GetSelectedDecorInfo() == nil)
 "#;
 
 const LIST_HOVER_INPUT: &str = r#"

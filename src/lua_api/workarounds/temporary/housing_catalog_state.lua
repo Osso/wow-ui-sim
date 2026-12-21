@@ -639,10 +639,8 @@ if not retail then
     ExitPreviewState = function() __wow_housing_preview = false end,
     GetNumPreviewDecor = function() return __wow_housing_preview and 1 or 0 end,
     IsPreviewState = function() return __wow_housing_preview end,
+    RemovePlacedDecorEntry = __wow_noop,
   })
-end
-if not retail then
-  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, { RemovePlacedDecorEntry = __wow_noop })
 end
 if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
