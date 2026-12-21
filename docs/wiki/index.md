@@ -24,7 +24,7 @@ The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-que
 
 ## [2026-12-20] investigation | Heartbeat layout demand
 
-[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records the native distinction between visible dirty roots, hidden anchor targets, and direct rectangle queries on Retail and Forever.
+[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records native demand rules and the simulator fix for revealing a hidden dependent after an anchor resize that leaves its rectangle unchanged.
 
 ## [2026-12-15] implementation | XML names and callback registration
 
