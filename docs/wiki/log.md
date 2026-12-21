@@ -1,6 +1,6 @@
 ## [2026-12-20] implementation | AnimationGroup warning location
 
-Recorded the [region cursor and warning timing](systems/addon-loading.md#animationgroup-warning-location) and corrected the source line for direct frame animation groups.
+Updated the [XML warning cursor](systems/addon-loading.md#animationgroup-warning-location) for region, anchor, and handler writes and file-local lifetime. Top-level dispatch after file directives is pending.
 
 ## [2026-12-20] implementation | Forbidden view review
 

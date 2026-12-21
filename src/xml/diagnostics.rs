@@ -35,7 +35,7 @@ struct Node {
 }
 
 struct XmlWarningPass<'a> {
-    schema: &'a XmlProductSchema,
+    schema: &'static XmlProductSchema,
     intrinsics: &'a HashMap<String, XmlIntrinsic>,
     context: XmlDiagnosticContext<'a>,
     status_line: Option<usize>,
@@ -59,14 +59,15 @@ pub fn validate_xml_warnings(
         .map(|(name, _)| *name)
         .collect();
     let mut pass = XmlWarningPass {
-        schema: &schema,
+        schema,
         intrinsics: &snapshot,
         context,
-        status_line: None,
+        // Each file has its own pass; nested loads cannot overwrite this cursor.
+        status_line: (context.source_location && status_cursor_enabled()).then_some(root.line),
         messages: Vec::new(),
     };
-    pass.visit(&root, &root_children, true, false);
-    record_intrinsic_declarations(&root, &schema, intrinsics);
+    pass.visit(&root, &root_children, true, "");
+    record_intrinsic_declarations(&root, schema, intrinsics);
     pass.messages
 }
 
@@ -282,74 +283,131 @@ impl XmlWarningPass<'_> {
         node: &Node,
         parent_children: &[&str],
         parent_containment_warnings: bool,
-        in_layer: bool,
+        parent: &str,
     ) {
         let lower = node.name.to_ascii_lowercase();
-        let static_tag = self.schema.tag(&lower);
-        let intrinsic = self.intrinsics.get(&lower);
-        let Some(tag) = static_tag.or_else(|| self.schema.tag(&intrinsic?.base_tag)) else {
-            warn_unrecognized(node, self.context, &mut self.messages);
+        let Some(tag) = self.admit_tag(node, &lower, parent_children, parent_containment_warnings)
+        else {
             return;
         };
-        if !tag
-            .supertypes
-            .iter()
-            .any(|name| parent_children.contains(name))
-        {
-            if parent_containment_warnings {
-                warn_unrecognized(node, self.context, &mut self.messages);
-            }
-            return;
-        }
-        self.update_status_line(node, static_tag, &lower, in_layer);
+        self.update_status_line(node, &lower, parent);
         let line = self.status_line.unwrap_or(node.line);
         validate_attribute_values(node, tag, line, self.context, &mut self.messages);
-        self.visit_children(node, tag, lower == "layer");
+        self.visit_children(node, tag, &lower);
     }
 
-    fn visit_children(&mut self, node: &Node, tag: &XmlTagSchema, in_layer: bool) {
-        for child in &node.children {
-            self.visit(child, &tag.children, tag.containment_warnings, in_layer);
-        }
-    }
-
-    fn update_status_line(
+    fn admit_tag(
         &mut self,
         node: &Node,
-        tag: Option<&XmlTagSchema>,
         lower: &str,
-        in_layer: bool,
-    ) {
-        if !self.context.source_location
-            || !cfg!(any(
-                feature = "client-retail",
-                feature = "client-wowforever"
-            ))
+        parent_children: &[&str],
+        parent_containment_warnings: bool,
+    ) -> Option<&'static XmlTagSchema> {
+        let tag = self.resolve_tag(lower);
+        if let Some(tag) = tag
+            && tag
+                .supertypes
+                .iter()
+                .any(|name| parent_children.contains(name))
         {
+            return Some(tag);
+        }
+        if tag.is_none() || parent_containment_warnings {
+            warn_unrecognized(node, self.context, &mut self.messages);
+        }
+        None
+    }
+
+    fn resolve_tag(&self, lower: &str) -> Option<&'static XmlTagSchema> {
+        let base = match lower {
+            // Native item 27h lists these two Frame tags absent from the XML schema export.
+            "mapscene" | "modelffx" if status_cursor_enabled() => "frame",
+            _ => lower,
+        };
+        self.schema.tag(base).or_else(|| {
+            let intrinsic = self.intrinsics.get(lower)?;
+            self.schema.tag(&intrinsic.base_tag)
+        })
+    }
+
+    fn visit_children(&mut self, node: &Node, tag: &XmlTagSchema, parent: &str) {
+        for child in &node.children {
+            if status_cursor_enabled()
+                && FRAME_CURSOR_WRITERS.contains(&parent)
+                && child.name.eq_ignore_ascii_case("scripts")
+            {
+                self.visit_frame_script_lines(child);
+            }
+            self.visit(child, &tag.children, tag.containment_warnings, parent);
+        }
+    }
+
+    fn visit_frame_script_lines(&mut self, scripts: &Node) {
+        for handler in &scripts.children {
+            if self
+                .schema
+                .tag(&handler.name)
+                .is_some_and(|tag| tag.supertypes.contains(&"scripttype"))
+            {
+                self.status_line = Some(handler.line);
+            }
+        }
+    }
+
+    fn update_status_line(&mut self, node: &Node, lower: &str, parent: &str) {
+        if !self.context.source_location || !status_cursor_enabled() {
             return;
         }
-        let Some(tag) = tag else {
-            self.status_line = None;
-            return;
-        };
-        // Native item 27g: a region leaves its line in CStatus when it returns.
-        if tag.supertypes.contains(&"frame") {
+        // Native 27h: the Frame walker leaves accepted region, anchor and handler writes in place.
+        if FRAME_CURSOR_WRITERS.contains(&lower)
+            || (parent == "layer"
+                && matches!(lower, "texture" | "fontstring" | "line" | "masktexture"))
+            || (parent == "anchors" && lower == "anchor")
+        {
             self.status_line = Some(node.line);
-        } else if in_layer {
-            self.status_line = named_layer_location(node, lower);
-        } else if matches!(lower, "anchors" | "scripts" | "include") {
-            // The cursor written by these paths is not fully traced yet.
-            self.status_line = None;
         }
     }
 }
 
-fn named_layer_location(node: &Node, lower: &str) -> Option<usize> {
-    if !matches!(lower, "texture" | "masktexture" | "fontstring" | "line") {
-        return None;
-    }
-    attr_value(node, "name").map(|_| node.line)
+fn status_cursor_enabled() -> bool {
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ))
 }
+
+const FRAME_CURSOR_WRITERS: &[&str] = &[
+    "archaeologydigsiteframe",
+    "browser",
+    "button",
+    "checkbutton",
+    "checkout",
+    "cinematicmodel",
+    "colorselect",
+    "cooldown",
+    "dressupmodel",
+    "editbox",
+    "fogofwarframe",
+    "frame",
+    "gametooltip",
+    "mapscene",
+    "messageframe",
+    "minimap",
+    "model",
+    "modelffx",
+    "modelscene",
+    "movieframe",
+    "offscreenframe",
+    "playermodel",
+    "questpoiframe",
+    "scenariopoiframe",
+    "scrollframe",
+    "simplehtml",
+    "slider",
+    "statusbar",
+    "tabardmodel",
+    "unitpositionframe",
+];
 
 fn validate_attribute_values(
     node: &Node,
