@@ -572,9 +572,8 @@ fn insert_profile_cvars(
     insert_cvar_defaults(defaults, original_names, PATCH_12_1_CVARS);
     if crate::client_profile::is_active_retail_12_1_5() {
         // Clean-room 2026-12-20 item 11: Retail 70688 float registrations.
-        // The six-decimal text is INFERRED from the float CVar convention in
-        // data/patch-api/sources/12.1.0-api-changes.wikitext:1322 (general
-        // float default) and :1333 (userFontScaleGlue default=1.390000).
+        // VERIFIED (12.1.0 wikitext:1333): Retail userFontScaleGlue default=1.390000.
+        // Retail 12.1.5 text is INFERRED from the convention in :1322 and :1333.
         insert_cvar_defaults(
             defaults,
             original_names,
