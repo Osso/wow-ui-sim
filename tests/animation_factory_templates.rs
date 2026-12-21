@@ -145,6 +145,33 @@ fn animation_templates_reject_missing_literal_names_before_creation() {
     "#).unwrap();
 }
 
+#[test]
+fn animation_templates_accept_a_declared_virtual_font_node() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(
+        &env,
+        r#"<Ui>
+      <Font name="FactoryVirtualFont" virtual="true" font="Fonts\FRIZQT__.TTF" height="17"/>
+    </Ui>"#,
+    );
+    env.exec(
+        r#"
+      local g = CreateFrame('Frame'):CreateAnimationGroup()
+      local a = g:CreateAnimation('Alpha', 'FromFontNode', 'factoryvirtualfont')
+      assert(a:GetObjectType() == 'Alpha' and a:GetName() == 'FromFontNode')
+      assert(a:GetParent() == g and FromFontNode == a)
+      assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == a)
+
+      local ok, err = pcall(g.CreateAnimation, g, 'Alpha', 'MissingFontNode', 'UnregisteredFontTemplate')
+      local expected = 'AnimationGroup:CreateAnimation(): Couldn\'t find inherited node "UnregisteredFontTemplate"'
+      assert(not ok and err == expected, tostring(err))
+      assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == a)
+      assert(MissingFontNode == nil)
+    "#,
+    )
+    .unwrap();
+}
+
 const MISSING_DESCENDANT_XML: &str = r#"<Ui>
       <Animation name="MissingBase" virtual="true" inherits="MissingParent" duration="2" order="3"/>
       <Animation name="MissingAncestor" virtual="true" inherits="MissingBase" duration="4" order="5"/>

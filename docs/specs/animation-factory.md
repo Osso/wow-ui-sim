@@ -17,6 +17,7 @@
 - [x] Reject a missing node or a node already active on entry before allocation, global publication, or append. The exact errors are `<Group>:CreateAnimation(): Couldn't find inherited node "NAME"` and `<Group>:CreateAnimation(): Recursively inherited node "NAME"`. Use the group name or `AnimationGroup` for an unnamed group. When formatting is tainted, append `\nLua Taint: SOURCE`.
 - [x] Append before applying inherited properties. A missing inherited descendant queues `Couldn't find inherited node: NAME` through the simulator warning queue, does not raise, and continues; an active node queues `Recursively inherited node: NAME` and skips that edge. Both keep the appended animation.
 - [x] Publish a named animation to the ordinary global before applying inheritance only when that global is nil; keep an existing non-nil global value.
+- [x] Accept a named virtual XML `<Font>` declaration as a factory template node; the requested animation type still selects the instance class.
 - [x] Clear the animation registry with other template registries when creating a fresh environment.
 - [x] Preserve inline XML animations and inherited animation-group templates on PTR and earlier retail.
 
@@ -35,11 +36,11 @@ Forever's captured hierarchy places `Translation` under `TranslationBase` and
 `Animation`. The selected 70707 AuraContainer checks the base type during adoption.
 [Captured Forever type hierarchy](https://github.com/wowless/wowless/blob/69a3654e08305de6fd5ce3533faf7e5597135109/data/products/wow_classic_beta/uiobjects.yaml)
 
-**VERIFIED (clean-room item 43b, Retail 70688 / Forever 70707):** Missing-parent branches `0x14055701b` / `0x14056a64b` and global nil-check/store `0x14056509a–0x14056510d` / `0x14057839a–0x14057840d` support these requirements. The [item 43 wiki table](../wiki/systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records the full address pairs. Delivery through the simulator warning queue is INFERRED; severity is unmodeled.
+**VERIFIED (clean-room item 43b, Retail 70688 / Forever 70707):** Missing-parent branches `0x14055701b` / `0x14056a64b`, global nil-check/store `0x14056509a–0x14056510d` / `0x14057839a–0x14057840d`, and inherited-node registries for virtual Fonts `0x14484bd10` / `0x1448ab0b0` support these requirements. The [item 43 wiki table](../wiki/systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records the full address pairs. Delivery through the simulator warning queue is INFERRED; severity is unmodeled.
 
 ## Implementation inventory
 
-- `crates/sim-xml/src/animation_templates.rs`: typed virtual-animation registry, factory lookup across XML node kinds, and checked inline inheritance resolution.
+- `crates/sim-xml/src/animation_templates.rs`: typed virtual-animation registry, virtual Font factory lookup, and checked inline inheritance resolution.
 - `crates/sim-xml/src/types_animation.rs`, `crates/sim-xml/src/types.rs`: animation attributes/children and top-level typed tags.
 - `src/loader/xml_file.rs`: registration of virtual animation declarations.
 - `src/loader/helpers_anim.rs`: shared property, key-value, script, and inline-instance application.
@@ -53,7 +54,7 @@ Forever's captured hierarchy places `Translation` under `TranslationBase` and
   adoption by the selected Blizzard `CustomAuraButton`, including ownership and
   forbidden-object partitioning.
 - `tests/animation_factory.rs`: retained real TOC/XML regression, optional arguments, named lifecycle.
-- `tests/animation_factory_templates.rs`: exact entry errors, no append or global binding on entry failure, missing-descendant continuation with queued status and nil-only global publication, Frame acceptance, traversal-cycle append and warning, literal name matching, and inherited properties and script behavior.
+- `tests/animation_factory_templates.rs`: exact entry errors, no append or global binding on entry failure, missing-descendant continuation with queued status and nil-only global publication, virtual Font acceptance, Frame acceptance, traversal-cycle append and warning, literal name matching, and inherited properties and script behavior.
 - `tests/wowless_loader_templates.rs`: names with spaces match only when the lookup preserves those spaces; group error policy stays separate.
 - `tests/xml_animation_group_onload.rs`, `tests/animation_group.rs`: existing regressions.
 
@@ -74,6 +75,7 @@ The PTR `changed:SimpleAnimGroup.CreateAnimation` row is best-effort/behavioral 
 - [ ] Rotation `radians`, path control points/curve, and texture-coordinate offsets have no shared XML application support. No implementation claim for those fields or vertex-color animation data.
 - [ ] Errors from generated chunks or template scripts can occur after registration. Rollback and obscured wrapper tails are outside the item 43 evidence.
 - [ ] The simulator's XML warning queue does not store native severity metadata. The full cross-kind field map, native callback boundaries, and broader script security are unverified.
+- [ ] UNKNOWN (item 43b): whether shipped UI registers `GameFontNormal` as a virtual `<Font>` and the full result of applying a Font node to an animation. The factory does not apply Font properties.
 
 ## Out of scope
 

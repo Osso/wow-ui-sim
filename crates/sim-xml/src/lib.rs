@@ -12,7 +12,8 @@ mod types_support;
 
 // Re-export all public types and functions
 pub use animation_templates::{
-    find_animation_factory_node, register_animation_template, resolve_animation_templates,
+    find_animation_factory_node, register_animation_factory_font, register_animation_template,
+    resolve_animation_templates,
 };
 pub use parse::{XmlLoadError, parse_xml, parse_xml_file, parse_xml_file_with_source};
 pub use template::{

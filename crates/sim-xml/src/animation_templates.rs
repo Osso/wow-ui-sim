@@ -1,6 +1,6 @@
 //! Virtual animation definitions, separate from widget and animation-group templates.
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::template::{lookup_ascii_template, xml_template_names};
 use super::{
@@ -11,6 +11,7 @@ use super::{
 
 thread_local! {
     static ANIMATION_TEMPLATES: RefCell<HashMap<String, AnimationXml>> = RefCell::new(HashMap::new());
+    static FACTORY_FONT_NAMES: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
 }
 
 pub fn register_animation_template(name: &str, animation: AnimationXml) {
@@ -21,8 +22,14 @@ pub fn register_animation_template(name: &str, animation: AnimationXml) {
     });
 }
 
+/// Record a virtual Font name without projecting any font properties onto animations.
+pub fn register_animation_factory_font(name: &str) {
+    FACTORY_FONT_NAMES.with(|names| names.borrow_mut().insert(name.to_ascii_lowercase()));
+}
+
 pub(super) fn clear_animation_templates() {
     ANIMATION_TEMPLATES.with(|templates| templates.borrow_mut().clear());
+    FACTORY_FONT_NAMES.with(|names| names.borrow_mut().clear());
 }
 
 pub(super) fn with_animation_templates<R>(
@@ -48,7 +55,12 @@ pub fn find_animation_factory_node(name: &str) -> Option<AnimationXml> {
     if let Some(entry) = get_template(name) {
         return Some(project_frame_node(&entry.frame));
     }
-    find_other_factory_node(name)
+    find_other_factory_node(name).or_else(|| find_factory_font_node(name))
+}
+
+fn find_factory_font_node(name: &str) -> Option<AnimationXml> {
+    let key = name.to_ascii_lowercase();
+    FACTORY_FONT_NAMES.with(|names| names.borrow().contains(&key).then(AnimationXml::default))
 }
 
 fn project_frame_node(frame: &FrameXml) -> AnimationXml {
