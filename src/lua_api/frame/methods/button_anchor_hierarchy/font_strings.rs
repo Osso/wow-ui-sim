@@ -374,23 +374,31 @@ pub(crate) fn project_font_object_for_frame(
     frame_id: u64,
     font_object: Val,
 ) -> LuaResult<()> {
-    let fields = read_font_object_fields(state, font_object);
     store_font_object_for_frame(state, frame_id, font_object);
+    apply_font_source_to_frame(state, frame_id, font_object)
+}
+
+pub(crate) fn apply_font_source_to_frame(
+    state: &mut LuaState,
+    id: u64,
+    source: Val,
+) -> LuaResult<()> {
+    use super::super::text_attribute_event::refresh_after_measurement_input_change;
+
+    let fields = read_font_object_fields(state, source);
     let mut sim = borrow_state_mut(state)?;
-    let changed = sim
-        .widgets
-        .get(frame_id)
-        .is_some_and(|frame| font_object_snapshot_changes_frame(frame, &fields));
-    if changed {
-        if let Some(frame) = sim.widgets.get_mut_visual(frame_id) {
-            apply_font_object_snapshot(frame, &fields);
-        }
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(());
+    };
+    if !font_object_snapshot_changes_frame(frame, &fields) {
+        return Ok(());
     }
+    let change = font_object_measurement_change(frame, &fields);
+    apply_font_object_snapshot(frame, &fields);
+    sim.widgets.mark_visual_dirty(id);
     drop(sim);
-    if changed {
-        super::super::text_attribute_event::refresh_auto_text_height_after_width_change(
-            state, frame_id,
-        );
+    if let Some(change) = change {
+        refresh_after_measurement_input_change(state, id, change);
     }
     Ok(())
 }
@@ -580,23 +588,45 @@ fn apply_font_object_colors_and_shadow(
     }
 }
 
-pub(crate) fn font_object_snapshot_changes_frame(
+fn font_object_measurement_change(
     frame: &crate::widget::Frame,
     fields: &FontObjectFields,
-) -> bool {
+) -> Option<super::super::text_attribute_event::MeasurementInputChange> {
+    use super::super::text_attribute_event::MeasurementInputChange;
+
+    if !frame.uses_fontstring_auto_size_floor() {
+        return Some(MeasurementInputChange::IntrinsicExtent);
+    }
+    if font_object_changes_resource(frame, fields) {
+        return Some(MeasurementInputChange::FontResource);
+    }
+    font_object_changes_spacing(frame, fields)
+        .then_some(MeasurementInputChange::HeightPreservingRect)
+}
+
+fn font_object_changes_resource(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
     fields
         .font
         .as_ref()
         .is_some_and(|font| frame.font.as_deref() != Some(font.as_str()))
-        || fields
-            .font_size
-            .is_some_and(|font_size| (frame.font_size - font_size).abs() > f32::EPSILON)
-        || fields
-            .spacing
-            .is_some_and(|spacing| frame.text_line_spacing != spacing)
+        || fields.font_size.is_some_and(|size| frame.font_size != size)
         || fields
             .font_flags
             .is_some_and(|flags| frame.font_flags != flags)
+}
+
+fn font_object_changes_spacing(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
+    fields
+        .spacing
+        .is_some_and(|spacing| frame.text_line_spacing != spacing)
+}
+
+fn font_object_snapshot_changes_frame(
+    frame: &crate::widget::Frame,
+    fields: &FontObjectFields,
+) -> bool {
+    font_object_changes_resource(frame, fields)
+        || font_object_changes_spacing(frame, fields)
         || fields
             .font_outline
             .is_some_and(|outline| frame.font_outline != outline)

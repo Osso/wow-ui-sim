@@ -613,6 +613,7 @@ fn fontstring_set_font_updates_automatic_extent_without_a_text_write() {
             Text:SetText('Delve')
             local _, _, oldWidth, oldHeight = Text:GetScaledRect()
             assert(Text:SetFont('Fonts\\FRIZQT__.TTF', 36), 'SetFont failed')
+            -- VERIFIED item 47: changed font handle, Retail 0x140824400 / Forever 0x14081e8b0.
             assert(not Text:IsRectValid(), 'font change did not invalidate geometry')
             local _, _, width, height = Text:GetScaledRect()
             assert(width > oldWidth and height > oldHeight, 'font change left a stale extent')
@@ -625,22 +626,390 @@ fn fontstring_set_font_updates_automatic_extent_without_a_text_write() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn fontstring_rect_multiplies_by_rounded_scale_reciprocal() {
-    let (raw_width, raw_height, width, height): (f64, f64, f64, f64) = centered_fontstring()
+    let (raw, unscaled): (Vec<f64>, Vec<f64>) = centered_fontstring()
         .eval(
             r#"
             Parent:SetScale(1.1)
+            Text:ClearAllPoints()
+            Text:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', 15, 15)
             Text:SetText('Delve')
             Text:SetText('')
-            local _, _, w, h = Text:GetScaledRect()
-            local _, _, uw, uh = Text:GetRect()
-            return w, h, uw, uh
+            return {Text:GetScaledRect()}, {Text:GetRect()}
             "#,
         )
         .unwrap();
     let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
-    let scaled_minimum = f64::from(f32::from_bits(0x3a3a_2e8b));
-    assert_eq!((raw_width, raw_height), (minimum, minimum));
-    assert_eq!((width, height), (scaled_minimum, scaled_minimum));
+    let raw_bottom = f64::from(f32::from_bits(0x4184_0006));
+    assert_eq!(raw, [16.5, raw_bottom, minimum, minimum]);
+    let scaled_left = 0x416f_ffff;
+    let scaled_bottom = 0x4170_000a;
+    let scaled_minimum = 0x3a3a_2e8b;
+    let bits: Vec<_> = unscaled
+        .iter()
+        .map(|&value| (value as f32).to_bits())
+        .collect();
+    assert_eq!(
+        bits,
+        [scaled_left, scaled_bottom, scaled_minimum, scaled_minimum]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_fontstring_text_scale(repeat_text: &str) {
+    let env = centered_fontstring();
+    env.exec(
+        r#"
+        Text:SetFontHeight(12)
+        Text:SetText('Delve')
+        _, _, OldWidth, OldHeight = Text:GetScaledRect()
+        Text:SetTextScale(2)
+        Invalidated = not Text:IsRectValid()
+    "#,
+    )
+    .unwrap();
+    env.exec(repeat_text).unwrap();
+    env.exec(
+        r#"
+        local _, _, w, h = Text:GetScaledRect()
+        assert(Text:GetStringWidth() == 2 * OldWidth and Text:GetStringHeight() == 2 * OldHeight)
+        assert(w == 2 * OldWidth and h == 2 * OldHeight,
+            ('stale scaled extent: %s x %s; expected %s x %s'):format(
+                w, h, Text:GetStringWidth(), Text:GetStringHeight()))
+        assert(Invalidated, 'changed text scale did not invalidate the rectangle')
+        Text:SetTextScale(2)
+        assert(Text:IsRectValid(), 'equal text scale invalidated the rectangle')
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_text_scale() {
+    check_fontstring_text_scale("Text:SetText('Delve')");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn first_formatted_fontstring_text_tracks_text_scale() {
+    check_fontstring_text_scale("Text:SetFormattedText('%s','Delve')");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_word_wrap_preserves_stored_extent_and_rect() {
+    let env = fontstring_with_pending_wrap();
+    env.exec(
+        r#"
+        assert(Text:CanWordWrap())
+        Text:SetText('Delve Delve')
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        local _, _, w, h = Text:GetScaledRect()
+        assert(w == 50 and h == OneLine)
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn fontstring_with_pending_wrap() -> WowLuaEnv {
+    let env = centered_fontstring();
+    env.exec(
+        r#"
+        Text:SetFontHeight(12)
+        Text:SetWidth(50)
+        Text:SetWordWrap(false)
+        Text:SetText('Delve Delve')
+        _, _, _, OneLine = Text:GetScaledRect()
+        Text:SetWordWrap(true)
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+    "#,
+    )
+    .unwrap();
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_equal_width_refreshes_stored_height_without_invalidating_rect() {
+    fontstring_with_pending_wrap()
+        .exec(
+            r#"
+        Text:SetWidth(50)
+        assert(Text:GetHeight(true) == 2 * OneLine, 'equal width left the stored height stale')
+        assert(Text:IsRectValid(), 'equal width invalidated geometry')
+        local _, _, w, h = Text:GetScaledRect()
+        assert(w == 50 and h == OneLine, 'equal width replaced the resolved rectangle')
+        Text:SetWidth(51)
+        assert(not Text:IsRectValid(), 'changed width kept geometry valid')
+        local _, _, newWidth, newHeight = Text:GetScaledRect()
+        assert(newWidth == 51 and newHeight == 2 * OneLine)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_non_space_wrap_preserves_stored_extent_and_rect() {
+    fontstring_with_pending_wrap()
+        .exec(
+            r#"
+        assert(not Text:CanNonSpaceWrap())
+        Text:SetNonSpaceWrap(true)
+        assert(Text:CanNonSpaceWrap())
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_indented_word_wrap_preserves_stored_extent_and_rect() {
+    fontstring_with_pending_wrap()
+        .exec(
+            r#"
+        assert(not Text:GetIndentedWordWrap())
+        Text:SetIndentedWordWrap(true)
+        assert(Text:GetIndentedWordWrap(), 'FontString did not store its wrap flag')
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_max_lines_preserves_stored_extent_and_rect() {
+    fontstring_with_pending_wrap()
+        .exec(
+            r#"
+        Text:SetMaxLines(1)
+        assert(Text:GetMaxLines() == 1)
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_spacing_updates_height_without_replacing_the_resolved_rect() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Text:SetText('Delve\nDelve')
+        local _, _, w, h = Text:GetScaledRect()
+        Text:SetSpacing(5)
+        assert(Text:IsRectValid(), 'spacing invalidated the rectangle')
+        assert(Text:GetHeight(true) == h + 5 and Text:GetWidth(true) == w)
+        local _, _, rw, rh = Text:GetScaledRect()
+        assert(rw == w and rh == h, 'spacing replaced the resolved rectangle')
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_font_change_invalidates_fixed_rect(change: &str) {
+    let env = centered_fontstring();
+    env.exec(
+        r#"
+        Text:SetSize(200, 60)
+        Text:SetFontHeight(12)
+        Text:SetText('Delve')
+        Text:GetScaledRect()
+        assert(Text:IsRectValid())
+        OldWidth = Text:GetStringWidth()
+    "#,
+    )
+    .unwrap();
+    env.exec(change).unwrap();
+    env.exec(
+        r#"
+        assert(not Text:IsRectValid(), 'changed font left the fixed rectangle valid')
+        assert(Text:GetStringWidth() > OldWidth)
+        local _, _, w, h = Text:GetScaledRect()
+        assert(w == 200 and h == 60)
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_set_font_invalidates_fixed_rect() {
+    check_font_change_invalidates_fixed_rect(r"Text:SetFont('Fonts\\FRIZQT__.TTF', 24)");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_set_font_height_invalidates_fixed_rect() {
+    check_font_change_invalidates_fixed_rect("Text:SetFontHeight(24)");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_set_font_object_invalidates_only_for_changed_resource() {
+    check_font_change_invalidates_fixed_rect(
+        r#"
+        local same = Text:GetFontObject()
+        Text:SetFontObject(same)
+        assert(Text:IsRectValid(), 'equal font object invalidated geometry')
+        local source = CreateFont('Lane45cFixedFontSource')
+        source:SetFont('Fonts\\FRIZQT__.TTF', 24)
+        local linked = CreateFont('Lane45cFixedFontLink')
+        linked:SetFontObject(source)
+        Text:SetFontObject(linked)
+    "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_cleared_horizontal_anchor() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Parent:SetWidth(50)
+        Text:ClearAllPoints()
+        Text:SetPoint('LEFT')
+        Text:SetPoint('RIGHT')
+        Text:SetText('Delve Delve')
+        local _, _, _, wrapped = Text:GetScaledRect()
+        Text:ClearPoint('RIGHT')
+        Text:SetText('Delve Delve')
+        local _, _, _, h = Text:GetScaledRect()
+        assert(Text:GetStringHeight() * 2 == wrapped)
+        assert(h == Text:GetStringHeight(), ('stale height after ClearPoint: %s'):format(h))
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_all_points_wrap() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Parent:SetWidth(50)
+        Text:SetText('Delve Delve')
+        local oneLine = Text:GetHeight(true)
+        Text:SetAllPoints(Parent)
+        Text:SetText('Delve Delve')
+        assert(Text:GetStringHeight() == 2 * oneLine)
+        local h = Text:GetHeight(true)
+        assert(h == 2 * oneLine, ('stale intrinsic height after SetAllPoints: %s'):format(h))
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_scale_with_pinned_width() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Parent:SetWidth(100)
+        Text:ClearAllPoints()
+        Text:SetPoint('LEFT')
+        Text:SetPoint('RIGHT')
+        Text:SetText('Delve Delve')
+        local _, _, _, oneLine = Text:GetScaledRect()
+        Text:SetScale(2)
+        Text:SetText('Delve Delve')
+        local _, _, _, h = Text:GetScaledRect()
+        assert(Text:GetStringHeight() == 2 * oneLine)
+        assert(h == 4 * oneLine, ('stale height after SetScale: %s'):format(h))
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_fontstring_geometry_input(arrange: &str, change: &str) {
+    let env = centered_fontstring();
+    env.exec(arrange).unwrap();
+    env.exec("Text:SetText('Delve Delve'); Before = Text:GetHeight(true)")
+        .unwrap();
+    env.exec(change).unwrap();
+    env.exec(
+        r#"
+        Text:SetText('Delve Delve')
+        local measured = Text:GetStringHeight()
+        assert(measured == 2 * Before or 2 * measured == Before,
+            ('fixture did not change wrap: %s -> %s'):format(Before, measured))
+        local h = Text:GetHeight(true)
+        assert(h == measured, ('stale intrinsic height: %s; expected %s'):format(h, measured))
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_cleared_points() {
+    check_fontstring_geometry_input(
+        "Parent:SetWidth(50); Text:ClearAllPoints(); Text:SetPoint('LEFT'); Text:SetPoint('RIGHT')",
+        "Text:ClearAllPoints()",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_reset_anchor_offsets() {
+    check_fontstring_geometry_input(
+        "Text:ClearAllPoints(); Text:SetPoint('LEFT'); Text:SetPoint('RIGHT', -50, 0)",
+        "Text:ClearPointsOffset()",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_ignored_parent_scale() {
+    check_fontstring_geometry_input(
+        "Parent:SetWidth(50); Parent:SetScale(2); Text:ClearAllPoints(); Text:SetPoint('LEFT'); Text:SetPoint('RIGHT')",
+        "Text:SetIgnoreParentScale(true)",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_reparented_scale() {
+    check_fontstring_geometry_input(
+        "Text:ClearAllPoints(); Text:SetPoint('LEFT', Parent); Text:SetPoint('RIGHT', Parent)",
+        "local scaled = CreateFrame('Frame', nil, UIParent); scaled:SetScale(2); Text:SetParent(scaled)",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_width_after_text_to_fit() {
+    check_fontstring_geometry_input("Text:SetWidth(50)", "Text:SetTextToFit('Delve Delve')");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn repeated_fontstring_text_tracks_button_font_projection() {
+    centered_fontstring().exec(r#"
+        local button = CreateFrame('Button', nil, Parent)
+        button:SetSize(100, 80)
+        button:SetPoint('CENTER')
+        button:SetFontString(Text)
+        Text:SetFontHeight(12)
+        Text:SetText('Delve')
+        local previous = Text:GetWidth(true)
+        local font = CreateFont('Lane45cLargerFont')
+        font:SetFont('Fonts\\FRIZQT__.TTF', 24)
+        button:SetNormalFontObject(font)
+        Text:SetText('Delve')
+        assert(Text:GetStringWidth() > previous)
+        local w = Text:GetWidth(true)
+        assert(w == Text:GetStringWidth(), ('stale intrinsic width after font projection: %s'):format(w))
+    "#).unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

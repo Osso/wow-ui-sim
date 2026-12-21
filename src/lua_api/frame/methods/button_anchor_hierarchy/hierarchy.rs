@@ -90,6 +90,7 @@ fn reparent_frame_and_notify(
         let mut sim = borrow_state_mut(state)?;
         apply_parent_change(&mut sim, id, new_parent_id);
     }
+    super::super::text_attribute_event::refresh_text_wrap_after_scale_change(state, id);
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
     if was_visible != is_visible {
         super::super::core_state::visibility::dispatch_parent_visibility_change(

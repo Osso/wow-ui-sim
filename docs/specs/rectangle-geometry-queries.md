@@ -28,7 +28,27 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [x] VERIFIED: assigning `''` to a fresh or already-empty FontString does not clear measured state or change rectangle validity. Setting different nonempty text or clearing nonempty text with `''` or `nil` invalidates geometry and discards the old measurement (Retail `SetText` `0x14082d460`, storage `0x140521db0`, invalidator `0x14051f8c0` with cache clear `0x14051f8d6` and queue `0x14050d2a0`; Forever `SetText` `0x1408273b0`, invalidator `0x140532530`).
 - [x] VERIFIED: after clearing and resolving, both string metrics return zero, both automatic extents are `m` in `GetScaledRect()`, and the `CENTER` midpoint stays fixed. The new edges are not coincident and do not keep the old text extent.
 - [x] VERIFIED (item 45, Retail `GetRect` at `0x1407c8160`; Forever at `0x14088efd0`): `GetRect()` multiplies the four raw values by one rounded `f32` reciprocal of effective scale (field `+0x110`). `GetScaledRect()` keeps the raw values. At scale `1.1`, a raw minimum extent converts to `0x3a3a2e8b`, not the division result `0x3a3a2e8c`.
-- [x] Simulator compatibility: changing the font height refreshes nonempty automatic extents, including wrapped height, without requiring a text change. Formatting an empty string stores `''` for `GetText()` without invalidating an already-empty rectangle.
+- [x] Simulator compatibility: formatting an empty string stores `''` for `GetText()` without invalidating an already-empty rectangle. Changing a measurement input does not reopen the repeated-text gate.
+
+### FontString setter effects (item 47)
+
+**VERIFIED** for Retail 70688 / Forever 70707. Addresses are Retail / Forever. A native metric-slot clear and an invalidation of the FontString's own rectangle are separate actions.
+
+| Setter | Native metric and rectangle effects | Address pair |
+| --- | --- | --- |
+| `SetFont`, `SetFontHeight` | Clear both slots and invalidate the rectangle for a changed non-null font handle or a forced apply. Same handle without force does neither. Identical arguments do not prove handle identity. | `0x140824400` / `0x14081e8b0`; `0x1408256e0 → 0x140521770` / `0x14081fae0 → 0x1405343e0` |
+| `SetFontObject` | Same source skips the update. A new source that passes the handle change or force gate clears both slots and invalidates the rectangle. The alternate-source path is unknown. | `0x1408260b0`, gate `0x1405230a2` / `0x140820450`, gate `0x140535d12` |
+| `SetTextScale` | A changed scale invalidates the rectangle, including a fixed-size rectangle. The slots clear when the font handle changes, is forced, or the flag-`0x10` arm applies. Equal scale does neither. | `0x14082f250`, compare `0x14082f812` / `0x140829080`, compare `0x140829613` |
+| `SetWordWrap`, `SetNonSpaceWrap`, `SetIndentedWordWrap` | A changed flag rebuilds rendering. It leaves the metric slots cached and the rectangle valid. An equal flag skips the rebuild. | `0x140830650` / `0x14082a3c0`; `0x140829300` / `0x1408234c0`; `0x140826b20` / `0x140820e60` |
+| `SetSpacing` | A changed clamped value clears only the height slot and rebuilds rendering. It preserves the width slot and rectangle validity. | `0x14082ca50`, clear `0x14082d00a` / `0x140826a00`, clear `0x140826f8b` |
+| `SetMaxLines` | Stores the value without resetting metrics, rebuilding rendering, or invalidating the rectangle. | `0x140828920`, store `0x140828ecd` / `0x140822b40` |
+| `SetWidth` | Always clears both slots, even for equal width. Only a changed width invalidates the rectangle. | `0x1407e2f10 → 0x140523a80` / `0x1408aa230 → 0x1405366f0` |
+
+Simulator coverage:
+
+- [x] A changed font resource or text scale invalidates the rectangle. Font and scale updates refresh nonempty automatic extents; a repeated `SetText` or `SetFormattedText` need not do the work. An equal font source or text scale preserves validity.
+- [x] Wrap flags and max lines preserve the stored automatic extent and the resolved rectangle. Spacing updates stored automatic height only. An equal width refreshes the automatic height without replacing the resolved rectangle.
+- [ ] Native font-handle identity, force and alternate-source paths, and separate width and height metric slots are not modeled. The simulator compares font path, height and flags, stores automatic extents separately from the resolved rectangle, and measures live in `GetStringWidth()` and `GetStringHeight()`. Those getters cannot expose a native cached result. The simulator does not model the wrap-flag inheritance-mask clears, native spacing clamp bounds, or the effect of indented/non-space wrapping and max lines on a height cache miss.
 
 ## How it works
 
