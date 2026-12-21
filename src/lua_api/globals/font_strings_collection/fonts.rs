@@ -449,14 +449,19 @@ fn font_set_font_object(state: &mut LuaState) -> LuaResult<u32> {
         _ => None,
     }
     .ok_or_else(|| runtime_error("SetFontObject requires a font object"))?;
-    if font_source_contains_cycle(state, font, resolved) {
+    link_font_source(state, font, resolved)?;
+    Ok(0)
+}
+
+pub(crate) fn link_font_source(state: &mut LuaState, font: Val, source: Val) -> LuaResult<()> {
+    if font_source_contains_cycle(state, font, source) {
         let name = font_str_static(state, font, "__name");
         return Err(runtime_error(format!(
             "{name}:SetFontObject(): Can't create a font object loop"
         )));
     }
-    table_set_static(state, font, "__fontObject", resolved);
-    Ok(0)
+    table_set_static(state, font, "__fontObject", source);
+    Ok(())
 }
 
 fn font_source_contains_cycle(state: &mut LuaState, font: Val, mut source: Val) -> bool {

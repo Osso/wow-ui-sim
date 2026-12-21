@@ -49,21 +49,27 @@ fn a_new_editbox_justifies_its_text_left() {
     assert_eq!(justify, "LEFT");
 }
 
-// UNKNOWN: L2 does not prove native XML child selection or FontObject identity/application.
+// Item 42 establishes owned Font identity. XML source selection and visuals remain preservation checks.
 #[test]
 fn an_editbox_takes_the_font_of_its_inherited_font_string_element() {
     let (env, _addon) = env_with_templates();
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let owned = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let probe: (bool, bool, f64, f64, f64, String) = env
-        .eval(
+        .eval(&format!(
             r#"
             local runtime = CreateFrame("EditBox", nil, UIParent, "EditBoxTextSearchTemplate")
             local r, g, b = runtime:GetTextColor()
-            return runtime:GetFontObject() == EditBoxTextProbeFont,
-                EditBoxTextXmlBox:GetFontObject() == EditBoxTextProbeFont,
+            local function matchesSource(box)
+                local font = box:GetFontObject()
+                if {owned} then return font:GetFontObject() == EditBoxTextProbeFont end
+                return font == EditBoxTextProbeFont
+            end
+            return matchesSource(runtime), matchesSource(EditBoxTextXmlBox),
                 r, g, b,
                 runtime:GetJustifyH()
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert_eq!(probe, (true, true, 1.0, 1.0, 1.0, "LEFT".to_string()));
 }
