@@ -12,7 +12,24 @@ Patch 10.2.5 introduces texture vertex-color interpolation. [Literal source](../
 - [x] **Modeled inference:** snapshot endpoint channels and return independent color objects. Native aliasing policy is unknown.
 - [ ] **Modeled inference, untested:** endpoint defaults are opaque white; invalid ordinary arguments require a table with numeric RGBA channels. No initial-default assertion or invalid-color argument tests ran; native default/coercion/error policy is unknown.
 - [x] **Modeled inference:** smoothing changes time progress, not channel color space: NONE linear, IN quadratic ease-in, OUT quadratic ease-out, IN_OUT piecewise quadratic. Start/end delays use the existing group scheduler. Native smoothing curve parity is unknown.
-- [x] **Modeled inference:** save original target vertex color and Texture scalar alpha once per playback; pause freezes and resume retains the snapshot. Stop, hidden-owner stop, natural finish, and pending Finish restore them; replay captures the new baseline. `SetToFinalAlpha` controls alpha only and does not retain vertex color. **INFERRED (clean-room item 48 pending):** animated alpha goes through the Texture scalar state, so `GetAlpha()` reflects the animation instead of a separate overlay. Native vertex-color restoration and alpha storage policy are unknown; this extends existing alpha restoration semantics without inventing a final-color flag.
+- [x] **VERIFIED (item 48(1)):** `Texture:SetVertexColor` packs each supplied channel: narrow to float32, clamp to `[0,1]`, multiply by `255.0f`, add `0.5f`, then truncate to a byte. `GetVertexColor` returns the decoded bytes for all four channels. Retail multiplies by the float32 with bits `0x3b808081`; Forever divides by `255.0f`. PTR uses the Retail decoder in the simulator; native PTR behavior is unverified.
+- [x] **VERIFIED (item 48(a–b)):** Each vertex-color animation sample writes to the same Texture vertex-color state as `SetVertexColor`, with no overlay. Pack both endpoints before blending. Compute `w = trunc(progress_f32 * 255.0f)` and `start + (((end - start) * w) >> 8)` with a signed arithmetic shift for each B, G, R and A byte. From 255 to 0 at progress 0.25, `w = 63` and the result is 192.
+- [x] **VERIFIED (item 48(c)):** Animated alpha replaces the shared scalar read by `GetAlpha`; it does not multiply by the former scalar. See [Texture scalar alpha](texture-scalar-alpha.md).
+- [x] **VERIFIED (item 48(d)):** Stop, Finish and Hide do not restore the old RGBA. The color remains at the last written bytes. In the simulator, pause freezes progress and replay writes the new sample at its start time. `SetToFinalAlpha` does not control VertexColor retention.
+
+### Native addresses (item 48)
+
+Addresses are for Retail 70688 / Forever 70707, respectively.
+
+| Operation | Retail | Forever |
+|---|---|---|
+| `GetVertexColor` wrapper, getter, decoder | `0x14497f9d0 → 0x1407bcdc0`, `0x140809200` | `0x144de8dc0 → 0x140882f20`, `0x1405de080` |
+| Packing parser and common setter | `0x140802320`, `0x1405525e0` | `0x1407d3440`, `0x140565c10` |
+| `GetAlpha` wrapper, getter, decoder | `0x14497f990 → 0x1407bb900`, `0x140802070` | `0x144de8d80 → 0x140881b30`, `0x1408725b0` |
+| Animation start and end endpoint writers | `0x14093c248`, `0x14093b878` | `0x140969159`, `0x1409687e9` |
+| Per-frame apply and byte blend | `0x14055a5b0`, `0x14055a600` | `0x14056dbe0`, `0x14056dc30` |
+| Animation Stop; group Stop | `0x1408c56b0`; `0x1408ddc70 → 0x14054ba20` | `0x14095df50`; `0x1408d10f0 → 0x14055f050` |
+| Group Finish; Texture Hide | `0x1408cd7e0`; `0x1407ce350 → 0x1405170c0` | `0x1408c1690`; `0x140894e50 → 0x140529c40` |
 
 ## How it works
 
@@ -22,8 +39,8 @@ Patch 10.2.5 introduces texture vertex-color interpolation. [Literal source](../
 
 ## Implementation inventory
 
-- `src/lua_api/animation.rs`: animation/group endpoint and saved-target state.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/vertex_color.rs`: RGBA endpoint snapshots, independent color objects, smoothing and texture target application/restoration.
+- `src/lua_api/animation.rs`: animation endpoint state.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/vertex_color.rs`: RGBA endpoint snapshots, independent color objects, byte interpolation, smoothing and texture target application.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/`: playback lifecycle and direction-aware boundary reflection; `animations.rs` connects stop/restart.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/mod.rs`: retains the four-method static Rust-function registration helper, no longer called on the shared animation method table.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/creation.rs`: attaches those methods directly to the rooted, cached `VertexColor` Lua frame table during `CreateAnimation`, before template application. XML creation uses the same factory. Ordinary-widget metatable enumeration remains unchanged; animation/group frames still use `WidgetType::Frame` plus `object_type_name`.
@@ -31,6 +48,8 @@ Patch 10.2.5 introduces texture vertex-color interpolation. [Literal source](../
 - `src/loader/helpers_anim.rs`: shared XML endpoint application.
 
 ## Tests asserting this spec
+
+- Item 48: `tests/vertex_color_animation.rs` checks exact byte interpolation, scalar replacement and color persistence. `tests/methods_texture.rs` and `tests/texture_alpha.rs` check exact color and alpha readback.
 
 - `tests/vertex_color_animation.rs`: **6/6 GREEN**, exit0, at source `080833f1d182caaa762c734a988847edd20f633b`; endpoint objects, channel interpolation, bounce/reverse, smoothing/delays, target isolation, pause/resume/restoration/replay and actual addon XML loading. GREEN3176 runtime `runtime-scoped-20261013T013111696766Z`, artifact epoch `admitted-native-20261013T011400020026Z`; recorded compile/runtime source maps equal and saved seals unchanged by stat receipt. Public packet not yet retained; no public evidence link claimed.
 
@@ -44,4 +63,4 @@ Patch 10.2.5 introduces texture vertex-color interpolation. [Literal source](../
 
 ## Out of scope
 
-Native/historical/security parity, invalid-argument compatibility, multi-group conflict resolution, nontexture color animation, other animation features, vendor changes and animation-system redesign. Publication fixtures and frozen historical evidence are parent-owned reconciliation, not behavioral proof.
+Other native or historical parity, security parity, invalid-argument compatibility, multi-group conflict resolution, nontexture color animation, other animation features, vendor changes and animation-system redesign. Publication fixtures and frozen historical evidence are parent-owned reconciliation, not behavioral proof.

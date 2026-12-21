@@ -146,8 +146,10 @@ fn tooltip_attachment_seven_anchor_ordinals_place_the_texture() {
 #[test]
 fn tooltip_attachment_settings_follow_native_conversions() {
     let env = env_with_helpers();
-    env.exec(
-        r#"
+    env.exec(TEXTURE_ATTACHMENT_SETTINGS_LUA).unwrap();
+}
+
+const TEXTURE_ATTACHMENT_SETTINGS_LUA: &str = r#"
         local tip = GameTooltip
         tip:SetOwner(UIParent, "ANCHOR_NONE")
         tip:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
@@ -214,7 +216,7 @@ fn tooltip_attachment_settings_follow_native_conversions() {
         local r, g, b, a = clamped:GetVertexColor()
         TTNear(r, 1, "tint red clamp")
         TTNear(g, 0, "tint green clamp")
-        TTNear(b, 0.25, "tint blue kept")
+        assert(b == 0.250980406999588, "tint blue decodes byte 64")
         TTNear(a, 1, "tint alpha clamp")
         assert(clamped:IsDesaturated(), "desaturation 2 clamps to on")
         tip:ClearLines()
@@ -248,10 +250,7 @@ fn tooltip_attachment_settings_follow_native_conversions() {
         TTNear(atlas:GetWidth(), 51, "zero width uses the atlas width")
         TTNear(atlas:GetHeight(), 60, "zero height uses the atlas height")
         TTNear(TTLeftX(tip, 1), 10 + 51 + 8, "extent feeds the left reservation")
-        "#,
-    )
-    .unwrap();
-}
+        "#;
 
 /// Original consumer: `TooltipDataRules.AzeriteEssenceSlot` attaches the
 /// essence icon and then the border to the same row, with cropped texture

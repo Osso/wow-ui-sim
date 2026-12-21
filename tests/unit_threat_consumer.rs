@@ -148,9 +148,9 @@ const THREAT_COLOR_OBSERVATIONS: &str = r#"
     A_Admin.SetThreatStatusColor(3, 0.84, 0.32, 0.16)
     UnitFrame_UpdateThreatIndicator(TargetFrame.threatIndicator, TargetFrame.threatNumericIndicator)
     local r2, g2, b2 = TargetFrame.threatNumericIndicator.bg:GetVertexColor()
-    local function equal(a, b) return math.abs(a-b) < 0.001 end
-    assert(equal(r1, 0.21) and equal(g1, 0.42) and equal(b1, 0.63))
-    assert(equal(r2, 0.84) and equal(g2, 0.32) and equal(b2, 0.16))
+    local function byte(x) return math.floor(x * 255 + 0.5) end
+    assert(byte(r1) == 54 and byte(g1) == 107 and byte(b1) == 161)
+    assert(byte(r2) == 214 and byte(g2) == 82 and byte(b2) == 41)
 "#;
 
 #[test]

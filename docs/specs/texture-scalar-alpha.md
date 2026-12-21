@@ -8,6 +8,7 @@
 Applicability to PTR, Mists, Wrath, Era, and Anniversary is **INFERRED**.
 
 - [x] `SetAlpha` and explicit vertex alpha narrow to float32, clamp to `[0,1]`, multiply by `255.0f`, add `0.5f`, then truncate to a byte. NaN and negative overflow yield 0; positive overflow yields 255. `GetAlpha` multiplies the byte by the float32 with bits `0x3b808081` before widening to a Lua number.
+- [x] `GetVertexColor` decodes the same scalar byte for ordinary uniform textures. Its decoder is profile-specific; see [item 48](vertex-color-animation.md#native-addresses-item-48).
 - [x] `SetGradient` rejects endpoint channels outside the finite float32 range, including NaN and infinity. Enabling gradient mode keeps the stored uniform alpha. In gradient mode the endpoint alpha is separate, `GetAlpha` returns 1, and `SetAlpha` changes no texture color state.
 - [x] `SetVertexColor` with omitted alpha keeps the existing uniform alpha outside gradient mode. If it leaves gradient mode with omitted alpha, it writes byte 255. Explicit vertex alpha writes the supplied uniform alpha in both modes.
 - [x] The alpha at each gradient render vertex endpoint is `floor(endpointByte * parentEffectiveByte / 255)`. Use parent byte 255 if the texture ignores parent alpha.

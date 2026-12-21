@@ -11,6 +11,7 @@ use sim_widget::widget::frame_enums;
 mod frame_size;
 use sim_widget::widget::frame_types;
 mod registry;
+mod vertex_color;
 
 pub use crate::atlas::NineSliceAtlasInfo;
 pub use anchor::{Anchor, AnchorPoint};
@@ -25,5 +26,7 @@ pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};
 #[cfg(feature = "client-wrath")]
 pub(crate) use registry::has_queryable_rect;
 pub use registry::{AnchorCyclePath, RenderDirtyBatch, RenderDirtySource, WidgetRegistry};
+pub use vertex_color::VertexColor;
+pub(crate) use vertex_color::decode_vertex_color_byte;
 
 pub use sim_widget::widget::{WidgetType, next_region_order, next_widget_id};

@@ -3,8 +3,13 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-0-0")]
+#[path = "common/vertex_color_expected.rs"]
+mod vertex_color_expected;
+
+#[cfg(feature = "retail-12-0-0")]
 fn check_vertex_boolean_behavior(body: &str) {
     let env = WowLuaEnv::new().unwrap();
+    install_vertex_decode(&env);
     env.exec(
         r#"
         local parent = CreateFrame("Frame")
@@ -13,13 +18,29 @@ fn check_vertex_boolean_behavior(body: &str) {
         no = CreateColor(0.875, 0.625, 0.375, 0.25)
         function assertColor(region, color)
             local r, g, b, a = region:GetVertexColor()
-            assert(r == color.r and g == color.g and b == color.b and a == color.a,
+            local function expected(channel)
+                if region:IsObjectType("Texture") then
+                    return VertexDecode[math.floor(channel * 255 + 0.5)]
+                end
+                return channel
+            end
+            assert(r == expected(color.r) and g == expected(color.g) and
+                b == expected(color.b) and a == expected(color.a),
                 "selected RGBA differs")
         end
         "#,
     )
     .unwrap();
     env.exec(body).unwrap();
+}
+
+#[cfg(feature = "retail-12-0-0")]
+fn install_vertex_decode(env: &WowLuaEnv) {
+    let entries: Vec<_> = (0..=255)
+        .map(|byte| format!("[{byte}]={:?}", vertex_color_expected::decoded(byte)))
+        .collect();
+    env.exec(&format!("VertexDecode = {{{}}}", entries.join(",")))
+        .unwrap();
 }
 
 #[test]

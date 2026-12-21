@@ -76,7 +76,6 @@ pub(crate) fn stop_animation_groups_for_hidden_subtree(
             stop_group(group);
         }
         apply_group_flipbook_state(sim, group_id);
-        super::apply_group_vertex_color_state(sim, group_id);
         super::apply_group_motion_state(sim, group_id);
         sync_action_bar_busy_for_group(sim, group_id);
         super::refresh_active_animation_group(sim, group_id);
@@ -102,7 +101,7 @@ fn frame_is_in_subtree(
     false
 }
 
-fn stop_group(group: &mut crate::lua_api::animation::AnimGroupState) {
+pub(super) fn stop_group(group: &mut crate::lua_api::animation::AnimGroupState) {
     group.playing = false;
     group.paused = false;
     group.done = true;

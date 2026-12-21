@@ -42,16 +42,20 @@ fn consumer_env() -> WowLuaEnv {
         sim.action_macros.insert(4, 1);
         sim.action_outfits.insert(5, 91);
     }
-    env.exec(
-        r#"
+    env.exec(USABILITY_CONSUMER_LUA).unwrap();
+    env
+}
+
+const USABILITY_CONSUMER_LUA: &str = r#"
         G3Button = CreateFrame('CheckButton', 'G3UsabilityButton', UIParent)
         G3UsabilityButtonIcon = G3Button:CreateTexture('G3UsabilityButtonIcon')
         G3UsabilityButtonNormalTexture = G3Button:CreateTexture('G3UsabilityButtonNormalTexture')
         function G3AssertColor(texture, r, g, b)
             local ar, ag, ab = texture:GetVertexColor()
-            assert(math.abs(ar-r) < 0.00001, 'red channel')
-            assert(math.abs(ag-g) < 0.00001, 'green channel')
-            assert(math.abs(ab-b) < 0.00001, 'blue channel')
+            local function byte(x) return math.floor(x * 255 + 0.500001) end
+            assert(byte(ar) == byte(r), 'red channel')
+            assert(byte(ag) == byte(g), 'green channel')
+            assert(byte(ab) == byte(b), 'blue channel')
         end
         function G3AssertOutcome(slot, usable, power, r, g, b, nr, ng, nb)
             G3Button.action = slot
@@ -63,11 +67,7 @@ fn consumer_env() -> WowLuaEnv {
             local cu, cp = C_ActionBar.IsUsableAction(slot)
             assert(cu == usable and cp == power, 'namespace usability pair')
         end
-        "#,
-    )
-    .unwrap();
-    env
-}
+        "#;
 
 #[test]
 fn supplied_usability_drives_original_button_white_blue_gray_white() {

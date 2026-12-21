@@ -256,34 +256,31 @@ pub(super) fn animation_group_stop(state: &mut LuaState) -> LuaResult<u32> {
         };
         let notification = if let Some(group) = sim.animation_groups.get_mut(&group_id) {
             let notification = group.playing.then_some(group.frame_id).flatten();
-            group.playing = false;
-            group.paused = false;
-            group.done = true;
-            group.pending_finish = false;
-            group.elapsed = 0.0;
-            for animation in &mut group.animations {
-                animation.elapsed = 0.0;
-            }
+            runtime::stop_group(group);
             notification
         } else {
             None
         };
         refresh_active_animation_group(&mut sim, group_id);
         apply_group_flipbook_state(&mut sim, group_id);
-        apply_group_vertex_color_state(&mut sim, group_id);
         apply_group_motion_state(&mut sim, group_id);
         sync_action_bar_busy_for_group(&mut sim, group_id);
         notification
     };
     if let Some(frame_id) = notification {
-        let frame = frame_ref(state, frame_id)?;
-        for handler in get_scripts_for_dispatch(state, frame_id, "OnStop") {
-            if let Err(error) = protected_lua_pcall_state(state, handler, &[frame]) {
-                call_error_handler_state(state, &error);
-            }
-        }
+        fire_group_stop_handlers(state, frame_id)?;
     }
     Ok(0)
+}
+
+fn fire_group_stop_handlers(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    let frame = frame_ref(state, frame_id)?;
+    for handler in get_scripts_for_dispatch(state, frame_id, "OnStop") {
+        if let Err(error) = protected_lua_pcall_state(state, handler, &[frame]) {
+            call_error_handler_state(state, &error);
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn animation_group_is_playing(state: &mut LuaState) -> LuaResult<u32> {

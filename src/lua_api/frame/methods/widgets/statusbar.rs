@@ -11,7 +11,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_bridge::{IntoStack, stack_val, table_set_rust_fn};
-use crate::widget::WidgetType;
+use crate::widget::{VertexColor, WidgetType};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -51,7 +51,6 @@ fn resolve_bar_id(state: &mut LuaState, id: u64, texture_val: rilua::Val) -> Lua
 fn create_bar_texture_child(state: &mut LuaState, id: u64) -> LuaResult<u64> {
     let mut child = crate::widget::Frame::new(WidgetType::Texture, None, Some(id));
     child.parent_key = Some("BarTexture".to_string());
-    child.vertex_color = Some(crate::widget::Color::new(1.0, 1.0, 1.0, 1.0));
     let child_id = child.id;
     {
         let mut sim = borrow_state_mut(state)?;
@@ -175,7 +174,7 @@ pub(super) fn set_status_bar_color(state: &mut LuaState) -> LuaResult<u32> {
     let bar_id = statusbar_child_id(&sim, id);
     if let Some(bar_id) = bar_id {
         if let Some(bar) = sim.widgets.get_mut_visual(bar_id) {
-            bar.vertex_color = Some(color);
+            bar.vertex_color = Some(VertexColor::Raw(color));
         }
     }
     Ok(0)
@@ -187,11 +186,26 @@ pub(super) fn get_status_bar_color(state: &mut LuaState) -> LuaResult<u32> {
     let bar_id = statusbar_child_id(&sim, id);
     let (r, g, b, a) = bar_id
         .and_then(|bid| sim.widgets.get(bid))
-        .and_then(|f| f.vertex_color)
-        .map(|c| (c.r as f64, c.g as f64, c.b as f64, c.a as f64))
+        .and_then(|frame| {
+            frame
+                .vertex_color
+                .map(|color| statusbar_color_values(frame, color))
+        })
         .unwrap_or((1.0, 1.0, 1.0, 1.0));
     drop(sim);
     (r, g, b, a).into_stack(state)
+}
+
+fn statusbar_color_values(
+    frame: &crate::widget::Frame,
+    color: VertexColor,
+) -> (f64, f64, f64, f64) {
+    let tint = color.tint();
+    let alpha = match color {
+        VertexColor::TextureRgb(_) => frame.alpha,
+        VertexColor::Raw(_) => tint.a,
+    };
+    (tint.r.into(), tint.g.into(), tint.b.into(), alpha.into())
 }
 
 pub(super) fn set_color_fill(state: &mut LuaState) -> LuaResult<u32> {
@@ -208,7 +222,7 @@ pub(super) fn set_color_fill(state: &mut LuaState) -> LuaResult<u32> {
         if let Some(bar_id) = bar_id
             && let Some(bar) = sim.widgets.get_mut_visual(bar_id)
         {
-            bar.vertex_color = Some(color);
+            bar.vertex_color = Some(VertexColor::Raw(color));
         }
         return Ok(0);
     }

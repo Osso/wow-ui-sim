@@ -169,12 +169,6 @@ impl AnimState {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct VertexColorBaseline {
-    pub color: Option<crate::widget::Color>,
-    pub alpha: f32,
-}
-
 #[derive(Debug, Clone)]
 pub struct AnimGroupState {
     pub owner_frame_id: u64,
@@ -192,8 +186,6 @@ pub struct AnimGroupState {
     pub animations: Vec<AnimState>,
     pub scripts: HashMap<String, ()>,
     pub saved_alphas: HashMap<u64, f32>,
-    /// INFERRED restoration policy, preserving absence of an explicit tint.
-    pub saved_vertex_colors: HashMap<u64, VertexColorBaseline>,
     /// Simulator policy: Path/Translation restore pre-play presentation offsets.
     pub saved_motion_offsets: HashMap<u64, [f32; 2]>,
 }
@@ -216,7 +208,6 @@ impl AnimGroupState {
             animations: Vec::new(),
             scripts: HashMap::new(),
             saved_alphas: HashMap::new(),
-            saved_vertex_colors: HashMap::new(),
             saved_motion_offsets: HashMap::new(),
         }
     }

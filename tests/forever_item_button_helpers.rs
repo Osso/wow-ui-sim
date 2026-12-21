@@ -61,13 +61,13 @@ fn original_item_button_helpers_update_texture_count_and_colors() {
             SetItemButtonCount(button, 7)
             SetItemButtonTextureVertexColor(button, 0.1, 0.2, 0.3)
             SetItemButtonNormalTextureVertexColor(button, 0.4, 0.5, 0.6)
-            local function close(a, b) return math.abs(a - b) < 0.0001 end
+            local function byte(x) return math.floor(x * 255 + 0.5) end
             local ir, ig, ib = button.icon:GetVertexColor()
             local nr, ng, nb = button:GetNormalTexture():GetVertexColor()
             assert(button.icon:GetTexture() == 134400)
             assert(button.Count:IsShown() and tonumber(button.Count:GetText()) == 7)
-            assert(close(ir, 0.1) and close(ig, 0.2) and close(ib, 0.3))
-            assert(close(nr, 0.4) and close(ng, 0.5) and close(nb, 0.6))
+            assert(byte(ir) == 26 and byte(ig) == 51 and byte(ib) == 77)
+            assert(byte(nr) == 102 and byte(ng) == 128 and byte(nb) == 153)
             "#,
         )
         .expect("the original Forever helpers own and update the item-button surface");

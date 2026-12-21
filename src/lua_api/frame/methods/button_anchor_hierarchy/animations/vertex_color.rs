@@ -2,11 +2,12 @@
 //! policies are modeled inferences; native parity beyond the literal example is unknown.
 use super::fields::with_animation_state_mut;
 use super::resolve_anim_target_id;
-use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, VertexColorBaseline};
+use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
+use crate::lua_api::frame::methods::widgets::texture::store_texture_vertex_color_bytes;
 use crate::lua_api::globals::font_strings_collection::colors::make_rilua_color_table;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack, table_get};
 use crate::lua_bridge::stack_val;
-use crate::widget::{Color, WidgetType};
+use crate::widget::{WidgetType, texture_alpha_byte};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -83,14 +84,7 @@ pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState,
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
-    if group.paused {
-        return;
-    }
-    if !group.playing && group.done {
-        restore_group_vertex_colors(sim, group_id);
-        return;
-    }
-    if !group.playing {
+    if !group.playing || group.paused {
         return;
     }
     let updates: Vec<_> = group
@@ -98,14 +92,8 @@ pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState,
         .iter()
         .filter_map(|animation| resolve_vertex_color_update(sim, group, animation))
         .collect();
-    for (target_id, baseline, color) in updates {
-        if let Some(group) = sim.animation_groups.get_mut(&group_id) {
-            group
-                .saved_vertex_colors
-                .entry(target_id)
-                .or_insert(baseline);
-        }
-        write_vertex_color(sim, target_id, Some(color), color.a);
+    for (target_id, [r, g, b, a]) in updates {
+        store_texture_vertex_color_bytes(sim, target_id, [r, g, b], Some(a));
     }
 }
 
@@ -113,7 +101,7 @@ fn resolve_vertex_color_update(
     sim: &crate::lua_api::SimState,
     group: &AnimGroupState,
     animation: &AnimState,
-) -> Option<(u64, VertexColorBaseline, Color)> {
+) -> Option<(u64, [u8; 4])> {
     if animation.anim_type != AnimationType::VertexColor {
         return None;
     }
@@ -122,47 +110,8 @@ fn resolve_vertex_color_update(
     if frame.widget_type != WidgetType::Texture {
         return None;
     }
-    let baseline = VertexColorBaseline {
-        color: frame.vertex_color,
-        alpha: frame.alpha,
-    };
     let within_order = elapsed_within_order(group, animation.order);
-    Some((
-        target_id,
-        baseline,
-        interpolate_rgba(animation, within_order),
-    ))
-}
-
-fn restore_group_vertex_colors(sim: &mut crate::lua_api::SimState, group_id: u64) {
-    let saved = sim
-        .animation_groups
-        .get_mut(&group_id)
-        .map(|group| std::mem::take(&mut group.saved_vertex_colors))
-        .unwrap_or_default();
-    for (target_id, baseline) in saved {
-        write_vertex_color(sim, target_id, baseline.color, baseline.alpha);
-    }
-}
-
-fn write_vertex_color(
-    sim: &mut crate::lua_api::SimState,
-    target_id: u64,
-    color: Option<Color>,
-    alpha: f32,
-) {
-    let normalized = color.map(|c| Color::new(c.r, c.g, c.b, 1.0));
-    let changed = sim
-        .widgets
-        .get(target_id)
-        .is_some_and(|frame| frame.vertex_color != normalized || frame.alpha != alpha);
-    if !changed {
-        return;
-    }
-    if let Some(frame) = sim.widgets.get_mut_visual(target_id) {
-        frame.vertex_color = normalized;
-    }
-    crate::lua_api::frame::methods::core_state::store_region_alpha(sim, target_id, alpha);
+    Some((target_id, interpolate_rgba_bytes(animation, within_order)))
 }
 
 pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
@@ -177,15 +126,21 @@ pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
     (group.elapsed - preceding).max(0.0)
 }
 
-fn interpolate_rgba(animation: &AnimState, elapsed: f64) -> Color {
-    let progress = animation_progress(animation, elapsed);
-    let channels: [f32; 4] = std::array::from_fn(|index| {
-        let start = animation.start_color[index];
-        let end = animation.end_color[index];
-        (start + (end - start) * progress) as f32
-    });
-    let [r, g, b, a] = channels;
-    Color::new(r, g, b, a)
+fn interpolate_rgba_bytes(animation: &AnimState, elapsed: f64) -> [u8; 4] {
+    let progress = animation_progress(animation, elapsed) as f32;
+    let weight = (progress * 255.0) as i32;
+    let start = color_bytes(animation.start_color);
+    let end = color_bytes(animation.end_color);
+    std::array::from_fn(|index| blend_channel(start[index], end[index], weight))
+}
+
+fn color_bytes(channels: [f64; 4]) -> [u8; 4] {
+    std::array::from_fn(|index| texture_alpha_byte(channels[index] as f32))
+}
+
+fn blend_channel(start: u8, end: u8, weight: i32) -> u8 {
+    let difference = (i32::from(end) - i32::from(start)) * weight;
+    (i32::from(start) + (difference >> 8)) as u8
 }
 
 pub(super) fn animation_progress(animation: &AnimState, elapsed: f64) -> f64 {
