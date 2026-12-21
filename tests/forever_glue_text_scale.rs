@@ -15,28 +15,8 @@ fn glue_text_size_manager_scales_registered_frames_from_cvar_storage() {
                     .any(|name| name == "Blizzard_AccessibilityTemplates")
             );
             let errors_before = env.state().borrow().lua_errors.len();
-            env.exec(
-                r#"
-                assert(TextSizeManager:GetReadCVarName() == "userFontScaleGlue")
-                assert(C_CVar.GetCVarDefault("userFontScaleGlue") == "1.0")
-                assert(TextSizeManager:GetScale() == 1)
-
-                local frame = CreateFrame("Frame", nil, nil, "UserScaledFrameTemplate")
-                assert(TextSizeManager.registeredObjects[frame] == frame)
-                frame.baseWidth = 120
-                frame.baseHeight = 24
-                TextSizeManager:UpdateObject(frame)
-                assert(frame:GetWidth() == 120 and frame:GetHeight() == 24)
-
-                -- Temporary inputs exercise the existing CVar store without persisting.
-                C_CVar.SetTempCVar("userFontScaleGlue", "1.5")
-                assert(TextSizeManager:GetScale() == 1.5)
-                TextSizeManager:UpdateObject(frame)
-                assert(frame:GetWidth() == 180 and frame:GetHeight() == 36)
-                C_CVar.RemoveTempCVar("userFontScaleGlue")
-                "#,
-            )
-            .expect("original glue TextSizeManager should scale registered frames");
+            env.exec(GLUE_SCALE_PROBE)
+                .expect("original glue TextSizeManager should scale registered frames");
             assert_eq!(
                 env.state().borrow().lua_errors.len(),
                 errors_before,
@@ -45,3 +25,30 @@ fn glue_text_size_manager_scales_registered_frames_from_cvar_storage() {
         },
     );
 }
+
+// Clean-room 2026-12-20 item 11 confirms the Forever glue registration.
+// The `1.390000` default text is INFERRED from the six-decimal float convention:
+// data/patch-api/sources/12.1.0-api-changes.wikitext:1333 has userFontScaleGlue
+// default=1.390000, and :1322 shows the general float default format.
+const GLUE_SCALE_PROBE: &str = r#"
+    assert(TextSizeManager:GetReadCVarName() == 'userFontScaleGlue')
+    assert(TextSizeManager:GetSettingDefaultValue() == 1.39)
+    local frame = CreateFrame('Frame', nil, nil, 'UserScaledFrameTemplate')
+    assert(TextSizeManager.registeredObjects[frame] == frame)
+    frame.baseWidth = 120
+    frame.baseHeight = 24
+
+    local function assertScale(scale)
+        assert(TextSizeManager:GetScale() == scale)
+        TextSizeManager:UpdateObject(frame)
+        assert(math.abs(frame:GetWidth() - 120 * scale) < 0.001)
+        assert(math.abs(frame:GetHeight() - 24 * scale) < 0.001)
+    end
+
+    assertScale(1.39)
+    C_CVar.SetTempCVar('userFontScaleGlue', '1.5')
+    assert(C_CVar.GetCVarDefault('userFontScaleGlue') == '1.390000')
+    assertScale(1.5)
+    C_CVar.RemoveTempCVar('userFontScaleGlue')
+    assertScale(1.39)
+"#;

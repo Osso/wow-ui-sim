@@ -54,46 +54,9 @@ pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
         battlefield_vehicles::register(state, ns)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        crate::lua_bridge::table_set_rust_fn_static(state, ns, "IsMatchActive", is_match_active)?;
-    }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Mists
-    ) {
-        outdoor_wait_state::register(state, ns)?;
-    }
-    #[cfg(feature = "retail-12-0-0")]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        crate::lua_bridge::table_set_rust_fn_static(
-            state,
-            ns,
-            "IsMatchComplete",
-            is_match_complete,
-        )?;
-    }
-    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        war_mode::register(state, ns)?;
-    }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        crate::lua_bridge::table_set_rust_fn_static(
-            state,
-            ns,
-            "IsWarModeDesired",
-            war_mode::is_war_mode_desired,
-        )?;
-    }
+    register_match_status(state, ns)?;
+    register_outdoor_wait_state(state, ns)?;
+    war_mode::register(state, ns)?;
     catalog::register(state, ns)?;
     #[cfg(any(
         all(
@@ -107,6 +70,42 @@ pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
     register_training_grounds(state, ns)
 }
 
+fn register_outdoor_wait_state(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Mists
+    ) {
+        outdoor_wait_state::register(state, ns)?;
+    }
+    Ok(())
+}
+
+fn register_match_status(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, ns, "IsMatchActive", is_match_active)?;
+    }
+    #[cfg(feature = "retail-12-0-0")]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+    ) {
+        crate::lua_bridge::table_set_rust_fn_static(
+            state,
+            ns,
+            "IsMatchComplete",
+            is_match_complete,
+        )?;
+    }
+    Ok(())
+}
+
 /// Retail PvpInfoDocumentation.lua:1205-1214,1260-1264 and the enlistment and
 /// reward-cache blocks; Forever declares byte-identical blocks. Every query
 /// reads supplied SimState inputs, so both profiles share the model.
@@ -118,15 +117,6 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
     }
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "SetPVP", set_pvp)?;
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "TogglePVP", toggle_pvp)?;
-    if ACTIVE == ClientProfile::WowForever {
-        // Forever PvpInfoDocumentation.lua:1125–1131.
-        crate::lua_bridge::table_set_rust_fn_static(
-            state,
-            ns,
-            "IsWarModeActive",
-            war_mode::active,
-        )?;
-    }
     let poi = area_poi::is_subzone_pvp_poi;
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "IsSubZonePVPPOI", poi)?;
     battleground_enlistment::register(state, ns)?;

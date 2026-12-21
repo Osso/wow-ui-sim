@@ -3,6 +3,8 @@
 //! Catalog variants/search are state-backed and start empty. Remaining legacy
 //! decor/neighborhood fixtures stay isolated here until their backing models exist.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
+
 const HOUSING_CATALOG_STATE_LUA: &str = include_str!("housing_catalog_state.lua");
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -13,11 +15,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     } else {
         "install()"
     };
-    let legacy = !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    );
+    let legacy = !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let retail = cfg!(feature = "client-retail");
     let source = format!(
         "local install = (function(legacy, retail)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy}, {retail})\n{install_legacy}"

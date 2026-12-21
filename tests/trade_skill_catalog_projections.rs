@@ -1,11 +1,15 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn scalar_crafting_qualities_use_same_records_as_quality_info() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local trade = C_TradeSkillUI
         local function supply(kind, id, quality)
             A_Admin.SetCraftingQualityRecord(kind, id, nil, '{"quality":'..quality..'}')
@@ -27,7 +31,9 @@ fn scalar_crafting_qualities_use_same_records_as_quality_info() {
         assert(#first == 2 and first[1] == 1 and first[2] == 3)
         assert(#second == 1 and second[1] == 2)
         assert(trade.GetQualitiesForRecipe(999999) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // PRESERVATION: the pinned item display invokes the scalar query but scopes its
@@ -35,7 +41,8 @@ fn scalar_crafting_qualities_use_same_records_as_quality_info() {
 #[test]
 fn original_auction_item_display_accepts_two_quality_annotated_reagents() {
     let env = crate::common::panel_fixtures::setup_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.LoadAddOn('Blizzard_AuctionHouseUI'))
         local display = AuctionHouseFrame.ItemBuyFrame.ItemDisplay
         A_Admin.SetCraftingQualityRecord('reagent', 2835, nil, '{"quality":1}')
@@ -48,13 +55,16 @@ fn original_auction_item_display_accepts_two_quality_annotated_reagents() {
         end
         assert(C_TradeSkillUI.GetItemReagentQualityByItemInfo(2835) == 1)
         assert(C_TradeSkillUI.GetItemReagentQualityByItemInfo(2840) == 2)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn recipe_profession_membership_tracks_unlearn_and_relearn() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local trade = C_TradeSkillUI
         assert(trade.GetProfessionInfoBySkillLineID(164).professionID == 164)
         assert(trade.GetProfessionInfoBySkillLineID(186).professionID == 186)
@@ -67,25 +77,34 @@ fn recipe_profession_membership_tracks_unlearn_and_relearn() {
         A_Admin.RelearnProfession(164)
         assert(trade.IsRecipeProfessionLearned(2660))
         assert(trade.IsRecipeProfessionLearned(2662))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn ranked_recipe_spells_distinguish_supplied_ranks() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetClientCatalog('{"rankedRecipeSpells":{"2660":1,"2662":2}}')
         assert(C_Spell.GetSpellSkillLineAbilityRank(2660) == 1)
         assert(C_Spell.GetSpellSkillLineAbilityRank(2662) == 2)
         assert(C_Spell.GetSpellSkillLineAbilityRank(25) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
 #[test]
 fn original_recipe_alert_projects_profession_and_rank() {
-    let env = crate::common::panel_fixtures::setup_env();
-    env.exec(r#"
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.exec(RECIPE_ALERT).unwrap();
+}
+
+const RECIPE_ALERT: &str = r#"
+        local source = debug.getinfo(NewRecipeLearnedAlertFrame_SetUp, 'S').source
+        assert(source:gsub('\\', '/'):find('Mainline/AlertFrameSystems.lua', 1, true), source)
         A_Admin.SetClientCatalog('{"rankedRecipeSpells":{"2660":1,"2662":2}}')
         local alert = CreateFrame('Frame')
         alert.Title = alert:CreateFontString()
@@ -105,15 +124,27 @@ fn original_recipe_alert_projects_profession_and_rank() {
         assert(C_TradeSkillUI.GetRecipeLink(2660) == '|Henchant:2660|h[Stone]|h')
         assert(C_TradeSkillUI.GetRecipeLink(2662) == '|Henchant:2662|h[Pants]|h')
         assert(C_TradeSkillUI.GetRecipeLink(999999) == nil)
-    "#).unwrap();
-}
+"#;
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_tracked_recipe_click_inserts_link() {
-    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&["Blizzard_ObjectiveTracker"], &[], |env, loaded| {
-        assert!(loaded.iter().any(|name| name == "Blizzard_ObjectiveTracker"));
-        env.exec(r#"
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_ObjectiveTracker"],
+        &[],
+        |env, loaded| {
+            assert!(
+                loaded
+                    .iter()
+                    .any(|name| name == "Blizzard_ObjectiveTracker")
+            );
+            env.exec(RECIPE_TRACKER_CLICK).unwrap();
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+const RECIPE_TRACKER_CLICK: &str = r#"
             local edit = CreateFrame('EditBox', nil, UIParent)
             ACTIVE_CHAT_EDIT_BOX = edit
             SetModifiedClick('CHATLINK','SHIFT')
@@ -127,6 +158,4 @@ fn original_tracked_recipe_click_inserts_link() {
             end
             ACTIVE_CHAT_EDIT_BOX = nil
             A_Admin.SetShiftKeyDown(false)
-        "#).unwrap();
-    });
-}
+"#;

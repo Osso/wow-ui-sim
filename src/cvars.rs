@@ -570,6 +570,19 @@ fn insert_profile_cvars(
     insert_cvar_defaults(defaults, original_names, PATCH_12_0_7_CVARS);
     #[cfg(feature = "retail-12-1-0")]
     insert_cvar_defaults(defaults, original_names, PATCH_12_1_CVARS);
+    if crate::client_profile::is_active_retail_12_1_5() {
+        // Clean-room 2026-12-20 item 11: Retail 70688 float registrations.
+        // VERIFIED (12.1.0 wikitext:1333): Retail userFontScaleGlue default=1.390000.
+        // Retail 12.1.5 text is INFERRED from the convention in :1322 and :1333.
+        insert_cvar_defaults(
+            defaults,
+            original_names,
+            &[
+                ("userFontScale", "1.000000"),
+                ("userFontScaleGlue", "1.390000"),
+            ],
+        );
+    }
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -577,34 +590,36 @@ fn insert_profile_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    for (name, value) in [
-        // Native Forever 1.60.1.69913 probe; see docs/specs/forever-gamepad-cvars.md.
-        ("GamepadPossessBarOverride", "4"),
-        ("GamepadStanceBarOverride", "3"),
-        // Selected Forever glue TextSizeManager requires this CVar. Availability
-        // is inferred from that consumer; reuse the modeled Retail/PTR scale,
-        // not a proven native Forever default.
-        ("userFontScaleGlue", "1.0"),
-        // PingSystem.lua registers a Number setting; All is the modeled default.
-        ("pingTarget", "0"),
-        // INFERRED minimum-quality simulator defaults, not native device measurements.
-        // Forever Graphics.lua consumes these when its pinned capabilities are enabled.
-        ("graphicsPBRLiquidDetail", "0"),
-        ("raidGraphicsPBRLiquidDetail", "0"),
-        ("graphicsLightMode", "0"),
-        ("raidGraphicsLightMode", "0"),
-        // INFERRED offline narration preferences, independent of voice availability.
-        // AudioAssist.lua registers numeric controls even with voice chat disabled.
-        ("accessibilityScreenNarrationEnabled", "0"),
-        ("accessibilityScreenNarrationSpeechRate", "1.0"),
-        ("accessibilityScreenNarrationSpeechVolume", "1.0"),
-        ("accessibilityScreenNarrationVoice", "0"),
-    ] {
-        let key = name.to_lowercase();
-        original_names.insert(key.clone(), name.to_string());
-        defaults.insert(key, value.to_string());
-    }
+    insert_cvar_defaults(defaults, original_names, FOREVER_PROFILE_CVARS);
 }
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_PROFILE_CVARS: &[(&str, &str)] = &[
+    // Native Forever 1.60.1.69913 probe; see docs/specs/forever-gamepad-cvars.md.
+    ("GamepadPossessBarOverride", "4"),
+    ("GamepadStanceBarOverride", "3"),
+    // Clean-room 2026-12-20 item 11: Forever 70707 float registrations.
+    // Six-decimal text is INFERRED from data/patch-api/sources/
+    // 12.1.0-api-changes.wikitext:1322 and :1333.
+    ("GamePadCameraPitchSpeed", "1.000000"),
+    ("GamePadCameraYawSpeed", "1.300000"),
+    ("userFontScale", "1.000000"),
+    ("userFontScaleGlue", "1.390000"),
+    // PingSystem.lua registers a Number setting; All is the modeled default.
+    ("pingTarget", "0"),
+    // INFERRED minimum-quality simulator defaults, not native device measurements.
+    // Forever Graphics.lua consumes these when its pinned capabilities are enabled.
+    ("graphicsPBRLiquidDetail", "0"),
+    ("raidGraphicsPBRLiquidDetail", "0"),
+    ("graphicsLightMode", "0"),
+    ("raidGraphicsLightMode", "0"),
+    // INFERRED offline narration preferences, independent of voice availability.
+    // AudioAssist.lua registers numeric controls even with voice chat disabled.
+    ("accessibilityScreenNarrationEnabled", "0"),
+    ("accessibilityScreenNarrationSpeechRate", "1.0"),
+    ("accessibilityScreenNarrationSpeechVolume", "1.0"),
+    ("accessibilityScreenNarrationVoice", "0"),
+];
 
 #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
 fn insert_profile_cvars(
@@ -613,7 +628,7 @@ fn insert_profile_cvars(
 ) {
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn insert_cvar_defaults(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,

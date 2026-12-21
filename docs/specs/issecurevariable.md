@@ -1,0 +1,14 @@
+# Retail and Forever `issecurevariable` call contract
+
+Evidence: clean-room 2026-12-20 item 12, native Retail `0x14056fc90` and Forever `0x140583710`.
+
+## What it must do
+
+- [ ] Accept the global-key form or the table-and-key form. Invalid arguments, including a nil table or nil key, raise `Usage: issecurevariable([table,] "variable")`.
+- [ ] A successful call returns two results. The first is the security boolean. The second is the taint source string, or explicit nil for a secure slot.
+- [ ] Keep existing table-slot taint lookup, numeric table keys, and global shadow-slot lookup. The verified call contract does not establish native cleared-slot taint persistence.
+- [ ] Keep the previous behavior on other profiles. This evidence covers the Retail and Forever builds only.
+
+## Tests
+
+`tests/issecurevariable_native_contract.rs` checks the exact error text, the explicit second result for secure and missing variables, and a tainted numeric slot with a distinct source. See the [taint system](../wiki/systems/taint-system.md) for slot lookup.
