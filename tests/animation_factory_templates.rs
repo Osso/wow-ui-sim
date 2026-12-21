@@ -146,6 +146,31 @@ fn animation_templates_reject_missing_literal_names_before_creation() {
 }
 
 #[test]
+fn animation_templates_reject_a_missing_descendant_before_creation() {
+    let env = WowLuaEnv::new().unwrap();
+    let _addon = load_fixture(
+        &env,
+        r#"<Ui>
+      <Animation name="MissingBase" virtual="true" inherits="MissingParent"/>
+      <Animation name="MissingAncestor" virtual="true" inherits="MissingBase"/>
+    </Ui>"#,
+    );
+    env.exec(
+        r#"
+      local g = CreateFrame('Frame'):CreateAnimationGroup()
+      local existing = g:CreateAnimation()
+      for _, name in ipairs({'MissingBase', 'MissingAncestor'}) do
+        local ok, err = pcall(g.CreateAnimation, g, 'Animation', 'FailedTemplateInstance', name)
+        assert(not ok and err == 'unknown animation template: MissingParent', tostring(err))
+        assert(select('#', g:GetAnimations()) == 1 and g:GetAnimations() == existing)
+        assert(FailedTemplateInstance == nil)
+      end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn animation_templates_accept_a_registered_frame() {
     let env = WowLuaEnv::new().unwrap();
     let _addon = load_fixture(

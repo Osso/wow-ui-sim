@@ -68,7 +68,9 @@ XML region enums are resolved before updating widget state. The lower-case attri
 | Missing / active-entry literals | `0x1440212c0` / `0x1440212e8` | `0x1440711c0` / `0x1440711a0` |
 | Entry error raise / traversal status | `0x14396cfd0` / `0x14055702f` | `0x1439c53b0` / `0x14056a65f` |
 
-**INFERRED (simulator mapping):** The factory checks the entry against the XML registries, appends the instance, then runs the inherited property and script-installation phases. An active name stays on the current application path, including during KeyValue evaluation. It is no longer active when the final `OnLoad` runs. A repeated traversal edge uses the same nonfatal warning queue as XML validation. The inline XML and animation-group factories keep their prior checks.
+A missing descendant rejects the call without registering an animation or binding its global: simulator policy; native UNKNOWN (clean-room 43b pending). The factory resolves inherited nodes before allocation without applying properties or emitting cycle warnings.
+
+**INFERRED (simulator mapping):** The factory appends the instance before applying inherited properties and installing scripts. An active name stays on the current application path, including during KeyValue evaluation. It is no longer active when the final `OnLoad` runs. A repeated traversal edge uses the same nonfatal warning queue as XML validation. The inline XML and animation-group factories keep their prior checks.
 
 **UNKNOWN / unmodeled:** Native callback scope for the active flag, the full cross-kind field map, delivery from the native severity-1 collector, and obscured wrapper tails. The simulator warning queue stores text, not severity.
 
