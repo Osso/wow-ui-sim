@@ -11,7 +11,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 const SET_TABLE_SECURITY_USAGE: &str = "Usage: SetTableSecurityOption(table, option)";
 
 const PROTECTED: &[&str] = &[
-    "AscendStop",
     "AssistUnit",
     "AttackTarget",
     "C_CharacterServices.AssignPCTDistribution",
@@ -73,7 +72,6 @@ const PROTECTED: &[&str] = &[
     "ClearTarget",
     "CopyToClipboard",
     "DeleteGMTicket",
-    "DescendStop",
     "DestroyTotem",
     "FocusUnit",
     "ForceLogout",
@@ -81,15 +79,8 @@ const PROTECTED: &[&str] = &[
     "GuildControlSetRank",
     "GuildControlSetRankFlag",
     "JoinRatedBattlefield",
-    "JumpOrAscendStart",
     "LaunchURL",
     "Logout",
-    "MoveAndSteerStart",
-    "MoveAndSteerStop",
-    "MoveBackwardStart",
-    "MoveBackwardStop",
-    "MoveForwardStart",
-    "MoveForwardStop",
     "PetAggressiveMode",
     "PetAttack",
     "PetDefensiveMode",
@@ -112,19 +103,12 @@ const PROTECTED: &[&str] = &[
     "SetSendMailCOD",
     "SetSendMailMoney",
     "SetTurnEnabled",
-    "SitStandOrDescendStart",
     "SpellStopCasting",
     "SpellStopTargeting",
     "SpellTargetItem",
     "SpellTargetUnit",
     "StartAttack",
-    "StartAutoRun",
-    "StopAutoRun",
     "StopMacro",
-    "StrafeLeftStart",
-    "StrafeLeftStop",
-    "StrafeRightStart",
-    "StrafeRightStop",
     "Stuck",
     "TargetDirectionEnemy",
     "TargetDirectionFinished",
@@ -142,8 +126,29 @@ const PROTECTED: &[&str] = &[
     "TargetPriorityHighlightEnd",
     "TargetPriorityHighlightStart",
     "TargetUnit",
-    "ToggleAutoRun",
     "TogglePetAutocast",
+    "UseAction",
+    "UseInventoryItem",
+];
+
+const PROTECTED_MOVEMENT: &[&str] = &[
+    "AscendStop",
+    "DescendStop",
+    "JumpOrAscendStart",
+    "MoveAndSteerStart",
+    "MoveAndSteerStop",
+    "MoveBackwardStart",
+    "MoveBackwardStop",
+    "MoveForwardStart",
+    "MoveForwardStop",
+    "SitStandOrDescendStart",
+    "StartAutoRun",
+    "StopAutoRun",
+    "StrafeLeftStart",
+    "StrafeLeftStop",
+    "StrafeRightStart",
+    "StrafeRightStop",
+    "ToggleAutoRun",
     "ToggleRun",
     "TurnLeftStart",
     "TurnLeftStop",
@@ -151,8 +156,6 @@ const PROTECTED: &[&str] = &[
     "TurnOrActionStop",
     "TurnRightStart",
     "TurnRightStop",
-    "UseAction",
-    "UseInventoryItem",
 ];
 
 const NO_COMBAT: &[&str] = &[
@@ -315,7 +318,7 @@ pub(crate) fn refuse_tainted_caller(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 fn report_forbidden_call(state: &mut LuaState, origin: Val) -> LuaResult<()> {
-    let function_name = read_live_function_name(state);
+    let function_name = read_live_function_name(state, state.ci);
     let function_name = Val::Str(state.gc.intern_string(&function_name));
     borrow_state_mut(state)?.restriction_report_active = true;
     let dispatched = dispatch_event_now(state, "ADDON_ACTION_FORBIDDEN", &[origin, function_name]);
@@ -324,8 +327,8 @@ fn report_forbidden_call(state: &mut LuaState, origin: Val) -> LuaResult<()> {
 }
 
 /// The current function's Lua debug name plus `()`, or `UNKNOWN()`, cut to the buffer.
-fn read_live_function_name(state: &LuaState) -> Vec<u8> {
-    let debug_name = rilua::vm::debug_info::getfuncname(state, state.ci, &state.gc.string_arena)
+fn read_live_function_name(state: &LuaState, frame: usize) -> Vec<u8> {
+    let debug_name = rilua::vm::debug_info::getfuncname(state, frame, &state.gc.string_arena)
         .map_or_else(|| "UNKNOWN".to_owned(), |(_, name)| name);
     let mut function_name = format!("{debug_name}()").into_bytes();
     function_name.truncate(MAX_FUNCTION_NAME_BYTES);
@@ -337,10 +340,27 @@ pub(crate) fn protected_call_refused(
     name: &str,
     combat_only: bool,
 ) -> LuaResult<bool> {
+    protected_call_refused_with_name(state, name, combat_only, false)
+}
+
+fn protected_call_refused_with_name(
+    state: &mut LuaState,
+    name: &str,
+    combat_only: bool,
+    report_wrapped_callsite: bool,
+) -> LuaResult<bool> {
     let origin = read_caller_origin(state);
     let blocked = origin != Val::Nil && (!combat_only || borrow_state(state)?.in_combat_lockdown());
     if blocked {
-        let function = create_string(state, &format!("{name}()"));
+        let function = if report_wrapped_callsite {
+            // Clean-room 2026-12-20 item 14: use the public binding's Lua call site.
+            let lua_frame = state.ci.saturating_sub(1);
+            let callsite = crate::lua_api::env_init::declared_lua_callsite_frame(state, lua_frame);
+            let bytes = read_live_function_name(state, callsite);
+            Val::Str(state.gc.intern_string(&bytes))
+        } else {
+            create_string(state, &format!("{name}()"))
+        };
         let event = if combat_only {
             "ADDON_ACTION_BLOCKED"
         } else {
@@ -354,7 +374,9 @@ pub(crate) fn protected_call_refused(
 fn refuse_call(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let combat_only = bool::from_stack(state, 2)?;
-    let blocked = protected_call_refused(state, &name, combat_only)?;
+    let report_wrapped_callsite = bool::from_stack(state, 3)?;
+    let blocked =
+        protected_call_refused_with_name(state, &name, combat_only, report_wrapped_callsite)?;
     state.push(Val::Bool(blocked));
     Ok(1)
 }
@@ -386,6 +408,13 @@ fn set_table_security(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
+    install_table_security(lua)?;
+    LuaApiMut::register_function(lua, "__sim_protected_global_refused", refuse_call)?;
+    lua.exec(&restriction_wrapper_source())?;
+    install_securecall_origin_wrappers(lua)
+}
+
+fn install_table_security(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.uses_secret_values() {
         let state = lua.state_mut();
         let key = state.gc.intern_string(b"settablesecurity");
@@ -400,40 +429,46 @@ pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
             LuaApiMut::register_function(lua, "settablesecurity", set_table_security)?;
         }
     }
-    LuaApiMut::register_function(lua, "__sim_protected_global_refused", refuse_call)?;
-    let mut source = String::from(
-        r#"
-        local refused = __sim_protected_global_refused
-        __sim_protected_global_refused = nil
-        local function wrap(name, combatOnly)
-            local namespace, member = string.match(name, "^([^.]+)%.(.+)$")
-            local target, key = _G, name
-            if namespace then target, key = _G[namespace], member end
-            if type(target) == "table" and type(target[key]) == "function" then
-                local original = target[key]
-                target[key] = function(...)
-                    if refused(name, combatOnly) then return end
-                    return original(...)
-                end
-            end
-        end
-    "#,
-    );
-    for (names, combat_only) in [(PROTECTED, false), (NO_COMBAT, true)] {
+    Ok(())
+}
+
+fn restriction_wrapper_source() -> String {
+    use crate::client_profile::{ACTIVE, ClientProfile, is_active_retail_12_1_5};
+    let live_movement = is_active_retail_12_1_5() || ACTIVE == ClientProfile::WowForever;
+    let mut source = String::from(RESTRICTION_WRAPPER);
+    for (names, combat_only, live_name) in [
+        (PROTECTED, false, false),
+        (NO_COMBAT, true, false),
+        (PROTECTED_MOVEMENT, false, live_movement),
+    ] {
         for name in names {
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-                && cfg!(feature = "retail-12-1-5")
+            // These Retail handlers parse required names before checking protection.
+            let native_guild = is_active_retail_12_1_5()
                 && matches!(
                     *name,
                     "C_GuildInfo.Demote" | "C_GuildInfo.SetLeader" | "C_GuildInfo.Disband"
-                )
-            {
-                // These handlers parse required names before checking protection.
-                continue;
+                );
+            if !native_guild {
+                source.push_str(&format!("wrap({name:?}, {combat_only}, {live_name})\n"));
             }
-            source.push_str(&format!("wrap({name:?}, {combat_only})\n"));
         }
     }
-    lua.exec(&source)?;
-    install_securecall_origin_wrappers(lua)
+    source
 }
+
+const RESTRICTION_WRAPPER: &str = r#"
+    local refused = __sim_protected_global_refused
+    __sim_protected_global_refused = nil
+    local function wrap(name, combatOnly, liveName)
+        local namespace, member = string.match(name, "^([^.]+)%.(.+)$")
+        local target, key = _G, name
+        if namespace then target, key = _G[namespace], member end
+        if type(target) == "table" and type(target[key]) == "function" then
+            local original = target[key]
+            target[key] = function(...)
+                if refused(name, combatOnly, liveName) then return end
+                return original(...)
+            end
+        end
+    end
+"#;

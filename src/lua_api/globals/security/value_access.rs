@@ -42,31 +42,55 @@ pub(super) fn mark_slot_taint(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// Clean-room 2026-12-20 item 12, Retail and Forever usage and result shape.
+const VERIFIED_VARIABLE_SECURITY_CONTRACT: bool = cfg!(any(
+    feature = "client-retail",
+    feature = "client-wowforever"
+));
+
 pub(super) fn issecurevariable_override(state: &mut LuaState) -> LuaResult<u32> {
+    let nargs = state.top.saturating_sub(state.base);
     let first = state.stack_get(state.base);
     let second = state.stack_get(state.base + 1);
     let (table_ref, key_val) = match first {
-        Val::Table(table_ref) if !matches!(second, Val::Nil) => (table_ref, second),
-        Val::Str(_) | Val::Num(_) => (state.global, first),
-        _ => {
-            state.push(Val::Bool(true));
-            return Ok(1);
+        Val::Table(table_ref)
+            if !matches!(second, Val::Nil)
+                && (!VERIFIED_VARIABLE_SECURITY_CONTRACT || nargs >= 2) =>
+        {
+            (table_ref, second)
         }
+        Val::Str(_) | Val::Num(_) if !VERIFIED_VARIABLE_SECURITY_CONTRACT || nargs == 1 => {
+            (state.global, first)
+        }
+        _ if VERIFIED_VARIABLE_SECURITY_CONTRACT => {
+            return Err(rilua::runtime_error(
+                r#"Usage: issecurevariable([table,] "variable")"#,
+            ));
+        }
+        _ => return Ok(push_variable_security(state, None)),
     };
 
     let taint = slot_taint_for_key(state, table_ref, key_val)
         .or_else(|| global_shadow_slot_taint_for_key(state, table_ref, key_val));
+    Ok(push_variable_security(state, taint))
+}
 
+fn push_variable_security(state: &mut LuaState, taint: Option<String>) -> u32 {
     match taint {
+        Some(taint) => {
+            let source = Val::Str(state.gc.intern_string(taint.as_bytes()));
+            state.push(Val::Bool(false));
+            state.push(source);
+            2
+        }
         None => {
             state.push(Val::Bool(true));
-            Ok(1)
-        }
-        Some(taint) => {
-            let taint = Val::Str(state.gc.intern_string(taint.as_bytes()));
-            state.push(Val::Bool(false));
-            state.push(taint);
-            Ok(2)
+            if VERIFIED_VARIABLE_SECURITY_CONTRACT {
+                state.push(Val::Nil);
+                2
+            } else {
+                1
+            }
         }
     }
 }

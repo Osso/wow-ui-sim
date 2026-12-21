@@ -160,10 +160,10 @@ While holding those locks it first removes superseded incremental sessions
 newest) regardless of the cap; rustc only reads the newest session. On
 2026-10-30 these were about 70 GiB of each ~100 GiB slot.
 Before Cargo and again after the build, the worker prunes when allocated disk
-usage exceeds `--slot-cap-gib` (default 44 GiB;
-lowered from 130 GiB on 2026-11-08 because no slot ever reached the old cap and
-steady-state slots held 25-36 GiB of debug/incremental data), stopping below 80% of the cap
-(default 35.2 GiB). Units with `deps` or `incremental` members go first, then
+usage exceeds `--slot-cap-gib` (default 28 GiB, stopping below 80% of the cap,
+22.4 GiB). History: 130 GiB until 2026-11-08; 44 GiB until 2026-12-21, when the
+project reached 237 of its 250 GB quota with four slots at 37-44 GiB. A 28 GiB
+dry run on 2026-12-21 reclaimed 13-20 GiB per slot, leaving about 24 GiB each. Units with `deps` or `incremental` members go first, then
 fingerprint/build-only units; each group is ordered by newest member mtime. Fingerprints,
 matching deps files, build directories, and incremental sessions are removed
 together per name/hash within each build-profile directory. Fingerprint

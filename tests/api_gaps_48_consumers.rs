@@ -3,13 +3,18 @@
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
 
-use crate::common::blizzard_addon_harness::{blizzard_ui_dir, load_blizzard_addon_closure_into_env};
+use crate::common::blizzard_addon_harness::{
+    blizzard_ui_dir, load_blizzard_addon_closure_into_env,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load_panel(addon: &str) -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &[]);
     let loaded = load_blizzard_addon_closure_into_env(&env, &blizzard_ui_dir(), &[addon], &[]);
-    assert!(loaded.iter().any(|name| name == addon), "{addon} must be selected");
+    assert!(
+        loaded.iter().any(|name| name == addon),
+        "{addon} must be selected"
+    );
     env
 }
 
@@ -58,6 +63,7 @@ const WAR_MODE: &str = r#"
     button:Click()
     assert(C_PvP.IsWarModeDesired())
     assert(button.Swords:GetAtlas() == 'pvptalents-warmode-swords')
+    A_Admin.SetWarModeObservation(true, true, true)
     button:Click()
     assert(not C_PvP.IsWarModeDesired())
     assert(button.Swords:GetAtlas() == 'pvptalents-warmode-swords-disabled')
@@ -129,12 +135,19 @@ const RATED_STATS: &str = r#"
 #[test]
 fn original_store_microbutton_tracks_new_product_notices() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MicroMenu"]);
-    env.exec("A_Admin.SetCatalogShopNewProducts({2003, 20031})").unwrap();
+    env.exec("A_Admin.SetCatalogShopNewProducts({2003, 20031})")
+        .unwrap();
     env.fire_event("STORE_STATUS_CHANGED").unwrap();
-    assert!(env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
+    assert!(
+        env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()")
+            .unwrap()
+    );
     env.exec("A_Admin.SetCatalogShopNewProducts({})").unwrap();
     env.fire_event("STORE_STATUS_CHANGED").unwrap();
-    assert!(!env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
+    assert!(
+        !env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()")
+            .unwrap()
+    );
 }
 
 #[test]
@@ -171,7 +184,8 @@ fn original_neighborhood_rename_dialog_reads_current_name() {
 #[test]
 fn original_rated_pvp_conquest_state_tracks_current_season() {
     let env = load_panel("Blizzard_PVPUI");
-    env.exec(r#"
+    env.exec(
+        r#"
         ConquestFrame.disabled = false
         A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
         ConquestFrame_EvaluateSeasonState(ConquestFrame)
@@ -182,5 +196,7 @@ fn original_rated_pvp_conquest_state_tracks_current_season() {
         A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
         ConquestFrame_EvaluateSeasonState(ConquestFrame)
         assert(ConquestFrame.seasonState == offseason)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
