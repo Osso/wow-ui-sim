@@ -85,8 +85,7 @@ const VECTOR_GRAPHICS_XML: &str = r#"<Ui>
   <Frame name="VectorRegionTemplate" virtual="true">
     <Layers>
       <Layer level="OVERLAY">
-        <VectorGraphics name="$parentLogo" parentKey="Logo" parentArray="Marks"
-                        hidden="true" alpha="0.5">
+        <VectorGraphics name="$parentLogo" parentKey="Logo" parentArray="Marks">
           <Size x="37" y="19"/>
           <Anchors><Anchor point="CENTER" x="4" y="-6"/></Anchors>
         </VectorGraphics>
@@ -95,7 +94,9 @@ const VECTOR_GRAPHICS_XML: &str = r#"<Ui>
         <VectorGraphics parentKey="Fill" parentArray="Marks" setAllPoints="true"/>
       </Layer>
       <Layer level="BORDER">
-        <VectorGraphics parentKey="Inherited" inherits="VectorRegionDefaults"/>
+        <VectorGraphics parentKey="Inherited" inherits="VectorRegionDefaults">
+          <Anchors><Anchor point="CENTER"/></Anchors>
+        </VectorGraphics>
       </Layer>
     </Layers>
   </Frame>
@@ -119,8 +120,8 @@ const VECTOR_GRAPHICS_ASSERTIONS: &str = r#"
             local logo = assert(parent.Logo, 'missing inherited VectorGraphics')
             assert(logo == _G[parent:GetName() .. 'Logo'])
             assert(logo:GetObjectType() == 'VectorGraphics' and logo:GetParent() == parent)
-            assert(logo:GetDrawLayer() == 'OVERLAY' and not logo:IsShown())
-            assert(math.abs(logo:GetAlpha() - 0.5) < 1 / 255, 'XML alpha must survive byte quantization')
+            assert(logo:GetDrawLayer() == 'OVERLAY')
+            assert(logo:GetNumPoints() == 1, 'explicit anchor must not get default corners')
             assert(logo:GetWidth() == 37 and logo:GetHeight() == 19)
             local point, target, _, x, y = logo:GetPoint()
             assert(point == 'CENTER' and target == parent and x == 4 and y == -6)
@@ -144,6 +145,159 @@ fn vector_graphics_xml_creates_layered_regions() {
     load_fixture(&env, &fixture);
     env.exec(VECTOR_GRAPHICS_ASSERTIONS)
         .expect("check layered VectorGraphics objects");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_REGION_PROPERTIES: &str = r#"<Ui>
+  <Frame name="VectorPropertyOwner" parent="UIParent">
+    <Layers>
+      <Layer level="ARTWORK" textureSubLevel="3">
+        <VectorGraphics parentKey="Plain" alpha="0.25" hidden="true"/>
+        <VectorGraphics parentKey="Colored"><Color r="0.2" g="0.4" b="0.6" a="0.5"/></VectorGraphics>
+      </Layer>
+      <Layer level="OVERLAY" textureSubLevel="12"><VectorGraphics parentKey="High"/></Layer>
+      <Layer level="BACKGROUND" textureSubLevel="-12"><VectorGraphics parentKey="Low"/></Layer>
+    </Layers>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_vector_region_properties(assertions: &str) {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = write_fixture(
+        "VectorPropertyProbe",
+        "## Title: VectorPropertyProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_REGION_PROPERTIES)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(assertions)
+        .expect("check VectorGraphics properties");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_ignores_alpha_attribute() {
+    check_vector_region_properties(
+        "assert(VectorPropertyOwner.Plain:GetAlpha() == 1, 'XML alpha attribute applied')",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_ignores_hidden_attribute() {
+    check_vector_region_properties(
+        "assert(VectorPropertyOwner.Plain:IsShown(), 'XML hidden attribute applied')",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_uses_profile_child_color() {
+    let (r, g, b, a) = if cfg!(feature = "client-wowforever") {
+        (0.2, 0.4, 0.6, 0.5)
+    } else {
+        (1.0, 1.0, 1.0, 1.0)
+    };
+    check_vector_region_properties(&format!(
+        r#"
+        local r, g, b, a = VectorPropertyOwner.Colored:GetVertexColor()
+        local function near(actual, expected) return math.abs(actual - expected) < 1 / 255 end
+        assert(near(r, {r}) and near(g, {g}) and near(b, {b}) and near(a, {a}),
+                'unexpected XML child Color: ' .. table.concat({{r, g, b, a}}, ', '))
+    "#
+    ));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_uses_layer_sub_level() {
+    check_vector_region_properties(
+        r#"
+        local owner = VectorPropertyOwner
+        local function check(region, expected)
+            local _, sub = region:GetDrawLayer()
+            assert(sub == expected, 'draw sub-level: expected ' .. expected .. ', got ' .. tostring(sub))
+        end
+        check(owner.Plain, 3)
+        check(owner.High, 7)
+        check(owner.Low, -8)
+    "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_defaults_to_parent_corners() {
+    check_vector_region_properties(
+        r#"
+        local owner = VectorPropertyOwner
+        local vg = owner.Plain
+        assert(vg:GetNumPoints() == 2, 'missing default corner points')
+        local points = {}
+        for index = 1, 2 do
+            local point, target, relativePoint, x, y = vg:GetPoint(index)
+            assert(target == owner and relativePoint == point and x == 0 and y == 0)
+            points[point] = true
+        end
+        assert(points.TOPLEFT and points.BOTTOMRIGHT)
+    "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_MISSING_TEMPLATE: &str = r#"<Ui>
+  <Frame name="VectorTypoOwner">
+    <Layers><Layer>
+      <VectorGraphics parentKey="Before"/>
+      <VectorGraphics parentKey="Typo" inherits="NoSuchTemplate"/>
+      <Texture parentKey="Sibling" inherits="NoSuchTextureTemplate"/>
+    </Layer></Layers>
+    <Frames><Frame parentKey="Child"/></Frames>
+    <Animations><AnimationGroup parentKey="Group"/></Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_missing_template_uses_previous_cursor() {
+    assert_eq!(
+        load_source_location_warnings("VectorTypoProbe", &[("probe.xml", VECTOR_MISSING_TEMPLATE)]),
+        vec![
+            "Interface/AddOns/VectorTypoProbe/probe.xml:4 Couldn't find inherited node: NoSuchTemplate",
+            "Interface/AddOns/VectorTypoProbe/probe.xml:5 Couldn't find inherited node: NoSuchTextureTemplate",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_missing_template_keeps_loading_frame() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "VectorTypoProbe",
+        "## Title: VectorTypoProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_MISSING_TEMPLATE)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(
+        r#"
+        local owner = VectorTypoOwner
+        assert(owner.Sibling, 'a template miss dropped the next layered region')
+        assert(owner.Typo:GetObjectType() == 'VectorGraphics')
+        assert(owner.Child and owner.Group, 'a template miss stopped frame finalization')
+        assert(not pcall(owner.CreateVectorGraphics, owner, nil, 'ARTWORK', 'NoSuchTemplate'),
+                'the direct Lua factory must still reject a typo')
+    "#,
+    )
+    .expect("continue after layered template miss");
+    assert_eq!(
+        drain_and_capture(&env),
+        vec![
+            "Couldn't find inherited node: NoSuchTemplate",
+            "Couldn't find inherited node: NoSuchTextureTemplate",
+        ]
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

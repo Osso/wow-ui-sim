@@ -1,6 +1,6 @@
 ## [2026-12-21] implementation | XML VectorGraphics
 
-[Layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) covers XML region creation, the warning cursor, and limits of the native evidence.
+[Layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) records item 46 addresses for attributes, Forever child color, nonfatal template misses, draw sub-level, and default anchors.
 
 ## [2026-12-20] implementation | CreateAnimation inherited nodes
 

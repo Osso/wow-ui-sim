@@ -141,10 +141,14 @@ fn emit_named_color_code(name: &str, color_method: &str) -> String {
     )
 }
 
-fn emit_rgba_color_code(color: &crate::xml::ColorXml, color_method: &str) -> String {
+pub(super) fn emit_rgba_color_code(
+    target: &str,
+    color: &crate::xml::ColorXml,
+    color_method: &str,
+) -> String {
     format!(
         r#"
-        tex:{color_method}({}, {}, {}, {})
+        {target}:{color_method}({}, {}, {}, {})
         "#,
         color.r.unwrap_or(1.0),
         color.g.unwrap_or(1.0),
@@ -163,7 +167,7 @@ fn emit_color_code(texture: &crate::xml::TextureXml) -> String {
     if let Some(name) = &color.color {
         emit_named_color_code(name, color_method)
     } else {
-        emit_rgba_color_code(color, color_method)
+        emit_rgba_color_code("tex", color, color_method)
     }
 }
 

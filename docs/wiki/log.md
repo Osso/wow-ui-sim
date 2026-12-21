@@ -1,3 +1,7 @@
+## [2026-12-21] implementation | XML VectorGraphics item 46
+
+Corrected [layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) for parsed-but-ignored alpha and hidden attributes, Forever child color, the warning before the region cursor write, clamped draw sub-level, and default parent points.
+
 ## [2026-12-21] implementation | XML VectorGraphics
 
 Added [layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) through the existing factory and added named and unnamed regions to the XML warning cursor.

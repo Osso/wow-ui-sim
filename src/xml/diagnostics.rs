@@ -5,6 +5,9 @@ use quick_xml::events::Event;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+mod layer_templates;
+pub(crate) use layer_templates::warn_missing_layer_template;
+
 #[derive(Clone, Debug)]
 pub struct XmlIntrinsic {
     pub base_tag: String,
@@ -33,6 +36,7 @@ struct Node {
     attrs: Vec<(String, String)>,
     children: Vec<Node>,
     line: usize,
+    inherited_node_line: Option<usize>,
 }
 
 struct XmlWarningPass<'a> {
@@ -47,18 +51,14 @@ pub fn validate_xml_warnings(
     source: &str,
     intrinsics: &mut HashMap<String, XmlIntrinsic>,
     context: XmlDiagnosticContext<'_>,
+    elements: &mut [super::XmlElement],
 ) -> Vec<String> {
     let schema = active();
     let snapshot = intrinsics.clone();
-    let Some(root) = parse_dom(source) else {
+    let Some(mut root) = parse_dom(source) else {
         return Vec::new();
     };
-    let root_children: Vec<&str> = schema
-        .tags
-        .iter()
-        .filter(|(_, tag)| tag.root)
-        .map(|(name, _)| *name)
-        .collect();
+    let root_children = root_child_tags(schema);
     let mut pass = XmlWarningPass {
         schema,
         intrinsics: &snapshot,
@@ -67,9 +67,21 @@ pub fn validate_xml_warnings(
         status_line: (context.source_location && status_cursor_enabled()).then_some(root.line),
         messages: Vec::new(),
     };
-    pass.visit(&root, &root_children, true, "");
+    pass.visit(&mut root, &root_children, true, "");
+    if status_cursor_enabled() && context.source_location {
+        layer_templates::annotate_top_level(&root, elements, context);
+    }
     record_intrinsic_declarations(&root, schema, intrinsics);
     pass.messages
+}
+
+fn root_child_tags(schema: &XmlProductSchema) -> Vec<&'static str> {
+    schema
+        .tags
+        .iter()
+        .filter(|(_, tag)| tag.root)
+        .map(|(name, _)| *name)
+        .collect()
 }
 
 pub fn dynamic_intrinsics_by_top_level(
@@ -267,6 +279,7 @@ fn node_from_start(start: &quick_xml::events::BytesStart<'_>, line: usize) -> No
         attrs,
         children: Vec::new(),
         line,
+        inherited_node_line: None,
     }
 }
 
@@ -281,7 +294,7 @@ fn attach(stack: &mut Vec<Node>, root: &mut Option<Node>, node: Node) {
 impl XmlWarningPass<'_> {
     fn visit(
         &mut self,
-        node: &Node,
+        node: &mut Node,
         parent_children: &[&str],
         parent_containment_warnings: bool,
         parent: &str,
@@ -302,12 +315,16 @@ impl XmlWarningPass<'_> {
         ) else {
             return;
         };
-        self.update_status_line(node, &lower, parent);
+        self.write_region_status(node, &lower, parent);
         if !dispatches || lower != "animationgroup" {
-            let line = self.status_line.unwrap_or(node.line);
-            validate_attribute_values(node, tag, line, self.context, &mut self.messages);
+            self.validate_node_attributes(node, tag);
         }
         self.visit_children(node, tag, &lower);
+    }
+
+    fn validate_node_attributes(&mut self, node: &Node, tag: &XmlTagSchema) {
+        let line = self.status_line.unwrap_or(node.line);
+        validate_attribute_values(node, tag, line, self.context, &mut self.messages);
     }
 
     fn admit_tag(
@@ -347,8 +364,8 @@ impl XmlWarningPass<'_> {
         self.schema.tag(base)
     }
 
-    fn visit_children(&mut self, node: &Node, tag: &XmlTagSchema, parent: &str) {
-        for child in &node.children {
+    fn visit_children(&mut self, node: &mut Node, tag: &XmlTagSchema, parent: &str) {
+        for child in &mut node.children {
             if status_cursor_enabled()
                 && FRAME_CURSOR_WRITERS.contains(&parent)
                 && child.name.eq_ignore_ascii_case("scripts")
@@ -371,6 +388,13 @@ impl XmlWarningPass<'_> {
         }
     }
 
+    fn write_region_status(&mut self, node: &mut Node, lower: &str, parent: &str) {
+        if parent == "layer" && matches!(lower, "texture" | "vectorgraphics") {
+            node.inherited_node_line = self.status_line;
+        }
+        self.update_status_line(node, lower, parent);
+    }
+
     fn update_status_line(&mut self, node: &Node, lower: &str, parent: &str) {
         if !self.context.source_location || !status_cursor_enabled() {
             return;
@@ -389,7 +413,7 @@ impl XmlWarningPass<'_> {
     }
 }
 
-fn status_cursor_enabled() -> bool {
+pub(crate) fn status_cursor_enabled() -> bool {
     cfg!(any(
         feature = "client-retail",
         feature = "client-wowforever"

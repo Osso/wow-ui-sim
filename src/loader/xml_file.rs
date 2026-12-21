@@ -98,7 +98,7 @@ fn annotate_xml_diagnostics(
         file_name: Some(xml_name),
         source_location: sim.cvars.get_bool("enableSourceLocationLookup"),
     };
-    let messages = validate_xml_warnings(source, &mut sim.xml_intrinsics, context);
+    let messages = validate_xml_warnings(source, &mut sim.xml_intrinsics, context, elements);
     let dynamic_lists = dynamic_intrinsics_by_top_level(source, &sim.xml_intrinsics);
     for message in messages {
         sim.queue_operation_warning(message);
