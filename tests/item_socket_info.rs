@@ -18,30 +18,26 @@ fn socket_info_queries_reflect_configured_state() {
         new_icon_ok,
         new_match_ok,
         new_link_ok,
-    ): (
-        i32,
-        String,
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-    ) = env
-        .eval(
-            r#"
-            C_ItemSocketInfo._state.numSockets = 3
-            C_ItemSocketInfo._state.socketTypes = {
+    ): (i32, String, bool, bool, bool, bool, bool, bool, bool, bool) =
+        env.eval(CONFIGURED_SOCKET_QUERIES).unwrap();
+
+    assert_eq!(num_sockets, 3);
+    assert_eq!(socket_type_three, "Blue");
+    assert!(has_existing_info && existing_icon_ok && existing_match_ok && existing_link_ok);
+    assert!(has_new_info && new_icon_ok && new_match_ok && new_link_ok);
+}
+
+const CONFIGURED_SOCKET_QUERIES: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 3
+            debug.getregistry().__wow_C_ItemSocketInfo_state.socketTypes = {
                 [1] = "Red",
                 [2] = "Yellow",
                 [3] = "Blue",
             }
-            C_ItemSocketInfo._state.existingSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
                 [1] = { name = "Ruby", icon = 111, gemMatchesSocket = true, link = "item:111" },
             }
-            C_ItemSocketInfo._state.newSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
                 [2] = { name = "Sapphire", icon = 222, gemMatchesSocket = false, link = "item:222" },
             }
 
@@ -57,33 +53,7 @@ fn socket_info_queries_reflect_configured_state() {
                    newIcon == 222,
                    newMatch == false,
                    C_ItemSocketInfo.GetNewSocketLink(2) == "item:222"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(num_sockets, 3, "number of sockets should come from state");
-    assert_eq!(
-        socket_type_three, "Blue",
-        "socket type should come from configured socketTypes"
-    );
-    assert!(has_existing_info, "existing socket name should be returned");
-    assert!(
-        existing_icon_ok,
-        "existing socket icon should come from configured state"
-    );
-    assert!(
-        existing_match_ok,
-        "existing gemMatchesSocket should be returned"
-    );
-    assert!(existing_link_ok, "existing socket link should be returned");
-    assert!(has_new_info, "new socket name should be returned");
-    assert!(
-        new_icon_ok,
-        "new socket icon should come from configured state"
-    );
-    assert!(new_match_ok, "new gemMatchesSocket should be returned");
-    assert!(new_link_ok, "new socket link should be returned");
-}
+            "#;
 
 #[test]
 fn click_socket_button_applies_configured_proposal() {
@@ -94,32 +64,7 @@ fn click_socket_button_applies_configured_proposal() {
         bool,
         bool,
         bool,
-    ) = env
-        .eval(
-            r#"
-            C_ItemSocketInfo._state.numSockets = 2
-            C_ItemSocketInfo._state.clickProposals = {
-                [2] = {
-                    name = "Bound Sapphire",
-                    icon = 777,
-                    gemMatchesSocket = true,
-                    link = "item:777",
-                    isBound = true,
-                }
-            }
-            C_ItemSocketInfo._state.newSockets = {}
-            C_ItemSocketInfo._state.hasBoundGemProposed = false
-
-            local clicked = C_ItemSocketInfo.ClickSocketButton(2)
-            local name, icon, gemMatchesSocket = C_ItemSocketInfo.GetNewSocketInfo(2)
-            return clicked,
-                   C_ItemSocketInfo._state.selectedSocketIndex == 2,
-                   name == "Bound Sapphire" and icon == 777 and gemMatchesSocket == true,
-                   C_ItemSocketInfo.HasBoundGemProposed(),
-                   C_ItemSocketInfo.GetNewSocketLink(2) == "item:777"
-            "#,
-        )
-        .unwrap();
+    ) = env.eval(CLICK_SOCKET_PROPOSAL).unwrap();
 
     assert!(clicked, "click should succeed for a valid socket index");
     assert!(
@@ -140,6 +85,29 @@ fn click_socket_button_applies_configured_proposal() {
     );
 }
 
+const CLICK_SOCKET_PROPOSAL: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 2
+            debug.getregistry().__wow_C_ItemSocketInfo_state.clickProposals = {
+                [2] = {
+                    name = "Bound Sapphire",
+                    icon = 777,
+                    gemMatchesSocket = true,
+                    link = "item:777",
+                    isBound = true,
+                }
+            }
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {}
+            debug.getregistry().__wow_C_ItemSocketInfo_state.hasBoundGemProposed = false
+
+            local clicked = C_ItemSocketInfo.ClickSocketButton(2)
+            local name, icon, gemMatchesSocket = C_ItemSocketInfo.GetNewSocketInfo(2)
+            return clicked,
+                   debug.getregistry().__wow_C_ItemSocketInfo_state.selectedSocketIndex == 2,
+                   name == "Bound Sapphire" and icon == 777 and gemMatchesSocket == true,
+                   C_ItemSocketInfo.HasBoundGemProposed(),
+                   C_ItemSocketInfo.GetNewSocketLink(2) == "item:777"
+            "#;
+
 #[test]
 fn accept_sockets_promotes_new_gems_and_clears_proposed_state() {
     let env = env();
@@ -150,19 +118,31 @@ fn accept_sockets_promotes_new_gems_and_clears_proposed_state() {
         new_socket_cleared,
         no_bound_gem,
         accept_count_ok,
-    ): (bool, bool, bool, bool, bool, bool) = env
-        .eval(
-            r#"
-            C_ItemSocketInfo._state.numSockets = 2
-            C_ItemSocketInfo._state.existingSockets = {
+    ): (bool, bool, bool, bool, bool, bool) = env.eval(ACCEPT_SOCKET_PROPOSALS).unwrap();
+
+    assert!(accepted, "AcceptSockets should report success");
+    assert!(
+        existing_one_ok && existing_two_ok,
+        "AcceptSockets should promote both gems"
+    );
+    assert!(
+        new_socket_cleared && no_bound_gem,
+        "AcceptSockets should clear the proposal"
+    );
+    assert!(accept_count_ok, "AcceptSockets should track action count");
+}
+
+const ACCEPT_SOCKET_PROPOSALS: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 2
+            debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
                 [1] = { name = "Old Gem", icon = 10, gemMatchesSocket = false, link = "item:10" },
             }
-            C_ItemSocketInfo._state.newSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
                 [1] = { name = "New Gem", icon = 20, gemMatchesSocket = true, link = "item:20", isBound = true },
                 [2] = { name = "Second Gem", icon = 30, gemMatchesSocket = false, link = "item:30", isBound = false },
             }
-            C_ItemSocketInfo._state.hasBoundGemProposed = true
-            C_ItemSocketInfo._state.acceptCount = 0
+            debug.getregistry().__wow_C_ItemSocketInfo_state.hasBoundGemProposed = true
+            debug.getregistry().__wow_C_ItemSocketInfo_state.acceptCount = 0
 
             local accepted = C_ItemSocketInfo.AcceptSockets()
             local oneName, oneIcon, oneMatch = C_ItemSocketInfo.GetExistingSocketInfo(1)
@@ -173,30 +153,8 @@ fn accept_sockets_promotes_new_gems_and_clears_proposed_state() {
                    twoName == "Second Gem" and twoIcon == 30 and twoMatch == false,
                    newName == nil,
                    not C_ItemSocketInfo.HasBoundGemProposed(),
-                   C_ItemSocketInfo._state.acceptCount == 1
-            "#,
-        )
-        .unwrap();
-
-    assert!(accepted, "AcceptSockets should report success");
-    assert!(
-        existing_one_ok,
-        "AcceptSockets should replace existing socket info with proposed gem"
-    );
-    assert!(
-        existing_two_ok,
-        "AcceptSockets should move all proposed gems into existing sockets"
-    );
-    assert!(
-        new_socket_cleared,
-        "AcceptSockets should clear proposed new sockets"
-    );
-    assert!(
-        no_bound_gem,
-        "AcceptSockets should clear HasBoundGemProposed after apply"
-    );
-    assert!(accept_count_ok, "AcceptSockets should track action count");
-}
+                   debug.getregistry().__wow_C_ItemSocketInfo_state.acceptCount == 1
+            "#;
 
 #[test]
 fn close_socket_info_marks_closed_and_clears_pending_gems() {
@@ -207,27 +165,7 @@ fn close_socket_info_marks_closed_and_clears_pending_gems() {
         bool,
         bool,
         bool,
-    ) = env
-        .eval(
-            r#"
-            C_ItemSocketInfo._state.isOpen = true
-            C_ItemSocketInfo._state.newSockets = {
-                [1] = { name = "Pending Gem", icon = 55, gemMatchesSocket = false, isBound = true },
-            }
-            C_ItemSocketInfo._state.hasBoundGemProposed = true
-            C_ItemSocketInfo._state.closeCount = 0
-
-            local firstClose = C_ItemSocketInfo.CloseSocketInfo()
-            local secondClose = C_ItemSocketInfo.CloseSocketInfo()
-            local pendingName = C_ItemSocketInfo.GetNewSocketInfo(1)
-            return firstClose,
-                   secondClose,
-                   C_ItemSocketInfo._state.isOpen == false,
-                   pendingName == nil and not C_ItemSocketInfo.HasBoundGemProposed(),
-                   C_ItemSocketInfo._state.closeCount == 2
-            "#,
-        )
-        .unwrap();
+    ) = env.eval(CLOSE_SOCKET_WINDOW).unwrap();
 
     assert!(
         first_close,
@@ -245,6 +183,24 @@ fn close_socket_info_marks_closed_and_clears_pending_gems() {
     assert!(close_count_ok, "close should track action count");
 }
 
+const CLOSE_SOCKET_WINDOW: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.isOpen = true
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
+                [1] = { name = "Pending Gem", icon = 55, gemMatchesSocket = false, isBound = true },
+            }
+            debug.getregistry().__wow_C_ItemSocketInfo_state.hasBoundGemProposed = true
+            debug.getregistry().__wow_C_ItemSocketInfo_state.closeCount = 0
+
+            local firstClose = C_ItemSocketInfo.CloseSocketInfo()
+            local secondClose = C_ItemSocketInfo.CloseSocketInfo()
+            local pendingName = C_ItemSocketInfo.GetNewSocketInfo(1)
+            return firstClose,
+                   secondClose,
+                   debug.getregistry().__wow_C_ItemSocketInfo_state.isOpen == false,
+                   pendingName == nil and not C_ItemSocketInfo.HasBoundGemProposed(),
+                   debug.getregistry().__wow_C_ItemSocketInfo_state.closeCount == 2
+            "#;
+
 #[test]
 fn artifact_relic_detection_supports_item_ids_and_links() {
     let env = env();
@@ -254,20 +210,7 @@ fn artifact_relic_detection_supports_item_ids_and_links() {
         bool,
         bool,
         bool,
-    ) = env
-        .eval(
-            r#"
-            C_ItemSocketInfo._state.artifactRelicItemIDs = {
-                [12345] = true,
-            }
-            return C_ItemSocketInfo.IsArtifactRelicItem(12345),
-                   C_ItemSocketInfo.IsArtifactRelicItem("item:12345::::::::70:::::::"),
-                   C_ItemSocketInfo.IsArtifactRelicItem({ itemID = 12345 }),
-                   not C_ItemSocketInfo.IsArtifactRelicItem(99999),
-                   C_ItemSocketInfo.IsArtifactRelicItem("|Hitem:12345::::::::70:::::::|h[Test Relic]|h")
-            "#,
-        )
-        .unwrap();
+    ) = env.eval(ARTIFACT_RELIC_LOOKUP).unwrap();
 
     assert!(number_match, "numeric item IDs should be supported");
     assert!(link_match, "item links should be parsed for item ID");
@@ -276,8 +219,22 @@ fn artifact_relic_detection_supports_item_ids_and_links() {
         "table payloads with itemID should be supported"
     );
     assert!(non_match, "unknown item IDs should return false");
-    assert!(global_match, "legacy global should share the Rust implementation");
+    assert!(
+        global_match,
+        "legacy global should share the Rust implementation"
+    );
 }
+
+const ARTIFACT_RELIC_LOOKUP: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.artifactRelicItemIDs = {
+                [12345] = true,
+            }
+            return C_ItemSocketInfo.IsArtifactRelicItem(12345),
+                   C_ItemSocketInfo.IsArtifactRelicItem("item:12345::::::::70:::::::"),
+                   C_ItemSocketInfo.IsArtifactRelicItem({ itemID = 12345 }),
+                   not C_ItemSocketInfo.IsArtifactRelicItem(99999),
+                   C_ItemSocketInfo.IsArtifactRelicItem("|Hitem:12345::::::::70:::::::|h[Test Relic]|h")
+            "#;
 
 #[test]
 fn socket_item_flags_and_ui_type_are_state_backed() {
@@ -289,27 +246,7 @@ fn socket_item_flags_and_ui_type_are_state_backed() {
         i32,
         bool,
         bool,
-    ) = env
-        .eval(
-            r#"
-            C_ItemSocketInfo._state.uiType = 42
-            C_ItemSocketInfo._state.itemInfo = {
-                name = "Socketed Helm",
-                icon = 901,
-                quality = 4,
-                isRefundable = true,
-                isBoundTradeable = true,
-            }
-            local name, icon, quality = C_ItemSocketInfo.GetSocketItemInfo()
-            return C_ItemSocketInfo.GetCurrUIType(),
-                   name,
-                   icon,
-                   quality,
-                   C_ItemSocketInfo.GetSocketItemRefundable(),
-                   C_ItemSocketInfo.GetSocketItemBoundTradeable()
-            "#,
-        )
-        .unwrap();
+    ) = env.eval(SOCKET_ITEM_FLAGS).unwrap();
 
     assert_eq!(ui_type, 42, "current UI type should come from state");
     assert_eq!(
@@ -324,3 +261,21 @@ fn socket_item_flags_and_ui_type_are_state_backed() {
         "bound-tradeable flag should come from state"
     );
 }
+
+const SOCKET_ITEM_FLAGS: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.uiType = 42
+            debug.getregistry().__wow_C_ItemSocketInfo_state.itemInfo = {
+                name = "Socketed Helm",
+                icon = 901,
+                quality = 4,
+                isRefundable = true,
+                isBoundTradeable = true,
+            }
+            local name, icon, quality = C_ItemSocketInfo.GetSocketItemInfo()
+            return C_ItemSocketInfo.GetCurrUIType(),
+                   name,
+                   icon,
+                   quality,
+                   C_ItemSocketInfo.GetSocketItemRefundable(),
+                   C_ItemSocketInfo.GetSocketItemBoundTradeable()
+            "#;

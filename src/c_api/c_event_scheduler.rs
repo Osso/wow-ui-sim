@@ -1,6 +1,6 @@
 //! `C_EventScheduler` Lua-owned host state and detached query DTOs.
 //!
-//! Retains existing demo inputs; host updates `_state` lists before publishing an event.
+//! Retains existing demo inputs; host updates the registry state lists before publishing an event.
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::c_api::helpers::ensure_namespace;
@@ -92,13 +92,26 @@ local function EventSchedulerSeedState()
     }
 end
 
-if type(rawget(C_EventScheduler, "_state")) ~= "table" then
-    C_EventScheduler._state = EventSchedulerSeedState()
+local eventSchedulerRegistry = debug.getregistry()
+local EVENT_SCHEDULER_STATE_KEY = "__wow_C_EventScheduler_state"
+
+local function EventSchedulerState()
+    return eventSchedulerRegistry[EVENT_SCHEDULER_STATE_KEY]
+end
+
+local function ResetEventSchedulerState()
+    local state = EventSchedulerSeedState()
+    eventSchedulerRegistry[EVENT_SCHEDULER_STATE_KEY] = state
+    return state
+end
+
+if type(EventSchedulerState()) ~= "table" then
+    ResetEventSchedulerState()
 end
 
 if rawget(C_EventScheduler, "CanShowEvents") == nil then
     function C_EventScheduler.CanShowEvents()
-        local state = C_EventScheduler._state
+        local state = EventSchedulerState()
         if type(state) ~= "table" then
             return false
         end
@@ -114,25 +127,25 @@ end
 
 if rawget(C_EventScheduler, "RequestEvents") == nil then
     function C_EventScheduler.RequestEvents()
-        C_EventScheduler._state = EventSchedulerSeedState()
+        ResetEventSchedulerState()
     end
 end
 
 if rawget(C_EventScheduler, "GetOngoingEvents") == nil then
     function C_EventScheduler.GetOngoingEvents()
-        return Snapshot(C_EventScheduler._state.ongoingEvents)
+        return Snapshot(EventSchedulerState().ongoingEvents)
     end
 end
 
 if rawget(C_EventScheduler, "GetScheduledEvents") == nil then
     function C_EventScheduler.GetScheduledEvents()
-        return Snapshot(C_EventScheduler._state.scheduledEvents)
+        return Snapshot(EventSchedulerState().scheduledEvents)
     end
 end
 
 if rawget(C_EventScheduler, "HasData") == nil then
     function C_EventScheduler.HasData()
-        local state = C_EventScheduler._state
+        local state = EventSchedulerState()
         return #(state.ongoingEvents or {}) > 0 or #(state.scheduledEvents or {}) > 0
     end
 end
@@ -153,7 +166,7 @@ end
 
 if rawget(C_EventScheduler, "HasSavedReminders") == nil then
     function C_EventScheduler.HasSavedReminders()
-        local reminders = C_EventScheduler._state.reminders or {}
+        local reminders = EventSchedulerState().reminders or {}
         return next(reminders) ~= nil
     end
 end
@@ -161,7 +174,7 @@ end
 if rawget(C_EventScheduler, "SetReminder") == nil then
     function C_EventScheduler.SetReminder(eventKey)
         if eventKey ~= nil then
-            C_EventScheduler._state.reminders[tostring(eventKey)] = true
+            EventSchedulerState().reminders[tostring(eventKey)] = true
         end
     end
 end
@@ -169,7 +182,7 @@ end
 if rawget(C_EventScheduler, "ClearReminder") == nil then
     function C_EventScheduler.ClearReminder(eventKey)
         if eventKey ~= nil then
-            C_EventScheduler._state.reminders[tostring(eventKey)] = nil
+            EventSchedulerState().reminders[tostring(eventKey)] = nil
         end
     end
 end

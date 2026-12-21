@@ -76,7 +76,7 @@ fn check_cursor_move(
 
 const PET_TAMER_TEST: &str = r#"
     SetCVar('showTamers', true)
-    C_PetInfo._state.petTamersByMapID[2025] = {{areaPoiID = 9001}}
+    debug.getregistry().__wow_C_PetInfo_state.petTamersByMapID[2025] = {{areaPoiID = 9001}}
     local provider = CreateFromMixins(PetTamerDataProviderMixin)
     local map = {pins = {}}
     function map:GetMapID() return 2025 end

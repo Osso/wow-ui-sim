@@ -29,7 +29,7 @@ The following describes the simulator implementation, not verified native preced
 
 ### Open: the instructions region's font
 
-`InputBoxTemplate` takes ChatFontNormal's font from its element, as modeled. `InputBoxInstructionsTemplate` adds an `Instructions` FontString region (`GameFontDisableSmall`, Friz Quadrata 10). With it, the client reports Friz Quadrata 10 for the box, but keeps the box's white color. A FontString created at runtime does not have this effect. The rule behind it (declaration order, region type, or something else) is unknown. The simulator keeps ChatFontNormal, so a search box measures its text at 14 instead of 10. The client's font object is unnamed; the simulator's is ChatFontNormal itself.
+`InputBoxTemplate` takes ChatFontNormal's font from its element, as modeled. `InputBoxInstructionsTemplate` adds an `Instructions` FontString region (`GameFontDisableSmall`, Friz Quadrata 10). With it, the client reports Friz Quadrata 10 for the box, but keeps the box's white color. A FontString created at runtime does not have this effect. The rule behind it (declaration order, region type, or something else) is unknown. The simulator keeps ChatFontNormal, so a search box measures its text at 14 instead of 10. The simulator links ChatFontNormal as the source of its owned Font. Clean-room item 42 verifies owned Font identity and source links on Retail and Forever, but not XML font selection or the owned Font’s name and flags.
 
 ## Sources
 

@@ -88,9 +88,9 @@ const LEGACY_SERVICE_INTERACTIONS_LUA: &str = r#"
     end
 
     ItemSocketingFrame_LoadUI()
-    C_ItemSocketInfo._state.numSockets = 1
-    C_ItemSocketInfo._state.socketTypes = { [1] = "Red" }
-    C_ItemSocketInfo._state.clickProposals = {
+    debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 1
+    debug.getregistry().__wow_C_ItemSocketInfo_state.socketTypes = { [1] = "Red" }
+    debug.getregistry().__wow_C_ItemSocketInfo_state.clickProposals = {
         [1] = {
             name = "Parity Ruby",
             icon = 111,
@@ -103,12 +103,12 @@ const LEGACY_SERVICE_INTERACTIONS_LUA: &str = r#"
     ItemSocketingFrame.SocketingContainer:Update()
     ItemSocketingFrame.SocketingContainer.SocketFrames[1]:Click()
     local newGemName = C_ItemSocketInfo.GetNewSocketInfo(1)
-    if C_ItemSocketInfo._state.selectedSocketIndex ~= 1 or newGemName ~= "Parity Ruby" then
+    if debug.getregistry().__wow_C_ItemSocketInfo_state.selectedSocketIndex ~= 1 or newGemName ~= "Parity Ruby" then
         fail("ItemSocketingFrame socket click did not propose a new socket gem")
     end
     ItemSocketingFrame.SocketingContainer.ApplySocketsButton:Click()
     local existingGemName = C_ItemSocketInfo.GetExistingSocketInfo(1)
-    if existingGemName ~= "Parity Ruby" or C_ItemSocketInfo._state.acceptCount ~= 1 then
+    if existingGemName ~= "Parity Ruby" or debug.getregistry().__wow_C_ItemSocketInfo_state.acceptCount ~= 1 then
         fail("ItemSocketingFrame apply click did not accept proposed sockets")
     end
 

@@ -15,11 +15,15 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "__wow_internal_projection_call",
         secure_projection_call,
     )?;
-    #[cfg(feature = "forbidden-aspects")]
-    crate::lua_api::script_object_transfer::register_delegate_projection(lua)?;
     let bootstrap = lua.load_bytes(SHARED_BOOTSTRAP_LUA.as_bytes(), "@shared-bootstrap")?;
     let secure_projection = LuaApiMut::get_global_val(lua, "__wow_internal_projection_call");
-    lua.call_function(&bootstrap, &shared_bootstrap_arguments(secure_projection))?;
+    #[cfg(feature = "forbidden-aspects")]
+    let delegate_projection =
+        crate::lua_api::script_object_transfer::delegate_projection(lua.state_mut());
+    #[cfg(not(feature = "forbidden-aspects"))]
+    let delegate_projection = Val::Nil;
+    let args = shared_bootstrap_arguments(secure_projection, delegate_projection);
+    lua.call_function(&bootstrap, &args)?;
     LuaApiMut::set_global_val(lua, "__wow_internal_projection_call", Val::Nil)?;
     #[cfg(any(
         all(feature = "retail-12-1-5", not(feature = "client-retail")),
@@ -49,11 +53,11 @@ fn register_distinct_gfind(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn shared_bootstrap_arguments(secure_projection: Val) -> [Val; 9] {
+fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) -> [Val; 9] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
-        Val::Bool(cfg!(feature = "forbidden-aspects")),
+        delegate_projection,
         Val::Bool(cfg!(feature = "retail-12-0-0")),
         secure_projection,
         Val::Bool(retire_glue_owner_defaults),

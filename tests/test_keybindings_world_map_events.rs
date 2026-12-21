@@ -78,15 +78,7 @@ fn world_map_events_tab_click_and_zone_switch_without_errors(env: &WowLuaEnv) {
 }
 }
 
-prefork_full_ui_case! {
-fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events(env: &WowLuaEnv) {
-        install_test_error_handler(&env);
-
-        env.send_key_press("M", None).expect("M keybind failed");
-
-        let result: String = env
-            .eval(
-                r#"
+const SHOW_SCHEDULED_EVENTS_TAB_LUA: &str = r#"
                 if not (WorldMapFrame and WorldMapFrame:IsShown()) then
                     return "world_map_not_open"
                 end
@@ -95,7 +87,7 @@ fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events(env: 
                     return "events_tab_missing"
                 end
 
-                C_EventScheduler._state.canShowEvents = true
+                debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = true
                 QuestMapFrame.EventsTab:Hide()
                 QuestMapFrame:ValidateTabs()
 
@@ -108,8 +100,16 @@ fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events(env: 
                 end
 
                 return "ok"
-            "#,
-            )
+            "#;
+
+prefork_full_ui_case! {
+fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events(env: &WowLuaEnv) {
+        install_test_error_handler(&env);
+
+        env.send_key_press("M", None).expect("M keybind failed");
+
+        let result: String = env
+            .eval(SHOW_SCHEDULED_EVENTS_TAB_LUA)
             .unwrap();
 
         let errors = drain_test_errors(&env);

@@ -7,14 +7,20 @@ fn env() -> WowLuaEnv {
 #[test]
 fn c_tooltip_info_socket_getters_delegate_to_item_tooltips() {
     let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            C_ItemSocketInfo._state.itemInfo = { itemID = 6948 }
-            C_ItemSocketInfo._state.newSockets = {
+    let result: String = env.eval(SOCKET_TOOLTIP_DELEGATION).unwrap();
+
+    assert_eq!(
+        result, "ok",
+        "Socket tooltip getters should reuse the normal item tooltip path"
+    );
+}
+
+const SOCKET_TOOLTIP_DELEGATION: &str = r#"
+            debug.getregistry().__wow_C_ItemSocketInfo_state.itemInfo = { itemID = 6948 }
+            debug.getregistry().__wow_C_ItemSocketInfo_state.newSockets = {
                 [1] = { itemID = 6948 },
             }
-            C_ItemSocketInfo._state.existingSockets = {
+            debug.getregistry().__wow_C_ItemSocketInfo_state.existingSockets = {
                 [1] = { link = "item:6948" },
             }
 
@@ -34,15 +40,7 @@ fn c_tooltip_info_socket_getters_delegate_to_item_tooltips() {
             end
 
             return "ok"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(
-        result, "ok",
-        "Socket tooltip getters should reuse the normal item tooltip path"
-    );
-}
+            "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[path = "common/visible_ui_17.rs"]

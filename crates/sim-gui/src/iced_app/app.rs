@@ -935,7 +935,12 @@ fn is_hidden_by_parent_alpha(
     widgets: &wow_ui_sim::widget::WidgetRegistry,
     group: &wow_ui_sim::lua_api::animation::AnimGroupState,
 ) -> bool {
-    let targets_owner_only = group.animations.iter().all(|a| a.child_key.is_none());
+    let targets_owner_only = group.animations.iter().all(|animation| {
+        matches!(
+            animation.target,
+            wow_ui_sim::lua_api::animation::AnimationTarget::Owner
+        )
+    });
     let Some(owner) = widgets.get(group.owner_frame_id) else {
         return false;
     };

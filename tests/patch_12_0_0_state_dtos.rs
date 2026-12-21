@@ -113,8 +113,10 @@ fn scheduled_event_parent_and_independent_snapshots() {
         "EventDisplayInfo",
         "return C_EventScheduler.GetScheduledEvents()[1].displayInfo",
     );
-    env.exec(
-        r#"
+    env.exec(SCHEDULED_EVENT_SNAPSHOT).unwrap();
+}
+
+const SCHEDULED_EVENT_SNAPSHOT: &str = r#"
         local first = C_EventScheduler.GetScheduledEvents()
         local second = C_EventScheduler.GetScheduledEvents()
         first[1].displayInfo.hideDescription = true
@@ -122,26 +124,23 @@ fn scheduled_event_parent_and_independent_snapshots() {
         assert(second[1].eventID == 2001 and second[1].displayInfo.hideDescription == false,
             'scheduled events must be independent snapshots')
         assert(second[2].eventID == 2002)
-        C_EventScheduler._state.scheduledEvents[1].eventID = 3001
-        C_EventScheduler._state.scheduledEvents[1].displayInfo.overrideAtlas = 'FixtureAtlas'
+        debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents[1].eventID = 3001
+        debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents[1].displayInfo.overrideAtlas = 'FixtureAtlas'
         local updated = C_EventScheduler.GetScheduledEvents()
         assert(updated[1].eventID == 3001 and updated[2].eventID == 2002)
         assert(updated[1].displayInfo.overrideAtlas == 'FixtureAtlas')
-        C_EventScheduler._state.scheduledEvents[1].displayInfo.hideTimeLeft = true
-        C_EventScheduler._state.scheduledEvents[1].displayInfo.overrideTooltipWidgetSetID = 45
+        debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents[1].displayInfo.hideTimeLeft = true
+        debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents[1].displayInfo.overrideTooltipWidgetSetID = 45
         local display = C_EventScheduler.GetScheduledEvents()[1].displayInfo
         assert(display.hideTimeLeft and display.overrideTooltipWidgetSetID == 45)
         assert(second[1].displayInfo.overrideTooltipWidgetSetID == nil)
         -- Host delivers ongoing/upcoming state; getters do not synthesize events.
-        table.remove(C_EventScheduler._state.scheduledEvents, 1)
+        table.remove(debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents, 1)
         local upcoming = C_EventScheduler.GetScheduledEvents()
         assert(#upcoming == 1 and upcoming[1].eventID == 2002)
         assert(#second == 2 and second[1].eventID == 2001)
         assert(second[1].eventID == 2001 and second[1].displayInfo.overrideAtlas == nil)
-    "#,
-    )
-    .unwrap();
-}
+    "#;
 
 #[test]
 fn transmog_set_parent_variants_and_flags() {

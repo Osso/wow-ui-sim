@@ -27,8 +27,7 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
                 AnimationType::Translation => interpolate_translation(animation, group)?,
                 _ => interpolate_path(animation)?,
             };
-            let target_id =
-                resolve_anim_target_id(sim, group.owner_frame_id, animation.child_key.as_deref())?;
+            let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
             let frame = sim.widgets.get(target_id)?;
             let baseline = [frame.anim_offset_x, frame.anim_offset_y];
             Some((target_id, baseline, displacement))

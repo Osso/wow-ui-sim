@@ -605,6 +605,29 @@ fn test_editbox_get_font_object_auto_creates() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn editbox_keeps_an_owned_font_and_links_successive_sources() {
+    env()
+        .exec(
+            r#"
+        local box = CreateFrame('EditBox')
+        local other = CreateFrame('EditBox')
+        local owned = box:GetFontObject()
+        assert(owned:IsObjectType('Font') and owned ~= other:GetFontObject())
+        local first = CreateFont('EditBoxOwnedFontFirst')
+        local second = CreateFont('EditBoxOwnedFontSecond')
+        for _, source in ipairs({first, second}) do
+            box:SetFontObject(source)
+            assert(box:GetFontObject() == owned and owned ~= source)
+            assert(owned:GetFontObject() == source, 'owned Font must link the assigned source')
+        end
+        assert(other:GetFontObject():GetFontObject() == nil)
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_set_font_object_nil_errors() {
     let env = env();

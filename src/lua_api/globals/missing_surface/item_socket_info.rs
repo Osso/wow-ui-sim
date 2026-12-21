@@ -1,12 +1,14 @@
 use super::ensure_namespace;
 use super::item_spell::parse_prefixed_id;
-use crate::lua_api::methods::{borrow_state, create_table, table_get, table_set, val_to_string};
+use crate::lua_api::methods::{
+    borrow_state, create_table, registry_table_or_create, table_get, table_set, val_to_string,
+};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 const SOCKET_NAMESPACE: &str = "C_ItemSocketInfo";
-const SOCKET_STATE_KEY: &str = "_state";
+const SOCKET_STATE_REGISTRY_KEY: &str = "__wow_C_ItemSocketInfo_state";
 
 type SocketFn = fn(&mut LuaState) -> LuaResult<u32>;
 
@@ -98,17 +100,7 @@ fn socket_item_id_from_bucket(state: &mut LuaState, bucket: &str, index: i32) ->
 }
 
 pub(crate) fn ensure_socket_state_table(state: &mut LuaState) -> Val {
-    let namespace = Val::Table(
-        ensure_namespace(state, SOCKET_NAMESPACE).expect("C_ItemSocketInfo namespace should exist"),
-    );
-    let socket_state = match table_get(state, namespace, SOCKET_STATE_KEY) {
-        table @ Val::Table(_) => table,
-        _ => {
-            let table = create_table(state);
-            table_set(state, namespace, SOCKET_STATE_KEY, table);
-            table
-        }
-    };
+    let socket_state = registry_table_or_create(state, SOCKET_STATE_REGISTRY_KEY);
     ensure_socket_subtable(state, socket_state, "artifactRelicItemIDs");
     ensure_socket_subtable(state, socket_state, "clickProposals");
     ensure_socket_subtable(state, socket_state, "existingSockets");

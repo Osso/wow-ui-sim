@@ -65,8 +65,9 @@ owner.
 
 ### Profile scope
 
-- [x] Forever keeps its legacy anchor practice and is out of this contract.
-  Forever and the other non-Retail profiles are not asserted here.
+- [x] Retail and Forever require an owner. A missing owner raises `Usage: <name>:SetOwner(region)` without changing the tooltip. An unnamed tooltip uses its type name.
+- [x] Forever stores `ANCHOR_LEFT` when the owner is valid and the anchor is omitted or unrecognized. An unrecognized name does not report an error.
+- The Forever point pairs and caller-specific error prefixes remain unknown. Clean-room item 41 verifies argument handling on Retail 70688 (`0x142848255`, `0x1428465e7`) and Forever 70707 (`0x14285d905`, `0x14285bc97`).
 
 ## How it works
 
@@ -91,8 +92,8 @@ owner.
   checks the full table, defaults, PRESERVE/NONE, and cursor offsets on the
   profile-selected global `GameTooltip`.
 - `tests/tooltip_set_owner.rs` — `ANCHOR_NONE`, `ANCHOR_PRESERVE`, `RIGHT`
-  offsets, the absent-name default count, and cursor following with a known
-  mouse position.
+  offsets, omitted anchor mode, missing owner rejection, and cursor following with a known mouse position.
+- `tests/tooltip_text_layout.rs` — unrecognized anchor defaults without a warning on Retail and Forever.
 - `tests/tooltip_lifecycle_owner_lane.rs` — all three cursor modes with
   offsets, cursor movement, and the `GameTooltip_ShowSimpleTooltip`
   `ANCHOR_BOTTOMRIGHT` consumer.

@@ -30,10 +30,10 @@ fn event_scheduler_defaults_to_hidden_without_events() {
     let can_show: bool = env
         .eval(
             r#"
-            C_EventScheduler._state.canShowEvents = nil
-            C_EventScheduler._state.suppressDisplay = false
-            C_EventScheduler._state.ongoingEvents = {}
-            C_EventScheduler._state.scheduledEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {}
             return C_EventScheduler.CanShowEvents()
             "#,
         )
@@ -56,12 +56,18 @@ fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
         first_scheduled_key,
         first_start_time_is_future,
         second_has_reminder,
-    ): (bool, i32, i32, i32, String, bool, bool) = env
-        .eval(
-            r#"
+    ): (bool, i32, i32, i32, String, bool, bool) = env.eval(SEEDED_SCHEDULER_EVENTS).unwrap();
+
+    assert!(can_show && first_start_time_is_future && second_has_reminder);
+    assert_eq!((ongoing_count, scheduled_count), (2, 2));
+    assert_eq!(first_ongoing_poi, 1001);
+    assert_eq!(first_scheduled_key, "pvp-brawl-blitz");
+}
+
+const SEEDED_SCHEDULER_EVENTS: &str = r#"
             local canShow = C_EventScheduler.CanShowEvents()
-            local ongoing = C_EventScheduler._state.ongoingEvents
-            local scheduled = C_EventScheduler._state.scheduledEvents
+            local ongoing = debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents
+            local scheduled = debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents
             return canShow,
                 #ongoing,
                 #scheduled,
@@ -69,27 +75,7 @@ fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
                 scheduled[1].eventKey,
                 scheduled[1].startTime > time(),
                 scheduled[2].hasReminder
-            "#,
-        )
-        .unwrap();
-
-    assert!(
-        can_show,
-        "seeded scheduler events should be visible by default"
-    );
-    assert_eq!(ongoing_count, 2, "expected two seeded ongoing events");
-    assert_eq!(scheduled_count, 2, "expected two seeded scheduled events");
-    assert_eq!(first_ongoing_poi, 1001);
-    assert_eq!(first_scheduled_key, "pvp-brawl-blitz");
-    assert!(
-        first_start_time_is_future,
-        "seeded scheduled events should be upcoming"
-    );
-    assert!(
-        second_has_reminder,
-        "seeded scheduled events should include at least one reminder example"
-    );
-}
+            "#;
 
 #[test]
 fn event_scheduler_override_flag_controls_visibility() {
@@ -97,10 +83,10 @@ fn event_scheduler_override_flag_controls_visibility() {
     let (override_true, override_false): (bool, bool) = env
         .eval(
             r#"
-            C_EventScheduler._state.canShowEvents = true
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = true
             local whenTrue = C_EventScheduler.CanShowEvents()
 
-            C_EventScheduler._state.canShowEvents = false
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = false
             local whenFalse = C_EventScheduler.CanShowEvents()
 
             return whenTrue, whenFalse
@@ -121,41 +107,8 @@ fn event_scheduler_override_flag_controls_visibility() {
 #[test]
 fn event_scheduler_derives_visibility_from_event_lists() {
     let env = env();
-    let (ongoing_visible, scheduled_visible, suppressed_hidden): (bool, bool, bool) = env
-        .eval(
-            r#"
-            C_EventScheduler._state.canShowEvents = nil
-            C_EventScheduler._state.suppressDisplay = false
-
-            C_EventScheduler._state.ongoingEvents = {
-                { areaPoiID = 100, rewardsClaimed = false, displayInfo = {} },
-            }
-            C_EventScheduler._state.scheduledEvents = {}
-            local ongoingVisible = C_EventScheduler.CanShowEvents()
-
-            C_EventScheduler._state.ongoingEvents = {}
-            C_EventScheduler._state.scheduledEvents = {
-                {
-                    eventKey = "foo",
-                    eventID = 1,
-                    areaPoiID = 200,
-                    startTime = 10,
-                    ["endTime"] = 20,
-                    duration = 10,
-                    hasReminder = false,
-                    rewardsClaimed = false,
-                    displayInfo = {},
-                },
-            }
-            local scheduledVisible = C_EventScheduler.CanShowEvents()
-
-            C_EventScheduler._state.suppressDisplay = true
-            local suppressedHidden = not C_EventScheduler.CanShowEvents()
-
-            return ongoingVisible, scheduledVisible, suppressedHidden
-            "#,
-        )
-        .unwrap();
+    let (ongoing_visible, scheduled_visible, suppressed_hidden): (bool, bool, bool) =
+        env.eval(EVENT_LIST_VISIBILITY).unwrap();
 
     assert!(
         ongoing_visible,
@@ -171,6 +124,38 @@ fn event_scheduler_derives_visibility_from_event_lists() {
     );
 }
 
+const EVENT_LIST_VISIBILITY: &str = r#"
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
+
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {
+                { areaPoiID = 100, rewardsClaimed = false, displayInfo = {} },
+            }
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {}
+            local ongoingVisible = C_EventScheduler.CanShowEvents()
+
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {
+                {
+                    eventKey = "foo",
+                    eventID = 1,
+                    areaPoiID = 200,
+                    startTime = 10,
+                    ["endTime"] = 20,
+                    duration = 10,
+                    hasReminder = false,
+                    rewardsClaimed = false,
+                    displayInfo = {},
+                },
+            }
+            local scheduledVisible = C_EventScheduler.CanShowEvents()
+
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = true
+            local suppressedHidden = not C_EventScheduler.CanShowEvents()
+
+            return ongoingVisible, scheduledVisible, suppressedHidden
+            "#;
+
 #[test]
 fn event_scheduler_request_events_repopulates_seeded_state() {
     let env = env();
@@ -183,61 +168,36 @@ fn event_scheduler_request_events_repopulates_seeded_state() {
         first_public_event_key,
         has_data,
         can_show,
-    ): (i32, i32, i32, i32, i32, String, bool, bool) = env
-        .eval(
-            r#"
-            C_EventScheduler._state.canShowEvents = nil
-            C_EventScheduler._state.suppressDisplay = false
-            C_EventScheduler._state.ongoingEvents = {}
-            C_EventScheduler._state.scheduledEvents = {}
+    ): (i32, i32, i32, i32, i32, String, bool, bool) =
+        env.eval(REQUEST_EVENTS_RESEEDS_DATA).unwrap();
+
+    assert_eq!((ongoing_count, public_ongoing_count), (2, 2));
+    assert_eq!((scheduled_count, public_scheduled_count), (2, 2));
+    assert_eq!(first_public_poi, 1001);
+    assert_eq!(first_public_event_key, "pvp-brawl-blitz");
+    assert!(
+        has_data && can_show,
+        "RequestEvents should restore visible scheduler data"
+    );
+}
+
+const REQUEST_EVENTS_RESEEDS_DATA: &str = r#"
+            debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
+            debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
+            debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents = {}
+            debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents = {}
 
             C_EventScheduler.RequestEvents()
 
-            return #C_EventScheduler._state.ongoingEvents,
-                #C_EventScheduler._state.scheduledEvents,
+            return #debug.getregistry().__wow_C_EventScheduler_state.ongoingEvents,
+                #debug.getregistry().__wow_C_EventScheduler_state.scheduledEvents,
                 #C_EventScheduler.GetOngoingEvents(),
                 C_EventScheduler.GetOngoingEvents()[1].areaPoiID,
                 #C_EventScheduler.GetScheduledEvents(),
                 C_EventScheduler.GetScheduledEvents()[1].eventKey,
                 C_EventScheduler.HasData(),
                 C_EventScheduler.CanShowEvents()
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(
-        ongoing_count, 2,
-        "RequestEvents() should repopulate the seeded ongoing event list"
-    );
-    assert_eq!(
-        scheduled_count, 2,
-        "RequestEvents() should repopulate the seeded scheduled event list"
-    );
-    assert_eq!(
-        public_ongoing_count, 2,
-        "GetOngoingEvents() should expose the repopulated seeded ongoing event list"
-    );
-    assert_eq!(
-        first_public_poi, 1001,
-        "GetOngoingEvents() should return the seeded ongoing event records"
-    );
-    assert_eq!(
-        public_scheduled_count, 2,
-        "GetScheduledEvents() should expose the repopulated seeded scheduled event list"
-    );
-    assert_eq!(
-        first_public_event_key, "pvp-brawl-blitz",
-        "GetScheduledEvents() should return the seeded scheduled event records"
-    );
-    assert!(
-        has_data,
-        "HasData() should report true after RequestEvents() restores scheduler state"
-    );
-    assert!(
-        can_show,
-        "RequestEvents() should restore visible scheduler data"
-    );
-}
+            "#;
 
 #[test]
 fn event_scheduler_event_zone_names_follow_seeded_area_poi_ids() {

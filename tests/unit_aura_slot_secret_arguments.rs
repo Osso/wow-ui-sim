@@ -252,7 +252,7 @@ fn switched_aura_util_provider_does_not_disable_c_slot_lookup() {
             CheckSlot(row[1], row[2], row[2])
             CheckSlot(row[1], row[3], row[3])
         end
-        assert(C_UnitAuras._providerSwitched == true)
+        assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == true)
         "#,
     )
     .expect("AuraUtil switch control only; C slot provider remains callable");
@@ -473,12 +473,28 @@ fn query_paths_preserve_records_dto_block_provider_and_environment_isolation() {
             state.party_members[0].debuffs.clone(),
         )
     };
-    env.exec(
-        r#"
+    env.exec(SECRET_SLOT_DTO_PRESERVATION)
+        .expect("all query outcomes preserve state; DTO tables are independent");
+    {
+        let state = env.state().borrow();
+        assert_records_unchanged(&state.player.buffs, &player);
+        assert_records_unchanged(&state.party_members[0].buffs, &buffs);
+        assert_records_unchanged(&state.party_members[0].debuffs, &debuffs);
+    }
+    other
+        .exec(SECRET_SLOT_STORE_ISOLATION)
+        .expect("block/provider/global security roots do not leak to another environment");
+    let state = other.state().borrow();
+    assert_records_unchanged(&state.player.buffs, &player);
+    assert_records_unchanged(&state.party_members[0].buffs, &buffs);
+    assert_records_unchanged(&state.party_members[0].debuffs, &debuffs);
+}
+
+const SECRET_SLOT_DTO_PRESERVATION: &str = r#"
         C_UnitAuras.AddBlockedAura('player', 101)
         C_UnitAuras.AddBlockedAura('party1', 203)
         C_UnitAuras.SwitchAuraDataProvider()
-        local blocked = C_UnitAuras._blockedAuras
+        local blocked = debug.getregistry().__wow_C_UnitAuras_blockedAuras
         local snapshot = {}
         for key, value in pairs(blocked) do snapshot[key] = value end
         CheckSlot('player', SlotSecretPlayerID, 101)
@@ -506,33 +522,17 @@ fn query_paths_preserve_records_dto_block_provider_and_environment_isolation() {
         debug.setobjecttaint(probe, 'SlotImmutableProbe')
         probe()
         assert(debug.getstacktaint() == nil)
-        assert(rawequal(blocked, C_UnitAuras._blockedAuras))
+        assert(rawequal(blocked, debug.getregistry().__wow_C_UnitAuras_blockedAuras))
         for key, value in pairs(snapshot) do assert(blocked[key] == value) end
         for key, value in pairs(blocked) do assert(snapshot[key] == value) end
-        assert(C_UnitAuras._providerSwitched == true)
-        "#,
-    )
-    .expect("all query outcomes preserve state; DTO tables are independent");
-    {
-        let state = env.state().borrow();
-        assert_records_unchanged(&state.player.buffs, &player);
-        assert_records_unchanged(&state.party_members[0].buffs, &buffs);
-        assert_records_unchanged(&state.party_members[0].debuffs, &debuffs);
-    }
-    other
-        .exec(
-            r#"
-        assert(next(C_UnitAuras._blockedAuras) == nil)
-        assert(C_UnitAuras._providerSwitched == false)
+        assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == true)
+        "#;
+
+const SECRET_SLOT_STORE_ISOLATION: &str = r#"
+        assert(next(debug.getregistry().__wow_C_UnitAuras_blockedAuras) == nil)
+        assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == false)
         assert(SlotSecretPlayer == nil and SlotSecretPlayerID == nil)
         CheckSlotBatch('player', 'HELPFUL', 101, true)
         CheckSlotBatch('party1', 'HARMFUL', 203, false)
         assert(AuraUtil.GetAuraDataByAuraInstanceID('party1', 203).auraInstanceID == 203)
-        "#,
-        )
-        .expect("block/provider/global security roots do not leak to another environment");
-    let state = other.state().borrow();
-    assert_records_unchanged(&state.player.buffs, &player);
-    assert_records_unchanged(&state.party_members[0].buffs, &buffs);
-    assert_records_unchanged(&state.party_members[0].debuffs, &debuffs);
-}
+        "#;

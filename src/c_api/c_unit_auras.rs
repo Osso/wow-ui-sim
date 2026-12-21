@@ -10,7 +10,7 @@ use crate::lua_api::globals::auras::collect_filtered_unit_auras;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
-    table_get, table_set, table_set_num,
+    registry_get, table_get, table_set, table_set_num,
 };
 #[cfg(feature = "aura-instance-enumeration")]
 use crate::lua_api::state::SimState;
@@ -334,8 +334,10 @@ fn clear_blocked_auras(state: &mut LuaState) -> LuaResult<u32> {
     // BEST GUESS, non-native: reject nil/omitted unit before mutation.
     // Pending Retail native evidence; the nil-policy selector is independent.
     let unit = String::from_stack(state, 1)?;
-    let namespace = super::global_val(state, "C_UnitAuras");
-    let blocked = table_get(state, namespace, "_blockedAuras");
+    let blocked = registry_get(
+        state,
+        crate::lua_api::globals::auras::BLOCKED_AURAS_REGISTRY_KEY,
+    );
     let Val::Table(blocked_table) = blocked else {
         return Ok(0);
     };
