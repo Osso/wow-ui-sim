@@ -2,7 +2,7 @@
 //! policies are modeled inferences; native parity beyond the literal example is unknown.
 use super::fields::with_animation_state_mut;
 use super::resolve_anim_target_id;
-use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
+use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, VertexColorBaseline};
 use crate::lua_api::globals::font_strings_collection::colors::make_rilua_color_table;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack, table_get};
 use crate::lua_bridge::stack_val;
@@ -105,7 +105,7 @@ pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState,
                 .entry(target_id)
                 .or_insert(baseline);
         }
-        write_vertex_color(sim, target_id, Some(color));
+        write_vertex_color(sim, target_id, Some(color), color.a);
     }
 }
 
@@ -113,7 +113,7 @@ fn resolve_vertex_color_update(
     sim: &crate::lua_api::SimState,
     group: &AnimGroupState,
     animation: &AnimState,
-) -> Option<(u64, Option<Color>, Color)> {
+) -> Option<(u64, VertexColorBaseline, Color)> {
     if animation.anim_type != AnimationType::VertexColor {
         return None;
     }
@@ -122,10 +122,14 @@ fn resolve_vertex_color_update(
     if frame.widget_type != WidgetType::Texture {
         return None;
     }
+    let baseline = VertexColorBaseline {
+        color: frame.vertex_color,
+        alpha: frame.alpha,
+    };
     let within_order = elapsed_within_order(group, animation.order);
     Some((
         target_id,
-        frame.vertex_color,
+        baseline,
         interpolate_rgba(animation, within_order),
     ))
 }
@@ -136,19 +140,29 @@ fn restore_group_vertex_colors(sim: &mut crate::lua_api::SimState, group_id: u64
         .get_mut(&group_id)
         .map(|group| std::mem::take(&mut group.saved_vertex_colors))
         .unwrap_or_default();
-    for (target_id, color) in saved {
-        write_vertex_color(sim, target_id, color);
+    for (target_id, baseline) in saved {
+        write_vertex_color(sim, target_id, baseline.color, baseline.alpha);
     }
 }
 
-fn write_vertex_color(sim: &mut crate::lua_api::SimState, target_id: u64, color: Option<Color>) {
+fn write_vertex_color(
+    sim: &mut crate::lua_api::SimState,
+    target_id: u64,
+    color: Option<Color>,
+    alpha: f32,
+) {
+    let normalized = color.map(|c| Color::new(c.r, c.g, c.b, 1.0));
     let changed = sim
         .widgets
         .get(target_id)
-        .is_some_and(|frame| frame.vertex_color != color);
-    if changed && let Some(frame) = sim.widgets.get_mut_visual(target_id) {
-        frame.vertex_color = color;
+        .is_some_and(|frame| frame.vertex_color != normalized || frame.alpha != alpha);
+    if !changed {
+        return;
     }
+    if let Some(frame) = sim.widgets.get_mut_visual(target_id) {
+        frame.vertex_color = normalized;
+    }
+    crate::lua_api::frame::methods::core_state::store_region_alpha(sim, target_id, alpha);
 }
 
 pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
