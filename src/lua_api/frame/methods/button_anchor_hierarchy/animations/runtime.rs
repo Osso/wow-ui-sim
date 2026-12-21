@@ -42,9 +42,10 @@ pub(crate) fn advance_animation_groups_state(
             continue;
         };
         apply_group_tick_outcome(&mut sim, group_id, &result);
-        for _ in 0..result.loop_count {
-            loop_scripts.push(result.frame_id);
-        }
+        loop_scripts.extend(std::iter::repeat_n(
+            result.frame_id,
+            result.loop_count as usize,
+        ));
     }
     drop(sim);
 
@@ -232,8 +233,8 @@ fn advance_group_state(
 ) -> (bool, Vec<AlphaUpdate>, Vec<FlipbookUpdate>, u64) {
     remember_saved_alphas(group, saved_alphas);
     let total_duration = current_group_total_duration(group);
-    let group_finished =
-        advance_group_playback(group, elapsed, total_duration, loop_count, finished_scripts);
+    advance_group_elapsed(group, elapsed, total_duration, loop_count, finished_scripts);
+    let group_finished = group.done && !group.playing;
 
     sync_animation_elapsed(group);
     let alpha_updates = collect_group_alpha_updates(
@@ -290,17 +291,6 @@ fn group_alpha_update(
     }
 }
 
-fn advance_group_playback(
-    group: &mut crate::lua_api::animation::AnimGroupState,
-    elapsed: f64,
-    total_duration: f64,
-    loop_count: &mut u32,
-    finished_scripts: &mut Vec<u64>,
-) -> bool {
-    advance_group_elapsed(group, elapsed, total_duration, loop_count, finished_scripts);
-    group.done && !group.playing
-}
-
 fn animation_frame_ids_for_group(sim: &crate::lua_api::state::SimState, group_id: u64) -> Vec<u64> {
     let mut frame_ids: Vec<(usize, u64)> = sim
         .anim_frame_to_anim
@@ -324,11 +314,7 @@ fn advance_group_elapsed(
     finished_scripts: &mut Vec<u64>,
 ) {
     let advance = elapsed * group.speed_multiplier.max(0.0);
-    if group.reverse {
-        group.elapsed -= advance;
-    } else {
-        group.elapsed += advance;
-    }
+    group.elapsed += if group.reverse { -advance } else { advance };
 
     if total_duration <= 0.0 {
         finished_scripts.push(finish_group_now(group, total_duration));
