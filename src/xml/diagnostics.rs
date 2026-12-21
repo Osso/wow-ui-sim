@@ -286,24 +286,31 @@ impl XmlWarningPass<'_> {
         parent: &str,
     ) {
         let lower = node.name.to_ascii_lowercase();
-        let Some(tag) = self.admit_tag(node, &lower, parent_children, parent_containment_warnings)
+        let static_tag = self.resolve_static_tag(&lower);
+        let dispatches = status_cursor_enabled() && parent == "ui" && static_tag.is_some();
+        if dispatches {
+            self.status_line = Some(node.line);
+        }
+        let tag = static_tag.or_else(|| self.schema.tag(&self.intrinsics.get(&lower)?.base_tag));
+        let Some(tag) = self.admit_tag(node, tag, parent_children, parent_containment_warnings)
         else {
             return;
         };
         self.update_status_line(node, &lower, parent);
-        let line = self.status_line.unwrap_or(node.line);
-        validate_attribute_values(node, tag, line, self.context, &mut self.messages);
+        if !dispatches || lower != "animationgroup" {
+            let line = self.status_line.unwrap_or(node.line);
+            validate_attribute_values(node, tag, line, self.context, &mut self.messages);
+        }
         self.visit_children(node, tag, &lower);
     }
 
     fn admit_tag(
         &mut self,
         node: &Node,
-        lower: &str,
+        tag: Option<&'static XmlTagSchema>,
         parent_children: &[&str],
         parent_containment_warnings: bool,
     ) -> Option<&'static XmlTagSchema> {
-        let tag = self.resolve_tag(lower);
         if let Some(tag) = tag
             && tag
                 .supertypes
@@ -318,16 +325,13 @@ impl XmlWarningPass<'_> {
         None
     }
 
-    fn resolve_tag(&self, lower: &str) -> Option<&'static XmlTagSchema> {
+    fn resolve_static_tag(&self, lower: &str) -> Option<&'static XmlTagSchema> {
         let base = match lower {
             // Native item 27h lists these two Frame tags absent from the XML schema export.
             "mapscene" | "modelffx" if status_cursor_enabled() => "frame",
             _ => lower,
         };
-        self.schema.tag(base).or_else(|| {
-            let intrinsic = self.intrinsics.get(lower)?;
-            self.schema.tag(&intrinsic.base_tag)
-        })
+        self.schema.tag(base)
     }
 
     fn visit_children(&mut self, node: &Node, tag: &XmlTagSchema, parent: &str) {

@@ -123,8 +123,10 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
         &[(
             "probe.xml",
             r#"<Ui>
-  <AnimationGroup name="AnimationGroup" looping="nonsense" />
-  <AnimationGroup name="ValidGroup" looping="REPEAT" />
+  <Frame name="LoopProbeFrame"><Animations>
+    <AnimationGroup name="AnimationGroup" looping="nonsense" />
+    <AnimationGroup name="ValidGroup" looping="REPEAT" />
+  </Animations></Frame>
 </Ui>"#,
         )],
     );
@@ -300,6 +302,41 @@ fn animation_group_looping_warning_tracks_mapscene_and_modelfx() {
         vec![
             "Interface/AddOns/LoopNativeFrames/probe.xml:2 AnimationGroup AfterMapScene: Invalid looping value: bad-map",
             "Interface/AddOns/LoopNativeFrames/probe.xml:7 AnimationGroup AfterModelFFX: Invalid looping value: bad-model",
+        ]
+    );
+}
+
+const TOP_LEVEL_ANIMATION_GROUP_XML: &str = r#"<Ui>
+  <AnimationGroup name="TopLevelBad" looping="bad-top" />
+  <Include file="child.xml" />
+  <AnimationGroup name="AfterInclude" looping="bad-after-include" />
+  <Script file="child.lua" />
+  <AnimationGroup name="AfterScript" looping="bad-after-script" />
+  <Frame name="TopLevelNestedFrame">
+    <Scripts>
+      <OnLoad>TopLevelNestedLoaded = true</OnLoad>
+    </Scripts>
+    <Animations>
+      <AnimationGroup name="TopLevelNested" looping="bad-nested" />
+    </Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn top_level_animation_group_does_not_warn_for_invalid_looping() {
+    let warnings = load_source_location_warnings(
+        "LoopTopLevel",
+        &[
+            ("probe.xml", TOP_LEVEL_ANIMATION_GROUP_XML),
+            ("child.xml", "<Ui><Frame name=\"LoopIncludedFrame\" /></Ui>"),
+            ("child.lua", "LoopScriptRan = true\n"),
+        ],
+    );
+    assert_eq!(
+        warnings,
+        vec![
+            "Interface/AddOns/LoopTopLevel/probe.xml:9 AnimationGroup TopLevelNested: Invalid looping value: bad-nested",
         ]
     );
 }

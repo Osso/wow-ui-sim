@@ -1,6 +1,6 @@
 ## [2026-12-20] implementation | AnimationGroup warning location
 
-Updated the [XML warning cursor](systems/addon-loading.md#animationgroup-warning-location) for region, anchor, and handler writes and file-local lifetime. Top-level dispatch after file directives is pending.
+Updated the [XML warning cursor](systems/addon-loading.md#animationgroup-warning-location) for region, anchor, handler, and top-level dispatcher writes. Standalone top-level AnimationGroups do not emit looping warnings.
 
 ## [2026-12-20] implementation | Forbidden view review
 
