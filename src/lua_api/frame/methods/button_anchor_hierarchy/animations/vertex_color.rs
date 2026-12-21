@@ -116,8 +116,14 @@ fn resolve_vertex_color_update(
     if frame.widget_type != WidgetType::Texture {
         return None;
     }
-    let within_order = elapsed_within_order(group, animation.order);
-    Some((target_id, interpolate_rgba_bytes(animation, within_order)))
+    let forward_completion = group.done && !group.playing && !group.reverse;
+    let bytes = if forward_completion {
+        color_bytes(animation.end_color)
+    } else {
+        let within_order = elapsed_within_order(group, animation.order);
+        interpolate_rgba_bytes(animation, within_order)
+    };
+    Some((target_id, bytes))
 }
 
 pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {

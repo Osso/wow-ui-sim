@@ -152,6 +152,19 @@ fn vertex_color_animation_interpolates_all_channels_through_natural_completion()
 }
 
 #[test]
+fn vertex_color_animation_zero_duration_applies_end_color_on_completion() {
+    let env = setup();
+    configure(&env);
+    env.exec(FINISH_CALLBACKS_LUA).unwrap();
+    env.exec("animation:SetDuration(0); group:Play(); assert(finished == '')")
+        .unwrap();
+    env.fire_on_update(0.0).unwrap();
+    env.exec("assert(group:IsDone() and finished == 'ag')")
+        .unwrap();
+    assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
+}
+
+#[test]
 fn vertex_color_animation_alpha_replaces_texture_scalar() {
     // clean-room item 48(c): animated alpha replaces GetAlpha scalar, no multiply.
     let env = setup();
