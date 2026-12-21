@@ -13,9 +13,11 @@ Patch 10.2.5 introduces texture vertex-color interpolation. [Literal source](../
 - [ ] **Modeled inference, untested:** endpoint defaults are opaque white; invalid ordinary arguments require a table with numeric RGBA channels. No initial-default assertion or invalid-color argument tests ran; native default/coercion/error policy is unknown.
 - [x] **Modeled inference:** smoothing changes time progress, not channel color space: NONE linear, IN quadratic ease-in, OUT quadratic ease-out, IN_OUT piecewise quadratic. Start/end delays use the existing group scheduler. Native smoothing curve parity is unknown.
 - [x] **VERIFIED (item 48(1)):** `Texture:SetVertexColor` packs each supplied channel: narrow to float32, clamp to `[0,1]`, multiply by `255.0f`, add `0.5f`, then truncate to a byte. `GetVertexColor` returns the decoded bytes for all four channels. Retail multiplies by the float32 with bits `0x3b808081`; Forever divides by `255.0f`. PTR, Mists, Wrath, Era and Anniversary use the Retail decoder in the simulator; their native decode behavior is **UNVERIFIED**.
-- [x] **VERIFIED (item 48(a–b)):** Each vertex-color animation sample writes to the same Texture vertex-color state as `SetVertexColor`, with no overlay. Pack both endpoints before blending. The helper uses `w = trunc(progress_f32 * 255.0f)`, `imul` and `>>8`. For 255 to 0, progress 0.25 gives byte 192 and progress 0.5 gives byte 128. **INFERRED:** the operations and those two samples support `start + (((end - start) * w) >> 8)` with a signed arithmetic shift for each B, G, R and A byte.
+- [x] **VERIFIED (item 48(a–b)):** Each vertex-color animation sample writes to the same Texture vertex-color state as `SetVertexColor`, with no overlay. Pack both endpoints before blending. The helper uses `w = trunc(progress_f32 * 255.0f)`, `imul` and `>>8`. For 255 to 0, progress 0.25 gives byte 192 and progress 0.5 gives byte 128. **INFERRED:** for `w < 255`, the operations and those two samples support `start + (((end - start) * w) >> 8)` with a signed arithmetic shift for each B, G, R and A byte. **VERIFIED (item 49(a)):** at `w = 255`, the helper copies the packed end color instead of blending.
 - [x] **VERIFIED (item 48(c)):** Animated alpha replaces the shared scalar read by `GetAlpha`; it does not multiply by the former scalar. See [Texture scalar alpha](texture-scalar-alpha.md).
-- [x] **VERIFIED (item 48(d)):** Stop, Finish and Hide do not restore the old RGBA. The color remains at the last written bytes. In the simulator, pause freezes progress and replay writes the new sample at its start time. `SetToFinalAlpha` does not control VertexColor retention.
+- [x] **VERIFIED (items 48(d), 49(d)):** Stop and Hide do not apply a final sample or restore the old RGBA. The color stays at the last written bytes.
+- [x] **VERIFIED (item 49(a–b)):** On forward completion, the tick applies the packed end color before the animation and group `OnFinished` callbacks. `Finish()` during playback requests a stop at the current cycle boundary. It writes nothing immediately, playback continues, and the boundary sample is applied without restarting the loop.
+- [x] **VERIFIED (item 49(c)):** `SetToFinalAlpha` does not control VertexColor. In the simulator, pause freezes progress and replay writes the new sample at its start time.
 
 ### Native addresses (item 48)
 
@@ -32,6 +34,16 @@ Addresses are for Retail 70688 / Forever 70707, respectively.
 | Group Finish; Texture Hide | `0x1408cd7e0`; `0x1407ce350 → 0x1405170c0` | `0x1408c1690`; `0x140894e50 → 0x140529c40` |
 
 The packing conversions to byte are at `0x140802480` / `0x1407d35a0` (`SetAlpha` parser calls `0x1407be366` / `0x140884406`). The common setter writes `Texture+0x174` at `0x140552674` / `0x140565ca4` and `Texture+0x148` at `0x14055267e` / `0x140565cae`. The Retail decoder multiplies at `0x140809217` and `0x14080922d`; Forever divides at `0x1405de086` and `0x1405de0a2`. `GetAlpha` uses separate reciprocal decoders on both builds (multiply at `0x1408020b7` / `0x1408725f7`).
+
+### Native completion addresses (item 49)
+
+| Operation | Retail 70688 | Forever 70707 |
+|---|---|---|
+| Final progress; VertexColor apply | `0x1405574a0`; `0x14055a5b0` | `0x14056aad0`; `0x14056dbe0` |
+| Common end-color write | `0x1405525e0` | `0x140565c10` |
+| Animation then group `OnFinished` | `0x14054cbac`; `0x14054bb60` | `0x1405601dc`; `0x14055f190` |
+| Set pending finish; suppress loop restart | `0x1408cd8ad`; `0x14054d308` | `0x1408c175d`; `0x140560938` |
+| `SetToFinalAlpha` flag consumer | `0x14052dcf0` | `0x140540a30` |
 
 ## How it works
 
@@ -51,7 +63,7 @@ The packing conversions to byte are at `0x140802480` / `0x1407d35a0` (`SetAlpha`
 
 ## Tests asserting this spec
 
-- Item 48: `tests/vertex_color_animation.rs` checks exact byte interpolation, scalar replacement and color persistence. `tests/methods_texture.rs` and `tests/texture_alpha.rs` check exact color and alpha readback.
+- Items 48–49: `tests/vertex_color_animation.rs` checks exact byte interpolation, scalar replacement, completion before callbacks, pending Finish at the loop boundary, and retention on Stop and Hide. `tests/methods_texture.rs` and `tests/texture_alpha.rs` check exact color and alpha readback.
 
 - `tests/vertex_color_animation.rs`: **6/6 GREEN**, exit0, at source `080833f1d182caaa762c734a988847edd20f633b`; endpoint objects, channel interpolation, bounce/reverse, smoothing/delays, target isolation, pause/resume/restoration/replay and actual addon XML loading. GREEN3176 runtime `runtime-scoped-20261013T013111696766Z`, artifact epoch `admitted-native-20261013T011400020026Z`; recorded compile/runtime source maps equal and saved seals unchanged by stat receipt. Public packet not yet retained; no public evidence link claimed.
 

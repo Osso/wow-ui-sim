@@ -120,7 +120,7 @@ fn pending_finish_queries_are_settled_before_callbacks() {
         "#,
     )
     .unwrap();
-    env.fire_on_update(0.0).unwrap();
+    env.fire_on_update(0.75).unwrap();
     env.exec("state(false, false, true, false); assert(finished == 1)")
         .unwrap();
     env.fire_on_update(0.5).unwrap();

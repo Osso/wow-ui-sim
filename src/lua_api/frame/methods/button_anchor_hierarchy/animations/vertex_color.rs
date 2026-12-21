@@ -84,9 +84,15 @@ pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState,
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
-    if !group.playing || group.paused {
-        return;
+    if group.playing && !group.paused {
+        write_group_vertex_color_sample(sim, group_id);
     }
+}
+
+pub(super) fn write_group_vertex_color_sample(sim: &mut crate::lua_api::SimState, group_id: u64) {
+    let Some(group) = sim.animation_groups.get(&group_id) else {
+        return;
+    };
     let updates: Vec<_> = group
         .animations
         .iter()
@@ -129,8 +135,11 @@ pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
 fn interpolate_rgba_bytes(animation: &AnimState, elapsed: f64) -> [u8; 4] {
     let progress = animation_progress(animation, elapsed) as f32;
     let weight = (progress * 255.0) as i32;
-    let start = color_bytes(animation.start_color);
     let end = color_bytes(animation.end_color);
+    if weight == 255 {
+        return end;
+    }
+    let start = color_bytes(animation.start_color);
     std::array::from_fn(|index| blend_channel(start[index], end[index], weight))
 }
 

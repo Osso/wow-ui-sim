@@ -46,7 +46,7 @@ Translation writes existing target `anim_offset_x/y`, consumed by layout, with p
 
 ### VertexColor animation target state
 
-The [VertexColor animation](../../specs/vertex-color-animation.md) and `SetVertexColor` use one Texture setter. It stores packed RGB in `Frame.vertex_color` and sends the alpha byte through `Frame.alpha`, the same scalar used by `SetAlpha`. Rendering reads the tint without applying this alpha twice. The animation group stores no saved tint or scalar for VertexColor; its Stop, Finish and Hide paths keep the last written color (item 48).
+The [VertexColor animation](../../specs/vertex-color-animation.md) and `SetVertexColor` use one Texture setter. It stores packed RGB in `Frame.vertex_color` and sends the alpha byte through `Frame.alpha`, the same scalar used by `SetAlpha`. Rendering reads the tint without applying this alpha twice. The animation group stores no saved tint or scalar for VertexColor. See the [completion contract](../../specs/vertex-color-animation.md#native-completion-addresses-item-49) for the difference between Finish and Stop or Hide.
 
 ### ColorSelect RGB callback boundary
 

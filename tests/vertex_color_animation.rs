@@ -111,22 +111,44 @@ fn vertex_color_animation_endpoints_are_independent_color_objects() {
     .unwrap();
 }
 
+// Item 49(a): final apply precedes animation (0x14054cbac / 0x1405601dc)
+// and group (0x14054bb60 / 0x14055f190) OnFinished.
+const FINISH_CALLBACKS_LUA: &str = r#"
+    finished = ''
+    animation:SetScript('OnFinished', function()
+        vertexBytes(texture, 0, 153, 255, 191)
+        finished = finished .. 'a'
+    end)
+    group:SetScript('OnFinished', function()
+        vertexBytes(texture, 0, 153, 255, 191)
+        finished = finished .. 'g'
+    end)
+"#;
+
 #[test]
-fn vertex_color_animation_interpolates_all_channels_and_keeps_last_color_on_finish() {
-    // Clean-room item 48(b): integer byte interpolation.
-    let env = setup();
-    configure(&env);
-    env.exec("group:Play(); vertexBytes(texture, 255, 51, 0, 64)")
+fn vertex_color_animation_interpolates_all_channels_through_natural_completion() {
+    // Item 49(c): the alpha flag only affects 0x14052dcf0 / 0x140540a30.
+    for final_alpha in [false, true] {
+        let env = setup();
+        configure(&env);
+        env.exec(FINISH_CALLBACKS_LUA).unwrap();
+        env.exec(&format!(
+            "group:SetToFinalAlpha({final_alpha}); group:Play()"
+        ))
         .unwrap();
-    env.exec("assert(texture:GetAlpha() == DECODE[64])")
-        .unwrap();
-    env.fire_on_update(0.5).unwrap();
-    assert_vertex_bytes(&env, "texture", [192, 76, 62, 95]);
-    env.fire_on_update(0.5).unwrap();
-    assert_vertex_bytes(&env, "texture", [128, 101, 126, 127]);
-    env.fire_on_update(1.0).unwrap();
-    env.exec("assert(group:IsDone()); vertexBytes(texture, 128, 101, 126, 127)")
-        .unwrap();
+        assert_vertex_bytes(&env, "texture", [255, 51, 0, 64]);
+        env.exec("assert(texture:GetAlpha() == DECODE[64])")
+            .unwrap();
+        env.fire_on_update(0.5).unwrap();
+        assert_vertex_bytes(&env, "texture", [192, 76, 62, 95]);
+        env.fire_on_update(0.5).unwrap();
+        assert_vertex_bytes(&env, "texture", [128, 101, 126, 127]);
+        env.exec("assert(finished == '')").unwrap();
+        env.fire_on_update(1.0).unwrap();
+        env.exec("assert(group:IsDone() and finished == 'ag')")
+            .unwrap();
+        assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
+    }
 }
 
 #[test]
@@ -142,9 +164,10 @@ fn vertex_color_animation_alpha_replaces_texture_scalar() {
 }
 
 #[test]
-fn vertex_color_animation_does_not_restore_on_stop_hide_or_finish() {
+fn vertex_color_animation_does_not_restore_on_stop_or_hide() {
+    // Item 49(d): Stop core (0x14054ba20 / 0x14055f050) does not apply a sample.
     let env = setup_child_target();
-    for action in ["group:Stop()", "owner:Hide()", "group:Finish()"] {
+    for action in ["group:Stop()", "owner:Hide()"] {
         env.fire_on_update(0.5).unwrap();
         let before: (f64, f64, f64, f64) = env.eval("return owner.Icon:GetVertexColor()").unwrap();
         assert_ne!(
@@ -177,7 +200,7 @@ fn vertex_color_animation_source_bounce_and_reverse_use_owner_timeline() {
     env.exec(BOUNCE_SETUP_LUA).unwrap();
     for (elapsed, bytes) in [
         (1.0, [128, 0, 126, 255]),
-        (1.0, [0, 0, 254, 255]),
+        (1.0, [0, 0, 255, 255]),
         (0.5, [64, 0, 190, 255]),
         (1.5, [255, 0, 0, 255]),
         (0.5, [192, 0, 62, 255]),
@@ -188,7 +211,7 @@ fn vertex_color_animation_source_bounce_and_reverse_use_owner_timeline() {
     }
     env.exec("group:Stop(); group:SetLooping('NONE'); group:Play(true)")
         .unwrap();
-    assert_vertex_bytes(&env, "texture", [0, 0, 254, 255]);
+    assert_vertex_bytes(&env, "texture", [0, 0, 255, 255]);
     env.fire_on_update(0.5).unwrap();
     assert_vertex_bytes(&env, "texture", [64, 0, 190, 255]);
 }
@@ -207,7 +230,7 @@ fn vertex_color_animation_smoothing_and_delays_follow_modeled_time_progress() {
     env.fire_on_update(0.5).unwrap();
     assert_vertex_bytes(&env, "texture", [240, 56, 14, 71]);
     env.fire_on_update(1.5).unwrap();
-    assert_vertex_bytes(&env, "texture", [0, 152, 254, 190]);
+    assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
     for (mode, bytes) in [
         ("NONE", [192, 76, 62, 95]),
         ("OUT", [144, 95, 110, 119]),
@@ -243,7 +266,7 @@ fn setup_child_target() -> WowLuaEnv {
 }
 
 #[test]
-fn vertex_color_animation_child_target_persists_last_color_on_stop_hide_and_finish() {
+fn vertex_color_animation_child_target_waits_for_cycle_end_on_finish() {
     let env = setup_child_target();
     env.fire_on_update(1.0).unwrap();
     env.exec("group:Pause()").unwrap();
@@ -263,13 +286,26 @@ fn vertex_color_animation_child_target_persists_last_color_on_stop_hide_and_fini
     env.exec("owner:Hide(); assert(not group:IsPlaying())")
         .unwrap();
     assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
-    env.exec("owner:Show(); group:Play(); group:SetToFinalAlpha(true)")
+    verify_pending_finish_at_cycle_end(&env);
+}
+
+fn verify_pending_finish_at_cycle_end(env: &WowLuaEnv) {
+    // Item 49(b): pending bit (0x1408cd8ad / 0x1408c175d) blocks loop restart.
+    env.exec("owner:Show(); group:SetLooping('REPEAT'); group:Play()")
         .unwrap();
     env.fire_on_update(0.5).unwrap();
-    env.exec("group:Finish()").unwrap();
-    env.fire_on_update(0.0).unwrap();
-    env.exec("assert(group:IsDone())").unwrap();
-    assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
+    env.exec("group:Finish(); assert(group:IsPendingFinish())")
+        .unwrap();
+    assert_vertex_bytes(env, "owner.Icon", [192, 76, 62, 95]);
+    env.fire_on_update(0.5).unwrap();
+    env.exec("assert(group:IsPlaying() and group:IsPendingFinish())")
+        .unwrap();
+    assert_vertex_bytes(env, "owner.Icon", [128, 101, 126, 127]);
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(group:IsDone() and not group:IsPendingFinish())")
+        .unwrap();
+    assert_vertex_bytes(env, "owner.Icon", [0, 153, 255, 191]);
+    assert_vertex_bytes(env, "owner.Other", [255, 255, 255, 255]);
 }
 
 const XML_FIXTURE_XML: &str = r#"<Ui>
@@ -314,7 +350,7 @@ fn vertex_color_animation_xml_matches_lua_source_example() {
     env.exec(XML_RUNTIME_LUA).unwrap();
     for (delta, bytes) in [
         (0.5, [192, 0, 62, 255]),
-        (1.5, [0, 0, 254, 255]),
+        (1.5, [0, 0, 255, 255]),
         (0.5, [64, 0, 190, 255]),
     ] {
         env.fire_on_update(delta).unwrap();

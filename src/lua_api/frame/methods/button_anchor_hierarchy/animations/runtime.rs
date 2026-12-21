@@ -1,4 +1,5 @@
 use super::{animation_group_frame_id, current_group_total_duration, resolve_anim_target_id};
+use crate::lua_api::animation::LoopType;
 
 fn finish_group_now(
     group: &mut crate::lua_api::animation::AnimGroupState,
@@ -40,11 +41,7 @@ pub(crate) fn advance_animation_groups_state(
         ) else {
             continue;
         };
-        apply_animation_group_outcome(&mut sim, &result);
-        super::apply_group_vertex_color_state(&mut sim, group_id);
-        super::apply_group_motion_state(&mut sim, group_id);
-        sync_action_bar_busy_for_group(&mut sim, group_id);
-        super::refresh_active_animation_group(&mut sim, group_id);
+        apply_group_tick_outcome(&mut sim, group_id, &result);
         for _ in 0..result.loop_count {
             loop_scripts.push(result.frame_id);
         }
@@ -55,6 +52,18 @@ pub(crate) fn advance_animation_groups_state(
     fire_animation_group_scripts(state, "OnFinished", finished_animation_scripts)?;
     fire_animation_group_scripts(state, "OnFinished", finished_scripts)?;
     Ok(())
+}
+
+fn apply_group_tick_outcome(
+    sim: &mut crate::lua_api::state::SimState,
+    group_id: u64,
+    result: &AnimationGroupAdvance,
+) {
+    apply_animation_group_outcome(sim, result);
+    super::vertex_color::write_group_vertex_color_sample(sim, group_id);
+    super::apply_group_motion_state(sim, group_id);
+    sync_action_bar_busy_for_group(sim, group_id);
+    super::refresh_active_animation_group(sim, group_id);
 }
 
 pub(crate) fn stop_animation_groups_for_hidden_subtree(
@@ -288,14 +297,8 @@ fn advance_group_playback(
     loop_count: &mut u32,
     finished_scripts: &mut Vec<u64>,
 ) -> bool {
-    if group.pending_finish {
-        finished_scripts.push(finish_group_now(group, total_duration));
-        return true;
-    }
-
-    let was_done = group.done;
     advance_group_elapsed(group, elapsed, total_duration, loop_count, finished_scripts);
-    !was_done && group.done && !group.playing
+    group.done && !group.playing
 }
 
 fn animation_frame_ids_for_group(sim: &crate::lua_api::state::SimState, group_id: u64) -> Vec<u64> {
@@ -332,20 +335,20 @@ fn advance_group_elapsed(
         return;
     }
 
-    match group.looping {
-        crate::lua_api::animation::LoopType::None => {
-            finish_unlooped_group_at_boundary(group, total_duration, finished_scripts)
+    match (group.pending_finish, group.looping) {
+        (true, _) | (false, LoopType::None) => {
+            finish_group_at_boundary(group, total_duration, finished_scripts)
         }
-        crate::lua_api::animation::LoopType::Repeat => {
-            wrap_repeating_group_elapsed(group, total_duration, loop_count);
+        (false, LoopType::Repeat) => {
+            wrap_repeating_group_elapsed(group, total_duration, loop_count)
         }
-        crate::lua_api::animation::LoopType::Bounce => {
-            bounce_group_elapsed_at_boundaries(group, total_duration, loop_count);
+        (false, LoopType::Bounce) => {
+            bounce_group_elapsed_at_boundaries(group, total_duration, loop_count)
         }
     }
 }
 
-fn finish_unlooped_group_at_boundary(
+fn finish_group_at_boundary(
     group: &mut crate::lua_api::animation::AnimGroupState,
     total_duration: f64,
     finished_scripts: &mut Vec<u64>,

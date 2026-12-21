@@ -241,9 +241,6 @@ impl AnimGroupState {
     /// Real time until playback reaches the next loop or finish boundary,
     /// where OnLoop/OnFinished fire. `None` when playback is frozen.
     pub fn time_to_next_boundary(&self) -> Option<std::time::Duration> {
-        if self.pending_finish {
-            return Some(std::time::Duration::ZERO);
-        }
         if self.speed_multiplier <= 0.0 {
             return None;
         }
