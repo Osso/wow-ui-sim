@@ -22,9 +22,9 @@ The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-que
 
 [Fast XML script groups](systems/addon-loading.md#fast-xml-script-groups) separate shared handlers from actor-only handlers. The [Lua API system](systems/lua-api.md) records Font identity and script-object state.
 
-## [2026-12-17] implementation | Heartbeat layout visibility
+## [2026-12-20] investigation | Heartbeat layout demand
 
-[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records the verified getter/setter scope boundaries, UNKNOWN native heartbeat membership, and the INFERRED visible-frame drain used by the simulator.
+[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records line-endpoint demand, hidden button-state filtering, Show requeuing, and the simulator fix for a hidden dependent after a net-zero anchor resize, including a skipped stored child's invalid dependents.
 
 ## [2026-12-15] implementation | XML names and callback registration
 

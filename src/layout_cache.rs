@@ -1,5 +1,5 @@
 //! Per-pass memoization for frame geometry and bounded dependency traversal.
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::Cell;
 use std::num::NonZeroU8;
 
@@ -42,6 +42,8 @@ pub struct LayoutCache {
     /// Includes coordinate roots and missing IDs outside the registry span.
     sparse: FxHashMap<u64, LayoutMemo>,
     cycle_observations: Cell<u64>,
+    /// Restrict the heartbeat's reverse walk, not recursive anchor calculations.
+    pub(crate) heartbeat_demand: Option<FxHashSet<u64>>,
     /// Scratch storage reused by sequential subtree and dependency walks.
     pub(crate) layout_stack: Vec<u64>,
     pub(crate) anchor_stack: Vec<(u64, u8)>,

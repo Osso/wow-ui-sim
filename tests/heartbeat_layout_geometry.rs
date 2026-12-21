@@ -58,8 +58,8 @@ const LINE_ENDPOINT_TRIGGER: &str = r#"
     ImmediateLineTarget = LineHiddenTarget:IsRectValid()
 "#;
 
-const HOVER_HIGHLIGHT_FIXTURE: &str = r#"
-    local button = CreateFrame('Button', 'HoverProbeButton', UIParent)
+const BUTTON_HIGHLIGHT_FIXTURE: &str = r#"
+    local button = CreateFrame('Button', 'HighlightProbeButton', UIParent)
     button:SetSize(100, 40)
     button:SetPoint('CENTER')
     button:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square')
@@ -67,17 +67,16 @@ const HOVER_HIGHLIGHT_FIXTURE: &str = r#"
     highlight:ClearAllPoints()
     highlight:SetPoint('CENTER')
     highlight:SetSize(40, 20)
-    local control = CreateFrame('Frame', 'HoverProbeControl', UIParent)
+    highlight:Hide()
+    local control = CreateFrame('Frame', 'HighlightProbeControl', UIParent)
     control:SetSize(100, 40)
     control:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 20, -20)
-    HoverProbeHighlight = highlight
+    HighlightProbeTexture = highlight
 "#;
 
-const HOVER_HIGHLIGHT_TRIGGER: &str = r#"
-    HoverProbeButton:GetHighlightTexture():SetWidth(80)
-    HoverProbeControl:Hide()
-    HoverProbeControl:SetWidth(120)
-    ImmediateHighlight = HoverProbeButton:GetHighlightTexture():IsRectValid()
+const BUTTON_HIGHLIGHT_TRIGGER: &str = r#"
+    HighlightProbeTexture:SetWidth(80)
+    HighlightProbeControl:SetWidth(120)
 "#;
 
 const RESIZE_BOUNDS_FIXTURE: &str = r#"
@@ -98,8 +97,7 @@ const RESIZE_BOUNDS_TRIGGER: &str = r#"
     ResizeBoundsBox:Show()
 "#;
 
-// Roleset filtering hides the new slot without changing its shown flag, so the
-// mapping swap must wake it through wake_highlight_slot, not a visibility change.
+// Roleset filtering hides the new slot without changing its shown flag.
 const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
     local button = CreateFrame('Button', 'ReplaceProbeButton', UIParent)
     button:SetSize(100, 40)
@@ -189,13 +187,12 @@ fn current_strata_buckets(env: &WowLuaEnv) -> Vec<Vec<u64>> {
 }
 
 #[cfg(feature = "gui")]
-fn last_quad_bounds(env: &WowLuaEnv, root: &str, hovered: Option<u64>) -> (f32, f32) {
+fn last_quad_bounds(env: &WowLuaEnv, root: &str) -> (f32, f32) {
     let buckets = current_strata_buckets(env);
     let batch = {
         let state = env.state().borrow();
-        let mut params = RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+        let params = RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
             .root_name(Some(root));
-        params = params.hovered_frame(hovered);
         build_quad_batch_for_registry(params)
     };
     let vertices = &batch.vertices[batch.vertices.len().saturating_sub(4)..];
@@ -382,6 +379,48 @@ fn hidden_anchor_of_visible_frame_heartbeat_clears_dirty_bits() {
     assert_heartbeat_result(&env, true, "hidden anchor of visible frame");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const HIDDEN_ANCHOR_WITH_TWO_DEPENDENTS: &str = r#"
+    local anchor = CreateFrame('Frame', 'DemandAnchor', UIParent)
+    anchor:SetSize(100, 40)
+    anchor:SetPoint('LEFT', UIParent, 'LEFT', 20, 0)
+    anchor:Hide()
+    for _, name in ipairs({'DemandVisible', 'DemandHidden'}) do
+        local frame = CreateFrame('Frame', name, UIParent)
+        frame:SetSize(20, 20)
+        frame:SetPoint('LEFT', anchor, 'RIGHT', 0, 0)
+    end
+    DemandHidden:Hide()
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn heartbeat_resolves_hidden_anchor_without_resolving_hidden_sibling() {
+    let env = frame_env(HIDDEN_ANCHOR_WITH_TWO_DEPENDENTS);
+    settle_layout(&env);
+    let (before, valid) = cached_rect(&env, "DemandVisible");
+    assert!(valid);
+    assert!(bool_expr(&env, "DemandHidden:IsRectValid()"));
+    env.exec("DemandHidden:SetWidth(30); DemandAnchor:SetWidth(200)")
+        .unwrap();
+    assert!(bool_expr(
+        &env,
+        "not DemandAnchor:IsRectValid() and not DemandHidden:IsRectValid()"
+    ));
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(
+        &env,
+        "not DemandAnchor:IsVisible() and DemandAnchor:IsRectValid()"
+    ));
+    let (after, valid) = cached_rect(&env, "DemandVisible");
+    assert!(valid);
+    assert_eq!(after.x - before.x, 100.0);
+    assert!(
+        !bool_expr(&env, "DemandHidden:IsRectValid()"),
+        "an independently dirty hidden sibling must not resolve"
+    );
+}
+
 #[test]
 fn hidden_frame_shown_later_becomes_valid_after_heartbeat() {
     let env = frame_env(
@@ -397,6 +436,122 @@ fn hidden_frame_shown_later_becomes_valid_after_heartbeat() {
     assert_show_heartbeat_result(&env);
 }
 
+#[cfg(feature = "client-retail")]
+fn assert_hidden_dependent_resolves_on_show(additional_anchor: &str, resize: &str) {
+    let env = frame_env(
+        r#"
+        local anchor = CreateFrame('Frame', 'StableAnchor', UIParent)
+        anchor:SetSize(100, 40)
+        anchor:SetPoint('LEFT', UIParent, 'LEFT', 20, 0)
+        local dependent = CreateFrame('Frame', 'StableDependent', UIParent)
+        dependent:SetSize(20, 20)
+        dependent:SetPoint('LEFT', anchor, 'RIGHT')
+        dependent:Hide()
+        "#,
+    );
+    env.exec(additional_anchor).unwrap();
+    settle_layout(&env);
+    assert!(bool_expr(&env, "StableDependent:IsRectValid()"));
+    let (before, _) = cached_rect(&env, "StableAnchor");
+    env.exec(resize).unwrap();
+    assert!(!bool_expr(&env, "StableDependent:IsRectValid()"));
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(cached_rect(&env, "StableAnchor"), (before, true));
+    assert!(!bool_expr(&env, "StableDependent:IsRectValid()"));
+    env.exec("StableDependent:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(
+        bool_expr(&env, "StableDependent:IsRectValid()"),
+        "shown dependent must resolve without a geometry query"
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn showing_hidden_dependent_after_net_zero_anchor_resize_resolves_rect() {
+    assert_hidden_dependent_resolves_on_show(
+        "",
+        "StableAnchor:SetWidth(200); StableAnchor:SetWidth(100)",
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn showing_hidden_dependent_after_two_point_anchor_resize_resolves_rect() {
+    assert_hidden_dependent_resolves_on_show(
+        "StableAnchor:SetPoint('RIGHT', UIParent, 'LEFT', 120, 0)",
+        "StableAnchor:SetWidth(200)",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const STORED_HIDDEN_ANCHOR_FIXTURE: &str = r#"
+    local parent = CreateFrame('Frame', 'StableParent', UIParent)
+    parent:SetSize(100, 40)
+    parent:SetPoint('LEFT', UIParent, 'LEFT', 20, 0)
+    local child = CreateFrame('Frame', 'StableChild', parent)
+    child:SetSize(20, 20)
+    child:SetPoint('LEFT', parent, 'RIGHT')
+    child:Hide()
+    local sibling = CreateFrame('Frame', 'StableSibling', UIParent)
+    sibling:SetSize(10, 10)
+    sibling:SetPoint('LEFT', child, 'RIGHT')
+    sibling:Hide()
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn showing_dependent_of_stored_hidden_child_after_net_zero_resize() {
+    let env = frame_env(STORED_HIDDEN_ANCHOR_FIXTURE);
+    settle_layout(&env);
+    let (child_rect, child_valid) = cached_rect(&env, "StableChild");
+    let (sibling_rect, sibling_valid) = cached_rect(&env, "StableSibling");
+    assert!(child_valid && sibling_valid);
+    env.exec("StableParent:SetWidth(200); StableParent:SetWidth(100)")
+        .unwrap();
+    assert!(!bool_expr(&env, "StableChild:IsRectValid()"));
+    // Forever does not invalidate external reverse dependents at setter time.
+    assert_eq!(
+        bool_expr(&env, "StableSibling:IsRectValid()"),
+        cfg!(feature = "client-wowforever")
+    );
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(cached_rect(&env, "StableChild"), (child_rect, true));
+    env.exec("StableSibling:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(
+        bool_expr(&env, "StableSibling:IsRectValid()"),
+        "shown dependent of a stored hidden child must resolve without a geometry query"
+    );
+    assert_eq!(cached_rect(&env, "StableSibling").0, sibling_rect);
+}
+
+#[test]
+fn showing_hidden_child_exposes_current_rect_after_parent_scale() {
+    let env = frame_env(
+        r#"
+        local parent = CreateFrame('Frame', 'RevealScaleParent', UIParent)
+        parent:SetSize(100, 40)
+        parent:SetPoint('LEFT')
+        local child = CreateFrame('Frame', 'RevealScaleChild', parent)
+        child:SetSize(40, 20)
+        child:SetPoint('LEFT', UIParent, 'LEFT', 50, 0)
+        child:Hide()
+        "#,
+    );
+    settle_layout(&env);
+    let (before, valid) = cached_rect(&env, "RevealScaleChild");
+    assert!(valid);
+    env.exec("RevealScaleParent:SetScale(2)").unwrap();
+    assert!(!bool_expr(&env, "RevealScaleChild:IsRectValid()"));
+    env.fire_on_update(0.016).unwrap();
+    env.exec("RevealScaleChild:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let (after, valid) = cached_rect(&env, "RevealScaleChild");
+    assert!(valid);
+    assert_eq!(after.width, before.width * 2.0);
+}
+
 #[test]
 fn hidden_dirty_frame_geometry_getter_still_resolves() {
     let env = frame_env(
@@ -408,8 +563,9 @@ fn hidden_dirty_frame_geometry_getter_still_resolves() {
         f:Hide()
         f:SetWidth(200)
         ProbeImmediate = f:IsRectValid()
-        ProbeWidth = f:GetWidth()
-        ProbeAfterGetter = f:IsRectValid()
+        local _, _, width = f:GetRect()
+        ProbeWidth = width
+        ProbeAfterGetter = not f:IsVisible() and f:IsRectValid()
         "#,
     );
     assert_immediate_invalid(&env, "hidden getter");
@@ -451,7 +607,7 @@ fn visible_line_endpoints_resolve_hidden_dirty_target_before_render() {
         "visible line endpoint is a rendered consumer of the hidden target"
     );
     assert!(!bool_expr(&env, "LineControl:IsRectValid()"));
-    let (min_x, max_x) = last_quad_bounds(&env, "VisibleTargetLine", None);
+    let (min_x, max_x) = last_quad_bounds(&env, "VisibleTargetLine");
     assert!(
         (min_x - 250.0 * UI_SCALE).abs() < 0.01,
         "line start must follow resized hidden target: min_x={min_x}"
@@ -462,25 +618,44 @@ fn visible_line_endpoints_resolve_hidden_dirty_target_before_render() {
     );
 }
 
-#[cfg(feature = "gui")]
-#[test]
-fn hovered_button_highlight_resolves_hidden_dirty_texture_before_render() {
-    let env = frame_env(HOVER_HIGHLIGHT_FIXTURE);
+fn deferred_button_highlight() -> WowLuaEnv {
+    let env = frame_env(BUTTON_HIGHLIGHT_FIXTURE);
     settle_layout(&env);
-    env.exec(HOVER_HIGHLIGHT_TRIGGER).unwrap();
-    assert!(!bool_expr(&env, "ImmediateHighlight"));
+    assert!(bool_expr(&env, "HighlightProbeTexture:IsRectValid()"));
+    assert!(bool_expr(
+        &env,
+        "HighlightProbeButton:IsVisible() and not HighlightProbeTexture:IsVisible()"
+    ));
+    env.exec(BUTTON_HIGHLIGHT_TRIGGER).unwrap();
+    assert!(!bool_expr(&env, "HighlightProbeTexture:IsRectValid()"));
+    assert!(!bool_expr(&env, "HighlightProbeControl:IsRectValid()"));
     env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(&env, "HighlightProbeControl:IsRectValid()"));
     assert!(
-        bool_expr(&env, "HoverProbeButton:GetHighlightTexture():IsRectValid()"),
-        "visible button hover renders its hidden highlight slot"
+        !bool_expr(&env, "HighlightProbeTexture:IsRectValid()"),
+        "visible button does not resolve its hidden highlight on heartbeat"
     );
-    assert!(!bool_expr(&env, "HoverProbeControl:IsRectValid()"));
-    let button_id = frame_id_by_name(&env, "HoverProbeButton");
-    let (min_x, max_x) = last_quad_bounds(&env, "HoverProbeButton", Some(button_id));
-    assert!(
-        ((max_x - min_x) - 80.0 * UI_SCALE).abs() < 0.01,
-        "hover highlight must use resized hidden texture width: {min_x}..{max_x}"
-    );
+    env
+}
+
+#[test]
+fn hidden_button_highlight_resolves_after_show() {
+    let env = deferred_button_highlight();
+    env.exec("HighlightProbeTexture:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(&env, "HighlightProbeTexture:IsRectValid()"));
+}
+
+#[test]
+fn hidden_button_highlight_resolves_on_direct_query() {
+    let env = deferred_button_highlight();
+    let (_, _, width, _): (f64, f64, f64, f64) =
+        env.eval("return HighlightProbeTexture:GetRect()").unwrap();
+    assert_eq!(width, 80.0);
+    assert!(bool_expr(
+        &env,
+        "not HighlightProbeTexture:IsVisible() and HighlightProbeTexture:IsRectValid()"
+    ));
 }
 
 fn assert_replaced_highlight_slots(env: &WowLuaEnv, new_id: u64, old_id: u64) {
@@ -488,7 +663,7 @@ fn assert_replaced_highlight_slots(env: &WowLuaEnv, new_id: u64, old_id: u64) {
     let (_old_rect, old_valid) = cached_rect_by_id(env, old_id);
     assert!(
         new_valid,
-        "mapping swap must wake the new hidden highlight slot"
+        "shown highlight slot must resolve after roleset reveal"
     );
     assert!(
         (new_rect.width - 80.0).abs() < 0.01,
@@ -502,7 +677,7 @@ fn assert_replaced_highlight_slots(env: &WowLuaEnv, new_id: u64, old_id: u64) {
 }
 
 #[test]
-fn button_highlight_replacement_keeps_old_slot_invalid_and_wakes_new_slot() {
+fn button_highlight_replacement_keeps_hidden_slots_invalid_until_visible() {
     let env = frame_env(REPLACE_HIGHLIGHT_FIXTURE);
     settle_layout(&env);
     let button_id = frame_id_by_name(&env, "ReplaceProbeButton");
@@ -518,6 +693,10 @@ fn button_highlight_replacement_keeps_old_slot_invalid_and_wakes_new_slot() {
         "hidden new highlight must stay deferred before the slot swap"
     );
     env.exec(REPLACE_HIGHLIGHT_TRIGGER).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(!cached_rect_by_id(&env, new_id).1);
+    assert!(!cached_rect_by_id(&env, old_id).1);
+    env.exec("C_Roleset.ApplyRolesetFilters({}, {})").unwrap();
     env.fire_on_update(0.016).unwrap();
     assert_replaced_highlight_slots(&env, new_id, old_id);
 }

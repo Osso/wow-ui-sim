@@ -128,7 +128,6 @@ fn refresh_button_texture_child(
             tex_id,
             children_changed,
             needs_anchors,
-            parent_changed,
         );
     }
     tex_id
@@ -162,7 +161,6 @@ fn apply_button_texture_child_refresh(
     tex_id: u64,
     children_changed: bool,
     needs_anchors: bool,
-    parent_changed: bool,
 ) {
     if children_changed && let Some(button) = state.widgets.get_mut_visual(button_id) {
         button.children_keys.insert(key.to_string(), tex_id);
@@ -174,9 +172,6 @@ fn apply_button_texture_child_refresh(
         texture.parent_key = Some(key.to_string());
     }
     state.widgets.mark_rect_dirty(button_id);
-    if (children_changed || parent_changed) && key == "HighlightTexture" {
-        state.widgets.wake_highlight_slot(button_id, key, tex_id);
-    }
 }
 
 fn create_button_texture_child(
@@ -193,11 +188,6 @@ fn create_button_texture_child(
         frame.children_keys.insert(key.to_string(), texture_id);
     }
     state.widgets.mark_rect_dirty(button_id);
-    if key == "HighlightTexture" {
-        state
-            .widgets
-            .wake_highlight_slot(button_id, key, texture_id);
-    }
     texture_id
 }
 

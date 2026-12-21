@@ -37,13 +37,12 @@ impl WidgetRegistry {
         self.mark_rect_dirty(id);
     }
 
-    /// Take heartbeat-dirty roots whose geometry a visible frame or rendered
-    /// consumer needs. Other roots stay dirty until shown, consumed by a visible
-    /// dependent, or synchronously resolved.
-    pub(crate) fn take_heartbeat_rect_dirty(&mut self) -> rustc_hash::FxHashSet<u64> {
-        if self.rect_dirty_ids.is_empty() {
-            return Default::default();
-        }
+    /// Select dirty roots and the nodes that feed a heartbeat consumer.
+    /// A hidden dirty anchor is eligible through its dependent, not on its own
+    /// (CLEANROOM-VERIFIED, Retail 0x14050e6a0 / Forever 0x140521210).
+    pub(crate) fn select_heartbeat_rect_work(
+        &mut self,
+    ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
         let roots: rustc_hash::FxHashSet<u64> = self
             .rect_dirty_ids
             .iter()
@@ -53,17 +52,30 @@ impl WidgetRegistry {
         if roots.is_empty() {
             return Default::default();
         }
-        let (visible, hidden) = self.select_heartbeat_dirty_roots(&roots);
-        if !hidden.is_empty() {
-            self.heartbeat_deferred_ids.extend(hidden.iter().copied());
-            self.mark_deferred_dependents(&hidden);
+        let demanded = self.collect_heartbeat_demand(&roots);
+        let (selected, deferred) = self.partition_heartbeat_roots(&roots, &demanded);
+        if !deferred.is_empty() {
+            self.heartbeat_deferred_ids.extend(deferred.iter().copied());
+            self.mark_deferred_dependents(&deferred);
         }
-        visible
+        (selected, demanded)
     }
 
     fn mark_deferred_dependents(&mut self, hidden: &rustc_hash::FxHashSet<u64>) {
+        self.visit_deferred_dependents(hidden.iter().copied(), |_| true);
+    }
+
+    pub(crate) fn mark_invalid_deferred_dependents(&mut self, root: u64) {
+        self.visit_deferred_dependents(std::iter::once(root), |frame| frame.rect_needs_resolution);
+    }
+
+    fn visit_deferred_dependents(
+        &mut self,
+        seeds: impl IntoIterator<Item = u64>,
+        should_mark: impl Fn(&Frame) -> bool,
+    ) {
         let mut visited = rustc_hash::FxHashSet::default();
-        let mut stack: Vec<u64> = hidden.iter().copied().collect();
+        let mut stack: Vec<u64> = seeds.into_iter().collect();
         while let Some(id) = stack.pop() {
             if !visited.insert(id) {
                 continue;
@@ -74,7 +86,13 @@ impl WidgetRegistry {
             };
             let deps: Vec<u64> = dependents.iter().copied().collect();
             for dep in deps {
-                self.mark_deferred_dependent(dep);
+                let mark = self
+                    .widgets
+                    .get(&dep)
+                    .is_some_and(|frame| should_mark(frame));
+                if mark {
+                    self.mark_deferred_dependent(dep);
+                }
                 stack.push(dep);
             }
         }
@@ -86,7 +104,7 @@ impl WidgetRegistry {
         }
     }
 
-    fn mark_deferred_dependent(&mut self, id: u64) {
+    pub(crate) fn mark_deferred_dependent(&mut self, id: u64) {
         if self.widgets.contains_key(&id) {
             self.mark_rect_dirty(id);
             self.heartbeat_deferred_ids.insert(id);
@@ -149,34 +167,14 @@ impl WidgetRegistry {
         }
     }
 
-    /// Wake a deferred hidden highlight slot only when the live mapping is active.
-    pub(crate) fn wake_highlight_slot(&mut self, parent_id: u64, key: &str, child_id: u64) {
-        if key != "HighlightTexture" {
-            return;
-        }
-        let live = self.child_slot_maps_to(parent_id, key, child_id)
-            && self.get(child_id).is_some_and(|frame| {
-                frame.parent_id == Some(parent_id) && frame.parent_key.as_deref() == Some(key)
-            })
-            && self.is_ancestor_visible(parent_id);
-        if !live || self.heartbeat_deferred_ids.is_empty() {
-            return;
-        }
-        self.wake_deferred_roots_reaching(std::iter::once(child_id));
-    }
-
-    fn select_heartbeat_dirty_roots(
+    fn collect_heartbeat_demand(
         &self,
         roots: &rustc_hash::FxHashSet<u64>,
-    ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
-        if roots.is_empty() {
-            return Default::default();
-        }
+    ) -> rustc_hash::FxHashSet<u64> {
         let mut visibility = rustc_hash::FxHashMap::default();
         let (predecessors, terminals) =
             self.collect_heartbeat_consumer_graph(roots, &mut visibility);
-        let needed = self.consumers_reaching_terminal(&predecessors, terminals);
-        self.partition_heartbeat_roots(roots, &needed)
+        self.consumers_reaching_terminal(&predecessors, terminals)
     }
 
     fn partition_heartbeat_roots(
@@ -184,16 +182,10 @@ impl WidgetRegistry {
         roots: &rustc_hash::FxHashSet<u64>,
         needed: &rustc_hash::FxHashSet<u64>,
     ) -> (rustc_hash::FxHashSet<u64>, rustc_hash::FxHashSet<u64>) {
-        let mut visible = rustc_hash::FxHashSet::default();
-        let mut hidden = rustc_hash::FxHashSet::default();
-        for &root in roots {
-            if needed.contains(&root) {
-                visible.insert(root);
-            } else {
-                hidden.insert(root);
-            }
-        }
-        (visible, hidden)
+        roots
+            .iter()
+            .copied()
+            .partition(|root| needed.contains(root))
     }
 
     fn collect_heartbeat_consumer_graph(
@@ -233,7 +225,7 @@ impl WidgetRegistry {
         #[cfg(test)]
         self.heartbeat_relation_visits
             .set(self.heartbeat_relation_visits.get() + 1);
-        if self.heartbeat_consumer_needs(id, visibility) {
+        if self.cached_ancestor_visible(id, visibility) {
             terminals.push(id);
         }
         self.push_heartbeat_consumers(id, stack, predecessors, visited);
@@ -267,27 +259,6 @@ impl WidgetRegistry {
                 push(line_id);
             }
         }
-    }
-
-    fn heartbeat_consumer_needs(
-        &self,
-        id: u64,
-        visibility: &mut rustc_hash::FxHashMap<u64, bool>,
-    ) -> bool {
-        if self.cached_ancestor_visible(id, visibility) {
-            return true;
-        }
-        let Some(frame) = self.get(id) else {
-            return false;
-        };
-        if frame.parent_key.as_deref() != Some("HighlightTexture") {
-            return false;
-        }
-        let Some(parent_id) = frame.parent_id else {
-            return false;
-        };
-        self.child_slot_maps_to(parent_id, "HighlightTexture", id)
-            && self.cached_ancestor_visible(parent_id, visibility)
     }
 
     fn cached_ancestor_visible(

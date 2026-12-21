@@ -1,3 +1,7 @@
+## [2026-12-20] implementation | Heartbeat layout demand
+
+Recorded the [item 5 native addresses and mixed-branch fix](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17). A visible dependent can settle its hidden anchor without settling an independently dirty hidden sibling. The reverse walk keeps skipped invalid dependents queued so that `Show()` can wake them, including when the skipped frame was already stored by containment. Item 44 confirms line-endpoint demand, rejects hidden button-state demand, and confirms Show requeuing of skipped dirty frames.
+
 ## [2026-12-20] implementation | CreateAnimation inherited nodes
 
 Recorded [item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43): missing or active entry nodes fail before append; cycles found during traversal do not undo creation. Item 43b records nonfatal missing-descendant diagnostics, nil-only ordinary global publication, and virtual `<Font>` lookup. It replaces the earlier pre-allocation rejection for missing descendants.

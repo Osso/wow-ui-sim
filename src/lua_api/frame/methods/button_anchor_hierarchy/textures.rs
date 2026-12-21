@@ -133,21 +133,7 @@ fn apply_texture_userdata(
     tex_id: u64,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let slot_changed = sim
-        .widgets
-        .get(button_id)
-        .and_then(|button| button.children_keys.get(parent_key).copied())
-        != Some(tex_id);
-    let parent_key_changed = sim
-        .widgets
-        .get(tex_id)
-        .and_then(|tex| tex.parent_key.as_deref())
-        != Some(parent_key);
     attach_button_texture_widget(&mut sim.widgets, button_id, parent_key, tex_id);
-    if slot_changed || parent_key_changed {
-        sim.widgets
-            .wake_highlight_slot(button_id, parent_key, tex_id);
-    }
     let should_show = button_texture_should_show(&sim, button_id, parent_key);
     sim.widgets.set_visible(tex_id, should_show);
     drop(sim);

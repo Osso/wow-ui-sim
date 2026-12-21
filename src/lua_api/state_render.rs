@@ -472,6 +472,16 @@ impl SimState {
         }
         widgets.clear_rect_dirty(id);
     }
+    fn defer_skipped_heartbeat_node(widgets: &mut crate::widget::WidgetRegistry, id: u64) {
+        if widgets
+            .get(id)
+            .is_some_and(|frame| frame.rect_needs_resolution)
+        {
+            widgets.mark_deferred_dependent(id);
+        }
+        widgets.mark_invalid_deferred_dependents(id);
+    }
+
     /// Recompute frames anchored to `target_id` using the reverse index.
     /// Recurses into dependents-of-dependents so that transitive anchor chains
     /// (e.g. TitleCanvasSpacerFrame → ScrollContainer → overlay buttons) all
@@ -487,6 +497,15 @@ impl SimState {
         let mut stack = std::mem::take(&mut cache.anchor_stack);
         push_anchor_dependents(widgets, target_id, depth, cache, &mut stack);
         while let Some((id, depth)) = stack.pop() {
+            // A needed target does not make all of its reverse dependents roots.
+            if cache
+                .heartbeat_demand
+                .as_ref()
+                .is_some_and(|demanded| !demanded.contains(&id))
+            {
+                Self::defer_skipped_heartbeat_node(widgets, id);
+                continue;
+            }
             Self::recompute_layout_subtree(widgets, id, sw, sh, cache);
             push_anchor_dependents(widgets, id, depth, cache, &mut stack);
         }
@@ -503,15 +522,20 @@ impl SimState {
         self.finish_layout_pass(&mut cache, has_pending, &dirty);
     }
 
-    /// Per-tick heartbeat pass: resolve only dirty roots whose geometry an
-    /// effectively visible frame or rendered consumer needs. Other roots keep
-    /// their cached validity clear until a consumer change or query needs them.
+    /// CLEANROOM-VERIFIED (Retail 0x14050e3c0 / Forever 0x140520f30):
+    /// independent heartbeat roots require effective visibility. Hidden anchor
+    /// targets can still resolve when a visible frame needs them.
     pub fn ensure_heartbeat_layout_rects(&mut self) {
         let Some((mut cache, has_pending)) = self.start_layout_pass() else {
             return;
         };
-        let dirty = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            self.widgets.take_heartbeat_rect_dirty()
+        let profile = crate::client_profile::ACTIVE;
+        let dirty = if profile.shares_retail_12_api() {
+            let (roots, demanded) = self.widgets.select_heartbeat_rect_work();
+            if profile.uses_wowless_pass_geometry() {
+                cache.heartbeat_demand = Some(demanded);
+            }
+            roots
         } else {
             self.widgets.drain_rect_dirty()
         };
