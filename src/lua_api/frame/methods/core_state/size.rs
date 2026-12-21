@@ -10,6 +10,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
 #[cfg(feature = "client-retail")]
 use crate::lua_api::frame::methods::text_attribute_event::measure_text_width;
 use crate::lua_api::frame::methods::text_attribute_event::{
+    MeasurementInputChange, refresh_after_measurement_input_change,
     refresh_auto_text_height_after_width_change, refresh_auto_text_width_after_zero_width,
 };
 use crate::lua_api::methods::{
@@ -257,7 +258,7 @@ pub fn set_width(state: &mut LuaState) -> LuaResult<u32> {
     let changed = current.width != width;
     if changed {
         apply_explicit_width(&mut sim, id, width);
-    } else if current.width_is_text_auto {
+    } else if current.width_is_text_auto && width != 0.0 {
         clear_auto_width_flag(&mut sim, id);
     }
     drop(sim);
@@ -265,6 +266,19 @@ pub fn set_width(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn finish_width_change(state: &mut LuaState, id: u64, changed: bool) -> LuaResult<u32> {
+    let refresh_without_rect = !changed
+        && borrow_state(state)?
+            .widgets
+            .get(id)
+            .is_some_and(crate::widget::Frame::uses_fontstring_auto_size_floor);
+    if refresh_without_rect {
+        refresh_after_measurement_input_change(
+            state,
+            id,
+            MeasurementInputChange::HeightPreservingRect,
+        );
+        return Ok(0);
+    }
     refresh_auto_text_width_after_zero_width(state, id);
     if changed {
         mark_nearest_layout_parent_dirty(state, id);

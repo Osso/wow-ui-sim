@@ -5,6 +5,7 @@ use super::helpers::{arg_bool, frame_id};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
+use crate::lua_api::frame::methods::text_attribute_event::refresh_text_wrap_after_scale_change;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -51,7 +52,7 @@ pub fn set_scale(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn apply_scale_change(state: &LuaState, id: u64, scale: f32) -> LuaResult<()> {
+fn apply_scale_change(state: &mut LuaState, id: u64, scale: f32) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get(id) else {
         return Ok(());
@@ -60,17 +61,23 @@ fn apply_scale_change(state: &LuaState, id: u64, scale: f32) -> LuaResult<()> {
         return Ok(());
     }
 
-    let parent_eff_scale = frame
-        .parent_id
-        .and_then(|parent_id| sim.widgets.get(parent_id))
-        .map(|parent| parent.effective_scale)
-        .unwrap_or(1.0);
+    let parent_eff_scale = parent_effective_scale(&sim, id);
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.scale = scale;
     }
     sim.widgets.propagate_effective_scale(id, parent_eff_scale);
     sim.widgets.queue_geometry_change(id);
+    drop(sim);
+    refresh_text_wrap_after_scale_change(state, id);
     Ok(())
+}
+
+fn parent_effective_scale(sim: &SimState, id: u64) -> f32 {
+    sim.widgets
+        .get(id)
+        .and_then(|frame| frame.parent_id)
+        .and_then(|parent_id| sim.widgets.get(parent_id))
+        .map_or(1.0, |parent| parent.effective_scale)
 }
 
 fn scale_changed(current: f32, requested: f32) -> bool {
@@ -156,18 +163,14 @@ pub fn set_ignore_parent_scale(state: &mut LuaState) -> LuaResult<u32> {
     if !changed {
         return Ok(0);
     }
-    let parent_eff_scale = sim
-        .widgets
-        .get(id)
-        .and_then(|f| f.parent_id)
-        .and_then(|pid| sim.widgets.get(pid))
-        .map(|p| p.effective_scale)
-        .unwrap_or(1.0);
+    let parent_eff_scale = parent_effective_scale(&sim, id);
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.ignore_parent_scale = ignore;
     }
     sim.widgets.propagate_effective_scale(id, parent_eff_scale);
     sim.widgets.mark_rect_dirty(id);
+    drop(sim);
+    refresh_text_wrap_after_scale_change(state, id);
     Ok(0)
 }
 

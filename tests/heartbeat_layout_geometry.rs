@@ -510,13 +510,18 @@ fn showing_dependent_of_stored_hidden_child_after_net_zero_resize() {
     env.exec("StableParent:SetWidth(200); StableParent:SetWidth(100)")
         .unwrap();
     assert!(!bool_expr(&env, "StableChild:IsRectValid()"));
-    // Forever does not invalidate external reverse dependents at setter time.
-    assert_eq!(
-        bool_expr(&env, "StableSibling:IsRectValid()"),
-        cfg!(feature = "client-wowforever")
-    );
+    // Forever needs a direct size write to invalidate this external dependent.
+    if cfg!(feature = "client-wowforever") {
+        env.exec("StableSibling:SetWidth(20); StableSibling:SetWidth(10)")
+            .unwrap();
+    }
+    assert!(!bool_expr(&env, "StableSibling:IsRectValid()"));
     env.fire_on_update(0.016).unwrap();
     assert_eq!(cached_rect(&env, "StableChild"), (child_rect, true));
+    assert!(
+        !bool_expr(&env, "StableSibling:IsRectValid()"),
+        "the first heartbeat must not resolve the hidden dependent"
+    );
     env.exec("StableSibling:Show()").unwrap();
     env.fire_on_update(0.016).unwrap();
     assert!(

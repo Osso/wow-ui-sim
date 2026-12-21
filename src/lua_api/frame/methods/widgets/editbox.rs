@@ -9,7 +9,8 @@ pub(super) use history::{add_history_line, clear_history, get_history_lines, set
 use super::shared::{opt_string, val_to_bool, val_to_f64};
 use crate::lua_api::frame::methods::forbidden_aspects::ensure_forbidden_aspect_absent;
 use crate::lua_api::frame::methods::text_attribute_event::{
-    refresh_auto_text_height_after_width_change, refresh_text_measurements,
+    MeasurementInputChange, refresh_after_measurement_input_change,
+    refresh_auto_text_height_after_width_change,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref,
@@ -687,20 +688,28 @@ pub(super) fn get_text_insets(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let spacing = val_to_f64(stack_val(state, 2)) as f32;
-    let refresh_height = {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(f) = sim.widgets.get_mut_visual(id) {
-            f.text_line_spacing = spacing;
-            matches!(
-                f.widget_type,
-                WidgetType::FontString | WidgetType::SimpleHTML
-            )
-        } else {
-            false
-        }
+    let mut sim = borrow_state_mut(state)?;
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(0);
     };
-    if refresh_height {
-        refresh_text_measurements(state, id);
+    if frame.text_line_spacing == spacing {
+        return Ok(0);
+    }
+    frame.text_line_spacing = spacing;
+    let change = if frame.uses_fontstring_auto_size_floor() {
+        Some(MeasurementInputChange::HeightPreservingRect)
+    } else if matches!(
+        frame.widget_type,
+        WidgetType::FontString | WidgetType::SimpleHTML
+    ) {
+        Some(MeasurementInputChange::IntrinsicExtent)
+    } else {
+        None
+    };
+    sim.widgets.mark_visual_dirty(id);
+    drop(sim);
+    if let Some(change) = change {
+        refresh_after_measurement_input_change(state, id, change);
     }
     Ok(0)
 }

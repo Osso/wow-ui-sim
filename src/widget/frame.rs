@@ -778,6 +778,13 @@ impl Frame {
         self.height_is_text_auto = true;
     }
 
+    pub(crate) fn uses_fontstring_auto_size_floor(&self) -> bool {
+        cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        )) && self.widget_type == WidgetType::FontString
+    }
+
     fn initialize_editbox(&mut self) {
         // The client starts EditBox text at the left, unlike FontString.
         self.justify_h = TextJustify::Left;

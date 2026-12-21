@@ -9,7 +9,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [x] A clean non-root query without pending layout work must not require exclusive access to `SimState`; clean bounds and hit queries take no mutable state borrow.
 - [x] A settled clean bounds, hit or queryable getter runs one linear pending check with no layout computation. After an edit, a query scans pending work once and resolves each reachable anchor target once (linear). Test-only counters record pending scans and query layout computations; no production counter is retained.
 - [x] Bounds and hit queries memoize visited anchor targets per query, so a transitive anchor chain takes linear work.
-- [x] `IsRectValid()` reads the cached rectangle-valid flag. It does not resolve layout.
+- [x] `IsRectValid()` reads cached rectangle-valid bit 0. It does not resolve layout (item 45: Retail `0x1407d4e90`, Forever `0x14089b560`).
 - [x] VERIFIED (W1 Retail 70688): a size or scale change or `ClearAllPoints()` immediately clears cached validity on the frame, its children and reverse anchor dependents, transitively, regardless of visibility. Equal sizes and NaN do not invalidate. VERIFIED (Forever 70707): size and scale changes invalidate the frame and its children. INFERRED: apply the shared rule to Forever anchor dependents and PTR; Forever's immediate `ClearAllPoints()` cache-invalidation result is UNKNOWN and not asserted. The public `SetPoint()` invalidation gate remains UNKNOWN.
 - [x] VERIFIED (W3 Retail): a getter resolves the invalidated frame synchronously, not its dependents. An explicit getter on a dependent resolves its dirty targets first. UNKNOWN (W2): whether a zero-delay timer runs before the layout drain. Preserve existing tick order.
 - [x] CLEANROOM-VERIFIED (item 5, Retail 70688 / Forever 70707): filter independent dirty roots by effective visibility (`0x14050e3c0` / `0x140520f30`). A visible dependent resolves a dirty anchor target regardless of visibility in the same pass (`0x14050e6a0` / `0x140521210`). A hidden independent root can remain dirty if there is no demand. Resolve a hidden `GetRect()` receiver directly (`0x1407c8160` / `0x14088efd0`); `IsRectValid()` only reads cached validity.
@@ -21,7 +21,34 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [x] `GetBoundsRect`, `IsMouseOver` and `Intersects` must see a resized transitive anchor target even when a prior getter consumed its queue entry. Preserve their existing rectangle eligibility rules.
 - [ ] Keep render and hit-test geometry eligibility unchanged.
 - [ ] Treat sibling chains that resolve without a valid containment-parent rectangle as INFERRED, not as verified native behavior.
-- [ ] INFERRED Retail policy (R88h108): a shown, singly anchored FontString with zero text extent retains a queryable zero-span rectangle when the target is valid. Keep ordinary zero-size Frame validity unchanged. The exact 70783 TextureAndText background widget supplies empty text, and the original resize layout otherwise incorporates a synthetic (1,1,1,1) rectangle. Native empty-text semantics remain UNKNOWN.
+
+### FontString automatic extent (item 45)
+
+- [x] VERIFIED (Retail 70688 / Forever 70707): a fresh FontString centered on a valid parent is dirty after `SetPoint`. `GetStringWidth()` and `GetStringHeight()` return positive zero. `GetRect()` or `GetScaledRect()` resolves a valid rectangle with automatic height `m` and automatic width at least `m`; the two axis virtuals clamp their measurements to `m = f32::from_bits(0x3a4ccccd)` (Retail `0x140523d84` / `0x140523f8e`; Forever `0x1405369f4` / `0x140536bfe`). At effective scale 1 the edges are approximately half an extent on either side of the anchor midpoint (`m / 2` is `0x39cccccd` for a minimum extent).
+- [x] VERIFIED: assigning `''` to a fresh or already-empty FontString does not clear measured state or change rectangle validity. Setting different nonempty text or clearing nonempty text with `''` or `nil` invalidates geometry and discards the old measurement (Retail `SetText` `0x14082d460`, storage `0x140521db0`, invalidator `0x14051f8c0` with cache clear `0x14051f8d6` and queue `0x14050d2a0`; Forever `SetText` `0x1408273b0`, invalidator `0x140532530`).
+- [x] VERIFIED: after clearing and resolving, both string metrics return zero, both automatic extents are `m` in `GetScaledRect()`, and the `CENTER` midpoint stays fixed. The new edges are not coincident and do not keep the old text extent.
+- [x] VERIFIED (item 45, Retail `GetRect` at `0x1407c8160`; Forever at `0x14088efd0`): `GetRect()` multiplies the four raw values by one rounded `f32` reciprocal of effective scale (field `+0x110`). `GetScaledRect()` keeps the raw values. At scale `1.1`, a raw minimum extent converts to `0x3a3a2e8b`, not the division result `0x3a3a2e8c`.
+- [x] Simulator compatibility: formatting an empty string stores `''` for `GetText()` without invalidating an already-empty rectangle. Changing a measurement input does not reopen the repeated-text gate.
+
+### FontString setter effects (item 47)
+
+**VERIFIED** for Retail 70688 / Forever 70707. Addresses are Retail / Forever. A native metric-slot clear and an invalidation of the FontString's own rectangle are separate actions.
+
+| Setter | Native metric and rectangle effects | Address pair |
+| --- | --- | --- |
+| `SetFont`, `SetFontHeight` | Clear both slots and invalidate the rectangle for a changed non-null font handle or a forced apply. Same handle without force does neither. Identical arguments do not prove handle identity. | `0x140824400` / `0x14081e8b0`; `0x1408256e0 → 0x140521770` / `0x14081fae0 → 0x1405343e0` |
+| `SetFontObject` | Same source skips the update. A new source that passes the handle change or force gate clears both slots and invalidates the rectangle. The alternate-source path is unknown. | `0x1408260b0`, gate `0x1405230a2` / `0x140820450`, gate `0x140535d12` |
+| `SetTextScale` | A changed scale invalidates the rectangle, including a fixed-size rectangle. The slots clear when the font handle changes, is forced, or the flag-`0x10` arm applies. Equal scale does neither. | `0x14082f250`, compare `0x14082f812` / `0x140829080`, compare `0x140829613` |
+| `SetWordWrap`, `SetNonSpaceWrap`, `SetIndentedWordWrap` | A changed flag rebuilds rendering. It leaves the metric slots cached and the rectangle valid. An equal flag skips the rebuild. | `0x140830650` / `0x14082a3c0`; `0x140829300` / `0x1408234c0`; `0x140826b20` / `0x140820e60` |
+| `SetSpacing` | A changed clamped value clears only the height slot and rebuilds rendering. It preserves the width slot and rectangle validity. | `0x14082ca50`, clear `0x14082d00a` / `0x140826a00`, clear `0x140826f8b` |
+| `SetMaxLines` | Stores the value without resetting metrics, rebuilding rendering, or invalidating the rectangle. | `0x140828920`, store `0x140828ecd` / `0x140822b40` |
+| `SetWidth` | Always clears both slots, even for equal width. Only a changed width invalidates the rectangle. | `0x1407e2f10 → 0x140523a80` / `0x1408aa230 → 0x1405366f0` |
+
+Simulator coverage:
+
+- [x] A changed font resource or text scale invalidates the rectangle. Font and scale updates refresh nonempty automatic extents; a repeated `SetText` or `SetFormattedText` need not do the work. An equal font source or text scale preserves validity.
+- [x] Wrap flags and max lines preserve the stored automatic extent and the resolved rectangle. `SetWordWrap` and `SetNonSpaceWrap` mark rendering dirty when the flag changes. Through Lua, FontString `SetIndentedWordWrap`, `GetIndentedWordWrap`, `SetMaxLines` and `GetMaxLines` dispatch to the shared message-frame methods (pre-existing method-index shadowing), which store message-frame or Lua fields only: they do not write `frame.max_lines`, mark rendering dirty, or invalidate the rectangle, and `IsTruncated()` does not read the message-frame value. Spacing updates stored automatic height only. An equal width refreshes the automatic height without replacing the resolved rectangle.
+- [ ] Native font-handle identity, force and alternate-source paths, and separate width and height metric slots are not modeled. The simulator compares font path, height and flags, stores automatic extents separately from the resolved rectangle, and measures live in `GetStringWidth()` and `GetStringHeight()`. Those getters cannot expose a native cached result. The simulator does not model the wrap-flag inheritance-mask clears, native spacing clamp bounds, or the effect of indented/non-space wrapping and max lines on a height cache miss.
 
 ## How it works
 
@@ -34,6 +61,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - `src/layout.rs` and `src/lua_api/state_render.rs`: compute and cache geometry validity without changing the resolved render rectangle; `ensure_layout_rects` stays the full drain for rendering, hit testing and synchronous geometry, while `ensure_heartbeat_layout_rects` applies the visible-consumer filter only to the per-tick heartbeat on Retail, PTR and Forever.
 - `src/widget/registry/size_changes.rs`: synchronous setter invalidation for the frame, its children, and Retail reverse dependents; shared reachability selection `select_heartbeat_rect_work` supplies both dirty roots and the nodes that feed an active consumer; deferred roots stay in `rect_dirty_ids` and mutation-point wake helpers cover visibility, containment, anchor, and line-endpoint changes; deferring a root marks its transitive anchor-dependent closure deferred-dirty without resolving geometry, and a skipped stored node queues its still-invalid anchor-dependent closure.
 - `src/lua_api/rect_geometry.rs`: resolve geometry targets and publish position and size queries.
+- `src/lua_api/frame/methods/text_attribute_event/{text.rs,text/update.rs,text/formatting.rs}`: FontString text storage and separate text and font gates for automatic measurements and rectangle validity.
 - `src/lua_api/frame/methods/core_state/helpers.rs` and `region.rs`: stored-size fallback and cache-only `IsRectValid()`.
 - `src/widget/registry/anchor_edits.rs` and `mod.rs`: track layout and anchor invalidation.
 
@@ -45,7 +73,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - `src/iced_app/update_tests.rs`: GUI tick visibility filter, hidden anchor-dependent bounds, requeued sole deferred root with and without an unrelated dirty control, and `ResizeToBoundsRect()` measured descendants.
 - `src/lua_api/rect_geometry.rs` unit tests retain clean transitive-anchor scan counts; `src/widget/registry/anchor.rs` counts pending-chain node visits in test builds.
 - `src/lua_api/rect_geometry.rs` unit tests: clean transitive-anchor queries compute no layout and run one pending scan; an edited query runs one pending scan.
-- `tests/rect_geometry.rs`: invalid-size fallback, cached validity, dirty and clean target queries, resolved dimensions, setter equivalence, and the inferred empty FontString policy.
+- `tests/rect_geometry.rs`: invalid-size fallback, cached validity, dirty and clean target queries, resolved dimensions, setter equivalence, minimum FontString extents, and the text-change invalidation boundary.
 - `tests/ui_fix_7_panels.rs`: original Delves picker background position and texture selection from two supplied widget sets.
 - `src/loader/tests/layout_anchoring.rs`: public-Lua cached validity before and after a geometry query.
 
@@ -53,7 +81,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 
 - [ ] Item 5 evidence covers Retail 70688 and Forever 70707 only. The R59 target-validity evidence above covers Retail 70688 and PTR 70668; do not extend it to other profiles.
 - [ ] INFERRED (simulator mapping): a target with a clean own dirty entry but a dirty containment ancestor or anchor dependency is treated as effectively dirty because the resolver represents inherited invalidation through ancestor and dependency walks; this does not establish native propagation. No test asserts either distinction.
-- [ ] Exact return-list arity, constructor defaults, complete fallback for mixed valid/invalid anchors, callbacks, and cycle outcomes remain UNKNOWN.
+- [ ] Exact return-list arity, constructor defaults beyond item 45, complete fallback for mixed valid/invalid anchors, callbacks, and cycle outcomes remain UNKNOWN. Item 45 does not establish exact `Delve` glyph metrics or the result for an unresolvable parent.
 - [ ] The verified target gate does not prove behavior for every frame type or every edge-availability combination.
 - [ ] `Intersects(self)` refreshes the same frame twice because each operand refreshes separately; preexisting and unchanged.
 

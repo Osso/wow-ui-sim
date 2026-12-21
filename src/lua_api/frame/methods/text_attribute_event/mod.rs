@@ -11,8 +11,12 @@ mod events;
 mod helpers;
 mod rolesets;
 mod text;
-pub(super) use text::refresh_text_measurements;
-pub(crate) use text::{fire_editbox_text_script, set_frame_text_value};
+pub(super) use text::{
+    MeasurementInputChange, refresh_after_measurement_input_change, refresh_text_measurements,
+};
+pub(crate) use text::{
+    fire_editbox_text_script, refresh_text_wrap_after_scale_change, set_frame_text_value,
+};
 mod unit_event;
 
 #[cfg(feature = "on-update-modes")]

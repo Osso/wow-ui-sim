@@ -5,6 +5,7 @@ use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
+use crate::lua_api::frame::methods::text_attribute_event::refresh_auto_text_height_after_width_change;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
     val_to_string,
@@ -262,18 +263,25 @@ pub(super) fn clear_all_points(state: &mut LuaState) -> LuaResult<u32> {
     if !already_empty || uses_retail_clamp_producers() {
         let mut sim = borrow_state_mut(state)?;
         if !already_empty {
-            sim.widgets.remove_all_anchor_dependents_for(id);
-            if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
-                frame.clear_all_points();
-            }
-            if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
-                sim.widgets.invalidate_rect_chain(id);
-            }
-            sim.widgets.mark_anchor_rect_dirty(id);
+            clear_frame_anchors(&mut sim, id);
         }
         sim.widgets.request_anchor_propagation(id, false);
     }
+    if !already_empty {
+        refresh_auto_text_height_after_width_change(state, id);
+    }
     Ok(0)
+}
+
+fn clear_frame_anchors(sim: &mut crate::lua_api::SimState, id: u64) {
+    sim.widgets.remove_all_anchor_dependents_for(id);
+    if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
+        frame.clear_all_points();
+    }
+    if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        sim.widgets.invalidate_rect_chain(id);
+    }
+    sim.widgets.mark_anchor_rect_dirty(id);
 }
 
 /// ClearPoint(pointName)
@@ -297,6 +305,8 @@ pub(super) fn clear_point(state: &mut LuaState) -> LuaResult<u32> {
     }
     finish_clear_point_retail(&mut sim, id);
     sim.widgets.mark_anchor_rect_dirty(id);
+    drop(sim);
+    refresh_auto_text_height_after_width_change(state, id);
     Ok(0)
 }
 
@@ -346,6 +356,8 @@ pub(super) fn clear_points_offset(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     sim.widgets.mark_anchor_rect_dirty(id);
+    drop(sim);
+    refresh_auto_text_height_after_width_change(state, id);
     Ok(0)
 }
 
@@ -565,7 +577,7 @@ fn apply_validated_set_point(
     let mut sim = borrow_state_mut(state)?;
     apply_set_point(&mut sim, id, request)?;
     drop(sim);
-    super::super::text_attribute_event::refresh_auto_text_height_after_width_change(state, id);
+    refresh_auto_text_height_after_width_change(state, id);
     Ok(())
 }
 
@@ -796,6 +808,8 @@ pub(super) fn set_all_points(state: &mut LuaState) -> LuaResult<u32> {
     ensure_no_anchor_cycle(state, id, relative_to_id, "SetAllPoints")?;
     let mut sim = borrow_state_mut(state)?;
     apply_set_all_points(&mut sim, id, relative_to_id);
+    drop(sim);
+    refresh_auto_text_height_after_width_change(state, id);
     Ok(0)
 }
 

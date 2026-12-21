@@ -1,8 +1,10 @@
 use super::super::helpers::{store_simple_attribute, val_to_f32};
-use super::frame_text_scale_value;
 use super::simple_html::{
     get_simple_html_text_color, is_simple_html_frame, set_simple_html_text_color,
     with_simple_html_data_mut,
+};
+use super::{
+    MeasurementInputChange, frame_text_scale_value, refresh_after_measurement_input_change,
 };
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
@@ -422,8 +424,11 @@ pub(crate) fn set_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let word_wrap = matches!(stack_val(state, 2), Val::Bool(true));
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
+    if let Some(frame) = sim.widgets.get_mut(id)
+        && frame.word_wrap != word_wrap
+    {
         frame.word_wrap = word_wrap;
+        sim.widgets.mark_visual_dirty(id);
     }
     Ok(0)
 }
@@ -477,19 +482,30 @@ pub(crate) fn can_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn set_non_space_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let enabled = matches!(stack_val(state, 2), Val::Bool(true));
-    store_simple_attribute(state, id, "__non_space_wrap", Val::Bool(enabled))?;
-    Ok(0)
+    set_wrap_attribute(state, id, "__non_space_wrap", enabled)
 }
 
 pub(crate) fn can_non_space_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::lua_api::methods::frame_id_from_stack_reject_fully_locked_down(state, 1)?;
-    let enabled = borrow_state(state)?
-        .widgets
-        .get(id)
-        .and_then(|frame| frame.attributes.get("__non_space_wrap"))
-        .is_some_and(|value| matches!(value, crate::widget::AttributeValue::Boolean(true)));
+    let enabled = read_wrap_attribute(state, id, "__non_space_wrap")?;
     state.push(Val::Bool(enabled));
     Ok(1)
+}
+
+fn read_wrap_attribute(state: &LuaState, id: u64, name: &str) -> LuaResult<bool> {
+    Ok(borrow_state(state)?
+        .widgets
+        .get(id)
+        .and_then(|frame| frame.attributes.get(name))
+        .is_some_and(|value| matches!(value, crate::widget::AttributeValue::Boolean(true))))
+}
+
+fn set_wrap_attribute(state: &mut LuaState, id: u64, name: &str, enabled: bool) -> LuaResult<u32> {
+    if read_wrap_attribute(state, id, name)? != enabled {
+        store_simple_attribute(state, id, name, Val::Bool(enabled))?;
+        borrow_state(state)?.widgets.mark_visual_dirty(id);
+    }
+    Ok(0)
 }
 
 pub(crate) fn set_scale_animation_mode(state: &mut LuaState) -> LuaResult<u32> {
@@ -569,8 +585,14 @@ pub(crate) fn set_text_scale(state: &mut LuaState) -> LuaResult<u32> {
         _ => return Ok(0),
     };
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.text_scale = text_scale;
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(0);
+    };
+    if frame.text_scale == text_scale {
+        return Ok(0);
     }
+    frame.text_scale = text_scale;
+    drop(sim);
+    refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     Ok(0)
 }

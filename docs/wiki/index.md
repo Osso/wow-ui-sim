@@ -2,6 +2,10 @@
 
 [Layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) records item 46 addresses for attributes, Forever child color, nonfatal template misses, draw sub-level, and default anchors.
 
+## [2026-12-21] implementation | Empty FontString rectangle
+
+[Item 45](investigations/fontstring-anchor-sizing.md#empty-text-automatic-extent-item-45) separates the zero string metrics from the automatic rectangle floor and records the `SetText` change gate.
+
 ## [2026-12-20] implementation | CreateAnimation inherited nodes
 
 [Item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records native entry errors, cross-kind lookup, nil-only ordinary named globals, virtual Font templates, and nonfatal missing-descendant and traversal-cycle diagnostics.

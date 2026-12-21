@@ -1,10 +1,10 @@
 use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
 use super::{
-    frame_text_value, get_string_width, measure_text_height, measure_text_width,
-    refresh_text_measurements, set_text,
+    MeasurementInputChange, frame_text_value, get_string_width, measure_text_height,
+    measure_text_width, refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    apply_font_object_snapshot, font_object_snapshot_changes_frame, read_font_object_fields,
+    apply_font_source_to_frame, read_font_object_fields,
 };
 use crate::lua_api::globals::font_strings_collection::fonts::{
     create_font_object, link_font_source,
@@ -363,31 +363,29 @@ pub(crate) fn set_font(state: &mut LuaState) -> LuaResult<u32> {
     {
         return Ok(result);
     }
-    let font = val_to_string(state, stack_val(state, 2));
-    if font.is_none() {
+    set_frame_font(state, id)
+}
+
+fn set_frame_font(state: &mut LuaState, id: u64) -> LuaResult<u32> {
+    let Some(font) = val_to_string(state, stack_val(state, 2)) else {
         state.push(Val::Bool(false));
         return Ok(1);
-    }
-    if let Some(path) = font.as_deref()
-        && crate::render::font::addon_font_file_missing(path)
-    {
-        return Err(missing_font_asset_error(state, id, path));
+    };
+    if crate::render::font::addon_font_file_missing(&font) {
+        return Err(missing_font_asset_error(state, id, &font));
     }
     let size = match stack_val(state, 3) {
         Val::Num(n) => Some(n as f32),
         _ => None,
     };
     let flags = val_to_string(state, stack_val(state, 4));
-    let mut sim = borrow_state_mut(state)?;
-    let changed = sim
+    let changed = borrow_state_mut(state)?
         .widgets
         .get_mut(id)
-        .is_some_and(|frame| apply_font_args(frame, font, size, flags));
-    // Re-applying the current font leaves the text as drawn.
+        .is_some_and(|frame| apply_font_args(frame, Some(font), size, flags));
     if changed {
-        sim.widgets.mark_visual_dirty(id);
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     }
-    drop(sim);
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -502,14 +500,20 @@ pub(crate) fn get_font(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let height = match stack_val(state, 2) {
-        Val::Num(n) => n as f32,
-        _ => return Ok(0),
+    let Val::Num(height) = stack_val(state, 2) else {
+        return Ok(0);
     };
+    let height = height as f32;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.font_size = height;
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(0);
+    };
+    if frame.font_size == height {
+        return Ok(0);
     }
+    frame.font_size = height;
+    drop(sim);
+    refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     Ok(0)
 }
 
@@ -540,7 +544,8 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     if !bind_frame_font_source(state, id, font_object)? {
         return Ok(0);
     }
-    apply_frame_font_source(state, id, font_object)
+    apply_font_source_to_frame(state, id, font_object)?;
+    Ok(0)
 }
 
 fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
@@ -565,26 +570,6 @@ fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResu
         table_set(state, store, &key, source);
     }
     Ok(true)
-}
-
-fn apply_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<u32> {
-    let fields = read_font_object_fields(state, source);
-    let should_apply = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .is_some_and(|frame| font_object_snapshot_changes_frame(frame, &fields))
-    };
-    if !should_apply {
-        return Ok(0);
-    }
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        apply_font_object_snapshot(frame, &fields);
-    }
-    drop(sim);
-    refresh_text_measurements(state, id);
-    Ok(0)
 }
 
 fn set_simple_html_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
@@ -680,7 +665,9 @@ pub(crate) fn set_text_to_fit(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     set_text(state)?;
     let measured_width = measure_text_width(state, id) as f32;
-    apply_text_to_fit_size(state, id, measured_width);
+    if apply_text_to_fit_size(state, id, measured_width) {
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
+    }
     Ok(0)
 }
 
@@ -688,29 +675,22 @@ pub(crate) fn set_text_to_fit(state: &mut LuaState) -> LuaResult<u32> {
 /// string to the unclipped extents of the new text so menu compositors can
 /// measure element widths. Menu dropdowns rely on this — without it, element
 /// font strings report width 0 and menus render as 1-row stubs.
-fn apply_text_to_fit_size(state: &mut LuaState, id: u64, measured_width: f32) {
+fn apply_text_to_fit_size(state: &mut LuaState, id: u64, measured_width: f32) -> bool {
     const LINE_HEIGHT_MULTIPLIER: f32 = 1.2;
-    let font_size = {
-        let Ok(sim) = borrow_state(state) else {
-            return;
-        };
-        sim.widgets
-            .get(id)
-            .map(|frame| frame.font_size)
-            .unwrap_or(0.0)
-    };
     let Ok(mut sim) = borrow_state_mut(state) else {
-        return;
+        return false;
     };
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
-        return;
+        return false;
     };
+    let released_wrap_width = !frame.width_is_text_auto && !frame.has_pinned_horizontal_span();
     frame.width = measured_width;
     frame.width_is_text_auto = true;
-    if frame.height <= 0.0 && font_size > 0.0 {
-        frame.height = (font_size * LINE_HEIGHT_MULTIPLIER).ceil();
+    if frame.height <= 0.0 && frame.font_size > 0.0 {
+        frame.height = (frame.font_size * LINE_HEIGHT_MULTIPLIER).ceil();
     }
     sim.widgets.mark_rect_dirty(id);
+    released_wrap_width
 }
 
 pub(crate) fn scale_text_to_fit(_state: &mut LuaState) -> LuaResult<u32> {

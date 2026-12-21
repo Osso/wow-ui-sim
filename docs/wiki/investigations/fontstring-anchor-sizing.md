@@ -2,7 +2,13 @@
 
 **VERIFIED (simulator code):** the simulator implements two-edge FontString sizing from resolved geometry. **INFERRED (Retail 12.1.5.70688):** native two-edge sizing is consistent with that model, but the public `GetWidth()` return path is not fully proved. **VERIFIED (reproduction record):** the six-symptom EllesmereUI reproduction remains incomplete.
 
-## Native evidence: Retail 12.1.5.70688
+## Empty-text automatic extent (item 45)
+
+**VERIFIED (Retail 70688 and Forever 70707):** [item 45](../../specs/rectangle-geometry-queries.md#fontstring-automatic-extent-item-45) establishes the empty-text minimum in raw coordinates and the public `SetText` change gate. It supersedes the inference that the public setter might not reach the native cache invalidator. It does not settle native two-edge wrapping or glyph metrics.
+
+**VERIFIED (simulator code):** the layout resolver uses zero measured dimensions for blank automatic FontStrings rather than their stored unit defaults. It applies the floor after scale in `f32`, before placing any edge that needs an automatic size. Two resolved edges still determine their own span. Rectangle queries already convert the stored `f32` coordinates to Lua numbers; the midpoint tests allow coordinate rounding, but test the extent bits exactly because the simulator stores width and height directly. A changed `SetText` invalidates the rectangle and refreshes stored automatic measurements. Clearing nonempty text resets the automatic height to zero at the text change, not during font or style initialization. An unchanged assignment does neither. `nil` and `''` compare equal for geometry, but `GetText()` distinguishes them. Changed font resources and `SetTextScale` invalidate geometry independently of the text gate. Width, anchor and effective scale changes that alter wrap constraints refresh automatic height at their input paths. Item 47 also distinguishes setters that preserve a resolved rectangle: wrap flags and max lines do not remeasure; through Lua, FontString `SetIndentedWordWrap` and `SetMaxLines` dispatch to shared message-frame methods that store Lua fields only and mark nothing dirty; spacing and an equal width can update stored automatic height without replacing the rectangle. See the [setter contract](../../specs/rectangle-geometry-queries.md#fontstring-setter-effects-item-47). The simulator has stored automatic extents and a separate resolved rectangle, not separate native metric slots. Lua metric getters measure current text and font state; the renderer shape cache is keyed by its inputs, not by object ID.
+
+## Native evidence: Retail 12.1.5.70688 (earlier L1 evidence)
 
 ### VERIFIED
 

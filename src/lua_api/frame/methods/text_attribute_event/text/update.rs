@@ -1,4 +1,6 @@
-use super::{button_text_child_id, frame_text_value, leading_wow_text_color};
+use super::{
+    button_text_child_id, frame_text_value, leading_wow_text_color, prepare_stripped_text,
+};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::widget::{Frame, WidgetType};
 use rilua::{LuaResult, vm::state::LuaState};
@@ -41,6 +43,36 @@ fn store_text(
     if let Some(color) = color {
         frame.text_color = color;
     }
+}
+
+pub(super) fn store_fontstring_text(
+    state: &LuaState,
+    id: u64,
+    text: &Option<String>,
+    secret: bool,
+) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(false);
+    };
+    frame.secret_text = secret;
+    if frame.text == *text {
+        return Ok(false);
+    }
+    // GetText distinguishes nil from ""; item 45's geometry gate does not.
+    let next_text = drawn_text(text);
+    let visible_change = drawn_text(&frame.text) != next_text;
+    let stripped = prepare_stripped_text(WidgetType::FontString, text.clone());
+    store_text(frame, text, &stripped, leading_wow_text_color(text));
+    if !visible_change {
+        return Ok(false);
+    }
+    if next_text.is_empty() && frame.height_is_text_auto {
+        frame.height = 0.0;
+    }
+    sim.widgets.invalidate_rect_chain(id);
+    sim.widgets.mark_rect_dirty(id);
+    Ok(true)
 }
 
 pub(super) fn update_text_frame(
