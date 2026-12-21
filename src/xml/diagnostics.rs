@@ -32,7 +32,14 @@ struct Node {
     attrs: Vec<(String, String)>,
     children: Vec<Node>,
     line: usize,
-    looping_warning_line: Option<usize>,
+}
+
+struct XmlWarningPass<'a> {
+    schema: &'a XmlProductSchema,
+    intrinsics: &'a HashMap<String, XmlIntrinsic>,
+    context: XmlDiagnosticContext<'a>,
+    status_line: Option<usize>,
+    messages: Vec<String>,
 }
 
 pub fn validate_xml_warnings(
@@ -42,57 +49,25 @@ pub fn validate_xml_warnings(
 ) -> Vec<String> {
     let schema = active();
     let snapshot = intrinsics.clone();
-    let mut messages = Vec::new();
-    let Some(mut root) = parse_dom(source) else {
-        return messages;
+    let Some(root) = parse_dom(source) else {
+        return Vec::new();
     };
-    assign_frame_animation_warning_lines(&mut root, context.source_location);
     let root_children: Vec<&str> = schema
         .tags
         .iter()
         .filter(|(_, tag)| tag.root)
         .map(|(name, _)| *name)
         .collect();
-    visit(
-        &root,
-        &schema,
-        &root_children,
-        true,
-        &snapshot,
+    let mut pass = XmlWarningPass {
+        schema: &schema,
+        intrinsics: &snapshot,
         context,
-        &mut messages,
-    );
+        status_line: None,
+        messages: Vec::new(),
+    };
+    pass.visit(&root, &root_children, true, false);
     record_intrinsic_declarations(&root, &schema, intrinsics);
-    messages
-}
-
-fn assign_frame_animation_warning_lines(root: &mut Node, source_location: bool) {
-    let has_region_cursor = cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    ));
-    if !source_location || !has_region_cursor || !root.name.eq_ignore_ascii_case("Ui") {
-        return;
-    }
-    for frame in &mut root.children {
-        if frame.name.eq_ignore_ascii_case("Frame") {
-            assign_animation_group_warning_lines(frame);
-        }
-    }
-}
-
-fn assign_animation_group_warning_lines(frame: &mut Node) {
-    // Native 70688/70707 region load sets the warning cursor to the frame line.
-    // Whether child region loads leave that cursor set is not yet known.
-    let sections = frame.children.iter_mut().take_while(|section| {
-        !section.name.eq_ignore_ascii_case("Frames") && !section.name.eq_ignore_ascii_case("Layers")
-    });
-    let animations = sections.filter(|section| section.name.eq_ignore_ascii_case("Animations"));
-    for group in animations.flat_map(|section| &mut section.children) {
-        if group.name.eq_ignore_ascii_case("AnimationGroup") {
-            group.looping_warning_line = Some(frame.line);
-        }
-    }
+    pass.messages
 }
 
 pub fn dynamic_intrinsics_by_top_level(
@@ -290,7 +265,6 @@ fn node_from_start(start: &quick_xml::events::BytesStart<'_>, line: usize) -> No
         attrs,
         children: Vec::new(),
         line,
-        looping_warning_line: None,
     }
 }
 
@@ -302,89 +276,85 @@ fn attach(stack: &mut Vec<Node>, root: &mut Option<Node>, node: Node) {
     }
 }
 
-fn visit(
-    node: &Node,
-    schema: &XmlProductSchema,
-    parent_children: &[&str],
-    parent_containment_warnings: bool,
-    snapshot: &HashMap<String, XmlIntrinsic>,
-    context: XmlDiagnosticContext<'_>,
-    messages: &mut Vec<String>,
-) {
-    let lower = node.name.to_ascii_lowercase();
-    let Some(tag) = resolve_tag(schema, snapshot, &lower) else {
-        warn_unrecognized(node, context, messages);
-        return;
-    };
-    if !accept_tag(
-        node,
-        tag,
-        parent_children,
-        parent_containment_warnings,
-        context,
-        messages,
+impl XmlWarningPass<'_> {
+    fn visit(
+        &mut self,
+        node: &Node,
+        parent_children: &[&str],
+        parent_containment_warnings: bool,
+        in_layer: bool,
     ) {
-        return;
+        let lower = node.name.to_ascii_lowercase();
+        let static_tag = self.schema.tag(&lower);
+        let intrinsic = self.intrinsics.get(&lower);
+        let Some(tag) = static_tag.or_else(|| self.schema.tag(&intrinsic?.base_tag)) else {
+            warn_unrecognized(node, self.context, &mut self.messages);
+            return;
+        };
+        if !tag
+            .supertypes
+            .iter()
+            .any(|name| parent_children.contains(name))
+        {
+            if parent_containment_warnings {
+                warn_unrecognized(node, self.context, &mut self.messages);
+            }
+            return;
+        }
+        self.update_status_line(node, static_tag, &lower, in_layer);
+        let line = self.status_line.unwrap_or(node.line);
+        validate_attribute_values(node, tag, line, self.context, &mut self.messages);
+        self.visit_children(node, tag, lower == "layer");
     }
-    validate_attribute_values(node, tag, context, messages);
-    visit_children(node, tag, schema, snapshot, context, messages);
+
+    fn visit_children(&mut self, node: &Node, tag: &XmlTagSchema, in_layer: bool) {
+        for child in &node.children {
+            self.visit(child, &tag.children, tag.containment_warnings, in_layer);
+        }
+    }
+
+    fn update_status_line(
+        &mut self,
+        node: &Node,
+        tag: Option<&XmlTagSchema>,
+        lower: &str,
+        in_layer: bool,
+    ) {
+        if !self.context.source_location
+            || !cfg!(any(
+                feature = "client-retail",
+                feature = "client-wowforever"
+            ))
+        {
+            return;
+        }
+        let Some(tag) = tag else {
+            self.status_line = None;
+            return;
+        };
+        // Native item 27g: a region leaves its line in CStatus when it returns.
+        if tag.supertypes.contains(&"frame") {
+            self.status_line = Some(node.line);
+        } else if in_layer {
+            self.status_line = named_layer_location(node, lower);
+        } else if matches!(lower, "anchors" | "scripts" | "include") {
+            // The cursor written by these paths is not fully traced yet.
+            self.status_line = None;
+        }
+    }
 }
 
-fn accept_tag(
-    node: &Node,
-    tag: &XmlTagSchema,
-    parent_children: &[&str],
-    parent_containment_warnings: bool,
-    context: XmlDiagnosticContext<'_>,
-    messages: &mut Vec<String>,
-) -> bool {
-    if tag
-        .supertypes
-        .iter()
-        .any(|name| parent_children.contains(name))
-    {
-        return true;
+fn named_layer_location(node: &Node, lower: &str) -> Option<usize> {
+    if !matches!(lower, "texture" | "masktexture" | "fontstring" | "line") {
+        return None;
     }
-    if parent_containment_warnings {
-        warn_unrecognized(node, context, messages);
-    }
-    false
-}
-
-fn visit_children(
-    node: &Node,
-    tag: &XmlTagSchema,
-    schema: &XmlProductSchema,
-    snapshot: &HashMap<String, XmlIntrinsic>,
-    context: XmlDiagnosticContext<'_>,
-    messages: &mut Vec<String>,
-) {
-    for child in &node.children {
-        visit(
-            child,
-            schema,
-            &tag.children,
-            tag.containment_warnings,
-            snapshot,
-            context,
-            messages,
-        );
-    }
-}
-
-fn resolve_tag<'a>(
-    schema: &'a XmlProductSchema,
-    snapshot: &'a HashMap<String, XmlIntrinsic>,
-    lower: &str,
-) -> Option<&'a XmlTagSchema> {
-    schema
-        .tag(lower)
-        .or_else(|| snapshot.get(lower).and_then(|i| schema.tag(&i.base_tag)))
+    attr_value(node, "name").map(|_| node.line)
 }
 
 fn validate_attribute_values(
     node: &Node,
     tag: &XmlTagSchema,
+    line: usize,
     context: XmlDiagnosticContext<'_>,
     messages: &mut Vec<String>,
 ) {
@@ -404,7 +374,6 @@ fn validate_attribute_values(
                 "{} {}: Invalid {} value: {}",
                 node.name, display_name, key, value
             );
-            let line = node.looping_warning_line.unwrap_or(node.line);
             messages.push(context.message(line, message));
         }
     }

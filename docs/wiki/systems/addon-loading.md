@@ -24,7 +24,7 @@ The addon loading pipeline discovers addon directories, parses TOC files, loads 
 
 **VERIFIED (clean-room item 27, Retail 70688 / Forever 70707):** `enableSourceLocationLookup` defaults to `1` and is archived. Native warning formatting reads the source ID and the active region-load line, then stores the resulting text before `LUA_WARNING` dispatch. A later CVar write does not change queued text. For a frame's nested `AnimationGroup`, the warning uses the region cursor, not the group element's line (region loaders `0x140538280` / `0x14054b150`; formatters `0x140596430` / `0x1405aa3a0`).
 
-The simulator uses the frame line for the verified direct `Ui` → `Frame` → `Animations` → `AnimationGroup` path before a child-region section. Cursor restoration and writes in layered regions remain unverified. Other warning sites and profiles are unchanged.
+**VERIFIED (clean-room item 27g):** a region load leaves its line in the cursor. Returning from an inline child does not restore the outer frame's line. Named layered textures, masks, font strings, and lines use the same cursor store. AnimationGroup and Animation do not write it. The simulator tracks these region writes for looping warnings. Exact anchor, script-node, and file-transition writes remain pending. Other warning sites and profiles are unchanged.
 
 ## Blizzard UI cache & per-profile setup
 

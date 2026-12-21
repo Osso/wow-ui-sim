@@ -174,6 +174,57 @@ fn animation_group_looping_warning_uses_frame_line_at_emission() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_REGION_CURSOR_XML: &str = r#"<Ui>
+  <Frame name="LoopCursorFrame">
+    <Frames>
+      <Button name="LoopCursorChild" />
+    </Frames>
+    <Animations><AnimationGroup name="AfterChild" looping="bad-child" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <Texture name="LoopCursorTexture" />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterTexture" looping="bad-texture" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <MaskTexture name="LoopCursorMask" />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterMask" looping="bad-mask" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <FontString name="LoopCursorFont" />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterFont" looping="bad-font" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <Line name="LoopCursorLine" />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterLine" looping="bad-line" /></Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_keeps_latest_region_line() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '1')")
+        .expect("enable source location lookup");
+    let fixture = write_fixture(
+        "LoopCursorProbe",
+        "## Title: LoopCursorProbe\nprobe.xml\n",
+        &[("probe.xml", LOOPING_REGION_CURSOR_XML)],
+    );
+    load_fixture(&env, &fixture);
+    assert_eq!(
+        drain_and_capture(&env),
+        vec![
+            "Interface/AddOns/LoopCursorProbe/probe.xml:4 AnimationGroup AfterChild: Invalid looping value: bad-child",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:8 AnimationGroup AfterTexture: Invalid looping value: bad-texture",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:12 AnimationGroup AfterMask: Invalid looping value: bad-mask",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:16 AnimationGroup AfterFont: Invalid looping value: bad-font",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:20 AnimationGroup AfterLine: Invalid looping value: bad-line",
+        ]
+    );
+}
+
 const ACTOR_UNKNOWN_SCRIPT_XML: &str = r#"<Ui>
   <Actor name="ActorProbeTemplate" virtual="true">
     <Scripts>
