@@ -4,7 +4,7 @@ use super::methods::{
     call_function_state, native_frame_id_from_val, registry_get, registry_set, table_get, unpack_id,
 };
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 const FORBIDDEN_TABLES: &str = "__wow_forbidden_object_tables";
 const FORBIDDEN_CONSTRUCTOR: &str = "__wow_forbidden_object_constructor";
