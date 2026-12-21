@@ -310,6 +310,7 @@ The historical deferred `api_shape_stable_active_list.rs` is absent from master 
 - [[addon-loading]] — runtime loading and dependency closure.
 - [[blizzard-ui-test-lanes]] — unit versus addon-bootstrap boundaries.
 - [[lua-api]] — C API contracts and implementation boundaries.
+- [[wowless-generated-wrapper-types]] — fixture metadata can give a selected Lua wrapper the wrong expected type.
 
 ## CF-2 party minimum staging
 

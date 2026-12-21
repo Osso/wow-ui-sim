@@ -126,7 +126,9 @@ fn test_string_trim_one_string_return_control() {
         .unwrap();
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+// The simulator shares the verified Retail and Forever trim behavior with PTR;
+// native PTR behavior is INFERRED (docs/specs/string-trim.md).
+#[cfg(modern_retail_api)]
 #[test]
 fn string_trim_requires_valid_types_and_trims_raw_bytes() {
     env()
@@ -145,6 +147,9 @@ fn string_trim_requires_valid_types_and_trims_raw_bytes() {
         bad(2, 'ok', {})
         local zero = string.char(0)
         assert(debug.getinfo(trim).what == 'C')
+        local text, characters = ']:\0text:\0[', '[]:\0'
+        assert(trim(text, characters) == 'text', 'trim treats brackets and NUL literally')
+        assert(strtrim(text, characters) == 'text', 'compatibility alias preserves byte trimming')
         assert(trim(0.1 + 0.2) == '0.3' and trim('121word212', 12) == 'word')
         assert(trim(' \t' .. zero .. ' a ' .. zero .. '\r\n', nil) == zero .. ' a ' .. zero)
         assert(trim(zero .. 'a' .. zero .. 'b' .. zero, zero) == 'a' .. zero .. 'b')

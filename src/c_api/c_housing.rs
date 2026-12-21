@@ -17,6 +17,8 @@ pub enum HousingArea {
 mod basic_mode;
 pub mod catalog;
 mod charter;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub mod decor_instance;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod editor;
 #[cfg(feature = "client-retail")]
@@ -47,9 +49,11 @@ mod presentation;
 pub mod current_house;
 #[cfg(feature = "client-retail")]
 pub(crate) mod house_finder;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub mod house_settings;
 #[cfg(feature = "client-retail")]
 pub(crate) mod owned_houses;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod placed_decor;
 #[cfg(feature = "client-retail")]
 mod preview;
@@ -139,6 +143,8 @@ fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    house_settings::register(state)?;
     // Forever HousingUIDocumentation.lua declares CanEditCharter and
     // GetCurrentHouseInfo byte-identically to Retail.
     if matches!(
@@ -167,11 +173,14 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
-    room_customization::register(state)?;
-    #[cfg(feature = "client-retail")]
+    {
+        room_customization::register(state)?;
+        editor_observations::register(state)?;
+    }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     placed_decor::register(state)?;
-    #[cfg(feature = "client-retail")]
-    editor_observations::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    decor_instance::register_hover_queries(state)?;
     exterior::register(state)?;
     #[cfg(feature = "housing-room-queries")]
     layout::register(state)?;

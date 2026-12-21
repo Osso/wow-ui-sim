@@ -281,13 +281,14 @@ fn register_recipe_queries(state: &mut LuaState) -> LuaResult<()> {
         )?;
     }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        register_methods(state, "C_TradeSkillUI", &[("GetRecipeLink", recipe_link)])?;
-    }
-    if ACTIVE == ClientProfile::Retail {
+        // Both Blizzard_FrameXML TOCs select Mainline/AlertFrameSystems.lua.
         register_methods(
             state,
             "C_TradeSkillUI",
-            &[("GetTradeSkillLineForRecipe", recipe_skill_line)],
+            &[
+                ("GetRecipeLink", recipe_link),
+                ("GetTradeSkillLineForRecipe", recipe_skill_line),
+            ],
         )?;
     }
     Ok(())

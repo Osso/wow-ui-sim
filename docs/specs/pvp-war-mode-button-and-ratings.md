@@ -4,8 +4,8 @@
 
 - [ ] `C_PvP.ArePvpTalentsUnlocked()` reads player presence and the level compared with the existing simulator unlock threshold.
 - [ ] `C_PvP.CanToggleWarModeInArea()` reads the supplied area eligibility. `CanToggleWarMode(enable)` also considers player level, combat and instance state. Disabling permits a rest area.
-- [ ] `C_PvP.ToggleWarMode()` changes desired state only on an eligible request, and dispatches `PLAYER_FLAGS_CHANGED`; `IsWarModeActive()` remains independent. `A_Admin.SetWarModeObservation(area, active, desired)` supplies phase and area observations.
-- [ ] These rules are **INFERRED**; R88h150 verifies the distinct desired and active state in Retail 70783 UI, but leaves the exact 70688 eligibility calculation and accepted-request notification unknown. Retail 70783 declarations: `Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua:11,76,91,1125,1265`. The original `Blizzard_PlayerSpells/PvPTalents/Blizzard_WarmodeButtonTemplate.lua:116–163` gates click and hover behavior. Camelot uses a different talent frame; its missing entries remain.
+- [ ] `C_PvP.ToggleWarMode()` and `C_PvP.SetWarModeDesired(enable)` check eligibility for the requested direction and change the simulator's desired state only when eligible. `IsWarModeActive()` remains independent. Neither setter dispatches `PLAYER_FLAGS_CHANGED` (clean-room 2026-12-20 item 17). `A_Admin.SetWarModeObservation(area, active, desired)` supplies phase and area observations and reports the observation to the UI.
+- [ ] Retail and Forever both declare `SetWarModeDesired` in `PvpInfoDocumentation.lua:1216`. Native same-value server delivery is UNKNOWN. The simulator does not apply a delta gate to either request. Exact eligibility inputs and the timing of desired-state updates remain INFERRED; R88h150 verifies the distinction between desired and active in Retail 70783. The original `Blizzard_PlayerSpells/PvPTalents/Blizzard_WarmodeButtonTemplate.lua:116–163` gates click and hover behavior. Forever loads that template, but its Camelot talent frame has no War Mode button.
 
 ## Inspected ratings
 
