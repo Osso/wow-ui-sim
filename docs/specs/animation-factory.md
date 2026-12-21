@@ -14,6 +14,7 @@
 - [x] Preserve requested runtime type, name, and owner. Template `name`, `virtual`, and `parentKey` do not replace instance identity.
 - [x] Apply timing, alpha, flipbook, supported target configuration, KeyValues, and Scripts before a single `OnLoad` invocation. Inline instance parent keys are bound before that callback; inherited script chaining follows existing loader rules.
 - [x] Reject unknown template names and inheritance cycles before factory instance allocation; do not silently ignore them. This is simulator error policy, not verified native error behavior.
+- [x] On Retail and Forever, `GetTarget()` returns the group owner by default, the assigned region after `SetTarget(region)`, or one nil if the effective target is absent. A valid Frame or Texture assignment returns one true and affects playback. Missing, nil, non-table, and wrong-type targets error without replacing the current target. Clean-room item 40a–c: Retail getter `0x144981000` and parser `0x1408e10e0`; Forever getter `0x144dea270` and parser `0x1408b78d0`. Caller-specific prefixes and protected arguments are unverified.
 - [x] Clear the animation registry with other template registries when creating a fresh environment.
 - [x] Preserve inline XML animations and inherited animation-group templates on PTR and earlier retail.
 
@@ -48,6 +49,7 @@ Forever's captured hierarchy places `Translation` under `TranslationBase` and
   forbidden-object partitioning.
 - `tests/animation_factory.rs`: retained real TOC/XML regression, optional arguments, named lifecycle.
 - `tests/animation_factory_templates.rs`: inheritance, alpha/flipbook configuration, child target, KeyValues/scripts, OnLoad ordering, instance isolation, invalid/cyclic templates, fresh-environment clearing, and inline/group inheritance.
+- `tests/animation_set_target.rs`: default and explicit target identity, error diagnostics, unchanged state after rejection, and explicit-target playback.
 - `tests/xml_animation_group_onload.rs`, `tests/animation_group.rs`: existing regressions.
 
 Focused proof at `61eb0d358`: **93 passed per profile** (PTR and earlier retail), with no failures or compiler warnings. The retained `8819650b5` fixture and expanded tests first failed on missing template application. A second RED test established missing global KeyValues and update-script application before reusing the existing XML value formatter and binding `OnUpdate`.
