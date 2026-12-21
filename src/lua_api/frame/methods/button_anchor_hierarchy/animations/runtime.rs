@@ -41,11 +41,7 @@ pub(crate) fn advance_animation_groups_state(
         ) else {
             continue;
         };
-        apply_group_tick_outcome(&mut sim, group_id, &result);
-        loop_scripts.extend(std::iter::repeat_n(
-            result.frame_id,
-            result.loop_count as usize,
-        ));
+        apply_group_tick_outcome(&mut sim, group_id, &result, &mut loop_scripts);
     }
     drop(sim);
 
@@ -59,12 +55,17 @@ fn apply_group_tick_outcome(
     sim: &mut crate::lua_api::state::SimState,
     group_id: u64,
     result: &AnimationGroupAdvance,
+    loop_scripts: &mut Vec<u64>,
 ) {
     apply_animation_group_outcome(sim, result);
     super::vertex_color::write_group_vertex_color_sample(sim, group_id);
     super::apply_group_motion_state(sim, group_id);
     sync_action_bar_busy_for_group(sim, group_id);
     super::refresh_active_animation_group(sim, group_id);
+    loop_scripts.extend(std::iter::repeat_n(
+        result.frame_id,
+        result.loop_count as usize,
+    ));
 }
 
 pub(crate) fn stop_animation_groups_for_hidden_subtree(
