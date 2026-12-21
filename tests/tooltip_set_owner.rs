@@ -203,27 +203,33 @@ fn anchor_cursor_follows_a_known_mouse_position() {
 }
 
 #[test]
-fn set_owner_without_explicit_anchor_defaults_to_no_anchor() {
+fn set_owner_without_explicit_anchor_uses_profile_default() {
     let env = env();
     setup_tooltip_and_owner(&env);
-    let (count, has_owner): (i64, bool) = env
-        .eval(
-            r#"
-            Tip:SetOwner(OwnerFrame)
-            return Tip:GetNumPoints(), Tip:GetOwner() == OwnerFrame
-            "#,
-        )
+    let (mode, has_owner): (String, bool) = env
+        .eval("Tip:SetOwner(OwnerFrame); return Tip:GetAnchorType(), Tip:IsOwned(OwnerFrame)")
         .unwrap();
-    // WM63 O17:32: absent anchor defaults to LEFT on mainline.
-    let expected = if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
-        1
-    } else {
-        0
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let expected = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => "ANCHOR_LEFT",
+        _ => "ANCHOR_NONE",
     };
-    assert_eq!(count, expected, "default anchor count");
+    assert_eq!(mode, expected);
     assert!(has_owner, "owner is still recorded when anchor is omitted");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn set_owner_without_owner_rejects_call_before_changing_tooltip() {
+    env().exec(r#"
+        local owner = CreateFrame('Frame')
+        for _, tip in ipairs({CreateFrame('GameTooltip'), CreateFrame('GameTooltip', 'NamedOwnerProbe')}) do
+            tip:SetOwner(owner, 'ANCHOR_RIGHT')
+            local ok, reason = pcall(tip.SetOwner, tip)
+            assert(not ok, 'missing owner must raise an error')
+            local usage = 'Usage: ' .. (tip:GetName() or 'GameTooltip') .. ':SetOwner(region)'
+            assert(reason:sub(-#usage) == usage, reason)
+            assert(tip:GetOwner() == owner and tip:GetAnchorType() == 'ANCHOR_RIGHT')
+        end
+    "#).unwrap();
 }

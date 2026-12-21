@@ -59,7 +59,9 @@ fn test_invalid_anchor_type_warns_and_defaults() {
         .any(|e| e.contains("invalid anchor type") && e.contains("INVALID_ANCHOR"));
     assert_eq!(
         has_warning,
-        !native_tooltip_anchors(),
+        !native_tooltip_anchors()
+            && wow_ui_sim::client_profile::ACTIVE
+                != wow_ui_sim::client_profile::ClientProfile::WowForever,
         "invalid anchor warning"
     );
 }
