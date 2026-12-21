@@ -623,6 +623,27 @@ fn fontstring_set_font_updates_automatic_extent_without_a_text_write() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_rect_multiplies_by_rounded_scale_reciprocal() {
+    let (raw_width, raw_height, width, height): (f64, f64, f64, f64) = centered_fontstring()
+        .eval(
+            r#"
+            Parent:SetScale(1.1)
+            Text:SetText('Delve')
+            Text:SetText('')
+            local _, _, w, h = Text:GetScaledRect()
+            local _, _, uw, uh = Text:GetRect()
+            return w, h, uw, uh
+            "#,
+        )
+        .unwrap();
+    let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
+    let scaled_minimum = f64::from(f32::from_bits(0x3a3a_2e8b));
+    assert_eq!((raw_width, raw_height), (minimum, minimum));
+    assert_eq!((width, height), (scaled_minimum, scaled_minimum));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn assert_clearing_fontstring_text(argument: &str) {
     centered_fontstring()
         .exec(&format!(
