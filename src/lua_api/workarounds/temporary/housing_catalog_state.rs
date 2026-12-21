@@ -17,9 +17,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     };
     let legacy = !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let retail = cfg!(feature = "client-retail");
-    let forever = ACTIVE == ClientProfile::WowForever;
     let source = format!(
-        "local install = (function(legacy, retail, forever)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy}, {retail}, {forever})\n{install_legacy}"
+        "local install = (function(legacy, retail)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy}, {retail})\n{install_legacy}"
     );
     lua.exec(&source)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

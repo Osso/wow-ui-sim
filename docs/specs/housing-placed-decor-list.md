@@ -2,7 +2,7 @@
 
 ## Scope
 
-Retail 12.1.5: the expert editor's placed-decor list displays actual placed records and responds to selection, hover, and removal. Other profiles retain their prior behavior. This does not model placement, positioning, preview decor, room customization, or asynchronous house-chest service responses.
+Retail 12.1.5: the expert editor's placed-decor list displays actual placed records and responds to selection, hover, and removal. Forever uses the same [model for list, selection, instance, and hover queries](housing-hover-queries.md), but does not load the stock expert editor or model removal. Other profiles retain their prior behavior. This does not model placement, positioning, preview decor, room customization, or asynchronous house-chest service responses.
 
 ## Evidence and requirements
 

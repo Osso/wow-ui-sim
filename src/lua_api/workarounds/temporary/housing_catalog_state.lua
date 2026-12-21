@@ -334,7 +334,7 @@ local __wow_housing_customize_mode_selected_decor = {
 local __wow_housing_decor_info_by_guid
 local __wow_housing_decor_state
 local __wow_housing_preview = false
-if not retail and not forever then
+if legacy then
   __wow_housing_decor_info_by_guid = {
     ["Decor-Selection-1001"] = {
       decorGUID = "Decor-Selection-1001",
@@ -640,33 +640,31 @@ if not retail then
     GetNumPreviewDecor = function() return __wow_housing_preview and 1 or 0 end,
     IsPreviewState = function() return __wow_housing_preview end,
   })
-  if not forever then
-    C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
-      GetAllPlacedDecor = function()
-        local placed = {}
-        for _, info in ipairs(__wow_housing_decor_state.placedDecor) do
-          placed[#placed + 1] = __wow_housing_clone_table(info)
-        end
-        return placed
-      end,
-      GetDecorInstanceInfoForGUID = function(decorGUID)
-        return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
-      end,
-      GetNumDecorPlaced = function() return #__wow_housing_decor_state.placedDecor end,
-      GetSelectedDecorInfo = function()
-        local decorGUID = __wow_housing_decor_state.selectedDecorGUID
-        return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
-      end,
-      IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
-      RemovePlacedDecorEntry = __wow_noop,
-      SetPlacedDecorEntrySelected = function(decorGUID, selected)
-        __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
-      end,
-    })
-  end
+end
+if not retail then
+  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, { RemovePlacedDecorEntry = __wow_noop })
 end
 if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    GetAllPlacedDecor = function()
+      local placed = {}
+      for _, info in ipairs(__wow_housing_decor_state.placedDecor) do
+        placed[#placed + 1] = __wow_housing_clone_table(info)
+      end
+      return placed
+    end,
+    GetDecorInstanceInfoForGUID = function(decorGUID)
+      return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
+    end,
+    GetNumDecorPlaced = function() return #__wow_housing_decor_state.placedDecor end,
+    GetSelectedDecorInfo = function()
+      local decorGUID = __wow_housing_decor_state.selectedDecorGUID
+      return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
+    end,
+    IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
+    SetPlacedDecorEntrySelected = function(decorGUID, selected)
+      __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
+    end,
     GetHoveredDecorInfo = function()
       local decorGUID = __wow_housing_decor_state.hoveredDecorGUID
       return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
