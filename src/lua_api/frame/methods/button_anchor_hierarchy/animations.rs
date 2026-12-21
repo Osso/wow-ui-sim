@@ -1,6 +1,9 @@
 //! Animation group and animation creation/control methods.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
+use crate::lua_api::animation::AnimationTarget;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, extract_frame_slot_zero_id, frame_id_from_stack, frame_ref,
+};
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
 };
@@ -67,18 +70,19 @@ fn refresh_active_animation_group(sim: &mut crate::lua_api::SimState, group_id: 
 pub(super) fn resolve_anim_target_id(
     sim: &crate::lua_api::SimState,
     owner_id: u64,
-    child_key: Option<&str>,
+    target: &AnimationTarget,
 ) -> Option<u64> {
-    let Some(key) = child_key else {
-        return Some(owner_id);
-    };
-    sim.widgets.get(owner_id).and_then(|owner| {
-        owner
-            .children_keys
-            .get(key)
-            .copied()
-            .or_else(|| find_child_by_key(sim, owner, key))
-    })
+    match target {
+        AnimationTarget::Owner => Some(owner_id),
+        AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
+        AnimationTarget::ChildKey(key) => sim.widgets.get(owner_id).and_then(|owner| {
+            owner
+                .children_keys
+                .get(key)
+                .copied()
+                .or_else(|| find_child_by_key(sim, owner, key))
+        }),
+    }
 }
 
 fn find_child_by_key(
@@ -143,27 +147,67 @@ pub(super) fn get_animations(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_animation_target(state: &mut LuaState) -> LuaResult<u32> {
     let animation_frame_id = frame_id_from_stack(state, 1)?;
-    let target_id = {
-        let sim = borrow_state(state)?;
-        let Some((group_id, animation_index)) = sim.anim_frame_to_anim.get(&animation_frame_id)
-        else {
-            return Ok(0);
-        };
-        let Some(group) = sim.animation_groups.get(group_id) else {
-            return Ok(0);
-        };
-        let child_key = group
-            .animations
-            .get(*animation_index)
-            .and_then(|animation| animation.child_key.as_deref());
-        resolve_anim_target_id(&sim, group.owner_frame_id, child_key)
-    };
-    let Some(target_id) = target_id else {
-        return Ok(0);
-    };
-    let target_ref = frame_ref(state, target_id)?;
-    state.push(target_ref);
+    let target_id = animation_target_for_frame(&*borrow_state(state)?, animation_frame_id);
+    match target_id {
+        Some(id) => {
+            let target = frame_ref(state, id)?;
+            state.push(target);
+        }
+        None if uses_verified_animation_contract() => state.push(Val::Nil),
+        None => return Ok(0),
+    }
     Ok(1)
+}
+
+fn animation_target_for_frame(sim: &crate::lua_api::SimState, id: u64) -> Option<u64> {
+    let (group_id, index) = sim.anim_frame_to_anim.get(&id)?;
+    let group = sim.animation_groups.get(group_id)?;
+    let animation = group.animations.get(*index)?;
+    resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)
+}
+
+pub(super) fn set_animation_target(state: &mut LuaState) -> LuaResult<u32> {
+    if !uses_verified_animation_contract() {
+        return animation_config_noop(state);
+    }
+    let target = read_animation_target(state)?;
+    with_animation_state_mut(state, |animation| {
+        animation.target = AnimationTarget::Object(target)
+    })?;
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+fn uses_verified_animation_contract() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
+    let value = stack_val(state, 2);
+    let reason = match value {
+        Val::Nil => "",
+        Val::Table(_) => {
+            if let Some(id) = extract_frame_slot_zero_id(state, value)
+                && is_animation_target(&*borrow_state(state)?, id)
+            {
+                return Ok(id);
+            }
+            "Wrong object type for function - "
+        }
+        _ => "Attempt to find 'this' in non-table object (used '.' instead of ':' ?) - ",
+    };
+    Err(rilua::runtime_error(format!(
+        "bad argument #1 to 'SetTarget' ({reason}Usage: local success = self:SetTarget(target))"
+    )))
+}
+
+fn is_animation_target(sim: &crate::lua_api::SimState, id: u64) -> bool {
+    sim.widgets.get(id).is_some_and(|frame| {
+        !sim.anim_frame_to_anim.contains_key(&id)
+            && !sim.anim_frame_to_group.contains_key(&id)
+            && frame.object_type_name.as_deref() != Some("ControlPoint")
+    })
 }
 
 pub(super) fn get_region_parent(state: &mut LuaState) -> LuaResult<u32> {

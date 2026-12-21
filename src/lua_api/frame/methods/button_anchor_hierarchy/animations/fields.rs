@@ -101,7 +101,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_animation
         && let Some(group) = sim.animation_groups.get_mut(&group_id)
         && let Some(animation) = group.animations.get_mut(animation_index)
     {
-        animation.child_key = Some(child_key);
+        animation.target = crate::lua_api::animation::AnimationTarget::ChildKey(child_key);
     }
     Ok(0)
 }

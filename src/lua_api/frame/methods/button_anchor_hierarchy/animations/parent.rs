@@ -93,24 +93,42 @@ fn transfer_animation(
     source: (u64, usize),
     new_group_id: u64,
 ) -> usize {
-    // Both groups and the source index were validated before any mutation.
-    let (old_group_id, old_index) = source;
-    let mut animation = sim
-        .animation_groups
-        .get_mut(&old_group_id)
-        .unwrap()
-        .animations
-        .remove(old_index);
+    let mut animation = remove_animation(sim, source);
     animation.elapsed = 0.0;
-    for (group_id, index) in sim.anim_frame_to_anim.values_mut() {
-        if *group_id == old_group_id && *index > old_index {
-            *index -= 1;
-        }
-    }
     let group = sim.animation_groups.get_mut(&new_group_id).unwrap();
     let new_index = group.animations.len();
     group.animations.push(animation);
     sim.anim_frame_to_anim
         .insert(frame_id, (new_group_id, new_index));
     new_index
+}
+
+fn remove_animation(
+    sim: &mut SimState,
+    source: (u64, usize),
+) -> crate::lua_api::animation::AnimState {
+    let (group_id, index) = source;
+    let animations = &mut sim.animation_groups.get_mut(&group_id).unwrap().animations;
+    let last = if super::uses_verified_animation_contract() {
+        let order = animations[index].order;
+        animations
+            .iter()
+            .rposition(|animation| animation.order == order)
+            .unwrap()
+    } else {
+        index
+    };
+    animations.swap(index, last);
+    let removed = animations.remove(last);
+    for (mapped_group, mapped_index) in sim.anim_frame_to_anim.values_mut() {
+        if *mapped_group != group_id {
+            continue;
+        }
+        if *mapped_index == last {
+            *mapped_index = index;
+        } else if *mapped_index > last {
+            *mapped_index -= 1;
+        }
+    }
+    removed
 }

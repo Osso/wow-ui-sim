@@ -100,8 +100,7 @@ pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState,
             if animation.anim_type != AnimationType::VertexColor {
                 return None;
             }
-            let target_id =
-                resolve_anim_target_id(sim, group.owner_frame_id, animation.child_key.as_deref())?;
+            let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
             let frame = sim.widgets.get(target_id)?;
             if frame.widget_type != WidgetType::Texture {
                 return None;
