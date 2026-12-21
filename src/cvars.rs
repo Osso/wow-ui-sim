@@ -572,6 +572,9 @@ fn insert_profile_cvars(
     insert_cvar_defaults(defaults, original_names, PATCH_12_1_CVARS);
     if crate::client_profile::is_active_retail_12_1_5() {
         // Clean-room 2026-12-20 item 11: Retail 70688 float registrations.
+        // The six-decimal text is INFERRED from the float CVar convention in
+        // data/patch-api/sources/12.1.0-api-changes.wikitext:1322 (general
+        // float default) and :1333 (userFontScaleGlue default=1.390000).
         insert_cvar_defaults(
             defaults,
             original_names,
@@ -597,6 +600,8 @@ const FOREVER_PROFILE_CVARS: &[(&str, &str)] = &[
     ("GamepadPossessBarOverride", "4"),
     ("GamepadStanceBarOverride", "3"),
     // Clean-room 2026-12-20 item 11: Forever 70707 float registrations.
+    // Six-decimal text is INFERRED from data/patch-api/sources/
+    // 12.1.0-api-changes.wikitext:1322 and :1333.
     ("GamePadCameraPitchSpeed", "1.000000"),
     ("GamePadCameraYawSpeed", "1.300000"),
     ("userFontScale", "1.000000"),

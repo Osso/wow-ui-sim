@@ -31,6 +31,24 @@ fn housing_decor_list_hover_input_feeds_the_shared_query() {
     WowLuaEnv::new().unwrap().exec(LIST_HOVER_INPUT).unwrap();
 }
 
+#[test]
+fn replaced_placed_decor_records_feed_list_and_hover_queries() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().housing.placed_decor.records = vec![decor(100, "Chair")];
+    env.exec(REPLACED_RECORD_HOVER).unwrap();
+}
+
+const REPLACED_RECORD_HOVER: &str = r#"
+    local decor = C_HousingDecor
+    local guid = assert(decor.GetAllPlacedDecor()[1]).decorGUID
+    decor.SetPlacedDecorEntryHovered(guid, true)
+    local hovered = decor.GetHoveredDecorInfo()
+    assert(decor.IsHoveringDecor())
+    assert(hovered ~= nil and hovered.decorGUID == guid, 'hovered info must match list guid')
+    assert(hovered.decorID == 100)
+    assert(C_HousingExpertMode.GetHoveredDecorInfo().decorGUID == guid)
+"#;
+
 const LIST_HOVER_INPUT: &str = r#"
     local decor = C_HousingDecor
     local guid = assert(decor.GetAllPlacedDecor()[1]).decorGUID

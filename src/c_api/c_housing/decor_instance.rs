@@ -38,7 +38,7 @@ pub struct PlacedDecorState {
 
 impl Default for PlacedDecorState {
     fn default() -> Self {
-        // Retail and Forever already use these rows in the placed-decor list.
+        // Preserve the existing simulator scenario; these are not native catalog records.
         Self {
             records: vec![
                 fixture(1001, "Sunspire Chair"),
@@ -85,33 +85,7 @@ pub(super) fn register_hover_queries(state: &mut LuaState) -> LuaResult<()> {
         let ns = ensure_namespace(state, name)?;
         table_set_rust_fn_static(state, ns, "GetHoveredDecorInfo", hovered_info)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    register_forever_hover_input(state)?;
     Ok(())
-}
-
-#[cfg(feature = "client-wowforever")]
-fn register_forever_hover_input(state: &mut LuaState) -> LuaResult<()> {
-    let ns = ensure_namespace(state, "C_HousingDecor")?;
-    table_set_rust_fn_static(state, ns, "SetPlacedDecorEntryHovered", set_forever_hover)?;
-    table_set_rust_fn_static(state, ns, "IsHoveringDecor", is_forever_hovering)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn set_forever_hover(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::{lua_api::methods::borrow_state_mut, lua_bridge::FromStack};
-    let guid = String::from_stack(state, 1)?;
-    let hovered = bool::from_stack(state, 2)?;
-    // Preserve the existing Forever input while moving its observation into Rust.
-    borrow_state_mut(state)?.housing.placed_decor.hovered = hovered.then_some(guid);
-    Ok(0)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn is_forever_hovering(state: &mut LuaState) -> LuaResult<u32> {
-    let hovered = borrow_state(state)?.housing.placed_decor.hovered.is_some();
-    state.push(rilua::Val::Bool(hovered));
-    Ok(1)
 }
 
 fn hovered_info(state: &mut LuaState) -> LuaResult<u32> {

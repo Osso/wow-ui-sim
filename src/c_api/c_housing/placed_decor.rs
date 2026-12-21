@@ -29,7 +29,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    super::preview::register(state, ns)
+    #[cfg(feature = "client-retail")]
+    super::preview::register(state, ns)?;
+    Ok(())
 }
 
 fn placed_list(state: &mut LuaState) -> LuaResult<u32> {

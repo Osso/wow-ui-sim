@@ -53,7 +53,7 @@ pub(crate) mod house_finder;
 pub mod house_settings;
 #[cfg(feature = "client-retail")]
 pub(crate) mod owned_houses;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod placed_decor;
 #[cfg(feature = "client-retail")]
 mod preview;
@@ -175,9 +175,10 @@ fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     {
         room_customization::register(state)?;
-        placed_decor::register(state)?;
         editor_observations::register(state)?;
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    placed_decor::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     decor_instance::register_hover_queries(state)?;
     exterior::register(state)?;

@@ -27,6 +27,9 @@ fn glue_text_size_manager_scales_registered_frames_from_cvar_storage() {
 }
 
 // Clean-room 2026-12-20 item 11 confirms the Forever glue registration.
+// The `1.390000` default text is INFERRED from the six-decimal float convention:
+// data/patch-api/sources/12.1.0-api-changes.wikitext:1333 has userFontScaleGlue
+// default=1.390000, and :1322 shows the general float default format.
 const GLUE_SCALE_PROBE: &str = r#"
     assert(TextSizeManager:GetReadCVarName() == 'userFontScaleGlue')
     assert(TextSizeManager:GetSettingDefaultValue() == 1.39)
