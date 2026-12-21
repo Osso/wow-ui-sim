@@ -465,8 +465,20 @@ fn enumeration_preserves_records_tuple_dto_block_provider_and_two_environment_is
             state.party_members[0].debuffs.clone(),
         )
     };
-    env.exec(
-        r#"
+    env.exec(AURA_SLOT_DTO_PRESERVATION)
+        .expect("success/denial/miss/termination preserve all modeled state");
+    {
+        let state = env.state().borrow();
+        assert_records_unchanged(&state.player.buffs, &player);
+        assert_records_unchanged(&state.party_members[0].buffs, &buffs);
+        assert_records_unchanged(&state.party_members[0].debuffs, &debuffs);
+    }
+    other
+        .exec(AURA_SLOT_STORE_ISOLATION)
+        .expect("block/provider/secrets/records isolated between environments");
+}
+
+const AURA_SLOT_DTO_PRESERVATION: &str = r#"
         C_UnitAuras.AddBlockedAura('player', 307)
         C_UnitAuras.AddBlockedAura('party1', 1907)
         C_UnitAuras.SwitchAuraDataProvider()
@@ -500,24 +512,12 @@ fn enumeration_preserves_records_tuple_dto_block_provider_and_two_environment_is
         for key, value in pairs(snapshot) do assert(blocked[key] == value) end
         for key, value in pairs(blocked) do assert(snapshot[key] == value) end
         assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == true)
-        "#,
-    )
-    .expect("success/denial/miss/termination preserve all modeled state");
-    {
-        let state = env.state().borrow();
-        assert_records_unchanged(&state.player.buffs, &player);
-        assert_records_unchanged(&state.party_members[0].buffs, &buffs);
-        assert_records_unchanged(&state.party_members[0].debuffs, &debuffs);
-    }
-    other
-        .exec(
-            r#"
+        "#;
+
+const AURA_SLOT_STORE_ISOLATION: &str = r#"
         CheckBatch({307, 811}, 'player')
         CheckBatch({1409, 1907}, 'party1', 'HARMFUL')
         assert(next(debug.getregistry().__wow_C_UnitAuras_blockedAuras) == nil)
         assert(debug.getregistry().__wow_C_UnitAuras_providerSwitched == false and EnumPlayer == nil)
         AssertDTO('player', 307, true, true)
-        "#,
-        )
-        .expect("block/provider/secrets/records isolated between environments");
-}
+        "#;

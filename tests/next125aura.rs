@@ -487,8 +487,15 @@ fn successes_errors_and_dto_mutation_leave_all_store_block_and_provider_state_in
             state.party_members[0].debuffs.clone(),
         )
     };
-    env.exec(
-        r#"
+    env.exec(AURA_DTO_STATE_PRESERVATION)
+        .expect("read-only success/miss/error/secret paths and independent returned DTO");
+    let state = env.state().borrow();
+    assert_aura_records(&state.player.buffs, &player);
+    assert_aura_records(&state.party_members[0].buffs, &buffs);
+    assert_aura_records(&state.party_members[0].debuffs, &debuffs);
+}
+
+const AURA_DTO_STATE_PRESERVATION: &str = r#"
         C_UnitAuras.AddBlockedAura('player', 101)
         C_UnitAuras.AddBlockedAura('party1', 203)
         C_UnitAuras.SwitchAuraDataProvider()
@@ -528,11 +535,4 @@ fn successes_errors_and_dto_mutation_leave_all_store_block_and_provider_state_in
         C_UnitAuras.ResetAuraDataProvider()
         AssertIndexResult(102, C_UnitAuras.GetBuffDataByIndex('player', 1))
         AssertIndexResult(204, C_UnitAuras.GetDebuffDataByIndex('party1', 1))
-        "#,
-    )
-    .expect("read-only success/miss/error/secret paths and independent returned DTO");
-    let state = env.state().borrow();
-    assert_aura_records(&state.player.buffs, &player);
-    assert_aura_records(&state.party_members[0].buffs, &buffs);
-    assert_aura_records(&state.party_members[0].debuffs, &debuffs);
-}
+        "#;

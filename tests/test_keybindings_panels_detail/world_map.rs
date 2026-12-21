@@ -522,7 +522,26 @@ fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events() {
 
         let result: String = env
             .eval(
-                r#"
+                QUEST_LOG_EVENTS_TAB,
+            )
+            .unwrap();
+
+        let errors = drain_test_errors(&env);
+        assert!(
+            errors.is_empty(),
+            "Quest log ValidateTabs flow produced {} Lua error(s):\n{}",
+            errors.len(),
+            errors.join("\n"),
+        );
+        assert_eq!(
+            result,
+            "ok",
+            "Quest log ValidateTabs should show the Events tab when C_EventScheduler.CanShowEvents() is true: {result}"
+        );
+    }
+}
+
+const QUEST_LOG_EVENTS_TAB: &str = r#"
                 if not (WorldMapFrame and WorldMapFrame:IsShown()) then
                     return "world_map_not_open"
                 end
@@ -544,21 +563,4 @@ fn quest_log_validate_tabs_shows_events_tab_when_scheduler_can_show_events() {
                 end
 
                 return "ok"
-            "#,
-            )
-            .unwrap();
-
-        let errors = drain_test_errors(&env);
-        assert!(
-            errors.is_empty(),
-            "Quest log ValidateTabs flow produced {} Lua error(s):\n{}",
-            errors.len(),
-            errors.join("\n"),
-        );
-        assert_eq!(
-            result,
-            "ok",
-            "Quest log ValidateTabs should show the Events tab when C_EventScheduler.CanShowEvents() is true: {result}"
-        );
-    }
-}
+            "#;

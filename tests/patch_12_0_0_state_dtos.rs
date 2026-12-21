@@ -113,8 +113,10 @@ fn scheduled_event_parent_and_independent_snapshots() {
         "EventDisplayInfo",
         "return C_EventScheduler.GetScheduledEvents()[1].displayInfo",
     );
-    env.exec(
-        r#"
+    env.exec(SCHEDULED_EVENT_SNAPSHOT).unwrap();
+}
+
+const SCHEDULED_EVENT_SNAPSHOT: &str = r#"
         local first = C_EventScheduler.GetScheduledEvents()
         local second = C_EventScheduler.GetScheduledEvents()
         first[1].displayInfo.hideDescription = true
@@ -138,10 +140,7 @@ fn scheduled_event_parent_and_independent_snapshots() {
         assert(#upcoming == 1 and upcoming[1].eventID == 2002)
         assert(#second == 2 and second[1].eventID == 2001)
         assert(second[1].eventID == 2001 and second[1].displayInfo.overrideAtlas == nil)
-    "#,
-    )
-    .unwrap();
-}
+    "#;
 
 #[test]
 fn transmog_set_parent_variants_and_flags() {

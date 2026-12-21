@@ -466,15 +466,15 @@ fn tooltip_original_line_filter_keeps_alpha_distinct() {
         .as_mut()
         .unwrap()
         .cleansing_rows = rows;
-    env.exec(
-        r#"
+    env.exec(TOOLTIP_ALPHA_FILTER).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const TOOLTIP_ALPHA_FILTER: &str = r#"
         GameTooltip:SetItemInteractionItem()
         local data = GameTooltip:GetPrimaryTooltipData()
         local selected = TooltipUtil.FindLinesFromData({41}, data)
         assert(#selected == 1 and selected[1].leftText == 'alpha 1')
         assert(data.lines[2].type == 0)
         assert(data.lines[1].leftColor.r == data.lines[2].leftColor.r)
-    "#,
-    )
-    .unwrap();
-}
+    "#;

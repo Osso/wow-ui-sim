@@ -71,8 +71,13 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
         let result: String = env
-            .eval(
-                r#"
+            .eval(PRIVATE_WARNING_ANCHOR_PROBE)
+            .expect("unit aura compatibility probe should run");
+
+        assert_eq!(result, "ok");
+    }
+
+    const PRIVATE_WARNING_ANCHOR_PROBE: &str = r#"
                 if type(C_UnitAuras.SetPrivateWarningTextAnchor) ~= "function" then
                     return "missing_warning_anchor"
                 end
@@ -92,10 +97,5 @@ mod tests {
                     offsetX = 1, offsetY = 2,
                 })
                 return "ok"
-                "#,
-            )
-            .expect("unit aura compatibility probe should run");
-
-        assert_eq!(result, "ok");
-    }
+                "#;
 }
