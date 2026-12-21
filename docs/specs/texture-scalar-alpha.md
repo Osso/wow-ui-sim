@@ -11,6 +11,7 @@ Applicability to PTR, Mists, Wrath, Era, and Anniversary is **INFERRED**.
 - [x] `SetGradient` rejects endpoint channels outside the finite float32 range, including NaN and infinity. Enabling gradient mode keeps the stored uniform alpha. In gradient mode the endpoint alpha is separate, `GetAlpha` returns 1, and `SetAlpha` changes no texture color state.
 - [x] `SetVertexColor` with omitted alpha keeps the existing uniform alpha outside gradient mode. If it leaves gradient mode with omitted alpha, it writes byte 255. Explicit vertex alpha writes the supplied uniform alpha in both modes.
 - [x] The alpha at each gradient render vertex endpoint is `floor(endpointByte * parentEffectiveByte / 255)`. Use parent byte 255 if the texture ignores parent alpha.
+- [x] A visible gradient can enter an existing GUI strata batch even when its stored uniform alpha is zero.
 
 ## How it works
 
@@ -22,11 +23,13 @@ Applicability to PTR, Mists, Wrath, Era, and Anniversary is **INFERRED**.
 - `src/lua_api/frame/methods/widgets/texture/{color,rotation_mask}.rs`: vertex color and gradient modes.
 - `crates/sim-widget/src/widget/frame_types.rs`: float32/byte conversion.
 - `crates/sim-gui/src/iced_app/quad_builders_textures.rs`: parent alpha and gradient vertices.
+- `crates/sim-gui/src/iced_app/{strata_emit.rs,render/rebuild.rs}`: shared alpha rule for render-list culling and GUI strata invalidation.
 
 ## Tests asserting this spec
 
 - `tests/texture_alpha.rs`: numeric conversion, mode transitions, endpoint validation and rejection atomicity.
 - `crates/sim-gui/src/iced_app/quad_builders_textures.rs`: endpoint vertex alpha for solid and image textures, with and without inherited opacity.
+- `crates/sim-gui/src/iced_app/render_tests.rs`: live GUI rebuild after applying a gradient to a texture with zero uniform alpha.
 
 ## Known gaps (current cycle)
 

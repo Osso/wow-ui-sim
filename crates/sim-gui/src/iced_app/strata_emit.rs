@@ -354,8 +354,8 @@ fn is_statusbar_bar_child(
         .is_some_and(|parent| parent.statusbar_bar_id == Some(frame.id))
 }
 
-/// Resolve effective alpha for a frame, with button-state-texture parent fallback.
-fn resolve_eff_alpha(
+/// Resolve alpha for render-list culling and dirty-strata pruning.
+pub(super) fn resolve_eff_alpha(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> f32 {
