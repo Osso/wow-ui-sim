@@ -3,21 +3,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-
-// PlunderstormQueueState, LobbyMatchmakerInfoDocumentation.lua:125-128.
-const NONE: i32 = 0;
-const QUEUED: i32 = 1;
-const PROPOSED: i32 = 2;
-const SUSPENDED: i32 = 3;
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct LobbyQueue {
-    active: bool,
-    playlist: i32,
-    status: i32,
-    start_time: f64,
-    response: Option<bool>,
-}
+use sim_game_rules::LobbyQueue;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_LobbyMatchmakerInfo")?;
@@ -52,7 +38,9 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn mainline_queue_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = borrow_state(state)?.game_rules.mainline_lobby_queue_enabled;
+    let enabled = borrow_state(state)?
+        .game_rules
+        .mainline_lobby_queue_enabled();
     state.push(Val::Bool(enabled));
     Ok(1)
 }
@@ -61,21 +49,22 @@ fn supply_mainline_queue_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?
         .game_rules
-        .mainline_lobby_queue_enabled = enabled;
+        .set_mainline_lobby_queue_enabled(enabled);
     Ok(0)
 }
 
 fn in_queue(state: &mut LuaState) -> LuaResult<u32> {
-    let queued = borrow_state(state)?.game_rules.mainline_lobby.active;
+    let queued = borrow_state(state)?.game_rules.mainline_lobby().is_active();
     state.push(Val::Bool(queued));
     Ok(1)
 }
 
 fn supply_in_queue(state: &mut LuaState) -> LuaResult<u32> {
     let queued = bool::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.game_rules.mainline_lobby.active = queued;
-    sim.game_rules.mainline_lobby.status = if queued { QUEUED } else { NONE };
+    borrow_state_mut(state)?
+        .game_rules
+        .mainline_lobby_mut()
+        .set_queued(queued);
     Ok(0)
 }
 
@@ -85,34 +74,29 @@ fn supply_details(state: &mut LuaState) -> LuaResult<u32> {
     let status = i32::from_stack(state, 2)?;
     let start_time = f64::from_stack(state, 3)?;
     let active = bool::from_stack(state, 4)?;
-    if !(NONE..=SUSPENDED).contains(&status) || !start_time.is_finite() || start_time < 0.0 {
-        return Err(rilua::runtime_error("invalid lobby queue snapshot"));
-    }
-    let mut sim = borrow_state_mut(state)?;
-    sim.game_rules.mainline_lobby = LobbyQueue {
-        active,
-        playlist,
-        status,
-        start_time,
-        response: None,
-    };
+    let queue = LobbyQueue::from_snapshot(playlist, status, start_time, active)
+        .ok_or_else(|| rilua::runtime_error("invalid lobby queue snapshot"))?;
+    *borrow_state_mut(state)?.game_rules.mainline_lobby_mut() = queue;
     Ok(0)
 }
 
 fn playlist(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.game_rules.mainline_lobby.playlist;
+    let value = borrow_state(state)?.game_rules.mainline_lobby().playlist();
     state.push(Val::Num(f64::from(value)));
     Ok(1)
 }
 
 fn queue_state(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.game_rules.mainline_lobby.status;
+    let value = borrow_state(state)?.game_rules.mainline_lobby().status();
     state.push(Val::Num(f64::from(value)));
     Ok(1)
 }
 
 fn start_time(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.game_rules.mainline_lobby.start_time;
+    let value = borrow_state(state)?
+        .game_rules
+        .mainline_lobby()
+        .start_time();
     state.push(Val::Num(value));
     Ok(1)
 }
@@ -131,22 +115,17 @@ fn enter_queue(state: &mut LuaState) -> LuaResult<u32> {
 
 // VERIFIED (R88h188, Retail 70688): local clear retains playlist and start time.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
-    if borrow_state(state)?.game_rules.mainline_lobby_queue_enabled {
-        clear_queue(state, false)?;
+    let enabled = borrow_state(state)?
+        .game_rules
+        .mainline_lobby_queue_enabled();
+    if enabled {
+        borrow_state_mut(state)?
+            .game_rules
+            .mainline_lobby_mut()
+            .abandon();
         dispatch_abandoned(state)?;
     }
     Ok(0)
-}
-
-fn clear_queue(state: &mut LuaState, clear_start_time: bool) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let queue = &mut sim.game_rules.mainline_lobby;
-    queue.active = false;
-    queue.status = NONE;
-    if clear_start_time {
-        queue.start_time = 0.0;
-    }
-    Ok(())
 }
 
 fn dispatch_abandoned(state: &mut LuaState) -> LuaResult<()> {
@@ -161,19 +140,29 @@ fn dispatch_abandoned(state: &mut LuaState) -> LuaResult<()> {
 // INFERRED: retain the outbound response as a host observation, not server settlement.
 fn respond(state: &mut LuaState) -> LuaResult<u32> {
     let accept = bool::from_stack(state, 1)?;
-    if borrow_state(state)?.game_rules.mainline_lobby.status != PROPOSED {
+    let proposed = borrow_state(state)?
+        .game_rules
+        .mainline_lobby()
+        .is_proposed();
+    if !proposed {
         return Ok(0);
     }
     if !accept {
-        clear_queue(state, true)?;
+        borrow_state_mut(state)?
+            .game_rules
+            .mainline_lobby_mut()
+            .decline();
         dispatch_abandoned(state)?;
     }
-    borrow_state_mut(state)?.game_rules.mainline_lobby.response = Some(accept);
+    borrow_state_mut(state)?
+        .game_rules
+        .mainline_lobby_mut()
+        .record_response(accept);
     Ok(0)
 }
 
 fn read_response(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.game_rules.mainline_lobby.response;
+    let value = borrow_state(state)?.game_rules.mainline_lobby().response();
     state.push(value.map_or(Val::Nil, Val::Bool));
     Ok(1)
 }

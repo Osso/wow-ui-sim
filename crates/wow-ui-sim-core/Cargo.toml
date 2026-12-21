@@ -17,6 +17,7 @@ sim-widget = { path = "../sim-widget" }
 sim-xml = { path = "../sim-xml" }
 sim-toc = { path = "../sim-toc" }
 sim-event = { path = "../sim-event" }
+sim-game-rules = { path = "../sim-game-rules", default-features = false }
 sim-lua-bridge = { path = "../sim-lua-bridge" }
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
@@ -140,7 +141,7 @@ retail-12-0-0 = ["rest-policy-flags", "player-combat-query", "raid-target-remova
 retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model"]
 retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries"]
 retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close"]
-retail-12-1-5 = ["retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-data-profile/retail-12-1-5"]
+retail-12-1-5 = ["retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-data-profile/retail-12-1-5", "sim-game-rules/retail-12-1-5"]
 native-duration-formatting = ["dep:cc", "dep:pkg-config", "dep:vcpkg"]
 base-spell-relationships = []
 maw-power-model = []
@@ -160,11 +161,11 @@ interaction-dialogs = []
 quest-giver-requests = []
 player-requests = ["interaction-dialogs"]
 prefork-full-ui = []
-profile-retail = ["sim-data-profile/profile-retail"]
-client-retail = ["charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths"]
+profile-retail = ["sim-data-profile/profile-retail", "sim-game-rules/profile-retail"]
+client-retail = ["sim-game-rules/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths"]
 client-ptr = ["retail-12-1-5", "unit-role-assignment", "sim-data-profile/client-ptr"]
 client-wrath = ["action-spell-range", "sim-data-profile/client-wrath"]
 client-mists = ["prefork-full-ui", "sim-data-profile/client-mists"]
 client-era = ["aura-spell-classifications", "sim-data-profile/client-era"]
 client-anniversary = ["aura-spell-classifications", "sim-data-profile/client-anniversary"]
-client-wowforever = ["charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever"]
+client-wowforever = ["sim-game-rules/client-wowforever", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "vehicle-seats", "unit-role-assignment", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever"]

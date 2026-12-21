@@ -1,16 +1,29 @@
-//! Forever C_GameRules queries backed by native numeric rule IDs.
+//! C_GameRules publication and live Enum.GameRule key resolution.
+
+mod queries;
+mod register;
+
+pub use queries::{
+    get_active_game_mode, get_game_mode_glue_screen_name, get_game_rule_as_float,
+    get_game_rule_as_int, get_game_rule_as_string, is_game_rule_active, is_plunderstorm,
+};
+pub use register::register_all;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
-use crate::lua_api::state::{GameRuleKey, GameRuleValue};
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::stack_val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_game_rules::GameRuleKey;
 
 const HARDCORE_RULE_ID: i32 = 10;
 const SELF_FOUND_ALLOWED_RULE_ID: i32 = 22;
+
+pub(super) fn uses_numeric_rule_activation() -> bool {
+    ACTIVE == ClientProfile::WowForever
+}
 
 pub(crate) fn key_from_name(state: &mut LuaState, name: &str) -> GameRuleKey {
     if ACTIVE == ClientProfile::WowForever {
@@ -103,23 +116,26 @@ fn find_rule_name_for_id(state: &mut LuaState, id: i64) -> Option<String> {
     None
 }
 
-pub(crate) fn register_hardcore_active(
-    state: &mut LuaState,
-    namespace: GcRef<Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(state, namespace, "IsHardcoreActive", is_hardcore_active)
+/// Forever stores enum-backed names and IDs by numeric ID. Other profiles
+/// retain name-keyed behavior.
+pub(crate) fn read_rule_key(state: &mut LuaState) -> Option<GameRuleKey> {
+    match stack_val(state, 1) {
+        Val::Str(value) => read_rule_text(state, value).map(|name| key_from_name(state, &name)),
+        Val::Num(value) => key_from_id(state, value as i64),
+        _ => None,
+    }
 }
 
-pub(crate) fn register_self_found_allowed(
-    state: &mut LuaState,
-    namespace: GcRef<Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "IsSelfFoundAllowed",
-        is_self_found_allowed,
-    )
+pub(crate) fn read_rule_text(
+    state: &LuaState,
+    value: GcRef<rilua::vm::string::LuaString>,
+) -> Option<String> {
+    state
+        .gc
+        .string_arena
+        .get(value)
+        .and_then(|lua_str| std::str::from_utf8(lua_str.data()).ok())
+        .map(str::to_owned)
 }
 
 /// VERIFIED (R88ej): Forever 70707 reads rule ID 10; zero and NaN are inactive.
@@ -136,23 +152,11 @@ fn is_self_found_allowed(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(crate) fn is_rule_value_active(value: &GameRuleValue) -> bool {
-    value
-        .integer_value
-        .map(|integer| integer != 0)
-        .unwrap_or(value.as_float != 0.0 && !value.as_float.is_nan())
-}
-
 pub(crate) fn read_numeric_rule_active(state: &mut LuaState, rule_id: i32) -> LuaResult<bool> {
     let Some(key) = key_from_id(state, i64::from(rule_id)) else {
         return Ok(false);
     };
-    let active = borrow_state(state)?
-        .game_rules
-        .rules
-        .get(&key)
-        .is_some_and(is_rule_value_active);
-    Ok(active)
+    Ok(borrow_state(state)?.game_rules.rule_is_active(&key, true))
 }
 
 /// Whether game rule 10 is active. VERIFIED (keepmodels86 answer:4,
@@ -165,13 +169,7 @@ pub(crate) fn rule_10_active(state: &mut LuaState) -> LuaResult<bool> {
     // Forever) and the raw Id key (the admin ID writer stores Id
     // rows on every profile; `IsHardcoreActive` reads Id only).
     let resolved = key_from_id(state, i64::from(HARDCORE_RULE_ID));
-    let active = {
-        let sim = borrow_state(state)?;
-        let rules = &sim.game_rules.rules;
-        rules
-            .get(&GameRuleKey::Id(HARDCORE_RULE_ID))
-            .or_else(|| resolved.as_ref().and_then(|key| rules.get(key)))
-            .is_some_and(is_rule_value_active)
-    };
-    Ok(active)
+    Ok(borrow_state(state)?
+        .game_rules
+        .numeric_rule_is_active_by_id(HARDCORE_RULE_ID, resolved.as_ref()))
 }

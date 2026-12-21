@@ -1,13 +1,11 @@
-//! Values published by `Enum.GameMode` and used by game-rule state.
-pub(crate) const STANDARD: i32 = 1;
-pub(crate) const PLUNDERSTORM: i32 = 2;
-pub(crate) const WOWHACK: i32 = 3;
+//! Lua adapter for the standard game mode predicate.
 
-pub(crate) fn is_standard(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
-    let active = crate::lua_api::methods::borrow_state(state)?
-        .game_rules
-        .active_game_mode
-        == STANDARD;
-    state.push(rilua::Val::Bool(active));
+use crate::lua_api::methods::borrow_state;
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+pub(crate) fn is_standard(state: &mut LuaState) -> LuaResult<u32> {
+    let mode = borrow_state(state)?.game_rules.active_game_mode;
+    state.push(Val::Bool(sim_game_rules::is_standard(mode)));
     Ok(1)
 }

@@ -112,7 +112,7 @@ pub(crate) fn read_converted_slot(state: &LuaState, function: &str, usage: &str)
 fn select_visualization(
     sim: &crate::lua_api::SimState,
     slot: u32,
-    rule_key: &crate::lua_api::state::GameRuleKey,
+    rule_key: &sim_game_rules::GameRuleKey,
 ) -> Option<u32> {
     if !sim.game_rules.rules.contains_key(rule_key) {
         return None;

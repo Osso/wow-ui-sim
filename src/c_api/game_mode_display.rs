@@ -8,49 +8,21 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
-use std::collections::HashMap;
+pub use sim_game_rules::{GameModeDisplayState, GameModeRow};
 
 #[cfg(feature = "client-wowforever")]
 pub(super) mod forever;
 
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct GameModeRow {
-    pub glue_screen_name: String,
-    pub logo: i32,
-    pub logo_height: i32,
-    pub logo_vertical_offset: i32,
-    pub logo_shrunken_height: i32,
-    pub logo_uses_dark_backdrop: bool,
-    pub character_create_extra_height: i32,
-    pub character_create_outer_border: i32,
+fn selected_record(
+    display: &GameModeDisplayState,
+    cvars: &crate::cvars::CVarStorage,
+) -> LuaResult<Option<i32>> {
+    if let Some(record) = display.temporary_override() {
+        return Ok(Some(record));
+    }
+    read_current_game_mode_record(cvars)
 }
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct GameModeDisplayState {
-    pub rows: HashMap<i32, GameModeRow>,
-    pub promo_global_strings: HashMap<i32, String>,
-    temporary_override: Option<i32>,
-}
-impl GameModeDisplayState {
-    /// Bounded host counterpart of the native auto-connect selection path.
-    pub fn set_temporary_override(&mut self, record: i32) {
-        self.temporary_override = Some(record);
-    }
-    /// Native ClearRealmList lifecycle effect; not a fabricated Lua API.
-    pub fn clear_realm_list(&mut self) {
-        self.temporary_override = None;
-    }
-    fn selected_record(&self, cvars: &crate::cvars::CVarStorage) -> LuaResult<Option<i32>> {
-        if let Some(record) = self.temporary_override {
-            return Ok(Some(record));
-        }
-        read_current_game_mode_record(cvars)
-    }
-    fn selected_row(&self, cvars: &crate::cvars::CVarStorage) -> LuaResult<Option<&GameModeRow>> {
-        Ok(self
-            .selected_record(cvars)?
-            .and_then(|record| self.rows.get(&record)))
-    }
-}
+
 fn read_current_game_mode_record(cvars: &crate::cvars::CVarStorage) -> LuaResult<Option<i32>> {
     let record = if cvars.get("currentGameMode").is_none() {
         -1
@@ -101,7 +73,7 @@ pub(crate) fn register_modern_current_record_id(
 fn modern_current_record_id(state: &mut LuaState) -> LuaResult<u32> {
     let record = {
         let sim = borrow_state(state)?;
-        sim.game_rules.display.selected_record(&sim.cvars)?
+        selected_record(&sim.game_rules.display, &sim.cvars)?
     };
     // The modern declaration is nonnullable; -1 is the existing CVar's unset value.
     state.push(Val::Num(f64::from(record.unwrap_or(-1))));
@@ -135,31 +107,27 @@ pub(crate) fn cvar_set_callback(state: &mut LuaState, name: &str) -> LuaResult<(
 pub(crate) fn glue_screen(state: &mut LuaState) -> LuaResult<u32> {
     let name = {
         let sim = borrow_state(state)?;
-        sim.game_rules
-            .display
-            .selected_row(&sim.cvars)?
-            .map(|row| row.glue_screen_name.clone())
+        let display = &sim.game_rules.display;
+        let record = selected_record(display, &sim.cvars)?;
+        display.glue_screen_name(record).map(str::to_owned)
     };
-    let value = match name.filter(|name| !name.is_empty()) {
-        Some(name) => create_string(state, &name),
-        None => Val::Nil,
-    };
+    let value = name.map_or(Val::Nil, |name| create_string(state, &name));
     state.push(value);
     Ok(1)
 }
 pub(crate) fn current_display(state: &mut LuaState) -> LuaResult<u32> {
     let row = {
         let sim = borrow_state(state)?;
-        if sim.game_rules.display.selected_record(&sim.cvars)? == Some(0) {
-            None
-        } else {
-            sim.game_rules.display.selected_row(&sim.cvars)?.cloned()
-        }
+        let display = &sim.game_rules.display;
+        let record = selected_record(display, &sim.cvars)?;
+        display.display_info(record).cloned()
     };
-    let Some(row) = row else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
+    let value = row.map_or(Val::Nil, |row| display_table(state, &row));
+    state.push(value);
+    Ok(1)
+}
+
+fn display_table(state: &mut LuaState, row: &GameModeRow) -> Val {
     let table = create_table(state);
     for (name, value) in [
         ("logo", row.logo),
@@ -185,8 +153,7 @@ pub(crate) fn current_display(state: &mut LuaState) -> LuaResult<u32> {
         "logoUsesDarkBackdrop",
         Val::Bool(row.logo_uses_dark_backdrop),
     );
-    state.push(table);
-    Ok(1)
+    table
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
