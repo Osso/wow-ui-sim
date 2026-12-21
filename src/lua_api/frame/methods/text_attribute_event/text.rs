@@ -312,7 +312,11 @@ fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeig
         fits_html: frame.fits_simple_html_contents(),
         is_fontstring: frame.widget_type == WidgetType::FontString,
         multiline_editbox: frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line,
-        has_text: frame.text.as_ref().is_some_and(|text| !text.is_empty()),
+        // Retail measures explicit empty text without changing the unset default.
+        has_text: frame
+            .text
+            .as_ref()
+            .is_some_and(|text| cfg!(feature = "client-retail") || !text.is_empty()),
         height_is_text_auto: frame.height_is_text_auto,
         height: frame.height,
     })

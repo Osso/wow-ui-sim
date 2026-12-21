@@ -473,6 +473,9 @@ fn anchored_empty_fontstring_retains_coincident_rect_edges() {
         text:SetText('Delve')
         local nx,ny,nw,nh = text:GetScaledRect()
         assert(nw > 0 and nh > 0 and nx < x and ny < y)
+        text:SetText('')
+        local ex,ey,ew,eh = text:GetScaledRect()
+        assert(ew == 0 and eh == 0 and ex == cx and ey == cy)
     "#,
     )
     .unwrap();
