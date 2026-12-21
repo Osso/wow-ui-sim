@@ -58,6 +58,14 @@ Region and animation factories fold ASCII letter case in XML template names but 
 
 XML region enums are resolved before updating widget state. The lower-case attribute spellings `justifyh`, `justifyv`, `alphamode`, and `scaleanimationmode` map to the same declarations as the Blizzard camel-case spellings. In `EncounterWarningsViewElements.xml`, `EncounterWarningsTextElementTemplate` declares `scaleAnimationMode="Vertex"`; The modeled getter exposes this declaration on `CriticalEncounterWarnings.View.Text`. This does not establish renderer parity for scale animations.
 
+### Layered VectorGraphics
+
+**VERIFIED (27h, Retail 70688 / Forever 70707):** `<VectorGraphics>` in `<Layer>` is a layered region and writes the [XML warning cursor](addon-loading.md#animationgroup-warning-location) whether it has a name or not. The pinned Blizzard `Blizzard_SharedXML/UI.xsd` also admits the tag; the Wowless XML schema export does not.
+
+Both direct XML and instantiated frame templates use `CreateVectorGraphics`. The loader passes `name`, the enclosing draw layer and `inherits` to that factory, then applies `parentKey`, `parentArray`, `setAllPoints`, `hidden`, `alpha`, `Size` and `Anchors`. `inherits` uses the existing factory's lookup and effects. Forever's pinned `SimpleFrameAPIDocumentation.lua:149–163` declares the same factory.
+
+**UNKNOWN / not implemented here:** XML `file` loading, vector geometry and rendering, Forever's XML `Color`, VectorGraphics-specific template definitions and inherited field rules beyond the existing factory, and cursor behavior outside the traced profiles. Schema admission does not establish these behaviors.
+
 ### CreateAnimation inherited nodes (item 43)
 
 **VERIFIED (clean-room item 43, Retail 70688 and Forever 70707):** `CreateAnimation` finds one literal XML node with ASCII case folding and no trimming. It rejects a missing or already active entry before allocation and append. It does not reject a registered node by tag; the requested animation type selects the class. An inheritance edge to an active node writes `Recursively inherited node: NAME` at severity 1 after the animation is appended. It does not raise a Lua error. The [animation factory contract](../../specs/animation-factory.md) gives the exact entry errors.

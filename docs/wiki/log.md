@@ -1,3 +1,7 @@
+## [2026-12-21] implementation | XML VectorGraphics
+
+Added [layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) through the existing factory and added named and unnamed regions to the XML warning cursor.
+
 ## [2026-12-20] implementation | Heartbeat layout demand
 
 Recorded the [item 5 native addresses and mixed-branch fix](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17). A visible dependent can settle its hidden anchor without settling an independently dirty hidden sibling. The reverse walk keeps skipped invalid dependents queued so that `Show()` can wake them, including when the skipped frame was already stored by containment. Item 44 confirms line-endpoint demand, rejects hidden button-state demand, and confirms Show requeuing of skipped dirty frames.

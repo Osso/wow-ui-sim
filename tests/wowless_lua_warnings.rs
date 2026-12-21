@@ -79,6 +79,96 @@ fn drain_and_capture(env: &WowLuaEnv) -> Vec<String> {
     captured(env)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_GRAPHICS_XML: &str = r#"<Ui>
+  <Texture name="VectorRegionDefaults" virtual="true"><Size x="21" y="13"/></Texture>
+  <Frame name="VectorRegionTemplate" virtual="true">
+    <Layers>
+      <Layer level="OVERLAY">
+        <VectorGraphics name="$parentLogo" parentKey="Logo" parentArray="Marks"
+                        hidden="true" alpha="0.5">
+          <Size x="37" y="19"/>
+          <Anchors><Anchor point="CENTER" x="4" y="-6"/></Anchors>
+        </VectorGraphics>
+      </Layer>
+      <Layer level="BACKGROUND">
+        <VectorGraphics parentKey="Fill" parentArray="Marks" setAllPoints="true"/>
+      </Layer>
+      <Layer level="BORDER">
+        <VectorGraphics parentKey="Inherited" inherits="VectorRegionDefaults"/>
+      </Layer>
+    </Layers>
+  </Frame>
+  <Frame name="XmlVectorOwner" inherits="VectorRegionTemplate" parent="UIParent">
+    <Size x="80" y="60"/>
+    <Anchors><Anchor point="CENTER"/></Anchors>
+    <Layers><Layer level="ARTWORK">
+      <VectorGraphics parentKey="Direct"/>
+    </Layer></Layers>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_GRAPHICS_ASSERTIONS: &str = r#"
+        local owner = assert(XmlVectorOwner, 'XML frame did not load')
+        local direct = assert(owner.Direct, 'missing directly declared VectorGraphics')
+        assert(direct:GetObjectType() == 'VectorGraphics' and direct:GetParent() == owner)
+        assert(direct:GetDrawLayer() == 'ARTWORK')
+        local runtime = CreateFrame('Frame', 'LuaVectorOwner', UIParent, 'VectorRegionTemplate')
+        for _, parent in ipairs({owner, runtime}) do
+            local logo = assert(parent.Logo, 'missing inherited VectorGraphics')
+            assert(logo == _G[parent:GetName() .. 'Logo'])
+            assert(logo:GetObjectType() == 'VectorGraphics' and logo:GetParent() == parent)
+            assert(logo:GetDrawLayer() == 'OVERLAY' and not logo:IsShown() and logo:GetAlpha() == 0.5)
+            assert(logo:GetWidth() == 37 and logo:GetHeight() == 19)
+            local point, target, _, x, y = logo:GetPoint()
+            assert(point == 'CENTER' and target == parent and x == 4 and y == -6)
+            local fill = assert(parent.Fill)
+            assert(fill:GetName() == nil and fill:GetDrawLayer() == 'BACKGROUND')
+            assert(fill:GetNumPoints() == 2 and #parent.Marks == 2)
+            assert(parent.Marks[1] == logo and parent.Marks[2] == fill)
+            assert(parent.Inherited:GetWidth() == 21 and parent.Inherited:GetHeight() == 13)
+        end
+    "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_creates_layered_regions() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = write_fixture(
+        "VectorRegionProbe",
+        "## Title: VectorRegionProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_GRAPHICS_XML)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(VECTOR_GRAPHICS_ASSERTIONS)
+        .expect("check layered VectorGraphics objects");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_writes_status_cursor_for_named_and_anonymous_regions() {
+    let xml = r#"<Ui>
+  <Frame name="VectorCursorOwner">
+    <Layers><Layer level="ARTWORK">
+      <VectorGraphics name="NamedVectorCursor" />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterNamed" looping="bad-named" /></Animations>
+    <Layers><Layer level="OVERLAY">
+      <VectorGraphics />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterAnonymous" looping="bad-anonymous" /></Animations>
+  </Frame>
+</Ui>"#;
+    assert_eq!(
+        load_source_location_warnings("VectorCursorProbe", &[("probe.xml", xml)]),
+        vec![
+            "Interface/AddOns/VectorCursorProbe/probe.xml:4 AnimationGroup AfterNamed: Invalid looping value: bad-named",
+            "Interface/AddOns/VectorCursorProbe/probe.xml:8 AnimationGroup AfterAnonymous: Invalid looping value: bad-anonymous",
+        ]
+    );
+}
+
 const NESTED_INTRINSIC_XML: &str = r#"<Ui>
   <Frame name="RootIntrinsic" intrinsic="true" />
   <RootIntrinsic name="NestedIntrinsic" intrinsic="true">

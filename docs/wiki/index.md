@@ -1,3 +1,7 @@
+## [2026-12-21] implementation | XML VectorGraphics
+
+[Layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) covers XML region creation, the warning cursor, and limits of the native evidence.
+
 ## [2026-12-20] implementation | CreateAnimation inherited nodes
 
 [Item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records native entry errors, cross-kind lookup, nil-only ordinary named globals, virtual Font templates, and nonfatal missing-descendant and traversal-cycle diagnostics.
