@@ -67,6 +67,7 @@ const HOVER_HIGHLIGHT_FIXTURE: &str = r#"
     highlight:ClearAllPoints()
     highlight:SetPoint('CENTER')
     highlight:SetSize(40, 20)
+    highlight:Hide()
     local control = CreateFrame('Frame', 'HoverProbeControl', UIParent)
     control:SetSize(100, 40)
     control:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 20, -20)
@@ -74,10 +75,8 @@ const HOVER_HIGHLIGHT_FIXTURE: &str = r#"
 "#;
 
 const HOVER_HIGHLIGHT_TRIGGER: &str = r#"
-    HoverProbeButton:GetHighlightTexture():SetWidth(80)
-    HoverProbeControl:Hide()
+    HoverProbeHighlight:SetWidth(80)
     HoverProbeControl:SetWidth(120)
-    ImmediateHighlight = HoverProbeButton:GetHighlightTexture():IsRectValid()
 "#;
 
 const RESIZE_BOUNDS_FIXTURE: &str = r#"
@@ -98,8 +97,7 @@ const RESIZE_BOUNDS_TRIGGER: &str = r#"
     ResizeBoundsBox:Show()
 "#;
 
-// Roleset filtering hides the new slot without changing its shown flag, so the
-// mapping swap must wake it through wake_highlight_slot, not a visibility change.
+// Roleset filtering hides the new slot without changing its shown flag.
 const REPLACE_HIGHLIGHT_FIXTURE: &str = r#"
     local button = CreateFrame('Button', 'ReplaceProbeButton', UIParent)
     button:SetSize(100, 40)
@@ -579,25 +577,44 @@ fn visible_line_endpoints_resolve_hidden_dirty_target_before_render() {
     );
 }
 
-#[cfg(feature = "gui")]
-#[test]
-fn hovered_button_highlight_resolves_hidden_dirty_texture_before_render() {
+fn deferred_button_highlight() -> WowLuaEnv {
     let env = frame_env(HOVER_HIGHLIGHT_FIXTURE);
     settle_layout(&env);
+    assert!(bool_expr(&env, "HoverProbeHighlight:IsRectValid()"));
+    assert!(bool_expr(
+        &env,
+        "HoverProbeButton:IsVisible() and not HoverProbeHighlight:IsVisible()"
+    ));
     env.exec(HOVER_HIGHLIGHT_TRIGGER).unwrap();
-    assert!(!bool_expr(&env, "ImmediateHighlight"));
-    env.fire_on_update(0.016).unwrap();
-    assert!(
-        bool_expr(&env, "HoverProbeButton:GetHighlightTexture():IsRectValid()"),
-        "visible button hover renders its hidden highlight slot"
-    );
+    assert!(!bool_expr(&env, "HoverProbeHighlight:IsRectValid()"));
     assert!(!bool_expr(&env, "HoverProbeControl:IsRectValid()"));
-    let button_id = frame_id_by_name(&env, "HoverProbeButton");
-    let (min_x, max_x) = last_quad_bounds(&env, "HoverProbeButton", Some(button_id));
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(&env, "HoverProbeControl:IsRectValid()"));
     assert!(
-        ((max_x - min_x) - 80.0 * UI_SCALE).abs() < 0.01,
-        "hover highlight must use resized hidden texture width: {min_x}..{max_x}"
+        !bool_expr(&env, "HoverProbeHighlight:IsRectValid()"),
+        "visible button does not resolve its hidden highlight on heartbeat"
     );
+    env
+}
+
+#[test]
+fn hidden_button_highlight_resolves_after_show() {
+    let env = deferred_button_highlight();
+    env.exec("HoverProbeHighlight:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(bool_expr(&env, "HoverProbeHighlight:IsRectValid()"));
+}
+
+#[test]
+fn hidden_button_highlight_resolves_on_direct_query() {
+    let env = deferred_button_highlight();
+    let (_, _, width, _): (f64, f64, f64, f64) =
+        env.eval("return HoverProbeHighlight:GetRect()").unwrap();
+    assert_eq!(width, 80.0);
+    assert!(bool_expr(
+        &env,
+        "not HoverProbeHighlight:IsVisible() and HoverProbeHighlight:IsRectValid()"
+    ));
 }
 
 fn assert_replaced_highlight_slots(env: &WowLuaEnv, new_id: u64, old_id: u64) {
@@ -605,7 +622,7 @@ fn assert_replaced_highlight_slots(env: &WowLuaEnv, new_id: u64, old_id: u64) {
     let (_old_rect, old_valid) = cached_rect_by_id(env, old_id);
     assert!(
         new_valid,
-        "mapping swap must wake the new hidden highlight slot"
+        "shown highlight slot must resolve after roleset reveal"
     );
     assert!(
         (new_rect.width - 80.0).abs() < 0.01,
@@ -619,7 +636,7 @@ fn assert_replaced_highlight_slots(env: &WowLuaEnv, new_id: u64, old_id: u64) {
 }
 
 #[test]
-fn button_highlight_replacement_keeps_old_slot_invalid_and_wakes_new_slot() {
+fn button_highlight_replacement_keeps_hidden_slots_invalid_until_visible() {
     let env = frame_env(REPLACE_HIGHLIGHT_FIXTURE);
     settle_layout(&env);
     let button_id = frame_id_by_name(&env, "ReplaceProbeButton");
@@ -635,6 +652,10 @@ fn button_highlight_replacement_keeps_old_slot_invalid_and_wakes_new_slot() {
         "hidden new highlight must stay deferred before the slot swap"
     );
     env.exec(REPLACE_HIGHLIGHT_TRIGGER).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(!cached_rect_by_id(&env, new_id).1);
+    assert!(!cached_rect_by_id(&env, old_id).1);
+    env.exec("C_Roleset.ApplyRolesetFilters({}, {})").unwrap();
     env.fire_on_update(0.016).unwrap();
     assert_replaced_highlight_slots(&env, new_id, old_id);
 }

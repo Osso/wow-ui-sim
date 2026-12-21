@@ -149,22 +149,6 @@ impl WidgetRegistry {
         }
     }
 
-    /// Wake a deferred hidden highlight slot only when the live mapping is active.
-    pub(crate) fn wake_highlight_slot(&mut self, parent_id: u64, key: &str, child_id: u64) {
-        if key != "HighlightTexture" {
-            return;
-        }
-        let live = self.child_slot_maps_to(parent_id, key, child_id)
-            && self.get(child_id).is_some_and(|frame| {
-                frame.parent_id == Some(parent_id) && frame.parent_key.as_deref() == Some(key)
-            })
-            && self.is_ancestor_visible(parent_id);
-        if !live || self.heartbeat_deferred_ids.is_empty() {
-            return;
-        }
-        self.wake_deferred_roots_reaching(std::iter::once(child_id));
-    }
-
     fn collect_heartbeat_demand(
         &self,
         roots: &rustc_hash::FxHashSet<u64>,
@@ -223,7 +207,7 @@ impl WidgetRegistry {
         #[cfg(test)]
         self.heartbeat_relation_visits
             .set(self.heartbeat_relation_visits.get() + 1);
-        if self.heartbeat_consumer_needs(id, visibility) {
+        if self.cached_ancestor_visible(id, visibility) {
             terminals.push(id);
         }
         self.push_heartbeat_consumers(id, stack, predecessors, visited);
@@ -257,27 +241,6 @@ impl WidgetRegistry {
                 push(line_id);
             }
         }
-    }
-
-    fn heartbeat_consumer_needs(
-        &self,
-        id: u64,
-        visibility: &mut rustc_hash::FxHashMap<u64, bool>,
-    ) -> bool {
-        if self.cached_ancestor_visible(id, visibility) {
-            return true;
-        }
-        let Some(frame) = self.get(id) else {
-            return false;
-        };
-        if frame.parent_key.as_deref() != Some("HighlightTexture") {
-            return false;
-        }
-        let Some(parent_id) = frame.parent_id else {
-            return false;
-        };
-        self.child_slot_maps_to(parent_id, "HighlightTexture", id)
-            && self.cached_ancestor_visible(parent_id, visibility)
     }
 
     fn cached_ancestor_visible(
