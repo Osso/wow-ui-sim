@@ -19,17 +19,30 @@ pub(in crate::xml) fn annotate_top_level(
 }
 
 fn annotate_frame(node: &Node, frame: &mut FrameXml, context: XmlDiagnosticContext<'_>) {
-    for (node, child) in node.children.iter().zip(&mut frame.children) {
+    // The typed parser drops duplicate Size nodes. Match only tags that can contain layers.
+    let mut siblings = node.children.iter();
+    let mut next_node = |tag: &str| siblings.find(|node| node.name == tag);
+    for child in &mut frame.children {
         match child {
-            FrameChildElement::Layers(layers) => annotate_layers(node, layers, context),
+            FrameChildElement::Layers(layers) => {
+                if let Some(node) = next_node("Layers") {
+                    annotate_layers(node, layers, context);
+                }
+            }
             FrameChildElement::Frames(frames) => {
-                annotate_frames(node, &mut frames.elements, context)
+                if let Some(node) = next_node("Frames") {
+                    annotate_frames(node, &mut frames.elements, context);
+                }
             }
             FrameChildElement::ScrollChild(scroll) => {
-                annotate_frames(node, &mut scroll.children, context)
+                if let Some(node) = next_node("ScrollChild") {
+                    annotate_frames(node, &mut scroll.children, context);
+                }
             }
             _ => {
-                if let Some(frame) = child.standalone_frame_mut() {
+                if let Some((frame, tag)) = child.standalone_frame_data_mut()
+                    && let Some(node) = next_node(tag)
+                {
                     annotate_frame(node, frame, context);
                 }
             }

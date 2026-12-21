@@ -591,8 +591,8 @@ fn standalone_frame_child_tag(child: &FrameChildElement) -> Option<(&FrameXml, &
 }
 
 impl FrameChildElement {
-    pub fn standalone_frame_mut(&mut self) -> Option<&mut FrameXml> {
-        standalone_frame_child_tag!(self).map(|(frame, _)| frame)
+    pub fn standalone_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+        standalone_frame_child_tag!(self)
     }
 }
 

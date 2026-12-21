@@ -260,13 +260,19 @@ const VECTOR_MISSING_TEMPLATE: &str = r#"<Ui>
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn vector_graphics_xml_missing_template_uses_previous_cursor() {
-    assert_eq!(
-        load_source_location_warnings("VectorTypoProbe", &[("probe.xml", VECTOR_MISSING_TEMPLATE)]),
-        vec![
-            "Interface/AddOns/VectorTypoProbe/probe.xml:4 Couldn't find inherited node: NoSuchTemplate",
-            "Interface/AddOns/VectorTypoProbe/probe.xml:5 Couldn't find inherited node: NoSuchTextureTemplate",
-        ]
+    let duplicate_size = VECTOR_MISSING_TEMPLATE.replace(
+        "<Layers>",
+        "<Size x=\"5\" y=\"7\"/><Size x=\"8\" y=\"9\"/><Layers>",
     );
+    for xml in [VECTOR_MISSING_TEMPLATE, &duplicate_size] {
+        assert_eq!(
+            load_source_location_warnings("VectorTypoProbe", &[("probe.xml", xml)]),
+            vec![
+                "Interface/AddOns/VectorTypoProbe/probe.xml:4 Couldn't find inherited node: NoSuchTemplate",
+                "Interface/AddOns/VectorTypoProbe/probe.xml:5 Couldn't find inherited node: NoSuchTextureTemplate",
+            ]
+        );
+    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
