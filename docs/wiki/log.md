@@ -1,6 +1,6 @@
 ## [2026-12-20] implementation | Heartbeat layout demand
 
-Recorded the [item 5 native addresses and mixed-branch fix](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17). A visible dependent can settle its hidden anchor without settling an independently dirty hidden sibling. The reverse walk keeps skipped invalid dependents queued so that `Show()` can wake them. Item 44 confirms line-endpoint demand, rejects hidden button-state demand, and confirms Show requeuing of skipped dirty frames.
+Recorded the [item 5 native addresses and mixed-branch fix](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17). A visible dependent can settle its hidden anchor without settling an independently dirty hidden sibling. The reverse walk keeps skipped invalid dependents queued so that `Show()` can wake them, including when the skipped frame was already stored by containment. Item 44 confirms line-endpoint demand, rejects hidden button-state demand, and confirms Show requeuing of skipped dirty frames.
 
 ## [2026-12-20] implementation | CreateAnimation inherited nodes
 

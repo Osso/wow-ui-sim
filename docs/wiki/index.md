@@ -24,7 +24,7 @@ The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-que
 
 ## [2026-12-20] investigation | Heartbeat layout demand
 
-[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records line-endpoint demand, hidden button-state filtering, Show requeuing, and the simulator fix for a hidden dependent after a net-zero anchor resize.
+[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records line-endpoint demand, hidden button-state filtering, Show requeuing, and the simulator fix for a hidden dependent after a net-zero anchor resize, including a skipped stored child's invalid dependents.
 
 ## [2026-12-15] implementation | XML names and callback registration
 
