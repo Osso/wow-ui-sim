@@ -135,6 +135,45 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_LOCATION_XML: &str = r#"<Ui>
+  <Frame name="LoopWarningFirst">
+    <Animations>
+      <AnimationGroup looping="invalid-first" />
+      <AnimationGroup looping="REPEAT" />
+    </Animations>
+  </Frame>
+  <Frame name="LoopWarningSecond">
+    <Animations>
+      <AnimationGroup name="Spin" looping="invalid-second" />
+    </Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_uses_frame_line_at_emission() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '1')")
+        .expect("enable source location lookup");
+    let fixture = write_fixture(
+        "LoopLocationProbe",
+        "## Title: LoopLocationProbe\nprobe.xml\n",
+        &[("probe.xml", LOOPING_LOCATION_XML)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '0')")
+        .expect("disable source location lookup before delivery");
+    assert_eq!(
+        drain_and_capture(&env),
+        vec![
+            "Interface/AddOns/LoopLocationProbe/probe.xml:2 AnimationGroup AnimationGroup: Invalid looping value: invalid-first",
+            "Interface/AddOns/LoopLocationProbe/probe.xml:8 AnimationGroup Spin: Invalid looping value: invalid-second",
+        ]
+    );
+}
+
 const ACTOR_UNKNOWN_SCRIPT_XML: &str = r#"<Ui>
   <Actor name="ActorProbeTemplate" virtual="true">
     <Scripts>

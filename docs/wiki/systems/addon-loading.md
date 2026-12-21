@@ -20,6 +20,12 @@ The addon loading pipeline discovers addon directories, parses TOC files, loads 
 
 **WOWLESS-ONLY / UNKNOWN:** The pinned `Wowless/asynctests.lua` load-error case expects no deferred Lua error for this inline body. The simulator does not enqueue a deferred `LUA_WARNING` here; `tests/wowless_lua_warnings.rs` uses an external script compile failure as a positive control. The findings do not establish native `LUA_WARNING` event delivery count, `C_AddOns.LoadAddOn` return or throw, the final error sink, or caller taint.
 
+## AnimationGroup warning location
+
+**VERIFIED (clean-room item 27, Retail 70688 / Forever 70707):** `enableSourceLocationLookup` defaults to `1` and is archived. Native warning formatting reads the source ID and the active region-load line, then stores the resulting text before `LUA_WARNING` dispatch. A later CVar write does not change queued text. For a frame's nested `AnimationGroup`, the warning uses the region cursor, not the group element's line (region loaders `0x140538280` / `0x14054b150`; formatters `0x140596430` / `0x1405aa3a0`).
+
+The simulator uses the frame line for the verified direct `Ui` → `Frame` → `Animations` → `AnimationGroup` path before a child-region section. Cursor restoration and writes in layered regions remain unverified. Other warning sites and profiles are unchanged.
+
 ## Blizzard UI cache & per-profile setup
 
 The `wow-sim` unit-test executable never auto-syncs missing or stale UI sources, including reload child processes. It reports the expected Retail/PTR pin and requires explicit cache preparation. The regression starts the original reload consumer in child processes with isolated stale and missing `XDG_CACHE_HOME` trees, then checks rejection and unchanged cache bytes. This prevents the 2026-11-12 incident in which concurrent unit tests from different pins rewrote the shared Retail cache. Normal user-facing startup still syncs. See the [cache-isolation contract](../../specs/casc-loading.md#unit-test-startup-cache-isolation). Profile cache directories are not yet pin-versioned.

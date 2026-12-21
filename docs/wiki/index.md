@@ -1,6 +1,6 @@
 ## [2026-12-20] investigation | Wowless and native behavior
 
-[Native widget argument and parent-key rules](systems/lua-api.md#native-widget-argument-and-parent-key-rules) record the live lookup and nil-return boundaries. See also [XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), and [string trimming](../specs/string-trim.md).
+[Native widget argument and parent-key rules](systems/lua-api.md#native-widget-argument-and-parent-key-rules) record the live lookup and nil-return boundaries. See also [XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), [AnimationGroup warning location](systems/addon-loading.md#animationgroup-warning-location), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), and [string trimming](../specs/string-trim.md).
 
 ## [2026-12-19] implementation | Profile enums and screen queries
 

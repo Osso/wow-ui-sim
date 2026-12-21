@@ -32,6 +32,7 @@ struct Node {
     attrs: Vec<(String, String)>,
     children: Vec<Node>,
     line: usize,
+    looping_warning_line: Option<usize>,
 }
 
 pub fn validate_xml_warnings(
@@ -42,9 +43,10 @@ pub fn validate_xml_warnings(
     let schema = active();
     let snapshot = intrinsics.clone();
     let mut messages = Vec::new();
-    let Some(root) = parse_dom(source) else {
+    let Some(mut root) = parse_dom(source) else {
         return messages;
     };
+    assign_frame_animation_warning_lines(&mut root, context.source_location);
     let root_children: Vec<&str> = schema
         .tags
         .iter()
@@ -62,6 +64,35 @@ pub fn validate_xml_warnings(
     );
     record_intrinsic_declarations(&root, &schema, intrinsics);
     messages
+}
+
+fn assign_frame_animation_warning_lines(root: &mut Node, source_location: bool) {
+    let has_region_cursor = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    if !source_location || !has_region_cursor || !root.name.eq_ignore_ascii_case("Ui") {
+        return;
+    }
+    for frame in &mut root.children {
+        if frame.name.eq_ignore_ascii_case("Frame") {
+            assign_animation_group_warning_lines(frame);
+        }
+    }
+}
+
+fn assign_animation_group_warning_lines(frame: &mut Node) {
+    // Native 70688/70707 region load sets the warning cursor to the frame line.
+    // Whether child region loads leave that cursor set is not yet known.
+    let sections = frame.children.iter_mut().take_while(|section| {
+        !section.name.eq_ignore_ascii_case("Frames") && !section.name.eq_ignore_ascii_case("Layers")
+    });
+    let animations = sections.filter(|section| section.name.eq_ignore_ascii_case("Animations"));
+    for group in animations.flat_map(|section| &mut section.children) {
+        if group.name.eq_ignore_ascii_case("AnimationGroup") {
+            group.looping_warning_line = Some(frame.line);
+        }
+    }
 }
 
 pub fn dynamic_intrinsics_by_top_level(
@@ -259,6 +290,7 @@ fn node_from_start(start: &quick_xml::events::BytesStart<'_>, line: usize) -> No
         attrs,
         children: Vec::new(),
         line,
+        looping_warning_line: None,
     }
 }
 
@@ -372,7 +404,8 @@ fn validate_attribute_values(
                 "{} {}: Invalid {} value: {}",
                 node.name, display_name, key, value
             );
-            messages.push(context.message(node.line, message));
+            let line = node.looping_warning_line.unwrap_or(node.line);
+            messages.push(context.message(line, message));
         }
     }
 }
