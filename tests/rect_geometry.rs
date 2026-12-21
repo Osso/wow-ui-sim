@@ -863,11 +863,27 @@ fn fontstring_set_font_object_invalidates_only_for_changed_resource() {
         assert(Text:IsRectValid(), 'equal font object invalidated geometry')
         local source = CreateFont('Lane45cFixedFontSource')
         source:SetFont('Fonts\\FRIZQT__.TTF', 24)
-        local linked = CreateFont('Lane45cFixedFontLink')
-        linked:SetFontObject(source)
-        Text:SetFontObject(linked)
+        Text:SetFontObject(source)
     "#,
     );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn fontstring_set_font_object_linked_font_matches_base_snapshot() {
+    centered_fontstring()
+        .exec(
+            r#"
+        local s = CreateFont('Lane45dLinkedFontSource')
+        s:SetFont('Fonts\\FRIZQT__.TTF', 24)
+        local l = CreateFont('Lane45dLinkedFontLink')
+        l:SetFontObject(s)
+        Text:SetFontObject(l)
+        local _, size = Text:GetFont()
+        assert(size == 0, ('linked font projected a descriptor: %s'):format(size))
+    "#,
+        )
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

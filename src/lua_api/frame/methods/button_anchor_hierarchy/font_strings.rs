@@ -510,23 +510,16 @@ pub(crate) struct FontObjectFields {
 }
 
 pub(crate) fn read_font_object_fields(state: &mut LuaState, font_object: Val) -> FontObjectFields {
-    let font_source =
-        crate::lua_api::globals::font_strings_collection::fonts::font_descriptor_source(
-            state,
-            font_object,
-        );
-    let flags = font_field_string(state, font_source, "__fontFlags", "__outline");
     FontObjectFields {
-        font: font_field_string(state, font_source, "__fontPath", "__font"),
-        font_size: font_field_number(state, font_source, "__fontHeight", "__height")
+        font: font_field_string(state, font_object.clone(), "__fontPath", "__font"),
+        font_size: font_field_number(state, font_object.clone(), "__fontHeight", "__height")
             .map(|height| height as f32),
-        spacing: font_field_number(state, font_object, "__spacing", "__spacing")
-            .or_else(|| font_field_number(state, font_source, "__spacing", "__spacing"))
+        spacing: font_field_number(state, font_object.clone(), "__spacing", "__spacing")
             .map(|spacing| spacing as f32),
-        font_outline: flags
-            .as_deref()
-            .map(crate::widget::TextOutline::from_wow_str),
-        font_flags: flags.as_deref().map(crate::widget::FontFlags::from_wow_str),
+        font_outline: font_field_string(state, font_object.clone(), "__fontFlags", "__outline")
+            .map(|outline| crate::widget::TextOutline::from_wow_str(&outline)),
+        font_flags: font_field_string(state, font_object.clone(), "__fontFlags", "__outline")
+            .map(|flags| crate::widget::FontFlags::from_wow_str(&flags)),
         justify_h: font_field_string(state, font_object.clone(), "__justifyH", "__justifyH")
             .map(|justify| crate::widget::TextJustify::from_wow_str(&justify)),
         justify_v: font_field_string(state, font_object.clone(), "__justifyV", "__justifyV")

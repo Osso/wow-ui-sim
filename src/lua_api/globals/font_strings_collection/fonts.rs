@@ -464,43 +464,15 @@ pub(crate) fn link_font_source(state: &mut LuaState, font: Val, source: Val) -> 
     Ok(())
 }
 
-fn font_source_contains_cycle(state: &mut LuaState, font: Val, source: Val) -> bool {
-    !matches!(
-        find_font_source(state, source, |_, current| current == font),
-        Ok(None)
-    )
-}
-
-pub(crate) fn font_descriptor_source(state: &mut LuaState, font: Val) -> Val {
-    let source = find_font_source(state, font, |state, source| {
-        matches!(table_get_static(state, source, "__fontPath"), Val::Str(_))
-            || matches!(table_get_static(state, source, "__font"), Val::Str(_))
-    });
-    match source {
-        Ok(source) => source.unwrap_or(font),
-        Err(()) => {
-            eprintln!("Font descriptor projection: the source chain contains a loop");
-            font
-        }
-    }
-}
-
-fn find_font_source(
-    state: &mut LuaState,
-    mut source: Val,
-    mut matches_source: impl FnMut(&mut LuaState, Val) -> bool,
-) -> Result<Option<Val>, ()> {
+fn font_source_contains_cycle(state: &mut LuaState, font: Val, mut source: Val) -> bool {
     let mut visited = HashSet::new();
     while let Val::Table(source_ref) = source {
-        if matches_source(state, source) {
-            return Ok(Some(source));
-        }
-        if !visited.insert(source_ref) {
-            return Err(());
+        if source == font || !visited.insert(source_ref) {
+            return true;
         }
         source = table_get_static(state, source, "__fontObject");
     }
-    Ok(None)
+    false
 }
 
 fn add_font_meta_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaResult<()> {
