@@ -3,8 +3,12 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-0-0")]
+use crate::vertex_color_animation::vertex_color_expected::decode_table_lua;
+
+#[cfg(feature = "retail-12-0-0")]
 fn check_vertex_boolean_behavior(body: &str) {
     let env = WowLuaEnv::new().unwrap();
+    env.exec(&decode_table_lua()).unwrap();
     env.exec(
         r#"
         local parent = CreateFrame("Frame")
@@ -13,7 +17,14 @@ fn check_vertex_boolean_behavior(body: &str) {
         no = CreateColor(0.875, 0.625, 0.375, 0.25)
         function assertColor(region, color)
             local r, g, b, a = region:GetVertexColor()
-            assert(r == color.r and g == color.g and b == color.b and a == color.a,
+            local function expected(channel)
+                if region:IsObjectType("Texture") then
+                    return DECODE[math.floor(channel * 255 + 0.5)]
+                end
+                return channel
+            end
+            assert(r == expected(color.r) and g == expected(color.g) and
+                b == expected(color.b) and a == expected(color.a),
                 "selected RGBA differs")
         end
         "#,

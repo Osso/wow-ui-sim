@@ -2,7 +2,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn texture_scalar_alpha_is_shared_by_alpha_and_vertex_setters() {
-    // clean-room 2026-12-20 item 23 and item 23 follow-up 2
+    // Item 49(e): GetVertexColor reads scalar alpha (0x1407bce5c / 0x140882fbc).
     WowLuaEnv::new()
         .unwrap()
         .exec(
@@ -12,6 +12,8 @@ fn texture_scalar_alpha_is_shared_by_alpha_and_vertex_setters() {
             local quarter = 0.250980406999588
             t:SetAlpha(0.5 - 2^-32)
             assert(t:GetAlpha() == half, 'SetAlpha must narrow, round and decode byte 128')
+            local r, g, b, a = t:GetVertexColor()
+            assert(r == 1 and g == 1 and b == 1 and a == half, 'default RGB shares scalar alpha')
             t:SetVertexColor(0.2, 0.4, 0.6, 0.25)
             assert(t:GetAlpha() == quarter, 'vertex alpha must replace the scalar with byte 64')
             t:SetAlpha(0.5)

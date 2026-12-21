@@ -186,8 +186,6 @@ pub struct AnimGroupState {
     pub animations: Vec<AnimState>,
     pub scripts: HashMap<String, ()>,
     pub saved_alphas: HashMap<u64, f32>,
-    /// INFERRED restoration policy, preserving absence of an explicit tint.
-    pub saved_vertex_colors: HashMap<u64, Option<crate::widget::Color>>,
     /// Simulator policy: Path/Translation restore pre-play presentation offsets.
     pub saved_motion_offsets: HashMap<u64, [f32; 2]>,
 }
@@ -210,7 +208,6 @@ impl AnimGroupState {
             animations: Vec::new(),
             scripts: HashMap::new(),
             saved_alphas: HashMap::new(),
-            saved_vertex_colors: HashMap::new(),
             saved_motion_offsets: HashMap::new(),
         }
     }
@@ -244,9 +241,6 @@ impl AnimGroupState {
     /// Real time until playback reaches the next loop or finish boundary,
     /// where OnLoop/OnFinished fire. `None` when playback is frozen.
     pub fn time_to_next_boundary(&self) -> Option<std::time::Duration> {
-        if self.pending_finish {
-            return Some(std::time::Duration::ZERO);
-        }
         if self.speed_multiplier <= 0.0 {
             return None;
         }

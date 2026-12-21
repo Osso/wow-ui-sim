@@ -28,8 +28,10 @@ fn load_modern_consumers() -> WowLuaEnv {
 }
 
 fn create_modern_consumer_buttons(env: &WowLuaEnv) {
-    env.exec(
-        r#"
+    env.exec(CREATE_MODERN_CONSUMER_BUTTONS_LUA).unwrap();
+}
+
+const CREATE_MODERN_CONSUMER_BUTTONS_LUA: &str = r#"
         A_Admin.SetActionSlot(201, 853)
         A_Admin.SetActionSlot(202, 853)
         A_Admin.SetActionSlot(203, 635)
@@ -67,9 +69,10 @@ fn create_modern_consumer_buttons(env: &WowLuaEnv) {
 
         function G23Color(b, r, g, blue)
             local ar, ag, ab = b.icon:GetVertexColor()
-            assert(math.abs(ar-r) < 0.00001, 'red')
-            assert(math.abs(ag-g) < 0.00001, 'green')
-            assert(math.abs(ab-blue) < 0.00001, 'blue')
+            local function byte(x) return math.floor(x * 255 + 0.500001) end
+            assert(byte(ar) == byte(r), 'red')
+            assert(byte(ag) == byte(g), 'green')
+            assert(byte(ab) == byte(blue), 'blue')
         end
         function G23Query(slot, expectedUsable, expectedPower)
             local usable, power = C_ActionBar.IsUsableAction(slot)
@@ -81,10 +84,7 @@ fn create_modern_consumer_buttons(env: &WowLuaEnv) {
                 {slot=slot, usable=usable, noMana=power}
             })
         end
-        "#,
-    )
-    .unwrap();
-}
+        "#;
 
 #[test]
 fn modern_action_usability_query_refresh_white_blue_gray_white() {

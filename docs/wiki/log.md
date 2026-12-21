@@ -4819,3 +4819,11 @@ Updated [generic next/string cache measurements](investigations/rilua-globals-en
 ## [2026-12-18] implementation | Rilua taint-path globals completion
 
 Updated [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) with the generic VM changes and intact-suite result: the tainted globals builder now returns a table in 175.40 ms with zero watchdog lines.
+
+## 2026-12-21 — VertexColor item 48
+
+Updated [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) and the [animation section](systems/lua-api.md#vertexcolor-animation--bounded-runtime-proof) for item 48.
+
+## 2026-12-21 — VertexColor item 49
+
+Updated [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) to link the [verified completion contract](../specs/vertex-color-animation.md#native-completion-addresses-item-49).

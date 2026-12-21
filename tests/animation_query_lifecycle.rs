@@ -91,24 +91,23 @@ fn owner_queries_follow_pause_resume_restart_and_stop() {
         .unwrap();
 }
 
+const PENDING_FINISH_CALLBACK_LUA: &str = r#"
+    finished = 0
+    group:SetScript("OnFinished", function(self)
+        assert(self == group)
+        state(false, false, true, false)
+        near(group:GetProgress(), 1)
+        near(animation:GetElapsed(), 1)
+        near(animation:GetSmoothProgress(), 1)
+        finished = finished + 1
+    end)
+    group:Play()
+"#;
+
 #[test]
 fn pending_finish_queries_are_settled_before_callbacks() {
     let env = setup();
-    env.exec(
-        r#"
-        finished = 0
-        group:SetScript("OnFinished", function(self)
-            assert(self == group)
-            state(false, false, true, false)
-            near(group:GetProgress(), 1)
-            near(animation:GetElapsed(), 1)
-            near(animation:GetSmoothProgress(), 1)
-            finished = finished + 1
-        end)
-        group:Play()
-        "#,
-    )
-    .unwrap();
+    env.exec(PENDING_FINISH_CALLBACK_LUA).unwrap();
     env.fire_on_update(0.25).unwrap();
     env.exec(
         r#"
@@ -120,7 +119,7 @@ fn pending_finish_queries_are_settled_before_callbacks() {
         "#,
     )
     .unwrap();
-    env.fire_on_update(0.0).unwrap();
+    env.fire_on_update(0.75).unwrap();
     env.exec("state(false, false, true, false); assert(finished == 1)")
         .unwrap();
     env.fire_on_update(0.5).unwrap();

@@ -25,7 +25,7 @@ mod slider;
 pub use slider::set_slider_value_from_drag;
 pub(crate) use slider::{tick_editor_scroll_range, tick_scroll_range_updates};
 mod statusbar;
-mod texture;
+pub(super) mod texture;
 pub(crate) mod tooltip;
 pub(crate) use tooltip::{
     clear_tooltip_for_hide, release_tooltip_attachments, size_tooltip_on_native_trigger,

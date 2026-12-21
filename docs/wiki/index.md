@@ -2104,6 +2104,8 @@ mapping remains unknown. Producer and tests staged only; no build/slot/runtime p
 
 [Existing animation section](systems/lua-api.md#vertexcolor-animation--bounded-runtime-proof) and [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) describe `7ec9c049a` raw VertexColor-only endpoint attachment and removal from the shared index. [Spec evidence boundary](../specs/vertex-color-animation.md#tests-asserting-this-spec): current receiver7/method2 bounded PASS; historical six GREEN and 64-extras RED unchanged; baseline/discovery never refreshed. No native parity claim.
 
+[Item 48](../specs/vertex-color-animation.md#native-addresses-item-48) supersedes the historical VertexColor interpolation and restore behavior; see [widget target state](systems/widget-system.md#vertexcolor-animation-target-state).
+
 ## [2026-10-12] docs | VertexColor bounded runtime proof
 
 [Existing animation section](systems/lua-api.md#vertexcolor-animation--bounded-runtime-proof) links the [contract/evidence SSOT](../specs/vertex-color-animation.md) and exact endpoint/state/XML/tick sources. [Widget target state](systems/widget-system.md#vertexcolor-animation-target-state) links the same boundary. Historical six-test RED reached missing `SetStartColor`; bounded 6/6 GREEN, exit0, at `080833f1d`, includes actual addon XML loading. Public packet retention remains pending. Modeled policies and historical publication accounting remain separate from native or suite acceptance.

@@ -37,7 +37,7 @@ fn is_pending_finish_after_finish() {
 }
 
 #[test]
-fn pending_finish_completes_on_next_tick() {
+fn pending_finish_completes_at_cycle_boundary() {
     let env = setup();
     env.exec(
         r#"
@@ -51,20 +51,14 @@ fn pending_finish_completes_on_next_tick() {
     )
     .unwrap();
 
-    env.fire_on_update(0.0).unwrap();
-
-    let (done, pending): (bool, bool) = env
-        .eval(
-            r#"
-            return _G.testPendingTickGroup:IsDone(), _G.testPendingTickGroup:IsPendingFinish()
-            "#,
-        )
+    env.fire_on_update(0.5).unwrap();
+    env.exec("assert(testPendingTickGroup:IsPlaying() and testPendingTickGroup:IsPendingFinish())")
         .unwrap();
-    assert!(done, "pending finish should complete on the next tick");
-    assert!(
-        !pending,
-        "pending finish flag should clear after completion"
-    );
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        "assert(testPendingTickGroup:IsDone() and not testPendingTickGroup:IsPendingFinish())",
+    )
+    .unwrap();
 }
 
 #[test]

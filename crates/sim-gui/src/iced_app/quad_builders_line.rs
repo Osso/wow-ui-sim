@@ -125,7 +125,7 @@ fn line_uvs(f: &wow_ui_sim::widget::Frame) -> [[f32; 2]; 4] {
 }
 
 fn line_tint(f: &wow_ui_sim::widget::Frame, alpha: f32) -> [f32; 4] {
-    let vc = f.vertex_color.as_ref();
+    let vc = f.vertex_color.map(|color| color.tint());
     [
         vc.map_or(1.0, |c| c.r),
         vc.map_or(1.0, |c| c.g),
@@ -217,7 +217,9 @@ mod tests {
     #[test]
     fn line_tint_uses_vertex_color_and_alpha() {
         let mut frame = Frame::default();
-        frame.vertex_color = Some(Color::new(0.2, 0.4, 0.6, 0.5));
+        frame.vertex_color = Some(wow_ui_sim::widget::VertexColor::Raw(Color::new(
+            0.2, 0.4, 0.6, 0.5,
+        )));
 
         assert_eq!(line_tint(&frame, 0.8), [0.2, 0.4, 0.6, 0.4]);
     }

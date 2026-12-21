@@ -192,7 +192,7 @@ fn uv_repeat_tile_size(
 }
 
 fn frame_tint(f: &wow_ui_sim::widget::Frame, alpha: f32) -> [f32; 4] {
-    let vc = f.vertex_color.as_ref();
+    let vc = f.vertex_color.map(|color| color.tint());
     [
         vc.map_or(1.0, |c| c.r),
         vc.map_or(1.0, |c| c.g),
@@ -644,12 +644,14 @@ mod tests {
         let mut frame = wow_ui_sim::widget::Frame::default();
         frame.width = 0.0;
         frame.height = 0.0;
-        frame.vertex_color = Some(wow_ui_sim::widget::Color {
-            r: 0.25,
-            g: 0.5,
-            b: 0.75,
-            a: 0.8,
-        });
+        frame.vertex_color = Some(wow_ui_sim::widget::VertexColor::Raw(
+            wow_ui_sim::widget::Color {
+                r: 0.25,
+                g: 0.5,
+                b: 0.75,
+                a: 0.8,
+            },
+        ));
         let uvs = Rectangle::new(Point::new(0.25, 0.5), Size::new(0.5, 0.25));
 
         let config = standard_tile_config("Interface/Test", &uvs, &frame, 0.5);

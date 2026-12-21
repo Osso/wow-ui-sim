@@ -683,7 +683,11 @@ fn retail_original_merchant_consumes_item_button_display_helpers() {
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(RETAIL_MERCHANT_BUYBACK_UI).unwrap();
     let sim = env.state().borrow();
-    assert!(!sim.lua_errors.iter().any(|error| error.contains("SetItemButton")));
+    assert!(
+        !sim.lua_errors
+            .iter()
+            .any(|error| error.contains("SetItemButton"))
+    );
 }
 
 #[cfg(all(feature = "client-retail", feature = "optional-tests"))]
@@ -715,7 +719,7 @@ const RETAIL_MERCHANT_BUYBACK_UI: &str = r#"
         local _, icon = GetBuybackItemInfo(index)
         assert(button.Count:IsShown() and tonumber(button.Count:GetText()) == quantity)
         assert(GetItemButtonIconTexture(button):GetTexture() == icon)
-        local expectedR, expectedGB = index == 1 and 0.9 or 1, index == 1 and 0 or 1
+        local expectedR, expectedGB = index == 1 and 230 / 255 or 1, index == 1 and 0 or 1
         for _, texture in ipairs({GetItemButtonIconTexture(button), button:GetNormalTexture()}) do
             local r, g, b = texture:GetVertexColor()
             assert(math.abs(r - expectedR) < 0.001 and g == expectedGB and b == expectedGB)

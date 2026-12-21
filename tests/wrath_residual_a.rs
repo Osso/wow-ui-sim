@@ -224,39 +224,45 @@ fn original_wrath_durability_selects_offhand_weapon_or_shield() {
     "#,
     );
     for (item, weapon) in [(Some(221165), true), (Some(133503), false), (None, false)] {
-        {
-            let mut state = env.state().borrow_mut();
-            let mut equipment = state.player.equipped_items[&16].clone();
-            state.player.equipped_items.remove(&17);
-            if let Some(id) = item {
-                equipment.item_id = id;
-                state.player.equipped_items.insert(17, equipment);
-            }
-        }
-        // Alert status remains the existing empty/zero producer. Observe which texture
-        // the original :21-50 selected and reset, not a fabricated positive alert.
-        let (selected, other) = if weapon {
-            ("DurabilityOffWeapon", "DurabilityShield")
-        } else {
-            ("DurabilityShield", "DurabilityOffWeapon")
-        };
-        exec_and_audit(
-            &env,
-            &format!(
-                r#"
+        seed_wrath_offhand(&env, item);
+        assert_wrath_offhand_alert(&env, weapon);
+    }
+}
+
+fn seed_wrath_offhand(env: &WowLuaEnv, item: Option<u32>) {
+    let mut state = env.state().borrow_mut();
+    let mut equipment = state.player.equipped_items[&16].clone();
+    state.player.equipped_items.remove(&17);
+    if let Some(id) = item {
+        equipment.item_id = id;
+        state.player.equipped_items.insert(17, equipment);
+    }
+}
+
+fn assert_wrath_offhand_alert(env: &WowLuaEnv, weapon: bool) {
+    // Alert status remains the existing empty/zero producer. Observe which texture
+    // the original :21-50 selected and reset, not a fabricated positive alert.
+    let (selected, other) = if weapon {
+        ("DurabilityOffWeapon", "DurabilityShield")
+    } else {
+        ("DurabilityShield", "DurabilityOffWeapon")
+    };
+    exec_and_audit(
+        env,
+        &format!(
+            r#"
             for _, name in ipairs({{'DurabilityShield', 'DurabilityOffWeapon'}}) do
                 _G[name]:Show(); _G[name]:SetVertexColor(0.2, 0.3, 0.4, 1)
             end
             DurabilityFrame_SetAlerts()
             assert(OffhandHasWeapon() == {weapon})
             local r,g,b,a = {selected}:GetVertexColor()
-            assert(r == 1 and g == 1 and b == 1 and a == 0.5)
+            assert(r == 1 and g == 1 and b == 1 and a == 0.501960813999176)
             local _,_,_,otherAlpha = {other}:GetVertexColor()
             assert(otherAlpha == 1 and not {other}:IsShown())
         "#
-            ),
-        );
-    }
+        ),
+    );
 }
 
 #[test]

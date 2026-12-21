@@ -11,6 +11,7 @@ mod masks_and_misc;
 #[path = "methods_texture/nine_slice.rs"]
 mod nine_slice;
 
+use crate::vertex_color_animation::vertex_color_expected::decoded;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -220,54 +221,56 @@ fn test_set_texture_after_atlas_preserves_custom_tex_coords() {
 
 #[test]
 fn test_set_get_vertex_color() {
+    // clean-room item 48(1): GetVertexColor returns decoded stored bytes.
     let env = env();
     let (_, tex) = setup_texture(&env, "VC");
-    let (r, g, b, a): (f64, f64, f64, f64) = env
+    let values: (f64, f64, f64, f64) = env
         .eval(&format!(
-            "{tex}:SetVertexColor(0.5, 0.6, 0.7, 0.8); return {tex}:GetVertexColor()"
+            "{tex}:SetVertexColor(0.752, 0.5, 0.7, 0.752); return {tex}:GetVertexColor()"
         ))
         .unwrap();
-    assert!((r - 0.5).abs() < 0.001);
-    assert!((g - 0.6).abs() < 0.001);
-    assert!((b - 0.7).abs() < 0.001);
-    assert!((a - 0.8).abs() < 0.001);
+    assert_eq!(
+        values,
+        (decoded(192), decoded(128), decoded(179), decoded(192))
+    );
 }
 
 #[test]
 fn test_vertex_color_default_alpha() {
     let env = env();
     let (_, tex) = setup_texture(&env, "VCDef");
-    let (r, g, b, a): (f64, f64, f64, f64) = env
+    let values: (f64, f64, f64, f64) = env
         .eval(&format!(
             "{tex}:SetVertexColor(0.1, 0.2, 0.3); return {tex}:GetVertexColor()"
         ))
         .unwrap();
-    assert!((r - 0.1).abs() < 0.001);
-    assert!((g - 0.2).abs() < 0.001);
-    assert!((b - 0.3).abs() < 0.001);
-    assert!((a - 1.0).abs() < 0.001, "Alpha should default to 1.0");
+    assert_eq!(
+        values,
+        (decoded(26), decoded(51), decoded(77), 1.0),
+        "omitted alpha defaults to byte 255"
+    );
 }
 
 #[test]
 fn test_set_vertex_color_accepts_create_color_object() {
     let env = env();
     let (_, tex) = setup_texture(&env, "VCColorObject");
-    let (r, g, b, a): (f64, f64, f64, f64) = env
+    let values: (f64, f64, f64, f64) = env
         .eval(&format!(
             "{tex}:SetVertexColor(CreateColor(0.9, 0.8, 0.7, 0.6)); return {tex}:GetVertexColor()"
         ))
         .unwrap();
-    assert!((r - 0.9).abs() < 0.001);
-    assert!((g - 0.8).abs() < 0.001);
-    assert!((b - 0.7).abs() < 0.001);
-    assert!((a - 0.6).abs() < 0.001);
+    assert_eq!(
+        values,
+        (decoded(230), decoded(204), decoded(179), decoded(153))
+    );
 }
 
 #[test]
 fn test_set_vertex_color_object_alpha_argument_overrides_table_alpha() {
     let env = env();
     let (_, tex) = setup_texture(&env, "VCColorObjectAlpha");
-    let (r, g, b, a): (f64, f64, f64, f64) = env
+    let values: (f64, f64, f64, f64) = env
         .eval(&format!(
             r#"
             local color = CreateColor(0.25, 0.5, 0.75, 0.9)
@@ -276,10 +279,10 @@ fn test_set_vertex_color_object_alpha_argument_overrides_table_alpha() {
             "#
         ))
         .unwrap();
-    assert!((r - 0.25).abs() < 0.001);
-    assert!((g - 0.5).abs() < 0.001);
-    assert!((b - 0.75).abs() < 0.001);
-    assert!((a - 0.4).abs() < 0.001);
+    assert_eq!(
+        values,
+        (decoded(64), decoded(128), decoded(191), decoded(102))
+    );
 }
 
 #[test]
@@ -361,42 +364,20 @@ fn test_set_tex_coord_basic() {
 fn test_get_tex_coord_returns_wow_corner_form_for_rect_coords() {
     let env = env();
     let (_, tex) = setup_texture(&env, "GetTexCoordCorners");
-
-    let default: (i64, f64, f64, f64, f64, f64, f64, f64, f64) = env
-        .eval(&format!(
-            r##"
-            return select("#", {tex}:GetTexCoord()), {tex}:GetTexCoord()
-        "##
-        ))
-        .unwrap();
-
-    assert_eq!(default.0, 8);
-    assert_coords_close(
-        [
-            default.1, default.2, default.3, default.4, default.5, default.6, default.7,
-            default.8,
-        ],
-        [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0],
-    );
-
+    assert_texture_corners(&env, &tex, [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]);
     env.exec(&format!("{tex}:SetTexCoord(0.1, 0.9, 0.2, 0.8)"))
         .unwrap();
+    assert_texture_corners(&env, &tex, [0.1, 0.2, 0.1, 0.8, 0.9, 0.2, 0.9, 0.8]);
+}
 
-    let rect: (i64, f64, f64, f64, f64, f64, f64, f64, f64) = env
+fn assert_texture_corners(env: &WowLuaEnv, tex: &str, expected: [f64; 8]) {
+    let (count, a, b, c, d, e, f, g, h): (i64, f64, f64, f64, f64, f64, f64, f64, f64) = env
         .eval(&format!(
-            r##"
-            return select("#", {tex}:GetTexCoord()), {tex}:GetTexCoord()
-        "##
+            r##"return select("#", {tex}:GetTexCoord()), {tex}:GetTexCoord()"##
         ))
         .unwrap();
-
-    assert_eq!(rect.0, 8);
-    assert_coords_close(
-        [
-            rect.1, rect.2, rect.3, rect.4, rect.5, rect.6, rect.7, rect.8,
-        ],
-        [0.1, 0.2, 0.1, 0.8, 0.9, 0.2, 0.9, 0.8],
-    );
+    assert_eq!(count, 8);
+    assert_coords_close([a, b, c, d, e, f, g, h], expected);
 }
 
 #[test]
@@ -417,9 +398,8 @@ fn test_get_tex_coord_round_trips_through_set_tex_coord() {
 
     assert_eq!(count, 8);
 
-    let coords: (f64, f64, f64, f64, f64, f64, f64, f64) = env
-        .eval(&format!("return {target}:GetTexCoord()"))
-        .unwrap();
+    let coords: (f64, f64, f64, f64, f64, f64, f64, f64) =
+        env.eval(&format!("return {target}:GetTexCoord()")).unwrap();
     assert_coords_close(
         [
             coords.0, coords.1, coords.2, coords.3, coords.4, coords.5, coords.6, coords.7,

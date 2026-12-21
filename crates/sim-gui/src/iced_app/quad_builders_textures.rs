@@ -156,7 +156,7 @@ fn resolve_tint(
     {
         return [c.r, c.g, c.b, c.a * alpha];
     }
-    let vc = f.vertex_color.as_ref();
+    let vc = f.vertex_color.map(|color| color.tint());
     [
         vc.map_or(1.0, |c| c.r),
         vc.map_or(1.0, |c| c.g),

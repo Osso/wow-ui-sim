@@ -422,7 +422,7 @@ fn apply_texture_color_direct(frame: &mut Frame, texture: &crate::xml::TextureXm
         color.a.unwrap_or(1.0),
     );
     if texture.file.is_some() || texture.atlas.is_some() {
-        frame.vertex_color = Some(rgba);
+        frame.vertex_color = Some(crate::widget::VertexColor::Raw(rgba));
     } else {
         frame.color_texture = Some(rgba);
         frame.texture = None;

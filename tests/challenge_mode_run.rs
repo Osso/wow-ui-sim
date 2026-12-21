@@ -702,18 +702,9 @@ fn original_quest_item_range_indicator_uses_supplied_state() {
     let index: i32 = env
         .eval("return C_QuestLog.GetLogIndexForQuestID(880101)")
         .unwrap();
-    env.state()
-        .borrow_mut()
-        .quest_log_entries
-        .quest_special_item_inputs
-        .special_item_charges
-        .insert(index, 3);
-    env.exec(&format!(
-        "QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)"
-    ))
-    .unwrap();
+    seed_quest_range_item(&env, index);
     env.exec(QUEST_ITEM_RANGE_SETUP).unwrap();
-    for (in_range, red, green) in [(false, 1.0, 0.1), (true, 0.6, 0.6)] {
+    for (in_range, red, green) in [(false, 255, 26), (true, 153, 153)] {
         env.state()
             .borrow_mut()
             .quest_log_entries
@@ -725,8 +716,23 @@ fn original_quest_item_range_indicator_uses_supplied_state() {
         let (r, g): (f64, f64) = env
             .eval("return RangeProbe.HotKey:GetVertexColor()")
             .unwrap();
-        assert!((r - red).abs() < 1e-5 && (g - green).abs() < 1e-5);
+        let byte = |channel: f64| (channel * 255.0).round() as u8;
+        assert_eq!((byte(r), byte(g)), (red, green));
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_quest_range_item(env: &WowLuaEnv, index: i32) {
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .quest_special_item_inputs
+        .special_item_charges
+        .insert(index, 3);
+    env.exec(&format!(
+        "QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)"
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]

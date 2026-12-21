@@ -1,11 +1,18 @@
-//! Patch 10.2.5 VertexColor examples plus explicitly modeled lifecycle policies.
+//! Patch 10.2.5 VertexColor examples plus clean-room item 48 byte behavior.
+#[path = "common/vertex_color_expected.rs"]
+pub(crate) mod vertex_color_expected;
+use vertex_color_expected::{decode_table_lua, decoded};
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn setup() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+    env.exec(&decode_table_lua()).unwrap();
+    env.exec(SETUP_LUA).unwrap();
+    env
+}
+
+const SETUP_LUA: &str = r#"
         function near(actual, expected)
             assert(math.abs(actual - expected) < 0.00001,
                 tostring(actual) .. " differs from " .. tostring(expected))
@@ -14,18 +21,25 @@ fn setup() -> WowLuaEnv {
             local ar, ag, ab, aa = object:GetRGBA()
             near(ar, r); near(ag, g); near(ab, b); near(aa, a)
         end
-        function vertex(texture, r, g, b, a)
-            local ar, ag, ab, aa = texture:GetVertexColor()
-            near(ar, r); near(ag, g); near(ab, b); near(aa, a)
+        function checkByte(actual, byte, channel)
+            assert(actual == DECODE[byte],
+                channel .. ': ' .. tostring(actual) .. ' ~= ' .. tostring(DECODE[byte]))
+        end
+        function vertexBytes(texture, br, bg, bb, ba)
+            local r, g, b, a = texture:GetVertexColor()
+            checkByte(r, br, 'r'); checkByte(g, bg, 'g')
+            checkByte(b, bb, 'b'); checkByte(a, ba, 'a')
         end
         texture = UIParent:CreateTexture()
         texture:SetVertexColor(0.2, 0.3, 0.4, 0.5)
         group = texture:CreateAnimationGroup()
         animation = group:CreateAnimation("VertexColor")
-        "#,
-    )
-    .unwrap();
-    env
+"#;
+
+fn assert_vertex_bytes(env: &WowLuaEnv, object: &str, bytes: [u8; 4]) {
+    let [r, g, b, a] = bytes;
+    env.exec(&format!("vertexBytes({object}, {r}, {g}, {b}, {a})"))
+        .unwrap();
 }
 
 fn configure(env: &WowLuaEnv) {
@@ -39,40 +53,39 @@ fn configure(env: &WowLuaEnv) {
     .unwrap();
 }
 
+const SCOPED_ENDPOINT_LUA: &str = r#"
+    local methods = {'SetStartColor', 'SetEndColor', 'GetStartColor', 'GetEndColor'}
+    for _, method in ipairs(methods) do
+        assert(type(animation[method]) == 'function', 'VertexColor missing ' .. method)
+    end
+    local start = CreateColor(0.1, 0.2, 0.3, 0.4)
+    local finish = CreateColor(0.9, 0.8, 0.7, 0.6)
+    animation:SetStartColor(start)
+    animation:SetEndColor(finish)
+    start.r = 1
+    finish.a = 1
+    rgba(animation:GetStartColor(), 0.1, 0.2, 0.3, 0.4)
+    rgba(animation:GetEndColor(), 0.9, 0.8, 0.7, 0.6)
+
+    local receivers = {CreateFrame('Frame'), texture, group}
+    for _, animationType in ipairs({
+        'Animation', 'Alpha', 'Translation', 'Scale', 'Rotation',
+        'LineTranslation', 'LineScale', 'Path', 'FlipBook',
+        'TextureCoordTranslation', 'RadialProgress',
+    }) do
+        receivers[#receivers + 1] = group:CreateAnimation(animationType)
+    end
+    for _, receiver in ipairs(receivers) do
+        for _, method in ipairs(methods) do
+            assert(receiver[method] == nil, receiver:GetObjectType() .. ' exposes ' .. method)
+        end
+    end
+"#;
+
 #[test]
 fn vertex_color_animation_endpoints_are_scoped_to_vertex_color_receivers() {
     let env = setup();
-    env.exec(
-        r#"
-        local methods = {'SetStartColor', 'SetEndColor', 'GetStartColor', 'GetEndColor'}
-        for _, method in ipairs(methods) do
-            assert(type(animation[method]) == 'function', 'VertexColor missing ' .. method)
-        end
-        local start = CreateColor(0.1, 0.2, 0.3, 0.4)
-        local finish = CreateColor(0.9, 0.8, 0.7, 0.6)
-        animation:SetStartColor(start)
-        animation:SetEndColor(finish)
-        start.r = 1
-        finish.a = 1
-        rgba(animation:GetStartColor(), 0.1, 0.2, 0.3, 0.4)
-        rgba(animation:GetEndColor(), 0.9, 0.8, 0.7, 0.6)
-
-        local receivers = {CreateFrame('Frame'), texture, group}
-        for _, animationType in ipairs({
-            'Animation', 'Alpha', 'Translation', 'Scale', 'Rotation',
-            'LineTranslation', 'LineScale', 'Path', 'FlipBook',
-            'TextureCoordTranslation', 'RadialProgress',
-        }) do
-            receivers[#receivers + 1] = group:CreateAnimation(animationType)
-        end
-        for _, receiver in ipairs(receivers) do
-            for _, method in ipairs(methods) do
-                assert(receiver[method] == nil, receiver:GetObjectType() .. ' exposes ' .. method)
-            end
-        end
-        "#,
-    )
-    .unwrap();
+    env.exec(SCOPED_ENDPOINT_LUA).unwrap();
 }
 
 #[test]
@@ -92,139 +105,223 @@ fn vertex_color_animation_endpoints_are_independent_color_objects() {
         animation:GetEndColor().b = 0.1
         rgba(animation:GetStartColor(), 1, 0.2, 0, 0.25)
         rgba(animation:GetEndColor(), 0, 0.6, 1, 0.75)
-        vertex(texture, 0.2, 0.3, 0.4, 0.5)
+        vertexBytes(texture, 51, 77, 102, 128)
         "#,
     )
     .unwrap();
 }
 
+// Item 49(a): final apply precedes animation (0x14054cbac / 0x1405601dc)
+// and group (0x14054bb60 / 0x14055f190) OnFinished.
+const FINISH_CALLBACKS_LUA: &str = r#"
+    finished = ''
+    animation:SetScript('OnFinished', function()
+        vertexBytes(texture, 0, 153, 255, 191)
+        finished = finished .. 'a'
+    end)
+    group:SetScript('OnFinished', function()
+        vertexBytes(texture, 0, 153, 255, 191)
+        finished = finished .. 'g'
+    end)
+"#;
+
 #[test]
-fn vertex_color_animation_interpolates_all_channels_and_restores_on_finish() {
+fn vertex_color_animation_interpolates_all_channels_through_natural_completion() {
+    // Item 49(c): the alpha flag only affects 0x14052dcf0 / 0x140540a30.
+    for final_alpha in [false, true] {
+        let env = setup();
+        configure(&env);
+        env.exec(FINISH_CALLBACKS_LUA).unwrap();
+        env.exec(&format!(
+            "group:SetToFinalAlpha({final_alpha}); group:Play()"
+        ))
+        .unwrap();
+        assert_vertex_bytes(&env, "texture", [255, 51, 0, 64]);
+        env.exec("assert(texture:GetAlpha() == DECODE[64])")
+            .unwrap();
+        env.fire_on_update(0.5).unwrap();
+        assert_vertex_bytes(&env, "texture", [192, 76, 62, 95]);
+        env.fire_on_update(0.5).unwrap();
+        assert_vertex_bytes(&env, "texture", [128, 101, 126, 127]);
+        env.exec("assert(finished == '')").unwrap();
+        env.fire_on_update(1.0).unwrap();
+        env.exec("assert(group:IsDone() and finished == 'ag')")
+            .unwrap();
+        assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
+    }
+}
+
+#[test]
+fn vertex_color_animation_zero_duration_applies_end_color_on_completion() {
     let env = setup();
     configure(&env);
-    env.exec("group:Play(); vertex(texture, 1, 0.2, 0, 0.25)")
+    env.exec(FINISH_CALLBACKS_LUA).unwrap();
+    env.exec("animation:SetDuration(0); group:Play(); assert(finished == '')")
         .unwrap();
-    env.fire_on_update(0.5).unwrap();
-    env.exec("vertex(texture, 0.75, 0.3, 0.25, 0.375)").unwrap();
-    env.fire_on_update(0.5).unwrap();
-    env.exec("vertex(texture, 0.5, 0.4, 0.5, 0.5)").unwrap();
-    env.fire_on_update(1.0).unwrap();
-    env.exec("assert(group:IsDone()); vertex(texture, 0.2, 0.3, 0.4, 0.5)")
+    env.fire_on_update(0.0).unwrap();
+    env.exec("assert(group:IsDone() and finished == 'ag')")
         .unwrap();
+    assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
 }
+
+#[test]
+fn vertex_color_animation_alpha_replaces_texture_scalar() {
+    // clean-room item 48(c): animated alpha replaces GetAlpha scalar, no multiply.
+    let env = setup();
+    configure(&env);
+    env.exec("group:Play(); assert(texture:GetAlpha() == DECODE[64], 'animated scalar did not replace 128')")
+        .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    let alpha: f64 = env.eval("return texture:GetAlpha()").unwrap();
+    assert_eq!(alpha, f64::from(95.0_f32 * f32::from_bits(0x3b80_8081)));
+}
+
+#[test]
+fn vertex_color_animation_does_not_restore_on_stop_or_hide() {
+    // Item 49(d): Stop core (0x14054ba20 / 0x14055f050) does not apply a sample.
+    let env = setup_child_target();
+    for action in ["group:Stop()", "owner:Hide()"] {
+        env.fire_on_update(0.5).unwrap();
+        let before: (f64, f64, f64, f64) = env.eval("return owner.Icon:GetVertexColor()").unwrap();
+        assert_ne!(
+            before.0,
+            decoded(51),
+            "test must leave its original tint before {action}"
+        );
+        env.exec(action).unwrap();
+        env.fire_on_update(0.0).unwrap();
+        let after: (f64, f64, f64, f64) = env.eval("return owner.Icon:GetVertexColor()").unwrap();
+        assert_eq!(
+            after, before,
+            "{action} must preserve the last written color"
+        );
+        env.exec("owner:Show(); group:Play()").unwrap();
+    }
+}
+
+const BOUNCE_SETUP_LUA: &str = r#"
+    animation:SetStartColor(CreateColor(1, 0, 0))
+    animation:SetEndColor(CreateColor(0, 0, 1))
+    animation:SetDuration(2)
+    group:SetLooping("BOUNCE")
+    group:Play()
+"#;
 
 #[test]
 fn vertex_color_animation_source_bounce_and_reverse_use_owner_timeline() {
     let env = setup();
-    env.exec(
-        r#"
-        animation:SetStartColor(CreateColor(1, 0, 0))
-        animation:SetEndColor(CreateColor(0, 0, 1))
-        animation:SetDuration(2)
-        group:SetLooping("BOUNCE")
-        group:Play()
-        "#,
-    )
-    .unwrap();
-    for (elapsed, red, blue) in [
-        (1.0, 0.5, 0.5),
-        (1.0, 0.0, 1.0),
-        (0.5, 0.25, 0.75),
-        (1.5, 1.0, 0.0),
-        (0.5, 0.75, 0.25),
+    env.exec(BOUNCE_SETUP_LUA).unwrap();
+    for (elapsed, bytes) in [
+        (1.0, [128, 0, 126, 255]),
+        (1.0, [0, 0, 255, 255]),
+        (0.5, [64, 0, 190, 255]),
+        (1.5, [255, 0, 0, 255]),
+        (0.5, [192, 0, 62, 255]),
     ] {
         env.fire_on_update(elapsed).unwrap();
-        env.exec(&format!(
-            "vertex(texture, {red}, 0, {blue}, 1); assert(group:IsPlaying())"
-        ))
-        .unwrap();
+        env.exec("assert(group:IsPlaying())").unwrap();
+        assert_vertex_bytes(&env, "texture", bytes);
     }
-    env.exec(
-        "group:Stop(); group:SetLooping('NONE'); group:Play(true); vertex(texture, 0, 0, 1, 1)",
-    )
-    .unwrap();
+    env.exec("group:Stop(); group:SetLooping('NONE'); group:Play(true)")
+        .unwrap();
+    assert_vertex_bytes(&env, "texture", [0, 0, 255, 255]);
     env.fire_on_update(0.5).unwrap();
-    env.exec("vertex(texture, 0.25, 0, 0.75, 1)").unwrap();
+    assert_vertex_bytes(&env, "texture", [64, 0, 190, 255]);
 }
 
 #[test]
 fn vertex_color_animation_smoothing_and_delays_follow_modeled_time_progress() {
     let env = setup();
     configure(&env);
-    env.exec("animation:SetStartDelay(0.5); animation:SetEndDelay(0.5); animation:SetSmoothing('IN'); group:Play()").unwrap();
+    env.exec(
+        "animation:SetStartDelay(0.5); animation:SetEndDelay(0.5); \
+         animation:SetSmoothing('IN'); group:Play()",
+    )
+    .unwrap();
     env.fire_on_update(0.5).unwrap();
-    env.exec("vertex(texture, 1, 0.2, 0, 0.25)").unwrap();
+    assert_vertex_bytes(&env, "texture", [255, 51, 0, 64]);
     env.fire_on_update(0.5).unwrap();
-    env.exec("vertex(texture, 0.9375, 0.225, 0.0625, 0.28125)")
-        .unwrap();
+    assert_vertex_bytes(&env, "texture", [240, 56, 14, 71]);
     env.fire_on_update(1.5).unwrap();
-    env.exec("vertex(texture, 0, 0.6, 1, 0.75)").unwrap();
-    for (mode, progress) in [("NONE", 0.25), ("OUT", 0.4375), ("IN_OUT", 0.125)] {
-        env.exec(&format!("group:Stop(); animation:SetStartDelay(0); animation:SetEndDelay(0); animation:SetSmoothing('{mode}'); group:Play()")).unwrap();
-        env.fire_on_update(0.5).unwrap();
+    assert_vertex_bytes(&env, "texture", [0, 153, 255, 191]);
+    for (mode, bytes) in [
+        ("NONE", [192, 76, 62, 95]),
+        ("OUT", [144, 95, 110, 119]),
+        ("IN_OUT", [224, 63, 30, 79]),
+    ] {
         env.exec(&format!(
-            "vertex(texture, {}, {}, {}, {})",
-            1.0 - progress,
-            0.2 + 0.4 * progress,
-            progress,
-            0.25 + 0.5 * progress
+            "group:Stop(); animation:SetStartDelay(0); animation:SetEndDelay(0); \
+             animation:SetSmoothing('{mode}'); group:Play()"
         ))
         .unwrap();
+        env.fire_on_update(0.5).unwrap();
+        assert_vertex_bytes(&env, "texture", bytes);
     }
 }
 
-#[test]
-fn vertex_color_animation_child_target_is_isolated_and_restored_on_stop_hide_and_replay() {
+const CHILD_TARGET_SETUP_LUA: &str = r#"
+    owner = CreateFrame('Frame', nil, UIParent)
+    owner.Icon = owner:CreateTexture()
+    owner.Other = owner:CreateTexture()
+    owner.Icon:SetVertexColor(0.2, 0.3, 0.4, 0.5)
+    group = owner:CreateAnimationGroup()
+    animation = group:CreateAnimation('VertexColor')
+    animation:SetChildKey('Icon')
+    assert(animation:GetTarget() == owner.Icon)
+"#;
+
+fn setup_child_target() -> WowLuaEnv {
     let env = setup();
-    env.exec(
-        r#"
-        owner = CreateFrame('Frame', nil, UIParent)
-        owner.Icon = owner:CreateTexture()
-        owner.Other = owner:CreateTexture()
-        owner.Icon:SetVertexColor(0.2, 0.3, 0.4, 0.5)
-        group = owner:CreateAnimationGroup()
-        animation = group:CreateAnimation('VertexColor')
-        animation:SetChildKey('Icon')
-        assert(animation:GetTarget() == owner.Icon)
-        "#,
-    )
-    .unwrap();
+    env.exec(CHILD_TARGET_SETUP_LUA).unwrap();
     configure(&env);
     env.exec("group:Play()").unwrap();
-    env.fire_on_update(1.0).unwrap();
-    env.exec(
-        "vertex(owner.Icon, 0.5, 0.4, 0.5, 0.5); vertex(owner.Other, 1, 1, 1, 1); group:Pause()",
-    )
-    .unwrap();
-    env.fire_on_update(0.5).unwrap();
-    env.exec("vertex(owner.Icon, 0.5, 0.4, 0.5, 0.5); group:Play()")
-        .unwrap();
-    env.fire_on_update(0.5).unwrap();
-    env.exec("vertex(owner.Icon, 0.25, 0.5, 0.75, 0.625); group:Stop(); vertex(owner.Icon, 0.2, 0.3, 0.4, 0.5)").unwrap();
-    env.exec("owner.Icon:SetVertexColor(0.8, 0.7, 0.6, 0.9); group:Play()")
-        .unwrap();
-    env.fire_on_update(0.5).unwrap();
-    env.exec("owner:Hide(); assert(not group:IsPlaying()); vertex(owner.Icon, 0.8, 0.7, 0.6, 0.9)")
-        .unwrap();
-    env.exec("owner:Show(); group:Play(); group:SetToFinalAlpha(true); group:Finish()")
-        .unwrap();
-    env.fire_on_update(0.0).unwrap();
-    env.exec("assert(group:IsDone()); vertex(owner.Icon, 0.8, 0.7, 0.6, 0.9)")
-        .unwrap();
+    env
 }
 
 #[test]
-fn vertex_color_animation_xml_matches_lua_source_example() {
-    let env = setup();
-    let addon = tempfile::tempdir().unwrap();
-    std::fs::write(
-        addon.path().join("VertexColorFixture.toc"),
-        "## Title: VertexColorFixture\nVertexColorFixture.xml\n",
-    )
-    .unwrap();
-    std::fs::write(
-        addon.path().join("VertexColorFixture.xml"),
-        r#"<Ui>
+fn vertex_color_animation_child_target_waits_for_cycle_end_on_finish() {
+    let env = setup_child_target();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("group:Pause()").unwrap();
+    assert_vertex_bytes(&env, "owner.Icon", [128, 101, 126, 127]);
+    assert_vertex_bytes(&env, "owner.Other", [255, 255, 255, 255]);
+    env.fire_on_update(0.5).unwrap();
+    env.exec("group:Play()").unwrap();
+    assert_vertex_bytes(&env, "owner.Icon", [128, 101, 126, 127]);
+    env.fire_on_update(0.5).unwrap();
+    assert_vertex_bytes(&env, "owner.Icon", [64, 127, 190, 158]);
+    env.exec("group:Stop()").unwrap();
+    assert_vertex_bytes(&env, "owner.Icon", [64, 127, 190, 158]);
+    env.exec("owner.Icon:SetVertexColor(0.8, 0.7, 0.6, 0.9); group:Play()")
+        .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
+    env.exec("owner:Hide(); assert(not group:IsPlaying())")
+        .unwrap();
+    assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
+    verify_pending_finish_at_cycle_end(&env);
+}
+
+fn verify_pending_finish_at_cycle_end(env: &WowLuaEnv) {
+    // Item 49(b): pending bit (0x1408cd8ad / 0x1408c175d) blocks loop restart.
+    env.exec("owner:Show(); group:SetLooping('REPEAT'); group:Play()")
+        .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec("group:Finish(); assert(group:IsPendingFinish())")
+        .unwrap();
+    assert_vertex_bytes(env, "owner.Icon", [192, 76, 62, 95]);
+    env.fire_on_update(0.5).unwrap();
+    env.exec("assert(group:IsPlaying() and group:IsPendingFinish())")
+        .unwrap();
+    assert_vertex_bytes(env, "owner.Icon", [128, 101, 126, 127]);
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(group:IsDone() and not group:IsPendingFinish())")
+        .unwrap();
+    assert_vertex_bytes(env, "owner.Icon", [0, 153, 255, 191]);
+    assert_vertex_bytes(env, "owner.Other", [255, 255, 255, 255]);
+}
+
+const XML_FIXTURE_XML: &str = r#"<Ui>
         <Frame name="VertexColorFixture" parent="UIParent">
             <Layers><Layer><Texture parentKey="Icon">
                 <Animations><AnimationGroup parentKey="Colors" looping="BOUNCE">
@@ -235,29 +332,42 @@ fn vertex_color_animation_xml_matches_lua_source_example() {
                 </AnimationGroup></Animations>
             </Texture></Layer></Layers>
         </Frame>
-    </Ui>"#,
+    </Ui>"#;
+
+const XML_RUNTIME_LUA: &str = r#"
+    animation:SetStartColor(CreateColor(1, 0, 0))
+    animation:SetEndColor(CreateColor(0, 0, 1))
+    animation:SetDuration(2)
+    group:SetLooping('BOUNCE')
+    local xml = VertexColorFixture.Icon.Colors.Color
+    rgba(xml:GetStartColor(), 1, 0, 0, 1)
+    rgba(xml:GetEndColor(), 0, 0, 1, 1)
+    VertexColorFixture.Icon.Colors:Play(); group:Play()
+"#;
+
+#[test]
+fn vertex_color_animation_xml_matches_lua_source_example() {
+    let env = setup();
+    let addon = tempfile::tempdir().unwrap();
+    std::fs::write(
+        addon.path().join("VertexColorFixture.toc"),
+        "## Title: VertexColorFixture\nVertexColorFixture.xml\n",
     )
     .unwrap();
+    std::fs::write(addon.path().join("VertexColorFixture.xml"), XML_FIXTURE_XML).unwrap();
     load_addon(
         &env.loader_env(),
         &addon.path().join("VertexColorFixture.toc"),
     )
     .unwrap();
-    env.exec(
-        r#"
-        animation:SetStartColor(CreateColor(1, 0, 0))
-        animation:SetEndColor(CreateColor(0, 0, 1))
-        animation:SetDuration(2)
-        group:SetLooping('BOUNCE')
-        local xml = VertexColorFixture.Icon.Colors.Color
-        rgba(xml:GetStartColor(), 1, 0, 0, 1)
-        rgba(xml:GetEndColor(), 0, 0, 1, 1)
-        VertexColorFixture.Icon.Colors:Play(); group:Play()
-    "#,
-    )
-    .unwrap();
-    for delta in [0.5, 1.5, 0.5] {
+    env.exec(XML_RUNTIME_LUA).unwrap();
+    for (delta, bytes) in [
+        (0.5, [192, 0, 62, 255]),
+        (1.5, [0, 0, 255, 255]),
+        (0.5, [64, 0, 190, 255]),
+    ] {
         env.fire_on_update(delta).unwrap();
-        env.exec("local r, g, b, a = texture:GetVertexColor(); vertex(VertexColorFixture.Icon, r, g, b, a)").unwrap();
+        assert_vertex_bytes(&env, "texture", bytes);
+        assert_vertex_bytes(&env, "VertexColorFixture.Icon", bytes);
     }
 }

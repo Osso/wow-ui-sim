@@ -294,21 +294,21 @@ fn apply_texture(
     settings: &AttachmentSettings,
 ) {
     let id = attachment.texture_id;
-    if let AttachmentSource::Atlas(name) = source
-        && let Some(lookup) = crate::atlas::get_render_atlas_info(name)
-    {
-        let info = lookup.info;
-        let slot = (
-            info.left_tex_coord,
-            info.right_tex_coord,
-            info.top_tex_coord,
-            info.bottom_tex_coord,
-        );
-        apply_atlas_to_frame(&mut sim.widgets, id, name, &lookup, slot, false);
-    }
+    apply_attachment_atlas(sim, id, source);
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
         return;
     };
+    set_attachment_texture_source(frame, source);
+    frame.color_texture = None;
+    frame.set_size(attachment.width, attachment.height);
+    // S8L: explicit coordinates are passed to the texture. Their composition
+    // with atlas coordinates is UNKNOWN; this uses the texture's SetTexCoord.
+    apply_rect_tex_coords(frame, settings.tex_coords);
+    frame.vertex_color = Some(crate::widget::VertexColor::Raw(settings.color));
+    frame.desaturated = settings.desaturation > 0.0;
+}
+
+fn set_attachment_texture_source(frame: &mut crate::widget::Frame, source: &AttachmentSource) {
     match source {
         AttachmentSource::Texture { path, file_data_id } => {
             frame.texture = path.clone();
@@ -324,13 +324,21 @@ fn apply_texture(
         }
         AttachmentSource::Atlas(_) => {}
     }
-    frame.color_texture = None;
-    frame.set_size(attachment.width, attachment.height);
-    // S8L: explicit coordinates are passed to the texture. Their composition
-    // with atlas coordinates is UNKNOWN; this uses the texture's SetTexCoord.
-    apply_rect_tex_coords(frame, settings.tex_coords);
-    frame.vertex_color = Some(settings.color);
-    frame.desaturated = settings.desaturation > 0.0;
+}
+
+fn apply_attachment_atlas(sim: &mut SimState, id: u64, source: &AttachmentSource) {
+    if let AttachmentSource::Atlas(name) = source
+        && let Some(lookup) = crate::atlas::get_render_atlas_info(name)
+    {
+        let info = lookup.info;
+        let slot = (
+            info.left_tex_coord,
+            info.right_tex_coord,
+            info.top_tex_coord,
+            info.bottom_tex_coord,
+        );
+        apply_atlas_to_frame(&mut sim.widgets, id, name, &lookup, slot, false);
+    }
 }
 
 /// WM63 S8L anchor table against the selected text object. Renderer clipping
