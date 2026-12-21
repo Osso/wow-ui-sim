@@ -120,7 +120,7 @@ fn vertex_color_animation_endpoints_are_independent_color_objects() {
 
 #[test]
 fn vertex_color_animation_interpolates_all_channels_and_keeps_last_color_on_finish() {
-    // clean-room item 48(b): integer byte interpolation; 48(d): Finish does not restore.
+    // Clean-room item 48(b): integer byte interpolation.
     let env = setup();
     configure(&env);
     env.exec("group:Play(); vertexBytes(texture, 255, 51, 0, 64)")
@@ -150,7 +150,6 @@ fn vertex_color_animation_alpha_replaces_texture_scalar() {
 
 #[test]
 fn vertex_color_animation_does_not_restore_on_stop_hide_or_finish() {
-    // Item 48(d): compare observed colors independently of the interpolation math.
     let env = setup_child_target();
     for action in ["group:Stop()", "owner:Hide()", "group:Finish()"] {
         env.fire_on_update(0.5).unwrap();
@@ -252,7 +251,6 @@ fn setup_child_target() -> WowLuaEnv {
 
 #[test]
 fn vertex_color_animation_child_target_persists_last_color_on_stop_hide_and_finish() {
-    // clean-room item 48(d): Stop, Hide and Finish do not restore the saved color.
     let env = setup_child_target();
     env.fire_on_update(1.0).unwrap();
     env.exec("group:Pause()").unwrap();
