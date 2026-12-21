@@ -4,7 +4,8 @@ use crate::lua_api::LoaderEnv;
 use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
-    escape_lua_string, get_size_values, lua_frame_ref_by_id, lua_table_field_ref,
+    emit_region_parent_refs, emit_region_size, escape_lua_string, lua_frame_ref_by_id,
+    lua_table_field_ref,
 };
 use super::helpers_anim::generate_animation_group_code;
 use super::xml_lua_args::XmlLuaArgs;
@@ -54,19 +55,6 @@ fn emit_tex_coords_code(texture: &crate::xml::TextureXml) -> String {
     String::new()
 }
 
-fn emit_size_code(texture: &crate::xml::TextureXml) -> String {
-    if let Some(size) = &texture.size {
-        let (x, y) = get_size_values(size);
-        return match (x, y) {
-            (Some(x), Some(y)) => format!("\n        tex:SetSize({}, {})\n        ", x, y),
-            (Some(x), None) => format!("\n        tex:SetWidth({})\n        ", x),
-            (None, Some(y)) => format!("\n        tex:SetHeight({})\n        ", y),
-            _ => String::new(),
-        };
-    }
-    String::new()
-}
-
 /// Generate Lua code for texture source (file or atlas) and size.
 ///
 /// `is_mask`: MaskTextures default to `useAtlasSize=true` when not explicit,
@@ -78,7 +66,7 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_file_code(texture));
     code.push_str(&emit_atlas_code(texture, is_mask));
     code.push_str(&emit_tex_coords_code(texture));
-    code.push_str(&emit_size_code(texture));
+    code.push_str(&emit_region_size("tex", texture.size.as_ref()));
     code.push_str(intrinsic_file_size_code(texture));
     code
 }
@@ -216,36 +204,17 @@ fn emit_tiling_flags_code(texture: &crate::xml::TextureXml) -> String {
     code
 }
 
-fn emit_parent_key_code(texture: &crate::xml::TextureXml) -> String {
-    let mut code = String::new();
-    if let Some(key) = &texture.parent_key {
-        let parent_field = lua_table_field_ref("parent", key);
-        code.push_str(&format!(
-            r#"
-        {} = tex
-        "#,
-            parent_field
-        ));
-    }
-    if let Some(parent_array) = &texture.parent_array {
-        let array_ref = lua_table_field_ref("parent", parent_array);
-        code.push_str(&format!(
-            r#"
-        {array_ref} = {array_ref} or {{}}
-        table.insert({array_ref}, tex)
-        "#,
-        ));
-    }
-    code
-}
-
 /// Generate Lua code for texture visual properties (color, tiling, parentKey).
 fn generate_texture_visual_code(texture: &crate::xml::TextureXml) -> String {
     let mut code = String::new();
     code.push_str(&emit_color_code(texture));
     code.push_str(&emit_gradient_code(texture));
     code.push_str(&emit_tiling_flags_code(texture));
-    code.push_str(&emit_parent_key_code(texture));
+    code.push_str(&emit_region_parent_refs(
+        "tex",
+        texture.parent_key.as_deref(),
+        texture.parent_array.as_deref(),
+    ));
     code
 }
 

@@ -317,6 +317,8 @@ fn direct_layer_parent_key_child(
             );
             Some((parent_key, child_name))
         }
+        // The layer batch publishes VectorGraphics keys; never repair them with a Texture.
+        crate::xml::LayerElement::VectorGraphics(_) => None,
     }
 }
 

@@ -1,4 +1,4 @@
-//! Batched creation of layer children (textures and fontstrings).
+//! Batched creation of layered regions.
 //!
 //! Instead of one `env.exec()` per texture/fontstring, collects all Lua code
 //! into a single chunk with `do...end` scoping, executes once, then applies
@@ -15,6 +15,7 @@ use super::xml_fontstring::{
 };
 use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::{apply_texture_animations_xml, build_texture_lua};
+use super::xml_vector_graphics::build_vector_graphics_lua;
 
 struct CollectedTexture<'a> {
     texture: &'a xml::TextureXml,
@@ -101,7 +102,7 @@ fn collected_texture_for<'a>(
         xml::LayerElement::Texture(t) => (t, false, false),
         xml::LayerElement::Line(t) => (t, false, true),
         xml::LayerElement::MaskTexture(t) => (t, true, false),
-        xml::LayerElement::FontString(_) => return None,
+        xml::LayerElement::FontString(_) | xml::LayerElement::VectorGraphics(_) => return None,
     };
     Some(CollectedTexture {
         texture,
@@ -137,7 +138,7 @@ fn append_single_texture<'a>(
     batch.add(&code, "tex", LayerChild::texture(ct.texture, &resolved));
 }
 
-/// Append code for all layer children (textures + fontstrings) in XML document order.
+/// Append code for layer children in XML document order.
 ///
 /// Order matters: an element's anchor `relativeKey="$parent.SiblingKey"` resolves at
 /// SetPoint time by reading the sibling from the parent table, so the sibling must
@@ -157,17 +158,49 @@ fn append_layer_children_code<'a>(
     };
     for layer in frame.layers().flat_map(|layers| &layers.layers) {
         let level = layer.level.as_deref().unwrap_or(default_level);
-        let sub = layer.texture_sub_level.unwrap_or(0);
-        for element in &layer.elements {
-            if let xml::LayerElement::FontString(fs) = element {
-                append_single_fontstring(fs, parent_ref, name_parent, level, sub, batch);
-                timing.fontstring_count += 1;
-            } else if let Some(ct) = collected_texture_for(element, level, sub) {
-                append_single_texture(&ct, parent_ref, name_parent, batch);
-                timing.texture_count += 1;
-            }
+        append_layer_block(layer, level, parent_ref, name_parent, batch, timing);
+    }
+}
+
+fn append_layer_block<'a>(
+    layer: &'a xml::LayerXml,
+    level: &str,
+    parent_ref: &str,
+    name_parent: &str,
+    batch: &mut LayerBatch<'a>,
+    timing: &mut LoadTiming,
+) {
+    let sub = layer.texture_sub_level.unwrap_or(0);
+    for element in &layer.elements {
+        if let xml::LayerElement::FontString(fs) = element {
+            append_single_fontstring(fs, parent_ref, name_parent, level, sub, batch);
+            timing.fontstring_count += 1;
+        } else if crate::client_profile::HAS_VECTOR_GRAPHICS
+            && let xml::LayerElement::VectorGraphics(graphics) = element
+        {
+            append_vector_graphics(graphics, parent_ref, name_parent, level, batch);
+        } else if let Some(ct) = collected_texture_for(element, level, sub) {
+            append_single_texture(&ct, parent_ref, name_parent, batch);
+            timing.texture_count += 1;
         }
     }
+}
+
+fn append_vector_graphics(
+    graphics: &xml::VectorGraphicsXml,
+    parent_ref: &str,
+    name_parent: &str,
+    level: &str,
+    batch: &mut LayerBatch<'_>,
+) {
+    let code = build_vector_graphics_lua(graphics, parent_ref, name_parent, level, &mut batch.args);
+    let child = LayerChild {
+        parent_key: graphics.parent_key.clone(),
+        parent_array: graphics.parent_array.clone(),
+        animated: None,
+        text: None,
+    };
+    batch.add(&code, "vg", child);
 }
 
 fn append_single_fontstring(

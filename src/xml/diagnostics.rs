@@ -3,6 +3,7 @@
 use super::warning_schema::{XmlProductSchema, XmlTagSchema, active};
 use quick_xml::events::Event;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 #[derive(Clone, Debug)]
 pub struct XmlIntrinsic {
@@ -292,8 +293,13 @@ impl XmlWarningPass<'_> {
             self.status_line = Some(node.line);
         }
         let tag = static_tag.or_else(|| self.schema.tag(&self.intrinsics.get(&lower)?.base_tag));
-        let Some(tag) = self.admit_tag(node, tag, parent_children, parent_containment_warnings)
-        else {
+        let Some(tag) = self.admit_tag(
+            node,
+            tag,
+            parent,
+            parent_children,
+            parent_containment_warnings,
+        ) else {
             return;
         };
         self.update_status_line(node, &lower, parent);
@@ -308,9 +314,16 @@ impl XmlWarningPass<'_> {
         &mut self,
         node: &Node,
         tag: Option<&'static XmlTagSchema>,
+        parent: &str,
         parent_children: &[&str],
         parent_containment_warnings: bool,
     ) -> Option<&'static XmlTagSchema> {
+        if crate::client_profile::HAS_VECTOR_GRAPHICS
+            && parent == "layer"
+            && node.name.eq_ignore_ascii_case("vectorgraphics")
+        {
+            return Some(&VECTOR_GRAPHICS_LAYER_TAG);
+        }
         if let Some(tag) = tag
             && tag
                 .supertypes
@@ -365,7 +378,10 @@ impl XmlWarningPass<'_> {
         // Native 27h: the Frame walker leaves accepted region, anchor and handler writes in place.
         if FRAME_CURSOR_WRITERS.contains(&lower)
             || (parent == "layer"
-                && matches!(lower, "texture" | "fontstring" | "line" | "masktexture"))
+                && matches!(
+                    lower,
+                    "texture" | "fontstring" | "line" | "masktexture" | "vectorgraphics"
+                ))
             || (parent == "anchors" && lower == "anchor")
         {
             self.status_line = Some(node.line);
@@ -379,6 +395,31 @@ fn status_cursor_enabled() -> bool {
         feature = "client-wowforever"
     ))
 }
+
+// Blizzard's UI.xsd admits this under Layer, unlike the Wowless schema export.
+static VECTOR_GRAPHICS_LAYER_TAG: LazyLock<XmlTagSchema> = LazyLock::new(|| {
+    let mut children = vec![
+        "animations",
+        "anchors",
+        "forbiddenaspects",
+        "keyvalues",
+        "mixins",
+        "scripts",
+        "size",
+    ];
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        children.push("color");
+    }
+    XmlTagSchema {
+        supertypes: Vec::new(),
+        children,
+        root: false,
+        containment_warnings: false,
+        has_intrinsic_attr: false,
+        has_name_attr: true,
+        warns_looping: false,
+    }
+});
 
 const FRAME_CURSOR_WRITERS: &[&str] = &[
     "archaeologydigsiteframe",

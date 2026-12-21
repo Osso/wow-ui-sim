@@ -251,6 +251,37 @@ pub fn lua_table_field_ref(table_expr: &str, key: &str) -> String {
     }
 }
 
+pub(super) fn emit_region_size(region: &str, size: Option<&crate::xml::SizeXml>) -> String {
+    let Some(size) = size else {
+        return String::new();
+    };
+    match get_size_values(size) {
+        (Some(x), Some(y)) => format!("\n        {region}:SetSize({x}, {y})\n        "),
+        (Some(x), None) => format!("\n        {region}:SetWidth({x})\n        "),
+        (None, Some(y)) => format!("\n        {region}:SetHeight({y})\n        "),
+        (None, None) => String::new(),
+    }
+}
+
+pub(super) fn emit_region_parent_refs(
+    region: &str,
+    parent_key: Option<&str>,
+    parent_array: Option<&str>,
+) -> String {
+    let mut code = String::new();
+    if let Some(key) = parent_key {
+        let parent_field = lua_table_field_ref("parent", key);
+        code.push_str(&format!("\n        {parent_field} = {region}\n        "));
+    }
+    if let Some(key) = parent_array {
+        let array_ref = lua_table_field_ref("parent", key);
+        code.push_str(&format!(
+            "\n        {array_ref} = {array_ref} or {{}}\n        table.insert({array_ref}, {region})\n        "
+        ));
+    }
+    code
+}
+
 /// Return a Lua expression that references a frame by its global name.
 ///
 /// Uses `_G["name"]` to safely handle frame names containing characters
