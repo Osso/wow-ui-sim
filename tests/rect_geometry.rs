@@ -829,9 +829,9 @@ fn check_font_change_invalidates_fixed_rect(change: &str) {
     env.exec(
         r#"
         assert(not Text:IsRectValid(), 'changed font left the fixed rectangle valid')
-        assert(Text:GetStringWidth() > OldWidth)
+        assert(Text:GetStringWidth() > OldWidth, 'changed font did not supply the larger font')
         local _, _, w, h = Text:GetScaledRect()
-        assert(w == 200 and h == 60)
+        assert(w == 200 and h == 60, 'font change replaced explicit dimensions')
     "#,
     )
     .unwrap();
