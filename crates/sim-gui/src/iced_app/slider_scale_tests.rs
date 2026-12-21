@@ -23,10 +23,7 @@ fn slider_scale_thumb_local_endpoints_without_query_priming() {
     }
 }
 
-fn create_slider_fixture(orientation: &str) -> WowLuaEnv {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+const SCALED_SLIDER_FIXTURE_LUA: &str = r#"
         UIParent:SetScale(1)
         scaleAncestor = CreateFrame("Frame", "ScaleAncestor", UIParent)
         scaleAncestor:SetSize(400, 400)
@@ -36,13 +33,15 @@ fn create_slider_fixture(orientation: &str) -> WowLuaEnv {
         scaleSlider:SetSize(160, 40)
         scaleSlider:SetMinMaxValues(10, 110)
         scaleSlider:SetValue(60)
-        scaleThumb = scaleSlider:GetThumbTexture()
+        scaleThumb = scaleSlider:CreateTexture()
         scaleThumb:SetSize(18, 24)
         scaleThumb:SetColorTexture(1, 0, 1, 1)
         scaleSlider:SetThumbTexture(scaleThumb)
-        "#,
-    )
-    .unwrap();
+        "#;
+
+fn create_slider_fixture(orientation: &str) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(SCALED_SLIDER_FIXTURE_LUA).unwrap();
     if orientation == "VERTICAL" {
         env.exec("scaleSlider:SetOrientation('VERTICAL'); scaleSlider:SetSize(40, 160)")
             .unwrap();

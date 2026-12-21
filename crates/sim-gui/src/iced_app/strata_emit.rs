@@ -723,50 +723,57 @@ mod tests {
         assert_batch_bytes_match(&before, &after);
     }
 
-    #[test]
-    fn slider_thumb_render_rect_tracks_mutations_without_query_side_effects() {
-        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-        env.exec(
-            r#"
+    const RENDER_SLIDER_FIXTURE_LUA: &str = r#"
             slider = CreateFrame("Slider", "RenderModelSlider", UIParent)
             slider:SetSize(160, 40)
             slider:SetPoint("CENTER")
             slider:SetMinMaxValues(10, 110)
             slider:SetValue(60)
-            thumb = slider:GetThumbTexture()
+            thumb = slider:CreateTexture()
             thumb:SetSize(18, 24)
             thumb:SetColorTexture(1, 0, 1, 1)
             slider:SetThumbTexture(thumb)
             ordinary = slider:CreateTexture("RenderModelOrdinary")
             ordinary:SetSize(18, 24)
-        "#,
+        "#;
+
+    fn render_slider_thumb(
+        env: &wow_ui_sim::lua_api::WowLuaEnv,
+    ) -> (wow_ui_sim::LayoutRect, wow_ui_sim::LayoutRect) {
+        let state_handle = env.state();
+        let mut state = state_handle.borrow_mut();
+        // Match normal pre-render resolution, without any Lua geometry query.
+        state.ensure_layout_rects();
+        let slider_id = state.widgets.get_id_by_name("RenderModelSlider").unwrap();
+        let slider = state.widgets.get(slider_id).unwrap();
+        let thumb_id = slider.children_keys["ThumbTexture"];
+        let ordinary_id = state.widgets.get_id_by_name("RenderModelOrdinary").unwrap();
+        let list = build_render_list(
+            &[thumb_id, ordinary_id],
+            &state.widgets,
+            (state.screen_width, state.screen_height),
+        );
+        assert_eq!(list.len(), 1, "ordinary unanchored texture stays omitted");
+        assert_eq!(list[0].0, thumb_id);
+        (
+            list[0].1,
+            state.widgets.get(slider_id).unwrap().layout_rect.unwrap(),
         )
-        .unwrap();
-        let render_thumb = || {
-            let state_handle = env.state();
-            let mut state = state_handle.borrow_mut();
-            // Match normal pre-render resolution, without any Lua geometry query.
-            state.ensure_layout_rects();
-            let slider_id = state.widgets.get_id_by_name("RenderModelSlider").unwrap();
-            let slider = state.widgets.get(slider_id).unwrap();
-            let thumb_id = slider.children_keys["ThumbTexture"];
-            let ordinary_id = state.widgets.get_id_by_name("RenderModelOrdinary").unwrap();
-            let list = build_render_list(
-                &[thumb_id, ordinary_id],
-                &state.widgets,
-                (state.screen_width, state.screen_height),
-            );
-            assert_eq!(list.len(), 1, "ordinary unanchored texture stays omitted");
-            assert_eq!(list[0].0, thumb_id);
-            (
-                list[0].1,
-                state.widgets.get(slider_id).unwrap().layout_rect.unwrap(),
-            )
-        };
+    }
+
+    fn assert_thumb_centered(thumb: wow_ui_sim::LayoutRect, track: wow_ui_sim::LayoutRect) {
+        assert!((thumb.x + thumb.width / 2.0 - track.x - track.width / 2.0).abs() < 0.01);
+        assert!((thumb.y + thumb.height / 2.0 - track.y - track.height / 2.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn slider_thumb_render_rect_tracks_mutations_without_query_side_effects() {
+        let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(RENDER_SLIDER_FIXTURE_LUA).unwrap();
+        let render_thumb = || render_slider_thumb(&env);
         let (mid, track) = render_thumb();
         assert_eq!((mid.width, mid.height), (18.0, 24.0));
-        assert!((mid.x + mid.width / 2.0 - track.x - track.width / 2.0).abs() < 0.01);
-        assert!((mid.y + mid.height / 2.0 - track.y - track.height / 2.0).abs() < 0.01);
+        assert_thumb_centered(mid, track);
         env.exec("slider:SetValue(35)").unwrap();
         let (low, _) = render_thumb();
         assert!(low.x < mid.x);
@@ -776,13 +783,7 @@ mod tests {
         env.exec("slider:SetOrientation('VERTICAL'); slider:SetSize(40, 160)")
             .unwrap();
         let (vertical_mid, track) = render_thumb();
-        assert!(
-            (vertical_mid.x + vertical_mid.width / 2.0 - track.x - track.width / 2.0).abs() < 0.01
-        );
-        assert!(
-            (vertical_mid.y + vertical_mid.height / 2.0 - track.y - track.height / 2.0).abs()
-                < 0.01
-        );
+        assert_thumb_centered(vertical_mid, track);
         env.exec("slider:SetValue(50)").unwrap();
         let (down, _) = render_thumb();
         assert!(
