@@ -1,3 +1,7 @@
+## [2026-12-20] implementation | CreateAnimation inherited nodes
+
+[Item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records native entry errors, cross-kind lookup, and nonfatal traversal cycles.
+
 ## [2026-12-20] investigation | Wowless and native behavior
 
 [Native widget argument and parent-key rules](systems/lua-api.md#native-widget-argument-and-parent-key-rules) record the live lookup and nil-return boundaries. See also [XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), and [string trimming](../specs/string-trim.md).

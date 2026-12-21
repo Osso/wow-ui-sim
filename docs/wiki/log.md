@@ -1,3 +1,7 @@
+## [2026-12-20] implementation | CreateAnimation inherited nodes
+
+Recorded [item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43): missing or active entry nodes fail before append; cycles found during traversal do not undo creation.
+
 ## [2026-12-20] implementation | Forbidden view review
 
 Separated [named-view field policy](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views) from native evidence and recorded [public parent-key identity](systems/lua-api.md#native-widget-argument-and-parent-key-rules), PTR evidence limits, and the retained [Wowless-only heartbeat rules](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17).

@@ -427,6 +427,7 @@ macro_rules! build_empty_sim_state {
             pending_texture_preloads: $collections.pending_texture_preloads,
             animation_groups: $collections.animation_groups,
             active_animation_groups: $collections.active_animation_groups,
+            active_animation_template_nodes: HashSet::new(),
             next_anim_group_id: $runtime.next_anim_group_id,
             anim_frame_to_group: $collections.anim_frame_to_group,
             anim_frame_to_anim: $collections.anim_frame_to_anim,

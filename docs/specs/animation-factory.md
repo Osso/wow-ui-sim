@@ -1,6 +1,6 @@
 # Animation factory
 
-`SimpleAnimGroup:CreateAnimation(animationType?, name?, templateName?)` returns an owned animation. Both pinned revisions have the same optional arguments; PTR adds an `AddAnimations` forbidden-aspect check. [Pinned register](../../data/patch-api/sources/12.1.5-register.json). Virtual XML animation definitions are separate from frame/group templates; see [XML templates](../xml-template-system.md).
+`SimpleAnimGroup:CreateAnimation(animationType?, name?, templateName?)` returns an owned animation. Both pinned revisions have the same optional arguments; PTR adds an `AddAnimations` forbidden-aspect check. [Pinned register](../../data/patch-api/sources/12.1.5-register.json). The factory uses the requested animation type and resolves the template as an XML node; see [item 43 evidence](../wiki/systems/xml-template-system.md#createanimation-inherited-nodes-item-43).
 
 ## What it must do
 
@@ -13,7 +13,9 @@
 - [x] `CreateAnimation` and `CreateAnimationGroup` take one literal virtual template name. A comma-separated list is not a valid name. A group instance gets the template's looping mode and child animations without publishing its declaration's name or parent key.
 - [x] Preserve requested runtime type, name, and owner. Template `name`, `virtual`, and `parentKey` do not replace instance identity.
 - [x] Apply timing, alpha, flipbook, supported target configuration, KeyValues, and Scripts before a single `OnLoad` invocation. Inline instance parent keys are bound before that callback; inherited script chaining follows existing loader rules.
-- [x] Reject unknown template names and inheritance cycles before factory instance allocation; do not silently ignore them. This is simulator error policy, not verified native error behavior.
+- [x] Match the literal template name case-insensitively for ASCII; do not trim it. A registered Frame node is valid without changing the requested animation type.
+- [x] Reject a missing node or a node already active on entry before allocation, global publication, or append. The exact errors are `<Group>:CreateAnimation(): Couldn't find inherited node "NAME"` and `<Group>:CreateAnimation(): Recursively inherited node "NAME"`. Use the group name or `AnimationGroup` for an unnamed group. When formatting is tainted, append `\nLua Taint: SOURCE`.
+- [x] Append before following inheritance. If traversal encounters an active node, skip that edge, record `Recursively inherited node: NAME` as a nonfatal XML diagnostic, and keep the animation. The simulator uses its existing XML warning queue.
 - [x] Clear the animation registry with other template registries when creating a fresh environment.
 - [x] Preserve inline XML animations and inherited animation-group templates on PTR and earlier retail.
 
@@ -34,11 +36,11 @@ Forever's captured hierarchy places `Translation` under `TranslationBase` and
 
 ## Implementation inventory
 
-- `src/xml/animation_templates.rs`: dedicated virtual-animation registry and checked inheritance resolution.
-- `src/xml/types_animation.rs`, `src/xml/types.rs`: animation attributes/children and top-level typed tags.
+- `crates/sim-xml/src/animation_templates.rs`: typed virtual-animation registry, factory lookup across XML node kinds, and checked inline inheritance resolution.
+- `crates/sim-xml/src/types_animation.rs`, `crates/sim-xml/src/types.rs`: animation attributes/children and top-level typed tags.
 - `src/loader/xml_file.rs`: registration of virtual animation declarations.
 - `src/loader/helpers_anim.rs`: shared property, key-value, script, and inline-instance application.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/templates.rs`: compile checked template application before allocation, then apply to the registered instance.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/templates.rs`: check the entry node before allocation; traverse and apply to the registered instance.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/creation.rs`: optional-template factory integration and named-instance publication.
 
 ## Tests asserting this spec
@@ -47,7 +49,7 @@ Forever's captured hierarchy places `Translation` under `TranslationBase` and
   adoption by the selected Blizzard `CustomAuraButton`, including ownership and
   forbidden-object partitioning.
 - `tests/animation_factory.rs`: retained real TOC/XML regression, optional arguments, named lifecycle.
-- `tests/animation_factory_templates.rs`: inheritance, alpha/flipbook configuration, child target, KeyValues/scripts, OnLoad ordering, instance isolation, invalid/cyclic templates, fresh-environment clearing, and inline/group inheritance.
+- `tests/animation_factory_templates.rs`: exact entry errors, no append on entry failure, Frame acceptance, traversal-cycle append and warning, literal name matching, and inherited properties and script behavior.
 - `tests/xml_animation_group_onload.rs`, `tests/animation_group.rs`: existing regressions.
 
 Focused proof at `61eb0d358`: **93 passed per profile** (PTR and earlier retail), with no failures or compiler warnings. The retained `8819650b5` fixture and expanded tests first failed on missing template application. A second RED test established missing global KeyValues and update-script application before reusing the existing XML value formatter and binding `OnUpdate`.
@@ -60,13 +62,13 @@ Profiles ran separately. Logs: `/tmp/animation-templates-61eb0d358-{ptr,retail}.
 
 ## Audit credit boundary
 
-The PTR `changed:SimpleAnimGroup.CreateAnimation` row is best-effort/behavioral from committed code/test/spec review at `df07f0c37` over implementation commits `b171612210` and `61eb0d358`. Credit is limited to the checked ordinary factory, XML-template, supported-field, script, isolation, simulator-error, and PTR/earlier-retail profile behavior above. The generated PTR `AddAnimations` forbidden-aspect check, `SecretArguments`/security enforcement, native coercion, unsupported engine fields, and native error semantics are unverified.
+The PTR `changed:SimpleAnimGroup.CreateAnimation` row is best-effort/behavioral from committed code/test/spec review at `df07f0c37` over implementation commits `b171612210` and `61eb0d358`. That historical credit covers the ordinary factory, supported XML fields and scripts, isolation, and PTR/earlier-retail behavior. The item 43 tests cover the entry and traversal rules above for Retail and Forever. They do not establish PTR `AddAnimations` enforcement, `SecretArguments` enforcement, native coercion, or unsupported engine fields.
 
 ## Known gaps (current cycle)
 - [ ] Existing engine methods for transforms/origin and named/key targets remain no-ops; XML values are dispatched through the shared path, not claimed as functional motion/target support. `childKey` targeting is tested.
-- [ ] Rotation `radians`, path control points/curve, and texture-coordinate offsets have no shared XML application support. No implementation claim for those fields, vertex-color animation data, or native coercion/errors.
-- [ ] Template script runtime errors can occur after instance registration. Unknown names/cycles and generated-chunk syntax errors are checked before factory allocation; arbitrary script failures are not transactional.
-- [ ] Native lifecycle, script environment/security, template-type compatibility, and forbidden-aspect behavior remain unverified.
+- [ ] Rotation `radians`, path control points/curve, and texture-coordinate offsets have no shared XML application support. No implementation claim for those fields or vertex-color animation data.
+- [ ] Errors from generated chunks or template scripts can occur after registration. Rollback, missing descendants, and obscured wrapper tails are outside the item 43 evidence.
+- [ ] The simulator's XML warning queue does not store native severity metadata. The full cross-kind field map, native callback boundaries, and broader script security are unverified.
 
 ## Out of scope
 

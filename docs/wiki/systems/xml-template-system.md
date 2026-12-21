@@ -58,6 +58,20 @@ Region and animation factories fold ASCII letter case in XML template names but 
 
 XML region enums are resolved before updating widget state. The lower-case attribute spellings `justifyh`, `justifyv`, `alphamode`, and `scaleanimationmode` map to the same declarations as the Blizzard camel-case spellings. In `EncounterWarningsViewElements.xml`, `EncounterWarningsTextElementTemplate` declares `scaleAnimationMode="Vertex"`; The modeled getter exposes this declaration on `CriticalEncounterWarnings.View.Text`. This does not establish renderer parity for scale animations.
 
+### CreateAnimation inherited nodes (item 43)
+
+**VERIFIED (clean-room item 43, Retail 70688 and Forever 70707):** `CreateAnimation` finds one literal XML node with ASCII case folding and no trimming. It rejects a missing or already active entry before allocation and append. It does not reject a registered node by tag; the requested animation type selects the class. An inheritance edge to an active node writes `Recursively inherited node: NAME` at severity 1 after the animation is appended. It does not raise a Lua error. The [animation factory contract](../../specs/animation-factory.md) gives the exact entry errors.
+
+| Evidence | Retail 70688 | Forever 70707 |
+|---|---|---|
+| Binding → handler → factory → node finder | `0x144981280` → `0x1408cc9c0` → `0x14054c190` → `0x140586550` | `0x144de9510` → `0x1408c08f0` → `0x14055f7c0` → `0x14059a370` |
+| Missing / active-entry literals | `0x1440212c0` / `0x1440212e8` | `0x1440711c0` / `0x1440711a0` |
+| Entry error raise / traversal status | `0x14396cfd0` / `0x14055702f` | `0x1439c53b0` / `0x14056a65f` |
+
+**INFERRED (simulator mapping):** The factory checks the entry against the XML registries, appends the instance, then runs the inherited property and script-installation phases. An active name stays on the current application path, including during KeyValue evaluation. It is no longer active when the final `OnLoad` runs. A repeated traversal edge uses the same nonfatal warning queue as XML validation. The inline XML and animation-group factories keep their prior checks.
+
+**UNKNOWN / unmodeled:** Native callback scope for the active flag, the full cross-kind field map, delivery from the native severity-1 collector, and obscured wrapper tails. The simulator warning queue stores text, not severity.
+
 ## XML-to-Widget Conversion (`src/loader/xml_frame.rs`)
 
 `create_frame_from_xml()` pipeline for each non-virtual frame:
