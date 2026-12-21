@@ -86,7 +86,7 @@ impl WidgetRegistry {
         }
     }
 
-    fn mark_deferred_dependent(&mut self, id: u64) {
+    pub(crate) fn mark_deferred_dependent(&mut self, id: u64) {
         if self.widgets.contains_key(&id) {
             self.mark_rect_dirty(id);
             self.heartbeat_deferred_ids.insert(id);

@@ -493,6 +493,12 @@ impl SimState {
                 .as_ref()
                 .is_some_and(|demanded| !demanded.contains(&id))
             {
+                if widgets
+                    .get(id)
+                    .is_some_and(|frame| frame.rect_needs_resolution)
+                {
+                    widgets.mark_deferred_dependent(id);
+                }
                 continue;
             }
             Self::recompute_layout_subtree(widgets, id, sw, sh, cache);

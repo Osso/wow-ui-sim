@@ -439,6 +439,54 @@ fn hidden_frame_shown_later_becomes_valid_after_heartbeat() {
     assert_show_heartbeat_result(&env);
 }
 
+#[cfg(feature = "client-retail")]
+fn assert_hidden_dependent_resolves_on_show(additional_anchor: &str, resize: &str) {
+    let env = frame_env(
+        r#"
+        local anchor = CreateFrame('Frame', 'StableAnchor', UIParent)
+        anchor:SetSize(100, 40)
+        anchor:SetPoint('LEFT', UIParent, 'LEFT', 20, 0)
+        local dependent = CreateFrame('Frame', 'StableDependent', UIParent)
+        dependent:SetSize(20, 20)
+        dependent:SetPoint('LEFT', anchor, 'RIGHT')
+        dependent:Hide()
+        "#,
+    );
+    env.exec(additional_anchor).unwrap();
+    settle_layout(&env);
+    assert!(bool_expr(&env, "StableDependent:IsRectValid()"));
+    let (before, _) = cached_rect(&env, "StableAnchor");
+    env.exec(resize).unwrap();
+    assert!(!bool_expr(&env, "StableDependent:IsRectValid()"));
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(cached_rect(&env, "StableAnchor"), (before, true));
+    assert!(!bool_expr(&env, "StableDependent:IsRectValid()"));
+    env.exec("StableDependent:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(
+        bool_expr(&env, "StableDependent:IsRectValid()"),
+        "shown dependent must resolve without a geometry query"
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn showing_hidden_dependent_after_net_zero_anchor_resize_resolves_rect() {
+    assert_hidden_dependent_resolves_on_show(
+        "",
+        "StableAnchor:SetWidth(200); StableAnchor:SetWidth(100)",
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn showing_hidden_dependent_after_two_point_anchor_resize_resolves_rect() {
+    assert_hidden_dependent_resolves_on_show(
+        "StableAnchor:SetPoint('RIGHT', UIParent, 'LEFT', 120, 0)",
+        "StableAnchor:SetWidth(200)",
+    );
+}
+
 #[test]
 fn showing_hidden_child_exposes_current_rect_after_parent_scale() {
     let env = frame_env(
