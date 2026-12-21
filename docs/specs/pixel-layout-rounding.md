@@ -15,6 +15,7 @@ PTR 12.1.5 native `SetRoundLayoutToNearestPixel` and `GetRoundLayoutToNearestPix
 - [Layout coordinates and anchor resolution](../layout-system.md)
 - [PTR evidence and limits](../wiki/investigations/ptr-pixel-rounding-probe.md)
 - [Physical display inputs](display-metrics.md)
+- [FontString automatic raw extent and native addresses](rectangle-geometry-queries.md#fontstring-automatic-extent-item-45) — distinct from rounding requested dimensions.
 
 ## Implementation inventory
 

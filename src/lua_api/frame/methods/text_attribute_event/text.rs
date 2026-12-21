@@ -10,7 +10,7 @@ pub(super) use style::set_desaturate_embedded_textures;
 pub(super) use style::{get_scale_animation_mode, set_scale_animation_mode};
 #[cfg(feature = "retail-12-0-5")]
 pub(super) use style::{get_smooth_scaling, set_smooth_scaling};
-use update::update_text_frame;
+use update::{store_changed_fontstring_text, update_text_frame};
 
 pub(super) use formatting::{
     apply_default_text, get_font, get_font_height, get_font_object, get_unbounded_string_width,
@@ -58,9 +58,8 @@ struct TooltipLineValues {
 
 struct AutoTextHeightState {
     fits_html: bool,
-    is_fontstring: bool,
+    fontstring_auto_height: bool,
     multiline_editbox: bool,
-    has_text: bool,
     height_is_text_auto: bool,
     height: f32,
 }
@@ -82,6 +81,16 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: PTR shares Retail's recorded Text-aspect model.
     if secret && crate::lua_api::frame::methods::misc::secret::uses_recorded_secret_state() {
         mark_secret_text_aspect(state, id)?;
+    }
+    if borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(crate::widget::Frame::uses_fontstring_auto_size_floor)
+    {
+        if store_changed_fontstring_text(state, id, &text, secret)? {
+            refresh_text_measurements(state, id);
+        }
+        return Ok(0);
     }
     set_frame_text_value(state, id, text, secret)
 }
@@ -295,7 +304,12 @@ fn apply_auto_text_height(state: &mut LuaState, id: u64, height: f32) {
     let Some(frame) = sim.widgets.get(id) else {
         return;
     };
-    if (frame.height - height).abs() <= f32::EPSILON && frame.height_is_text_auto {
+    let tolerance = if frame.uses_fontstring_auto_size_floor() {
+        0.0
+    } else {
+        f32::EPSILON
+    };
+    if (frame.height - height).abs() <= tolerance && frame.height_is_text_auto {
         return;
     }
     let Some(frame) = sim.widgets.get_mut_visual(id) else {
@@ -310,16 +324,17 @@ fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeig
     let sim = borrow_state(state).ok()?;
     sim.widgets.get(id).map(|frame| AutoTextHeightState {
         fits_html: frame.fits_simple_html_contents(),
-        is_fontstring: frame.widget_type == WidgetType::FontString,
+        fontstring_auto_height: frame.widget_type == WidgetType::FontString
+            && (frame.uses_fontstring_auto_size_floor()
+                || frame.text.as_ref().is_some_and(|text| !text.is_empty())),
         multiline_editbox: frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line,
-        has_text: frame.text.as_ref().is_some_and(|text| !text.is_empty()),
         height_is_text_auto: frame.height_is_text_auto,
         height: frame.height,
     })
 }
 
 fn should_update_auto_text_height(current: &AutoTextHeightState) -> bool {
-    (current.multiline_editbox || (current.is_fontstring && current.has_text))
+    (current.multiline_editbox || current.fontstring_auto_height)
         && (current.height.abs() <= f32::EPSILON || current.height_is_text_auto)
 }
 
@@ -374,28 +389,33 @@ pub(crate) fn update_auto_text_width(state: &mut LuaState, id: u64) {
     }
 
     let width = measure_text_width(state, id) as f32;
+    if store_auto_text_width(state, id, width) {
+        crate::lua_api::frame::methods::core_state::size::mark_nearest_layout_parent_dirty(
+            state, id,
+        );
+    }
+}
+
+fn store_auto_text_width(state: &LuaState, id: u64, width: f32) -> bool {
     let Ok(mut sim) = borrow_state_mut(state) else {
-        return;
+        return false;
     };
     let Some(frame) = sim.widgets.get_mut(id) else {
-        return;
+        return false;
     };
-    if frame.width > 0.0 && !frame.width_is_text_auto {
-        return;
-    }
-    let width_changed = (frame.width - width).abs() > 0.5;
-    let auto_flag_changed = !frame.width_is_text_auto;
-    if !width_changed && !auto_flag_changed {
-        return;
-    }
-    let Some(frame) = sim.widgets.get_mut_visual(id) else {
-        return;
+    let tolerance = if frame.uses_fontstring_auto_size_floor() {
+        0.0
+    } else {
+        0.5
     };
+    let width_changed = (frame.width - width).abs() > tolerance;
+    if frame.width_is_text_auto && !width_changed {
+        return false;
+    }
     frame.width = width;
     frame.width_is_text_auto = true;
     sim.widgets.mark_rect_dirty(id);
-    drop(sim);
-    crate::lua_api::frame::methods::core_state::size::mark_nearest_layout_parent_dirty(state, id);
+    true
 }
 
 pub(crate) fn refresh_text_measurements(state: &mut LuaState, id: u64) {

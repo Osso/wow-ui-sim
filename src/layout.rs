@@ -267,14 +267,14 @@ fn compute_rect_from_edges(
     edges: AnchorEdges,
     frame: &crate::widget::Frame,
     parent_rect: LayoutRect,
-    scale: f32,
 ) -> LayoutRect {
+    let (width, height) = rounded_intrinsic_size(registry, frame);
     let horizontal = resolve_axis_layout(
         edges.left_x,
         edges.right_x,
         edges.center_x,
-        positive_size(registry.round_layout_dimension(frame, frame.width)),
-        scale,
+        width > 0.0,
+        scaled_intrinsic_dimension(frame, width.max(0.0), frame.width_is_text_auto),
         parent_rect.x,
         parent_rect.width,
     );
@@ -282,17 +282,12 @@ fn compute_rect_from_edges(
         edges.top_y,
         edges.bottom_y,
         edges.center_y,
-        vertical_layout_size(registry, frame),
-        scale,
+        height > 0.0 || frame.fits_simple_html_contents(),
+        scaled_intrinsic_dimension(frame, height.max(0.0), frame.height_is_text_auto),
         parent_rect.y,
         parent_rect.height,
     );
-
     rect_from_axis_layouts(horizontal, vertical)
-}
-
-fn positive_size(size: f32) -> Option<f32> {
-    (size > 0.0).then_some(size)
 }
 
 fn intrinsic_layout_height(frame: &crate::widget::Frame) -> f32 {
@@ -303,12 +298,44 @@ fn intrinsic_layout_height(frame: &crate::widget::Frame) -> f32 {
     frame.height.max(scroll_height.unwrap_or(0.0))
 }
 
-fn vertical_layout_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> Option<f32> {
-    let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame));
-    if frame.fits_simple_html_contents() {
-        return Some(height);
+fn rounded_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
+    // The stored size can still be the unanchored FontString's unit default.
+    let empty_text = frame.uses_fontstring_auto_size_floor()
+        && frame.text.as_deref().is_none_or(str::is_empty)
+        && frame.text_segments.is_empty();
+    let width = if empty_text && frame.width_is_text_auto {
+        0.0
+    } else {
+        frame.width
+    };
+    let height = if empty_text && frame.height_is_text_auto {
+        0.0
+    } else {
+        intrinsic_layout_height(frame)
+    };
+    (
+        registry.round_layout_dimension(frame, width),
+        registry.round_layout_dimension(frame, height),
+    )
+}
+
+fn scaled_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
+    let (width, height) = rounded_intrinsic_size(registry, frame);
+    (
+        scaled_intrinsic_dimension(frame, width, frame.width_is_text_auto),
+        scaled_intrinsic_dimension(frame, height, frame.height_is_text_auto),
+    )
+}
+
+fn scaled_intrinsic_dimension(frame: &crate::widget::Frame, size: f32, automatic: bool) -> f32 {
+    // Item 45: clamp the automatic extent in raw coordinates, not in local units.
+    const MINIMUM_FONTSTRING_EXTENT: f32 = f32::from_bits(0x3a4c_cccd);
+    let scaled = size * frame.effective_scale;
+    if automatic && frame.uses_fontstring_auto_size_floor() {
+        scaled.max(MINIMUM_FONTSTRING_EXTENT)
+    } else {
+        scaled
     }
-    positive_size(height)
 }
 
 fn rect_from_axis_layouts(horizontal: AxisLayout, vertical: AxisLayout) -> LayoutRect {
@@ -329,18 +356,21 @@ fn resolve_axis_layout(
     start: Option<f32>,
     end: Option<f32>,
     center: Option<f32>,
-    explicit_size: Option<f32>,
-    scale: f32,
+    has_intrinsic_size: bool,
+    scaled_intrinsic_size: f32,
     parent_start: f32,
     parent_size: f32,
 ) -> AxisLayout {
-    let (start, end) = if explicit_size.is_none() {
-        complete_axis_bounds(start, end, center)
-    } else {
+    let (start, end) = if has_intrinsic_size {
         (start, end)
+    } else {
+        complete_axis_bounds(start, end, center)
     };
     let (start, end) = normalize_bounds(start, end);
-    let size = resolve_axis_size(start, end, explicit_size.unwrap_or_default(), scale);
+    let size = match (start, end) {
+        (Some(start), Some(end)) => end - start,
+        _ => scaled_intrinsic_size,
+    };
     let position = resolve_axis_position(start, end, center, size, parent_start, parent_size);
     AxisLayout { position, size }
 }
@@ -366,14 +396,6 @@ fn normalize_bounds(start: Option<f32>, end: Option<f32>) -> (Option<f32>, Optio
     }
 }
 
-fn resolve_axis_size(start: Option<f32>, end: Option<f32>, explicit_size: f32, scale: f32) -> f32 {
-    match (start, end) {
-        (Some(start), Some(end)) => end - start,
-        _ if explicit_size > 0.0 => explicit_size * scale,
-        _ => 0.0,
-    }
-}
-
 fn resolve_axis_position(
     start: Option<f32>,
     end: Option<f32>,
@@ -392,14 +414,12 @@ fn resolve_single_anchor(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     parent_rect: LayoutRect,
-    eff_scale: f32,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> LayoutRect {
     let anchor = &frame.anchors[0];
-    let width = registry.round_layout_dimension(frame, frame.width) * eff_scale;
-    let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame)) * eff_scale;
+    let (width, height) = scaled_intrinsic_size(registry, frame);
     let relative_rect = resolve_anchor_relative_rect(
         registry,
         anchor,
@@ -635,13 +655,15 @@ fn frame_anchor_target_rect_status(
 }
 
 fn has_single_anchor_without_size(frame: &crate::widget::Frame) -> bool {
-    // R88az z3 verifies an ordinary zero-size Frame, not a FontString.
-    // INFERRED (R88h108, exact Retail 70783 TextureAndText widget with empty
-    // text): an anchored FontString has coincident edges when its text
-    // extent is zero. The native empty-text geometry result remains unknown.
-    let text_extent = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        && frame.widget_type == WidgetType::FontString;
-    !text_extent && frame.anchors.len() == 1 && frame.width == 0.0 && frame.height == 0.0
+    let has_automatic_extent = frame.uses_fontstring_auto_size_floor()
+        && (frame.width_is_text_auto || frame.height_is_text_auto);
+    // Preserve Retail's existing eligibility for explicitly zero-size FontStrings.
+    let retail_fontstring =
+        cfg!(feature = "client-retail") && frame.widget_type == WidgetType::FontString;
+    !(has_automatic_extent || retail_fontstring)
+        && frame.anchors.len() == 1
+        && frame.width == 0.0
+        && frame.height == 0.0
 }
 
 fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
@@ -679,12 +701,11 @@ fn resolve_frame_layout_rect(
     cache: &mut LayoutCache,
 ) -> LayoutRect {
     match frame.anchors.len() {
-        0 => anchorless_rect(registry, frame, parent_rect, frame.effective_scale),
+        0 => anchorless_rect(registry, frame, parent_rect),
         1 => resolve_single_anchor(
             registry,
             frame,
             parent_rect,
-            frame.effective_scale,
             screen_width,
             screen_height,
             cache,
@@ -719,7 +740,7 @@ fn resolve_multiple_anchors(
         screen_height,
         cache,
     );
-    compute_rect_from_edges(registry, edges, frame, parent_rect, frame.effective_scale)
+    compute_rect_from_edges(registry, edges, frame, parent_rect)
 }
 
 /// Two opposite corners constrain both dimensions regardless of explicit size.
@@ -773,13 +794,11 @@ fn anchorless_rect(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
     parent_rect: LayoutRect,
-    scale: f32,
 ) -> LayoutRect {
     if let Some(rect) = layout_slider_thumb::slider_thumb_rect(registry, frame, parent_rect) {
         return rect;
     }
-    let width = registry.round_layout_dimension(frame, frame.width) * scale;
-    let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame)) * scale;
+    let (width, height) = scaled_intrinsic_size(registry, frame);
     if width == 0.0 && height == 0.0 && is_statusbar_bar_child(registry, frame) {
         return parent_rect;
     }

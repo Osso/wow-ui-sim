@@ -17,7 +17,7 @@
 
 ## How it works
 
-See [rendering pipeline](../rendering-pipeline.md) and [Lua API](../lua-api.md).
+See [rendering pipeline](../rendering-pipeline.md) and [Lua API](../lua-api.md). Empty string metrics and the separate automatic rectangle floor are covered by [item 45, including native addresses](rectangle-geometry-queries.md#fontstring-automatic-extent-item-45).
 
 ## Implementation inventory
 

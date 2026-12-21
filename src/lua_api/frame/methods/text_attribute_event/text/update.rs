@@ -1,4 +1,6 @@
-use super::{button_text_child_id, frame_text_value, leading_wow_text_color};
+use super::{
+    button_text_child_id, frame_text_value, leading_wow_text_color, prepare_stripped_text,
+};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::widget::{Frame, WidgetType};
 use rilua::{LuaResult, vm::state::LuaState};
@@ -41,6 +43,28 @@ fn store_text(
     if let Some(color) = color {
         frame.text_color = color;
     }
+}
+
+pub(super) fn store_changed_fontstring_text(
+    state: &LuaState,
+    id: u64,
+    text: &Option<String>,
+    secret: bool,
+) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(false);
+    };
+    frame.secret_text = secret;
+    // Item 45: absent and empty text compare equal before any geometry work.
+    if drawn_text(&frame.text) == drawn_text(text) {
+        return Ok(false);
+    }
+    let stripped = prepare_stripped_text(WidgetType::FontString, text.clone());
+    store_text(frame, text, &stripped, leading_wow_text_color(text));
+    sim.widgets.invalidate_rect_chain(id);
+    sim.widgets.mark_rect_dirty(id);
+    Ok(true)
 }
 
 pub(super) fn update_text_frame(

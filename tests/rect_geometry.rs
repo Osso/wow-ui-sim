@@ -456,26 +456,134 @@ fn waypoint_style_fit_content_skips_child_without_queryable_ancestor_chain() {
     assert_eq!(result, "skipped");
 }
 
-#[cfg(feature = "client-retail")]
-#[test]
-fn anchored_empty_fontstring_retains_coincident_rect_edges() {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn centered_fontstring() -> WowLuaEnv {
     let env = env();
-    env.exec(
+    let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
+    env.exec(&format!(
         r#"
-        local parent = CreateFrame('Frame', nil, UIParent)
-        parent:SetSize(100,100); parent:SetPoint('CENTER')
-        local text = parent:CreateFontString(nil,'ARTWORK','GameFontNormal')
-        text:SetPoint('CENTER')
-        text:SetText('')
-        local x,y,w,h = text:GetScaledRect()
-        local cx,cy = parent:GetCenter()
-        assert(w == 0 and h == 0 and x == cx and y == cy)
-        text:SetText('Delve')
-        local nx,ny,nw,nh = text:GetScaledRect()
-        assert(nw > 0 and nh > 0 and nx < x and ny < y)
-    "#,
-    )
+        Parent = CreateFrame('Frame', nil, UIParent)
+        Parent:SetSize(100,100); Parent:SetPoint('CENTER')
+        Text = Parent:CreateFontString(nil,'ARTWORK','GameFontNormal')
+        Text:SetPoint('CENTER')
+        Minimum = {minimum}
+        function CheckEmptyMetrics()
+            assert(1 / Text:GetStringWidth() == math.huge, 'expected positive zero string width')
+            assert(1 / Text:GetStringHeight() == math.huge, 'expected positive zero string height')
+        end
+        function CheckCentered(x, y, w, h)
+            local cx, cy = Parent:GetCenter()
+            local scale = Parent:GetEffectiveScale()
+            -- Coordinates round to f32 before the extent is added back here.
+            assert(math.abs(x + w/2 - cx * scale) < 0.000125, 'horizontal midpoint moved')
+            assert(math.abs(y + h/2 - cy * scale) < 0.000125, 'vertical midpoint moved')
+        end
+        "#
+    ))
     .unwrap();
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn anchored_fresh_fontstring_resolves_with_minimum_height() {
+    centered_fontstring()
+        .exec(
+            r#"
+            assert(not Text:IsRectValid(), 'SetPoint must leave a dirty rectangle')
+            CheckEmptyMetrics()
+            assert(not Text:IsRectValid(), 'metric reads must not resolve geometry')
+            local x, y, w, h = Text:GetRect()
+            assert(Text:IsRectValid(), 'GetRect did not resolve the rectangle')
+            assert(h == Minimum and w >= Minimum, ('fresh raw dimensions: %s, %s'):format(w, h))
+            CheckCentered(x, y, w, h)
+            local sx, sy, sw, sh = Text:GetScaledRect()
+            assert(x == sx and y == sy and w == sw and h == sh, 'scale 1 rects differ')
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn setting_empty_text_preserves_invalid_and_valid_rects() {
+    centered_fontstring()
+        .exec(
+            r#"
+            Text:SetText('')
+            assert(not Text:IsRectValid(), 'empty setter resolved a dirty rectangle')
+            assert(Text:GetScaledRect() and Text:IsRectValid(), 'control rectangle did not resolve')
+            local steady = Parent:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+            steady:SetPoint('CENTER')
+            assert(steady:GetRect() and steady:IsRectValid(), 'fresh control did not resolve')
+            steady:SetText('')
+            assert(steady:IsRectValid(), 'first empty setter invalidated a valid fresh rectangle')
+            Text:SetText('')
+            assert(Text:IsRectValid(), 'empty setter invalidated a valid rectangle')
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn changed_fontstring_text_invalidates_even_when_size_is_fixed() {
+    centered_fontstring()
+        .exec(
+            r#"
+            Text:SetSize(100, 20)
+            assert(Text:GetRect() and Text:IsRectValid(), 'control rectangle did not resolve')
+            Text:SetText('Delve')
+            assert(not Text:IsRectValid(), 'changed text with fixed dimensions did not invalidate')
+            assert(Text:GetStringWidth() > 0 and Text:GetStringHeight() > 0, 'text was not measured')
+            assert(Text:GetRect() and Text:IsRectValid(), 'GetRect did not resolve changed text')
+            Text:SetText('Delve')
+            assert(Text:IsRectValid(), 'repeated text invalidated the rectangle')
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_clearing_fontstring_text(argument: &str) {
+    centered_fontstring()
+        .exec(&format!(
+            r#"
+            Parent:SetScale(2)
+            assert(Text:GetRect() and Text:IsRectValid(), 'control rectangle did not resolve')
+            Text:SetText('Delve')
+            local dirtied_by_text = not Text:IsRectValid()
+            local nx, ny, nw, nh = Text:GetScaledRect()
+            assert(Text:IsRectValid() and nw > Minimum and nh > Minimum, 'missing measured extent')
+            CheckCentered(nx, ny, nw, nh)
+            Text:SetText({argument})
+            local dirtied_by_clear = not Text:IsRectValid()
+            local x, y, w, h = Text:GetScaledRect()
+            assert(Text:IsRectValid(), 'cleared rectangle did not resolve')
+            assert(w == Minimum and h == Minimum, ('cleared raw dimensions: %s, %s'):format(w, h))
+            assert(dirtied_by_text and dirtied_by_clear, 'text changes did not invalidate')
+            assert(x > nx and y > ny, 'cleared text retained the old edges')
+            CheckCentered(x, y, w, h)
+            CheckEmptyMetrics()
+            local ux, uy, uw, uh = Text:GetRect()
+            assert(ux == x/2 and uy == y/2 and uw == w/2 and uh == h/2, 'wrong rect space')
+            Text:SetText('')
+            assert(Text:IsRectValid(), 'setting empty on cleared text invalidated geometry')
+            "#,
+        ))
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn clearing_fontstring_with_empty_text_replaces_measured_extent() {
+    assert_clearing_fontstring_text("''");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn clearing_fontstring_with_nil_replaces_measured_extent() {
+    assert_clearing_fontstring_text("nil");
 }
 
 // INFERRED for 12.1.5.70783 from verified 12.1.5.70688 R88az z3: one
