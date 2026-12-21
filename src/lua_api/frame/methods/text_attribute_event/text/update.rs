@@ -57,11 +57,15 @@ pub(super) fn store_changed_fontstring_text(
     };
     frame.secret_text = secret;
     // Item 45: absent and empty text compare equal before any geometry work.
-    if drawn_text(&frame.text) == drawn_text(text) {
+    let next_text = drawn_text(text);
+    if drawn_text(&frame.text) == next_text {
         return Ok(false);
     }
     let stripped = prepare_stripped_text(WidgetType::FontString, text.clone());
     store_text(frame, text, &stripped, leading_wow_text_color(text));
+    if next_text.is_empty() && frame.height_is_text_auto {
+        frame.height = 0.0;
+    }
     sim.widgets.invalidate_rect_chain(id);
     sim.widgets.mark_rect_dirty(id);
     Ok(true)

@@ -58,8 +58,9 @@ struct TooltipLineValues {
 
 struct AutoTextHeightState {
     fits_html: bool,
-    fontstring_auto_height: bool,
+    is_fontstring: bool,
     multiline_editbox: bool,
+    has_text: bool,
     height_is_text_auto: bool,
     height: f32,
 }
@@ -324,17 +325,16 @@ fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeig
     let sim = borrow_state(state).ok()?;
     sim.widgets.get(id).map(|frame| AutoTextHeightState {
         fits_html: frame.fits_simple_html_contents(),
-        fontstring_auto_height: frame.widget_type == WidgetType::FontString
-            && (frame.uses_fontstring_auto_size_floor()
-                || frame.text.as_ref().is_some_and(|text| !text.is_empty())),
+        is_fontstring: frame.widget_type == WidgetType::FontString,
         multiline_editbox: frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line,
+        has_text: frame.text.as_ref().is_some_and(|text| !text.is_empty()),
         height_is_text_auto: frame.height_is_text_auto,
         height: frame.height,
     })
 }
 
 fn should_update_auto_text_height(current: &AutoTextHeightState) -> bool {
-    (current.multiline_editbox || current.fontstring_auto_height)
+    (current.multiline_editbox || (current.is_fontstring && current.has_text))
         && (current.height.abs() <= f32::EPSILON || current.height_is_text_auto)
 }
 
