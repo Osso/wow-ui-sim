@@ -42,7 +42,7 @@ pub struct LayoutCache {
     /// Includes coordinate roots and missing IDs outside the registry span.
     sparse: FxHashMap<u64, LayoutMemo>,
     cycle_observations: Cell<u64>,
-    /// Restrict heartbeat stores, not recursive anchor calculations.
+    /// Restrict the heartbeat's reverse walk, not recursive anchor calculations.
     pub(crate) heartbeat_demand: Option<FxHashSet<u64>>,
     /// Scratch storage reused by sequential subtree and dependency walks.
     pub(crate) layout_stack: Vec<u64>,

@@ -440,6 +440,32 @@ fn hidden_frame_shown_later_becomes_valid_after_heartbeat() {
 }
 
 #[test]
+fn showing_hidden_child_exposes_current_rect_after_parent_scale() {
+    let env = frame_env(
+        r#"
+        local parent = CreateFrame('Frame', 'RevealScaleParent', UIParent)
+        parent:SetSize(100, 40)
+        parent:SetPoint('LEFT')
+        local child = CreateFrame('Frame', 'RevealScaleChild', parent)
+        child:SetSize(40, 20)
+        child:SetPoint('LEFT', UIParent, 'LEFT', 50, 0)
+        child:Hide()
+        "#,
+    );
+    settle_layout(&env);
+    let (before, valid) = cached_rect(&env, "RevealScaleChild");
+    assert!(valid);
+    env.exec("RevealScaleParent:SetScale(2)").unwrap();
+    assert!(!bool_expr(&env, "RevealScaleChild:IsRectValid()"));
+    env.fire_on_update(0.016).unwrap();
+    env.exec("RevealScaleChild:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let (after, valid) = cached_rect(&env, "RevealScaleChild");
+    assert!(valid);
+    assert_eq!(after.width, before.width * 2.0);
+}
+
+#[test]
 fn hidden_dirty_frame_geometry_getter_still_resolves() {
     let env = frame_env(
         r#"

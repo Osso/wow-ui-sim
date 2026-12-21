@@ -419,13 +419,6 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         stack: &mut Vec<u64>,
     ) {
-        if cache
-            .heartbeat_demand
-            .as_ref()
-            .is_some_and(|demanded| !demanded.contains(&id))
-        {
-            return;
-        }
         let Some(layout) = Self::claim_node_layout(widgets, id, screen_width, screen_height, cache)
         else {
             return;
@@ -494,6 +487,14 @@ impl SimState {
         let mut stack = std::mem::take(&mut cache.anchor_stack);
         push_anchor_dependents(widgets, target_id, depth, cache, &mut stack);
         while let Some((id, depth)) = stack.pop() {
+            // A needed target does not make all of its reverse dependents roots.
+            if cache
+                .heartbeat_demand
+                .as_ref()
+                .is_some_and(|demanded| !demanded.contains(&id))
+            {
+                continue;
+            }
             Self::recompute_layout_subtree(widgets, id, sw, sh, cache);
             push_anchor_dependents(widgets, id, depth, cache, &mut stack);
         }
