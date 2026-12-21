@@ -78,6 +78,10 @@ pub struct VectorGraphicsXml {
     pub size: Option<SizeXml>,
     #[serde(rename = "Anchors")]
     pub anchors: Option<AnchorsXml>,
+    #[serde(rename = "Color", default)]
+    pub colors: Vec<ColorXml>,
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Default, Clone)]
@@ -86,6 +90,8 @@ pub struct TextureXml {
     pub name: Option<String>,
     #[serde(rename = "@inherits")]
     pub inherits: Option<String>,
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
     #[serde(rename = "@parentKey", alias = "@parentkey")]
     pub parent_key: Option<String>,
     #[serde(rename = "@file")]

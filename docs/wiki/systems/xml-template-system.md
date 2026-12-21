@@ -62,9 +62,21 @@ XML region enums are resolved before updating widget state. The lower-case attri
 
 **VERIFIED (27h, Retail 70688 / Forever 70707):** `<VectorGraphics>` in `<Layer>` is a layered region and writes the [XML warning cursor](addon-loading.md#animationgroup-warning-location) whether it has a name or not. The pinned Blizzard `Blizzard_SharedXML/UI.xsd` also admits the tag; the Wowless XML schema export does not.
 
-Both direct XML and instantiated frame templates use `CreateVectorGraphics`. The loader passes `name`, the enclosing draw layer and `inherits` to that factory, then applies `parentKey`, `parentArray`, `setAllPoints`, `hidden`, `alpha`, `Size` and `Anchors`. `inherits` uses the existing factory's lookup and effects. Forever's pinned `SimpleFrameAPIDocumentation.lua:149–163` declares the same factory.
+Direct XML and instantiated frame templates use `CreateVectorGraphics` for placement and existing template effects. The [layered VectorGraphics contract](../../specs/layered-vectorgraphics.md) specifies its XML properties and warning behavior separately from the direct Lua factory. Forever's pinned `SimpleFrameAPIDocumentation.lua:149–163` declares that factory.
 
-**UNKNOWN / not implemented here:** XML `file` loading, vector geometry and rendering, Forever's XML `Color`, VectorGraphics-specific template definitions and inherited field rules beyond the existing factory, and cursor behavior outside the traced profiles. Schema admission does not establish these behaviors.
+**VERIFIED (clean-room item 46):** The layered loaders behave as follows in Retail 12.1.5.70688 and Forever 1.60.1.70707. These addresses do not trace the pinned Retail 70783 executable.
+
+| Behavior | Retail 70688 | Forever 70707 |
+|---|---|---|
+| `alpha` and `hidden` are parsed, but the 0xe1/Region loaders do not apply them | Alpha `0x14058e333/0x14058e367`, hidden `0x14058e3bb/0x14058e3e5`; loaders `0x143832010` → `0x140538180` | Alpha `0x1405a22a3/0x1405a22d7`, hidden `0x1405a232b/0x1405a2355`; loaders `0x143873210` → `0x14054b050` |
+| Apply child `Color` RGBA | No child-color loop | Compiler `0x1405a1fc2/0x1405a1fec`, loop `0x143873440/0x143873450`, call `0x1438734d4` → `0x140565c10`, alpha-byte store `0x140565ca4` |
+| Missing template reports severity 1 before local cursor write, then continues (Texture does the same) | Literal `0x14401d0d8`, VG `0x143832118/0x143832123/0x14383212b` → `0x143984eb0`; Texture `0x140517cd7/0x140517d37/0x140517d47` → `0x140517dc2` | Literal `0x14406cde0`, VG `0x143873318/0x143873323/0x14387332b` → `0x1439dd290`; Texture `0x14052a857/0x14052a8b7/0x14052a8c7` → `0x14052a942` |
+| Pass the layer's clamped sub-level to the region | Attach `0x140529d2b–0x140529d31` → `0x140552af0`; store `0x140552e08/0x140552e61` | Attach `0x14053ca6b–0x14053ca71` → `0x140566120`; store `0x140566438/0x140566491` |
+| Default to two parent corner points unless usable points exist (same target as Texture) | `0x140518f20` → `0x14050bf80` | `0x14052baa0` → `0x14051eaf0` |
+
+The simulator saves the previous status cursor with the XML declaration. It checks for the missing template at layer creation, not during XML parsing, so templates from files loaded earlier are available. The warning queue stores text, not native severity metadata. Forever reuses the existing Texture-backed `SetVertexColor` implementation, including its alpha byte conversion. This does not establish a separate native VectorGraphics Lua method contract.
+
+**UNKNOWN / not implemented here:** XML `file` loading, vector geometry and rendering, VectorGraphics-specific template definitions, inherited field rules beyond the current factory, and cursor behavior outside the traced profiles.
 
 ### CreateAnimation inherited nodes (item 43)
 

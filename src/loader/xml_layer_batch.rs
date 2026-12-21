@@ -17,6 +17,12 @@ use super::xml_lua_args::XmlLuaArgs;
 use super::xml_texture::{apply_texture_animations_xml, build_texture_lua};
 use super::xml_vector_graphics::build_vector_graphics_lua;
 
+pub(super) struct LayerLoadContext<'a, 'env> {
+    env: &'a LoaderEnv<'env>,
+    pub(super) parent_ref: &'a str,
+    pub(super) name_parent: &'a str,
+}
+
 struct CollectedTexture<'a> {
     texture: &'a xml::TextureXml,
     is_mask: bool,
@@ -115,20 +121,22 @@ fn collected_texture_for<'a>(
 
 fn append_single_texture<'a>(
     ct: &CollectedTexture<'a>,
-    parent_name: &str,
-    name_parent: &str,
+    context: &LayerLoadContext<'_, '_>,
     batch: &mut LayerBatch<'a>,
 ) {
     if let (Some(name), Some(true)) = (&ct.texture.name, ct.texture.is_virtual) {
         xml::register_texture_template(name, ct.texture.clone());
     }
+    if !ct.is_mask && !ct.is_line {
+        warn_missing_texture_templates(context.env, ct.texture);
+    }
     let resolved = xml::resolve_texture_inheritance(ct.texture);
-    let name = resolve_region_name(resolved.name.as_deref(), name_parent, "__tex_");
+    let name = resolve_region_name(resolved.name.as_deref(), context.name_parent, "__tex_");
     let code = build_texture_lua(
         name.as_deref(),
         &resolved,
-        parent_name,
-        name_parent,
+        context.parent_ref,
+        context.name_parent,
         &ct.draw_layer,
         ct.is_mask,
         ct.is_line,
@@ -136,6 +144,17 @@ fn append_single_texture<'a>(
         &mut batch.args,
     );
     batch.add(&code, "tex", LayerChild::texture(ct.texture, &resolved));
+}
+
+fn warn_missing_texture_templates(env: &LoaderEnv<'_>, texture: &xml::TextureXml) {
+    if !xml::status_cursor_enabled() {
+        return;
+    }
+    for name in xml::xml_template_names(texture.inherits.as_deref()) {
+        if !xml::has_child_object_template(name) {
+            xml::warn_missing_layer_template(env, name, texture.inherited_node_prefix.as_deref());
+        }
+    }
 }
 
 /// Append code for layer children in XML document order.
@@ -146,8 +165,7 @@ fn append_single_texture<'a>(
 /// directly preserves the XML order Blizzard authors rely on.
 fn append_layer_children_code<'a>(
     frame: &'a xml::FrameXml,
-    parent_ref: &str,
-    name_parent: &str,
+    context: &LayerLoadContext<'_, '_>,
     batch: &mut LayerBatch<'a>,
     timing: &mut LoadTiming,
 ) {
@@ -158,29 +176,35 @@ fn append_layer_children_code<'a>(
     };
     for layer in frame.layers().flat_map(|layers| &layers.layers) {
         let level = layer.level.as_deref().unwrap_or(default_level);
-        append_layer_block(layer, level, parent_ref, name_parent, batch, timing);
+        append_layer_block(layer, level, context, batch, timing);
     }
 }
 
 fn append_layer_block<'a>(
     layer: &'a xml::LayerXml,
     level: &str,
-    parent_ref: &str,
-    name_parent: &str,
+    context: &LayerLoadContext<'_, '_>,
     batch: &mut LayerBatch<'a>,
     timing: &mut LoadTiming,
 ) {
     let sub = layer.texture_sub_level.unwrap_or(0);
     for element in &layer.elements {
         if let xml::LayerElement::FontString(fs) = element {
-            append_single_fontstring(fs, parent_ref, name_parent, level, sub, batch);
+            append_single_fontstring(
+                fs,
+                context.parent_ref,
+                context.name_parent,
+                level,
+                sub,
+                batch,
+            );
             timing.fontstring_count += 1;
         } else if crate::client_profile::HAS_VECTOR_GRAPHICS
             && let xml::LayerElement::VectorGraphics(graphics) = element
         {
-            append_vector_graphics(graphics, parent_ref, name_parent, level, batch);
+            append_vector_graphics(graphics, context, level, sub, batch);
         } else if let Some(ct) = collected_texture_for(element, level, sub) {
-            append_single_texture(&ct, parent_ref, name_parent, batch);
+            append_single_texture(&ct, context, batch);
             timing.texture_count += 1;
         }
     }
@@ -188,12 +212,20 @@ fn append_layer_block<'a>(
 
 fn append_vector_graphics(
     graphics: &xml::VectorGraphicsXml,
-    parent_ref: &str,
-    name_parent: &str,
+    context: &LayerLoadContext<'_, '_>,
     level: &str,
+    sub_level: i32,
     batch: &mut LayerBatch<'_>,
 ) {
-    let code = build_vector_graphics_lua(graphics, parent_ref, name_parent, level, &mut batch.args);
+    let inherits = resolve_vector_template(context.env, graphics);
+    let code = build_vector_graphics_lua(
+        graphics,
+        context,
+        level,
+        sub_level,
+        inherits,
+        &mut batch.args,
+    );
     let child = LayerChild {
         parent_key: graphics.parent_key.clone(),
         parent_array: graphics.parent_array.clone(),
@@ -201,6 +233,21 @@ fn append_vector_graphics(
         text: None,
     };
     batch.add(&code, "vg", child);
+}
+
+fn resolve_vector_template<'a>(
+    env: &LoaderEnv<'_>,
+    graphics: &'a xml::VectorGraphicsXml,
+) -> Option<&'a str> {
+    let name = graphics.inherits.as_deref()?;
+    let found = env.with_state(|state| {
+        crate::lua_api::globals::create_frame::validate_optional_child_template(state, Some(name))
+    });
+    if found.is_ok() {
+        return Some(name);
+    }
+    xml::warn_missing_layer_template(env, name, graphics.inherited_node_prefix.as_deref());
+    None
 }
 
 fn append_single_fontstring(
@@ -391,22 +438,36 @@ pub(crate) fn create_layer_children_batched_with_name_parent(
     let mut batch = LayerBatch::default();
     let (LayerOwner::DirectXml(id) | LayerOwner::Runtime(id)) = owner;
     let reference = format!("__frame_{id}");
-    append_layer_children_code(frame, &reference, name_parent, &mut batch, timing);
+    let context = LayerLoadContext {
+        env,
+        parent_ref: &reference,
+        name_parent,
+    };
+    append_layer_children_code(frame, &context, &mut batch, timing);
     if batch.children.is_empty() {
         return Ok(());
     }
     let parent = attachment_parent(env, frame, owner, name_parent);
     let ids = batch.create_regions(env, parent_name)?;
+    attach_regions(env, parent, &batch.children, &ids)?;
+    finish_regions(env, &batch.children, &ids);
+    Ok(())
+}
+
+fn attach_regions(
+    env: &LoaderEnv<'_>,
+    parent: u64,
+    children: &[LayerChild<'_>],
+    ids: &[u64],
+) -> Result<(), LoadError> {
     env.with_state(|state| {
-        for (child, &id) in batch.children.iter().zip(&ids) {
+        for (child, &id) in children.iter().zip(ids) {
             if child.parent_key.is_some() || child.parent_array.is_some() {
                 attach_region(state, parent, id, child)?;
             }
         }
-        Ok::<(), LoadError>(())
-    })?;
-    finish_regions(env, &batch.children, &ids);
-    Ok(())
+        Ok(())
+    })
 }
 
 fn attachment_parent(

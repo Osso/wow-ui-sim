@@ -560,27 +560,39 @@ fn collect_frames_section<'a>(frames: &'a FramesXml, out: &mut Vec<(&'a FrameXml
     }
 }
 
+macro_rules! standalone_frame_child_tag {
+    ($child:expr) => {
+        match $child {
+            FrameChildElement::Frame(f) => Some((f, "Frame")),
+            FrameChildElement::Button(f) => Some((f, "Button")),
+            FrameChildElement::StatusBar(f) => Some((f, "StatusBar")),
+            FrameChildElement::CheckButton(f) => Some((f, "CheckButton")),
+            FrameChildElement::EditBox(f) => Some((f, "EditBox")),
+            FrameChildElement::ScrollFrame(f) => Some((f, "ScrollFrame")),
+            FrameChildElement::Slider(f) => Some((f, "Slider")),
+            FrameChildElement::Cooldown(f) => Some((f, "Cooldown")),
+            FrameChildElement::GameTooltip(f) => Some((f, "GameTooltip")),
+            FrameChildElement::Model(f) => Some((f, "Model")),
+            FrameChildElement::ModelScene(f) => Some((f, "ModelScene")),
+            FrameChildElement::PlayerModel(f) => Some((f, "PlayerModel")),
+            FrameChildElement::MessageFrame(f) => Some((f, "MessageFrame")),
+            FrameChildElement::ScrollingMessageFrame(f) => Some((f, "ScrollingMessageFrame")),
+            FrameChildElement::SimpleHTML(f) => Some((f, "SimpleHTML")),
+            FrameChildElement::ColorSelect(f) => Some((f, "ColorSelect")),
+            FrameChildElement::ItemButton(f) => Some((f, "ItemButton")),
+            FrameChildElement::EventFrame(f) => Some((f, "EventFrame")),
+            _ => None,
+        }
+    };
+}
+
 fn standalone_frame_child_tag(child: &FrameChildElement) -> Option<(&FrameXml, &'static str)> {
-    match child {
-        FrameChildElement::Frame(f) => Some((f, "Frame")),
-        FrameChildElement::Button(f) => Some((f, "Button")),
-        FrameChildElement::StatusBar(f) => Some((f, "StatusBar")),
-        FrameChildElement::CheckButton(f) => Some((f, "CheckButton")),
-        FrameChildElement::EditBox(f) => Some((f, "EditBox")),
-        FrameChildElement::ScrollFrame(f) => Some((f, "ScrollFrame")),
-        FrameChildElement::Slider(f) => Some((f, "Slider")),
-        FrameChildElement::Cooldown(f) => Some((f, "Cooldown")),
-        FrameChildElement::GameTooltip(f) => Some((f, "GameTooltip")),
-        FrameChildElement::Model(f) => Some((f, "Model")),
-        FrameChildElement::ModelScene(f) => Some((f, "ModelScene")),
-        FrameChildElement::PlayerModel(f) => Some((f, "PlayerModel")),
-        FrameChildElement::MessageFrame(f) => Some((f, "MessageFrame")),
-        FrameChildElement::ScrollingMessageFrame(f) => Some((f, "ScrollingMessageFrame")),
-        FrameChildElement::SimpleHTML(f) => Some((f, "SimpleHTML")),
-        FrameChildElement::ColorSelect(f) => Some((f, "ColorSelect")),
-        FrameChildElement::ItemButton(f) => Some((f, "ItemButton")),
-        FrameChildElement::EventFrame(f) => Some((f, "EventFrame")),
-        _ => None,
+    standalone_frame_child_tag!(child)
+}
+
+impl FrameChildElement {
+    pub fn standalone_frame_data_mut(&mut self) -> Option<(&mut FrameXml, &'static str)> {
+        standalone_frame_child_tag!(self)
     }
 }
 
