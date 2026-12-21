@@ -31,6 +31,8 @@ Addresses are for Retail 70688 / Forever 70707, respectively.
 | Animation Stop; group Stop | `0x1408c56b0`; `0x1408ddc70 → 0x14054ba20` | `0x14095df50`; `0x1408d10f0 → 0x14055f050` |
 | Group Finish; Texture Hide | `0x1408cd7e0`; `0x1407ce350 → 0x1405170c0` | `0x1408c1690`; `0x140894e50 → 0x140529c40` |
 
+The packing conversions to byte are at `0x140802480` / `0x1407d35a0` (`SetAlpha` parser calls `0x1407be366` / `0x140884406`). The common setter writes `Texture+0x174` at `0x140552674` / `0x140565ca4` and `Texture+0x148` at `0x14055267e` / `0x140565cae`. The Retail decoder multiplies at `0x140809217` and `0x14080922d`; Forever divides at `0x1405de086` and `0x1405de0a2`. `GetAlpha` uses separate reciprocal decoders on both builds (multiply at `0x1408020b7` / `0x1408725f7`).
+
 ## How it works
 
 - [Animation factory contract](animation-factory.md).
@@ -57,6 +59,8 @@ Addresses are for Retail 70688 / Forever 70707, respectively.
 - Retained receiver-leak RED at `080833f1d`: `method_diff_coverage` missing snapshot PASS, extra snapshot FAIL with 64 extras (four endpoints × 16 ordinary widget types), exit 101. Receipt retained privately; no public packet claimed. Current focused lookup plus six controls pass 7/7; both applicable method comparisons pass 2/2. Graph consistency is not native parity; public packet retention awaits main publication.
 
 ## Known gaps (current cycle)
+
+- [ ] Item 48 covers ordinary uniform Texture targets. Native behavior for gradient targets, Lua callback side effects and GPU consumption remains unknown.
 
 - Historical RED at `6c4f39abc3b8a3987e7d45baca80271fa233091d`: six selected tests failed at missing `SetStartColor`; no downstream assertions reached. Production now committed and bounded GREEN above reaches those assertions; historical receipt remains unchanged.
 - [ ] Explicit XML alpha, ordered-group composition and large-delta crossing proof require bounded tests before claiming those boundaries.

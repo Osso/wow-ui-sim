@@ -19,49 +19,7 @@ fn original_target_frame_tracks_tap_ownership() {
         .unwrap()
         .guid
         .clone();
-    let cases = [
-        (
-            WrathUnitTapState {
-                tapped: true,
-                by_player: false,
-                by_all_threat_list: false,
-            },
-            0.5,
-        ),
-        (
-            WrathUnitTapState {
-                tapped: false,
-                by_player: false,
-                by_all_threat_list: false,
-            },
-            1.0,
-        ),
-        (
-            WrathUnitTapState {
-                tapped: true,
-                by_player: true,
-                by_all_threat_list: false,
-            },
-            1.0,
-        ),
-        (
-            WrathUnitTapState {
-                tapped: true,
-                by_player: false,
-                by_all_threat_list: true,
-            },
-            1.0,
-        ),
-        (
-            WrathUnitTapState {
-                tapped: true,
-                by_player: false,
-                by_all_threat_list: false,
-            },
-            0.5,
-        ),
-    ];
-    for (tap, red) in cases {
+    for (tap, red) in TAP_COLOR_CASES {
         env.state()
             .borrow_mut()
             .wrath_unit_tap_states
@@ -74,5 +32,24 @@ fn original_target_frame_tracks_tap_ownership() {
         "#
         ))
         .expect("original Wrath faction consumer must project tap state");
+    }
+}
+
+// The supplied fade is 0.5; Texture:GetVertexColor returns decoded byte 128.
+const DIMMED_VERTEX_CHANNEL: f64 = 0.501960813999176;
+
+const TAP_COLOR_CASES: [(WrathUnitTapState, f64); 5] = [
+    (tap_state(true, false, false), DIMMED_VERTEX_CHANNEL),
+    (tap_state(false, false, false), 1.0),
+    (tap_state(true, true, false), 1.0),
+    (tap_state(true, false, true), 1.0),
+    (tap_state(true, false, false), DIMMED_VERTEX_CHANNEL),
+];
+
+const fn tap_state(tapped: bool, by_player: bool, by_all_threat_list: bool) -> WrathUnitTapState {
+    WrathUnitTapState {
+        tapped,
+        by_player,
+        by_all_threat_list,
     }
 }
