@@ -25,7 +25,7 @@
 
 ## Known gaps (current cycle)
 
-None for the one-name lookup and selection of the prefixed lookup.
+- [ ] Non-UTF-8 Lua strings pass the one-name type check, but the simulator cannot store them as attribute names. A lookup returns `nil` because the attribute map uses UTF-8 keys. Native round-trip behavior for these keys is **UNVERIFIED**.
 
 ## Out of scope
 
