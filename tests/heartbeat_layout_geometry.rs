@@ -58,8 +58,8 @@ const LINE_ENDPOINT_TRIGGER: &str = r#"
     ImmediateLineTarget = LineHiddenTarget:IsRectValid()
 "#;
 
-const HOVER_HIGHLIGHT_FIXTURE: &str = r#"
-    local button = CreateFrame('Button', 'HoverProbeButton', UIParent)
+const BUTTON_HIGHLIGHT_FIXTURE: &str = r#"
+    local button = CreateFrame('Button', 'HighlightProbeButton', UIParent)
     button:SetSize(100, 40)
     button:SetPoint('CENTER')
     button:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square')
@@ -68,15 +68,15 @@ const HOVER_HIGHLIGHT_FIXTURE: &str = r#"
     highlight:SetPoint('CENTER')
     highlight:SetSize(40, 20)
     highlight:Hide()
-    local control = CreateFrame('Frame', 'HoverProbeControl', UIParent)
+    local control = CreateFrame('Frame', 'HighlightProbeControl', UIParent)
     control:SetSize(100, 40)
     control:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 20, -20)
-    HoverProbeHighlight = highlight
+    HighlightProbeTexture = highlight
 "#;
 
-const HOVER_HIGHLIGHT_TRIGGER: &str = r#"
-    HoverProbeHighlight:SetWidth(80)
-    HoverProbeControl:SetWidth(120)
+const BUTTON_HIGHLIGHT_TRIGGER: &str = r#"
+    HighlightProbeTexture:SetWidth(80)
+    HighlightProbeControl:SetWidth(120)
 "#;
 
 const RESIZE_BOUNDS_FIXTURE: &str = r#"
@@ -187,13 +187,12 @@ fn current_strata_buckets(env: &WowLuaEnv) -> Vec<Vec<u64>> {
 }
 
 #[cfg(feature = "gui")]
-fn last_quad_bounds(env: &WowLuaEnv, root: &str, hovered: Option<u64>) -> (f32, f32) {
+fn last_quad_bounds(env: &WowLuaEnv, root: &str) -> (f32, f32) {
     let buckets = current_strata_buckets(env);
     let batch = {
         let state = env.state().borrow();
-        let mut params = RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+        let params = RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
             .root_name(Some(root));
-        params = params.hovered_frame(hovered);
         build_quad_batch_for_registry(params)
     };
     let vertices = &batch.vertices[batch.vertices.len().saturating_sub(4)..];
@@ -485,6 +484,48 @@ fn showing_hidden_dependent_after_two_point_anchor_resize_resolves_rect() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const STORED_HIDDEN_ANCHOR_FIXTURE: &str = r#"
+    local parent = CreateFrame('Frame', 'StableParent', UIParent)
+    parent:SetSize(100, 40)
+    parent:SetPoint('LEFT', UIParent, 'LEFT', 20, 0)
+    local child = CreateFrame('Frame', 'StableChild', parent)
+    child:SetSize(20, 20)
+    child:SetPoint('LEFT', parent, 'RIGHT')
+    child:Hide()
+    local sibling = CreateFrame('Frame', 'StableSibling', UIParent)
+    sibling:SetSize(10, 10)
+    sibling:SetPoint('LEFT', child, 'RIGHT')
+    sibling:Hide()
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn showing_dependent_of_stored_hidden_child_after_net_zero_resize() {
+    let env = frame_env(STORED_HIDDEN_ANCHOR_FIXTURE);
+    settle_layout(&env);
+    let (child_rect, child_valid) = cached_rect(&env, "StableChild");
+    let (sibling_rect, sibling_valid) = cached_rect(&env, "StableSibling");
+    assert!(child_valid && sibling_valid);
+    env.exec("StableParent:SetWidth(200); StableParent:SetWidth(100)")
+        .unwrap();
+    assert!(!bool_expr(&env, "StableChild:IsRectValid()"));
+    // Forever does not invalidate external reverse dependents at setter time.
+    assert_eq!(
+        bool_expr(&env, "StableSibling:IsRectValid()"),
+        cfg!(feature = "client-wowforever")
+    );
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(cached_rect(&env, "StableChild"), (child_rect, true));
+    env.exec("StableSibling:Show()").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert!(
+        bool_expr(&env, "StableSibling:IsRectValid()"),
+        "shown dependent of a stored hidden child must resolve without a geometry query"
+    );
+    assert_eq!(cached_rect(&env, "StableSibling").0, sibling_rect);
+}
+
 #[test]
 fn showing_hidden_child_exposes_current_rect_after_parent_scale() {
     let env = frame_env(
@@ -566,7 +607,7 @@ fn visible_line_endpoints_resolve_hidden_dirty_target_before_render() {
         "visible line endpoint is a rendered consumer of the hidden target"
     );
     assert!(!bool_expr(&env, "LineControl:IsRectValid()"));
-    let (min_x, max_x) = last_quad_bounds(&env, "VisibleTargetLine", None);
+    let (min_x, max_x) = last_quad_bounds(&env, "VisibleTargetLine");
     assert!(
         (min_x - 250.0 * UI_SCALE).abs() < 0.01,
         "line start must follow resized hidden target: min_x={min_x}"
@@ -578,20 +619,20 @@ fn visible_line_endpoints_resolve_hidden_dirty_target_before_render() {
 }
 
 fn deferred_button_highlight() -> WowLuaEnv {
-    let env = frame_env(HOVER_HIGHLIGHT_FIXTURE);
+    let env = frame_env(BUTTON_HIGHLIGHT_FIXTURE);
     settle_layout(&env);
-    assert!(bool_expr(&env, "HoverProbeHighlight:IsRectValid()"));
+    assert!(bool_expr(&env, "HighlightProbeTexture:IsRectValid()"));
     assert!(bool_expr(
         &env,
-        "HoverProbeButton:IsVisible() and not HoverProbeHighlight:IsVisible()"
+        "HighlightProbeButton:IsVisible() and not HighlightProbeTexture:IsVisible()"
     ));
-    env.exec(HOVER_HIGHLIGHT_TRIGGER).unwrap();
-    assert!(!bool_expr(&env, "HoverProbeHighlight:IsRectValid()"));
-    assert!(!bool_expr(&env, "HoverProbeControl:IsRectValid()"));
+    env.exec(BUTTON_HIGHLIGHT_TRIGGER).unwrap();
+    assert!(!bool_expr(&env, "HighlightProbeTexture:IsRectValid()"));
+    assert!(!bool_expr(&env, "HighlightProbeControl:IsRectValid()"));
     env.fire_on_update(0.016).unwrap();
-    assert!(bool_expr(&env, "HoverProbeControl:IsRectValid()"));
+    assert!(bool_expr(&env, "HighlightProbeControl:IsRectValid()"));
     assert!(
-        !bool_expr(&env, "HoverProbeHighlight:IsRectValid()"),
+        !bool_expr(&env, "HighlightProbeTexture:IsRectValid()"),
         "visible button does not resolve its hidden highlight on heartbeat"
     );
     env
@@ -600,20 +641,20 @@ fn deferred_button_highlight() -> WowLuaEnv {
 #[test]
 fn hidden_button_highlight_resolves_after_show() {
     let env = deferred_button_highlight();
-    env.exec("HoverProbeHighlight:Show()").unwrap();
+    env.exec("HighlightProbeTexture:Show()").unwrap();
     env.fire_on_update(0.016).unwrap();
-    assert!(bool_expr(&env, "HoverProbeHighlight:IsRectValid()"));
+    assert!(bool_expr(&env, "HighlightProbeTexture:IsRectValid()"));
 }
 
 #[test]
 fn hidden_button_highlight_resolves_on_direct_query() {
     let env = deferred_button_highlight();
     let (_, _, width, _): (f64, f64, f64, f64) =
-        env.eval("return HoverProbeHighlight:GetRect()").unwrap();
+        env.eval("return HighlightProbeTexture:GetRect()").unwrap();
     assert_eq!(width, 80.0);
     assert!(bool_expr(
         &env,
-        "not HoverProbeHighlight:IsVisible() and HoverProbeHighlight:IsRectValid()"
+        "not HighlightProbeTexture:IsVisible() and HighlightProbeTexture:IsRectValid()"
     ));
 }
 
