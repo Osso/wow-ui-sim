@@ -2,7 +2,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn texture_scalar_alpha_is_shared_by_alpha_and_vertex_setters() {
-    // clean-room 2026-12-20 item 23 and item 23 follow-up 2
+    // Item 49(e): GetVertexColor reads scalar alpha (0x1407bce5c / 0x140882fbc).
     WowLuaEnv::new()
         .unwrap()
         .exec(
