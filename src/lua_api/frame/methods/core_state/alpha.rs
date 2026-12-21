@@ -4,42 +4,39 @@
 use super::helpers::{arg_bool, frame_id, opt_f32};
 use crate::lua_api::frame::methods::methods_helpers::numeric_f64;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::widget::{Frame, WidgetType, texture_alpha_byte, texture_alpha_from_byte};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub fn set_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    validate_numeric_alpha(state)?;
-    let alpha = opt_f32(state, 2);
-    let clamped = if (0.0..=1.0).contains(&alpha) {
-        alpha
-    } else {
-        alpha.clamp(0.0, 1.0)
-    };
-    {
-        let sim = borrow_state(state)?;
-        let Some(frame) = sim.widgets.get(id) else {
-            return Ok(0);
-        };
-        if frame.alpha == clamped {
-            return Ok(0);
-        }
-    }
-
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get(id) else {
         return Ok(0);
     };
-    if frame.alpha == clamped {
-        return Ok(0);
-    }
+    let input = opt_f32(state, 2);
+    let alpha = if frame.widget_type == WidgetType::Texture {
+        if frame.gradient.is_some() {
+            return Ok(0);
+        }
+        texture_alpha_from_byte(texture_alpha_byte(input))
+    } else {
+        validate_numeric_alpha(state)?;
+        input.clamp(0.0, 1.0)
+    };
+    store_region_alpha(&mut sim, id, alpha);
+    Ok(0)
+}
 
-    let parent_eff = parent_effective_alpha(&sim, id);
+pub(crate) fn store_region_alpha(sim: &mut crate::lua_api::state::SimState, id: u64, alpha: f32) {
+    if sim.widgets.get(id).is_none_or(|frame| frame.alpha == alpha) {
+        return;
+    }
+    let parent_eff = parent_effective_alpha(sim, id);
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.alpha = clamped;
+        frame.alpha = alpha;
     }
     sim.widgets.propagate_effective_alpha(id, parent_eff);
-    Ok(0)
 }
 
 fn validate_numeric_alpha(state: &LuaState) -> LuaResult<()> {
@@ -61,10 +58,20 @@ fn validate_numeric_alpha(state: &LuaState) -> LuaResult<()> {
 pub fn get_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let sim = borrow_state(state)?;
-    let result = sim.widgets.get(id).map(|f| f.alpha).unwrap_or(1.0);
+    let result = sim.widgets.get(id).map_or(1.0, scalar_alpha);
     drop(sim);
     state.push(Val::Num(result as f64));
     Ok(1)
+}
+
+fn scalar_alpha(frame: &Frame) -> f32 {
+    if frame.widget_type != WidgetType::Texture {
+        return frame.alpha;
+    }
+    if frame.gradient.is_some() {
+        return 1.0;
+    }
+    texture_alpha_from_byte(texture_alpha_byte(frame.alpha))
 }
 
 pub fn get_effective_alpha(state: &mut LuaState) -> LuaResult<u32> {
@@ -87,19 +94,7 @@ pub fn set_alpha_from_boolean(state: &mut LuaState) -> LuaResult<u32> {
     let alpha_if_false = opt_f32_or(state, 4, 0.0);
     let new_alpha = if flag { alpha_if_true } else { alpha_if_false }.clamp(0.0, 1.0);
     let mut sim = borrow_state_mut(state)?;
-    let changed = sim
-        .widgets
-        .get(id)
-        .map(|f| f.alpha != new_alpha)
-        .unwrap_or(false);
-    if !changed {
-        return Ok(0);
-    }
-    let parent_eff = parent_effective_alpha(&sim, id);
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.alpha = new_alpha;
-    }
-    sim.widgets.propagate_effective_alpha(id, parent_eff);
+    store_region_alpha(&mut sim, id, new_alpha);
     Ok(0)
 }
 

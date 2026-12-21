@@ -324,14 +324,15 @@ pub(super) fn clamp_method_error(
     action: &str,
     reason: &str,
 ) -> rilua::LuaError {
+    use crate::lua_api::frame::methods::methods_helpers::format_object_method;
+    use crate::lua_api::taint::runtime_error_with_taint;
+
     let frame_type = frame.widget_type.as_str();
-    let name = frame.name.as_deref().unwrap_or(frame_type);
-    let origin = rilua::api::stack_taint_origin(state)
-        .map(|source| format!("Lua Taint: {source}"))
-        .unwrap_or_else(|| "No Lua Taint".to_owned());
-    rilua::runtime_error(format!(
-        "{name}:{method}(): Action[{action}] failed because[{reason}]: attempted from: {frame_type}:{method}.\n{origin}",
-    ))
+    let method_label = format_object_method(frame.name.as_deref(), frame_type, method);
+    let message = format!(
+        "{method_label}: Action[{action}] failed because[{reason}]: attempted from: {frame_type}:{method}.",
+    );
+    runtime_error_with_taint(state, &message)
 }
 
 fn clamp_enable_argument(state: &LuaState, retail: bool) -> LuaResult<bool> {

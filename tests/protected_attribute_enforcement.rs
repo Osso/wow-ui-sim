@@ -31,78 +31,107 @@ fn mark_frame_protected(env: &WowLuaEnv, frame_global: &str) {
 
 #[test]
 fn get_attribute_wildcard_lookup_preserves_explicit_false() {
-    let env = env();
-    let (
-        direct_false,
-        wildcard_false,
-        nil_prefix_wildcard_false,
-        direct_true,
-        wildcard_true,
-        wildcard_string,
-    ): (
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-        String,
-    ) = env
-        .eval(
+    env()
+        .exec(
             r#"
-        local frame = CreateFrame("Button", "AttributeWildcardFalseProbe", UIParent)
-        frame:SetAttribute("harmtype1", false)
-        frame:SetAttribute("*type1", false)
-        frame:SetAttribute("helptype1", true)
-        frame:SetAttribute("*type2", "spell")
+            local frame = CreateFrame('Button', 'AttributeWildcardFalseProbe', UIParent)
+            frame:SetAttribute('harmtype1', false)
+            frame:SetAttribute('*type1', false)
+            frame:SetAttribute('helptype1', true)
+            frame:SetAttribute('*type2', 'spell')
 
-        return frame:GetAttribute("harmtype1") == false,
-            frame:GetAttribute("harm", "type", "1") == false,
-            frame:GetAttribute(nil, "type", "1") == false,
-            frame:GetAttribute("helptype1") == true,
-            frame:GetAttribute("help", "type", "1") == true,
-            frame:GetAttribute("help", "type", "2")
-    "#,
+            assert(frame:GetAttribute('harmtype1') == false, 'direct false')
+            assert(frame:GetAttribute('harm', 'type', '1') == false, 'explicit false wins')
+            assert(frame:GetAttribute(nil, 'type', '1') == false, 'wildcard false')
+            assert(frame:GetAttribute('helptype1') == true, 'direct true')
+            assert(frame:GetAttribute('help', 'type', '1') == true, 'explicit true wins')
+            assert(frame:GetAttribute('help', 'type', '2') == 'spell', 'wildcard string')
+            "#,
         )
         .unwrap();
-
-    assert!(direct_false);
-    assert!(wildcard_false);
-    assert!(nil_prefix_wildcard_false);
-    assert!(direct_true);
-    assert!(wildcard_true);
-    assert_eq!(wildcard_string, "spell");
 }
 
 #[test]
-fn get_attribute_reports_live_client_arity_errors() {
-    let env = env();
-    let (one_nil_ok, two_nil_name_ok, two_prefix_name_ok, three_nil_suffix_ok): (
-        bool,
-        bool,
-        bool,
-        bool,
-    ) = env
-        .eval(
+fn get_attribute_uses_prefixed_lookup_only_with_exactly_three_arguments() {
+    // clean-room 2026-12-20 item 21 follow-up
+    env()
+        .exec(
             r#"
-        local frame = CreateFrame("Button", "AttributeArityProbe", UIParent)
-        return pcall(function() return frame:GetAttribute(nil) end),
-            pcall(function() return frame:GetAttribute(nil, "type") end),
-            pcall(function() return frame:GetAttribute("help", "type") end),
-            pcall(function() return frame:GetAttribute("help", "type", nil) end)
-    "#,
+            local frame = CreateFrame('Frame')
+            frame:SetAttribute('help', 'direct')
+            frame:SetAttribute('helptype', 'prefixed')
+            frame:SetAttribute('32', 'numeric')
+            assert(frame:GetAttribute('help', 'type') == 'direct', 'ignore the second argument')
+            assert(frame:GetAttribute(32, {}) == 'numeric', 'ignore a non-string second argument')
+            assert(frame:GetAttribute(string.char(255), {}) == nil, 'unmatched byte string is still a name')
+            assert(frame:GetAttribute('help', 'type', nil) == 'prefixed', 'explicit nil third argument')
+            assert(frame:GetAttribute('help', 'type', nil, {}) == 'direct', 'four arguments use direct lookup')
+            assert(frame:GetAttribute(32, false, 1, 2, 3) == 'numeric', 'five arguments use numeric lookup')
+            "#,
         )
         .unwrap();
+}
 
-    assert!(!one_nil_ok, "nil direct name should raise an arity error");
-    assert!(
-        !two_nil_name_ok,
-        "nil prefix without explicit suffix should raise an arity error"
-    );
-    assert!(two_prefix_name_ok, "two string args are valid wildcard lookup");
-    assert!(
-        three_nil_suffix_ok,
-        "explicit nil suffix is valid wildcard lookup"
-    );
+#[test]
+fn get_attribute_missing_name_and_ignored_arguments_report_stack_taint() {
+    // clean-room 2026-12-20 item 21 follow-up
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            local prefix = 'Arguments: ("name")\n'
+            local function expect_error(taint, ...)
+                local ok, err = pcall(frame.GetAttribute, frame, ...)
+                assert(not ok and err == prefix .. taint, tostring(err))
+            end
+            expect_error('No Lua Taint')
+            expect_error('No Lua Taint', nil, 'type')
+            debug.setstacktaint('AttributeArityProbeA')
+            expect_error('Lua Taint: AttributeArityProbeA')
+            debug.setstacktaint('AttributeArityProbeB')
+            expect_error('Lua Taint: AttributeArityProbeB', false, 'a', 'b', 'c')
+            debug.setstacktaint(nil)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn get_attribute_bad_name_reports_stack_taint() {
+    // clean-room 2026-12-20 item 21
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            local untaintedOk, untaintedErr = pcall(frame.GetAttribute, frame, false)
+            debug.setstacktaint('AttributeProbeA')
+            local taintedOk, taintedErr = pcall(frame.GetAttribute, frame, {})
+            debug.setstacktaint('AttributeProbeB')
+            local secondOk, secondErr = pcall(frame.GetAttribute, frame, nil)
+            debug.setstacktaint(nil)
+            local prefix = 'Arguments: ("name")\n'
+            assert(not untaintedOk and untaintedErr == prefix .. 'No Lua Taint', tostring(untaintedErr))
+            assert(not taintedOk and taintedErr == prefix .. 'Lua Taint: AttributeProbeA', tostring(taintedErr))
+            assert(not secondOk and secondErr == prefix .. 'Lua Taint: AttributeProbeB', tostring(secondErr))
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn get_attribute_reads_numeric_names() {
+    // clean-room 2026-12-20 item 21
+    env()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame:SetAttribute('348', 'first')
+            frame:SetAttribute('3.25', 'second')
+            assert(frame:GetAttribute(348) == 'first', 'integer name')
+            assert(frame:GetAttribute(3.25) == 'second', 'fractional name')
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

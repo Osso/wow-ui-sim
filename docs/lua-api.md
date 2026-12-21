@@ -156,7 +156,7 @@ At `d6d7a9078`, `SetSpacing` writes per-frame `text_line_spacing`; `GetSpacing` 
 
 ### Attribute/Backdrop Methods
 
-`SetAttribute()`, `GetAttribute()`, `SetBackdrop()`, `GetBackdrop()`, `SetBackdropColor()`, `SetBackdropBorderColor()`
+`SetAttribute()`, [`GetAttribute()`](specs/frame-attribute-name.md), `SetBackdrop()`, `GetBackdrop()`, `SetBackdropColor()`, `SetBackdropBorderColor()`
 
 **Flatten Render Layers:** `SetFlattensRenderLayers()` persists per-frame local flatten state, `GetFlattensRenderLayers()` returns only that local flag, and `GetEffectivelyFlattensRenderLayers()` walks ancestors so descendants inherit effective flattening without inheriting the local flag itself.
 

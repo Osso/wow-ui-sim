@@ -42,6 +42,13 @@ pub(crate) fn current_stack_taint(state: &LuaState) -> Option<String> {
         .find_map(|frame| frame.taint.clone())
 }
 
+pub(crate) fn runtime_error_with_taint(state: &LuaState, message: &str) -> rilua::LuaError {
+    let taint = rilua::api::stack_taint_origin(state)
+        .map(|origin| format!("Lua Taint: {origin}"))
+        .unwrap_or_else(|| "No Lua Taint".to_owned());
+    rilua::runtime_error(format!("{message}\n{taint}"))
+}
+
 /// VERIFIED (F5): only a tagged Lua closure installs its own hook tag; C hooks
 /// and untagged Lua hooks inherit the post-original caller source.
 pub(crate) fn tagged_lua_closure_taint(state: &mut LuaState, value: rilua::Val) -> Option<String> {

@@ -12,7 +12,7 @@ use wow_ui_sim::widget::{FrameStrata, WidgetType};
 
 use super::super::quad_builders::{FrameQuadEmit, emit_frame_quads};
 use super::super::statusbar::collect_statusbar_fills;
-use super::super::strata_emit::build_render_list;
+use super::super::strata_emit::{build_render_list, resolve_eff_alpha};
 use super::super::tooltip::TooltipRenderData;
 
 pub(crate) type StrataBatchCache = [Option<Arc<QuadBatch>>; FrameStrata::COUNT];
@@ -460,18 +460,12 @@ fn dirty_bucket_frame_needs_rebuild(
         return false;
     }
 
-    let Some(snapshot) = snapshots.get(&id) else {
-        return registry
+    snapshots
+        .get(&id)
+        .is_some_and(|snapshot| !snapshot.vertices.is_empty())
+        || registry
             .get(id)
-            .is_none_or(|frame| frame.effective_alpha > 0.0);
-    };
-    if !snapshot.vertices.is_empty() {
-        return true;
-    }
-
-    registry
-        .get(id)
-        .is_none_or(|frame| frame.effective_alpha > 0.0)
+            .is_none_or(|frame| resolve_eff_alpha(frame, registry) > 0.0)
 }
 
 fn snapshot_frame_or_dirty_ancestor_needs_rebuild(

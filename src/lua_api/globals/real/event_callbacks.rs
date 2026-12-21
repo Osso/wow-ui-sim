@@ -17,6 +17,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_api::script_helpers::protected_call_state;
+use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -62,11 +63,10 @@ fn event_name(state: &LuaState, message: &str, unit: bool) -> LuaResult<String> 
     };
     let key = original.to_ascii_uppercase();
     if !callback_eligible(&key, unit) {
-        let taint = match rilua::api::stack_taint_origin(state) {
-            Some(origin) => format!("Lua Taint: {origin}"),
-            None => "No Lua Taint".to_owned(),
-        };
-        return Err(runtime_error(format!("{message} \"{original}\"\n{taint}")));
+        return Err(runtime_error_with_taint(
+            state,
+            &format!("{message} \"{original}\""),
+        ));
     }
     Ok(key)
 }

@@ -5,7 +5,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 ## What it must do
 
 - [x] Follow the exact RGB and image-tint contract in [shader colour output](shader-colour-roundtrip.md).
-- [x] `SetGradient` multiplies image texels and vertex tint. Vertical min is bottom/max is top; horizontal min is left/max is right.
+- [x] `SetGradient` multiplies image RGB and vertex tint. Vertical min is bottom/max is top; horizontal min is left/max is right. [Texture gradient alpha](texture-scalar-alpha.md) has a separate contract.
 - [x] `SetTextureSliceMargins(left, top, right, bottom)` uses fixed pixel-size corners. Slice mode 0 stretches sides and centre; mode 1 tiles them. `ClearTextureSlice` restores single-quad rendering.
 - [x] `SetTextureSliceMode` values follow `UITextureSliceMode`: Stretched is 0, Tiled is 1. The default is Stretched.
 - [x] `OnGamePadButtonDown` and `OnGamePadButtonUp` register on Frame and Button for profiles whose pinned UI.xsd declares them. Registration does not create a gamepad input source.

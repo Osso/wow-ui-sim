@@ -1,6 +1,6 @@
 # Region alpha numeric range
 
-Ordinary numeric `Region:SetAlpha` inputs follow the [10.0.0 change-note summary](../../data/patch-api/sources/10.0.0-api-changes.txt): “Region:SetAlpha() errors if the argument is not between 0.0 and 1.0.” This bounded contract targets Retail/PTR Frame, Texture and FontString values. [Widget architecture](../wiki/systems/widget-system.md) describes stored and effective alpha.
+Ordinary numeric `Region:SetAlpha` inputs follow the [10.0.0 change-note summary](../../data/patch-api/sources/10.0.0-api-changes.txt): “Region:SetAlpha() errors if the argument is not between 0.0 and 1.0.” This bounded contract targets Retail/PTR Frame and FontString values. The [Texture scalar alpha contract](texture-scalar-alpha.md) supersedes the previous Texture range expectation. [Widget architecture](../wiki/systems/widget-system.md) describes stored and effective alpha.
 
 ## What it must do
 

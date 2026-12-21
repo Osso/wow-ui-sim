@@ -9,7 +9,7 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::native_frame_id_from_val;
 use crate::lua_api::script_helpers::{call_error_handler_state, protected_lua_pcall_state};
-use crate::lua_api::taint::current_stack_taint;
+use crate::lua_api::taint::{current_stack_taint, runtime_error_with_taint};
 use rilua::stdlib::taint::{call_with_stack_taint, get_closure_taint};
 use rilua::vm::callinfo::LUA_MULTRET;
 use rilua::vm::closure::{Closure, RustClosure};
@@ -18,13 +18,6 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use std::collections::HashMap;
-
-fn securecopy_error(state: &LuaState, message: &str) -> rilua::LuaError {
-    let taint = rilua::api::stack_taint_origin(state)
-        .map(|origin| format!("Lua Taint: {origin}"))
-        .unwrap_or_else(|| "No Lua Taint".to_owned());
-    runtime_error(format!("{message}\n{taint}"))
-}
 
 const DEFAULT_MAX_TRAVERSAL_DEPTH: f64 = 100.0;
 
@@ -379,7 +372,7 @@ impl SecureCopy {
     }
 
     fn traversal_depth_error(&self, state: &LuaState) -> rilua::LuaError {
-        securecopy_error(
+        runtime_error_with_taint(
             state,
             &format!(
                 "securecopy(): attempted to deep copy a table exceeding the maximum traversal depth of {}",
@@ -392,7 +385,7 @@ impl SecureCopy {
         if self.permit_script_objects {
             return Ok(value);
         }
-        Err(securecopy_error(
+        Err(runtime_error_with_taint(
             state,
             "securecopy(): cannot securely copy a script object table (operation not permitted by this call)",
         ))

@@ -1,14 +1,13 @@
 //! Rotation, mask, gradient, visuals, and sprite sheet methods.
 
 use super::super::shared::{opt_f32, opt_string};
-use super::color::color_from_table;
 use crate::lua_api::methods::val_to_string;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_table, frame_id_from_stack,
     get_or_create_frame_fields, table_get, table_set,
 };
 use crate::lua_bridge::stack_val;
-use crate::widget::{Frame, WidgetType};
+use crate::widget::{Color, Frame, WidgetType, texture_alpha_byte, texture_alpha_from_byte};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -105,8 +104,8 @@ pub(super) fn set_gradient(state: &mut LuaState) -> LuaResult<u32> {
     let vertical = orientation.to_ascii_uppercase() != "HORIZONTAL";
     let min_val = stack_val(state, 3);
     let max_val = stack_val(state, 4);
-    let min_color = color_from_table(state, min_val);
-    let max_color = color_from_table(state, max_val);
+    let min_color = parse_gradient_color(state, min_val)?;
+    let max_color = parse_gradient_color(state, max_val)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.gradient = Some(crate::widget::Gradient {
@@ -116,6 +115,28 @@ pub(super) fn set_gradient(state: &mut LuaState) -> LuaResult<u32> {
         });
     }
     Ok(0)
+}
+
+fn parse_gradient_color(state: &mut LuaState, value: Val) -> LuaResult<Color> {
+    let mut channels = [0.0, 0.0, 0.0, 1.0];
+    let bound = f64::from(f32::MAX);
+    for (key, channel) in ["r", "g", "b", "a"].into_iter().zip(&mut channels) {
+        if let Val::Num(number) = table_get(state, value, key) {
+            if !(-bound..=bound).contains(&number) {
+                return Err(rilua::runtime_error(
+                    "SetGradient requires finite float32 color channels",
+                ));
+            }
+            *channel = number as f32;
+        }
+    }
+    let [r, g, b, a] = channels;
+    Ok(Color::new(
+        r,
+        g,
+        b,
+        texture_alpha_from_byte(texture_alpha_byte(a)),
+    ))
 }
 
 // ---------------------------------------------------------------------------

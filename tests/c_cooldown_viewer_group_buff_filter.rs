@@ -39,7 +39,8 @@ const EMPTY_GROUP_BUFF_TAB_TEST: &str = r#"
     CooldownViewerSettings:TogglePanel()
     local tab = CooldownViewerSettings.GroupBuffsTab
     assert(tab.isTabDisabled and not tab:IsMouseClickEnabled())
-    assert(tab.Icon:IsDesaturated() and math.abs(tab.Icon:GetAlpha() - 0.5) < 0.001)
+    -- clean-room 2026-12-20 item 23: Texture:SetAlpha(0.5) reads back byte 128.
+    assert(tab.Icon:IsDesaturated() and tab.Icon:GetAlpha() == 0.501960813999176)
     CooldownViewerSettings:TogglePanel()
 "#;
 
@@ -62,7 +63,7 @@ const ONE_GROUP_BUFF_TAB_TEST: &str = r#"
     CooldownViewerSettings:TogglePanel()
     local tab = CooldownViewerSettings.GroupBuffsTab
     assert(tab.isTabDisabled and not tab:IsMouseClickEnabled())
-    assert(tab.Icon:IsDesaturated() and math.abs(tab.Icon:GetAlpha() - 0.5) < 0.001)
+    assert(tab.Icon:IsDesaturated() and tab.Icon:GetAlpha() == 0.501960813999176)
     assert(CooldownViewerSettings.displayMode == 'spells')
 "#;
 
@@ -95,7 +96,8 @@ fn group_buff_settings_env() -> WowLuaEnv {
 #[test]
 fn cooldown_viewer_settings_group_buff_tab_tracks_supplied_items() {
     let env = group_buff_settings_env();
-    env.exec(EMPTY_GROUP_BUFF_TAB_TEST).expect("empty state should disable the tab");
+    env.exec(EMPTY_GROUP_BUFF_TAB_TEST)
+        .expect("empty state should disable the tab");
     env.exec(TWO_GROUP_BUFF_TAB_TEST)
         .expect("two supplied records should enable the tab");
     env.send_click(group_buff_tab_frame_id(&env))

@@ -10,16 +10,14 @@ use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let arg_count = state.top.saturating_sub(state.base);
-    if arg_count < 2 {
+    if state.top.saturating_sub(state.base) < 2 {
         return set_atlas_usage_error();
     }
+    let input = stack_val(state, 2);
     let (atlas_value, secret) =
-        crate::lua_api::frame::methods::secret_origin::unwrap_input(state, stack_val(state, 2))?;
+        crate::lua_api::frame::methods::secret_origin::unwrap_input(state, input)?;
     let atlas_name = match atlas_value {
         Val::Str(_) => val_to_string(state, atlas_value),
-        // Explicit nil clears through the empty path below (secret state
-        // included). Numeric misses keep the prior atlas (None branch).
         Val::Nil => Some(String::new()),
         Val::Num(element_id) if element_id > 0.0 => {
             crate::atlas::get_atlas_name_by_element_id(element_id as u32).map(str::to_string)
@@ -30,32 +28,42 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let Some(atlas_name) = atlas_name else {
         return push_atlas_application_result(state, false);
     };
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
+    let use_atlas_size = opt_bool(state, 3).unwrap_or(false);
+    let applied = apply_atlas_name(state, id, atlas_name, use_atlas_size, secret)?;
+    if input == Val::Nil {
+        return Ok(0);
+    }
+    push_atlas_application_result(state, applied)
+}
+
+fn apply_atlas_name(
+    state: &LuaState,
+    id: u64,
+    atlas_name: String,
+    use_atlas_size: bool,
+    secret: bool,
+) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let widgets = &mut sim.widgets;
+    if let Some(frame) = widgets.get_mut_visual(id) {
         frame.secret_texture = secret;
     }
     if atlas_name.trim().is_empty() {
-        let mut sim = borrow_state_mut(state)?;
-        clear_atlas_texture(&mut sim.widgets, id);
-        drop(sim);
-        return push_atlas_application_result(state, false);
+        clear_atlas_texture(widgets, id);
+        return Ok(false);
     }
     let Some(lookup) = crate::atlas::get_render_atlas_info(&atlas_name) else {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut_visual(id) {
+        if let Some(frame) = widgets.get_mut_visual(id) {
             frame.atlas = Some(atlas_name);
             frame.texture = None;
             frame.texture_source_dimensions = None;
             frame.tex_coords = None;
             frame.atlas_tex_coords = None;
         }
-        drop(sim);
-        return push_atlas_application_result(state, false);
+        return Ok(false);
     };
-    let use_atlas_size = opt_bool(state, 3).unwrap_or(false);
-    let mut sim = borrow_state_mut(state)?;
-    apply_atlas(&mut sim.widgets, id, &atlas_name, &lookup, use_atlas_size);
-    drop(sim);
-    push_atlas_application_result(state, true)
+    apply_atlas(widgets, id, &atlas_name, &lookup, use_atlas_size);
+    Ok(true)
 }
 
 fn push_atlas_application_result(state: &mut LuaState, applied: bool) -> LuaResult<u32> {

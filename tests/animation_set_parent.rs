@@ -26,6 +26,29 @@ fn setup() -> WowLuaEnv {
 }
 
 #[test]
+fn animation_nil_parent_reports_object_label_without_mutation() {
+    // clean-room 2026-12-20 item 13
+    setup()
+        .exec(
+            r#"
+            local unnamed = old:CreateAnimation('Animation')
+            local named = old:CreateAnimation('Animation', 'NamedNilParentProbe')
+            local function reject(anim, label)
+                assert(anim:GetParent() == old, 'initial animation parent')
+                local ok, err = pcall(anim.SetParent, anim, nil)
+                assert(not ok and err == label .. ":SetParent(): Cannot set a 'nil' parent", tostring(err))
+                assert(anim:GetParent() == old, 'rejection changed the parent')
+            end
+            reject(unnamed, 'Animation')
+            reject(named, 'NamedNilParentProbe')
+            local first, second = old:GetAnimations()
+            assert(first == unnamed and second == named, 'rejection changed group membership')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn stopped_transfer_preserves_configuration_and_repairs_remaining_indexes() {
     let env = setup();
     env.exec(

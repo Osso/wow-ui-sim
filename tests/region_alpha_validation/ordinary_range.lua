@@ -1,7 +1,8 @@
 local parent = CreateFrame("Frame", nil, UIParent)
 parent:SetAlpha(0.5)
 local frame = CreateFrame("Frame", nil, parent)
-local regions = { frame, frame:CreateTexture(), frame:CreateFontString() }
+local texture = frame:CreateTexture()
+local regions = { frame, frame:CreateFontString() }
 
 if alphaContractMode == "valid" then
     for _, region in ipairs(regions) do
@@ -10,6 +11,9 @@ if alphaContractMode == "valid" then
             assert(region:GetAlpha() == alpha, "valid alpha must roundtrip")
         end
     end
+    -- clean-room 2026-12-20 item 23: Texture uses a byte, unlike other regions.
+    assert(select("#", texture:SetAlpha(0.5)) == 0)
+    assert(texture:GetAlpha() == 0.501960813999176)
 elseif alphaContractMode == "invalid" then
     local nearBoundary = 2 ^ -30
     local invalid = { -0.25, 1.25, -nearBoundary, 1 + nearBoundary, -math.huge, math.huge, 0 / 0 }
