@@ -11,9 +11,7 @@ mod masks_and_misc;
 #[path = "methods_texture/nine_slice.rs"]
 mod nine_slice;
 
-#[path = "common/vertex_color_expected.rs"]
-mod vertex_color_expected;
-use vertex_color_expected::decoded;
+use crate::vertex_color_animation::vertex_color_expected::decoded;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {

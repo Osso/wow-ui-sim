@@ -1,16 +1,9 @@
 //! Patch 10.2.5 VertexColor examples plus clean-room item 48 byte behavior.
 #[path = "common/vertex_color_expected.rs"]
-mod vertex_color_expected;
-use vertex_color_expected::decoded;
+pub(crate) mod vertex_color_expected;
+use vertex_color_expected::{decode_table_lua, decoded};
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-fn decode_table_lua() -> String {
-    let entries: Vec<String> = (0..=255)
-        .map(|byte| format!("[{byte}]={:?}", decoded(byte)))
-        .collect();
-    format!("DECODE = {{{}}}", entries.join(","))
-}
 
 fn setup() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();

@@ -7,3 +7,10 @@ pub fn decoded(byte: u8) -> f64 {
     };
     f64::from(value)
 }
+
+pub fn decode_table_lua() -> String {
+    let entries: Vec<_> = (0..=255)
+        .map(|byte| format!("[{byte}]={:?}", decoded(byte)))
+        .collect();
+    format!("DECODE = {{{}}}", entries.join(","))
+}
