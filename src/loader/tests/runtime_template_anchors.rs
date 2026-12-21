@@ -1,10 +1,6 @@
 use super::load_test_xml;
 
-#[test]
-fn test_xml_texture_gradient_sets_fade_stops() {
-    let t = load_test_xml(
-        "xml-texture-gradient-sets-fade-stops",
-        r#"
+const FADE_STOPS_XML: &str = r#"
         <Ui xmlns="http://www.blizzard.com/wow/ui/">
             <Frame name="GradientTextureHost">
                 <Layers>
@@ -21,9 +17,11 @@ fn test_xml_texture_gradient_sets_fade_stops() {
                 </Layers>
             </Frame>
         </Ui>
-        "#,
-    );
+        "#;
 
+#[test]
+fn test_xml_texture_gradient_sets_fade_stops() {
+    let t = load_test_xml("xml-texture-gradient-sets-fade-stops", FADE_STOPS_XML);
     let state = t.env.state().borrow();
     let gradient_id = state
         .widgets
@@ -36,7 +34,10 @@ fn test_xml_texture_gradient_sets_fade_stops() {
 
     assert!(gradient.vertical, "orientation should be vertical");
     assert_eq!(gradient.min_color.a, 0.0);
-    assert_eq!(gradient.max_color.a, 0.8);
+    assert_eq!(
+        gradient.max_color.a,
+        crate::widget::texture_alpha_from_byte(204)
+    );
 }
 
 #[test]
